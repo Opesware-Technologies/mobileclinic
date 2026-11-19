@@ -1,0 +1,85 @@
+/**
+ * DEMO MODE (EXPO_PUBLIC_DEMO=1 only; never in store builds): a fake backend with SYNTHETIC data, used for
+ * screenshots and UI review without a server. All names and numbers are invented.
+ */
+import type { TokenSet } from '../auth/session';
+
+export const DEMO = process.env.EXPO_PUBLIC_DEMO === '1';
+
+function b64url(s: string) {
+  const B = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
+  const bytes = Array.from(unescape(encodeURIComponent(s)), (c) => c.charCodeAt(0));
+  let out = '';
+  for (let i = 0; i < bytes.length; i += 3) {
+    const n = (bytes[i]! << 16) | ((bytes[i + 1] ?? 0) << 8) | (bytes[i + 2] ?? 0);
+    out += B[(n >> 18) & 63]! + B[(n >> 12) & 63]! + (i + 1 < bytes.length ? B[(n >> 6) & 63]! : '') + (i + 2 < bytes.length ? B[n & 63]! : '');
+  }
+  return out;
+}
+
+export function demoRole(): string {
+  try {
+    const q = (globalThis as { location?: { search?: string } }).location?.search ?? '';
+    const m = /demoRole=([a-z_]+)/.exec(q);
+    if (m?.[1]) return m[1];
+  } catch { /* native */ }
+  return process.env.EXPO_PUBLIC_DEMO_ROLE || 'triage_nurse';
+}
+
+export function demoTokens(): TokenSet {
+  const role = demoRole();
+  const payload = {
+    sub: 'demo-user', name: role === 'patient' ? 'Demo Patient' : 'Demo Nurse', preferred_username: 'demo',
+    realm_access: { roles: role.split(',') }, tenant_id: 'demo-tenant', allowed_facility_ids: ['FAC-DEMO-1'], amr: ['pwd', 'otp'],
+  };
+  return { accessToken: `x.${b64url(JSON.stringify(payload))}.x`, refreshToken: 'demo-refresh', idToken: null, expiresAt: Date.now() + 3600_000 };
+}
+
+const iso = (minAgo: number) => new Date(Date.now() - minAgo * 60_000).toISOString();
+const patients = [
+  { id: 'p1', clinicNumber: 'DEMO-0001', fullName: 'Amina Test', age: 34, gender: 'female', phone: '+000 000 0001', village: 'Sampleville', knownAllergies: ['Penicillin'], chronicConditions: [], registeredAt: iso(90000), version: 1, facilityId: 'FAC-DEMO-1' },
+  { id: 'p2', clinicNumber: 'DEMO-0002', fullName: 'Jean Exemple', age: 61, gender: 'male', phone: '+000 000 0002', village: 'Fictown', knownAllergies: [], chronicConditions: ['Hypertension'], registeredAt: iso(50000), version: 3, facilityId: 'FAC-DEMO-1' },
+  { id: 'p3', clinicNumber: 'DEMO-0003', fullName: 'Grace Placeholder', age: 7, gender: 'female', phone: '+000 000 0003', village: 'Mockford', knownAllergies: [], chronicConditions: [], registeredAt: iso(9000), version: 1, facilityId: 'FAC-DEMO-1' },
+];
+const routes: [RegExp, () => unknown][] = [
+  [/identity\/me$/, () => ({ tenantId: 'demo-tenant', actorId: 'demo-user', roles: [demoRole()], facilityIds: ['FAC-DEMO-1'], mfaVerified: true, permissions: [] })],
+  [/patient-access\/patients\/p\d$/, () => patients[0]],
+  [/patient-access\/patients/, () => ({ items: patients, nextCursor: null })],
+  [/encounters\/e1$/, () => ({ id: 'e1', patientId: 'p1', patientName: 'Amina Test', clinicNumber: 'DEMO-0001', date: iso(2000).slice(0, 10), createdAt: iso(2000), clinicianName: 'Dr Demo', clinicianRole: 'clinician', chiefComplaint: 'Fever for 3 days', examinationNotes: 'Alert, mild dehydration.', primaryDiagnosis: 'Synthetic example diagnosis', vitals: { systolicBp: 118, diastolicBp: 76, heartRate: 92, temperatureC: 38.4, spO2Percent: 97 }, labTests: [], prescriptions: [], followUpRequired: true, followUpDate: iso(-10000).slice(0, 10), followUpReason: 'Review', encounterNotes: null })],
+  [/encounters/, () => ({ items: [{ id: 'e1', date: iso(2000).slice(0, 10), chiefComplaint: 'Fever for 3 days', primaryDiagnosis: 'Synthetic example diagnosis', clinicianName: 'Dr Demo' }], nextCursor: null })],
+  [/vitals-history/, () => ({ items: [{ recordedAt: iso(2000), vitals: { systolicBp: 118, diastolicBp: 76, heartRate: 92, temperatureC: 38.4 } }], nextCursor: null })],
+  [/patient-queue\/tickets/, () => ({ items: [
+    { id: 't1', token: 'A12', patientId: 'p1', patientName: 'Amina Test', servicePointCode: 'TRIAGE', status: 'waiting', waitMinutes: 14, targetState: 'WITHIN', version: 1 },
+    { id: 't2', token: 'A13', patientId: 'p2', patientName: 'Jean Exemple', servicePointCode: 'TRIAGE', status: 'waiting', waitMinutes: 41, targetState: 'EXCEEDED', version: 2 },
+    { id: 't3', token: 'A10', patientId: 'p3', patientName: 'Grace Placeholder', servicePointCode: 'TRIAGE', status: 'called', waitMinutes: 3, version: 4 },
+  ], nextCursor: null })],
+  [/emar\/orders\//, () => ({ order: { id: 'o1', patientId: 'p2', drugCode: 'DEMO-AMOX', drugName: 'Amoxicillin (demo)', drugClass: 'antibiotic', doseValue: 500, doseUnit: 'mg', route: 'oral', timeCritical: false }, tasks: [] })],
+  [/emar\/administrations/, () => [
+    { id: 'm1', orderId: 'o1', patientId: 'p2', scheduledAt: iso(-20), status: 'scheduled', withinWindow: true },
+    { id: 'm2', orderId: 'o1', patientId: 'p1', scheduledAt: iso(-95), status: 'scheduled', withinWindow: false },
+  ]],
+  [/lab-orders/, () => ({ items: [
+    { id: 'l1', accessionNumber: 'ACC-DEMO-1', patientName: 'Jean Exemple', testName: 'Full blood count', urgency: 'routine', status: 'received', specimenStatus: 'received', hasCriticalResult: false, requestedAt: iso(120) },
+    { id: 'l2', accessionNumber: 'ACC-DEMO-2', patientName: 'Amina Test', testName: 'Malaria RDT', urgency: 'urgent', status: 'completed', specimenStatus: 'received', hasCriticalResult: true, requestedAt: iso(60), results: 'Synthetic result' },
+  ], nextCursor: null })],
+  [/queues\//, () => ({ items: [
+    { id: 'w1', queue: 'pharmacy', patientName: 'Jean Exemple', title: 'Amoxicillin (demo) 500 mg', priority: 'routine', quantity: 21, status: 'open', createdAt: iso(25), version: 1 },
+    { id: 'w2', queue: 'pharmacy', patientName: 'Amina Test', title: 'Paracetamol (demo) 500 mg', priority: 'urgent', quantity: 12, status: 'open', createdAt: iso(8), version: 1 },
+  ], nextCursor: null })],
+  [/clinician-inbox-tasks\/summary/, () => ({ counts: [{ taskType: 'result_sign_off', status: 'pending', count: 3 }] })],
+  [/clinician-inbox-tasks/, () => ({ items: [{ id: 'i1', taskType: 'result_sign_off', priority: 'high', summaryEn: 'Sign off malaria RDT (demo)', summaryFr: 'Valider TDR paludisme (démo)', status: 'pending', createdAt: iso(30), version: 1 }], nextCursor: null })],
+  [/invoices/, () => ({ items: [{ id: 'v1', invoiceNumber: 'INV-DEMO-1', patientName: 'Jean Exemple', status: 'issued', totalAmount: 15000, balanceDue: 5000, issuedAt: iso(300) }], nextCursor: null })],
+  [/portal\/patients\//, () => ({ id: 'pp1', clinicNumber: 'DEMO-0001', fullName: 'Demo Patient', ageYears: 34, gender: 'female', preferredLanguage: 'en' })],
+  [/portal\/patients/, () => ({ items: [{ id: 'pp1', clinicNumber: 'DEMO-0001', fullName: 'Demo Patient', ageYears: 34, gender: 'female', preferredLanguage: 'en' }] })],
+  [/notifications/, () => ({ items: [], nextCursor: null })],
+];
+
+export const demoFetch: typeof fetch = async (input, init) => {
+  const url = typeof input === 'string' ? input : input instanceof URL ? input.href : (input as Request).url;
+  const path = url.split('?')[0]!;
+  await new Promise((r) => setTimeout(r, 150));
+  if (init?.method && init.method !== 'GET') return new Response(JSON.stringify({ id: 'demo', status: 'ok' }), { status: 201, headers: { 'Content-Type': 'application/json' } });
+  const hit = routes.find(([re]) => re.test(path));
+  if (!hit) return new Response(JSON.stringify({ title: 'Not Found', status: 404 }), { status: 404, headers: { 'Content-Type': 'application/problem+json' } });
+  return new Response(JSON.stringify(hit[1]()), { status: 200, headers: { 'Content-Type': 'application/json' } });
+};

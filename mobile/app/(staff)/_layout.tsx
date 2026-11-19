@@ -1,0 +1,22 @@
+import { Stack } from 'expo-router';
+import { useI18n } from '../../src/i18n';
+import { stackOptions } from '../../src/ui/nav';
+
+export default function StaffLayout() {
+  const { t } = useI18n();
+  return (
+    <Stack screenOptions={stackOptions}>
+      <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+      <Stack.Screen name="patient/[id]" options={{ title: t('patients') }} />
+      <Stack.Screen name="register" options={{ title: t('registerPatient') }} />
+      <Stack.Screen name="triage" options={{ title: t('triageTitle') }} />
+      <Stack.Screen name="encounter/[id]" options={{ title: t('encounter') }} />
+      <Stack.Screen name="emar" options={{ title: t('emar') }} />
+      <Stack.Screen name="lab" options={{ title: t('lab') }} />
+      <Stack.Screen name="pharmacy" options={{ title: t('pharmacy') }} />
+      <Stack.Screen name="worklist/[queue]" options={{ title: t('worklist') }} />
+      <Stack.Screen name="inbox" options={{ title: t('inbox') }} />
+      <Stack.Screen name="notifications" options={{ title: t('notifications') }} />
+    </Stack>
+  );
+}

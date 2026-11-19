@@ -1,0 +1,21 @@
+import { Tabs } from 'expo-router/js-tabs';
+import { useApp } from '../../../src/AppProvider';
+import { staffTabsFor } from '../../../src/auth/roles';
+import { useI18n } from '../../../src/i18n';
+import { icon, tabOptions } from '../../../src/ui/nav';
+
+export default function StaffTabs() {
+  const { t } = useI18n();
+  const { user } = useApp();
+  const allowed = staffTabsFor(user?.roles ?? []);
+  const hide = (k: Parameters<typeof allowed.includes>[0]) => (allowed.includes(k) ? {} : { href: null });
+  return (
+    <Tabs screenOptions={tabOptions}>
+      <Tabs.Screen name="index" options={{ title: t('home'), tabBarIcon: icon('home-outline') }} />
+      <Tabs.Screen name="patients" options={{ title: t('patients'), tabBarIcon: icon('people-outline'), ...hide('patients') }} />
+      <Tabs.Screen name="queue" options={{ title: t('queue'), tabBarIcon: icon('list-outline'), ...hide('queue') }} />
+      <Tabs.Screen name="tasks" options={{ title: t('tasks'), tabBarIcon: icon('checkbox-outline'), ...hide('tasks') }} />
+      <Tabs.Screen name="more" options={{ title: t('more'), tabBarIcon: icon('ellipsis-horizontal-circle-outline') }} />
+    </Tabs>
+  );
+}
