@@ -76,7 +76,6 @@ export const Sidebar: React.FC<SidebarProps> = ({
       items: s.items
         // the generic standards screen is only listed when a standards module is ON
         .filter((t) => t.id !== 'standards' || standardsModules.length > 0)
-        .filter((t) => !t.flag || flagOn(t.flag))
         .map((t) => ({
           id: t.id,
           label: fr ? t.fr : t.en,

@@ -55,13 +55,14 @@ export const LANDING_TAB: Record<AppRole, string> = {
  */
 export const ROLE_MENUS: Record<AppRole, MenuSection[]> = {
   clinician: [
-    { section: 'today', tabs: ['dash-clinician', 'desk-doctor', 'consult', 'ordering-desk', 'lab', 'radiology'] },
-    { section: 'care', tabs: ['directory', 'triage', 'followups', 'scheduling-desk', 'ipd', 'telehealth'] },
-    { section: 'records', tabs: ['templates', 'reports', 'approvals'] },
+    { section: 'today', tabs: ['dash-clinician', 'desk-doctor', 'consult', 'ordering-desk', 'lab', 'radiology', 'facility'] },
+    { section: 'care', tabs: ['directory', 'triage', 'intake', 'followups', 'scheduling-desk', 'telehealth', 'ipd', 'clinics', 'standards'] },
+    { section: 'pharmacy', tabs: ['pharmacy'] },
+    { section: 'records', tabs: ['templates', 'reports', 'alerts', 'comm', 'deid-exports', 'scheduling', 'approvals', 'rule-policies'] },
   ],
   triage_nurse: [
     { section: 'today', tabs: ['dash-nurse', 'desk-triage', 'triage', 'intake', 'ipd'] },
-    { section: 'care', tabs: ['scheduling-desk', 'desk-admission'] },
+    { section: 'care', tabs: ['scheduling-desk', 'desk-admission', 'facility', 'standards'] },
   ],
   pharmacist: [
     { section: 'today', tabs: ['dash-pharmacist', 'desk-pharmacy', 'pharmacy', 'ordering-desk'] },
@@ -70,18 +71,18 @@ export const ROLE_MENUS: Record<AppRole, MenuSection[]> = {
     { section: 'today', tabs: ['dash-lab', 'desk-lab', 'lab'] },
   ],
   radiographer: [
-    { section: 'today', tabs: ['radiology', 'desk-imaging', 'dash-lab'] },
+    { section: 'today', tabs: ['radiology', 'dash-lab', 'desk-imaging', 'lab'] },
   ],
   cashier: [
     { section: 'today', tabs: ['dash-cashier', 'desk-cashier', 'billing'] },
-    { section: 'finance', tabs: ['insurance'] },
+    { section: 'finance', tabs: ['insurance', 'money-controls'] },
   ],
   accountant: [
     { section: 'today', tabs: ['dash-accountant', 'billing', 'pricing-ledger', 'insurance'] },
     { section: 'finance', tabs: ['money-controls', 'payroll-approval'] },
   ],
   hr_payroll: [
-    { section: 'today', tabs: ['dash-hr', 'hr-management', 'payroll-approval', 'salaries-setup'] },
+    { section: 'today', tabs: ['dash-hr', 'hr-management', 'payroll', 'payroll-approval', 'salaries-setup'] },
   ],
   research_officer: [
     { section: 'today', tabs: ['deid-exports'] },
@@ -93,18 +94,18 @@ export const ROLE_MENUS: Record<AppRole, MenuSection[]> = {
     { section: 'today', tabs: ['patient-portal'] },
   ],
   admin: [
-    { section: 'today', tabs: ['dash-admin', 'facility', 'approvals', 'reports'] },
-    { section: 'clinical', tabs: ['directory', 'ipd', 'lab', 'pharmacy', 'scheduling'] },
-    { section: 'finance', tabs: ['billing', 'insurance', 'prices-setup', 'desk-cashier'] },
-    { section: 'people', tabs: ['hr-management', 'payroll-approval', 'user-memberships'] },
-    { section: 'platform', tabs: ['facility-settings', 'data-import', 'api-access', 'go-live'] },
+    { section: 'today', tabs: ['dash-admin', 'facility', 'approvals', 'reports', 'alerts'] },
+    { section: 'clinical', tabs: ['directory', 'ipd', 'lab', 'pharmacy', 'scheduling', 'scheduling-desk', 'templates', 'rule-policies'] },
+    { section: 'finance', tabs: ['billing', 'insurance', 'money-controls', 'prices-setup', 'catalogue', 'pricing-ledger', 'desk-cashier'] },
+    { section: 'people', tabs: ['hr-management', 'payroll', 'payroll-approval', 'salaries-setup', 'user-memberships', 'rbac'] },
+    { section: 'platform', tabs: ['admin-hub', 'facility-settings', 'system', 'go-live', 'api-access', 'gateway', 'data-import', 'sync', 'sync-review', 'deid-exports'] },
   ],
   // The platform console: its own structure (customers, revenue, operations), not the hospital menu.
   saas_admin: [
     { section: 'today', tabs: ['platform-admin'] },
     { section: 'customers', tabs: ['platform-hospitals', 'tenant-onboarding'] },
     { section: 'revenue', tabs: ['platform-subscriptions', 'platform-pricing'] },
-    { section: 'operations', tabs: ['platform-features', 'platform-activity', 'platform-audit', 'gateway', 'rule-policies', 'approvals'] },
+    { section: 'operations', tabs: ['platform-features', 'platform-activity', 'platform-audit', 'system', 'gateway', 'deid-exports', 'rule-policies', 'approvals'] },
   ],
   platform_admin: [
     { section: 'today', tabs: ['platform-admin'] },

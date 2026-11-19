@@ -9,7 +9,7 @@
  */
 import type { LucideIcon } from 'lucide-react';
 import {
-  Stamp, Activity,
+  Stamp, Activity, ShieldAlert,
   LayoutDashboard, LayoutGrid, ClipboardList, HeartPulse, Stethoscope, Users, CalendarCheck, Video, Bed, HeartHandshake,
   TestTube2, Microscope, ScanLine, ScanSearch, Package, Pill, MessageSquare, FileText, FileBarChart2, BellRing, BadgeCheck,
   CalendarRange, Wallet, Banknote, Building2, Settings2, KeyRound, Network, RefreshCw, ScrollText,
@@ -115,6 +115,7 @@ export const TABS: TabDef[] = [
   { id: 'data-import', en: 'Legacy data import', fr: 'Import des données historiques', icon: Boxes, roles: ['admin'], endpoints: ['platform/sync-review'] },
   { id: 'sync', en: 'Sync manager', fr: 'Gestion de la synchronisation', icon: RefreshCw, roles: ['admin'], endpoints: ['platform/sync'] },
   { id: 'sync-review', en: 'Sync review queue', fr: 'Revue de synchronisation', icon: ListChecks, roles: ['admin'], endpoints: ['platform/sync-review'] },
+  { id: 'system', en: 'Audit and governance', fr: 'Audit et gouvernance', icon: ShieldAlert, roles: ['admin', 'saas_admin'], endpoints: ['governance/audit-log-entries', 'governance/platform-audit-entries'] },
   { id: 'go-live', en: 'Go-live status', fr: 'État de mise en service', icon: Gauge, roles: ['admin', 'platform_admin'], endpoints: ['platform/control-plane', 'platform/my-subscription'] },
 
   // Patient.
@@ -124,6 +125,7 @@ export const TABS: TabDef[] = [
 /** Old ids kept for deep links and buttons inside screens; they open the canonical screen. */
 export const TAB_ALIASES: Record<string, string> = {
   followup: 'followups',
+  audit: 'system',
   outreach: 'reports',
   dhis2: 'reports',
   portal: 'patient-portal',
