@@ -57,6 +57,7 @@ import { PatientOverview } from './PatientOverview.tsx';
 import { usePatientDirectorySource } from '../api/patientDataSource';
 import { useOutpatientApi } from '../api/outpatientDataSource';
 import { toProblemInfo } from '../api/apiCommon';
+import { useUnsavedChanges, useSubmitGuard, savingLabel, useFieldErrors, requiredMsg } from '../hooks';
 import { ClinicNumberSettings } from './ClinicNumberSettings.tsx';
 import { PatientDuplicatesPanel } from './PatientDuplicatesPanel.tsx';
 
@@ -127,6 +128,16 @@ export const PatientDirectory: React.FC<PatientDirectoryProps> = ({
   // Notification state
   const [notification, setNotification] = useState<string | null>(null);
   const [apiWriteError, setApiWriteError] = useState<string | null>(null);
+  const REG_DEFAULTS = { newName: '', newAge: 30, newGender: 'female', newPhone: '+1 555-', newVillage: 'Highland Valley', newEmergencyContact: '', newAllergies: '', newConditions: '' };
+  const regDirty = showNewPatientModal && JSON.stringify({ newName, newAge, newGender, newPhone, newVillage, newEmergencyContact, newAllergies, newConditions }) !== JSON.stringify(REG_DEFAULTS);
+  const regGuard = useUnsavedChanges(regDirty, { language });
+  const regSubmit = useSubmitGuard();
+  const regFe = useFieldErrors();
+  const resetRegistration = () => {
+    setNewName(''); setNewAge(30); setNewGender('female'); setNewPhone('+1 555-'); setNewVillage('Highland Valley');
+    setNewEmergencyContact(''); setNewAllergies(''); setNewConditions(''); regFe.clearAll(); regSubmit.reset();
+  };
+  const closeRegistration = () => { if (regGuard.confirmDiscard()) { resetRegistration(); setApiWriteError(null); setShowNewPatientModal(false); } };
 
   const handlePatientDetectedFromBarcode = (patient: Patient) => {
     setSearchQuery(patient.clinicNumber);
@@ -536,13 +547,18 @@ export const PatientDirectory: React.FC<PatientDirectoryProps> = ({
 
   const handleRegisterNewPatient = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!newName.trim()) return;
+    if (regSubmit.busy) return;
+    const age = Number(newAge);
+    if (!regFe.validate({
+      newName: newName.trim() ? null : requiredMsg(language),
+      newAge: Number.isInteger(age) && age >= 0 && age <= 125 ? null : (language === 'fr' ? 'Âge entre 0 et 125 ans.' : 'Age must be 0 to 125 years.'),
+      newVillage: newVillage.trim() ? null : requiredMsg(language),
+    })) return;
 
     if (dataSource.mode === 'api') {
       // API mode: the server assigns the clinic number. A failure is shown and NEVER falls back to the offline engine.
       setApiWriteError(null);
-      dataSource
-        .register({
+      const form = {
           fullName: newName.trim(),
           age: Number(newAge) || 30,
           gender: newGender,
@@ -551,12 +567,12 @@ export const PatientDirectory: React.FC<PatientDirectoryProps> = ({
           emergencyContact: newEmergencyContact.trim() || undefined,
           knownAllergies: newAllergies.split(',').map((s) => s.trim()).filter(Boolean),
           chronicConditions: newConditions.split(',').map((s) => s.trim()).filter(Boolean),
-        })
+      };
+      regSubmit.run(form, () => dataSource.register(form))
         .then((created) => {
+          if (!created) return;
           setShowNewPatientModal(false);
-          setNewName('');
-          setNewAllergies('');
-          setNewConditions('');
+          resetRegistration();
           setNotification(`Patient registered: ${created.fullName} (${created.clinicNumber})`);
           setTimeout(() => setNotification(null), 3500);
         })
@@ -587,9 +603,7 @@ export const PatientDirectory: React.FC<PatientDirectoryProps> = ({
 
     onDataMutated();
     setShowNewPatientModal(false);
-    setNewName('');
-    setNewAllergies('');
-    setNewConditions('');
+    resetRegistration();
     setNotification(`Patient registered: ${created.fullName} (${created.clinicNumber})`);
 
     setTimeout(() => {
@@ -1838,7 +1852,7 @@ export const PatientDirectory: React.FC<PatientDirectoryProps> = ({
               </div>
               <button
                 type="button"
-                onClick={() => setShowNewPatientModal(false)}
+                onClick={closeRegistration}
                 className="p-1 text-slate-400 hover:text-slate-600"
               >
                 <X className="w-4 h-4" />
@@ -1851,7 +1865,7 @@ export const PatientDirectory: React.FC<PatientDirectoryProps> = ({
               </div>
             )}
 
-            <form onSubmit={handleRegisterNewPatient} className="space-y-4 text-xs">
+            <form noValidate onSubmit={handleRegisterNewPatient} className="space-y-4 text-xs">
               <div>
                 <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">
                   Full Legal Name *
@@ -1859,11 +1873,14 @@ export const PatientDirectory: React.FC<PatientDirectoryProps> = ({
                 <input
                   type="text"
                   required
+                  aria-label="Full Legal Name"
+                  {...regFe.fieldProps('newName')}
                   value={newName}
-                  onChange={(e) => setNewName(e.target.value)}
+                  onChange={(e) => { setNewName(e.target.value); regFe.clearField('newName'); }}
                   placeholder="e.g. Fatima Diallo"
                   className="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white"
                 />
+                <regFe.ErrorFor name="newName" />
               </div>
 
               <div className="grid grid-cols-2 gap-3">
@@ -1876,10 +1893,13 @@ export const PatientDirectory: React.FC<PatientDirectoryProps> = ({
                     min="0"
                     max="125"
                     required
-                    value={newAge}
+                    aria-label="Age (Years)"
+                    {...regFe.fieldProps('newAge')}
+                    value={Number.isNaN(newAge) ? '' : newAge}
                     onChange={(e) => setNewAge(parseInt(e.target.value, 10))}
                     className="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white font-mono"
                   />
+                  <regFe.ErrorFor name="newAge" />
                 </div>
 
                 <div>
@@ -1919,11 +1939,14 @@ export const PatientDirectory: React.FC<PatientDirectoryProps> = ({
                   <input
                     type="text"
                     required
+                    aria-label="Village / Community"
+                    {...regFe.fieldProps('newVillage')}
                     value={newVillage}
-                    onChange={(e) => setNewVillage(e.target.value)}
+                    onChange={(e) => { setNewVillage(e.target.value); regFe.clearField('newVillage'); }}
                     placeholder="e.g. Riverside Village"
                     className="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white"
                   />
+                  <regFe.ErrorFor name="newVillage" />
                 </div>
               </div>
 
@@ -1969,16 +1992,18 @@ export const PatientDirectory: React.FC<PatientDirectoryProps> = ({
               <div className="pt-2 flex justify-end gap-2 border-t border-slate-100 dark:border-slate-800">
                 <button
                   type="button"
-                  onClick={() => setShowNewPatientModal(false)}
+                  onClick={closeRegistration}
                   className="px-4 py-2 rounded-lg border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 font-semibold"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  className="px-4 py-2 rounded-lg bg-teal-600 hover:bg-teal-700 text-white font-semibold shadow-xs"
+                  disabled={regSubmit.busy}
+                  aria-busy={regSubmit.busy}
+                  className="px-4 py-2 rounded-lg bg-teal-600 hover:bg-teal-700 disabled:opacity-60 text-white font-semibold shadow-xs"
                 >
-                  Save to SQLite Registry
+                  {regSubmit.busy ? savingLabel(language) : 'Save to SQLite Registry'}
                 </button>
               </div>
             </form>

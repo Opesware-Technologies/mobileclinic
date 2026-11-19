@@ -55,6 +55,7 @@ import {
   Upload,
 } from 'lucide-react';
 import { offlineDb } from '../db/offlineSqlEngine.ts';
+import { problemMessage } from '../api/moduleSource';
 import { auth } from '../lib/firebase.ts';
 import { useModuleApi } from '../api/dataSourceCommon';
 import {
@@ -118,6 +119,9 @@ export const PharmacyDataEngineView: React.FC<PharmacyDataEngineViewProps> = ({
   language = 'en',
   onNavigateTab,
 }) => {
+  // api.research_ctms ON => the compensation balance is server-authoritative (LicensingAgreementsController/ResearchService):
+  // claims and payouts go to the server and the offline balance is not touched. OFF => offline engine unchanged.
+  const researchApi = useModuleApi('research_ctms', createResearchOpsApi);
   // Navigation tabs
   const [activeTab, setActiveTab] = useState<'engine' | 'scrubber' | 'licensing' | 'export' | 'pipelines'>('engine');
 
@@ -1391,6 +1395,13 @@ export const PharmacyDataEngineView: React.FC<PharmacyDataEngineViewProps> = ({
   };
 
   const handleClaimProduct = (product: InKindCatalogProduct) => {
+    if (researchApi) {
+      researchApi.claimInKind(activeFacilityAgreementId, { productId: product.id, quantity: 1 }).then(
+        (entry) => { setLicensingNotification(`Claim recorded for "${product.name}". Ref: ${entry.reference ?? entry.id}`); setClaimProductModal(null); },
+        (e) => setLicensingNotification(problemMessage(e)),
+      );
+      return;
+    }
     const res = offlineDb.claimInKindCompensation(activeFacilityAgreementId, product.id, 1);
     if (res.success && res.delivery) {
       setLicensingNotification(`Dispatched "${product.name}"! Tracking: ${res.delivery.trackingNumber}`);
@@ -1402,6 +1413,13 @@ export const PharmacyDataEngineView: React.FC<PharmacyDataEngineViewProps> = ({
   };
 
   const handleExecuteCashPayout = () => {
+    if (researchApi) {
+      researchApi.requestCashPayout(activeFacilityAgreementId, { amountXaf: payoutAmount, payoutMethod, accountDetails: payoutAccount }).then(
+        (entry) => { setLicensingNotification(`Payout instruction recorded (${payoutAmount.toLocaleString()} XAF). Ref: ${entry.reference ?? entry.id}`); setCashPayoutModalOpen(false); },
+        (e) => setLicensingNotification(problemMessage(e)),
+      );
+      return;
+    }
     const res = offlineDb.claimCashCompensationPayout(
       activeFacilityAgreementId,
       payoutAmount,

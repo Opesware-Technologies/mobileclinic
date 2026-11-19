@@ -1,0 +1,145 @@
+/**
+ * @license
+ * SPDX-License-Identifier: Apache-2.0
+ * Screen registry: one canonical id, label (EN/FR), icon and the roles allowed to open each screen.
+ * Roles come from the server role sets (src/test/resources/authz/expected-roles.json) of the endpoints each screen reads,
+ * narrowed where a screen is an administration screen. src/navigation/__tests__/permissions.test.ts checks every
+ * role listed here is allowed by the server for the screen's endpoints.
+ * Developed by Opes Health Systems
+ */
+import type { LucideIcon } from 'lucide-react';
+import {
+  LayoutDashboard, LayoutGrid, ClipboardList, HeartPulse, Stethoscope, Users, CalendarCheck, Video, Bed, HeartHandshake,
+  TestTube2, Microscope, ScanLine, Package, Pill, Smartphone, MessageSquare, FileText, FileBarChart2, BellRing, BadgeCheck,
+  CalendarRange, Wallet, Banknote, Building2, Settings2, KeyRound, Siren, FormInput, Compass, Network, RefreshCw, ScrollText,
+  UserRound, Coins, CheckSquare, HandCoins, Webhook, Rocket, FlaskConical, DatabaseZap, UserCog, ListChecks, Globe2, Tags,
+  Receipt, Gauge, CalendarClock, DoorOpen, PiggyBank, ShieldAlert, ClipboardPlus, ListOrdered, BookOpen, Puzzle, Boxes, Scale,
+} from 'lucide-react';
+import type { AppRole } from '../types/index.ts';
+
+export type ModuleFlag = 'hospital_operations' | 'revenue_cycle' | 'outpatient_clinical' | 'orders_medication';
+
+export interface TabDef {
+  id: string;
+  en: string;
+  fr: string;
+  icon: LucideIcon;
+  roles: AppRole[];
+  /** GET path prefixes (under /api/v1/) the screen reads; empty for offline-only screens. */
+  endpoints: string[];
+  /** Tenant module flag the screen needs; when OFF the sidebar shows the item disabled. */
+  flag?: ModuleFlag;
+}
+
+const STAFF: AppRole[] = ['admin', 'clinician'];
+
+export const TABS: TabDef[] = [
+  // Role dashboards (landing screens).
+  { id: 'dash-clinician', en: 'My dashboard', fr: 'Mon tableau de bord', icon: LayoutDashboard, roles: ['clinician'], endpoints: [] },
+  { id: 'dash-nurse', en: 'My dashboard', fr: 'Mon tableau de bord', icon: LayoutDashboard, roles: ['triage_nurse'], endpoints: [] },
+  { id: 'dash-pharmacist', en: 'My dashboard', fr: 'Mon tableau de bord', icon: LayoutDashboard, roles: ['pharmacist'], endpoints: [] },
+  { id: 'dash-lab', en: 'My dashboard', fr: 'Mon tableau de bord', icon: LayoutDashboard, roles: ['lab_technician', 'radiographer'], endpoints: [] },
+  { id: 'dash-cashier', en: 'My dashboard', fr: 'Mon tableau de bord', icon: LayoutDashboard, roles: ['cashier'], endpoints: [] },
+  { id: 'dash-accountant', en: 'Finance dashboard', fr: 'Tableau de bord financier', icon: LayoutDashboard, roles: ['accountant'], endpoints: [] },
+  { id: 'dash-hr', en: 'My dashboard', fr: 'Mon tableau de bord', icon: LayoutDashboard, roles: ['hr_payroll'], endpoints: [] },
+  { id: 'dash-admin', en: 'Admin dashboard', fr: 'Tableau de bord administrateur', icon: LayoutDashboard, roles: ['admin', 'saas_admin', 'platform_admin'], endpoints: [] },
+
+  // Clinical care.
+  { id: 'facility', en: 'Facility overview', fr: 'Vue d’ensemble de l’établissement', icon: LayoutGrid, roles: ['admin', 'clinician', 'saas_admin', 'triage_nurse'], endpoints: ['hospital-operations/queues'] },
+  { id: 'triage', en: 'Triage and vitals', fr: 'Triage et constantes', icon: ClipboardList, roles: ['admin', 'clinician', 'triage_nurse'], endpoints: ['outpatient-clinical/patient-queue'] },
+  { id: 'intake', en: 'Clinical intake', fr: 'Accueil clinique', icon: HeartPulse, roles: ['admin', 'clinician', 'triage_nurse'], endpoints: ['outpatient-clinical/patient-queue'] },
+  { id: 'consult', en: 'Consultation', fr: 'Consultation', icon: Stethoscope, roles: STAFF, endpoints: ['outpatient-clinical/encounters'] },
+  { id: 'directory', en: 'Patient directory', fr: 'Répertoire des patients', icon: Users, roles: ['admin', 'clinician', 'saas_admin'], endpoints: ['patient-access/patients'] },
+  { id: 'followups', en: 'Follow-up care', fr: 'Suivi des patients', icon: CalendarCheck, roles: STAFF, endpoints: ['outpatient-clinical/referrals'] },
+  { id: 'telehealth', en: 'Remote consultation', fr: 'Téléconsultation', icon: Video, roles: STAFF, endpoints: ['telehealth/sessions'] },
+  { id: 'ipd', en: 'Wards and admissions', fr: 'Services et hospitalisations', icon: Bed, roles: ['admin', 'clinician', 'saas_admin', 'triage_nurse'], endpoints: ['inpatient-acute/admissions'] },
+  { id: 'acute-java-hub', en: 'Acute care', fr: 'Soins aigus', icon: Siren, roles: STAFF, endpoints: ['inpatient-acute/news2'] },
+  { id: 'clinics', en: 'Specialised programmes', fr: 'Programmes spécialisés', icon: HeartHandshake, roles: STAFF, endpoints: ['specialties/maternity'] },
+  { id: 'mobile', en: 'Field mobile app', fr: 'Application mobile terrain', icon: Smartphone, roles: ['admin', 'clinician', 'triage_nurse'], endpoints: ['outpatient-clinical/patient-queue'] },
+  { id: 'comm', en: 'Internal messaging', fr: 'Messagerie interne', icon: MessageSquare, roles: STAFF, endpoints: ['patient-engagement/messages'] },
+  { id: 'templates', en: 'Document templates', fr: 'Modèles de documents', icon: FileText, roles: ['admin', 'clinician', 'saas_admin'], endpoints: ['governance/document-templates'] },
+  { id: 'reports', en: 'Outreach reports', fr: 'Rapports d’activité', icon: FileBarChart2, roles: ['admin', 'clinician', 'saas_admin'], endpoints: ['analytics-bi/reports'] },
+  { id: 'alerts', en: 'Public health alerts', fr: 'Alertes de santé publique', icon: BellRing, roles: ['admin', 'clinician', 'saas_admin'], endpoints: ['disease-surveillance/alerts'] },
+  { id: 'standards', en: 'Standards assessments', fr: 'Évaluations normalisées', icon: ListChecks, roles: ['admin', 'clinician', 'triage_nurse'], endpoints: ['standards-pack/chw-mobile'] },
+
+  // Workflow desks (hospital_operations).
+  { id: 'desk-triage', en: 'Triage queue', fr: 'File de triage', icon: ListOrdered, roles: ['admin', 'clinician', 'triage_nurse'], endpoints: ['hospital-operations/worklist-items'], flag: 'hospital_operations' },
+  { id: 'desk-doctor', en: 'Doctor queue', fr: 'File du médecin', icon: ClipboardPlus, roles: STAFF, endpoints: ['hospital-operations/worklist-items'], flag: 'hospital_operations' },
+  { id: 'desk-pharmacy', en: 'Dispensing queue', fr: 'File de dispensation', icon: Pill, roles: ['admin', 'clinician', 'pharmacist'], endpoints: ['hospital-operations/worklist-items'], flag: 'hospital_operations' },
+  { id: 'desk-lab', en: 'Laboratory worklist', fr: 'Liste de travail du laboratoire', icon: Microscope, roles: ['admin', 'clinician', 'lab_technician'], endpoints: ['hospital-operations/worklist-items'], flag: 'hospital_operations' },
+  { id: 'desk-imaging', en: 'Imaging worklist', fr: 'Liste de travail d’imagerie', icon: ScanLine, roles: ['admin', 'clinician', 'radiographer'], endpoints: ['hospital-operations/worklist-items'], flag: 'hospital_operations' },
+  { id: 'desk-admission', en: 'Admission desk', fr: 'Bureau des admissions', icon: DoorOpen, roles: ['admin', 'clinician', 'triage_nurse'], endpoints: ['hospital-operations/worklist-items'], flag: 'hospital_operations' },
+  { id: 'desk-cashier', en: 'Cashier desk', fr: 'Caisse', icon: HandCoins, roles: ['admin', 'cashier', 'accountant'], endpoints: ['hospital-operations/worklist-items'], flag: 'hospital_operations' },
+  { id: 'scheduling-desk', en: 'Appointments and referrals', fr: 'Rendez-vous et références', icon: CalendarClock, roles: ['admin', 'clinician', 'triage_nurse'], endpoints: ['outpatient-clinical/scheduling'], flag: 'outpatient_clinical' },
+  { id: 'ordering-desk', en: 'Orders and medication reconciliation', fr: 'Prescriptions et conciliation médicamenteuse', icon: ScrollText, roles: ['admin', 'clinician', 'pharmacist'], endpoints: ['orders-medication/prescription-orders'], flag: 'orders_medication' },
+
+  // Diagnostics and pharmacy.
+  { id: 'lab', en: 'Laboratory and imaging', fr: 'Laboratoire et imagerie', icon: TestTube2, roles: ['admin', 'clinician', 'saas_admin', 'lab_technician', 'radiographer'], endpoints: ['diagnostics/lab-orders', 'diagnostics/radiology-studies'] },
+  { id: 'pharmacy', en: 'Pharmacy stock', fr: 'Stock de la pharmacie', icon: Package, roles: ['admin', 'clinician', 'saas_admin', 'pharmacist'], endpoints: ['orders-medication/stock-lots'] },
+
+  // Finance.
+  { id: 'billing', en: 'Revenue and billing', fr: 'Recettes et facturation', icon: Wallet, roles: ['admin', 'saas_admin', 'cashier', 'accountant'], endpoints: ['revenue-cycle/invoices'] },
+  { id: 'insurance', en: 'Insurance and claims', fr: 'Assurances et réclamations', icon: BadgeCheck, roles: ['admin', 'saas_admin', 'cashier', 'accountant'], endpoints: ['revenue-cycle/claims'] },
+  { id: 'money-controls', en: 'Money controls', fr: 'Contrôles financiers', icon: Scale, roles: ['admin', 'saas_admin', 'cashier', 'accountant'], endpoints: ['revenue-cycle/money-rules'], flag: 'revenue_cycle' },
+  { id: 'catalogue', en: 'Clinic catalogue', fr: 'Catalogue de la clinique', icon: Tags, roles: ['admin', 'saas_admin'], endpoints: ['revenue-cycle/tariff-changes'], flag: 'revenue_cycle' },
+  { id: 'prices-setup', en: 'Prices and setup', fr: 'Prix et configuration', icon: Coins, roles: ['admin', 'saas_admin'], endpoints: ['revenue-cycle/tariff-changes'] },
+  { id: 'pricing-ledger', en: 'Pricing ledger', fr: 'Registre des prix', icon: Receipt, roles: ['admin', 'saas_admin'], endpoints: ['revenue-cycle/general-ledger'] },
+
+  // People.
+  { id: 'payroll', en: 'Payroll (CNPS and DIPE)', fr: 'Paie (CNPS et DIPE)', icon: Banknote, roles: ['admin', 'hr_payroll', 'accountant'], endpoints: ['workforce/pay-scales'] },
+  { id: 'salaries-setup', en: 'Salary setup', fr: 'Configuration des salaires', icon: PiggyBank, roles: ['admin', 'hr_payroll', 'accountant'], endpoints: ['workforce/pay-scales'] },
+  { id: 'hr-management', en: 'Staff records', fr: 'Dossiers du personnel', icon: UserCog, roles: ['admin'], endpoints: ['workforce/staff-employees'] },
+  { id: 'scheduling', en: 'Resource planner', fr: 'Planification des ressources', icon: CalendarRange, roles: ['admin', 'clinician', 'saas_admin'], endpoints: ['hospital-operations/resources'] },
+  { id: 'user-memberships', en: 'User memberships', fr: 'Comptes utilisateurs', icon: Users, roles: ['admin'], endpoints: ['platform/user-memberships'] },
+  { id: 'rbac', en: 'Roles and permissions', fr: 'Rôles et autorisations', icon: KeyRound, roles: ['admin'], endpoints: ['platform/roles'] },
+
+  // Facility administration.
+  { id: 'admin-hub', en: 'Admin and facility hub', fr: 'Administration de l’établissement', icon: Building2, roles: ['admin', 'saas_admin'], endpoints: ['hospital-operations/facility-account'] },
+  { id: 'facility-settings', en: 'Facility settings', fr: 'Paramètres de l’établissement', icon: Settings2, roles: ['admin'], endpoints: ['hospital-operations/facility-account'] },
+  { id: 'approvals', en: 'Approvals', fr: 'Approbations', icon: CheckSquare, roles: ['admin', 'clinician', 'saas_admin'], endpoints: ['revenue-cycle/money-rules'] },
+  { id: 'rule-policies', en: 'Rule policies', fr: 'Politiques de règles', icon: BookOpen, roles: ['admin', 'clinician', 'saas_admin', 'platform_admin'], endpoints: ['platform/rule-policies'] },
+  { id: 'platform-multipliers', en: 'Form builder and rules', fr: 'Formulaires et règles', icon: FormInput, roles: ['admin', 'saas_admin'], endpoints: ['governance/forms'] },
+  { id: 'system', en: 'Audit and system settings', fr: 'Audit et paramètres système', icon: ShieldAlert, roles: ['admin', 'saas_admin'], endpoints: ['governance/audit-log-entries', 'governance/platform-audit-entries'] },
+
+  // Platform and integration.
+  { id: 'platform-admin', en: 'SaaS platform admin', fr: 'Administration de la plateforme SaaS', icon: Globe2, roles: ['saas_admin', 'platform_admin'], endpoints: ['platform/control-plane', 'governance/platform-audit-entries'] },
+  { id: 'tenant-onboarding', en: 'Tenant onboarding', fr: 'Intégration des locataires', icon: Rocket, roles: ['saas_admin', 'platform_admin'], endpoints: ['platform/control-plane', 'governance/platform-audit-entries'] },
+  { id: 'platform-pricing', en: 'Platform pricing', fr: 'Tarification de la plateforme', icon: Coins, roles: ['saas_admin', 'platform_admin'], endpoints: ['platform/control-plane', 'governance/platform-audit-entries'] },
+  { id: 'pharmacy-data-engine', en: 'Data engine and licensing', fr: 'Moteur de données et licences', icon: DatabaseZap, roles: ['admin', 'saas_admin', 'research_officer'], endpoints: ['research-ctms/licensing-agreements'] },
+  { id: 'deid-exports', en: 'De-identified research exports', fr: 'Exports de recherche anonymisés', icon: FlaskConical, roles: ['admin', 'clinician', 'saas_admin', 'research_officer'], endpoints: ['research-ctms/deid-exports'] },
+  { id: 'gateway', en: 'Interoperability gateway', fr: 'Passerelle d’interopérabilité', icon: Network, roles: ['admin', 'saas_admin', 'fhir_partner'], endpoints: ['research-ctms/fhir'] },
+  { id: 'api-access', en: 'API keys and webhooks', fr: 'Clés API et webhooks', icon: Webhook, roles: ['admin'], endpoints: ['platform/api-clients'] },
+  { id: 'data-import', en: 'Legacy data import', fr: 'Import des données historiques', icon: Boxes, roles: ['admin'], endpoints: ['platform/sync-review'] },
+  { id: 'sync', en: 'Sync manager', fr: 'Gestion de la synchronisation', icon: RefreshCw, roles: ['admin'], endpoints: ['platform/sync'] },
+  { id: 'sync-review', en: 'Sync review queue', fr: 'Revue de synchronisation', icon: ListChecks, roles: ['admin'], endpoints: ['platform/sync-review'] },
+  { id: 'go-live', en: 'Go-live status', fr: 'État de mise en service', icon: Gauge, roles: ['admin', 'platform_admin'], endpoints: ['platform/control-plane', 'platform/my-subscription'] },
+  { id: 'audsaas', en: 'Launch auditor', fr: 'Audit de lancement', icon: Compass, roles: ['admin', 'saas_admin'], endpoints: ['revenue-cycle/general-ledger'] },
+
+  // Patient.
+  { id: 'patient-portal', en: 'Patient portal', fr: 'Portail patient', icon: UserRound, roles: ['patient', 'admin'], endpoints: ['patient-access/portal'] },
+];
+
+/** Old ids kept for deep links and buttons inside screens; they open the canonical screen. */
+export const TAB_ALIASES: Record<string, string> = {
+  followup: 'followups',
+  outreach: 'reports',
+  dhis2: 'reports',
+  audit: 'system',
+  portal: 'patient-portal',
+  'approvals-inbox': 'approvals',
+  'form-builder': 'platform-multipliers',
+  terminology: 'platform-multipliers',
+  notifications: 'platform-multipliers',
+};
+
+/** Dynamic module screens (reg-<module>, clin-<module>): the module screens apply their own per-record role rules. */
+export const DYNAMIC_PREFIXES: { prefix: string; roles: AppRole[]; icon: LucideIcon }[] = [
+  { prefix: 'reg-', roles: ['admin', 'clinician', 'saas_admin'], icon: Puzzle },
+  { prefix: 'clin-', roles: ['admin', 'clinician', 'saas_admin', 'triage_nurse'], icon: Stethoscope },
+];
+
+export const TAB_BY_ID: Record<string, TabDef> = Object.fromEntries(TABS.map((t) => [t.id, t]));
+
+export function canonicalTab(id: string): string {
+  return TAB_ALIASES[id] ?? id;
+}

@@ -46,7 +46,7 @@ export const TenantFlagsPanel: React.FC<{ cp: Cp; tenants: { id: string; name: s
 
   const state = (f: CpFlagState) => (f.explicit ? (f.enabled ? 'ON' : 'OFF (set)') : 'OFF (default)');
   return (
-    <section aria-labelledby="tenant-flags" data-testid="tenant-flags-panel" className="p-4 rounded-xl border bg-white dark:bg-slate-900 space-y-3 text-xs">
+    <section aria-labelledby="tenant-flags" data-testid="tenant-flags-panel" className="p-4 rounded-xl border bg-white space-y-3 text-xs">
       <h2 id="tenant-flags" className="text-sm font-bold flex items-center gap-2"><ToggleRight className="w-4 h-4 text-teal-700" aria-hidden="true" />Tenant module flags</h2>
       <label className="flex items-center gap-2">Tenant
         <select aria-label="Tenant for flags" value={tenantId} onChange={(e) => { setTenantId(e.target.value); setPending(null); setResult(null); }} className="border rounded px-2 py-1">

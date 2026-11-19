@@ -18,6 +18,29 @@ export function newIdempotencyKey(): string {
   return globalThis.crypto?.randomUUID?.() ?? `k-${Date.now()}-${Math.random().toString(36).slice(2)}`;
 }
 
+/**
+ * Keys for create calls whose caller did not pass one. The key is remembered per (path + body) until that call
+ * SUCCEEDS, so a retry of the same action after a network error or 5xx re-sends the SAME key (the server then replays
+ * the first result instead of creating a duplicate). After success the entry is dropped, so a genuinely new identical
+ * submission later gets a fresh key. Forms should still pass their own per-submission key (see useSubmitGuard).
+ */
+const pendingKeys = new Map<string, string>();
+function stableJson(v: unknown): string {
+  if (v === null || typeof v !== 'object') return JSON.stringify(v) ?? 'undefined';
+  if (Array.isArray(v)) return `[${v.map(stableJson).join(',')}]`;
+  return `{${Object.keys(v as object).sort().map(k => `${JSON.stringify(k)}:${stableJson((v as Record<string, unknown>)[k])}`).join(',')}}`;
+}
+/** The key a create without an explicit key will use for this (path, body) until it succeeds. */
+export function pendingIdempotencyKey(path: string, body: unknown): string {
+  const id = `${path}\u0000${stableJson(body)}`;
+  let k = pendingKeys.get(id);
+  if (!k) { k = newIdempotencyKey(); pendingKeys.set(id, k); }
+  return k;
+}
+function settlePendingKey(path: string, body: unknown): void { pendingKeys.delete(`${path}\u0000${stableJson(body)}`); }
+/** Test hook. */
+export function _resetPendingIdempotencyKeys(): void { pendingKeys.clear(); }
+
 /** Builds `?a=1&b=2`, skipping undefined, null and empty-string values. `false` is kept (it is a real filter value). */
 export function qs(params: Query): string {
   const e = Object.entries(params as Record<string, string | number | boolean | undefined | null>).filter(([, v]) => v !== undefined && v !== null && v !== '');
@@ -96,8 +119,14 @@ export function moduleCalls(client: Client, base: string) {
   const c = client.call;
   return {
     get: <T>(path: string, query: Query = {}) => c<T>('GET', `${base}${path}${qs(query)}`),
-    /** Create with the REQUIRED Idempotency-Key. Pass the same key when retrying the same user action. */
-    create: <T>(path: string, body: unknown, key: string = newIdempotencyKey()) => c<T>('POST', `${base}${path}`, body, { 'Idempotency-Key': key }),
+    /** Create with the REQUIRED Idempotency-Key. Without a key, a key stable across retries of the same (path, body) is used until it succeeds. */
+    create: async <T>(path: string, body: unknown, key?: string): Promise<T> => {
+      const full = `${base}${path}`;
+      if (key) return c<T>('POST', full, body, { 'Idempotency-Key': key });
+      const r = await c<T>('POST', full, body, { 'Idempotency-Key': pendingIdempotencyKey(full, body) });
+      settlePendingKey(full, body);
+      return r;
+    },
     post: <T>(path: string, body?: unknown) => c<T>('POST', `${base}${path}`, body),
     put: <T>(path: string, body: unknown, version?: number) =>
       c<T>('PUT', `${base}${path}`, body, version === undefined ? {} : { 'If-Match': String(version) }),

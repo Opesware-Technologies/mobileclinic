@@ -126,26 +126,26 @@ export const HospitalAcuteCareAndJavaHub: React.FC = () => {
   return (
     <div className="space-y-6">
       {/* Header Banner */}
-      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-6">
+      <div className="bg-white border border-slate-200 rounded-xl p-6">
         <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
           <div>
-            <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-blue-700 dark:text-blue-400 mb-1">
+            <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-blue-700 mb-1">
               <Stethoscope className="w-4 h-4" />
               <span>Wave 2 Acute Care Depth &amp; Part 7 Java Spring Boot 3 Modular Monolith</span>
             </div>
-            <h1 className="text-2xl font-bold text-slate-900 dark:text-white">
+            <h1 className="text-2xl font-bold text-slate-900">
               Hospital Acute Care Command &amp; Java 15-Domain Architecture
             </h1>
-            <p className="text-sm text-slate-600 dark:text-slate-400 mt-1">
+            <p className="text-sm text-slate-600 mt-1">
               Modules #6 Clinician Inbox · #17 Blood Bank · #19/20 Emergency &amp; NEWS2 · #21/24 ICU &amp; NICU · #22 Operating Theatre · Part 7 Spring Boot 3 Bounded Contexts
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
-            <span className="px-3 py-1.5 rounded-lg text-xs font-semibold bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 flex items-center gap-1.5">
+            <span className="px-3 py-1.5 rounded-lg text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200 flex items-center gap-1.5">
               <CheckCircle2 className="w-3.5 h-3.5" />
               ArchUnit 15-Domain Isolation Verified
             </span>
-            <span className="px-3 py-1.5 rounded-lg text-xs font-semibold bg-blue-50 dark:bg-blue-950/50 text-blue-700 dark:text-blue-300 border border-blue-200 dark:border-blue-800 flex items-center gap-1.5">
+            <span className="px-3 py-1.5 rounded-lg text-xs font-semibold bg-blue-50 text-blue-700 border border-blue-200 flex items-center gap-1.5">
               <Cpu className="w-3.5 h-3.5" />
               Spring Boot 3.3.5 · Java 17 · OpenAPI 3.1
             </span>
@@ -153,7 +153,7 @@ export const HospitalAcuteCareAndJavaHub: React.FC = () => {
         </div>
 
         {/* Navigation Tabs */}
-        <div className="flex flex-wrap gap-2 mt-6 pt-4 border-t border-slate-200 dark:border-slate-800">
+        <div className="flex flex-wrap gap-2 mt-6 pt-4 border-t border-slate-200">
           {[
             { id: 'inbox_6', label: 'Module 6: Clinician Inbox', icon: ClipboardCheck },
             { id: 'ed_news2_20', label: 'Modules 19–20: ED Bays & NEWS2', icon: AlertTriangle },
@@ -171,7 +171,7 @@ export const HospitalAcuteCareAndJavaHub: React.FC = () => {
                 className={`px-3.5 py-2 rounded-lg text-xs font-semibold flex items-center gap-2 border transition-colors ${
                   active
                     ? 'bg-blue-600 text-white border-blue-600'
-                    : 'bg-slate-50 dark:bg-slate-800/60 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:bg-slate-100'
+                    : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'
                 }`}
               >
                 <Icon className="w-3.5 h-3.5" />
@@ -184,29 +184,29 @@ export const HospitalAcuteCareAndJavaHub: React.FC = () => {
 
       {/* Tab 1: Module 6 Clinician Workspace & Task Inbox */}
       {activeTab === 'inbox_6' && (
-        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-6 space-y-4">
+        <div className="bg-white border border-slate-200 rounded-xl p-6 space-y-4">
           <div className="flex items-center justify-between">
             <div>
-              <h2 className="text-lg font-bold text-slate-900 dark:text-white">
+              <h2 className="text-lg font-bold text-slate-900">
                 Module 6 — Clinician Workspace &amp; Task Inbox
               </h2>
               <p className="text-xs text-slate-500">
                 Critical lab/imaging sign-off queue, resident order co-signatures, and telephone/verbal order reconciliation.
               </p>
             </div>
-            <span className="text-xs font-mono px-2.5 py-1 rounded bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300">
+            <span className="text-xs font-mono px-2.5 py-1 rounded bg-slate-100 text-slate-700">
               GET /api/v1/domain-b/inbox-tasks
             </span>
           </div>
 
-          <div className="divide-y divide-slate-200 dark:divide-slate-800">
+          <div className="divide-y divide-slate-200">
             {tasks.map((task) => (
               <div key={task.id} className="py-4 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
                 <div className="space-y-1">
                   <div className="flex items-center gap-2">
                     <span className="text-xs font-mono font-bold text-slate-500">{task.taskCode}</span>
                     <span
-                      className={`px-2 py-0.5 rounded text-[11px] font-bold uppercase ${
+                      className={`px-2 py-0.5 rounded text-xs font-bold uppercase ${
                         task.priority === 'critical'
                           ? 'bg-red-50 text-red-700 border border-red-200'
                           : 'bg-amber-50 text-amber-700 border border-amber-200'
@@ -214,11 +214,11 @@ export const HospitalAcuteCareAndJavaHub: React.FC = () => {
                     >
                       {task.priority}
                     </span>
-                    <span className="text-xs font-semibold text-blue-700 dark:text-blue-400">
+                    <span className="text-xs font-semibold text-blue-700">
                       {task.patientName} ({task.patientId})
                     </span>
                   </div>
-                  <p className="text-sm font-semibold text-slate-900 dark:text-white">{task.summaryEn}</p>
+                  <p className="text-sm font-semibold text-slate-900">{task.summaryEn}</p>
                   <p className="text-xs text-slate-500 italic">FR: {task.summaryFr}</p>
                 </div>
                 <div className="flex items-center gap-3">
@@ -245,12 +245,12 @@ export const HospitalAcuteCareAndJavaHub: React.FC = () => {
       {/* Tab 2: Modules 19 & 20 Emergency Bays & NEWS2 */}
       {activeTab === 'ed_news2_20' && (
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-          <div className="lg:col-span-2 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-6 space-y-4">
+          <div className="lg:col-span-2 bg-white border border-slate-200 rounded-xl p-6 space-y-4">
             <div className="flex items-center justify-between">
-              <h2 className="text-lg font-bold text-slate-900 dark:text-white">
+              <h2 className="text-lg font-bold text-slate-900">
                 Module 20 — Live Emergency Department Bay Tracking Board
               </h2>
-              <span className="text-xs font-mono px-2.5 py-1 rounded bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300">
+              <span className="text-xs font-mono px-2.5 py-1 rounded bg-slate-100 text-slate-700">
                 GET /api/v1/domain-e/ed-bays
               </span>
             </div>
@@ -260,8 +260,8 @@ export const HospitalAcuteCareAndJavaHub: React.FC = () => {
                   key={bay.id}
                   className={`p-4 rounded-xl border ${
                     bay.codeBlueActive
-                      ? 'border-red-500 bg-red-50/40 dark:bg-red-950/20'
-                      : 'border-slate-200 dark:border-slate-800'
+                      ? 'border-red-500 bg-red-50/40'
+                      : 'border-slate-200'
                   } space-y-2`}
                 >
                   <div className="flex items-center justify-between">
@@ -272,16 +272,16 @@ export const HospitalAcuteCareAndJavaHub: React.FC = () => {
                       Acuity Level {bay.acuityLevel} · NEWS2: {bay.news2Score}
                     </span>
                   </div>
-                  <div className="font-bold text-slate-900 dark:text-white">{bay.patientName}</div>
-                  <p className="text-xs text-slate-600 dark:text-slate-400">{bay.chiefComplaint}</p>
-                  <div className="flex items-center justify-between pt-2 border-t border-slate-100 dark:border-slate-800">
+                  <div className="font-bold text-slate-900">{bay.patientName}</div>
+                  <p className="text-xs text-slate-600">{bay.chiefComplaint}</p>
+                  <div className="flex items-center justify-between pt-2 border-t border-slate-100">
                     <span className="text-xs text-slate-500">Nurse: {bay.assignedNurse}</span>
                     <button
                       onClick={() => handleToggleCodeBlue(bay.id)}
                       className={`px-2.5 py-1 rounded text-xs font-bold ${
                         bay.codeBlueActive
                           ? 'bg-red-600 text-white'
-                          : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300'
+                          : 'bg-slate-100 text-slate-700'
                       }`}
                     >
                       {bay.codeBlueActive ? 'CODE BLUE ACTIVE' : 'Trigger Code Blue'}
@@ -292,8 +292,8 @@ export const HospitalAcuteCareAndJavaHub: React.FC = () => {
             </div>
           </div>
 
-          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-6 space-y-4">
-            <h3 className="text-base font-bold text-slate-900 dark:text-white">
+          <div className="bg-white border border-slate-200 rounded-xl p-6 space-y-4">
+            <h3 className="text-base font-bold text-slate-900">
               Module 19 — NEWS2 Early Warning &amp; Sepsis Calculator
             </h3>
             <div className="grid grid-cols-2 gap-3 text-xs">
@@ -303,7 +303,7 @@ export const HospitalAcuteCareAndJavaHub: React.FC = () => {
                   type="number"
                   value={respRate}
                   onChange={(e) => setRespRate(Number(e.target.value))}
-                  className="w-full px-2.5 py-1.5 rounded border border-slate-300 dark:border-slate-700 bg-transparent"
+                  className="w-full px-2.5 py-1.5 rounded border border-slate-300 bg-transparent"
                 />
               </label>
               <label className="space-y-1">
@@ -312,7 +312,7 @@ export const HospitalAcuteCareAndJavaHub: React.FC = () => {
                   type="number"
                   value={spo2}
                   onChange={(e) => setSpo2(Number(e.target.value))}
-                  className="w-full px-2.5 py-1.5 rounded border border-slate-300 dark:border-slate-700 bg-transparent"
+                  className="w-full px-2.5 py-1.5 rounded border border-slate-300 bg-transparent"
                 />
               </label>
               <label className="space-y-1">
@@ -321,7 +321,7 @@ export const HospitalAcuteCareAndJavaHub: React.FC = () => {
                   type="number"
                   value={sysBp}
                   onChange={(e) => setSysBp(Number(e.target.value))}
-                  className="w-full px-2.5 py-1.5 rounded border border-slate-300 dark:border-slate-700 bg-transparent"
+                  className="w-full px-2.5 py-1.5 rounded border border-slate-300 bg-transparent"
                 />
               </label>
               <label className="space-y-1">
@@ -330,16 +330,16 @@ export const HospitalAcuteCareAndJavaHub: React.FC = () => {
                   type="number"
                   value={hr}
                   onChange={(e) => setHr(Number(e.target.value))}
-                  className="w-full px-2.5 py-1.5 rounded border border-slate-300 dark:border-slate-700 bg-transparent"
+                  className="w-full px-2.5 py-1.5 rounded border border-slate-300 bg-transparent"
                 />
               </label>
             </div>
-            <div className="p-4 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/40 space-y-1">
+            <div className="p-4 rounded-xl border border-slate-200 bg-slate-50 space-y-1">
               <div className="flex items-center justify-between">
-                <span className="text-xs font-semibold text-slate-600 dark:text-slate-400">Calculated NEWS2 Score:</span>
+                <span className="text-xs font-semibold text-slate-600">Calculated NEWS2 Score:</span>
                 <span className="text-xl font-black text-red-600">{news2Result.score}</span>
               </div>
-              <div className="text-xs font-bold uppercase text-slate-700 dark:text-slate-300">
+              <div className="text-xs font-bold uppercase text-slate-700">
                 Clinical Risk: {news2Result.riskLevel} ·{' '}
                 {news2Result.sepsisScreeningRequired ? 'SEPSIS BUNDLE ESCALATION REQUIRED' : 'Routine Monitoring'}
               </div>
@@ -350,18 +350,18 @@ export const HospitalAcuteCareAndJavaHub: React.FC = () => {
 
       {/* Tab 3: Modules 21 & 24 ICU / NICU Flowsheets */}
       {activeTab === 'icu_nicu_21_24' && (
-        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-6 space-y-4">
+        <div className="bg-white border border-slate-200 rounded-xl p-6 space-y-4">
           <div className="flex items-center justify-between">
-            <h2 className="text-lg font-bold text-slate-900 dark:text-white">
+            <h2 className="text-lg font-bold text-slate-900">
               Modules 21 &amp; 24 — Critical Care (ICU/HDU) &amp; Neonatal (NICU) Flow Sheets
             </h2>
-            <span className="text-xs font-mono px-2.5 py-1 rounded bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300">
+            <span className="text-xs font-mono px-2.5 py-1 rounded bg-slate-100 text-slate-700">
               GET /api/v1/domain-e/icu-flowsheets
             </span>
           </div>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             {icuSheets.map((sheet) => (
-              <div key={sheet.id} className="p-4 rounded-xl border border-slate-200 dark:border-slate-800 space-y-2">
+              <div key={sheet.id} className="p-4 rounded-xl border border-slate-200 space-y-2">
                 <div className="flex items-center justify-between">
                   <span className="px-2.5 py-0.5 rounded text-xs font-bold bg-blue-50 text-blue-700 border border-blue-200">
                     {sheet.unitType} · {sheet.bedCode}
@@ -370,17 +370,17 @@ export const HospitalAcuteCareAndJavaHub: React.FC = () => {
                     SOFA: {sheet.sofaScore} | APACHE II: {sheet.apacheIiScore}
                   </span>
                 </div>
-                <div className="font-bold text-slate-900 dark:text-white">{sheet.patientName}</div>
+                <div className="font-bold text-slate-900">{sheet.patientName}</div>
                 <div className="grid grid-cols-3 gap-2 text-xs pt-2">
-                  <div className="p-2 rounded bg-slate-50 dark:bg-slate-800">
+                  <div className="p-2 rounded bg-slate-50">
                     <span className="text-slate-500 block">Ventilator</span>
                     <span className="font-bold">{sheet.ventilatorMode} ({sheet.fio2Pct}% FiO2)</span>
                   </div>
-                  <div className="p-2 rounded bg-slate-50 dark:bg-slate-800">
+                  <div className="p-2 rounded bg-slate-50">
                     <span className="text-slate-500 block">PEEP / Balance</span>
                     <span className="font-bold">{sheet.peepCmH2o} cmH2O · {sheet.fluidBalanceMl24h} mL</span>
                   </div>
-                  <div className="p-2 rounded bg-slate-50 dark:bg-slate-800">
+                  <div className="p-2 rounded bg-slate-50">
                     <span className="text-slate-500 block">NICU Protocol</span>
                     <span className="font-bold">
                       {sheet.nicuPhototherapyActive ? 'Phototherapy + KMC' : 'Adult ICU Bundle'}
@@ -395,21 +395,21 @@ export const HospitalAcuteCareAndJavaHub: React.FC = () => {
 
       {/* Tab 4: Module 22 Operating Theatre & PACU */}
       {activeTab === 'theatre_22' && (
-        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-6 space-y-4">
+        <div className="bg-white border border-slate-200 rounded-xl p-6 space-y-4">
           <div className="flex items-center justify-between">
-            <h2 className="text-lg font-bold text-slate-900 dark:text-white">
+            <h2 className="text-lg font-bold text-slate-900">
               Module 22 — Operating Theatre, WHO Surgical Safety Checklist &amp; PACU Recovery
             </h2>
-            <span className="text-xs font-mono px-2.5 py-1 rounded bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300">
+            <span className="text-xs font-mono px-2.5 py-1 rounded bg-slate-100 text-slate-700">
               GET /api/v1/domain-e/surgical-cases
             </span>
           </div>
           {surgicalCases.map((sc) => (
-            <div key={sc.id} className="p-4 rounded-xl border border-slate-200 dark:border-slate-800 space-y-3">
+            <div key={sc.id} className="p-4 rounded-xl border border-slate-200 space-y-3">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
                   <span className="text-xs font-mono font-bold text-blue-600">{sc.caseCode} · {sc.theatreRoom}</span>
-                  <h3 className="text-base font-bold text-slate-900 dark:text-white">
+                  <h3 className="text-base font-bold text-slate-900">
                     {sc.patientName} — {sc.procedureName}
                   </h3>
                 </div>
@@ -417,7 +417,7 @@ export const HospitalAcuteCareAndJavaHub: React.FC = () => {
                   {sc.asaClass} · Aldrete PACU Score: {sc.aldretePacuScore}/10
                 </span>
               </div>
-              <div className="text-xs text-slate-600 dark:text-slate-400">
+              <div className="text-xs text-slate-600">
                 Lead Surgeon: <strong>{sc.leadSurgeon}</strong> · Anaesthetist: <strong>{sc.anaesthetist}</strong> · Implant Serial: <code>{sc.implantSerialNumber}</code>
               </div>
               <div className="flex flex-wrap gap-2 pt-2">
@@ -447,29 +447,29 @@ export const HospitalAcuteCareAndJavaHub: React.FC = () => {
 
       {/* Tab 5: Module 17 Blood Bank & Transfusion */}
       {activeTab === 'blood_bank_17' && (
-        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-6 space-y-4">
+        <div className="bg-white border border-slate-200 rounded-xl p-6 space-y-4">
           <div className="flex items-center justify-between">
-            <h2 className="text-lg font-bold text-slate-900 dark:text-white">
+            <h2 className="text-lg font-bold text-slate-900">
               Module 17 — CNTS Blood Bank, Cross-Match &amp; Cold-Chain Traceability
             </h2>
-            <span className="text-xs font-mono px-2.5 py-1 rounded bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300">
+            <span className="text-xs font-mono px-2.5 py-1 rounded bg-slate-100 text-slate-700">
               GET /api/v1/domain-d/blood-bank
             </span>
           </div>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             {bloodUnits.map((unit) => (
-              <div key={unit.id} className="p-4 rounded-xl border border-slate-200 dark:border-slate-800 space-y-2">
+              <div key={unit.id} className="p-4 rounded-xl border border-slate-200 space-y-2">
                 <div className="flex items-center justify-between">
                   <span className="font-mono text-xs font-bold">{unit.bagSerialNumber}</span>
                   <span className="px-2.5 py-0.5 rounded text-xs font-black bg-red-50 text-red-700 border border-red-200">
                     {unit.aboRhGroup} · {unit.componentType}
                   </span>
                 </div>
-                <div className="text-xs text-slate-600 dark:text-slate-400">
+                <div className="text-xs text-slate-600">
                   Cold-Chain: <strong>{unit.storageTempCelsius}°C</strong> · Screening: <strong>{unit.donorScreeningStatus}</strong>
                 </div>
                 <div className="text-xs text-slate-500">{unit.transfusionReactionNote}</div>
-                <div className="flex items-center justify-between pt-2 border-t border-slate-100 dark:border-slate-800">
+                <div className="flex items-center justify-between pt-2 border-t border-slate-100">
                   <span className="text-xs font-semibold uppercase text-blue-600">{unit.status}</span>
                   {unit.status !== 'transfused' && (
                     <button
@@ -488,10 +488,10 @@ export const HospitalAcuteCareAndJavaHub: React.FC = () => {
 
       {/* Tab 6: Part 7 Java 15-Domain Modular Monolith */}
       {activeTab === 'java_architecture_part7' && (
-        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-6 space-y-4">
+        <div className="bg-white border border-slate-200 rounded-xl p-6 space-y-4">
           <div className="flex items-center justify-between">
             <div>
-              <h2 className="text-lg font-bold text-slate-900 dark:text-white">
+              <h2 className="text-lg font-bold text-slate-900">
                 Part 7 — Java Spring Boot 3 Modular Monolith (15 Bounded Contexts A–O)
               </h2>
               <p className="text-xs text-slate-500">
@@ -506,7 +506,7 @@ export const HospitalAcuteCareAndJavaHub: React.FC = () => {
           <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse text-xs">
               <thead>
-                <tr className="border-b border-slate-200 dark:border-slate-800 text-slate-500 uppercase">
+                <tr className="border-b border-slate-200 text-slate-500 uppercase">
                   <th className="py-2.5 px-3">Bounded Context</th>
                   <th className="py-2.5 px-3">Java Package</th>
                   <th className="py-2.5 px-3">Modules</th>
@@ -514,14 +514,14 @@ export const HospitalAcuteCareAndJavaHub: React.FC = () => {
                   <th className="py-2.5 px-3">Primary REST Endpoint</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-200 dark:divide-slate-800">
+              <tbody className="divide-y divide-slate-200">
                 {javaDomains.map((d) => (
                   <tr key={d.code}>
-                    <td className="py-2.5 px-3 font-bold text-slate-900 dark:text-white">{d.code}</td>
-                    <td className="py-2.5 px-3 font-mono text-blue-600 dark:text-blue-400">..domains.{d.pkg}</td>
+                    <td className="py-2.5 px-3 font-bold text-slate-900">{d.code}</td>
+                    <td className="py-2.5 px-3 font-mono text-blue-600">..domains.{d.pkg}</td>
                     <td className="py-2.5 px-3 font-semibold">{d.modules}</td>
-                    <td className="py-2.5 px-3 text-slate-600 dark:text-slate-300">{d.title}</td>
-                    <td className="py-2.5 px-3 font-mono text-emerald-700 dark:text-emerald-400">{d.endpoint}</td>
+                    <td className="py-2.5 px-3 text-slate-600">{d.title}</td>
+                    <td className="py-2.5 px-3 font-mono text-emerald-700">{d.endpoint}</td>
                   </tr>
                 ))}
               </tbody>

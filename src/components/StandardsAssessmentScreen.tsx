@@ -37,7 +37,7 @@ export const StandardsAssessmentScreen: React.FC<{ role: AppRole; language?: Reg
   if (!def) return null; // flag OFF for every standards module: nothing rendered, nothing requested
   if (!canReadStandards(role)) return <div role="status" className="p-3 rounded-xl border bg-slate-50">{t('Your role cannot open this screen.')}</div>;
   return (
-    <section aria-labelledby={`${pickerId}-h`} data-testid="standards-screen" className="p-4 rounded-xl border bg-white dark:bg-slate-900 space-y-3 text-sm">
+    <section aria-labelledby={`${pickerId}-h`} data-testid="standards-screen" className="p-4 rounded-xl border bg-white space-y-3 text-sm">
       <h2 id={`${pickerId}-h`} className="font-bold text-base">{t('Standards assessments')}</h2>
       <div className="flex items-center gap-2">
         <label htmlFor={`${pickerId}-m`} className="font-medium">{t('Module')}</label>
