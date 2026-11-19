@@ -1,0 +1,328 @@
+package com.opeshealth.portal;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import com.opeshealth.diagnostics.application.DiagnosticsException;
+import com.opeshealth.diagnostics.application.DiagnosticsPortalService;
+import com.opeshealth.diagnostics.infrastructure.JdbcDiagnosticsPortalReads;
+import com.opeshealth.governance.application.DocumentsPortalService;
+import com.opeshealth.governance.application.GovernanceException;
+import com.opeshealth.governance.infrastructure.JdbcDocumentsPortalReads;
+import com.opeshealth.orders_medication.application.MedicationPortalService;
+import com.opeshealth.orders_medication.application.StockException;
+import com.opeshealth.orders_medication.infrastructure.JdbcMedicationPortalReads;
+import com.opeshealth.outpatient_clinical.application.flow.FlowSettingsService;
+import com.opeshealth.outpatient_clinical.application.flow.SchedulingService;
+import com.opeshealth.outpatient_clinical.infrastructure.OutboxOutpatientEvents;
+import com.opeshealth.outpatient_clinical.infrastructure.flow.JdbcFlowSettingsRepository;
+import com.opeshealth.outpatient_clinical.infrastructure.flow.JdbcSchedulingRepository;
+import com.opeshealth.patient_access.api.PatientAccessProblemAdvice;
+import com.opeshealth.patient_access.api.PortalController;
+import com.opeshealth.patient_access.application.ClinicNumberFormat;
+import com.opeshealth.patient_access.application.PatientAccessException;
+import com.opeshealth.patient_access.application.PatientService;
+import com.opeshealth.patient_access.application.PortalService;
+import com.opeshealth.patient_access.domain.Patient;
+import com.opeshealth.patient_access.infrastructure.JdbcPatientRepository;
+import com.opeshealth.patient_access.infrastructure.JdbcPortalRepository;
+import com.opeshealth.patient_access.infrastructure.OutboxPatientEvents;
+import com.opeshealth.patient_engagement.api.EngagementProblemAdvice;
+import com.opeshealth.patient_engagement.api.PortalInboxController;
+import com.opeshealth.patient_engagement.application.EngagementException;
+import com.opeshealth.patient_engagement.application.PortalInboxService;
+import com.opeshealth.patient_engagement.infrastructure.JdbcPortalInboxRepository;
+import com.opeshealth.patient_engagement.infrastructure.OutboxEngagementEvents;
+import com.opeshealth.platform.application.TenantContextHolder;
+import com.opeshealth.platform.application.forms.FormRegister.Failure;
+import com.opeshealth.revenue_cycle.application.BillingPortalService;
+import com.opeshealth.revenue_cycle.application.RevenueException;
+import com.opeshealth.revenue_cycle.infrastructure.JdbcBillingPortalReads;
+import com.opeshealth.platform.domain.TenantContext;
+import com.opeshealth.platform.infrastructure.persistence.JdbcIdempotencyKeys;
+import com.opeshealth.platform.infrastructure.persistence.JdbcTenantFeatureFlags;
+import com.opeshealth.platform.infrastructure.persistence.RlsTenantScopedTransactions;
+import io.zonky.test.db.postgres.embedded.EmbeddedPostgres;
+import java.sql.Connection;
+import java.sql.Statement;
+import java.time.Clock;
+import java.time.Instant;
+import java.time.temporal.ChronoUnit;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Set;
+import java.util.function.Supplier;
+import org.flywaydb.core.Flyway;
+import org.junit.jupiter.api.AfterAll;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Test;
+import org.springframework.http.MediaType;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.jdbc.datasource.DataSourceTransactionManager;
+import org.springframework.jdbc.datasource.DriverManagerDataSource;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.setup.MockMvcBuilders;
+
+/**
+ * Patient portal backend (Medicabria mobile app). Real PostgreSQL, the app connects as a NOBYPASSRLS member of opes_app (forced RLS). Proves: a patient reaches only
+ * the records of patients linked to its own account (another patient of the SAME tenant is 404 everywhere); unreleased lab results and unsigned imaging are never
+ * returned; the role is refused (403) before any header or body is looked at; RLS keeps another tenant out even with the same account subject. Synthetic data only.
+ */
+class PatientPortalBackendTest {
+    private static final String T = "ten_portal_a", T2 = "ten_portal_b";
+    private static EmbeddedPostgres pg;
+    private static JdbcTemplate owner, app;
+    private static RlsTenantScopedTransactions tx;
+    private static PatientService patients;
+    private static PortalService portal;
+    private static DiagnosticsPortalService diagnostics;
+    private static MedicationPortalService medication;
+    private static BillingPortalService billing;
+    private static DocumentsPortalService documents;
+    private static PortalInboxService inbox;
+    private static SchedulingService scheduling;
+    private static MockMvc mvc;
+    private static Patient mine, other;
+    private static final Clock CLOCK = Clock.systemUTC();
+
+    @BeforeAll
+    static void start() throws Exception {
+        pg = EmbeddedPostgres.builder().start();
+        List<String> locations = new ArrayList<>();
+        java.io.File root = new java.io.File(PatientPortalBackendTest.class.getResource("/db/migration").toURI());
+        for (java.io.File d : java.util.Objects.requireNonNull(root.listFiles(java.io.File::isDirectory))) locations.add("classpath:db/migration/" + d.getName());
+        Flyway.configure().dataSource(pg.getPostgresDatabase()).locations(locations.toArray(new String[0])).load().migrate();
+        owner = new JdbcTemplate(pg.getPostgresDatabase());
+        try (Connection c = pg.getPostgresDatabase().getConnection(); Statement s = c.createStatement()) {
+            s.execute("CREATE ROLE portal_be LOGIN PASSWORD 'x' IN ROLE opes_app NOSUPERUSER NOBYPASSRLS");
+            s.execute("INSERT INTO platform.tenants (tenant_id, display_name) VALUES ('" + T + "','A'),('" + T2 + "','B')");
+            for (String f : List.of("api.patient_access", "api.patient_engagement", "api.outpatient_clinical"))
+                s.execute("INSERT INTO platform.tenant_feature_flags (tenant_id, flag, enabled) VALUES ('" + T + "','" + f + "',true)");
+        }
+        DriverManagerDataSource ds = new DriverManagerDataSource(pg.getJdbcUrl("portal_be", "postgres"), "portal_be", "x");
+        app = new JdbcTemplate(ds);
+        tx = new RlsTenantScopedTransactions(new DataSourceTransactionManager(ds), app);
+        var pr = new JdbcPatientRepository(app);
+        patients = new PatientService(tx, pr, new OutboxPatientEvents(app), ClinicNumberFormat.legacy(CLOCK), CLOCK);
+        portal = new PortalService(tx, new JdbcPortalRepository(app), pr, new OutboxPatientEvents(app), CLOCK);
+        diagnostics = new DiagnosticsPortalService(tx, new JdbcDiagnosticsPortalReads(app), new com.opeshealth.diagnostics.infrastructure.PatientAccessPortalLinks(portal));
+        medication = new MedicationPortalService(tx, new JdbcMedicationPortalReads(app), new com.opeshealth.orders_medication.infrastructure.PatientAccessPortalLinks(portal));
+        billing = new BillingPortalService(tx, new JdbcBillingPortalReads(app), new com.opeshealth.revenue_cycle.infrastructure.PatientAccessPortalLinks(portal));
+        documents = new DocumentsPortalService(tx, new JdbcDocumentsPortalReads(app), new com.opeshealth.governance.infrastructure.PatientAccessPortalLinks(portal));
+        var idem = new JdbcIdempotencyKeys(app);
+        inbox = new PortalInboxService(tx, new JdbcPortalInboxRepository(app), new com.opeshealth.patient_engagement.infrastructure.PatientAccessPortalLinks(portal), new OutboxEngagementEvents(app), idem, CLOCK);
+        scheduling = new SchedulingService(tx, new JdbcSchedulingRepository(app), new FlowSettingsService(tx, new JdbcFlowSettingsRepository(app), CLOCK), null, new OutboxOutpatientEvents(app), idem, CLOCK)
+                .withPortal(new com.opeshealth.outpatient_clinical.infrastructure.PatientAccessPortalLinks(portal));
+        var flags = new JdbcTenantFeatureFlags(tx, app);
+        mvc = MockMvcBuilders.standaloneSetup(new PortalController(portal, flags), new PortalInboxController(inbox, flags),
+                        new com.opeshealth.outpatient_clinical.api.flow.PortalAppointmentsController(scheduling, flags))
+                .setControllerAdvice(new PatientAccessProblemAdvice(), new EngagementProblemAdvice(), new com.opeshealth.platform.api.FormRegisterProblemAdvice()).build();
+
+        mine = patient(T, "Portal Mine");
+        other = patient(T, "Portal Other");   // same tenant, NOT linked to the caller
+        portal.link(ctx(T, "adm", "admin"), mine.id(), "acct-mine");
+        portal.link(ctx(T, "adm", "admin"), other.id(), "acct-other");
+        seed(mine.id(), "M");
+        seed(other.id(), "O");
+    }
+
+    @AfterAll
+    static void stop() throws Exception { pg.close(); }
+
+    @AfterEach
+    void clear() { TenantContextHolder.clear(); }
+
+    private static TenantContext ctx(String tenant, String actor, String role) { return new TenantContext(tenant, Set.of("*"), actor, Set.of(role), false); }
+    private static TenantContext me() { return ctx(T, "acct-mine", "patient"); }
+
+    private static Patient patient(String tenant, String name) {
+        return patients.register(ctx(tenant, "setup", "admin"), "f1", new Patient(null, null, null, null, name, 30, Patient.Gender.FEMALE, "+2376000" + Math.abs(name.hashCode() % 100000), "V", null, null, null, null, List.of(), List.of(), null, null, 0));
+    }
+
+    /** Synthetic clinical/financial rows for one patient, written by the owner (setup only). Tags: R = released, U = unreleased. */
+    private static void seed(String pid, String tag) {
+        Instant now = Instant.now().truncatedTo(ChronoUnit.MICROS);
+        java.sql.Timestamp ts = java.sql.Timestamp.from(now);
+        // lab: one released (completed + signed version 1), one unreleased (in progress, no version)
+        owner.update("insert into diagnostics.lab_order (tenant_id, id, accession_number, patient_id, patient_name, clinic_number, test_category, test_name, specimen_type, specimen_status, urgency, requested_by, requested_by_actor, requested_at, completed_at, status, verified_by_actor) "
+                + "values (?,?,?,?,'Synthetic','CN-1','hematology','FBC " + tag + "R','blood','completed','routine','Dr Synthetic','clin',?,?,'completed','clin2')", T, "lab-" + tag + "R", "LAB-" + tag + "R", pid, ts, ts);
+        owner.update("insert into diagnostics.lab_result_version (tenant_id, lab_order_id, version_no, kind, results, signed_by_actor, signed_at) values (?,?,1,'original','[{\"parameter\":\"Hb\",\"value\":\"12\"}]'::jsonb,'clin2',?)", T, "lab-" + tag + "R", ts);
+        owner.update("insert into diagnostics.lab_order (tenant_id, id, accession_number, patient_id, patient_name, clinic_number, test_category, test_name, specimen_type, specimen_status, urgency, requested_by, requested_by_actor, requested_at, status) "
+                + "values (?,?,?,?,'Synthetic','CN-1','hematology','FBC " + tag + "U','blood','processing','routine','Dr Synthetic','clin',?,'in_progress')", T, "lab-" + tag + "U", "LAB-" + tag + "U", pid, ts);
+        // imaging: one signed final report, one completed but unsigned
+        owner.update("insert into diagnostics.radiology_study (tenant_id, id, study_number, patient_id, patient_name, study_type, body_part, ordered_at, ordered_by_actor, status, findings, completed_by_actor, completed_at, signed_by_actor, signer_kind, signed_at) "
+                + "values (?,?,?,?,'Synthetic','xray','Chest',?,'clin','completed','clear','rad',?,'rad','radiologist',?)", T, "rad-" + tag + "R", "RAD-" + tag + "R", pid, ts, ts, ts);
+        owner.update("insert into diagnostics.radiology_study (tenant_id, id, study_number, patient_id, patient_name, study_type, body_part, ordered_at, ordered_by_actor, status, completed_by_actor, completed_at) "
+                + "values (?,?,?,?,'Synthetic','xray','Chest',?,'clin','completed','rad',?)", T, "rad-" + tag + "U", "RAD-" + tag + "U", pid, ts, ts);
+        // prescriptions: one active, one cancelled
+        owner.update("insert into orders_medication.rx_order (tenant_id, id, facility_id, patient_id, encounter_id, state, prescriber_id, prescriber_licence_number, signature_ref, created_by, created_at, updated_at) values (?,?,'f1',?,'enc','ordered','clin','LIC-1','sig',?,?,?)", T, "rx-" + tag + "A", pid, "clin", ts, ts);
+        owner.update("insert into orders_medication.rx_order_line (tenant_id, order_id, line_no, medication_id, medication_name, dosage, frequency, duration_days, quantity_ordered) values (?,?,0,'med-1','Synthetic Med','1 tab','bd',3,6)", T, "rx-" + tag + "A");
+        owner.update("insert into orders_medication.rx_order (tenant_id, id, facility_id, patient_id, encounter_id, state, prescriber_id, prescriber_licence_number, signature_ref, cancel_reason, created_by, created_at, updated_at) values (?,?,'f1',?,'enc','cancelled','clin','LIC-1','sig','stop',?,?,?)", T, "rx-" + tag + "C", pid, "clin", ts, ts);
+        // invoices: one issued + payment, one draft
+        owner.update("insert into revenue_cycle.invoice (tenant_id, id, invoice_number, patient_id, patient_name, issued_at, due_date, status, subtotal, tax, discount, total_amount, balance_due, created_by_actor) values (?,?,?,?,'Synthetic',?,current_date,'partial',1000,0,0,1000,400,'cash')", T, "inv-" + tag, "INV-" + tag, pid, ts);
+        owner.update("insert into revenue_cycle.payment (tenant_id, id, payment_number, invoice_id, amount, method, paid_at, recorded_by_actor) values (?,?,?,?,600,'cash',?,'cash')", T, "pay-" + tag, "PAY-" + tag, "inv-" + tag, ts);
+        owner.update("insert into revenue_cycle.invoice (tenant_id, id, invoice_number, patient_id, patient_name, issued_at, due_date, status, subtotal, tax, discount, total_amount, balance_due, created_by_actor) values (?,?,?,?,'Synthetic',?,current_date,'draft',1000,0,0,1000,1000,'cash')", T, "inv-" + tag + "D", "INV-" + tag + "D", pid, ts);
+        // documents: one valid, one voided
+        owner.update("insert into governance.generated_document (tenant_id, id, template_type, title, patient_id, patient_name, facility_name, clinician_name, issued_date, content_data, verification_code, created_at, created_by) values (?,?,'sick_note','Note " + tag + "',?,'Synthetic','Clinic','Dr Synthetic','2026-11-01','{}'::jsonb,?,?,'clin')", T, "doc-" + tag, pid, "VC-" + tag, ts);
+        owner.update("insert into governance.generated_document (tenant_id, id, template_type, title, patient_id, patient_name, facility_name, clinician_name, issued_date, content_data, verification_code, created_at, created_by, voided_at, voided_by, void_reason) values (?,?,'sick_note','Void " + tag + "',?,'Synthetic','Clinic','Dr Synthetic','2026-11-01','{}'::jsonb,?,?,'clin',?,'clin','wrong')", T, "doc-" + tag + "V", pid, "VCV-" + tag, ts, ts);
+        // a notification sent to the patient
+        owner.update("insert into patient_engagement.sms_log (tenant_id, id, patient_id, phone, message, type, channel, status, created_by_actor, created_at) values (?,?,?,'+237600000000','Your result is ready','lab_ready','sms','queued','sys',?)", T, "sms-" + tag, pid, ts);
+        // an appointment
+        owner.update("insert into outpatient_clinical.visit_type (tenant_id, code, name_en, name_fr, created_by, created_at, updated_at) values (?,'gen','General','Generale','adm',?,?) on conflict do nothing", T, ts, ts);
+        owner.update("insert into outpatient_clinical.appointment (tenant_id, id, facility_id, patient_id, visit_type_code, starts_at, ends_at, status, channel, created_by, created_at, updated_at) values (?,?,'f1',?,'gen',?,?,'confirmed','desk','adm',?,?)",
+                T, "appt-" + tag, pid, java.sql.Timestamp.from(now.plus(2, ChronoUnit.DAYS)), java.sql.Timestamp.from(now.plus(2, ChronoUnit.DAYS).plus(30, ChronoUnit.MINUTES)), ts, ts);
+    }
+
+    private static void notFound(Runnable r) {
+        assertThatThrownBy(r::run).satisfies(e -> {
+            String kind = switch (e) {
+                case DiagnosticsException d -> d.kind().name();
+                case StockException s -> s.kind().name();
+                case RevenueException rv -> rv.kind().name();
+                case GovernanceException g -> g.kind().name();
+                case EngagementException en -> en.kind().name();
+                case PatientAccessException p -> p.kind().name();
+                case Failure f -> f.kind().name();
+                default -> e.toString();
+            };
+            assertThat(kind).isEqualTo("NOT_FOUND");
+        });
+    }
+
+    @Test
+    void ownRecordsAreReadableAndOnlyReleasedResultsAppear() {
+        var lab = diagnostics.labResults(me(), mine.id(), null, 50).items();
+        assertThat(lab).extracting(DiagnosticsPortalService.LabResult::id).containsExactly("lab-MR");   // the in-progress order without a signed version is invisible
+        assertThat(lab.get(0).results().toString()).contains("Hb");
+        assertThat(diagnostics.imagingResults(me(), mine.id(), null, 50).items()).extracting(DiagnosticsPortalService.ImagingResult::id).containsExactly("rad-MR");   // unsigned study hidden
+        assertThat(medication.activePrescriptions(me(), mine.id(), null, 50).items()).singleElement().satisfies(p -> {
+            assertThat(p.id()).isEqualTo("rx-MA");
+            assertThat(p.lines()).singleElement().satisfies(l -> assertThat(l.medicationName()).isEqualTo("Synthetic Med"));
+        });
+        assertThat(billing.invoices(me(), mine.id(), null, 50).items()).extracting(BillingPortalService.Invoice::id).containsExactly("inv-M");   // the draft is hidden
+        assertThat(billing.payments(me(), mine.id(), null, 50).items()).extracting(BillingPortalService.Payment::id).containsExactly("pay-M");
+        assertThat(documents.documents(me(), mine.id(), null, 50).items()).singleElement().satisfies(d -> assertThat(d.verificationCode()).isEqualTo("VC-M"));   // voided hidden
+        assertThat(inbox.notifications(me(), mine.id(), null, 50).items()).extracting(PortalInboxService.Notification::id).containsExactly("sms-M");
+        assertThat(scheduling.portalList(me(), mine.id(), null, 50).items()).extracting(a -> a.id()).containsExactly("appt-M");
+    }
+
+    @Test
+    void anotherPatientOfTheSameTenantIsNotFoundEverywhere() {
+        String o = other.id();
+        notFound(() -> diagnostics.labResults(me(), o, null, 50));
+        notFound(() -> diagnostics.imagingResults(me(), o, null, 50));
+        notFound(() -> medication.activePrescriptions(me(), o, null, 50));
+        notFound(() -> billing.invoices(me(), o, null, 50));
+        notFound(() -> billing.payments(me(), o, null, 50));
+        notFound(() -> documents.documents(me(), o, null, 50));
+        notFound(() -> inbox.notifications(me(), o, null, 50));
+        notFound(() -> inbox.messages(me(), o, null, 50));
+        notFound(() -> inbox.send(me(), o, new PortalInboxService.SendInput("s", "b"), "k-x1"));
+        notFound(() -> scheduling.portalList(me(), o, null, 50));
+        notFound(() -> scheduling.portalGet(me(), o, "appt-O"));
+        notFound(() -> scheduling.portalCancel(me(), o, "appt-O", "r", 1L));
+        notFound(() -> portal.myContact(me(), o));
+        notFound(() -> portal.updateMyContact(me(), o, 1L, new PortalService.ContactChange("+237611111111", null, null, null, null)));
+        // my own patient id with ANOTHER patient's appointment id is also 404
+        notFound(() -> scheduling.portalGet(me(), mine.id(), "appt-O"));
+        notFound(() -> scheduling.portalCancel(me(), mine.id(), "appt-O", "r", 1L));
+        // a revoked link cuts access at once
+        var temp = patient(T, "Portal Temp");
+        var link = portal.link(ctx(T, "adm", "admin"), temp.id(), "acct-mine");
+        assertThat(diagnostics.labResults(me(), temp.id(), null, 50).items()).isEmpty();
+        portal.revoke(ctx(T, "adm", "admin"), link.id());
+        notFound(() -> diagnostics.labResults(me(), temp.id(), null, 50));
+        // the other patient's appointment is untouched
+        assertThat(owner.queryForObject("select status from outpatient_clinical.appointment where tenant_id = ? and id = 'appt-O'", String.class, T)).isEqualTo("confirmed");
+    }
+
+    @Test
+    void staffRolesCannotUseThePortalAndPatientsCannotUseTheClinicInbox() {
+        for (String role : List.of("admin", "clinician", "cashier", "lab_technician")) {
+            var staff = ctx(T, "u", role);
+            assertThatThrownBy(() -> diagnostics.labResults(staff, mine.id(), null, 50)).isInstanceOfSatisfying(DiagnosticsException.class, e -> assertThat(e.kind()).isEqualTo(DiagnosticsException.Kind.FORBIDDEN));
+            assertThatThrownBy(() -> billing.invoices(staff, mine.id(), null, 50)).isInstanceOfSatisfying(RevenueException.class, e -> assertThat(e.kind()).isEqualTo(RevenueException.Kind.FORBIDDEN));
+            assertThatThrownBy(() -> scheduling.portalList(staff, mine.id(), null, 50)).isInstanceOfSatisfying(Failure.class, e -> assertThat(e.kind()).isEqualTo(Failure.Kind.FORBIDDEN));
+        }
+        assertThatThrownBy(() -> inbox.clinicInbox(me(), null, 50)).isInstanceOfSatisfying(EngagementException.class, e -> assertThat(e.kind()).isEqualTo(EngagementException.Kind.FORBIDDEN));
+    }
+
+    @Test
+    void theRoleIsRefusedBeforeAnyHeaderOrBodyIsUsed() throws Exception {
+        TenantContextHolder.set(ctx(T, "u", "clinician"));
+        // no Idempotency-Key, no If-Match, empty or invalid body: still 403, never 400/404/422
+        mvc.perform(post("/api/v1/outpatient-clinical/portal/patients/" + other.id() + "/appointments").contentType(MediaType.APPLICATION_JSON).content("{}")).andExpect(status().isForbidden());
+        mvc.perform(post("/api/v1/outpatient-clinical/portal/patients/x/appointments/y/cancel").contentType(MediaType.APPLICATION_JSON).content("{\"reason\":\"\"}")).andExpect(status().isForbidden());
+        mvc.perform(post("/api/v1/outpatient-clinical/portal/patients/x/appointments/y/reschedule").header("If-Match", "not-a-number")).andExpect(status().isForbidden());
+        mvc.perform(put("/api/v1/patient-access/portal/patients/x/contact").header("If-Match", "nope").contentType(MediaType.APPLICATION_JSON).content("{}")).andExpect(status().isForbidden());
+        mvc.perform(post("/api/v1/patient-engagement/portal/patients/x/messages").contentType(MediaType.APPLICATION_JSON).content("{}")).andExpect(status().isForbidden());
+        TenantContextHolder.set(me());
+        mvc.perform(post("/api/v1/patient-engagement/portal-messages/x/replies").contentType(MediaType.APPLICATION_JSON).content("{}")).andExpect(status().isForbidden());
+        // and the patient's own calls still validate: missing key = 400, other patient = 404
+        mvc.perform(post("/api/v1/patient-engagement/portal/patients/" + mine.id() + "/messages").contentType(MediaType.APPLICATION_JSON).content("{\"subject\":\"s\",\"body\":\"b\"}")).andExpect(status().isBadRequest());
+        mvc.perform(get("/api/v1/patient-engagement/portal/patients/" + other.id() + "/notifications")).andExpect(status().isNotFound());
+        mvc.perform(get("/api/v1/outpatient-clinical/portal/patients/" + mine.id() + "/appointments")).andExpect(status().isOk()).andExpect(jsonPath("$.items[0].id").value("appt-M"));
+    }
+
+    @Test
+    void writesAreIdempotentVersionedAuditedAndOwnOnly() throws Exception {
+        // request an appointment (idempotent on the key)
+        Instant s = Instant.now().plus(5, ChronoUnit.DAYS).truncatedTo(ChronoUnit.MINUTES);
+        var in = new SchedulingService.PortalRequestInput("f1", "gen", s, s.plus(30, ChronoUnit.MINUTES));
+        var a = scheduling.portalRequest(me(), mine.id(), in, "k-appt");
+        assertThat(scheduling.portalRequest(me(), mine.id(), in, "k-appt").id()).isEqualTo(a.id());
+        assertThat(a.status().db()).isEqualTo("requested");
+        assertThat(a.channel().db()).isEqualTo("portal");
+        // cancel needs a reason and the right version
+        assertThatThrownBy(() -> scheduling.portalCancel(me(), mine.id(), a.id(), " ", 1L)).isInstanceOf(Failure.class);
+        assertThatThrownBy(() -> scheduling.portalCancel(me(), mine.id(), a.id(), "travel", 9L)).isInstanceOfSatisfying(Failure.class, e -> assertThat(e.kind()).isEqualTo(Failure.Kind.VERSION_CONFLICT));
+        assertThat(scheduling.portalCancel(me(), mine.id(), a.id(), "travel", 1L).status().db()).isEqualTo("cancelled");
+        // reschedule the seeded visit
+        var next = scheduling.portalReschedule(me(), mine.id(), "appt-M", s.plus(1, ChronoUnit.DAYS), s.plus(1, ChronoUnit.DAYS).plus(20, ChronoUnit.MINUTES), "clash", 1L);
+        assertThat(next.status().db()).isEqualTo("requested");
+        assertThat(scheduling.portalGet(me(), mine.id(), "appt-M").status().db()).isEqualTo("rescheduled");
+        // contact update: If-Match, audit, outbox
+        var c = portal.myContact(me(), mine.id());
+        var updated = portal.updateMyContact(me(), mine.id(), c.version(), new PortalService.ContactChange("+237699999999", null, null, "Synthetic Relative +237600000001", "fr"));
+        assertThat(updated.phone()).isEqualTo("+237699999999");
+        assertThat(updated.version()).isEqualTo(c.version() + 1);
+        assertThatThrownBy(() -> portal.updateMyContact(me(), mine.id(), c.version(), new PortalService.ContactChange("+237611111111", null, null, null, null)))
+                .isInstanceOfSatisfying(PatientAccessException.class, e -> assertThat(e.kind()).isEqualTo(PatientAccessException.Kind.VERSION_CONFLICT));
+        assertThat(owner.queryForObject("select count(*) from platform.outbox_events where tenant_id = ? and event_type = 'patient_access.patient.updated' and aggregate_id = ?", Integer.class, T, mine.id())).isGreaterThanOrEqualTo(1);
+        // secure message round trip
+        var m = inbox.send(me(), mine.id(), new PortalInboxService.SendInput("Question", "Synthetic question"), "k-msg");
+        assertThat(inbox.send(me(), mine.id(), new PortalInboxService.SendInput("Question", "Synthetic question"), "k-msg").id()).isEqualTo(m.id());
+        assertThatThrownBy(() -> inbox.send(me(), mine.id(), new PortalInboxService.SendInput("Other", "x"), "k-msg")).isInstanceOfSatisfying(EngagementException.class, e -> assertThat(e.kind()).isEqualTo(EngagementException.Kind.IDEMPOTENCY_CONFLICT));
+        var clin = ctx(T, "clin", "clinician");
+        assertThat(inbox.clinicInbox(clin, null, 50).items()).extracting(PortalInboxService.Message::id).contains(m.id());
+        var reply = inbox.reply(clin, m.id(), new PortalInboxService.SendInput("Re: Question", "Synthetic answer"), "k-reply");
+        assertThat(inbox.messages(me(), mine.id(), null, 50).items()).extracting(PortalInboxService.Message::id).contains(m.id(), reply.id());
+        assertThat(inbox.markRead(me(), mine.id(), reply.id()).readAt()).isNotNull();
+        notFound(() -> inbox.markRead(ctx(T, "acct-other", "patient"), other.id(), reply.id()));   // the other patient cannot touch my thread
+        assertThat(owner.queryForObject("select count(*) from platform.outbox_events where tenant_id = ? and event_type like 'patient_engagement.portal_message.%'", Integer.class, T)).isEqualTo(2);
+    }
+
+    @Test
+    void rlsKeepsAnotherTenantOutEvenWithTheSameAccountSubject() {
+        var sameSubject = ctx(T2, "acct-mine", "patient");
+        notFound(() -> diagnostics.labResults(sameSubject, mine.id(), null, 50));
+        notFound(() -> billing.invoices(sameSubject, mine.id(), null, 50));
+        notFound(() -> inbox.messages(sameSubject, mine.id(), null, 50));
+        // under tenant B's RLS context the portal tables of tenant A are invisible and cannot be written
+        Supplier<Integer> count = () -> app.queryForObject("select count(*) from patient_engagement.portal_message", Integer.class);
+        inbox.send(me(), mine.id(), new PortalInboxService.SendInput("RLS", "Synthetic"), "k-rls");
+        assertThat(tx.execute(ctx(T2, "adm", "admin"), count)).isZero();
+        assertThat(tx.execute(me(), count)).isPositive();
+        assertThat(tx.execute(ctx(T2, "adm", "admin"), () -> app.queryForObject("select count(*) from diagnostics.lab_result_version", Integer.class))).isZero();
+        assertThatThrownBy(() -> tx.execute(ctx(T2, "adm", "admin"), () -> app.update("insert into patient_engagement.portal_message (tenant_id, id, patient_id, direction, subject, body, sender_actor, sent_at) values (?,'x',?,'patient_to_clinic','s','b','a',now())", T, mine.id())))
+                .isInstanceOf(Exception.class);
+        assertThatThrownBy(() -> tx.execute(me(), () -> app.update("delete from patient_engagement.portal_message"))).isInstanceOf(Exception.class);   // never deleted
+        assertThatThrownBy(() -> tx.execute(me(), () -> app.update("update patient_engagement.portal_message set body = 'changed'"))).isInstanceOf(Exception.class);   // never edited
+    }
+}
