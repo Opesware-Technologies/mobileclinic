@@ -5,7 +5,9 @@
  */
 
 import React from 'react';
-import { Language } from '../types/index.ts';
+import { AppRole, Language } from '../types/index.ts';
+import { useAuth } from '../context/AuthContext.tsx';
+import { canSeeTab } from '../navigation/permissions';
 import { useWardReads } from '../api/overviewReadSource';
 import { offlineDb } from '../db/offlineSqlEngine.ts';
 import { Badge, Button, PageHeader } from './ui/index.tsx';
@@ -52,6 +54,18 @@ export const FacilityOverview: React.FC<FacilityOverviewProps> = ({
   const emergencyTriageCount = preconsultQueue.filter((q) => q.triageAcuity === 'emergency').length;
   const urgentTriageCount = preconsultQueue.filter((q) => q.triageAcuity === 'urgent').length;
   const routineTriageCount = preconsultQueue.filter((q) => q.triageAcuity === 'routine').length;
+
+  // Shortcuts to the admin screens the original overview linked to, shown only when this account may open them.
+  let myRoles: AppRole[] = [];
+  try { myRoles = useAuth().roles; } catch { myRoles = []; }
+  const shortcuts = [
+    { tab: 'facility-settings', label: tr('Facility settings', 'Paramètres de l’établissement'), hint: tr('Departments, beds, hours and numbering', 'Services, lits, horaires et numérotation') },
+    { tab: 'admin-hub', label: tr('Onboarding and setup', 'Mise en service'), hint: tr('Set up a facility step by step', 'Configurer un établissement étape par étape') },
+    { tab: 'hr-management', label: tr('Staff records', 'Dossiers du personnel'), hint: tr('Staff, rosters, leave and licences', 'Personnel, plannings, congés et licences') },
+    { tab: 'pricing-ledger', label: tr('Tariffs and accounting', 'Tarifs et comptabilité'), hint: tr('Price schedules and journal entries', 'Grilles tarifaires et écritures') },
+    { tab: 'sync', label: tr('Sync queue', 'File de synchronisation'), hint: tr('Records waiting to reach the server', 'Enregistrements en attente d’envoi') },
+    { tab: 'platform-admin', label: tr('Platform console', 'Console de la plateforme'), hint: tr('All hospitals on the platform', 'Tous les hôpitaux de la plateforme') },
+  ].filter((sc) => myRoles.length === 0 ? false : canSeeTab(myRoles, sc.tab));
 
   const dateLine = new Date().toLocaleDateString(language === 'fr' ? 'fr-FR' : 'en-GB', {
     weekday: 'long', year: 'numeric', month: 'long', day: 'numeric',
@@ -110,6 +124,25 @@ export const FacilityOverview: React.FC<FacilityOverviewProps> = ({
           onClick={() => onSelectTab?.('alerts')}
         />
       </StatGrid>
+
+      {shortcuts.length > 0 && (
+        <Panel title={tr('Quick access', 'Accès rapide')}>
+          <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-2">
+            {shortcuts.map((sc) => (
+              <button
+                key={sc.tab}
+                type="button"
+                data-testid={`overview-shortcut-${sc.tab}`}
+                onClick={() => onSelectTab?.(sc.tab)}
+                className="min-h-14 px-3 py-2 rounded-xl border border-slate-200/80 bg-white/70 hover:bg-white hover:border-teal-700 text-left transition-colors cursor-pointer"
+              >
+                <span className="block text-sm font-medium text-slate-900">{sc.label}</span>
+                <span className="block text-xs text-slate-500">{sc.hint}</span>
+              </button>
+            ))}
+          </div>
+        </Panel>
+      )}
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
         <Panel
