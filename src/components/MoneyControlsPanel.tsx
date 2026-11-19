@@ -16,6 +16,10 @@ import { anyRole, effectiveRoles } from '../auth/effectiveRoles';
 
 type Tab = 'rules' | 'refunds' | 'reconcile';
 const xaf = (n: number) => `${n.toLocaleString('en-US')} XAF`;
+export const REFUND_CATEGORIES = ['overpayment', 'duplicate_payment', 'service_not_rendered', 'billing_error', 'insurance_adjustment', 'patient_request', 'other'] as const;
+type RefundCategory = (typeof REFUND_CATEGORIES)[number];
+const CATEGORY_LABEL: Record<RefundCategory, string> = { overpayment: 'Overpayment', duplicate_payment: 'Duplicate payment', service_not_rendered: 'Service not rendered', billing_error: 'Billing error',
+  insurance_adjustment: 'Insurance adjustment', patient_request: 'Patient request', other: 'Other' };
 
 export const MoneyControlsPanel: React.FC<{ role?: string; roles?: readonly string[]; language?: WpLanguage }> = ({ role = 'admin', roles, language = 'en' }) => {
   const rs = effectiveRoles(role, roles);
@@ -92,7 +96,7 @@ function RefundsTab({ api, t, mayAct, mayDecide, language }: { api: Api; t: T; m
   const [cursor, setCursor] = useState<string | null>(null);
   const [filter, setFilter] = useState<'' | RefundStatus>('');
   const [loadErr, setLoadErr] = useState<string | null>(null);
-  const [form, setForm] = useState({ paymentId: '', amount: '', reason: '' });
+  const [form, setForm] = useState<{ paymentId: string; amount: string; reason: string; reasonCategory: RefundCategory }>({ paymentId: '', amount: '', reason: '', reasonCategory: 'other' });
   const [decision, setDecision] = useState<Record<string, string>>({});
   const act = useAction(t);
   const write = useIdempotentWrite();
@@ -110,9 +114,9 @@ function RefundsTab({ api, t, mayAct, mayDecide, language }: { api: Api; t: T; m
     if (!/^[1-9]\d*$/.test(form.amount.trim())) return act.setError(t('Amount must be a whole number of XAF above zero.'));
     if (!form.reason.trim()) return act.setError(t('A written reason is required.'));
     void act.run(async () => {
-      const input = { paymentId: form.paymentId.trim(), amount: Number(form.amount), reason: form.reason.trim() };
+      const input = { paymentId: form.paymentId.trim(), amount: Number(form.amount), reason: form.reason.trim(), reasonCategory: form.reasonCategory };
       await write(input, (key) => api.requestRefund(input, key));
-      setForm({ paymentId: '', amount: '', reason: '' }); await load();
+      setForm({ paymentId: '', amount: '', reason: '', reasonCategory: 'other' }); await load();
       return t('Refund requested. A different supervisor must decide it before any money moves.');
     });
   };
@@ -133,6 +137,9 @@ function RefundsTab({ api, t, mayAct, mayDecide, language }: { api: Api; t: T; m
         <form onSubmit={request} className="grid sm:grid-cols-3 gap-3 items-end" aria-label={t('Request a refund')}>
           <Field label={t('Payment ID')}>{(id) => <input id={id} className={inputCls} value={form.paymentId} onChange={(e) => setForm({ ...form, paymentId: e.target.value })} />}</Field>
           <Field label={t('Amount (whole XAF)')}>{(id) => <input id={id} inputMode="numeric" className={inputCls} value={form.amount} onChange={(e) => setForm({ ...form, amount: e.target.value })} />}</Field>
+          <Field label={t('Reason category')}>{(id) => (
+            <select id={id} className={inputCls} value={form.reasonCategory} onChange={(e) => setForm({ ...form, reasonCategory: e.target.value as RefundCategory })}>
+              {REFUND_CATEGORIES.map((c) => <option key={c} value={c}>{t(CATEGORY_LABEL[c])}</option>)}</select>)}</Field>
           <Field label={t('Reason')}>{(id) => <input id={id} className={inputCls} value={form.reason} onChange={(e) => setForm({ ...form, reason: e.target.value })} />}</Field>
           <button type="submit" className={primaryBtnCls} disabled={act.busy}>{t('Request refund')}</button>
         </form>
@@ -149,7 +156,7 @@ function RefundsTab({ api, t, mayAct, mayDecide, language }: { api: Api; t: T; m
           <thead><tr className="text-left"><th scope="col">{t('Payment')}</th><th scope="col">{t('Amount')}</th><th scope="col">{t('Reason')}</th><th scope="col">{t('Requested by')}</th><th scope="col">{t('Status')}</th><th scope="col">{t('Actions')}</th></tr></thead>
           <tbody>{items.map((r) => (
             <tr key={r.id} className="border-t align-top" data-testid="refund-row">
-              <td>{r.paymentId}</td><td>{xaf(r.amount)}</td><td>{r.reason}</td><td>{r.requestedBy}</td>
+              <td>{r.paymentId}</td><td>{xaf(r.amount)}</td><td data-testid="refund-reason">{t(CATEGORY_LABEL[(r.reasonCategory ?? 'other') as RefundCategory] ?? 'Other')}{r.reason ? ` · ${r.reason}` : ''}{r.redacted ? ` (${t('free text withheld for finance')})` : ''}</td><td>{r.requestedBy}</td>
               <td>{t(r.status)}{r.decidedBy ? ` (${r.decidedBy}${r.decisionReason ? `: ${r.decisionReason}` : ''})` : ''}</td>
               <td>{r.status === 'requested' && mayDecide && (
                 <div className="flex flex-wrap gap-2 items-center">

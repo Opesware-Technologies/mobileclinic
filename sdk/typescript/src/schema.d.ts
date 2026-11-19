@@ -33155,11 +33155,10 @@ export interface components {
             amount: number;
             reason: string;
             /**
-             * @description Enumerated category shown to finance-only readers
-             * @default other
+             * @description Enumerated category shown to finance-only readers; other when absent
              * @enum {string}
              */
-            reasonCategory: "overpayment" | "duplicate_payment" | "service_not_rendered" | "billing_error" | "insurance_adjustment" | "patient_request" | "other";
+            reasonCategory?: "overpayment" | "duplicate_payment" | "service_not_rendered" | "billing_error" | "insurance_adjustment" | "patient_request" | "other";
         };
         RefundDecisionRequest: {
             /** @enum {string} */

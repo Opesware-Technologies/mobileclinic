@@ -116083,8 +116083,7 @@
               "patient_request",
               "other"
             ],
-            "default": "other",
-            "description": "Enumerated category shown to finance-only readers"
+            "description": "Enumerated category shown to finance-only readers; other when absent"
           }
         }
       },
