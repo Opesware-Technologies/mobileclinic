@@ -5,46 +5,14 @@
  * Developed for Cameroon National Health Architecture & Opes Health Systems
  */
 
-import React, { useState, useMemo } from 'react';
-import {
-  TestTube2,
-  Beaker,
-  Droplet,
-  Search,
-  Filter,
-  Plus,
-  ArrowRight,
-  CheckCircle2,
-  Clock,
-  AlertTriangle,
-  AlertCircle,
-  FileText,
-  Printer,
-  X,
-  QrCode,
-  ShieldAlert,
-  Activity,
-  Layers,
-  ChevronRight,
-  UserCheck,
-  Microscope,
-  Check,
-  Calendar,
-  Sparkles,
-  Barcode,
-  Image as ImageIcon,
-  Download,
-  Eye,
-} from 'lucide-react';
+import React, { useId, useState, useMemo } from 'react';
+import { Plus, Printer, X, QrCode } from 'lucide-react';
 import {
   Language,
   LabOrderRequest,
   LabTestCategory,
-  SpecimenCollectionStatus,
   LabUrgency,
   LabResultItem,
-  Patient,
-  RadiologyStudy,
 } from '../types/index.ts';
 import { offlineDb } from '../db/offlineSqlEngine.ts';
 import { useAuth } from '../context/AuthContext.tsx';
@@ -52,6 +20,62 @@ import { useDiagnosticsSource, isCriticalOrder } from '../api/diagnosticsSource'
 import { toProblemInfo } from '../api/apiCommon';
 import { LabReleaseActions } from './LabReleaseActions.tsx';
 import { Pagination, SearchInput, useDebouncedValue, usePagination } from './ui/list.tsx';
+import { Badge, Button, EmptyState, FormField, PageHeader, Table, controlCls, type BadgeTone } from './ui/index.tsx';
+import { Page, Panel, Segmented, StatGrid, StatTile, Toolbar } from './ui/page.tsx';
+
+const fieldCls = `${controlCls} h-10`;
+
+type Labels = Record<string, { en: string; fr: string }>;
+const CATEGORY_LABELS: Labels = {
+  hematology: { en: 'Haematology', fr: 'Hématologie' },
+  parasitology: { en: 'Parasitology', fr: 'Parasitologie' },
+  biochemistry: { en: 'Biochemistry', fr: 'Biochimie' },
+  microbiology: { en: 'Microbiology', fr: 'Microbiologie' },
+  serology: { en: 'Serology', fr: 'Sérologie' },
+  urinalysis: { en: 'Urinalysis', fr: 'Analyse d’urine' },
+};
+const SPECIMEN_LABELS: Labels = {
+  blood: { en: 'Whole blood', fr: 'Sang total' },
+  serum: { en: 'Serum', fr: 'Sérum' },
+  urine: { en: 'Urine', fr: 'Urine' },
+  stool: { en: 'Stool', fr: 'Selles' },
+  sputum: { en: 'Sputum', fr: 'Crachat' },
+  swab: { en: 'Swab', fr: 'Écouvillon' },
+  csf: { en: 'CSF', fr: 'LCR' },
+};
+const URGENCY_LABELS: Labels = {
+  routine: { en: 'Routine', fr: 'Routine' },
+  urgent: { en: 'Urgent', fr: 'Urgent' },
+  stat_emergency: { en: 'Emergency', fr: 'Urgence vitale' },
+};
+const FLAG_LABELS: Labels = {
+  normal: { en: 'Normal', fr: 'Normal' },
+  low: { en: 'Low', fr: 'Bas' },
+  high: { en: 'High', fr: 'Élevé' },
+  critical: { en: 'Critical', fr: 'Critique' },
+};
+
+/** Solid white dialog: one title, close button, content; actions go bottom right inside the content. `printable` hides the title bar on paper. */
+const Dialog: React.FC<{ title: string; closeLabel: string; onClose: () => void; size?: 'max-w-md' | 'max-w-lg' | 'max-w-2xl' | 'max-w-3xl'; printable?: boolean; children: React.ReactNode }> = ({
+  title, closeLabel, onClose, size = 'max-w-lg', printable, children,
+}) => {
+  const id = useId();
+  return (
+    <div className="fixed inset-0 z-50 overflow-y-auto bg-slate-900/50" role="dialog" aria-modal="true" aria-labelledby={id}>
+      <div className="flex min-h-full items-center justify-center p-4">
+        <div className={`w-full ${size} rounded-2xl border border-slate-200 bg-white p-5 sm:p-6`}>
+          <div className={`mb-4 flex items-start justify-between gap-3${printable ? ' no-print' : ''}`}>
+            <h2 id={id} className="min-w-0 break-words text-base font-semibold text-slate-900">{title}</h2>
+            <button type="button" onClick={onClose} aria-label={closeLabel} className="-mr-2 -mt-2 inline-flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100">
+              <X className="h-5 w-5" aria-hidden="true" />
+            </button>
+          </div>
+          {children}
+        </div>
+      </div>
+    </div>
+  );
+};
 
 interface LabManagementDashboardProps {
   language: Language;
@@ -166,7 +190,6 @@ export const LabManagementDashboard: React.FC<LabManagementDashboardProps> = ({
   onDataMutated,
 }) => {
   const { currentUser } = useAuth();
-  const activeMainTab = 'lab' as const; // imaging moved to LabImagingWorkflow (the one radiology worklist)
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<string>('all');
   const [selectedStatusTab, setSelectedStatusTab] = useState<string>('all');
@@ -451,1055 +474,477 @@ export const LabManagementDashboard: React.FC<LabManagementDashboardProps> = ({
     onDataMutated?.();
   };
 
+  const fr = language === 'fr';
+  const tr = (en: string, french: string) => (fr ? french : en);
+  const pick = (map: Record<string, { en: string; fr: string }>, key: string) => (map[key] ? map[key][fr ? 'fr' : 'en'] : key.replace(/_/g, ' '));
+  const closeLabel = tr('Close', 'Fermer');
+  const cancelLabel = tr('Cancel', 'Annuler');
+  const specimenBadge = (order: LabOrderRequest): { tone: BadgeTone; label: string } => {
+    if (order.status === 'cancelled') return { tone: 'neutral', label: tr('Cancelled', 'Annulée') };
+    switch (order.specimenStatus) {
+      case 'pending_collection': return { tone: 'warn', label: tr('To collect', 'À prélever') };
+      case 'collected': return { tone: 'info', label: tr('Collected', 'Prélevé') };
+      case 'received': return { tone: 'info', label: tr('Received', 'Reçu') };
+      case 'processing': return { tone: 'info', label: tr('In progress', 'En cours') };
+      case 'rejected': return { tone: 'danger', label: tr('Rejected', 'Refusé') };
+      default: return { tone: 'ok', label: tr('Completed', 'Terminé') };
+    }
+  };
+  const urgencyTone = (u: LabUrgency): BadgeTone => (u === 'stat_emergency' ? 'danger' : u === 'urgent' ? 'warn' : 'neutral');
+  const flagTone = (f?: string): BadgeTone => (f === 'critical' ? 'danger' : f === 'high' || f === 'low' ? 'warn' : 'ok');
+  const filtersActive = !!searchQuery || selectedCategory !== 'all' || selectedUrgency !== 'all' || selectedStatusTab !== 'all';
+
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 py-6 space-y-6">
+    <Page>
       {source.loadError && (
-        <div role="alert" className="p-3 rounded-lg bg-amber-50 text-amber-800 border border-amber-200 text-xs font-semibold">
-          Could not load lab data from the server ({source.loadError}). Showing the offline copy, which may be out of date.
+        <div role="alert" className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-800">
+          {tr(
+            `Could not load lab data from the server (${source.loadError}). Showing the offline copy, which may be out of date.`,
+            `Impossible de charger les données du laboratoire depuis le serveur (${source.loadError}). La copie hors ligne affichée peut ne pas être à jour.`,
+          )}
         </div>
       )}
       {actionError && (
-        <div role="alert" className="fixed top-4 inset-x-4 z-[60] p-3 rounded-lg bg-rose-50 text-rose-800 border border-rose-300 text-xs font-bold shadow-sm flex items-start justify-between gap-3">
-          <span>{actionError}</span>
-          <button type="button" onClick={() => setActionError(null)} aria-label="Dismiss error" className="shrink-0 cursor-pointer">x</button>
+        <div role="alert" className="fixed inset-x-4 top-4 z-[60] mx-auto flex max-w-xl items-start justify-between gap-3 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800">
+          <span className="min-w-0 break-words">{actionError}</span>
+          <button type="button" onClick={() => setActionError(null)} aria-label={tr('Dismiss error', 'Fermer le message')} className="-my-1 -mr-1 inline-flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-md hover:bg-red-100">
+            <X className="h-4 w-4" aria-hidden="true" />
+          </button>
         </div>
       )}
-      {/* Top Banner & Header */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-slate-200 pb-5">
-        <div>
-          <div className="flex items-center gap-2">
-            <span className="px-2 py-0.5 text-xs font-black uppercase tracking-wider bg-teal-100 text-teal-800 rounded-md">
-              LIS Diagnostic Platform
-            </span>
-            <span className="text-xs text-slate-400 font-mono">
-              MINSANTE Specimen Chain-of-Custody
-            </span>
-          </div>
-          <h1 className="text-2xl font-black text-slate-900 tracking-tight mt-1 flex items-center gap-2.5">
-            <Beaker className="w-7 h-7 text-teal-600" />
-            <span>Laboratory & Specimen Management</span>
-          </h1>
-          <p className="text-xs text-slate-500 mt-1">
-            Order standard MINSANTE diagnostic panels, monitor specimen transit, and record verified clinical biochemistry, hematology, and parasitology results.
-          </p>
-        </div>
 
-        <div className="flex items-center gap-3">
-          <p className="text-sm text-slate-700" data-testid="imaging-redirect">
-            {language === 'fr' ? 'Imagerie : voir la liste de travail radiologie.' : 'Imaging studies: see the radiology worklist.'}
-          </p>
-          <button
+      <PageHeader
+        title={tr('Laboratory', 'Laboratoire')}
+        actions={
+          <Button
             onClick={() => {
               if (apiMode) setOrderPatientId(''); // no hard-coded patient in server mode
               else if (patients.length > 0) setOrderPatientId(patients[0].id);
               setIsOrderModalOpen(true);
             }}
-            className="px-4 py-2.5 rounded-xl bg-teal-700 hover:bg-teal-800 text-white font-bold text-xs shadow-xs transition flex items-center gap-2 cursor-pointer active:scale-95"
           >
-            <Plus className="w-4 h-4" />
-            <span>{language === 'fr' ? 'Demande sans rendez-vous' : 'Walk-in lab order'}</span>
-          </button>
-        </div>
-      </div>
+            <Plus className="h-4 w-4" aria-hidden="true" />
+            {tr('Walk-in lab order', 'Demande sans rendez-vous')}
+          </Button>
+        }
+      />
 
-      {activeMainTab === 'lab' && (
-        <>
-          {/* KPI Summary Cards */}
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3.5">
-            <div className="p-4 rounded-xl bg-white border border-slate-200 shadow-2xs">
-              <div className="flex items-center justify-between">
-                <span className="text-xs font-bold text-slate-500 uppercase tracking-wider">
-                  Total Orders
-                </span>
-                <Layers className="w-4 h-4 text-slate-400" />
-              </div>
-              <div className="text-2xl font-black text-slate-900 mt-1">
-                {stats.total}
-              </div>
-              <span className="text-xs text-slate-400">All accessions logged</span>
-            </div>
+      <StatGrid className="xl:grid-cols-4">
+        <StatTile label={tr('To collect', 'À prélever')} value={stats.pendingCollection} tone={stats.pendingCollection > 0 ? 'warn' : 'neutral'} />
+        <StatTile label={tr('In progress', 'En cours')} value={stats.inProcessing} />
+        <StatTile label={tr('Completed', 'Terminées')} value={stats.completed} />
+        <StatTile label={tr('Critical results', 'Résultats critiques')} value={stats.criticalFlags} tone={stats.criticalFlags > 0 ? 'danger' : 'neutral'} />
+      </StatGrid>
 
-            <div className="p-4 rounded-xl bg-white border border-amber-200 shadow-2xs">
-              <div className="flex items-center justify-between">
-                <span className="text-xs font-bold text-amber-700 uppercase tracking-wider">
-                  Pending Collection
-                </span>
-                <Clock className="w-4 h-4 text-amber-600" />
-              </div>
-              <div className="text-2xl font-black text-amber-900 mt-1">
-                {stats.pendingCollection}
-              </div>
-              <span className="text-xs text-amber-600/80">Awaiting phlebotomy</span>
-            </div>
+      <Segmented<string>
+        label={tr('Order status', 'État des demandes')}
+        value={selectedStatusTab}
+        onChange={setSelectedStatusTab}
+        options={[
+          { value: 'all', label: tr('All', 'Toutes'), count: labOrders.length },
+          { value: 'pending_collection', label: tr('To collect', 'À prélever'), count: stats.pendingCollection },
+          { value: 'in_lab', label: tr('In progress', 'En cours'), count: stats.inProcessing },
+          { value: 'completed', label: tr('Completed', 'Terminées'), count: stats.completed },
+          { value: 'critical', label: tr('Critical', 'Critiques'), count: stats.criticalFlags },
+        ]}
+      />
 
-            <div className="p-4 rounded-xl bg-white border border-blue-200 shadow-2xs">
-              <div className="flex items-center justify-between">
-                <span className="text-xs font-bold text-blue-700 uppercase tracking-wider">
-                  In Processing
-                </span>
-                <Microscope className="w-4 h-4 text-blue-600" />
-              </div>
-              <div className="text-2xl font-black text-blue-900 mt-1">
-                {stats.inProcessing}
-              </div>
-              <span className="text-xs text-blue-600/80">In-bench laboratory</span>
-            </div>
+      <Panel>
+        <Toolbar>
+          <SearchInput
+            value={searchQuery}
+            onChange={setSearchQuery}
+            label={tr('Search lab orders', 'Rechercher une demande de laboratoire')}
+            placeholder={tr('Search by patient, order number or test', 'Rechercher par patient, numéro de demande ou analyse')}
+          />
+          <select
+            value={selectedCategory}
+            onChange={(e) => setSelectedCategory(e.target.value)}
+            aria-label={tr('Category', 'Catégorie')}
+            className="cursor-pointer border border-slate-300 bg-white text-slate-800"
+          >
+            <option value="all">{tr('All categories', 'Toutes les catégories')}</option>
+            {Object.keys(CATEGORY_LABELS).map((k) => <option key={k} value={k}>{pick(CATEGORY_LABELS, k)}</option>)}
+          </select>
+          <select
+            value={selectedUrgency}
+            onChange={(e) => setSelectedUrgency(e.target.value)}
+            aria-label={tr('Urgency', 'Urgence')}
+            className="cursor-pointer border border-slate-300 bg-white text-slate-800"
+          >
+            <option value="all">{tr('All urgencies', 'Toutes les urgences')}</option>
+            {Object.keys(URGENCY_LABELS).map((k) => <option key={k} value={k}>{pick(URGENCY_LABELS, k)}</option>)}
+          </select>
+        </Toolbar>
 
-            <div className="p-4 rounded-xl bg-white border border-teal-200 shadow-2xs">
-              <div className="flex items-center justify-between">
-                <span className="text-xs font-bold text-teal-700 uppercase tracking-wider">
-                  Completed Reports
-                </span>
-                <CheckCircle2 className="w-4 h-4 text-teal-600" />
-              </div>
-              <div className="text-2xl font-black text-teal-900 mt-1">
-                {stats.completed}
-              </div>
-              <span className="text-xs text-teal-600/80">Verified & printable</span>
-            </div>
-
-            <div className="p-4 rounded-xl bg-white border border-rose-200 shadow-2xs">
-              <div className="flex items-center justify-between">
-                <span className="text-xs font-bold text-rose-700 uppercase tracking-wider">
-                  Critical Flags
-                </span>
-                <AlertTriangle className="w-4 h-4 text-rose-600" />
-              </div>
-              <div className="text-2xl font-black text-rose-900 mt-1">
-                {stats.criticalFlags}
-              </div>
-              <span className="text-xs text-rose-600/80">Urgent clinician alert</span>
-            </div>
-          </div>
-
-          {/* Search, Filter Bar and Status Tabs */}
-          <div className="space-y-3">
-            <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
-              {/* Search Bar */}
-              <SearchInput
-                className="flex-1"
-                value={searchQuery}
-                onChange={setSearchQuery}
-                label={language === 'fr' ? 'Rechercher une demande de laboratoire' : 'Search lab orders'}
-                placeholder="Search by Accession # (e.g. ACC-2026), patient name, clinic #, test..."
-              />
-
-              {/* Category Dropdown */}
-              <select
-                value={selectedCategory}
-                onChange={(e) => setSelectedCategory(e.target.value)}
-                className="px-3 py-2 text-xs rounded-xl border border-slate-200 bg-white text-slate-700 font-semibold focus:outline-none focus:ring-2 focus:ring-teal-500 cursor-pointer"
-              >
-                <option value="all">All Diagnostic Categories</option>
-                <option value="hematology">Hematology (NFS / CBC)</option>
-                <option value="parasitology">Parasitology (Malaria / GE)</option>
-                <option value="biochemistry">Biochemistry (Glycemia / Renal)</option>
-                <option value="microbiology">Microbiology (Stool / KOP)</option>
-                <option value="serology">Serology (Typhoid / HIV)</option>
-                <option value="urinalysis">Urinalysis (Dipstick)</option>
-              </select>
-
-              {/* Urgency Dropdown */}
-              <select
-                value={selectedUrgency}
-                onChange={(e) => setSelectedUrgency(e.target.value)}
-                className="px-3 py-2 text-xs rounded-xl border border-slate-200 bg-white text-slate-700 font-semibold focus:outline-none focus:ring-2 focus:ring-teal-500 cursor-pointer"
-              >
-                <option value="all">All Urgency Levels</option>
-                <option value="routine">Routine</option>
-                <option value="urgent">Urgent</option>
-                <option value="stat_emergency">STAT Emergency</option>
-              </select>
-            </div>
-
-            {/* Status Tabs */}
-            <div className="flex items-center gap-2 overflow-x-auto pb-1 text-xs font-bold border-b border-slate-200">
-              <button
-                onClick={() => setSelectedStatusTab('all')}
-                className={`px-3 py-2 border-b-2 whitespace-nowrap transition cursor-pointer ${
-                  selectedStatusTab === 'all'
-                    ? 'border-teal-600 text-teal-700'
-                    : 'border-transparent text-slate-500 hover:text-slate-800'
-                }`}
-              >
-                All Requests ({labOrders.length})
-              </button>
-              <button
-                onClick={() => setSelectedStatusTab('pending_collection')}
-                className={`px-3 py-2 border-b-2 whitespace-nowrap transition cursor-pointer flex items-center gap-1.5 ${
-                  selectedStatusTab === 'pending_collection'
-                    ? 'border-amber-600 text-amber-700'
-                    : 'border-transparent text-slate-500 hover:text-slate-800'
-                }`}
-              >
-                <Clock className="w-3.5 h-3.5" />
-                <span>Pending Phlebotomy ({stats.pendingCollection})</span>
-              </button>
-              <button
-                onClick={() => setSelectedStatusTab('in_lab')}
-                className={`px-3 py-2 border-b-2 whitespace-nowrap transition cursor-pointer flex items-center gap-1.5 ${
-                  selectedStatusTab === 'in_lab'
-                    ? 'border-blue-600 text-blue-700'
-                    : 'border-transparent text-slate-500 hover:text-slate-800'
-                }`}
-              >
-                <Microscope className="w-3.5 h-3.5" />
-                <span>In-Bench Processing ({stats.inProcessing})</span>
-              </button>
-              <button
-                onClick={() => setSelectedStatusTab('completed')}
-                className={`px-3 py-2 border-b-2 whitespace-nowrap transition cursor-pointer flex items-center gap-1.5 ${
-                  selectedStatusTab === 'completed'
-                    ? 'border-teal-600 text-teal-700'
-                    : 'border-transparent text-slate-500 hover:text-slate-800'
-                }`}
-              >
-                <CheckCircle2 className="w-3.5 h-3.5" />
-                <span>Completed Results ({stats.completed})</span>
-              </button>
-              <button
-                onClick={() => setSelectedStatusTab('critical')}
-                className={`px-3 py-2 border-b-2 whitespace-nowrap transition cursor-pointer flex items-center gap-1.5 ${
-                  selectedStatusTab === 'critical'
-                    ? 'border-rose-600 text-rose-700'
-                    : 'border-transparent text-slate-500 hover:text-slate-800'
-                }`}
-              >
-                <AlertTriangle className="w-3.5 h-3.5 text-rose-600" />
-                <span>Critical Flags ({stats.criticalFlags})</span>
-              </button>
-            </div>
-          </div>
-
-          {/* Central Lab Queue Table */}
-          <div className="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-2xs">
-            <div className="overflow-x-auto">
-              <table className="w-full text-left border-collapse text-xs">
-                <thead>
-                  <tr className="border-b border-slate-200 bg-slate-50/70 text-xs font-bold text-slate-500 uppercase tracking-wider">
-                    <th className="py-3 px-4">Accession / Barcode</th>
-                    <th className="py-3 px-4">Patient Details</th>
-                    <th className="py-3 px-4">Requested Test</th>
-                    <th className="py-3 px-4">Specimen Status</th>
-                    <th className="py-3 px-4">Urgency</th>
-                    <th className="py-3 px-4">Requested By</th>
-                    <th className="py-3 px-4 text-right">Actions</th>
+        {filteredOrders.length === 0 ? (
+          <EmptyState
+            title={tr('No lab orders match.', 'Aucune demande ne correspond.')}
+            action={filtersActive ? (
+              <Button tone="plain" onClick={() => { setSearchQuery(''); setSelectedCategory('all'); setSelectedUrgency('all'); setSelectedStatusTab('all'); }}>
+                {tr('Clear filters', 'Effacer les filtres')}
+              </Button>
+            ) : undefined}
+          />
+        ) : (
+          <Table label={tr('Lab orders', 'Demandes de laboratoire')}>
+            <thead>
+              <tr>
+                <th scope="col">{tr('Order', 'Demande')}</th>
+                <th scope="col">{tr('Patient', 'Patient')}</th>
+                <th scope="col">{tr('Test', 'Analyse')}</th>
+                <th scope="col">{tr('Status', 'État')}</th>
+                <th scope="col">{tr('Urgency', 'Urgence')}</th>
+                <th scope="col">{tr('Requested', 'Demandé')}</th>
+                <th scope="col" className="text-right">{tr('Actions', 'Actions')}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {pg.pageItems.map((order) => {
+                const hasCritical = isCriticalOrder(order);
+                const badge = specimenBadge(order);
+                const canReject = (order.specimenStatus === 'pending_collection' || order.specimenStatus === 'collected' || order.specimenStatus === 'received') && order.status !== 'cancelled';
+                return (
+                  <tr key={order.id} className="align-top">
+                    <td className="whitespace-nowrap">
+                      <div className="font-medium text-slate-900">{order.accessionNumber}</div>
+                      <div className="text-xs text-slate-500">{pick(SPECIMEN_LABELS, order.specimenType)}</div>
+                    </td>
+                    <td className="min-w-40">
+                      <div className="font-medium text-slate-900">{order.patientName}</div>
+                      <div className="text-xs text-slate-500">{order.clinicNumber}</div>
+                    </td>
+                    <td className="min-w-48 max-w-xs" title={order.clinicalIndication || undefined}>
+                      <div className="text-slate-900">{order.testName}</div>
+                      <div className="text-xs text-slate-500">{pick(CATEGORY_LABELS, order.testCategory)}</div>
+                    </td>
+                    <td>
+                      <div className="flex flex-wrap gap-1">
+                        <Badge tone={badge.tone}>{badge.label}</Badge>
+                        {hasCritical && <Badge tone="danger">{tr('Critical', 'Critique')}</Badge>}
+                      </div>
+                    </td>
+                    <td><Badge tone={urgencyTone(order.urgency)}>{pick(URGENCY_LABELS, order.urgency)}</Badge></td>
+                    <td className="min-w-32">
+                      <div className="text-slate-900">{order.requestedBy}</div>
+                      <div className="text-xs tabular-nums text-slate-500">
+                        {new Date(order.requestedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                      </div>
+                    </td>
+                    <td className="min-w-44">
+                      <div className="flex flex-wrap items-center justify-end gap-2">
+                        {order.specimenStatus === 'pending_collection' && (
+                          <Button size="sm" onClick={() => handleOpenCollectModal(order)}>{tr('Collect', 'Prélever')}</Button>
+                        )}
+                        {order.specimenStatus === 'collected' && (
+                          <Button size="sm" onClick={() => handleReceiveInLab(order)}>{tr('Receive', 'Réceptionner')}</Button>
+                        )}
+                        {(order.specimenStatus === 'received' || order.specimenStatus === 'processing') && (
+                          <Button size="sm" className="whitespace-nowrap" onClick={() => handleOpenResultsModal(order)}>{tr('Enter results', 'Saisir les résultats')}</Button>
+                        )}
+                        {order.status === 'completed' && (
+                          <>
+                            <Button size="sm" tone="plain" onClick={() => setViewingReportOrder(order)}>{tr('Report', 'Compte rendu')}</Button>
+                            <Button size="sm" tone="plain" className="whitespace-nowrap" onClick={() => handleOpenResultsModal(order)}>{tr('Edit results', 'Modifier')}</Button>
+                          </>
+                        )}
+                        {canReject && (
+                          <Button
+                            size="sm"
+                            tone="danger"
+                            onClick={() => { setRejectingOrder(order); setRejectReason(''); setRejectError(null); }}
+                            title={tr('Reject specimen', 'Refuser l’échantillon')}
+                          >
+                            {tr('Reject', 'Refuser')}
+                          </Button>
+                        )}
+                        {apiMode && (order.status === 'pending' || order.status === 'in_progress') && (
+                          <Button
+                            size="sm"
+                            tone="ghost"
+                            className="whitespace-nowrap"
+                            onClick={() => {
+                              const reason = window.prompt('Reason for cancelling this lab order (optional):');
+                              if (reason === null) return;
+                              void runApiWrite('Lab order was not cancelled', () => source.cancelLab(order.id, reason.trim() || undefined));
+                            }}
+                          >
+                            {tr('Cancel order', 'Annuler la demande')}
+                          </Button>
+                        )}
+                      </div>
+                      {apiMode && (order.status === 'in_progress' || order.status === 'completed') && (
+                        <LabReleaseActions orderId={order.id} language={language} onChanged={() => source.reload()} />
+                      )}
+                    </td>
                   </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-100">
-                  {filteredOrders.length === 0 ? (
-                    <tr>
-                      <td colSpan={7} className="py-12 text-center text-slate-400">
-                        <Beaker className="w-8 h-8 mx-auto mb-2 opacity-40 text-teal-600" />
-                        <p className="font-semibold text-sm">No laboratory orders matched your filter.</p>
-                        <p className="text-xs">Orders from consultations appear here; use "Walk-in lab order" only for walk-in patients.</p>
-                      </td>
-                    </tr>
-                  ) : (
-                    pg.pageItems.map((order) => {
-                      const hasCritical = isCriticalOrder(order);
-                      return (
-                        <tr
-                          key={order.id}
-                          className={`hover:bg-slate-50/80 transition-colors ${
-                            hasCritical ? 'bg-rose-50/30' : ''
-                          }`}
-                        >
-                          {/* Accession & Barcode */}
-                          <td className="py-3.5 px-4">
-                            <div className="font-mono font-bold text-teal-800">
-                              {order.accessionNumber}
-                            </div>
-                            <div className="text-xs text-slate-400 flex items-center gap-1 font-mono">
-                              <Barcode className="w-3 h-3 text-slate-400" />
-                              <span>{order.specimenType.toUpperCase()}</span>
-                            </div>
-                          </td>
+                );
+              })}
+            </tbody>
+          </Table>
+        )}
+        <Pagination {...pg.bar} language={language} />
+        <p className="pt-3 text-xs text-slate-500" data-testid="imaging-redirect">
+          {tr('Imaging studies: see the radiology worklist.', 'Imagerie : voir la liste de travail radiologie.')}
+        </p>
+      </Panel>
 
-                          {/* Patient Details */}
-                          <td className="py-3.5 px-4">
-                            <div className="font-bold text-slate-900">
-                              {order.patientName}
-                            </div>
-                            <div className="text-xs text-slate-500 font-mono">
-                              {order.clinicNumber}
-                            </div>
-                          </td>
-
-                          {/* Test Name & Category */}
-                          <td className="py-3.5 px-4 max-w-xs">
-                            <div className="font-bold text-slate-900 truncate">
-                              {order.testName}
-                            </div>
-                            <div className="text-xs text-slate-400 uppercase font-semibold">
-                              {order.testCategory}
-                            </div>
-                            {order.clinicalIndication && (
-                              <p className="text-xs text-slate-500 italic truncate mt-0.5" title={order.clinicalIndication}>
-                                "{order.clinicalIndication}"
-                              </p>
-                            )}
-                          </td>
-
-                          {/* Specimen Status Pipeline */}
-                          <td className="py-3.5 px-4">
-                            <div className="space-y-1">
-                              <span
-                                className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-black uppercase tracking-wider ${
-                                  order.specimenStatus === 'pending_collection'
-                                    ? 'bg-amber-100 text-amber-800'
-                                    : order.specimenStatus === 'collected'
-                                    ? 'bg-sky-100 text-sky-800'
-                                    : order.specimenStatus === 'received' || order.specimenStatus === 'processing'
-                                    ? 'bg-blue-100 text-blue-800'
-                                    : 'bg-emerald-100 text-emerald-800'
-                                }`}
-                              >
-                                {order.specimenStatus === 'pending_collection' && <Clock className="w-3 h-3" />}
-                                {order.specimenStatus === 'collected' && <Droplet className="w-3 h-3" />}
-                                {(order.specimenStatus === 'received' || order.specimenStatus === 'processing') && (
-                                  <Microscope className="w-3 h-3" />
-                                )}
-                                {order.specimenStatus === 'completed' && <CheckCircle2 className="w-3 h-3" />}
-                                <span>{order.specimenStatus.replace('_', ' ')}</span>
-                              </span>
-
-                              {/* Progress bar */}
-                              <div className="w-24 h-1.5 bg-slate-200 rounded-full overflow-hidden">
-                                <div
-                                  className={`h-full ${
-                                    order.specimenStatus === 'pending_collection'
-                                      ? 'w-1/4 bg-amber-500'
-                                      : order.specimenStatus === 'collected'
-                                      ? 'w-2/4 bg-sky-500'
-                                      : order.specimenStatus === 'received' || order.specimenStatus === 'processing'
-                                      ? 'w-3/4 bg-blue-500'
-                                      : 'w-full bg-emerald-500'
-                                  }`}
-                                />
-                              </div>
-                            </div>
-                          </td>
-
-                          {/* Urgency */}
-                          <td className="py-3.5 px-4">
-                            <span
-                              className={`inline-block px-2 py-0.5 rounded-md text-xs font-black uppercase tracking-wider ${
-                                order.urgency === 'stat_emergency'
-                                  ? 'bg-rose-100 text-rose-700 border border-rose-300'
-                                  : order.urgency === 'urgent'
-                                  ? 'bg-amber-100 text-amber-800'
-                                  : 'bg-slate-100 text-slate-600'
-                              }`}
-                            >
-                              {order.urgency.replace('_', ' ')}
-                            </span>
-                          </td>
-
-                          {/* Requested By & Date */}
-                          <td className="py-3.5 px-4 text-xs">
-                            <div className="font-semibold text-slate-800 truncate">
-                              {order.requestedBy}
-                            </div>
-                            <div className="text-slate-400 font-mono text-xs">
-                              {new Date(order.requestedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
-                            </div>
-                          </td>
-
-                          {/* Action Buttons */}
-                          <td className="py-3.5 px-4 text-right">
-                            <div className="flex items-center justify-end gap-1.5">
-                              {(order.specimenStatus === 'pending_collection' || order.specimenStatus === 'collected' || order.specimenStatus === 'received') && order.status !== 'cancelled' && (
-                                <button
-                                  type="button"
-                                  onClick={() => { setRejectingOrder(order); setRejectReason(''); setRejectError(null); }}
-                                  className="px-2.5 py-1.5 border border-rose-300 text-rose-800 rounded-lg text-xs font-bold cursor-pointer"
-                                  title={language === 'fr' ? 'Refuser l’échantillon' : 'Reject specimen'}
-                                >
-                                  {language === 'fr' ? 'Refuser' : 'Reject'}
-                                </button>
-                              )}
-                              {order.specimenStatus === 'pending_collection' && (
-                                <button
-                                  onClick={() => handleOpenCollectModal(order)}
-                                  className="px-2.5 py-1.5 bg-amber-600 hover:bg-amber-700 text-white rounded-lg text-xs font-bold transition flex items-center gap-1 cursor-pointer"
-                                  title="Phlebotomy Specimen Collection"
-                                >
-                                  <Droplet className="w-3.5 h-3.5" />
-                                  <span>Collect</span>
-                                </button>
-                              )}
-
-                              {order.specimenStatus === 'collected' && (
-                                <button
-                                  onClick={() => handleReceiveInLab(order)}
-                                  className="px-2.5 py-1.5 bg-sky-600 hover:bg-sky-700 text-white rounded-lg text-xs font-bold transition flex items-center gap-1 cursor-pointer"
-                                  title="Receive Specimen at Laboratory Bench"
-                                >
-                                  <Check className="w-3.5 h-3.5" />
-                                  <span>Receive</span>
-                                </button>
-                              )}
-
-                              {(order.specimenStatus === 'received' || order.specimenStatus === 'processing') && (
-                                <button
-                                  onClick={() => handleOpenResultsModal(order)}
-                                  className="px-2.5 py-1.5 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-xs font-bold transition flex items-center gap-1 cursor-pointer"
-                                  title="Record Results"
-                                >
-                                  <FileText className="w-3.5 h-3.5" />
-                                  <span>Results</span>
-                                </button>
-                              )}
-
-                              {apiMode && (order.status === 'pending' || order.status === 'in_progress') && (
-                                <button
-                                  onClick={() => {
-                                    const reason = window.prompt('Reason for cancelling this lab order (optional):');
-                                    if (reason === null) return;
-                                    void runApiWrite('Lab order was not cancelled', () => source.cancelLab(order.id, reason.trim() || undefined));
-                                  }}
-                                  className="px-2.5 py-1.5 border border-rose-300 text-rose-700 hover:bg-rose-50 rounded-lg text-xs font-bold transition cursor-pointer"
-                                  title="Cancel lab order"
-                                >
-                                  Cancel
-                                </button>
-                              )}
-
-                              {order.status === 'completed' && (
-                                <>
-                                  <button
-                                    onClick={() => setViewingReportOrder(order)}
-                                    className="px-2.5 py-1.5 bg-teal-50 border border-teal-300 text-teal-800 hover:bg-teal-100 rounded-lg text-xs font-bold transition flex items-center gap-1 cursor-pointer"
-                                    title="View & Print Official Lab Report"
-                                  >
-                                    <FileText className="w-3.5 h-3.5" />
-                                    <span>Report</span>
-                                  </button>
-                                  <button
-                                    onClick={() => handleOpenResultsModal(order)}
-                                    className="p-1.5 text-slate-400 hover:text-slate-600 rounded-lg border border-slate-200 cursor-pointer"
-                                    title="Edit Results"
-                                  >
-                                    <Activity className="w-3.5 h-3.5" />
-                                  </button>
-                                </>
-                              )}
-                            </div>
-                            {apiMode && (order.status === 'in_progress' || order.status === 'completed') && (
-                              <LabReleaseActions orderId={order.id} language={language} onChanged={() => source.reload()} />
-                            )}
-                          </td>
-                        </tr>
-                      );
-                    })
-                  )}
-                </tbody>
-              </table>
-            </div>
-            <Pagination {...pg.bar} language={language} className="px-4 pb-3" />
-          </div>
-        </>
-      )}
-
+      {/* Reject specimen */}
       {rejectingOrder && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4" role="dialog" aria-modal="true" aria-labelledby="reject-specimen-title">
-          <form onSubmit={handleRejectSpecimen} className="bg-white rounded-2xl max-w-md w-full border border-slate-200 p-6 space-y-3 text-sm" data-testid="specimen-reject-form">
-            <h3 id="reject-specimen-title" className="text-base font-bold text-slate-900">
-              {language === 'fr' ? 'Refuser l’échantillon' : 'Reject specimen'} · {rejectingOrder.accessionNumber}
-            </h3>
-            <p className="text-slate-700">{rejectingOrder.patientName} · {rejectingOrder.testName}</p>
-            <label className="block font-semibold">
-              {language === 'fr' ? 'Motif du refus (ex. hémolysé, mal étiqueté, volume insuffisant)' : 'Rejection reason (e.g. haemolysed, mislabelled, insufficient volume)'}
-              <textarea rows={3} value={rejectReason} onChange={(e) => setRejectReason(e.target.value)} aria-label={language === 'fr' ? 'Motif du refus' : 'Rejection reason'}
-                className="mt-1 w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" />
-            </label>
-            {rejectError && <p role="alert" className="text-red-800">{rejectError}</p>}
-            <div className="flex justify-end gap-2">
-              <button type="button" onClick={() => setRejectingOrder(null)} className="px-4 py-2 rounded-xl border border-slate-300 text-sm">{language === 'fr' ? 'Annuler' : 'Cancel'}</button>
-              <button type="submit" disabled={rejectBusy} className="px-4 py-2 rounded-xl bg-rose-700 text-white text-sm font-bold disabled:opacity-60">
-                {rejectBusy ? (language === 'fr' ? 'En cours…' : 'Working…') : (language === 'fr' ? 'Refuser l’échantillon' : 'Reject specimen')}
-              </button>
+        <Dialog title={`${tr('Reject specimen', 'Refuser l’échantillon')} · ${rejectingOrder.accessionNumber}`} closeLabel={closeLabel} onClose={() => setRejectingOrder(null)} size="max-w-md">
+          <form onSubmit={handleRejectSpecimen} className="space-y-4" data-testid="specimen-reject-form">
+            <p className="text-sm text-slate-600">{rejectingOrder.patientName} · {rejectingOrder.testName}</p>
+            <FormField
+              label={tr('Rejection reason', 'Motif du refus')}
+              hint={tr('For example haemolysed, mislabelled, insufficient volume.', 'Par exemple hémolysé, mal étiqueté, volume insuffisant.')}
+            >
+              {(p) => <textarea {...p} rows={3} value={rejectReason} onChange={(e) => setRejectReason(e.target.value)} className={controlCls} />}
+            </FormField>
+            {rejectError && <p role="alert" className="text-sm text-red-700">{rejectError}</p>}
+            <div className="flex flex-wrap justify-end gap-2 pt-2">
+              <Button tone="plain" onClick={() => setRejectingOrder(null)}>{cancelLabel}</Button>
+              <Button type="submit" tone="danger" disabled={rejectBusy}>
+                {rejectBusy ? tr('Working…', 'En cours…') : tr('Reject specimen', 'Refuser l’échantillon')}
+              </Button>
             </div>
           </form>
-        </div>
+        </Dialog>
       )}
 
-      {/* MODAL 1: ORDER LAB TEST MODAL */}
+      {/* New lab order */}
       {isOrderModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-xs p-4 overflow-y-auto">
-          <div className="bg-white rounded-2xl max-w-xl w-full border border-slate-200 shadow-sm overflow-hidden my-8">
-            <div className="px-6 py-4 border-b border-slate-200 flex items-center justify-between bg-teal-50/50">
-              <div className="flex items-center gap-2">
-                <Beaker className="w-5 h-5 text-teal-600" />
-                <h3 className="text-base font-bold text-slate-900">
-                  Order Laboratory Test
-                </h3>
-              </div>
-              <button
-                onClick={() => setIsOrderModalOpen(false)}
-                className="text-slate-400 hover:text-slate-600 cursor-pointer"
-              >
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-
-            <form onSubmit={handleCreateOrder} className="p-6 space-y-4">
-              {/* Patient Selection */}
-              <div className="space-y-1">
-                <label className="block text-xs font-bold text-slate-700 uppercase">
-                  Select Patient *
-                </label>
-                {apiMode ? (
-                  <input
-                    aria-label="Patient ID"
-                    value={orderPatientId}
-                    onChange={(e) => setOrderPatientId(e.target.value)}
-                    required
-                    placeholder="Patient ID from the patient registry"
-                    className="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 bg-white font-semibold"
-                  />
-                ) : (
-                <select
-                  value={orderPatientId}
-                  onChange={(e) => setOrderPatientId(e.target.value)}
-                  required
-                  className="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 bg-white font-semibold focus:outline-none focus:ring-2 focus:ring-teal-500 cursor-pointer"
-                >
-                  {patients.map((p) => (
-                    <option key={p.id} value={p.id}>
-                      {p.fullName} ({p.clinicNumber}) — {p.age}y / {p.gender}
-                    </option>
+        <Dialog title={tr('New lab order', 'Nouvelle demande de laboratoire')} closeLabel={closeLabel} onClose={() => setIsOrderModalOpen(false)}>
+          <form onSubmit={handleCreateOrder} className="space-y-4">
+            <FormField label={apiMode ? tr('Patient ID', 'Identifiant du patient') : tr('Patient', 'Patient')} required>
+              {(p) => apiMode ? (
+                <input {...p} aria-label="Patient ID" value={orderPatientId} onChange={(e) => setOrderPatientId(e.target.value)} required className={fieldCls} />
+              ) : (
+                <select {...p} value={orderPatientId} onChange={(e) => setOrderPatientId(e.target.value)} required className={fieldCls}>
+                  {patients.map((pt) => (
+                    <option key={pt.id} value={pt.id}>{pt.fullName} ({pt.clinicNumber})</option>
                   ))}
                 </select>
-                )}
-              </div>
-
-              {/* Standard Test Presets Picker */}
-              <div className="space-y-1">
-                <label className="block text-xs font-bold text-slate-700 uppercase">
-                  MINSANTE Predefined Diagnostic Panels
-                </label>
-                <select
-                  value={orderTestName}
-                  onChange={(e) => handleSelectPreset(e.target.value)}
-                  className="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 bg-white font-semibold focus:outline-none focus:ring-2 focus:ring-teal-500 cursor-pointer"
-                >
-                  {STANDARD_TEST_PRESETS.map((preset) => (
-                    <option key={preset.name} value={preset.name}>
-                      [{preset.category.toUpperCase()}] {preset.name}
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              <div className="grid grid-cols-2 gap-3">
-                {/* Category */}
-                <div className="space-y-1">
-                  <label className="block text-xs font-bold text-slate-700 uppercase">
-                    Category
-                  </label>
-                  <select
-                    value={orderCategory}
-                    onChange={(e) => setOrderCategory(e.target.value as LabTestCategory)}
-                    className="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 bg-white font-semibold"
-                  >
-                    <option value="hematology">Hematology</option>
-                    <option value="parasitology">Parasitology</option>
-                    <option value="biochemistry">Biochemistry</option>
-                    <option value="microbiology">Microbiology</option>
-                    <option value="serology">Serology</option>
-                    <option value="urinalysis">Urinalysis</option>
-                  </select>
-                </div>
-
-                {/* Specimen Type */}
-                <div className="space-y-1">
-                  <label className="block text-xs font-bold text-slate-700 uppercase">
-                    Specimen Type
-                  </label>
-                  <select
-                    value={orderSpecimenType}
-                    onChange={(e) => setOrderSpecimenType(e.target.value as any)}
-                    className="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 bg-white font-semibold"
-                  >
-                    <option value="blood">Whole Blood (EDTA)</option>
-                    <option value="serum">Serum (Dry Tube)</option>
-                    <option value="urine">Clean-Catch Urine</option>
-                    <option value="stool">Fresh Stool</option>
-                    <option value="sputum">Sputum</option>
-                    <option value="swab">Swab</option>
-                    <option value="csf">CSF</option>
-                  </select>
-                </div>
-              </div>
-
-              {/* Urgency */}
-              <div className="space-y-1">
-                <label className="block text-xs font-bold text-slate-700 uppercase">
-                  Clinical Urgency Level
-                </label>
-                <div className="grid grid-cols-3 gap-2">
-                  {(['routine', 'urgent', 'stat_emergency'] as LabUrgency[]).map((urg) => (
-                    <button
-                      key={urg}
-                      type="button"
-                      onClick={() => setOrderUrgency(urg)}
-                      className={`py-2 px-3 rounded-xl text-xs font-bold transition border cursor-pointer ${
-                        orderUrgency === urg
-                          ? urg === 'stat_emergency'
-                            ? 'bg-rose-600 text-white border-rose-600'
-                            : urg === 'urgent'
-                            ? 'bg-amber-600 text-white border-amber-600'
-                            : 'bg-teal-700 text-white border-teal-700'
-                          : 'border-slate-200 text-slate-700 hover:bg-slate-50'
-                      }`}
-                    >
-                      {urg === 'stat_emergency' ? 'STAT EMERGENCY' : urg.toUpperCase()}
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              {/* Indication */}
-              <div className="space-y-1">
-                <label className="block text-xs font-bold text-slate-700 uppercase">
-                  Clinical Indication / Diagnostic Suspicion
-                </label>
-                <textarea
-                  rows={3}
-                  value={orderIndication}
-                  onChange={(e) => setOrderIndication(e.target.value)}
-                  placeholder="e.g. Recurrent fever 39.5°C, abdominal cramps, rule out severe malaria or typhoid..."
-                  className="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 bg-white focus:outline-none focus:ring-2 focus:ring-teal-500"
-                />
-              </div>
-
-              <div className="pt-3 border-t border-slate-200 flex justify-end gap-3">
-                <button
-                  type="button"
-                  onClick={() => setIsOrderModalOpen(false)}
-                  className="px-4 py-2 text-xs font-bold text-slate-600 hover:text-slate-800 cursor-pointer"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  className="px-5 py-2.5 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-xs font-bold shadow-xs cursor-pointer flex items-center gap-1.5"
-                >
-                  <Plus className="w-4 h-4" />
-                  <span>Generate Accession & Order</span>
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
-
-      {/* MODAL 2: SPECIMEN COLLECTION MODAL */}
-      {collectingOrder && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-xs p-4">
-          <div className="bg-white rounded-2xl max-w-md w-full border border-slate-200 shadow-sm overflow-hidden">
-            <div className="px-6 py-4 border-b border-slate-200 flex items-center justify-between bg-amber-50">
-              <div className="flex items-center gap-2">
-                <Droplet className="w-5 h-5 text-amber-600" />
-                <h3 className="text-base font-bold text-amber-900">
-                  Phlebotomy & Specimen Collection
-                </h3>
-              </div>
-              <button
-                onClick={() => setCollectingOrder(null)}
-                className="text-slate-400 hover:text-slate-600 cursor-pointer"
-              >
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-
-            <div className="p-6 space-y-4">
-              <div className="p-3 bg-slate-50 rounded-xl space-y-1 text-xs">
-                <div className="flex justify-between font-mono font-bold text-teal-700">
-                  <span>{collectingOrder.accessionNumber}</span>
-                  <span className="uppercase">{collectingOrder.specimenType}</span>
-                </div>
-                <div className="font-bold text-slate-900">
-                  {collectingOrder.patientName} ({collectingOrder.clinicNumber})
-                </div>
-                <div className="text-slate-500">{collectingOrder.testName}</div>
-              </div>
-
-              <div className="space-y-1">
-                <label className="block text-xs font-bold text-slate-700 uppercase">
-                  Collector / Phlebotomist Name
-                </label>
-                <input
-                  type="text"
-                  value={collectorName}
-                  onChange={(e) => setCollectorName(e.target.value)}
-                  className="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 bg-white font-semibold"
-                />
-              </div>
-
-              <div className="space-y-1">
-                <label className="block text-xs font-bold text-slate-700 uppercase">
-                  Specimen Container Barcode / Label ID
-                </label>
-                <input
-                  type="text"
-                  value={containerBarcode}
-                  onChange={(e) => setContainerBarcode(e.target.value)}
-                  className="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 bg-white font-mono font-semibold"
-                />
-              </div>
-
-              <div className="p-3 bg-teal-50 border border-teal-200 rounded-xl text-teal-800 text-xs flex items-center gap-2">
-                <CheckCircle2 className="w-4 h-4 shrink-0 text-teal-600" />
-                <span>Affix label barcode to specimen tube before laboratory courier transit.</span>
-              </div>
-
-              <div className="pt-2 border-t border-slate-200 flex justify-end gap-3">
-                <button
-                  type="button"
-                  onClick={() => setCollectingOrder(null)}
-                  className="px-4 py-2 text-xs font-bold text-slate-600 hover:text-slate-800 cursor-pointer"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="button"
-                  onClick={handleConfirmCollection}
-                  className="px-5 py-2.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold shadow-xs cursor-pointer flex items-center gap-1.5"
-                >
-                  <Check className="w-4 h-4" />
-                  <span>Confirm Phlebotomy</span>
-                </button>
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* MODAL 3: RESULTS ENTRY & INTERPRETATION MODAL */}
-      {recordingOrder && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-xs p-4 overflow-y-auto">
-          <div className="bg-white rounded-2xl max-w-3xl w-full border border-slate-200 shadow-sm overflow-hidden my-8">
-            <div className="px-6 py-4 border-b border-slate-200 flex items-center justify-between bg-blue-50/50">
-              <div>
-                <div className="text-xs font-mono font-bold text-teal-700">
-                  {recordingOrder.accessionNumber} · {recordingOrder.clinicNumber}
-                </div>
-                <h3 className="text-base font-black text-slate-900">
-                  Enter Laboratory Results: {recordingOrder.testName}
-                </h3>
-              </div>
-              <button
-                onClick={() => setRecordingOrder(null)}
-                className="text-slate-400 hover:text-slate-600 cursor-pointer"
-              >
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-
-            <form onSubmit={handleSaveResults} className="p-6 space-y-5">
-              {/* Patient Banner */}
-              <div className="p-3 bg-slate-50 rounded-xl flex items-center justify-between text-xs">
-                <div>
-                  <span className="font-bold text-slate-900">{recordingOrder.patientName}</span>
-                  <span className="text-slate-400 ml-2">({recordingOrder.specimenType.toUpperCase()})</span>
-                </div>
-                <span className="font-semibold text-slate-500">
-                  Ordered by: {recordingOrder.requestedBy}
-                </span>
-              </div>
-
-              {/* Analyte Parameters Table */}
-              <div className="space-y-2">
-                <div className="flex items-center justify-between">
-                  <label className="text-xs font-bold text-slate-700 uppercase tracking-wider">
-                    Analyte Results & Reference Intervals
-                  </label>
-                  <button
-                    type="button"
-                    onClick={handleAddParam}
-                    className="text-xs font-bold text-teal-700 hover:underline flex items-center gap-1 cursor-pointer"
-                  >
-                    <Plus className="w-3 h-3" />
-                    <span>Add Parameter</span>
-                  </button>
-                </div>
-
-                <div className="border border-slate-200 rounded-xl overflow-hidden">
-                  <table className="w-full text-left text-xs">
-                    <thead>
-                      <tr className="bg-slate-50 text-xs font-bold text-slate-500 uppercase">
-                        <th className="py-2.5 px-3">Parameter</th>
-                        <th className="py-2.5 px-3">Measured Value</th>
-                        <th className="py-2.5 px-3">Unit</th>
-                        <th className="py-2.5 px-3">Reference Range</th>
-                        <th className="py-2.5 px-3">Flag</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-slate-100">
-                      {resultItems.map((item, idx) => (
-                        <tr key={idx} className="hover:bg-slate-50/50">
-                          <td className="py-2 px-3">
-                            <input
-                              type="text"
-                              value={item.parameter}
-                              onChange={(e) => handleResultChange(idx, 'parameter', e.target.value)}
-                              className="w-full px-2 py-1 bg-transparent border-b border-slate-200 font-semibold focus:outline-none"
-                            />
-                          </td>
-                          <td className="py-2 px-3">
-                            <input
-                              type="text"
-                              value={item.value}
-                              onChange={(e) => handleResultChange(idx, 'value', e.target.value)}
-                              placeholder="Value..."
-                              className="w-full px-2 py-1 bg-white rounded-lg border border-slate-200 font-mono font-bold focus:outline-none focus:ring-1 focus:ring-teal-500"
-                            />
-                          </td>
-                          <td className="py-2 px-3">
-                            <input
-                              type="text"
-                              value={item.unit}
-                              onChange={(e) => handleResultChange(idx, 'unit', e.target.value)}
-                              className="w-20 px-2 py-1 bg-transparent text-slate-500 text-xs focus:outline-none"
-                            />
-                          </td>
-                          <td className="py-2 px-3">
-                            <input
-                              type="text"
-                              value={item.referenceRange}
-                              onChange={(e) => handleResultChange(idx, 'referenceRange', e.target.value)}
-                              className="w-28 px-2 py-1 bg-transparent text-slate-400 text-xs font-mono focus:outline-none"
-                            />
-                          </td>
-                          <td className="py-2 px-3">
-                            <select
-                              value={item.flag || 'normal'}
-                              onChange={(e) => handleResultChange(idx, 'flag', e.target.value as any)}
-                              className={`text-xs font-bold px-2 py-1 rounded-md border focus:outline-none cursor-pointer ${
-                                item.flag === 'critical'
-                                  ? 'bg-rose-100 text-rose-800 border-rose-300'
-                                  : item.flag === 'high'
-                                  ? 'bg-amber-100 text-amber-800 border-amber-300'
-                                  : item.flag === 'low'
-                                  ? 'bg-blue-100 text-blue-800 border-blue-300'
-                                  : 'bg-slate-100 text-slate-700 border-slate-200'
-                              }`}
-                            >
-                              <option value="normal">NORMAL</option>
-                              <option value="low">LOW</option>
-                              <option value="high">HIGH</option>
-                              <option value="critical">CRITICAL</option>
-                            </select>
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              </div>
-
-              {/* Interpretation */}
-              <div className="space-y-1">
-                <label className="block text-xs font-bold text-slate-700 uppercase">
-                  Biologist / Clinician Interpretation & Clinical Decision Support
-                </label>
-                <textarea
-                  rows={3}
-                  value={interpretationText}
-                  onChange={(e) => setInterpretationText(e.target.value)}
-                  placeholder="Clinical synthesis, alert notes, recommended follow-up therapy..."
-                  className="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 bg-white focus:outline-none focus:ring-2 focus:ring-teal-500"
-                />
-              </div>
-
-              {/* Performed By */}
-              <div className="grid grid-cols-2 gap-3">
-                <div className="space-y-1">
-                  <label className="block text-xs font-bold text-slate-700 uppercase">
-                    Laboratory Technologist
-                  </label>
-                  <input
-                    type="text"
-                    value={technicianName}
-                    onChange={(e) => setTechnicianName(e.target.value)}
-                    className="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 bg-white font-semibold"
-                  />
-                </div>
-                <div className="space-y-1">
-                  <label className="block text-xs font-bold text-slate-700 uppercase">
-                    Attending Medical Validator
-                  </label>
-                  <input
-                    type="text"
-                    disabled
-                    value={currentUser?.fullName || 'Dr. Kwame Mensah, MD'}
-                    className="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 bg-slate-100 text-slate-500 font-semibold"
-                  />
-                </div>
-              </div>
-
-              <div className="pt-3 border-t border-slate-200 flex justify-end gap-3">
-                <button
-                  type="button"
-                  onClick={() => setRecordingOrder(null)}
-                  className="px-4 py-2 text-xs font-bold text-slate-600 hover:text-slate-800 cursor-pointer"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  className="px-5 py-2.5 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-xs font-bold shadow-xs cursor-pointer flex items-center gap-1.5"
-                >
-                  <CheckCircle2 className="w-4 h-4" />
-                  <span>Verify & Sign Lab Report</span>
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
-
-      {/* MODAL 4: OFFICIAL PRINTABLE LAB REPORT MODAL */}
-      {viewingReportOrder && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-xs p-4 overflow-y-auto">
-          <div className="bg-white text-slate-900 rounded-2xl max-w-2xl w-full border border-slate-300 shadow-sm overflow-hidden my-8">
-            {/* Modal Controls (Not Printed) */}
-            <div className="no-print px-6 py-3 border-b border-slate-200 bg-slate-50 flex items-center justify-between">
-              <span className="text-xs font-bold text-slate-600">
-                Official Laboratory Report Preview
-              </span>
-              <div className="flex items-center gap-2">
-                <button
-                  onClick={() => window.print()}
-                  className="px-3 py-1.5 rounded-lg bg-teal-700 text-white text-xs font-bold flex items-center gap-1.5 cursor-pointer shadow-xs"
-                >
-                  <Printer className="w-3.5 h-3.5" />
-                  <span>Print Report</span>
-                </button>
-                <button
-                  onClick={() => setViewingReportOrder(null)}
-                  className="text-slate-400 hover:text-slate-600 cursor-pointer"
-                >
-                  <X className="w-5 h-5" />
-                </button>
-              </div>
-            </div>
-
-            {/* Printable Report Sheet */}
-            <div className="p-8 space-y-6 text-slate-900 bg-white">
-              {/* Header: Republic of Cameroon MINSANTE */}
-              <div className="text-center border-b-2 border-slate-900 pb-4">
-                <div className="text-xs font-bold uppercase tracking-wider text-slate-700">
-                  RÉPUBLIQUE DU CAMEROUN · REPUBLIC OF CAMEROON
-                </div>
-                <div className="text-xs text-slate-500 italic">
-                  Paix - Travail - Patrie / Peace - Work - Fatherland
-                </div>
-                <div className="text-xs font-extrabold uppercase mt-1 text-slate-800">
-                  MINISTÈRE DE LA SANTÉ PUBLIQUE (MINSANTE)
-                </div>
-                <div className="text-sm font-black text-teal-900 uppercase mt-0.5">
-                  LABORATOIRE CENTRAL DE BIOLOGIE CLINIQUE
-                </div>
-                <div className="text-xs text-slate-500">
-                  District de Santé de Bonassama · Hôpital de District & Unité Mobile
-                </div>
-              </div>
-
-              {/* Accession & Patient Information Grid */}
-              <div className="grid grid-cols-2 gap-4 text-xs border border-slate-200 p-3 rounded-lg bg-slate-50/50">
-                <div>
-                  <div><strong className="text-slate-600">Patient:</strong> <span className="font-bold text-slate-900">{viewingReportOrder.patientName}</span></div>
-                  <div><strong className="text-slate-600">Clinic N°:</strong> <span className="font-mono">{viewingReportOrder.clinicNumber}</span></div>
-                  <div><strong className="text-slate-600">Accession N°:</strong> <span className="font-mono font-bold text-teal-800">{viewingReportOrder.accessionNumber}</span></div>
-                </div>
-                <div>
-                  <div><strong className="text-slate-600">Prescribing Clinician:</strong> {viewingReportOrder.requestedBy}</div>
-                  <div><strong className="text-slate-600">Specimen Type:</strong> {viewingReportOrder.specimenType.toUpperCase()}</div>
-                  <div><strong className="text-slate-600">Validated:</strong> {viewingReportOrder.completedAt ? new Date(viewingReportOrder.completedAt).toLocaleString() : 'N/A'}</div>
-                </div>
-              </div>
-
-              {/* Test Name Title */}
-              <div>
-                <h4 className="text-sm font-black uppercase tracking-wide border-b border-teal-700 pb-1 text-teal-900">
-                  {viewingReportOrder.testName}
-                </h4>
-              </div>
-
-              {/* Results Table */}
-              <table className="w-full text-left text-xs border-collapse">
-                <thead>
-                  <tr className="border-b border-slate-300 text-xs font-bold text-slate-600 uppercase bg-slate-100">
-                    <th className="py-2 px-3">Analyte / Examination</th>
-                    <th className="py-2 px-3">Result</th>
-                    <th className="py-2 px-3">Unit</th>
-                    <th className="py-2 px-3">Biological Reference</th>
-                    <th className="py-2 px-3 text-center">Status</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-200">
-                  {viewingReportOrder.results?.map((res, i) => (
-                    <tr key={i} className={res.flag === 'critical' ? 'bg-rose-50 font-bold' : ''}>
-                      <td className="py-2 px-3">{res.parameter}</td>
-                      <td className="py-2 px-3 font-mono font-bold text-slate-900">{res.value}</td>
-                      <td className="py-2 px-3 text-slate-600 text-xs">{res.unit}</td>
-                      <td className="py-2 px-3 text-slate-500 font-mono text-xs">{res.referenceRange}</td>
-                      <td className="py-2 px-3 text-center">
-                        <span
-                          className={`text-xs font-black uppercase px-2 py-0.5 rounded-full ${
-                            res.flag === 'critical'
-                              ? 'bg-rose-200 text-rose-900'
-                              : res.flag === 'high' || res.flag === 'low'
-                              ? 'bg-amber-100 text-amber-900'
-                              : 'bg-emerald-100 text-emerald-900'
-                          }`}
-                        >
-                          {res.flag || 'NORMAL'}
-                        </span>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-
-              {/* Interpretation Section */}
-              {viewingReportOrder.interpretation && (
-                <div className="p-3 bg-slate-50 border border-slate-200 rounded-lg text-xs space-y-1">
-                  <div className="font-bold text-slate-800 uppercase text-xs">
-                    Clinical Biology Diagnostic Interpretation:
-                  </div>
-                  <p className="text-slate-700 leading-relaxed font-serif">
-                    {viewingReportOrder.interpretation}
-                  </p>
-                </div>
               )}
+            </FormField>
 
-              {/* Signatures & QR Code */}
-              <div className="pt-6 border-t-2 border-slate-800 flex items-center justify-between text-xs">
-                <div className="flex items-center gap-3">
-                  <QrCode className="w-12 h-12 text-slate-800" />
-                  <div className="text-xs text-slate-500">
-                    <span className="font-bold block text-slate-700">Digital MOH Verification</span>
-                    <span>MINSANTE-LIS-{viewingReportOrder.accessionNumber}</span>
-                  </div>
-                </div>
+            <FormField label={tr('Test', 'Analyse')}>
+              {(p) => (
+                <select {...p} value={orderTestName} onChange={(e) => handleSelectPreset(e.target.value)} className={fieldCls}>
+                  {STANDARD_TEST_PRESETS.map((preset) => (
+                    <option key={preset.name} value={preset.name}>{preset.name}</option>
+                  ))}
+                </select>
+              )}
+            </FormField>
 
-                <div className="text-right space-y-1">
-                  <div className="text-xs text-slate-500">Validated Electronically by:</div>
-                  <div className="font-bold font-serif text-slate-900">
-                    {viewingReportOrder.verifiedBy || 'Dr. Kwame Mensah, MD'}
-                  </div>
-                  <div className="text-xs text-slate-500">Ordre National des Médecins: CM-ONMC-4821</div>
-                </div>
-              </div>
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <FormField label={tr('Category', 'Catégorie')}>
+                {(p) => (
+                  <select {...p} value={orderCategory} onChange={(e) => setOrderCategory(e.target.value as LabTestCategory)} className={fieldCls}>
+                    {Object.keys(CATEGORY_LABELS).map((k) => <option key={k} value={k}>{pick(CATEGORY_LABELS, k)}</option>)}
+                  </select>
+                )}
+              </FormField>
+              <FormField label={tr('Specimen', 'Échantillon')}>
+                {(p) => (
+                  <select {...p} value={orderSpecimenType} onChange={(e) => setOrderSpecimenType(e.target.value as any)} className={fieldCls}>
+                    {Object.keys(SPECIMEN_LABELS).map((k) => <option key={k} value={k}>{pick(SPECIMEN_LABELS, k)}</option>)}
+                  </select>
+                )}
+              </FormField>
+            </div>
+
+            <FormField label={tr('Urgency', 'Urgence')}>
+              {(p) => (
+                <select {...p} value={orderUrgency} onChange={(e) => setOrderUrgency(e.target.value as LabUrgency)} className={fieldCls}>
+                  {Object.keys(URGENCY_LABELS).map((k) => <option key={k} value={k}>{pick(URGENCY_LABELS, k)}</option>)}
+                </select>
+              )}
+            </FormField>
+
+            <FormField label={tr('Clinical indication', 'Indication clinique')}>
+              {(p) => <textarea {...p} rows={3} value={orderIndication} onChange={(e) => setOrderIndication(e.target.value)} className={controlCls} />}
+            </FormField>
+
+            <div className="flex flex-wrap justify-end gap-2 pt-2">
+              <Button tone="plain" onClick={() => setIsOrderModalOpen(false)}>{cancelLabel}</Button>
+              <Button type="submit">{tr('Place order', 'Passer la demande')}</Button>
+            </div>
+          </form>
+        </Dialog>
+      )}
+
+      {/* Collect specimen */}
+      {collectingOrder && (
+        <Dialog title={`${tr('Collect specimen', 'Prélever l’échantillon')} · ${collectingOrder.accessionNumber}`} closeLabel={closeLabel} onClose={() => setCollectingOrder(null)} size="max-w-md">
+          <div className="space-y-4">
+            <div className="text-sm">
+              <div className="font-medium text-slate-900">{collectingOrder.patientName} · {collectingOrder.clinicNumber}</div>
+              <div className="text-slate-600">{collectingOrder.testName} · {pick(SPECIMEN_LABELS, collectingOrder.specimenType)}</div>
+            </div>
+            <FormField label={tr('Collected by', 'Prélevé par')}>
+              {(p) => <input {...p} type="text" value={collectorName} onChange={(e) => setCollectorName(e.target.value)} className={fieldCls} />}
+            </FormField>
+            <FormField
+              label={tr('Container label', 'Étiquette du tube')}
+              hint={tr('Label the container before it goes to the laboratory.', 'Étiquetez le tube avant son envoi au laboratoire.')}
+            >
+              {(p) => <input {...p} type="text" value={containerBarcode} onChange={(e) => setContainerBarcode(e.target.value)} className={fieldCls} />}
+            </FormField>
+            <div className="flex flex-wrap justify-end gap-2 pt-2">
+              <Button tone="plain" onClick={() => setCollectingOrder(null)}>{cancelLabel}</Button>
+              <Button onClick={handleConfirmCollection}>{tr('Confirm collection', 'Valider le prélèvement')}</Button>
             </div>
           </div>
-        </div>
+        </Dialog>
       )}
-    </div>
+
+      {/* Enter or edit results */}
+      {recordingOrder && (
+        <Dialog title={`${tr('Results', 'Résultats')} · ${recordingOrder.testName}`} closeLabel={closeLabel} onClose={() => setRecordingOrder(null)} size="max-w-3xl">
+          <form onSubmit={handleSaveResults} className="space-y-4">
+            <div className="text-sm">
+              <div className="font-medium text-slate-900">{recordingOrder.patientName} · {recordingOrder.clinicNumber}</div>
+              <div className="text-slate-600">
+                {recordingOrder.accessionNumber} · {pick(SPECIMEN_LABELS, recordingOrder.specimenType)} · {tr('Ordered by', 'Demandé par')} {recordingOrder.requestedBy}
+              </div>
+              {recordingOrder.clinicalIndication && <div className="text-slate-600">{recordingOrder.clinicalIndication}</div>}
+            </div>
+
+            <Table label={tr('Results', 'Résultats')}>
+              <thead>
+                <tr>
+                  <th scope="col">{tr('Parameter', 'Paramètre')}</th>
+                  <th scope="col">{tr('Value', 'Valeur')}</th>
+                  <th scope="col">{tr('Unit', 'Unité')}</th>
+                  <th scope="col">{tr('Reference range', 'Valeurs de référence')}</th>
+                  <th scope="col">{tr('Flag', 'Alerte')}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {resultItems.map((item, idx) => (
+                  <tr key={idx}>
+                    <td className="min-w-48">
+                      <input type="text" aria-label={tr('Parameter', 'Paramètre')} value={item.parameter} onChange={(e) => handleResultChange(idx, 'parameter', e.target.value)} className={fieldCls} />
+                    </td>
+                    <td className="min-w-28">
+                      <input type="text" aria-label={tr('Value', 'Valeur')} value={item.value} onChange={(e) => handleResultChange(idx, 'value', e.target.value)} className={`${fieldCls} tabular-nums`} />
+                    </td>
+                    <td className="min-w-24">
+                      <input type="text" aria-label={tr('Unit', 'Unité')} value={item.unit} onChange={(e) => handleResultChange(idx, 'unit', e.target.value)} className={fieldCls} />
+                    </td>
+                    <td className="min-w-32">
+                      <input type="text" aria-label={tr('Reference range', 'Valeurs de référence')} value={item.referenceRange} onChange={(e) => handleResultChange(idx, 'referenceRange', e.target.value)} className={fieldCls} />
+                    </td>
+                    <td className="min-w-28">
+                      <select aria-label={tr('Flag', 'Alerte')} value={item.flag || 'normal'} onChange={(e) => handleResultChange(idx, 'flag', e.target.value as any)} className={fieldCls}>
+                        {Object.keys(FLAG_LABELS).map((k) => <option key={k} value={k}>{pick(FLAG_LABELS, k)}</option>)}
+                      </select>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </Table>
+            <Button tone="plain" size="sm" onClick={handleAddParam}>
+              <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+              {tr('Add parameter', 'Ajouter un paramètre')}
+            </Button>
+
+            <FormField label={tr('Interpretation', 'Interprétation')}>
+              {(p) => <textarea {...p} rows={3} value={interpretationText} onChange={(e) => setInterpretationText(e.target.value)} className={controlCls} />}
+            </FormField>
+
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <FormField label={tr('Performed by', 'Réalisé par')}>
+                {(p) => <input {...p} type="text" value={technicianName} onChange={(e) => setTechnicianName(e.target.value)} className={fieldCls} />}
+              </FormField>
+              <FormField label={tr('Validated by', 'Validé par')}>
+                {(p) => <input {...p} type="text" disabled value={currentUser?.fullName || 'Dr. Kwame Mensah, MD'} className={`${fieldCls} bg-slate-50 text-slate-500`} />}
+              </FormField>
+            </div>
+
+            <div className="flex flex-wrap justify-end gap-2 pt-2">
+              <Button tone="plain" onClick={() => setRecordingOrder(null)}>{cancelLabel}</Button>
+              <Button type="submit">{tr('Save results', 'Enregistrer les résultats')}</Button>
+            </div>
+          </form>
+        </Dialog>
+      )}
+
+      {/* Printable lab report */}
+      {viewingReportOrder && (
+        <Dialog title={tr('Laboratory report', 'Compte rendu de laboratoire')} closeLabel={closeLabel} onClose={() => setViewingReportOrder(null)} size="max-w-2xl" printable>
+          <div className="space-y-5 text-sm text-slate-900">
+            <div className="border-b border-slate-300 pb-4 text-center">
+              <div className="text-xs text-slate-600">République du Cameroun · Republic of Cameroon</div>
+              <div className="text-xs text-slate-600">Ministère de la Santé Publique</div>
+              <div className="mt-1 text-base font-semibold">Laboratoire central de biologie clinique</div>
+              <div className="text-xs text-slate-600">District de Santé de Bonassama · Hôpital de District & Unité Mobile</div>
+            </div>
+
+            <dl className="grid grid-cols-1 gap-x-6 gap-y-1 sm:grid-cols-2">
+              <div className="flex gap-2"><dt className="text-slate-500">{tr('Patient', 'Patient')}</dt><dd className="font-medium">{viewingReportOrder.patientName}</dd></div>
+              <div className="flex gap-2"><dt className="text-slate-500">{tr('Requested by', 'Prescripteur')}</dt><dd>{viewingReportOrder.requestedBy}</dd></div>
+              <div className="flex gap-2"><dt className="text-slate-500">{tr('Clinic number', 'Numéro de dossier')}</dt><dd>{viewingReportOrder.clinicNumber}</dd></div>
+              <div className="flex gap-2"><dt className="text-slate-500">{tr('Specimen', 'Échantillon')}</dt><dd>{pick(SPECIMEN_LABELS, viewingReportOrder.specimenType)}</dd></div>
+              <div className="flex gap-2"><dt className="text-slate-500">{tr('Order number', 'Numéro de demande')}</dt><dd className="font-medium">{viewingReportOrder.accessionNumber}</dd></div>
+              <div className="flex gap-2"><dt className="text-slate-500">{tr('Validated', 'Validé le')}</dt><dd>{viewingReportOrder.completedAt ? new Date(viewingReportOrder.completedAt).toLocaleString() : '—'}</dd></div>
+            </dl>
+
+            <h3 className="border-b border-slate-300 pb-1 text-base font-semibold">{viewingReportOrder.testName}</h3>
+
+            <Table label={tr('Results', 'Résultats')}>
+              <thead>
+                <tr>
+                  <th scope="col">{tr('Parameter', 'Paramètre')}</th>
+                  <th scope="col">{tr('Result', 'Résultat')}</th>
+                  <th scope="col">{tr('Unit', 'Unité')}</th>
+                  <th scope="col">{tr('Reference range', 'Valeurs de référence')}</th>
+                  <th scope="col">{tr('Flag', 'Alerte')}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {viewingReportOrder.results?.map((res, i) => (
+                  <tr key={i}>
+                    <td>{res.parameter}</td>
+                    <td className="font-semibold tabular-nums">{res.value}</td>
+                    <td className="text-slate-600">{res.unit}</td>
+                    <td className="tabular-nums text-slate-600">{res.referenceRange}</td>
+                    <td><Badge tone={flagTone(res.flag)}>{pick(FLAG_LABELS, res.flag || 'normal')}</Badge></td>
+                  </tr>
+                ))}
+              </tbody>
+            </Table>
+
+            {viewingReportOrder.interpretation && (
+              <div>
+                <div className="font-medium">{tr('Interpretation', 'Interprétation')}</div>
+                <p className="mt-1 leading-relaxed text-slate-700">{viewingReportOrder.interpretation}</p>
+              </div>
+            )}
+
+            <div className="flex flex-wrap items-end justify-between gap-4 border-t border-slate-300 pt-4 text-xs text-slate-600">
+              <div className="flex items-center gap-3">
+                <QrCode className="h-12 w-12 text-slate-800" aria-hidden="true" />
+                <span>{tr('Verification code', 'Code de vérification')}<br />{viewingReportOrder.accessionNumber}</span>
+              </div>
+              <div className="text-right">
+                <div>{tr('Validated electronically by', 'Validé électroniquement par')}</div>
+                <div className="text-sm font-semibold text-slate-900">{viewingReportOrder.verifiedBy || 'Dr. Kwame Mensah, MD'}</div>
+                <div>Ordre National des Médecins: CM-ONMC-4821</div>
+              </div>
+            </div>
+
+            <div className="no-print flex flex-wrap justify-end gap-2 pt-2">
+              <Button tone="plain" onClick={() => setViewingReportOrder(null)}>{closeLabel}</Button>
+              <Button onClick={() => window.print()}>
+                <Printer className="h-4 w-4" aria-hidden="true" />
+                {tr('Print report', 'Imprimer le compte rendu')}
+              </Button>
+            </div>
+          </div>
+        </Dialog>
+      )}
+    </Page>
   );
 };
