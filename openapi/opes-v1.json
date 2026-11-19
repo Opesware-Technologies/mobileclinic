@@ -79699,6 +79699,355 @@
         "summary": "administerEmarTask"
       }
     },
+    "/api/v1/orders-medication/emar/administrations/{id}/safety-check": {
+      "get": {
+        "tags": [
+          "emar"
+        ],
+        "operationId": "getEmarSafetyCheck",
+        "x-opes-product": "e-prescribing-pharmacy",
+        "description": "Standards: five rights of medication administration (ISMP; Joint Commission NPSG.03.06.01; WHO Medication Without Harm), administration windows per CMS 42 CFR 482.23(c) and ISMP timing guidelines (clinic-configurable), high-alert list per ISMP List of High-Alert Medications in Acute Care Settings (2024) held as clinic data. Nurse, clinician or admin. High-alert flag (clinic list) and the allergy check (none | warning needs allergyOverrideReason | stop) for this administration.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmarSafetyCheck"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "getEmarSafetyCheck"
+      }
+    },
+    "/api/v1/orders-medication/emar/administrations/{id}/witness": {
+      "post": {
+        "tags": [
+          "emar"
+        ],
+        "operationId": "witnessEmarTask",
+        "x-opes-product": "e-prescribing-pharmacy",
+        "description": "Standards: five rights of medication administration (ISMP; Joint Commission NPSG.03.06.01; WHO Medication Without Harm), administration windows per CMS 42 CFR 482.23(c) and ISMP timing guidelines (clinic-configurable), high-alert list per ISMP List of High-Alert Medications in Acute Care Settings (2024) held as clinic data. Nurse, clinician or admin. The second checker authenticates with their own eMAR PIN on the giver's device; the server verifies an active member of the tenant with clinician, triage_nurse or pharmacist role at the task's facility, not the giver, and returns a one-time token (5 min) bound to the task and giver. 5 wrong PINs lock it for 15 minutes.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/IdempotencyKeyRequired"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EmarWitnessRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Granted",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmarWitnessGrant"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "422": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "witnessEmarTask"
+      }
+    },
+    "/api/v1/orders-medication/emar/witness-pin": {
+      "put": {
+        "tags": [
+          "emar"
+        ],
+        "operationId": "setEmarWitnessPin",
+        "x-opes-product": "e-prescribing-pharmacy",
+        "description": "Standards: five rights of medication administration (ISMP; Joint Commission NPSG.03.06.01; WHO Medication Without Harm), administration windows per CMS 42 CFR 482.23(c) and ISMP timing guidelines (clinic-configurable), high-alert list per ISMP List of High-Alert Medications in Acute Care Settings (2024) held as clinic data. Clinician, triage nurse or pharmacist sets their own second-checker PIN (current PIN required to change it).",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EmarWitnessPinRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Saved"
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "422": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "setEmarWitnessPin"
+      }
+    },
+    "/api/v1/orders-medication/emar/witness-pins/{subjectId}": {
+      "delete": {
+        "tags": [
+          "emar"
+        ],
+        "operationId": "resetEmarWitnessPin",
+        "x-opes-product": "e-prescribing-pharmacy",
+        "description": "Standards: five rights of medication administration (ISMP; Joint Commission NPSG.03.06.01; WHO Medication Without Harm), administration windows per CMS 42 CFR 482.23(c) and ISMP timing guidelines (clinic-configurable), high-alert list per ISMP List of High-Alert Medications in Acute Care Settings (2024) held as clinic data. Admin only. Clears a user's second-checker PIN.",
+        "parameters": [
+          {
+            "name": "subjectId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Reset"
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "resetEmarWitnessPin"
+      }
+    },
+    "/api/v1/orders-medication/emar/product-barcodes": {
+      "get": {
+        "tags": [
+          "emar"
+        ],
+        "operationId": "listEmarProductBarcodes",
+        "x-opes-product": "e-prescribing-pharmacy",
+        "description": "Standards: five rights of medication administration (ISMP; Joint Commission NPSG.03.06.01; WHO Medication Without Harm), administration windows per CMS 42 CFR 482.23(c) and ISMP timing guidelines (clinic-configurable), high-alert list per ISMP List of High-Alert Medications in Acute Care Settings (2024) held as clinic data. Admin, clinician, nurse or pharmacist.",
+        "parameters": [
+          {
+            "name": "drugCode",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 200,
+              "default": 50
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "List",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/EmarProductBarcode"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "listEmarProductBarcodes"
+      },
+      "post": {
+        "tags": [
+          "emar"
+        ],
+        "operationId": "addEmarProductBarcode",
+        "x-opes-product": "e-prescribing-pharmacy",
+        "description": "Standards: five rights of medication administration (ISMP; Joint Commission NPSG.03.06.01; WHO Medication Without Harm), administration windows per CMS 42 CFR 482.23(c) and ISMP timing guidelines (clinic-configurable), high-alert list per ISMP List of High-Alert Medications in Acute Care Settings (2024) held as clinic data. Admin or pharmacist. Maps a medication barcode (GS1 GTIN; EAN-13/UPC-A normalised to GTIN-14) to a drug code.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdempotencyKeyRequired"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EmarProductBarcodeRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Added",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmarProductBarcode"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "addEmarProductBarcode"
+      }
+    },
+    "/api/v1/orders-medication/emar/product-barcodes/{barcode}": {
+      "delete": {
+        "tags": [
+          "emar"
+        ],
+        "operationId": "removeEmarProductBarcode",
+        "x-opes-product": "e-prescribing-pharmacy",
+        "description": "Standards: five rights of medication administration (ISMP; Joint Commission NPSG.03.06.01; WHO Medication Without Harm), administration windows per CMS 42 CFR 482.23(c) and ISMP timing guidelines (clinic-configurable), high-alert list per ISMP List of High-Alert Medications in Acute Care Settings (2024) held as clinic data. Admin or pharmacist.",
+        "parameters": [
+          {
+            "name": "barcode",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Removed"
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "removeEmarProductBarcode"
+      }
+    },
     "/api/v1/orders-medication/emar/administrations/{id}/not-given": {
       "post": {
         "tags": [
@@ -138494,19 +138843,67 @@
       "EmarAdministerRequest": {
         "type": "object",
         "required": [
-          "patientId",
-          "drugCode",
+          "identificationMethod",
+          "identityConfirmed",
           "doseValue",
           "doseUnit",
           "route"
         ],
         "properties": {
-          "patientId": {
+          "identificationMethod": {
             "type": "string",
-            "description": "What was scanned/read at the bedside (right patient)"
+            "enum": [
+              "wristband_scan",
+              "manual_override"
+            ],
+            "description": "How the patient was identified (C-02). manual_override needs identificationOverrideReason and is audited"
+          },
+          "wristbandCode": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The scanned wristband code; the server resolves it to the patient (wristband_scan)"
+          },
+          "patientId": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Only with manual_override"
+          },
+          "identificationOverrideReason": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 300
+          },
+          "identityConfirmed": {
+            "type": "boolean",
+            "description": "The nurse confirmed two identifiers (name + DOB or MRN) with the patient"
+          },
+          "productBarcode": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Medication barcode as scanned (GS1 element string, GTIN, or the clinic's unit-dose code); the server maps it to a drug and refuses a mismatch"
+          },
+          "productOverrideReason": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 300,
+            "description": "Required when no productBarcode; audited"
           },
           "drugCode": {
-            "type": "string"
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Only with productOverrideReason"
           },
           "doseValue": {
             "type": "number"
@@ -138517,12 +138914,20 @@
           "route": {
             "type": "string"
           },
+          "witnessToken": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "High-alert drug: one-time token from POST .../witness after the second checker authenticated"
+          },
           "secondCheckerId": {
             "type": [
               "string",
               "null"
             ],
-            "description": "Required for a high-alert drug; must differ from the administering user"
+            "deprecated": true,
+            "description": "Ignored: a free-text checker is no longer accepted; use witnessToken"
           },
           "lateReason": {
             "type": [
@@ -138530,6 +138935,188 @@
               "null"
             ],
             "description": "Required when outside the administration window"
+          },
+          "allergyOverrideReason": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 300,
+            "description": "Required when the server raised an allergy warning"
+          }
+        }
+      },
+      "EmarSafetyCheck": {
+        "type": "object",
+        "required": [
+          "taskId",
+          "patientId",
+          "highAlert",
+          "allergyLevel",
+          "allergyMatches",
+          "allergiesRecorded"
+        ],
+        "properties": {
+          "taskId": {
+            "type": "string"
+          },
+          "patientId": {
+            "type": "string"
+          },
+          "highAlert": {
+            "type": "boolean"
+          },
+          "highAlertLabel": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "allergyLevel": {
+            "type": "string",
+            "enum": [
+              "none",
+              "warning",
+              "stop"
+            ]
+          },
+          "allergyMatches": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "allergiesRecorded": {
+            "type": "boolean"
+          }
+        }
+      },
+      "EmarWitnessRequest": {
+        "type": "object",
+        "required": [
+          "witnessUserId",
+          "pin"
+        ],
+        "properties": {
+          "witnessUserId": {
+            "type": "string"
+          },
+          "pin": {
+            "type": "string",
+            "format": "password"
+          }
+        }
+      },
+      "EmarWitnessGrant": {
+        "type": "object",
+        "required": [
+          "witnessToken",
+          "witnessUserId",
+          "expiresAt"
+        ],
+        "properties": {
+          "witnessToken": {
+            "type": "string"
+          },
+          "witnessUserId": {
+            "type": "string"
+          },
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "EmarWitnessPinRequest": {
+        "type": "object",
+        "required": [
+          "pin"
+        ],
+        "properties": {
+          "pin": {
+            "type": "string",
+            "format": "password",
+            "description": "6-12 digits"
+          },
+          "currentPin": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Required when a PIN is already set"
+          }
+        }
+      },
+      "EmarProductBarcodeRequest": {
+        "type": "object",
+        "required": [
+          "barcode",
+          "drugCode"
+        ],
+        "properties": {
+          "barcode": {
+            "type": "string"
+          },
+          "drugCode": {
+            "type": "string"
+          },
+          "label": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "lotNumber": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "expiry": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date"
+          }
+        }
+      },
+      "EmarProductBarcode": {
+        "type": "object",
+        "required": [
+          "barcode",
+          "drugCode",
+          "label"
+        ],
+        "properties": {
+          "barcode": {
+            "type": "string"
+          },
+          "drugCode": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "lotNumber": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "expiry": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date"
+          },
+          "createdBy": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
           }
         }
       },
@@ -142110,6 +142697,14 @@
               "string",
               "null"
             ]
+          },
+          "dateOfBirth": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date",
+            "description": "Second identifier next to the name; null when only an age is recorded"
           },
           "allergies": {
             "type": "array",

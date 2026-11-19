@@ -1,12 +1,14 @@
 # e-Prescribing and pharmacy
 
-Product slug: `e-prescribing-pharmacy`. 38 operations.
+Product slug: `e-prescribing-pharmacy`. 45 operations.
 
 | Method | Path | Operation |
 |---|---|---|
 | GET | `/api/v1/orders-medication/emar/administrations` | listEmarAdministrations |
 | POST | `/api/v1/orders-medication/emar/administrations/{id}/administer` | administerEmarTask |
 | POST | `/api/v1/orders-medication/emar/administrations/{id}/not-given` | markEmarTaskNotGiven |
+| GET | `/api/v1/orders-medication/emar/administrations/{id}/safety-check` | getEmarSafetyCheck |
+| POST | `/api/v1/orders-medication/emar/administrations/{id}/witness` | witnessEmarTask |
 | GET | `/api/v1/orders-medication/emar/config` | getEmarConfig |
 | PUT | `/api/v1/orders-medication/emar/config` | putEmarConfig |
 | GET | `/api/v1/orders-medication/emar/high-alert-drugs` | listEmarHighAlertDrugs |
@@ -16,6 +18,11 @@ Product slug: `e-prescribing-pharmacy`. 38 operations.
 | GET | `/api/v1/orders-medication/emar/orders` | listEmarOrders |
 | POST | `/api/v1/orders-medication/emar/orders` | createEmarOrder |
 | GET | `/api/v1/orders-medication/emar/orders/{id}` | getEmarOrder |
+| GET | `/api/v1/orders-medication/emar/product-barcodes` | listEmarProductBarcodes |
+| POST | `/api/v1/orders-medication/emar/product-barcodes` | addEmarProductBarcode |
+| DELETE | `/api/v1/orders-medication/emar/product-barcodes/{barcode}` | removeEmarProductBarcode |
+| PUT | `/api/v1/orders-medication/emar/witness-pin` | setEmarWitnessPin |
+| DELETE | `/api/v1/orders-medication/emar/witness-pins/{subjectId}` | resetEmarWitnessPin |
 | POST | `/api/v1/orders-medication/medication-safety/checks` | checkMedicationSafety |
 | GET | `/api/v1/orders-medication/medication-safety/datasets` | listMedicationSafetyDatasets |
 | POST | `/api/v1/orders-medication/medication-safety/datasets` | importMedicationSafetyDataset |
@@ -82,13 +89,21 @@ Request body: `EmarAdministerRequest`
 
 | Field | Type | Required |
 |---|---|---|
+| `allergyOverrideReason` | string or null | no |
 | `doseUnit` | string | yes |
 | `doseValue` | number | yes |
-| `drugCode` | string | yes |
+| `drugCode` | string or null | no |
+| `identificationMethod` | string (wristband_scan, manual_override) | yes |
+| `identificationOverrideReason` | string or null | no |
+| `identityConfirmed` | boolean | yes |
 | `lateReason` | string or null | no |
-| `patientId` | string | yes |
+| `patientId` | string or null | no |
+| `productBarcode` | string or null | no |
+| `productOverrideReason` | string or null | no |
 | `route` | string | yes |
 | `secondCheckerId` | string or null | no |
+| `witnessToken` | string or null | no |
+| `wristbandCode` | string or null | no |
 
 | Response | Meaning | Schema |
 |---|---|---|
@@ -127,6 +142,55 @@ Request body: `EmarNotGivenRequest`
 | 403 | RFC 9457 problem details | ProblemDetail |
 | 404 | RFC 9457 problem details | ProblemDetail |
 | 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/orders-medication/emar/administrations/{id}/safety-check`
+
+Operation: `getEmarSafetyCheck`  
+Tag: emar
+
+Standards: five rights of medication administration (ISMP; Joint Commission NPSG.03.06.01; WHO Medication Without Harm), administration windows per CMS 42 CFR 482.23(c) and ISMP timing guidelines (clinic-configurable), high-alert list per ISMP List of High-Alert Medications in Acute Care Settings (2024) held as clinic data. Nurse, clinician or admin. High-alert flag (clinic list) and the allergy check (none | warning needs allergyOverrideReason | stop) for this administration.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | EmarSafetyCheck |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/orders-medication/emar/administrations/{id}/witness`
+
+Operation: `witnessEmarTask`  
+Tag: emar
+
+Standards: five rights of medication administration (ISMP; Joint Commission NPSG.03.06.01; WHO Medication Without Harm), administration windows per CMS 42 CFR 482.23(c) and ISMP timing guidelines (clinic-configurable), high-alert list per ISMP List of High-Alert Medications in Acute Care Settings (2024) held as clinic data. Nurse, clinician or admin. The second checker authenticates with their own eMAR PIN on the giver's device; the server verifies an active member of the tenant with clinician, triage_nurse or pharmacist role at the task's facility, not the giver, and returns a one-time token (5 min) bound to the task and giver. 5 wrong PINs lock it for 15 minutes.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+| `Idempotency-Key` | header | yes | string |
+
+Request body: `EmarWitnessRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `pin` | string (password) | yes |
+| `witnessUserId` | string | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Granted | EmarWitnessGrant |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 422 | RFC 9457 problem details | ProblemDetail |
 | default | RFC 9457 problem details | ProblemDetail |
 
 ### `GET /api/v1/orders-medication/emar/config`
@@ -326,6 +390,121 @@ Standards: five rights of medication administration (ISMP; Joint Commission NPSG
 | Response | Meaning | Schema |
 |---|---|---|
 | 200 | OK | EmarOrderWithTasks |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/orders-medication/emar/product-barcodes`
+
+Operation: `listEmarProductBarcodes`  
+Tag: emar
+
+Standards: five rights of medication administration (ISMP; Joint Commission NPSG.03.06.01; WHO Medication Without Harm), administration windows per CMS 42 CFR 482.23(c) and ISMP timing guidelines (clinic-configurable), high-alert list per ISMP List of High-Alert Medications in Acute Care Settings (2024) held as clinic data. Admin, clinician, nurse or pharmacist.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `drugCode` | query | no | string |
+| `limit` | query | no | integer |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | List | array of EmarProductBarcode |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/orders-medication/emar/product-barcodes`
+
+Operation: `addEmarProductBarcode`  
+Tag: emar
+
+Standards: five rights of medication administration (ISMP; Joint Commission NPSG.03.06.01; WHO Medication Without Harm), administration windows per CMS 42 CFR 482.23(c) and ISMP timing guidelines (clinic-configurable), high-alert list per ISMP List of High-Alert Medications in Acute Care Settings (2024) held as clinic data. Admin or pharmacist. Maps a medication barcode (GS1 GTIN; EAN-13/UPC-A normalised to GTIN-14) to a drug code.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `Idempotency-Key` | header | yes | string |
+
+Request body: `EmarProductBarcodeRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `barcode` | string | yes |
+| `drugCode` | string | yes |
+| `expiry` | string or null (date) | no |
+| `label` | string or null | no |
+| `lotNumber` | string or null | no |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 201 | Added | EmarProductBarcode |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `DELETE /api/v1/orders-medication/emar/product-barcodes/{barcode}`
+
+Operation: `removeEmarProductBarcode`  
+Tag: emar
+
+Standards: five rights of medication administration (ISMP; Joint Commission NPSG.03.06.01; WHO Medication Without Harm), administration windows per CMS 42 CFR 482.23(c) and ISMP timing guidelines (clinic-configurable), high-alert list per ISMP List of High-Alert Medications in Acute Care Settings (2024) held as clinic data. Admin or pharmacist.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `barcode` | path | yes | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 204 | Removed |  |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `PUT /api/v1/orders-medication/emar/witness-pin`
+
+Operation: `setEmarWitnessPin`  
+Tag: emar
+
+Standards: five rights of medication administration (ISMP; Joint Commission NPSG.03.06.01; WHO Medication Without Harm), administration windows per CMS 42 CFR 482.23(c) and ISMP timing guidelines (clinic-configurable), high-alert list per ISMP List of High-Alert Medications in Acute Care Settings (2024) held as clinic data. Clinician, triage nurse or pharmacist sets their own second-checker PIN (current PIN required to change it).
+
+Request body: `EmarWitnessPinRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `currentPin` | string or null | no |
+| `pin` | string (password) | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 204 | Saved |  |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 422 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `DELETE /api/v1/orders-medication/emar/witness-pins/{subjectId}`
+
+Operation: `resetEmarWitnessPin`  
+Tag: emar
+
+Standards: five rights of medication administration (ISMP; Joint Commission NPSG.03.06.01; WHO Medication Without Harm), administration windows per CMS 42 CFR 482.23(c) and ISMP timing guidelines (clinic-configurable), high-alert list per ISMP List of High-Alert Medications in Acute Care Settings (2024) held as clinic data. Admin only. Clears a user's second-checker PIN.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `subjectId` | path | yes | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 204 | Reset |  |
 | 400 | RFC 9457 problem details | ProblemDetail |
 | 403 | RFC 9457 problem details | ProblemDetail |
 | 404 | RFC 9457 problem details | ProblemDetail |

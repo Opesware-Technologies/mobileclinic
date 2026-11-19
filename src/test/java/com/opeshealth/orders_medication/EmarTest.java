@@ -37,6 +37,8 @@ class EmarTest {
     private static JdbcTemplate app;
     private static RlsTenantScopedTransactions tx;
     private static EmarService svc;
+    static final java.util.Map<String, List<String>> ALLERGIES = new java.util.HashMap<>();
+    static final java.util.Map<String, Staff> STAFF = new java.util.HashMap<>();
 
     @BeforeAll
     static void start() throws Exception {
@@ -52,7 +54,12 @@ class EmarTest {
         DriverManagerDataSource ds = new DriverManagerDataSource(pg.getJdbcUrl("em_login", "postgres"), "em_login", "x");
         app = new JdbcTemplate(ds);
         tx = new RlsTenantScopedTransactions(new DataSourceTransactionManager(ds), app);
-        svc = new EmarService(tx, new JdbcEmarRepository(app), (ctx, id) -> Optional.of(new PatientRef(id, "f1")), new JdbcIdempotencyKeys(app), Clock.systemUTC());
+        svc = new EmarService(tx, new JdbcEmarRepository(app), new EmarService.PatientLookup() {
+            @Override public Optional<PatientRef> find(TenantContext c, String id) { return Optional.of(new PatientRef(id, "f1")); }
+            @Override public Optional<String> wristbandPatient(TenantContext c, String code) { return code.startsWith("WB-") ? Optional.of(code.substring(3)) : Optional.empty(); }
+            @Override public List<String> allergies(TenantContext c, String id) { return ALLERGIES.getOrDefault(id, List.of()); }
+        }, new JdbcIdempotencyKeys(app), Clock.systemUTC())
+                .withStaff((c, id) -> Optional.ofNullable(STAFF.get(id)));
     }
 
     @AfterAll
@@ -61,7 +68,11 @@ class EmarTest {
     private static TenantContext ctx(String t, String role, String actor) { return new TenantContext(t, Set.of("*"), actor, Set.of(role), false); }
     private static StockException fail(Runnable r) { try { r.run(); } catch (StockException e) { return e; } throw new AssertionError("expected StockException"); }
     private static OrderInput order(String code, String cls, Instant at, boolean tc) { return new OrderInput("p1", code, "Drug", cls, new BigDecimal("500"), "mg", "oral", tc, List.of(at)); }
-    private static Presented ok(String code) { return new Presented("p1", code, new BigDecimal("500.0"), "MG", "ORAL", null, null); }
+    /** Manual product identification (with reason) plus a wristband scan of p1. */
+    private static Presented ok(String code) { return p("WB-p1", code, new BigDecimal("500.0"), "MG", "ORAL", null, null); }
+    private static Presented p(String band, String code, BigDecimal dose, String unit, String route, String witness, String late) {
+        return new Presented("wristband_scan", band, null, null, true, null, "pack label torn", code, dose, unit, route, witness, late, null);
+    }
 
     @Test
     void fiveRightsAreCheckedByTheServer() {
@@ -69,8 +80,8 @@ class EmarTest {
         var nurse = ctx("ten_m1", "triage_nurse", "nurse1");
         var r = svc.createOrder(doc, order("amox500", null, Instant.now(), false), "o1");
         var task = r.tasks().get(0);
-        assertThat(fail(() -> svc.administer(nurse, task.id(), new Presented("other", "amox500", new BigDecimal("500"), "mg", "oral", null, null), "a")).getMessage()).contains("patient");
-        assertThat(fail(() -> svc.administer(nurse, task.id(), new Presented("p1", "wrong", new BigDecimal("250"), "mg", "iv", null, null), "a")).getMessage()).contains("drug, dose, route");
+        assertThat(fail(() -> svc.administer(nurse, task.id(), p("WB-other", "amox500", new BigDecimal("500"), "mg", "oral", null, null), "a")).getMessage()).contains("patient");
+        assertThat(fail(() -> svc.administer(nurse, task.id(), p("WB-p1", "wrong", new BigDecimal("250"), "mg", "iv", null, null), "a")).getMessage()).contains("drug, dose, route");
         assertThat(svc.tasks(nurse, "p1", "scheduled", null, 10)).hasSize(1);      // nothing recorded by failed checks
         var done = svc.administer(nurse, task.id(), ok("AMOX500"), "a1");
         assertThat(done.status()).isEqualTo("given");
@@ -86,7 +97,7 @@ class EmarTest {
         var late = Instant.now().minus(3, ChronoUnit.HOURS);
         var t1 = svc.createOrder(admin, order("c1", null, late, false), "o").tasks().get(0);
         assertThat(fail(() -> svc.administer(admin, t1.id(), ok("c1"), "k")).getMessage()).contains("time");
-        var d = svc.administer(admin, t1.id(), new Presented("p1", "c1", new BigDecimal("500"), "mg", "oral", null, "ward emergency"), "k");
+        var d = svc.administer(admin, t1.id(), p("WB-p1", "c1", new BigDecimal("500"), "mg", "oral", null, "ward emergency"), "k");
         assertThat(d.withinWindow()).isFalse();
         assertThat(svc.config(admin).windowMinutes()).isEqualTo(60);
         assertThat(svc.config(admin).configured()).isFalse();
@@ -109,8 +120,12 @@ class EmarTest {
         assertThat(svc.importIsmp(admin)).isZero();
         var t2 = svc.createOrder(admin, order("ins1", "Insulin, subcutaneous and IV", Instant.now(), true), "o2").tasks().get(0);
         assertThat(fail(() -> svc.administer(nurse, t2.id(), ok("ins1"), "k2")).getMessage()).contains("double check");
-        assertThat(fail(() -> svc.administer(nurse, t2.id(), new Presented("p1", "ins1", new BigDecimal("500"), "mg", "oral", "n1", null), "k2")).getMessage()).contains("different person");
-        assertThat(svc.administer(nurse, t2.id(), new Presented("p1", "ins1", new BigDecimal("500"), "mg", "oral", "n2", null), "k2").secondChecker()).isEqualTo("n2");
+        assertThat(fail(() -> svc.administer(nurse, t2.id(), p("WB-p1", "ins1", new BigDecimal("500"), "mg", "oral", "forged-token", null), "k2")).getMessage()).contains("invalid, used or expired");
+        assertThat(fail(() -> svc.witness(nurse, t2.id(), "n1", "123456")).getMessage()).contains("different person");
+        STAFF.put("n2", new Staff("n2", true, Set.of("triage_nurse"), Set.of("f1")));
+        svc.setWitnessPin(ctx("ten_m3", "triage_nurse", "n2"), "482913", null);
+        var g = svc.witness(nurse, t2.id(), "n2", "482913");
+        assertThat(svc.administer(nurse, t2.id(), p("WB-p1", "ins1", new BigDecimal("500"), "mg", "oral", g.witnessToken(), null), "k2").secondChecker()).isEqualTo("n2");
         var t3 = svc.createOrder(admin, order("para", null, Instant.now(), false), "o3").tasks().get(0);
         assertThat(svc.notGiven(nurse, t3.id(), "refused", "patient_refused", null).status()).isEqualTo("refused");
         assertThat(fail(() -> svc.createOrder(nurse, order("x", null, Instant.now(), false), "o4")).kind()).isEqualTo(Kind.FORBIDDEN);
@@ -128,5 +143,91 @@ class EmarTest {
         var newer = svc.createOrder(admin, order("new1", null, Instant.parse("2031-01-01T00:00:00Z"), false), "newer");
         assertThat(newer.tasks()).hasSize(1);
         assertThat(svc.order(admin, newer.order().id()).tasks()).hasSize(1);
+    }
+
+    @Test
+    void wristbandIsResolvedByTheServerAndManualIdNeedsAReason() {
+        var admin = ctx("ten_m1", "admin", "adm");
+        var nurse = ctx("ten_m1", "triage_nurse", "nw");
+        var t = svc.createOrder(admin, order("wb1", null, Instant.now(), false), "wb-o").tasks().get(0);
+        var typed = new Presented("wristband_scan", "p1", null, null, true, null, "x", "wb1", new BigDecimal("500"), "mg", "oral", null, null, null);
+        assertThat(fail(() -> svc.administer(nurse, t.id(), typed, "w1")).getMessage()).contains("wristband not recognised");
+        var noReason = new Presented("manual_override", null, "p1", null, true, null, "x", "wb1", new BigDecimal("500"), "mg", "oral", null, null, null);
+        assertThat(fail(() -> svc.administer(nurse, t.id(), noReason, "w1")).getMessage()).contains("needs a reason");
+        var unconfirmed = new Presented("wristband_scan", "WB-p1", null, null, false, null, "x", "wb1", new BigDecimal("500"), "mg", "oral", null, null, null);
+        assertThat(fail(() -> svc.administer(nurse, t.id(), unconfirmed, "w1")).getMessage()).contains("two patient identifiers");
+        assertThat(fail(() -> svc.administer(nurse, t.id(), new Presented("typed", null, "p1", null, true, null, "x", "wb1", new BigDecimal("500"), "mg", "oral", null, null, null), "w1")).kind()).isEqualTo(Kind.INVALID);
+        var manual = new Presented("manual_override", null, "p1", "wristband damaged", true, null, "x", "wb1", new BigDecimal("500"), "mg", "oral", null, null, null);
+        assertThat(svc.administer(nurse, t.id(), manual, "w1").status()).isEqualTo("given");
+        assertThat(tx.execute(nurse, () -> app.queryForObject("select patient_id_method || '|' || patient_id_reason from orders_medication.emar_administration where tenant_id = 'ten_m1' and id = ?", String.class, t.id())))
+                .isEqualTo("manual_override|wristband damaged");
+    }
+
+    @Test
+    void medicationBarcodeIsMatchedToTheOrderedDrug() {
+        var admin = ctx("ten_m2", "admin", "adm");
+        var nurse = ctx("ten_m2", "triage_nurse", "nb");
+        assertThat(fail(() -> svc.addProductBarcode(nurse, "09506000134352", "amx", null, null, null)).kind()).isEqualTo(Kind.FORBIDDEN);
+        svc.addProductBarcode(ctx("ten_m2", "pharmacist", "ph"), "(01)09506000134352(17)301231(10)LOT7", "amx", "Amoxicillin 500 mg caps", null, null);
+        svc.addProductBarcode(admin, "4006381333931", "para", "Paracetamol 500 mg", null, null);   // EAN-13 stored as GTIN-14
+        assertThat(svc.productBarcodes(nurse, "amx", 10)).extracting(b -> b.barcode() + "/" + b.lotNumber()).containsExactly("09506000134352/LOT7");
+        var t = svc.createOrder(admin, order("amx", null, Instant.now(), false), "bc-o").tasks().get(0);
+        java.util.function.Function<String, Presented> scan = code -> new Presented("wristband_scan", "WB-p1", null, null, true, code, null, null, new BigDecimal("500"), "mg", "oral", null, null, null);
+        assertThat(fail(() -> svc.administer(nurse, t.id(), scan.apply("04006381333931"), "b")).getMessage()).contains("wrong drug");
+        assertThat(fail(() -> svc.administer(nurse, t.id(), scan.apply("0000000000000"), "b")).getMessage()).contains("not registered");
+        assertThat(fail(() -> svc.administer(nurse, t.id(), scan.apply("]d201095060001343521720010110OLD"), "b")).getMessage()).contains("expired");
+        assertThat(fail(() -> svc.administer(nurse, t.id(), new Presented("wristband_scan", "WB-p1", null, null, true, null, null, "amx", new BigDecimal("500"), "mg", "oral", null, null, null), "b")).getMessage()).contains("give a reason");
+        assertThat(svc.administer(nurse, t.id(), scan.apply("0109506000134352\u001d10LOT7"), "b").status()).isEqualTo("given");
+    }
+
+    @Test
+    void allergyCheckWarnsOrStops() {
+        var admin = ctx("ten_m4", "admin", "adm");
+        var nurse = ctx("ten_m4", "triage_nurse", "na");
+        ALLERGIES.put("pa", List.of("Penicillin (rash)"));
+        ALLERGIES.put("pb", List.of("amoxicillin"));
+        var warn = svc.createOrder(admin, new OrderInput("pa", "amx", "Amoxicillin", "penicillins", new BigDecimal("500"), "mg", "oral", false, List.of(Instant.now())), "al1").tasks().get(0);
+        assertThat(svc.safety(nurse, warn.id()).allergyLevel()).isEqualTo("warning");
+        var body = new Presented("wristband_scan", "WB-pa", null, null, true, null, "x", "amx", new BigDecimal("500"), "mg", "oral", null, null, null);
+        assertThat(fail(() -> svc.administer(nurse, warn.id(), body, "a")).getMessage()).contains("allergy warning");
+        var overridden = new Presented("wristband_scan", "WB-pa", null, null, true, null, "x", "amx", new BigDecimal("500"), "mg", "oral", null, null, "tolerated amoxicillin 2025, prescriber aware");
+        assertThat(svc.administer(nurse, warn.id(), overridden, "a").status()).isEqualTo("given");
+        var stop = svc.createOrder(admin, new OrderInput("pb", "amx", "Amoxicillin", "penicillins", new BigDecimal("500"), "mg", "oral", false, List.of(Instant.now())), "al2").tasks().get(0);
+        assertThat(svc.safety(nurse, stop.id()).allergyLevel()).isEqualTo("stop");
+        var stopBody = new Presented("wristband_scan", "WB-pb", null, null, true, null, "x", "amx", new BigDecimal("500"), "mg", "oral", null, null, "override");
+        assertThat(fail(() -> svc.administer(nurse, stop.id(), stopBody, "s")).getMessage()).contains("hard stop");
+    }
+
+    @Test
+    void secondCheckerMustBeARealActiveUserWithTheRightRoleAndPin() {
+        var admin = ctx("ten_m4", "admin", "adm");
+        var nurse = ctx("ten_m4", "triage_nurse", "giver");
+        svc.addHighAlert(admin, "hep", null, null);
+        var t = svc.createOrder(admin, order("hep", null, Instant.now(), false), "w-o").tasks().get(0);
+        assertThat(svc.safety(nurse, t.id()).highAlert()).isTrue();
+        assertThat(fail(() -> svc.witness(nurse, t.id(), "ghost", "111222")).getMessage()).contains("not a user");
+        STAFF.put("cashier1", new Staff("cashier1", true, Set.of("cashier"), Set.of("*")));
+        assertThat(fail(() -> svc.witness(nurse, t.id(), "cashier1", "111222")).getMessage()).contains("role");
+        STAFF.put("gone", new Staff("gone", false, Set.of("triage_nurse"), Set.of("*")));
+        assertThat(fail(() -> svc.witness(nurse, t.id(), "gone", "111222")).getMessage()).contains("not active");
+        STAFF.put("elsewhere", new Staff("elsewhere", true, Set.of("clinician"), Set.of("f9")));
+        assertThat(fail(() -> svc.witness(nurse, t.id(), "elsewhere", "111222")).getMessage()).contains("facility");
+        STAFF.put("w1", new Staff("w1", true, Set.of("clinician"), Set.of("f1")));
+        assertThat(fail(() -> svc.witness(nurse, t.id(), "w1", "111222")).getMessage()).contains("not set");
+        var w = ctx("ten_m4", "clinician", "w1");
+        assertThat(fail(() -> svc.setWitnessPin(w, "111111", null)).kind()).isEqualTo(Kind.INVALID);
+        svc.setWitnessPin(w, "730194", null);
+        assertThat(fail(() -> svc.setWitnessPin(w, "555123", "000000")).getMessage()).contains("wrong");
+        for (int i = 0; i < 3; i++) assertThat(fail(() -> svc.witness(nurse, t.id(), "w1", "999999")).getMessage()).contains("wrong");   // 1 failure above + 3 = 4
+        assertThat(fail(() -> svc.witness(nurse, t.id(), "w1", "999999")).getMessage()).contains("locked");
+        assertThat(fail(() -> svc.witness(nurse, t.id(), "w1", "730194")).getMessage()).contains("locked");   // even the right PIN while locked
+        svc.resetWitnessPin(admin, "w1");
+        svc.setWitnessPin(w, "730194", null);
+        var g = svc.witness(nurse, t.id(), "w1", "730194");
+        var other = ctx("ten_m4", "triage_nurse", "someone-else");
+        var body = new Presented("wristband_scan", "WB-p1", null, null, true, null, "x", "hep", new BigDecimal("500"), "mg", "oral", g.witnessToken(), null, null);
+        assertThat(fail(() -> svc.administer(other, t.id(), body, "h")).getMessage()).contains("invalid, used or expired");   // token is bound to the giver
+        var done = svc.administer(nurse, t.id(), body, "h");
+        assertThat(done.secondChecker()).isEqualTo("w1");
     }
 }

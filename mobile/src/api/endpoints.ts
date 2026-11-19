@@ -4,7 +4,7 @@
  */
 import type { ApiClient } from './client';
 import type {
-  ClinicianInboxSummary, ClinicianInboxTask, EmarAdministerRequest, EmarNotGivenRequest, EmarOrderWithTasks, EmarTask,
+  ClinicianInboxSummary, ClinicianInboxTask, EmarAdministerRequest, EmarNotGivenRequest, EmarSafetyCheck, EmarWitnessGrant, EmarOrderWithTasks, EmarTask,
   Encounter, IdentityMe, Invoice, LabOrder, Page, Patient, PatientInput, PortalPatient, PortalPatientList, QueueTicket,
   TicketAction, TriageRequest, WorkItem,
 } from './types';
@@ -26,6 +26,9 @@ export const paths = {
   emarOrder: (id: string) => `/api/v1/orders-medication/emar/orders/${e(id)}`,
   emarAdminister: (id: string) => `/api/v1/orders-medication/emar/administrations/${e(id)}/administer`,
   emarNotGiven: (id: string) => `/api/v1/orders-medication/emar/administrations/${e(id)}/not-given`,
+  emarSafety: (id: string) => `/api/v1/orders-medication/emar/administrations/${e(id)}/safety-check`,
+  emarWitness: (id: string) => `/api/v1/orders-medication/emar/administrations/${e(id)}/witness`,
+  emarWitnessPin: '/api/v1/orders-medication/emar/witness-pin',
   labOrders: '/api/v1/diagnostics/lab-orders',
   labOrder: (id: string) => `/api/v1/diagnostics/lab-orders/${e(id)}`,
   workQueue: (q: WorkQueue) => `/api/v1/hospital-operations/queues/${e(q)}`,
@@ -57,6 +60,8 @@ export interface DashboardTile { key: string; role: string; count: number | null
 export interface PractitionerDashboard { generatedAt: string; facilityId: string | null; roles: string[]; emarWindowMinutes: number | null; tiles: DashboardTile[] }
 export interface Banner {
   patientId: string; facilityId: string; fullName: string; ageYears: number; sex: string; mrn: string; nationalHealthId: string | null;
+  /** ISO date; null when only an age is recorded (C-20). */
+  dateOfBirth?: string | null;
   allergies: string[]; allergiesRecorded: boolean;
   /** 'active' when at least one precaution is running, 'none_recorded' otherwise (never a guess). */
   isolation: 'active' | 'none_recorded' | string | null;
@@ -93,6 +98,9 @@ export function endpoints(c: ApiClient) {
     emarOrder: (id: string) => c.get<EmarOrderWithTasks>(paths.emarOrder(id)),
     emarAdminister: (id: string, body: EmarAdministerRequest, key: string) => c.create<EmarTask>(paths.emarAdminister(id), body, key),
     emarNotGiven: (id: string, body: EmarNotGivenRequest) => c.post<EmarTask>(paths.emarNotGiven(id), body),
+    emarSafety: (id: string) => c.get<EmarSafetyCheck>(paths.emarSafety(id)),
+    emarWitness: (id: string, witnessUserId: string, pin: string, key: string) => c.create<EmarWitnessGrant>(paths.emarWitness(id), { witnessUserId, pin }, key),
+    setWitnessPin: (pin: string, currentPin: string | null) => c.put<void>(paths.emarWitnessPin, { pin, currentPin }),
 
     labOrders: (status?: string) => c.get<Page<LabOrder>>(paths.labOrders, { status, limit: 50 }),
     labOrder: (id: string) => c.get<LabOrder>(paths.labOrder(id)),
