@@ -921,6 +921,9 @@ Roles tested: saas_admin, research_officer, admin, clinician, patient, fhir_part
 | `POST /api/v1/patient-access/patients/{id}/archive` | patient-health-id | api.patient_access | admin, clinician | scope patient-health-id:write |  |
 | `GET /api/v1/patient-access/patients/{id}/banner` | patient-health-id | api.mobile_practitioner | admin, clinician, lab_technician, pharmacist, triage_nurse | scope patient-health-id:read |  |
 | `PUT /api/v1/patient-access/patients/{id}/clinic-number` | patient-health-id | api.patient_access | admin | scope patient-health-id:write |  |
+| `GET /api/v1/patient-access/patients/{id}/precautions` | patient-health-id | api.mobile_practitioner | admin, clinician, lab_technician, pharmacist, triage_nurse | scope patient-health-id:read |  |
+| `POST /api/v1/patient-access/patients/{id}/precautions` | patient-health-id | api.mobile_practitioner | clinician, triage_nurse | scope patient-health-id:write |  |
+| `POST /api/v1/patient-access/patients/{id}/precautions/{precautionId}/end` | patient-health-id | api.mobile_practitioner | clinician, triage_nurse | scope patient-health-id:write |  |
 | `POST /api/v1/patient-access/patients/{id}/wristbands` | patient-health-id | api.mobile_practitioner | admin, clinician, triage_nurse | scope patient-health-id:write |  |
 | `GET /api/v1/patient-access/portal-links` | patient-health-id | api.patient_access | admin | scope patient-health-id:read |  |
 | `POST /api/v1/patient-access/portal-links` | patient-health-id | api.patient_access | admin | scope patient-health-id:write |  |
@@ -1593,17 +1596,17 @@ Roles tested: saas_admin, research_officer, admin, clinician, patient, fhir_part
 
 ## Operations reachable per role
 
-- saas_admin: 475 of 1575
-- research_officer: 33 of 1575
-- admin: 1404 of 1575
-- clinician: 1059 of 1575
-- patient: 9 of 1575
-- fhir_partner: 13 of 1575
-- platform_admin: 67 of 1575
-- triage_nurse: 115 of 1575
-- pharmacist: 63 of 1575
-- cashier: 42 of 1575
-- lab_technician: 50 of 1575
-- radiographer: 34 of 1575
-- hr_payroll: 46 of 1575
-- accountant: 45 of 1575
+- saas_admin: 475 of 1578
+- research_officer: 33 of 1578
+- admin: 1405 of 1578
+- clinician: 1062 of 1578
+- patient: 9 of 1578
+- fhir_partner: 13 of 1578
+- platform_admin: 67 of 1578
+- triage_nurse: 118 of 1578
+- pharmacist: 64 of 1578
+- cashier: 42 of 1578
+- lab_technician: 51 of 1578
+- radiographer: 34 of 1578
+- hr_payroll: 46 of 1578
+- accountant: 45 of 1578
