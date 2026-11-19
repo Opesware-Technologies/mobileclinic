@@ -44,11 +44,33 @@ public class OrdersMedicationConfig {
     @Bean com.opeshealth.orders_medication.application.EmarRepository emarRepository(JdbcTemplate jdbc) { return new JdbcEmarRepository(jdbc); }
 
     @Bean
-    com.opeshealth.orders_medication.application.EmarService emarService(TenantScopedTransactions tx, com.opeshealth.orders_medication.application.EmarRepository repo, com.opeshealth.patient_access.application.PatientService patients, IdempotencyKeys idem, Clock clock) {
-        return new com.opeshealth.orders_medication.application.EmarService(tx, repo, (ctx, id) -> {
-            try { return patients.summary(ctx, id).map(p -> new com.opeshealth.orders_medication.application.EmarService.PatientRef(p.id(), p.facilityId())); }
-            catch (com.opeshealth.patient_access.application.PatientAccessException e) { throw new com.opeshealth.orders_medication.application.StockException(e.kind() == com.opeshealth.patient_access.application.PatientAccessException.Kind.FACILITY_FORBIDDEN ? com.opeshealth.orders_medication.application.StockException.Kind.FACILITY_FORBIDDEN : com.opeshealth.orders_medication.application.StockException.Kind.FORBIDDEN, e.getMessage()); }
-        }, idem, clock).withAudit(auditRecorder);
+    com.opeshealth.orders_medication.application.EmarService emarService(TenantScopedTransactions tx, com.opeshealth.orders_medication.application.EmarRepository repo, com.opeshealth.patient_access.application.PatientService patients, IdempotencyKeys idem, Clock clock,
+            org.springframework.beans.factory.ObjectProvider<com.opeshealth.patient_access.application.mobile.PatientBannerService> banners,
+            org.springframework.beans.factory.ObjectProvider<com.opeshealth.platform.application.identity.LoginRoleRepository> memberships) {
+        var lookup = new com.opeshealth.orders_medication.application.EmarService.PatientLookup() {
+            @Override public java.util.Optional<com.opeshealth.orders_medication.application.EmarService.PatientRef> find(com.opeshealth.platform.domain.TenantContext ctx, String id) {
+                try { return patients.summary(ctx, id).map(p -> new com.opeshealth.orders_medication.application.EmarService.PatientRef(p.id(), p.facilityId())); }
+                catch (com.opeshealth.patient_access.application.PatientAccessException e) { throw new com.opeshealth.orders_medication.application.StockException(e.kind() == com.opeshealth.patient_access.application.PatientAccessException.Kind.FACILITY_FORBIDDEN ? com.opeshealth.orders_medication.application.StockException.Kind.FACILITY_FORBIDDEN : com.opeshealth.orders_medication.application.StockException.Kind.FORBIDDEN, e.getMessage()); }
+            }
+            @Override public java.util.Optional<String> wristbandPatient(com.opeshealth.platform.domain.TenantContext ctx, String code) {
+                var b = banners.getIfAvailable();
+                if (b == null) return java.util.Optional.empty();
+                try { return java.util.Optional.of(b.lookup(ctx, code).wristband().patientId()); }
+                catch (com.opeshealth.platform.application.forms.FormRegister.Failure e) { return java.util.Optional.empty(); }
+            }
+            @Override public java.util.List<String> allergies(com.opeshealth.platform.domain.TenantContext ctx, String patientId) {
+                var b = banners.getIfAvailable();
+                if (b == null) return null;
+                try { return b.banner(ctx, patientId).allergies(); }
+                catch (com.opeshealth.platform.application.forms.FormRegister.Failure e) { return null; }
+            }
+        };
+        return new com.opeshealth.orders_medication.application.EmarService(tx, repo, lookup, idem, clock).withAudit(auditRecorder)
+                .withStaff((ctx, subject) -> {
+                    var m = memberships.getIfAvailable();
+                    if (m == null) return java.util.Optional.empty();
+                    return m.find(subject, false).map(r -> new com.opeshealth.orders_medication.application.EmarService.Staff(r.subjectId(), "active".equals(r.status()), r.loginRoles(), r.facilityIds()));
+                });
     }
 
     @Bean com.opeshealth.orders_medication.application.RxRepository rxRepository(JdbcTemplate jdbc) { return new JdbcRxRepository(jdbc); }

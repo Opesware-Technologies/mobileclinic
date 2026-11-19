@@ -32,7 +32,28 @@ public class EmarService {
     public static final Set<String> CONFIG_ROLES = Set.of("admin");
     public record PatientRef(String id, String facilityId) {}
     public record OrderInput(String patientId, String drugCode, String drugName, String drugClass, BigDecimal doseValue, String doseUnit, String route, boolean timeCritical, List<Instant> scheduledTimes) {}
-    public record Presented(String patientId, String drugCode, BigDecimal doseValue, String doseUnit, String route, String secondCheckerId, String lateReason) {}
+    /**
+     * What the nurse presents at the bedside. Patient: identificationMethod "wristband_scan" with the scanned wristbandCode (server resolves it), or "manual_override"
+     * with the patientId and an identificationOverrideReason (audited). identityConfirmed = the nurse confirmed two identifiers (name + DOB/MRN) with the patient.
+     * Drug: productBarcode as scanned (server maps it to a drug), or productOverrideReason + drugCode when the pack cannot be scanned (audited). Dose and route are
+     * the values read from the label. High-alert: witnessToken from {@link #witness}. allergyOverrideReason answers a server allergy warning.
+     */
+    public record Presented(String identificationMethod, String wristbandCode, String patientId, String identificationOverrideReason, boolean identityConfirmed,
+                            String productBarcode, String productOverrideReason, String drugCode, BigDecimal doseValue, String doseUnit, String route,
+                            String witnessToken, String lateReason, String allergyOverrideReason) {}
+    /** Server-side pre-administration safety view: is the drug high-alert (from the clinic list), and the allergy check result. */
+    public record SafetyCheck(String taskId, String patientId, boolean highAlert, String highAlertLabel, String allergyLevel, List<String> allergyMatches, boolean allergiesRecorded) {}
+    public record WitnessGrant(String witnessToken, String witnessUserId, Instant expiresAt) {}
+    /** A staff member as the tenant's membership directory knows them. */
+    public record Staff(String id, boolean active, Set<String> roles, Set<String> facilityIds) {}
+    public interface StaffDirectory { Optional<Staff> find(TenantContext ctx, String subjectId); }
+    /** Roles that may act as the independent second checker (placeholders, D37; clinic policy to confirm). */
+    public static final Set<String> WITNESS_ROLES = Set.of("clinician", "triage_nurse", "pharmacist");
+    public static final Set<String> BARCODE_ROLES = Set.of("admin", "pharmacist");
+    public static final Set<String> BARCODE_READ_ROLES = Set.of("admin", "clinician", "triage_nurse", "pharmacist");
+    public static final Duration WITNESS_TTL = Duration.ofMinutes(5);
+    public static final int PIN_MAX_FAILURES = 5;
+    public static final Duration PIN_LOCKOUT = Duration.ofMinutes(15);
     public record OrderWithTasks(Order order, List<Administration> tasks) {}
 
     private AuditRecorder audit = AuditRecorder.NONE;
@@ -42,7 +63,15 @@ public class EmarService {
     private final IdempotencyKeys idempotency;
     private final Clock clock;
 
-    public interface PatientLookup { Optional<PatientRef> find(TenantContext ctx, String patientId); }
+    public interface PatientLookup {
+        Optional<PatientRef> find(TenantContext ctx, String patientId);
+        /** Patient id of an ACTIVE wristband code; empty when unknown or revoked. */
+        default Optional<String> wristbandPatient(TenantContext ctx, String code) { return Optional.empty(); }
+        /** The patient's recorded allergy entries; null when the record cannot be read (treated as not recorded). */
+        default List<String> allergies(TenantContext ctx, String patientId) { return null; }
+    }
+    private StaffDirectory staff = (c, id) -> Optional.empty();   // fails closed: no directory => no witness can be verified
+    public EmarService withStaff(StaffDirectory d) { this.staff = java.util.Objects.requireNonNull(d); return this; }
 
     public EmarService(TenantScopedTransactions tx, EmarRepository repo, PatientLookup lookup, IdempotencyKeys idempotency, Clock clock) {
         this.tx = tx; this.repo = repo; this.lookup = lookup; this.idempotency = idempotency; this.clock = clock;
@@ -141,10 +170,151 @@ public class EmarService {
         return tx.execute(ctx, () -> repo.administrations(ctx.tenantId(), patientId, status, dueBefore, ctx.allowedFacilityIds(), bound(limit)));
     }
 
-    // ---- the five rights ----
+    // ---- bedside safety: high-alert + allergy pre-check (C-04, C-07) ----
+    public SafetyCheck safety(TenantContext ctx, String taskId) {
+        requireRole(ctx, GIVE_ROLES);
+        return tx.execute(ctx, () -> {
+            Administration a = repo.administration(ctx.tenantId(), taskId).orElseThrow(() -> new StockException(Kind.NOT_FOUND, "administration task not found"));
+            if (!ctx.canAccessFacility(a.facilityId())) throw new StockException(Kind.FACILITY_FORBIDDEN, "facility not allowed");
+            Order o = repo.order(ctx.tenantId(), a.orderId()).orElseThrow();
+            List<String> allergies = lookup.allergies(ctx, o.patientId());
+            AllergyCheck ac = Emar.checkAllergies(allergies, o.drugName(), o.drugCode(), o.drugClass());
+            String label = highAlertLabel(ctx, o);
+            return new SafetyCheck(a.id(), a.patientId(), label != null, label, ac.level(), ac.matches(), allergies != null && !allergies.isEmpty());
+        });
+    }
+
+    private String highAlertLabel(TenantContext ctx, Order o) {
+        if (!repo.isHighAlert(ctx.tenantId(), o.drugCode(), o.drugClass())) return null;
+        String code = o.drugCode().trim().toLowerCase(Locale.ROOT), cls = o.drugClass() == null ? "" : o.drugClass().trim().toLowerCase(Locale.ROOT);
+        return repo.highAlerts(ctx.tenantId()).stream().filter(h -> h.drugKey().equals(code) || h.drugKey().equals(cls)).map(HighAlert::label).findFirst().orElse(o.drugName());
+    }
+
+    // ---- C-07: the second checker authenticates with their own PIN on the giver's device ----
+    public void setWitnessPin(TenantContext ctx, String pin, String currentPin) {
+        requireRole(ctx, WITNESS_ROLES);
+        if (pin == null || !pin.matches("\\d{6,12}") || pin.chars().distinct().count() < 3) throw new StockException(Kind.INVALID, "pin must be 6-12 digits with at least 3 different digits");
+        PinOutcome r = tx.execute(ctx, () -> {
+            var existing = repo.witnessPin(ctx.tenantId(), ctx.actorId());
+            if (existing.isPresent()) {
+                PinOutcome check = checkPin(ctx, existing.get(), currentPin);
+                if (check != PinOutcome.OK) return check;
+            }
+            repo.upsertWitnessPin(ctx.tenantId(), ctx.actorId(), WitnessPins.hash(pin), now());
+            audit.record(ctx, null, "UPDATE_SYSTEM_CONFIG", ctx.actorId(), "eMAR second-checker PIN " + (existing.isPresent() ? "changed" : "set"));
+            return PinOutcome.OK;
+        });
+        if (r != PinOutcome.OK) throw pinRefusal(r, "current PIN");
+    }
+
+    public void resetWitnessPin(TenantContext ctx, String subjectId) {
+        requireRole(ctx, CONFIG_ROLES);
+        tx.execute(ctx, () -> {
+            if (!repo.deleteWitnessPin(ctx.tenantId(), subjectId == null ? "" : subjectId)) throw new StockException(Kind.NOT_FOUND, "no PIN set for this user");
+            audit.record(ctx, null, "UPDATE_SYSTEM_CONFIG", subjectId, "eMAR second-checker PIN reset by admin");
+            return null;
+        });
+    }
+
+    private enum PinOutcome { OK, WRONG, LOCKED, NOT_SET }
+
+    /** Verifies a PIN and persists the failure counter (the caller returns the outcome so the counter commits even though the request is then refused). */
+    private PinOutcome checkPin(TenantContext ctx, EmarRepository.WitnessPin p, String pin) {
+        Instant at = now();
+        if (p.lockedUntil() != null && p.lockedUntil().isAfter(at)) return PinOutcome.LOCKED;
+        if (pin != null && WitnessPins.matches(pin, p.pinHash())) {
+            if (p.failedAttempts() > 0) repo.recordPinFailure(ctx.tenantId(), p.subjectId(), 0, null, at);
+            return PinOutcome.OK;
+        }
+        int f = p.failedAttempts() + 1;
+        repo.recordPinFailure(ctx.tenantId(), p.subjectId(), f >= PIN_MAX_FAILURES ? 0 : f, f >= PIN_MAX_FAILURES ? at.plus(PIN_LOCKOUT) : null, at);
+        return f >= PIN_MAX_FAILURES ? PinOutcome.LOCKED : PinOutcome.WRONG;
+    }
+
+    private static StockException pinRefusal(PinOutcome r, String what) {
+        return switch (r) {
+            case LOCKED -> new StockException(Kind.RESOLUTION_REFUSED, "too many wrong PIN attempts: the second checker's PIN is locked for " + PIN_LOCKOUT.toMinutes() + " minutes");
+            case NOT_SET -> new StockException(Kind.RESOLUTION_REFUSED, "the second checker has not set an eMAR PIN yet");
+            default -> new StockException(Kind.RESOLUTION_REFUSED, "wrong " + what);
+        };
+    }
+
+    private record WitnessOutcome(PinOutcome pin, WitnessGrant grant) {}
+
+    /**
+     * Issues a one-time witness token (5 minutes) for this task after the second checker authenticated with THEIR OWN PIN. The server verifies the witness is a real,
+     * active member of this tenant with a checking role and access to the task's facility, and is not the administering user. Called by the giver's session.
+     */
+    public WitnessGrant witness(TenantContext ctx, String taskId, String witnessUserId, String pin) {
+        requireRole(ctx, GIVE_ROLES);
+        if (blank(witnessUserId) || witnessUserId.length() > 120) throw new StockException(Kind.INVALID, "witnessUserId is required");
+        if (blank(pin)) throw new StockException(Kind.INVALID, "pin is required");
+        String wid = witnessUserId.trim();
+        WitnessOutcome r = tx.execute(ctx, () -> {
+            Administration a = repo.administration(ctx.tenantId(), taskId).orElseThrow(() -> new StockException(Kind.NOT_FOUND, "administration task not found"));
+            if (!ctx.canAccessFacility(a.facilityId())) throw new StockException(Kind.FACILITY_FORBIDDEN, "facility not allowed");
+            if (!"scheduled".equals(a.status())) throw new StockException(Kind.CONFLICT, "task is already " + a.status());
+            if (wid.equals(ctx.actorId())) throw new StockException(Kind.RESOLUTION_REFUSED, "the second checker must be a different person from the administering user");
+            Staff w = staff.find(ctx, wid).orElseThrow(() -> new StockException(Kind.RESOLUTION_REFUSED, "second checker is not a user of this clinic"));
+            if (!w.active()) throw new StockException(Kind.RESOLUTION_REFUSED, "second checker's account is not active");
+            if (w.roles().stream().noneMatch(WITNESS_ROLES::contains)) throw new StockException(Kind.RESOLUTION_REFUSED, "second checker does not hold a role that may double-check medication");
+            if (a.facilityId() != null && !w.facilityIds().contains(TenantContext.ALL_FACILITIES) && !w.facilityIds().contains(a.facilityId()))
+                throw new StockException(Kind.RESOLUTION_REFUSED, "second checker does not work at this facility");
+            var pinRow = repo.witnessPin(ctx.tenantId(), wid);
+            if (pinRow.isEmpty()) return new WitnessOutcome(PinOutcome.NOT_SET, null);
+            PinOutcome check = checkPin(ctx, pinRow.get(), pin);
+            if (check != PinOutcome.OK) {
+                audit.record(ctx, a.facilityId(), "DISPENSE_INVENTORY", a.patientId(), "eMAR second-check PIN refused for administration " + a.id() + " (" + check.name().toLowerCase(Locale.ROOT) + ")");
+                return new WitnessOutcome(check, null);
+            }
+            String token = WitnessPins.newToken();
+            Instant at = now();
+            repo.insertWitnessToken(ctx.tenantId(), IdempotencyKeys.sha256(token), a.id(), wid, ctx.actorId(), at, at.plus(WITNESS_TTL));
+            audit.record(ctx, a.facilityId(), "DISPENSE_INVENTORY", a.patientId(), "eMAR second check authenticated for administration " + a.id() + " by " + wid);
+            return new WitnessOutcome(PinOutcome.OK, new WitnessGrant(token, wid, at.plus(WITNESS_TTL)));
+        });
+        if (r.grant() == null) throw pinRefusal(r.pin(), "PIN for the second checker");
+        return r.grant();
+    }
+
+    // ---- product barcodes (C-01) ----
+    public List<ProductBarcode> productBarcodes(TenantContext ctx, String drugCode, int limit) {
+        requireRole(ctx, BARCODE_READ_ROLES);
+        return tx.execute(ctx, () -> repo.productBarcodes(ctx.tenantId(), blank(drugCode) ? null : drugCode.trim(), bound(limit)));
+    }
+
+    public ProductBarcode addProductBarcode(TenantContext ctx, String barcode, String drugCode, String label, String lot, java.time.LocalDate expiry) {
+        requireRole(ctx, BARCODE_ROLES);
+        if (blank(barcode) || blank(drugCode) || drugCode.length() > 120) throw new StockException(Kind.INVALID, "barcode and drugCode are required");
+        Scanned sc = Emar.parseScan(barcode);
+        if (sc.key().isBlank() || sc.key().length() > 80) throw new StockException(Kind.INVALID, "barcode is not readable (max 80)");
+        if (lot != null && lot.length() > 40) throw new StockException(Kind.INVALID, "lotNumber max 40");
+        ProductBarcode b = new ProductBarcode(sc.key(), drugCode.trim(), blank(label) ? drugCode.trim() : label.trim(), blank(lot) ? sc.lot() : lot.trim(), expiry == null ? sc.expiry() : expiry, ctx.actorId(), now());
+        return tx.execute(ctx, () -> {
+            if (!repo.addProductBarcode(ctx.tenantId(), b)) throw new StockException(Kind.CONFLICT, "this barcode is already mapped");
+            audit.record(ctx, null, "UPDATE_SYSTEM_CONFIG", b.barcode(), "eMAR product barcode mapped to drug " + b.drugCode());
+            return b;
+        });
+    }
+
+    public void removeProductBarcode(TenantContext ctx, String barcode) {
+        requireRole(ctx, BARCODE_ROLES);
+        tx.execute(ctx, () -> {
+            if (!repo.removeProductBarcode(ctx.tenantId(), barcode == null ? "" : barcode.trim())) throw new StockException(Kind.NOT_FOUND, "barcode not found");
+            audit.record(ctx, null, "UPDATE_SYSTEM_CONFIG", barcode, "eMAR product barcode mapping removed");
+            return null;
+        });
+    }
+
+    // ---- the five rights, verified by the server from independent evidence ----
     public Administration administer(TenantContext ctx, String taskId, Presented in, String key) {
         requireRole(ctx, GIVE_ROLES);
         if (in == null) throw new StockException(Kind.INVALID, "body is required");
+        if (!"wristband_scan".equals(in.identificationMethod()) && !"manual_override".equals(in.identificationMethod()))
+            throw new StockException(Kind.INVALID, "identificationMethod must be wristband_scan or manual_override");
+        for (String r : new String[]{in.identificationOverrideReason(), in.productOverrideReason(), in.allergyOverrideReason(), in.lateReason()})
+            if (r != null && r.length() > 300) throw new StockException(Kind.INVALID, "reasons are limited to 300 characters");
+        if (in.productBarcode() != null && in.productBarcode().length() > 200) throw new StockException(Kind.INVALID, "productBarcode is too long");
         return tx.execute(ctx, () -> {
             Administration a = repo.administration(ctx.tenantId(), taskId).orElseThrow(() -> new StockException(Kind.NOT_FOUND, "administration task not found"));
             if (!ctx.canAccessFacility(a.facilityId())) throw new StockException(Kind.FACILITY_FORBIDDEN, "facility not allowed");
@@ -154,23 +324,64 @@ public class EmarService {
             }
             Order o = repo.order(ctx.tenantId(), a.orderId()).orElseThrow();
             List<String> failed = new ArrayList<>();
-            if (blank(in.patientId()) || !in.patientId().trim().equals(o.patientId())) failed.add("patient");
-            if (blank(in.drugCode()) || !in.drugCode().trim().equalsIgnoreCase(o.drugCode())) failed.add("drug");
+            // right patient (C-02): the wristband is resolved by the server; a manual identification needs a reason and is audited
+            boolean manualPatient = "manual_override".equals(in.identificationMethod());
+            if (manualPatient) {
+                if (blank(in.identificationOverrideReason())) throw new StockException(Kind.RESOLUTION_REFUSED, "manual patient identification needs a reason (wristband not scanned)");
+                if (blank(in.patientId()) || !in.patientId().trim().equals(o.patientId())) failed.add("patient");
+            } else {
+                if (blank(in.wristbandCode())) throw new StockException(Kind.RESOLUTION_REFUSED, "wristbandCode is required for a wristband scan");
+                Optional<String> banded = lookup.wristbandPatient(ctx, in.wristbandCode().trim());
+                if (banded.isEmpty()) throw new StockException(Kind.RESOLUTION_REFUSED, "wristband not recognised or no longer active: re-scan or identify the patient manually with a reason; nothing was recorded as given");
+                if (!banded.get().equals(o.patientId())) failed.add("patient");
+            }
+            if (!in.identityConfirmed()) throw new StockException(Kind.RESOLUTION_REFUSED, "confirm two patient identifiers (name and date of birth or MRN) before giving");
+            // right drug (C-01): the scanned product is mapped to a drug by the server
+            Scanned scan = null;
+            boolean manualProduct = blank(in.productBarcode());
+            if (manualProduct) {
+                if (blank(in.productOverrideReason())) throw new StockException(Kind.RESOLUTION_REFUSED, "scan the medication barcode, or give a reason it cannot be scanned");
+                if (blank(in.drugCode()) || !in.drugCode().trim().equalsIgnoreCase(o.drugCode())) failed.add("drug");
+            } else {
+                scan = Emar.parseScan(in.productBarcode());
+                ProductBarcode pb = repo.productBarcode(ctx.tenantId(), scan.key()).orElse(null);
+                if (pb == null) throw new StockException(Kind.RESOLUTION_REFUSED, "scanned medication barcode is not registered for this clinic: wrong drug cannot be excluded; nothing was recorded as given");
+                if (!pb.drugCode().equalsIgnoreCase(o.drugCode())) throw new StockException(Kind.RESOLUTION_REFUSED, "five-rights check failed: wrong drug (scanned " + pb.label() + ", ordered " + o.drugName() + "); nothing was recorded as given");
+                java.time.LocalDate exp = scan.expiry() != null ? scan.expiry() : pb.expiry();
+                if (exp != null && exp.isBefore(java.time.LocalDate.ofInstant(now(), java.time.ZoneOffset.UTC))) throw new StockException(Kind.RESOLUTION_REFUSED, "scanned medication is expired (" + exp + "); nothing was recorded as given");
+            }
             if (in.doseValue() == null || in.doseValue().compareTo(o.doseValue()) != 0 || blank(in.doseUnit()) || !in.doseUnit().trim().equalsIgnoreCase(o.doseUnit())) failed.add("dose");
             if (blank(in.route()) || !in.route().trim().equalsIgnoreCase(o.route())) failed.add("route");
             if (!failed.isEmpty()) throw new StockException(Kind.RESOLUTION_REFUSED, "five-rights check failed: wrong " + String.join(", ", failed) + "; nothing was recorded as given");
+            // allergy (C-04)
+            AllergyCheck ac = Emar.checkAllergies(lookup.allergies(ctx, o.patientId()), o.drugName(), o.drugCode(), o.drugClass());
+            if ("stop".equals(ac.level())) throw new StockException(Kind.RESOLUTION_REFUSED, "allergy hard stop: the patient has a recorded allergy to this drug (" + String.join("; ", ac.matches()) + "); contact the prescriber; nothing was recorded as given");
+            if ("warning".equals(ac.level()) && blank(in.allergyOverrideReason())) throw new StockException(Kind.RESOLUTION_REFUSED, "allergy warning: recorded allergy " + String.join("; ", ac.matches()) + " may cross-react; an allergyOverrideReason is required");
+            // time
             Config cfg = repo.config(ctx.tenantId()).orElse(new Config(0, Emar.DEFAULT_WINDOW_MIN, Emar.DEFAULT_TIME_CRITICAL_WINDOW_MIN, false, null, null));
             Instant at = now();
             long limit = o.timeCritical() ? cfg.timeCriticalWindowMinutes() : cfg.windowMinutes();
             boolean within = Duration.between(a.scheduledAt(), at).abs().compareTo(Duration.ofMinutes(limit)) <= 0;
             if (!within && blank(in.lateReason())) throw new StockException(Kind.RESOLUTION_REFUSED, "five-rights check failed: wrong time (outside the +-" + limit + " minute window); a lateReason is required to record it");
+            // high-alert independent double check (C-07): only an authenticated witness token counts
+            String checker = null;
             if (repo.isHighAlert(ctx.tenantId(), o.drugCode(), o.drugClass())) {
-                if (blank(in.secondCheckerId())) throw new StockException(Kind.RESOLUTION_REFUSED, "high-alert drug: an independent double check by a second person is required");
-                if (in.secondCheckerId().trim().equals(ctx.actorId())) throw new StockException(Kind.RESOLUTION_REFUSED, "the second checker must be a different person from the administering user");
+                if (blank(in.witnessToken())) throw new StockException(Kind.RESOLUTION_REFUSED, "high-alert drug: an independent double check by a second person is required (second checker must authenticate with their PIN)");
+                checker = repo.consumeWitnessToken(ctx.tenantId(), IdempotencyKeys.sha256(in.witnessToken().trim()), a.id(), ctx.actorId(), at)
+                        .orElseThrow(() -> new StockException(Kind.RESOLUTION_REFUSED, "second-check authorisation is invalid, used or expired: the second checker must authenticate again"));
             }
-            Administration done = new Administration(a.id(), a.orderId(), a.facilityId(), a.patientId(), a.scheduledAt(), "given", null, null, at, ctx.actorId(), blank(in.secondCheckerId()) ? null : in.secondCheckerId().trim(), within, within ? null : in.lateReason().trim());
+            repo.saveEvidence(ctx.tenantId(), a.id(), new EmarRepository.Evidence(in.identificationMethod(), manualPatient ? in.identificationOverrideReason().trim() : null, true,
+                    manualProduct ? "manual_override" : "barcode_scan", manualProduct ? in.productOverrideReason().trim() : null, scan == null ? null : scan.key(), scan == null ? null : scan.lot(),
+                    "warning".equals(ac.level()) ? in.allergyOverrideReason().trim() : null, checker == null ? null : "witness_pin"));
+            Administration done = new Administration(a.id(), a.orderId(), a.facilityId(), a.patientId(), a.scheduledAt(), "given", null, null, at, ctx.actorId(), checker, within, within ? null : in.lateReason().trim());
             if (!repo.decide(ctx.tenantId(), done)) throw new StockException(Kind.CONFLICT, "task was decided concurrently");
-            audit.record(ctx, a.facilityId(), "DISPENSE_INVENTORY", a.patientId(), "eMAR administration " + a.id() + " given" + (within ? "" : " outside window"));
+            StringBuilder d = new StringBuilder("eMAR administration " + a.id() + " given" + (within ? "" : " outside window"));
+            d.append("; patient id: ").append(in.identificationMethod()).append("; product id: ").append(manualProduct ? "manual_override" : "barcode_scan");
+            if (checker != null) d.append("; second check: witness_pin by ").append(checker);
+            if ("warning".equals(ac.level())) d.append("; allergy warning overridden");
+            audit.record(ctx, a.facilityId(), "DISPENSE_INVENTORY", a.patientId(), d.toString());
+            if (manualPatient) audit.record(ctx, a.facilityId(), "DISPENSE_INVENTORY", a.patientId(), "eMAR manual_override of wristband scan for administration " + a.id() + ": " + in.identificationOverrideReason().trim());
+            if (manualProduct) audit.record(ctx, a.facilityId(), "DISPENSE_INVENTORY", a.patientId(), "eMAR manual_override of medication barcode scan for administration " + a.id() + ": " + in.productOverrideReason().trim());
             return done;
         });
     }
@@ -195,5 +406,7 @@ public class EmarService {
     private Instant now() { return Instant.now(clock).truncatedTo(ChronoUnit.MICROS); }
     private static int bound(int l) { return Math.max(1, Math.min(l, 200)); }
     private static boolean blank(String s) { return s == null || s.isBlank(); }
+    /** Role check the controller runs before reading headers or the body. */
+    public void authorize(TenantContext ctx, Set<String> allowed) { requireRole(ctx, allowed); }
     private static void requireRole(TenantContext ctx, Set<String> allowed) { if (ctx.roles().stream().noneMatch(allowed::contains)) throw new StockException(Kind.FORBIDDEN, "role not permitted"); }
 }

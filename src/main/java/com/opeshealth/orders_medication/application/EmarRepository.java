@@ -35,4 +35,26 @@ public interface EmarRepository {
 
     /** Only a still-scheduled task may be decided; returns false when it was already decided (race). */
     boolean decide(String t, Administration a);
+
+    // ---- C-01 product barcodes ----
+    Optional<ProductBarcode> productBarcode(String t, String barcode);
+    List<ProductBarcode> productBarcodes(String t, String drugCode, int limit);
+    boolean addProductBarcode(String t, ProductBarcode b);
+    boolean removeProductBarcode(String t, String barcode);
+
+    /** Bedside evidence stored with a decided 'given' administration (C-01/C-02/C-04/C-07). */
+    record Evidence(String patientIdMethod, String patientIdReason, boolean identityConfirmed, String productIdMethod, String productIdReason, String productBarcode, String productLot,
+                    String allergyOverrideReason, String secondCheckMethod) {}
+    void saveEvidence(String t, String taskId, Evidence e);
+    Optional<Evidence> evidence(String t, String taskId);
+
+    // ---- C-07 witness PIN and one-time witness tokens ----
+    record WitnessPin(String subjectId, String pinHash, int failedAttempts, Instant lockedUntil) {}
+    Optional<WitnessPin> witnessPin(String t, String subjectId);
+    void upsertWitnessPin(String t, String subjectId, String pinHash, Instant at);
+    boolean deleteWitnessPin(String t, String subjectId);
+    void recordPinFailure(String t, String subjectId, int failedAttempts, Instant lockedUntil, Instant at);
+    void insertWitnessToken(String t, String tokenHash, String taskId, String witnessId, String giverId, Instant createdAt, Instant expiresAt);
+    /** Marks an unused, unexpired token for this task and giver as used; returns the witness id. */
+    Optional<String> consumeWitnessToken(String t, String tokenHash, String taskId, String giverId, Instant now);
 }

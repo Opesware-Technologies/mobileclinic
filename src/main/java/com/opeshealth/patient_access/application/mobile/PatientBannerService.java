@@ -33,7 +33,9 @@ public class PatientBannerService {
     public static final Set<String> PRECAUTION_TYPES = Set.of("contact", "droplet", "airborne", "protective");
 
     public record Banner(String patientId, String facilityId, String fullName, int ageYears, String sex, String mrn, String nationalHealthId, List<String> allergies,
-                         boolean allergiesRecorded, String isolation, List<String> precautions, long version) {}
+                         boolean allergiesRecorded, String isolation, List<String> precautions, long version, String dateOfBirth) {}
+    /** Port: the patient's recorded date of birth (C-20, second identifier next to the name); empty when only an age is recorded. */
+    public interface BirthDates { java.util.Optional<java.time.LocalDate> of(String tenantId, String patientId); }
     public record PrecautionView(String id, String patientId, String facilityId, String type, String note, Instant startedAt, String startedBy, Instant endedAt, String endedBy,
                                  boolean active, long version) {}
     public record WristbandView(String code, String patientId, String facilityId, String issuedBy, Instant issuedAt, boolean active, Instant revokedAt) {}
@@ -48,6 +50,7 @@ public class PatientBannerService {
     private final PatientRepository patients;
     private final WristbandRepository wristbands;
     private PrecautionRepository precautions;
+    private BirthDates birthDates = (t, id) -> java.util.Optional.empty();
     private final PatientService.Events events;
     private final IdempotencyKeys idempotency;
     private final AuditRecorder audit;
@@ -61,6 +64,9 @@ public class PatientBannerService {
 
     /** Wires the precaution record (banner isolation status). Returns this service. */
     public PatientBannerService withPrecautions(PrecautionRepository repo) { this.precautions = repo; return this; }
+
+    /** Wires the date-of-birth read (banner second identifier). Returns this service. */
+    public PatientBannerService withBirthDates(BirthDates b) { this.birthDates = java.util.Objects.requireNonNull(b); return this; }
 
     public void authorizeRead(TenantContext ctx) { requireRole(ctx, READ_ROLES); }
     public void authorizeLookup(TenantContext ctx) { requireRole(ctx, LOOKUP_ROLES); }
@@ -139,7 +145,7 @@ public class PatientBannerService {
         List<String> active = precautions == null ? List.of()
                 : precautions.forPatient(ctx.tenantId(), p.id(), true).stream().map(PrecautionRepository.Precaution::type).distinct().sorted().toList();
         return new Banner(p.id(), p.facilityId(), p.fullName(), p.ageYears(), p.gender().db(), p.clinicNumber(), p.nationalHealthId(), allergies, !allergies.isEmpty(),
-                active.isEmpty() ? "none_recorded" : "active", active, p.version());
+                active.isEmpty() ? "none_recorded" : "active", active, p.version(), birthDates.of(ctx.tenantId(), p.id()).map(java.time.LocalDate::toString).orElse(null));
     }
 
     // ---- precautions -----------------------------------------------------------------------------------------------------------

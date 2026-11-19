@@ -18,6 +18,8 @@ import org.springframework.jdbc.core.JdbcTemplate;
 public class MobilePatientConfig {
     @Bean
     PatientBannerService patientBannerService(TenantScopedTransactions tx, JdbcTemplate jdbc, PatientRepository patients, IdempotencyKeys idem, AuditRecorder audit, Clock clock) {
-        return new PatientBannerService(tx, patients, new JdbcWristbandRepository(jdbc), new OutboxPatientEvents(jdbc), idem, audit, clock).withPrecautions(new JdbcPrecautionRepository(jdbc));
+        return new PatientBannerService(tx, patients, new JdbcWristbandRepository(jdbc), new OutboxPatientEvents(jdbc), idem, audit, clock).withPrecautions(new JdbcPrecautionRepository(jdbc))
+                .withBirthDates((t, id) -> jdbc.query("select date_of_birth from patient_access.patient where tenant_id = ? and id = ?", (rs, i) -> rs.getObject(1, java.time.LocalDate.class), t, id)
+                        .stream().filter(java.util.Objects::nonNull).findFirst());
     }
 }

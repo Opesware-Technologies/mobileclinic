@@ -25,7 +25,14 @@ public class EmarController {
     public record OrderView(String id, String facilityId, String patientId, String drugCode, String drugName, String drugClass, BigDecimal doseValue, String doseUnit, String route, boolean timeCritical, String orderedBy, String createdAt) {}
     public record TaskView(String id, String orderId, String facilityId, String patientId, String scheduledAt, String status, String reasonCode, String reasonNote, String administeredAt, String administeredBy, String secondChecker, Boolean withinWindow, String lateReason) {}
     public record OrderWithTasksView(OrderView order, List<TaskView> tasks) {}
-    public record AdministerRequest(String patientId, String drugCode, BigDecimal doseValue, String doseUnit, String route, String secondCheckerId, String lateReason) {}
+    public record AdministerRequest(String identificationMethod, String wristbandCode, String patientId, String identificationOverrideReason, Boolean identityConfirmed,
+                                    String productBarcode, String productOverrideReason, String drugCode, BigDecimal doseValue, String doseUnit, String route,
+                                    String witnessToken, String lateReason, String allergyOverrideReason) {}
+    public record WitnessRequest(String witnessUserId, String pin) {}
+    public record WitnessView(String witnessToken, String witnessUserId, String expiresAt) {}
+    public record WitnessPinRequest(String pin, String currentPin) {}
+    public record ProductBarcodeRequest(String barcode, String drugCode, String label, String lotNumber, String expiry) {}
+    public record ProductBarcodeView(String barcode, String drugCode, String label, String lotNumber, String expiry, String createdBy, String createdAt) {}
     public record NotGivenRequest(String status, String reasonCode, String note) {}
     public record ConfigRequest(Integer windowMinutes, Integer timeCriticalWindowMinutes) {}
     public record ConfigView(long version, int windowMinutes, int timeCriticalWindowMinutes, boolean configured, String source) {}
@@ -82,9 +89,62 @@ public class EmarController {
     @PostMapping("/administrations/{id}/administer")
     public TaskView administer(@PathVariable String id, @RequestBody AdministerRequest in, @RequestHeader(value = "Idempotency-Key", required = false) String k) {
         var ctx = gate();
+        service.authorize(ctx, EmarService.GIVE_ROLES);
         key(k);
-        return view(service.administer(ctx, id, new Presented(in.patientId(), in.drugCode(), in.doseValue(), in.doseUnit(), in.route(), in.secondCheckerId(), in.lateReason()), k));
+        return view(service.administer(ctx, id, new Presented(in.identificationMethod(), in.wristbandCode(), in.patientId(), in.identificationOverrideReason(), Boolean.TRUE.equals(in.identityConfirmed()),
+                in.productBarcode(), in.productOverrideReason(), in.drugCode(), in.doseValue(), in.doseUnit(), in.route(), in.witnessToken(), in.lateReason(), in.allergyOverrideReason()), k));
     }
+
+    @GetMapping("/administrations/{id}/safety-check")
+    public SafetyCheck safety(@PathVariable String id) { return service.safety(gate(), id); }
+
+    @PostMapping("/administrations/{id}/witness")
+    public WitnessView witness(@PathVariable String id, @RequestBody(required = false) WitnessRequest in, @RequestHeader(value = "Idempotency-Key", required = false) String k) {
+        var ctx = gate();
+        service.authorize(ctx, EmarService.GIVE_ROLES);
+        key(k);
+        if (in == null) throw new StockException(Kind.INVALID, "body is required");
+        var g = service.witness(ctx, id, in.witnessUserId(), in.pin());
+        return new WitnessView(g.witnessToken(), g.witnessUserId(), g.expiresAt().toString());
+    }
+
+    @PutMapping("/witness-pin")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void setWitnessPin(@RequestBody(required = false) WitnessPinRequest in) {
+        var ctx = gate();
+        service.authorize(ctx, EmarService.WITNESS_ROLES);
+        if (in == null) throw new StockException(Kind.INVALID, "body is required");
+        service.setWitnessPin(ctx, in.pin(), in.currentPin());
+    }
+
+    @DeleteMapping("/witness-pins/{subjectId}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void resetWitnessPin(@PathVariable String subjectId) { service.resetWitnessPin(gate(), subjectId); }
+
+    private static ProductBarcodeView view(ProductBarcode b) {
+        return new ProductBarcodeView(b.barcode(), b.drugCode(), b.label(), b.lotNumber(), b.expiry() == null ? null : b.expiry().toString(), b.createdBy(), b.createdAt().toString());
+    }
+
+    @GetMapping("/product-barcodes")
+    public List<ProductBarcodeView> productBarcodes(@RequestParam(required = false) String drugCode, @RequestParam(defaultValue = "50") int limit) {
+        return service.productBarcodes(gate(), drugCode, limit).stream().map(EmarController::view).toList();
+    }
+
+    @PostMapping("/product-barcodes")
+    @ResponseStatus(HttpStatus.CREATED)
+    public ProductBarcodeView addProductBarcode(@RequestBody(required = false) ProductBarcodeRequest in, @RequestHeader(value = "Idempotency-Key", required = false) String k) {
+        var ctx = gate();
+        service.authorize(ctx, EmarService.BARCODE_ROLES);
+        key(k);
+        if (in == null) throw new StockException(Kind.INVALID, "body is required");
+        java.time.LocalDate exp;
+        try { exp = in.expiry() == null || in.expiry().isBlank() ? null : java.time.LocalDate.parse(in.expiry()); } catch (java.time.format.DateTimeParseException e) { throw new StockException(Kind.INVALID, "expiry must be YYYY-MM-DD"); }
+        return view(service.addProductBarcode(ctx, in.barcode(), in.drugCode(), in.label(), in.lotNumber(), exp));
+    }
+
+    @DeleteMapping("/product-barcodes/{barcode}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void removeProductBarcode(@PathVariable String barcode) { service.removeProductBarcode(gate(), barcode); }
 
     @PostMapping("/administrations/{id}/not-given")
     public TaskView notGiven(@PathVariable String id, @RequestBody NotGivenRequest in, @RequestHeader(value = "Idempotency-Key", required = false) String k) {
