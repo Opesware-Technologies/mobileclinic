@@ -3971,8 +3971,8 @@ def typed_mobile_practitioner(paths, schemas, tags):
     schemas["PatientLookupPage"] = {"type": "object", "required": ["items"], "properties": {"items": arr(ref("PatientLookupRow")), "nextCursor": nul("string")}}
     paths["/api/v1/patient-access/patient-lookup"] = {"get": {**pa, "operationId": "lookupPatients", "description": fl + "admin|clinician|triage_nurse|pharmacist|lab_technician|radiographer. "
         "Minimum-necessary patient search for floor and desk roles: identity fields only (no phone, address or clinical data), unarchived, facility-scoped, newest registered first. q is required (2-100 characters).",
-        "parameters": [{"name": "q", "in": "query", "required": True, "schema": s_("string", minLength=2, maxLength=100)}, {"name": "cursor", "in": "query", "schema": s_("string")},
-                       {"name": "limit", "in": "query", "schema": s_("integer", minimum=1, maximum=50, default=25)}],
+        "parameters": [{"name": "q", "in": "query", "required": True, "schema": s_("string", minLength=2, maxLength=100)},
+                       {"$ref": "#/components/parameters/Cursor"}, {"$ref": "#/components/parameters/Limit"}],
         "responses": {**jok("200", "Page", ref("PatientLookupPage")), "400": pr, "403": pr, "404": pr, "default": pr}}}
     cats = ["result", "medication", "task", "queue", "system"]
     schemas["StaffNotification"] = {"type": "object", "required": ["id", "category", "messageKey", "createdAt", "version"], "properties": {"id": s_("string"), "facilityId": nul("string"),
@@ -3982,7 +3982,7 @@ def typed_mobile_practitioner(paths, schemas, tags):
         "unread": s_("integer", format="int64")}}
     sr = "Every staff login role (admin, clinician, triage_nurse, pharmacist, cashier, lab_technician, radiographer, hr_payroll, accountant, research_officer, saas_admin, platform_admin); only the caller's OWN feed. "
     paths["/api/v1/platform/my-notifications"] = {"get": {**pl, "operationId": "listMyNotifications", "description": fl + sr + "Newest first.",
-        "parameters": [{"name": "unread", "in": "query", "schema": s_("boolean")}, {"name": "cursor", "in": "query", "schema": s_("string")}, {"name": "limit", "in": "query", "schema": s_("integer", minimum=1, maximum=100, default=50)}],
+        "parameters": [{"name": "unread", "in": "query", "schema": s_("boolean")}, {"$ref": "#/components/parameters/Cursor"}, {"$ref": "#/components/parameters/Limit"}],
         "responses": {**jok("200", "Feed", ref("StaffNotificationPage")), "400": pr, "403": pr, "404": pr, "default": pr}}}
     paths["/api/v1/platform/my-notifications/{id}/read"] = {"post": {**pl, "operationId": "markMyNotificationRead", "description": fl + sr + "Idempotent; If-Match optional (412 on mismatch).",
         "parameters": [{"name": "id", "in": "path", "required": True, "schema": s_("string", maxLength=120)}, {"name": "If-Match", "in": "header", "required": False, "schema": s_("integer", format="int64")}],
