@@ -11,7 +11,7 @@ export const en = {
   signInAgain: 'Sign in again',
   sessionExpired: 'Your session has ended. Sign in again.',
   unsupportedRole: 'Your account has no role that uses the mobile app. Use medicabria.com on a computer.',
-  home: 'Home', patients: 'Patients', queue: 'Queue', tasks: 'Tasks', more: 'More',
+  home: 'Home', me: 'Me', patients: 'Patients', queue: 'Queue', tasks: 'Tasks', more: 'More',
   appointments: 'Appointments', records: 'Records', bills: 'Bills', documents: 'Documents', prescriptions: 'Prescriptions', profile: 'Profile',
   dashboard: 'My dashboard',
   hello: 'Hello',
@@ -66,6 +66,7 @@ export const en = {
   quickActions: 'Quick actions',
   status: 'Status',
   total: 'Total', balance: 'Balance',
+  allergyLabel: 'Allergies', noKnownAllergies: 'No known allergies', summary: 'Summary', orders: 'Orders', meds: 'Meds', billing: 'Billing', overdue: 'Overdue', due: 'Due', signedInAs: 'Signed in as', normalRange: 'Plausible range',
 };
 export type StringKey = keyof typeof en;
 
@@ -82,7 +83,7 @@ export const fr: Record<StringKey, string> = {
   signInAgain: 'Se reconnecter',
   sessionExpired: 'Votre session est terminée. Reconnectez-vous.',
   unsupportedRole: 'Votre compte n’a aucun rôle utilisant l’application mobile. Utilisez medicabria.com sur un ordinateur.',
-  home: 'Accueil', patients: 'Patients', queue: 'File', tasks: 'Tâches', more: 'Plus',
+  home: 'Accueil', me: 'Moi', patients: 'Patients', queue: 'File', tasks: 'Tâches', more: 'Plus',
   appointments: 'Rendez-vous', records: 'Dossier', bills: 'Factures', documents: 'Documents', prescriptions: 'Ordonnances', profile: 'Profil',
   dashboard: 'Mon tableau de bord',
   hello: 'Bonjour',
@@ -137,4 +138,5 @@ export const fr: Record<StringKey, string> = {
   quickActions: 'Actions rapides',
   status: 'Statut',
   total: 'Total', balance: 'Solde',
+  allergyLabel: 'Allergies', noKnownAllergies: 'Aucune allergie connue', summary: 'Résumé', orders: 'Prescriptions', meds: 'Médicaments', billing: 'Facturation', overdue: 'En retard', due: 'À donner', signedInAs: 'Connecté en tant que', normalRange: 'Plage plausible',
 };

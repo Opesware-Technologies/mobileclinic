@@ -3,14 +3,14 @@ import * as Haptics from 'expo-haptics';
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
-import { useApp } from '../../../src/AppProvider';
-import { canOpen } from '../../../src/auth/roles';
-import type { QueueTicket, TicketAction } from '../../../src/api/types';
-import { useI18n } from '../../../src/i18n';
-import { Badge, Button, Card, Empty, ProblemView, QueryView, Row, Screen, Segmented, T } from '../../../src/ui/components';
-import { RequireScreen } from '../../../src/ui/nav';
-import { SyncBanner } from '../../../src/ui/SyncBanner';
-import { space } from '../../../src/ui/theme';
+import { useApp } from '../../src/AppProvider';
+import { canOpen } from '../../src/auth/roles';
+import type { QueueTicket, TicketAction } from '../../src/api/types';
+import { useI18n } from '../../src/i18n';
+import { Badge, Button, Card, Empty, ProblemView, QueryView, Row, Screen, Segmented, T } from '../../src/ui/components';
+import { RequireScreen } from '../../src/ui/nav';
+import { SyncBanner } from '../../src/ui/SyncBanner';
+import { space } from '../../src/ui/theme';
 
 export default function Queue() {
   const { t } = useI18n();

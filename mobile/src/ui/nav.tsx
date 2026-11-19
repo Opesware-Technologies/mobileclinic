@@ -1,8 +1,8 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { Platform } from 'react-native';
+import { Platform, useWindowDimensions } from 'react-native';
 import type { ReactNode } from 'react';
 import { GlassBackground } from './components';
-import { colors } from './theme';
+import { colors, WIDE_BREAKPOINT } from './theme';
 import { useApp } from '../AppProvider';
 import { canOpen, type ScreenId } from '../auth/roles';
 import { Screen, ProblemView } from './components';
@@ -10,7 +10,9 @@ import { ApiProblem } from '../api/problem';
 
 export const stackOptions = {
   headerTintColor: colors.navy,
-  headerTitleStyle: { color: colors.text, fontWeight: '600' as const },
+  headerTitleStyle: { color: colors.text, fontWeight: '600' as const, fontSize: 17 },
+  headerLargeTitle: false,
+  headerBackButtonDisplayMode: 'minimal' as const,
   headerShadowVisible: false,
   headerTransparent: Platform.OS === 'ios',
   headerBlurEffect: 'systemChromeMaterialLight' as const,
@@ -18,13 +20,25 @@ export const stackOptions = {
   contentStyle: { backgroundColor: colors.bg },
 };
 
+/** Bottom glass tab bar on phones; a left sidebar on iPad (>= 768 pt) so list + detail sit beside it (3 columns). */
+export function useTabOptions() {
+  const wide = useWindowDimensions().width >= WIDE_BREAKPOINT;
+  return {
+    ...tabOptions,
+    tabBarPosition: (wide ? 'left' : 'bottom') as 'left' | 'bottom',
+    tabBarVariant: (wide ? 'material' : 'uikit') as 'material' | 'uikit',
+    tabBarLabelPosition: (wide ? 'below-icon' : undefined) as 'below-icon' | undefined,
+    tabBarStyle: wide ? { borderRightColor: colors.hairline, borderRightWidth: 1, backgroundColor: colors.white, width: 96 } : tabOptions.tabBarStyle,
+  };
+}
+
 export const tabOptions = {
   headerShown: false,
   tabBarActiveTintColor: colors.navy,
   tabBarInactiveTintColor: colors.textMuted,
   tabBarBackground: () => <GlassBackground />,
   tabBarStyle: { borderTopColor: colors.hairline, backgroundColor: 'transparent', minHeight: 56 },
-  tabBarLabelStyle: { fontSize: 12, fontWeight: '600' as const },
+  tabBarLabelStyle: { fontSize: 13, fontWeight: '600' as const },
   tabBarAllowFontScaling: true,
 };
 

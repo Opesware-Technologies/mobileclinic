@@ -63,6 +63,9 @@ export function endpoints(c: ApiClient) {
 
     labOrders: (status?: string) => c.get<Page<LabOrder>>(paths.labOrders, { status, limit: 50 }),
     labOrder: (id: string) => c.get<LabOrder>(paths.labOrder(id)),
+    labOrdersFor: (patientId: string) => c.get<Page<LabOrder>>(paths.labOrders, { patientId, limit: 50 }),
+    emarFor: (patientId: string) => c.get<EmarTask[]>(paths.emarTasks, { patientId, limit: 100 }),
+    invoicesFor: (patientId: string) => c.get<Page<Invoice>>(paths.invoices, { patientId, limit: 50 }),
 
     workQueue: (q: WorkQueue) => c.get<Page<WorkItem>>(paths.workQueue(q), { status: 'open', limit: 50 }),
     dispense: (id: string) => c.post<WorkItem>(paths.dispense(id)),

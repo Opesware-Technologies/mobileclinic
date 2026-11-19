@@ -1,29 +1,29 @@
 import { router } from 'expo-router';
-import { View } from 'react-native';
 import { useApp } from '../../../src/AppProvider';
 import { canOpen, workQueuesFor } from '../../../src/auth/roles';
 import { useI18n } from '../../../src/i18n';
-import { Card, Row, Screen, T } from '../../../src/ui/components';
+import { Avatar, Row, Screen, Section } from '../../../src/ui/components';
 import { SyncBanner } from '../../../src/ui/SyncBanner';
-import { space } from '../../../src/ui/theme';
 
 export default function Tasks() {
   const { t } = useI18n();
   const { user } = useApp();
   const roles = user?.roles ?? [];
+  const queues = workQueuesFor(roles).filter((q) => q !== 'pharmacy');
   return (
-    <Screen>
-      <View style={{ height: space.xl }} />
-      <T variant="title" accessibilityRole="header">{t('tasks')}</T>
+    <Screen title={t('tasks')}>
       <SyncBanner />
-      <Card>
-        {canOpen(roles, 'emar') ? <Row title={t('emar')} subtitle={t('emarDue')} onPress={() => router.push('/(staff)/emar')} /> : null}
-        {canOpen(roles, 'labWorklist') ? <Row title={t('lab')} onPress={() => router.push('/(staff)/lab')} /> : null}
-        {canOpen(roles, 'pharmacyQueue') ? <Row title={t('pharmacy')} onPress={() => router.push('/(staff)/pharmacy')} /> : null}
-        {workQueuesFor(roles).filter((q) => q !== 'pharmacy').map((q) => (
-          <Row key={q} title={`${t('worklist')} · ${q}`} onPress={() => router.push(`/(staff)/worklist/${q}`)} />
-        ))}
-      </Card>
+      <Section title={t('dashboard')}>
+        {canOpen(roles, 'queue') ? <Row leading={<Avatar icon="people-outline" tone="teal" />} title={t('queueTitle')} subtitle={t('triage')} onPress={() => router.push('/(staff)/queue')} /> : null}
+        {canOpen(roles, 'emar') ? <Row leading={<Avatar icon="medkit-outline" tone="teal" />} title={t('emar')} subtitle={t('emarDue')} onPress={() => router.push('/(staff)/emar')} /> : null}
+        {canOpen(roles, 'labWorklist') ? <Row leading={<Avatar icon="flask-outline" tone="teal" />} title={t('lab')} onPress={() => router.push('/(staff)/lab')} /> : null}
+        {canOpen(roles, 'pharmacyQueue') ? <Row leading={<Avatar icon="bandage-outline" tone="teal" />} title={t('pharmacy')} onPress={() => router.push('/(staff)/pharmacy')} last={queues.length === 0} /> : null}
+      </Section>
+      {queues.length ? (
+        <Section title={t('worklist')}>
+          {queues.map((q, i) => <Row key={q} last={i === queues.length - 1} leading={<Avatar icon="list-outline" />} title={`${t('worklist')} · ${q}`} onPress={() => router.push(`/(staff)/worklist/${q}`)} />)}
+        </Section>
+      ) : null}
     </Screen>
   );
 }

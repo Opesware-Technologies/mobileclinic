@@ -116,12 +116,13 @@ export function workQueuesFor(roles: readonly AppRole[]): WorkQueue[] {
 }
 
 /** Bottom tabs of the practitioner app, by role (dashboard and "more" are always present). */
-export type StaffTab = 'home' | 'patients' | 'queue' | 'tasks' | 'more';
+/** Design plan: at most 5 tabs, Home · Patients · Tasks · Inbox · Me. The patient queue lives under Tasks (and Home). */
+export type StaffTab = 'home' | 'patients' | 'tasks' | 'inbox' | 'more';
 export function staffTabsFor(roles: readonly AppRole[]): StaffTab[] {
   const tabs: StaffTab[] = ['home'];
   if (canOpen(roles, 'patients')) tabs.push('patients');
-  if (canOpen(roles, 'queue')) tabs.push('queue');
-  if (canOpen(roles, 'emar') || canOpen(roles, 'labWorklist') || canOpen(roles, 'pharmacyQueue') || canOpen(roles, 'worklist')) tabs.push('tasks');
+  if (canOpen(roles, 'queue') || canOpen(roles, 'emar') || canOpen(roles, 'labWorklist') || canOpen(roles, 'pharmacyQueue') || canOpen(roles, 'worklist')) tabs.push('tasks');
+  if (canOpen(roles, 'inbox')) tabs.push('inbox');
   tabs.push('more');
   return tabs;
 }

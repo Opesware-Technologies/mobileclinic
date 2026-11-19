@@ -1,9 +1,10 @@
 import { Tabs } from 'expo-router/js-tabs';
 import { useI18n } from '../../../src/i18n';
-import { icon, tabOptions } from '../../../src/ui/nav';
+import { icon, useTabOptions } from '../../../src/ui/nav';
 
 export default function PatientTabs() {
   const { t } = useI18n();
+  const tabOptions = useTabOptions();
   return (
     <Tabs screenOptions={tabOptions}>
       <Tabs.Screen name="index" options={{ title: t('home'), tabBarIcon: icon('home-outline') }} />

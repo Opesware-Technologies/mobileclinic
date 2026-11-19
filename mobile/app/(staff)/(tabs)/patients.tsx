@@ -5,7 +5,7 @@ import { View } from 'react-native';
 import { useApp } from '../../../src/AppProvider';
 import { canOpen } from '../../../src/auth/roles';
 import { useI18n } from '../../../src/i18n';
-import { Button, Card, Empty, Field, QueryView, Row, Screen, useWide } from '../../../src/ui/components';
+import { Avatar, Badge, Button, Card, Empty, Field, QueryView, Row, Screen, Section, useWide } from '../../../src/ui/components';
 import { RequireScreen } from '../../../src/ui/nav';
 import { PatientDetail } from '../../../src/ui/PatientDetail';
 import { space } from '../../../src/ui/theme';
@@ -16,7 +16,7 @@ function useDebounced<T>(v: T, ms: number) {
   return d;
 }
 
-/** Patient search; on tablets (>= 768 pt) a two-column split view with the selected patient on the right. */
+/** Patient search. iPad: sidebar (tab bar) + list + chart = 3 columns. */
 export default function Patients() {
   const { t } = useI18n();
   const { ep, user } = useApp();
@@ -25,24 +25,27 @@ export default function Patients() {
   const [sel, setSel] = useState<string | null>(null);
   const dq = useDebounced(q.trim(), 300);
   const res = useQuery({ queryKey: ['patients', dq], queryFn: () => ep.searchPatients(dq) });
+  useEffect(() => { if (wide && !sel && res.data?.items[0]) setSel(res.data.items[0].id); }, [wide, sel, res.data]);
 
   const list = (
-    <Card>
+    <View style={{ gap: space.m }}>
       <Field label={t('patients')} placeholder={t('searchPatients')} value={q} onChangeText={setQ} autoCorrect={false} returnKeyType="search" />
-      {canOpen(user?.roles ?? [], 'patientRegister') ? <Button kind="secondary" title={t('registerPatient')} onPress={() => router.push('/(staff)/register')} style={{ marginBottom: space.s }} /> : null}
-      <QueryView q={res}>{(d) => d.items.length === 0 ? <Empty text={t('noResults')} /> : <>{d.items.map((p) => (
-        <Row key={p.id} title={p.fullName} subtitle={`${p.clinicNumber} · ${p.age} · ${p.village}`}
-          onPress={() => (wide ? setSel(p.id) : router.push(`/(staff)/patient/${p.id}`))} />
-      ))}</>}</QueryView>
-    </Card>
+      <Section>
+        <QueryView q={res}>{(d) => d.items.length === 0 ? <Empty text={t('noResults')} icon="search-outline" /> : <>{d.items.map((p, i) => (
+          <Row key={p.id} last={i === d.items.length - 1} leading={<Avatar name={p.fullName} />} title={p.fullName} subtitle={`${p.clinicNumber} · ${p.age} · ${p.gender}`}
+            right={(p.knownAllergies ?? []).length ? <Badge text={t('allergyLabel')} tone="danger" /> : (wide && sel === p.id ? <Badge text="●" tone="info" /> : undefined)}
+            onPress={() => (wide ? setSel(p.id) : router.push(`/(staff)/patient/${p.id}`))} />
+        ))}</>}</QueryView>
+      </Section>
+      {canOpen(user?.roles ?? [], 'patientRegister') ? <Button kind="secondary" icon="person-add-outline" title={t('registerPatient')} onPress={() => router.push('/(staff)/register')} /> : null}
+    </View>
   );
   return (
     <RequireScreen id="patients">
-      <Screen>
-        <View style={{ height: space.xl }} />
+      <Screen title={t('patients')}>
         {wide ? (
-          <View style={{ flexDirection: 'row', gap: space.l, alignItems: 'flex-start' }}>
-            <View style={{ flex: 2 }}>{list}</View>
+          <View style={{ flexDirection: 'row', gap: space.xl, alignItems: 'flex-start' }}>
+            <View style={{ flex: 2, minWidth: 280 }}>{list}</View>
             <View style={{ flex: 3 }}>{sel ? <PatientDetail id={sel} /> : <Card><Empty text={t('searchPatients')} /></Card>}</View>
           </View>
         ) : list}

@@ -1,29 +1,28 @@
 import { router } from 'expo-router';
-import { View } from 'react-native';
 import { useApp } from '../../../src/AppProvider';
-import { canOpen } from '../../../src/auth/roles';
+import { canOpen, ROLE_LABELS, primaryRole } from '../../../src/auth/roles';
 import { useI18n } from '../../../src/i18n';
-import { Card, Row, Screen, T } from '../../../src/ui/components';
-import { space } from '../../../src/ui/theme';
+import { Avatar, Row, Screen, Section } from '../../../src/ui/components';
 
 export default function More() {
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
   const { user } = useApp();
   const roles = user?.roles ?? [];
+  const role = primaryRole(roles);
   return (
-    <Screen footer>
-      <View style={{ height: space.xl }} />
-      <T variant="title" accessibilityRole="header">{t('more')}</T>
-      <Card>
-        {canOpen(roles, 'inbox') ? <Row title={t('inbox')} onPress={() => router.push('/(staff)/inbox')} /> : null}
-        <Row title={t('notifications')} onPress={() => router.push('/(staff)/notifications')} />
-        {canOpen(roles, 'verifyDocument') ? <Row title={t('verifyDocument')} onPress={() => router.push('/verify')} /> : null}
-        <Row title={t('sync')} onPress={() => router.push('/sync')} />
-      </Card>
-      <Card>
-        <Row title={t('settings')} onPress={() => router.push('/settings')} />
-        <Row title={t('about')} onPress={() => router.push('/about')} />
-      </Card>
+    <Screen title={t('me')} footer>
+      <Section>
+        <Row last leading={<Avatar name={user?.name} size={48} />} title={user?.name ?? ''} subtitle={`${t('signedInAs')} ${user?.username ?? ''}${role ? ` · ${ROLE_LABELS[role][lang]}` : ''}`} />
+      </Section>
+      <Section>
+        <Row leading={<Avatar icon="notifications-outline" />} title={t('notifications')} onPress={() => router.push('/(staff)/notifications')} />
+        {canOpen(roles, 'verifyDocument') ? <Row leading={<Avatar icon="qr-code-outline" />} title={t('verifyDocument')} onPress={() => router.push('/verify')} /> : null}
+        <Row last leading={<Avatar icon="sync-outline" />} title={t('sync')} onPress={() => router.push('/sync')} />
+      </Section>
+      <Section>
+        <Row leading={<Avatar icon="settings-outline" />} title={t('settings')} onPress={() => router.push('/settings')} />
+        <Row last leading={<Avatar icon="information-circle-outline" />} title={t('about')} onPress={() => router.push('/about')} />
+      </Section>
     </Screen>
   );
 }
