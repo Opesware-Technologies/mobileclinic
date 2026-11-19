@@ -27,5 +27,5 @@ export function TileStat({ tile, onPress }: { tile: DashboardTile; onPress?: () 
   const n = tile.count ?? 0;
   const attention = ATTENTION.has(tile.key) && n > 0;
   return <Stat label={label} value={String(n)} tone={attention ? (tile.key === 'critical_results_unacknowledged' || tile.key === 'lab_orders_stat_open' ? 'danger' : 'warning') : 'neutral'}
-    chip={attention ? t(tile.key === 'emar_doses_overdue' ? 'overdue' : tile.key === 'critical_results_unacknowledged' ? 'critical' : 'due') : undefined} onPress={onPress} />;
+    chip={attention ? t(tile.key === 'emar_doses_overdue' ? 'overdue' : tile.key === 'critical_results_unacknowledged' || tile.key === 'lab_orders_stat_open' ? 'critical' : 'urgent') : undefined} onPress={onPress} />;
 }

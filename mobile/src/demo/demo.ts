@@ -17,7 +17,14 @@ function b64url(s: string) {
   return out;
 }
 
+let cachedRole: string | null = null;
+/** Read once at start: later redirects drop the query string. */
 export function demoRole(): string {
+  if (cachedRole) return cachedRole;
+  cachedRole = readDemoRole();
+  return cachedRole;
+}
+function readDemoRole(): string {
   try {
     const q = (globalThis as { location?: { search?: string } }).location?.search ?? '';
     const m = /demoRole=([a-z_]+)/.exec(q);
