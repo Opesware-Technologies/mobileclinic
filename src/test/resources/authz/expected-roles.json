@@ -1991,6 +1991,10 @@
   "admin",
   "clinician"
  ],
+ "GET /api/v1/outpatient-clinical/lab-results/{labOrderId}/loop": [
+  "admin",
+  "clinician"
+ ],
  "GET /api/v1/outpatient-clinical/patient-queue/board": [
   "admin",
   "clinician",
@@ -2085,6 +2089,14 @@
  ],
  "GET /api/v1/outpatient-clinical/remote-consults/{id}": [
   "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/outpatient-clinical/result-covers": [
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/outpatient-clinical/result-escalation-settings": [
   "admin",
   "clinician"
  ],
@@ -5206,6 +5218,14 @@
   "admin",
   "clinician"
  ],
+ "POST /api/v1/outpatient-clinical/result-covers": [
+  "admin",
+  "clinician"
+ ],
+ "POST /api/v1/outpatient-clinical/result-covers/{id}/end": [
+  "admin",
+  "clinician"
+ ],
  "POST /api/v1/outpatient-clinical/scheduling/appointments": [
   "admin",
   "clinician",
@@ -6522,6 +6542,9 @@
   "admin"
  ],
  "PUT /api/v1/outpatient-clinical/referral-settings": [
+  "admin"
+ ],
+ "PUT /api/v1/outpatient-clinical/result-escalation-settings": [
   "admin"
  ],
  "PUT /api/v1/outpatient-clinical/scheduling/settings/{key}": [

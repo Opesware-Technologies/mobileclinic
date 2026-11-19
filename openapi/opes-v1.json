@@ -85152,6 +85152,282 @@
         "summary": "listLabResultAcknowledgements"
       }
     },
+    "/api/v1/outpatient-clinical/lab-results/{labOrderId}/loop": {
+      "get": {
+        "tags": [
+          "mobile_practitioner"
+        ],
+        "x-opes-product": "clinical-records",
+        "operationId": "getLabResultLoop",
+        "description": "Flag api.mobile_practitioner (default OFF => 404). The role check runs before any header, path or body validation. admin|clinician. Closed-loop view of one result: ordering clinician, active covers, acknowledgements, whether the caller may acknowledge, the lab's critical-call log and the routing/escalation trail. Facility-scoped.",
+        "parameters": [
+          {
+            "name": "labOrderId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "maxLength": 120
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Result loop",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultLoop"
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "getLabResultLoop"
+      }
+    },
+    "/api/v1/outpatient-clinical/result-covers": {
+      "get": {
+        "tags": [
+          "mobile_practitioner"
+        ],
+        "x-opes-product": "clinical-records",
+        "operationId": "listResultCovers",
+        "description": "Flag api.mobile_practitioner (default OFF => 404). The role check runs before any header, path or body validation. admin|clinician. Admin: every cover; clinician: covers where they are principal or cover. Newest first (max 200).",
+        "responses": {
+          "200": {
+            "description": "Covers",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultCoverList"
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "listResultCovers"
+      },
+      "post": {
+        "tags": [
+          "mobile_practitioner"
+        ],
+        "x-opes-product": "clinical-records",
+        "operationId": "createResultCover",
+        "description": "Flag api.mobile_practitioner (default OFF => 404). The role check runs before any header, path or body validation. admin|clinician. Names a covering clinician or delegate who may acknowledge the principal's results while active. A clinician may only name covers for themselves. Idempotency-Key required; audited.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdempotencyKeyRequired"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ResultCoverRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultCover"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "createResultCover"
+      }
+    },
+    "/api/v1/outpatient-clinical/result-covers/{id}/end": {
+      "post": {
+        "tags": [
+          "mobile_practitioner"
+        ],
+        "x-opes-product": "clinical-records",
+        "operationId": "endResultCover",
+        "description": "Flag api.mobile_practitioner (default OFF => 404). The role check runs before any header, path or body validation. admin|clinician (the principal). Ends a cover; If-Match required.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "maxLength": 120
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Ended",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultCover"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "412": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "endResultCover"
+      }
+    },
+    "/api/v1/outpatient-clinical/result-escalation-settings": {
+      "get": {
+        "tags": [
+          "mobile_practitioner"
+        ],
+        "x-opes-product": "clinical-records",
+        "operationId": "getResultEscalationSetting",
+        "description": "Flag api.mobile_practitioner (default OFF => 404). The role check runs before any header, path or body validation. admin|clinician. not_configured when the clinic has set no interval (then nothing escalates).",
+        "responses": {
+          "200": {
+            "description": "Setting",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultEscalationSetting"
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "getResultEscalationSetting"
+      },
+      "put": {
+        "tags": [
+          "mobile_practitioner"
+        ],
+        "x-opes-product": "clinical-records",
+        "operationId": "putResultEscalationSetting",
+        "description": "Flag api.mobile_practitioner (default OFF => 404). The role check runs before any header, path or body validation. admin only. Unacknowledged CRITICAL results escalate to escalateToActor (and active covers) as staff notifications criticalAckMinutes after release. Create without If-Match (or 0); change with If-Match = current version. Audited.",
+        "parameters": [
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ResultEscalationSettingRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Saved",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultEscalationSetting"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "412": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "putResultEscalationSetting"
+      }
+    },
     "/api/v1/patient-access/patients/{id}/precautions": {
       "get": {
         "tags": [
@@ -142046,6 +142322,19 @@
               "string",
               "null"
             ]
+          },
+          "actingAs": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "ordering",
+              "covering",
+              "delegate",
+              null
+            ],
+            "description": "Capacity in which the clinician acknowledged (C-12)"
           }
         }
       },
@@ -142060,6 +142349,423 @@
             "items": {
               "$ref": "#/components/schemas/ResultAcknowledgement"
             }
+          }
+        }
+      },
+      "ResultCover": {
+        "type": "object",
+        "required": [
+          "id",
+          "principal",
+          "coverActor",
+          "kind",
+          "validFrom",
+          "createdBy",
+          "createdAt",
+          "version",
+          "active"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "principal": {
+            "type": "string",
+            "description": "Clinician whose results are covered"
+          },
+          "coverActor": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "covering",
+              "delegate"
+            ]
+          },
+          "validFrom": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "validTo": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "createdBy": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "endedBy": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "endedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "version": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "active": {
+            "type": "boolean"
+          }
+        }
+      },
+      "ResultCoverList": {
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ResultCover"
+            }
+          }
+        }
+      },
+      "ResultCoverRequest": {
+        "type": "object",
+        "required": [
+          "coverActor",
+          "kind"
+        ],
+        "properties": {
+          "principal": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 120,
+            "description": "Defaults to the caller; only an admin may name another clinician"
+          },
+          "coverActor": {
+            "type": "string",
+            "maxLength": 120
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "covering",
+              "delegate"
+            ]
+          },
+          "validFrom": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "validTo": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          }
+        }
+      },
+      "CriticalResultCommunication": {
+        "type": "object",
+        "required": [
+          "id",
+          "resultVersionNo",
+          "recordedBy",
+          "calledPersonName",
+          "calledPersonRole",
+          "method",
+          "calledAt",
+          "readBackConfirmed",
+          "recordedAt"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "resultVersionNo": {
+            "type": "integer"
+          },
+          "recordedBy": {
+            "type": "string"
+          },
+          "calledPersonName": {
+            "type": "string"
+          },
+          "calledPersonRole": {
+            "type": "string"
+          },
+          "method": {
+            "type": "string",
+            "enum": [
+              "telephone",
+              "in_person",
+              "secure_message"
+            ]
+          },
+          "calledAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "readBackConfirmed": {
+            "type": "boolean"
+          },
+          "recordedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "ResultLoop": {
+        "type": "object",
+        "required": [
+          "labOrderId",
+          "orderVersion",
+          "status",
+          "critical",
+          "orderingClinician",
+          "activeCovers",
+          "acknowledgements",
+          "acknowledged",
+          "canAcknowledge",
+          "communications",
+          "communicated",
+          "escalation",
+          "routings"
+        ],
+        "properties": {
+          "labOrderId": {
+            "type": "string"
+          },
+          "orderVersion": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "status": {
+            "type": "string"
+          },
+          "critical": {
+            "type": "boolean"
+          },
+          "testName": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "accessionNumber": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "patientId": {
+            "type": "string"
+          },
+          "facilityId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "orderingClinician": {
+            "type": "string"
+          },
+          "releasedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "activeCovers": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ResultCover"
+            }
+          },
+          "acknowledgements": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ResultAcknowledgement"
+            }
+          },
+          "acknowledged": {
+            "type": "boolean",
+            "description": "Acknowledged at the current version"
+          },
+          "canAcknowledge": {
+            "type": "boolean",
+            "description": "The caller is the ordering clinician or an active cover/delegate and has not yet acknowledged this version"
+          },
+          "actingAs": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "ordering",
+              "covering",
+              "delegate",
+              null
+            ]
+          },
+          "communications": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CriticalResultCommunication"
+            }
+          },
+          "communicated": {
+            "type": "boolean",
+            "description": "A critical-result call with confirmed read-back is logged"
+          },
+          "escalation": {
+            "type": "object",
+            "required": [
+              "status"
+            ],
+            "properties": {
+              "status": {
+                "type": "string",
+                "enum": [
+                  "not_applicable",
+                  "acknowledged",
+                  "escalated",
+                  "pending",
+                  "not_configured"
+                ]
+              },
+              "dueAt": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "format": "date-time"
+              }
+            }
+          },
+          "routings": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "orderVersion",
+                "level",
+                "recipient",
+                "routedAt"
+              ],
+              "properties": {
+                "orderVersion": {
+                  "type": "integer",
+                  "format": "int64"
+                },
+                "level": {
+                  "type": "integer",
+                  "enum": [
+                    0,
+                    1
+                  ]
+                },
+                "recipient": {
+                  "type": "string"
+                },
+                "routedAt": {
+                  "type": "string",
+                  "format": "date-time"
+                }
+              }
+            }
+          }
+        }
+      },
+      "ResultEscalationSettingRequest": {
+        "type": "object",
+        "required": [
+          "criticalAckMinutes",
+          "escalateToActor",
+          "active"
+        ],
+        "properties": {
+          "criticalAckMinutes": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 10080,
+            "description": "Clinic policy (verification required); no default is shipped"
+          },
+          "escalateToActor": {
+            "type": "string",
+            "maxLength": 120
+          },
+          "active": {
+            "type": "boolean"
+          }
+        }
+      },
+      "ResultEscalationSetting": {
+        "type": "object",
+        "required": [
+          "status"
+        ],
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "not_configured",
+              "active",
+              "inactive"
+            ]
+          },
+          "criticalAckMinutes": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "escalateToActor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "active": {
+            "type": [
+              "boolean",
+              "null"
+            ]
+          },
+          "updatedBy": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "updatedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "version": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64"
           }
         }
       },
