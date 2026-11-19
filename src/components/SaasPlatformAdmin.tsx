@@ -555,6 +555,16 @@ export const SaasPlatformAdmin: React.FC<SaasPlatformAdminProps> = ({
             )}
           </Panel>
 
+          <Panel title={L('Data services', 'Services de données')}>
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="min-w-0">
+                <p className="text-sm font-medium text-slate-900">{L('Pharmacy data engine', 'Moteur de données pharmacie')}</p>
+                <p className="text-sm text-slate-600">{L('De-identified pharmacy data, exports and licensing agreements with hospitals.', 'Données pharmacie dé-identifiées, exports et accords de licence avec les hôpitaux.')}</p>
+              </div>
+              <Button tone="plain" data-testid="console-open-data-engine" onClick={() => onSelectTab('pharmacy-data-engine')}>{L('Open data engine', 'Ouvrir le moteur de données')}</Button>
+            </div>
+          </Panel>
+
           <Panel
             title={L('Recent activity', 'Activité récente')}
             actions={<Button tone="plain" onClick={() => onSelectTab('platform-audit')}>{L('View audit log', 'Voir le journal d’audit')}</Button>}

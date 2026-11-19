@@ -9,7 +9,7 @@
  */
 import type { LucideIcon } from 'lucide-react';
 import {
-  Stamp, Activity, ShieldAlert,
+  Stamp, Activity, ShieldAlert, DatabaseZap,
   LayoutDashboard, LayoutGrid, ClipboardList, HeartPulse, Stethoscope, Users, CalendarCheck, Video, Bed, HeartHandshake,
   TestTube2, Microscope, ScanLine, ScanSearch, Package, Pill, MessageSquare, FileText, FileBarChart2, BellRing, BadgeCheck,
   CalendarRange, Wallet, Banknote, Building2, Settings2, KeyRound, Network, RefreshCw, ScrollText,
@@ -109,6 +109,7 @@ export const TABS: TabDef[] = [
   { id: 'platform-audit', en: 'Audit log', fr: 'Journal d’audit', icon: ScrollText, roles: ['saas_admin', 'platform_admin'], endpoints: ['platform/control-plane', 'governance/platform-audit-entries'] },
   { id: 'tenant-onboarding', en: 'Tenant onboarding', fr: 'Intégration des locataires', icon: Rocket, roles: ['saas_admin', 'platform_admin'], endpoints: ['platform/control-plane', 'governance/platform-audit-entries'] },
   { id: 'platform-pricing', en: 'Plans and pricing', fr: 'Offres et tarifs', icon: Coins, roles: ['saas_admin', 'platform_admin'], endpoints: ['platform/control-plane', 'governance/platform-audit-entries'] },
+  { id: 'pharmacy-data-engine', en: 'Pharmacy data engine', fr: 'Moteur de données pharmacie', icon: DatabaseZap, roles: ['admin', 'saas_admin', 'research_officer'], endpoints: ['research-ctms/licensing-agreements'] },
   { id: 'deid-exports', en: 'De-identified research exports', fr: 'Exports de recherche anonymisés', icon: FlaskConical, roles: ['admin', 'clinician', 'saas_admin', 'research_officer'], endpoints: ['research-ctms/deid-exports'] },
   { id: 'gateway', en: 'Interoperability gateway', fr: 'Passerelle d’interopérabilité', icon: Network, roles: ['admin', 'saas_admin', 'fhir_partner'], endpoints: ['research-ctms/fhir'] },
   { id: 'api-access', en: 'API keys and webhooks', fr: 'Clés API et webhooks', icon: Webhook, roles: ['admin'], endpoints: ['platform/api-clients'] },

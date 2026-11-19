@@ -51,6 +51,7 @@ import { Sidebar } from './components/Sidebar.tsx';
 import { FacilityManagementHub } from './components/FacilityManagementHub.tsx';
 import { SaasPlatformAdmin } from './components/SaasPlatformAdmin.tsx';
 import { SystemAdminHub } from './components/SystemAdminHub.tsx';
+import { PharmacyDataEngineView } from './components/PharmacyDataEngineView.tsx';
 import { ApiAccessAdmin } from './components/ApiAccessAdmin.tsx';
 import { ApiAuthBanner } from './components/ApiAuthBanner.tsx';
 import { GoLiveDashboard } from './components/GoLiveDashboard.tsx';
@@ -470,6 +471,10 @@ export default function App() {
             {currentTab === 'tenant-onboarding' && <TenantOnboardingWizard key={`tenant-onboarding-${dataVersion}`} language={language === 'fr' ? 'fr' : 'en'} />}
             {currentTab === 'user-memberships' && <UserMembershipsAdmin key={`user-memberships-${dataVersion}`} language={language === 'fr' ? 'fr' : 'en'} />}
             {currentTab === 'sync-review' && <SyncReviewQueue key={`sync-review-${dataVersion}`} language={language === 'fr' ? 'fr' : 'en'} />}
+
+            {currentTab === 'pharmacy-data-engine' && (
+              <PharmacyDataEngineView key={`pharmacy-engine-${dataVersion}-${language}`} language={language} onNavigateTab={setCurrentTab} />
+            )}
 
             {(currentTab === 'system' || currentTab === 'audit') && (
               <SystemAdminHub key={`system-${dataVersion}-${language}`} language={language} />
