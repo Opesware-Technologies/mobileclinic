@@ -8,4 +8,7 @@ import com.opeshealth.platform.domain.TenantContext;
  */
 public interface PortalLinks {
     void requireLinked(TenantContext ctx, String patientId);
+
+    /** S-07: the linked patient's registered phone (the only payer number accepted for portal mobile money while no OTP provider exists). Same 404 rules. */
+    default java.util.Optional<String> registeredPhone(TenantContext ctx, String patientId) { return java.util.Optional.empty(); }
 }

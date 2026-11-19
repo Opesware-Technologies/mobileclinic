@@ -8003,7 +8003,7 @@ def build():
     events["modules"]["platform"] = [{"eventType": "platform.sync.review_queued", "aggregateType": "sync_review", "schemaVersion": 1}]
     events["modules"]["platform"] += [{"eventType": e, "aggregateType": "push_device", "schemaVersion": 1} for e in ("platform.push_device.registered", "platform.push_device.removed")]
     events["modules"].setdefault("outpatient_clinical", []).append({"eventType": "outpatient_clinical.result_acknowledgement.recorded", "aggregateType": "result_acknowledgement", "schemaVersion": 1})
-    events["modules"].setdefault("patient_access", []).extend({"eventType": e, "aggregateType": "patient", "schemaVersion": 1} for e in ("patient_access.wristband.issued", "patient_access.precaution.started", "patient_access.precaution.ended"))
+    events["modules"].setdefault("patient_access", []).extend({"eventType": e, "aggregateType": "patient", "schemaVersion": 1} for e in ("patient_access.wristband.issued", "patient_access.wristband.revoked", "patient_access.precaution.started", "patient_access.precaution.ended"))
     for m, evs in events["modules"].items():   # one entry per event type (earlier merges left the workforce block duplicated)
         seen, uniq = set(), []
         for e in evs:

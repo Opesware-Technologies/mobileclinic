@@ -49,11 +49,14 @@ public class PaymentProvidersConfig {
     @Bean
     CollectionService collectionService(TenantScopedTransactions tx, JdbcTemplate jdbc, RevenueRepository repo, BillingService billing, List<PaymentProvider> providers, IdempotencyKeys idem, Clock clock, SecretResolver secrets,
             com.opeshealth.platform.application.AuditRecorder audit, @Value("${opes.payments.currency:XAF}") String currency, @Value("${opes.payments.callback-base-url:}") String callbackBase,
-            @Value("${opes.payments.webhook-secret-ref:OPES_PAYMENTS_WEBHOOK_SECRET}") String secretRef) {
+            @Value("${opes.payments.webhook-secret-ref:OPES_PAYMENTS_WEBHOOK_SECRET}") String secretRef,
+            @Value("${opes.payments.portal.per-account-per-day:10}") int perAccount, @Value("${opes.payments.portal.per-phone-per-day:5}") int perPhone,
+            @Value("${opes.payments.portal.burst-per-minute:3}") int burst) {
         Map<String, PaymentProvider> byName = new LinkedHashMap<>();
         for (PaymentProvider p : providers) byName.put(p.name(), p);
         return new CollectionService(tx, jdbc, repo, billing, byName, idem, clock, currency, (tenantId, collectionId) -> {
             return callbackBase + "/api/v1/provider-callbacks/payments/" + tenantId + "/" + collectionId + "?sig=" + WebhookSignatures.urlToken(secrets.resolve(secretRef), "pay:" + tenantId + ":" + collectionId);
-        }).withAudit(audit);
+        }).withAudit(audit).withPortalQuotas(new CollectionService.PortalQuotas(perAccount, perPhone))
+                .withPortalBurstLimiter(new com.opeshealth.platform.application.ratelimit.RateLimiter("mobile_money_burst", com.opeshealth.platform.application.ratelimit.RateLimiter.Config.of(Math.max(1, burst), 60), clock));
     }
 }

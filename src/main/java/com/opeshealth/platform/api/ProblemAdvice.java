@@ -63,4 +63,13 @@ public class ProblemAdvice {
         p.setProperty("current", e.current());
         return p;
     }
+
+    /** Shared rate-limit component (S-07/S-08): 429 with Retry-After; the body never says which key or limit fired. */
+    @ExceptionHandler(com.opeshealth.platform.application.ratelimit.RateLimitedException.class)
+    org.springframework.http.ResponseEntity<ProblemDetail> rateLimited(com.opeshealth.platform.application.ratelimit.RateLimitedException e) {
+        ProblemDetail p = ProblemDetail.forStatusAndDetail(HttpStatus.TOO_MANY_REQUESTS, "Too many requests. Try again later.");
+        p.setType(URI.create("https://opeshealth.example/problems/rate-limited"));
+        p.setTitle("Too Many Requests");
+        return org.springframework.http.ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS).header("Retry-After", Long.toString(e.retryAfterSeconds())).body(p);
+    }
 }

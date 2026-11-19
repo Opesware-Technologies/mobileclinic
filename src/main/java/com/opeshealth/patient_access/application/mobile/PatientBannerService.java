@@ -59,6 +59,20 @@ public class PatientBannerService {
         this.audit = audit == null ? AuditRecorder.NONE : audit; this.clock = clock;
     }
 
+    /** S-08: lookup bounds. Minimum query length and maximum rows per page (minimum necessary). */
+    public static final int LOOKUP_MIN_CHARS = 3, LOOKUP_MAX_ROWS = 20;
+
+    private com.opeshealth.platform.application.PatientReadAudit reads = com.opeshealth.platform.application.PatientReadAudit.NONE;
+    private com.opeshealth.platform.application.ratelimit.RateLimiter lookupLimiter;
+    private java.time.Duration wristbandTtl;
+
+    /** S-09: sensitive-read audit (banner, scan, precautions, lookup). */
+    public PatientBannerService withReadAudit(com.opeshealth.platform.application.PatientReadAudit r) { this.reads = r == null ? com.opeshealth.platform.application.PatientReadAudit.NONE : r; return this; }
+    /** S-08: per-user rate limit on the patient lookup (key = tenant + actor). */
+    public PatientBannerService withLookupLimiter(com.opeshealth.platform.application.ratelimit.RateLimiter l) { this.lookupLimiter = l; return this; }
+    /** S-21: lifetime of a newly issued wristband code (null or zero = no expiry). */
+    public PatientBannerService withWristbandTtl(java.time.Duration ttl) { this.wristbandTtl = ttl == null || ttl.isZero() || ttl.isNegative() ? null : ttl; return this; }
+
     /** Wires the precaution record (banner isolation status). Returns this service. */
     public PatientBannerService withPrecautions(PrecautionRepository repo) { this.precautions = repo; return this; }
 
@@ -68,15 +82,21 @@ public class PatientBannerService {
 
     public Banner banner(TenantContext ctx, String patientId) {
         requireRole(ctx, READ_ROLES);
-        return tx.execute(ctx, () -> bannerOf(ctx, load(ctx, patientId)));
+        Banner b = tx.execute(ctx, () -> bannerOf(ctx, load(ctx, patientId)));
+        reads.record(ctx, com.opeshealth.platform.application.PatientReadAudit.Read.view("patient_banner", b.patientId(), b.facilityId(), "care"));
+        return b;
     }
 
-    /** Search by name / clinic number / phone text (the patient list's own matching), at least 2 characters; identity fields only, facility-scoped, unarchived. */
+    /**
+     * Search by name / clinic number / phone text (the patient list's own matching), at least {@value #LOOKUP_MIN_CHARS} characters, at most
+     * {@value #LOOKUP_MAX_ROWS} rows per page; identity fields only, facility-scoped, unarchived. Rate limited per user (429) and audited (query hash + row count).
+     */
     public LookupPage search(TenantContext ctx, String q, String cursor, int limit) {
         requireRole(ctx, LOOKUP_ROLES);
+        if (lookupLimiter != null) lookupLimiter.acquireOrThrow(ctx.tenantId() + "|" + ctx.actorId());   // after the role check, before validation (probes count too)
         String text = q == null ? "" : q.trim();
-        if (text.length() < 2 || text.length() > 100) throw new Failure(Kind.INVALID, "q must be 2-100 characters");
-        int l = Math.max(1, Math.min(limit, 50));
+        if (text.length() < LOOKUP_MIN_CHARS || text.length() > 100) throw new Failure(Kind.INVALID, "q must be " + LOOKUP_MIN_CHARS + "-100 characters");
+        int l = Math.max(1, Math.min(limit, LOOKUP_MAX_ROWS));
         if (cursor != null && !cursor.isBlank()) {
             try {
                 String[] c = new String(java.util.Base64.getUrlDecoder().decode(cursor)).split("\\|", 2);
@@ -84,21 +104,29 @@ public class PatientBannerService {
                 if (c.length != 2) throw new IllegalArgumentException();
             } catch (RuntimeException e) { throw new Failure(Kind.INVALID, "invalid cursor"); }
         }
-        return tx.execute(ctx, () -> {
+        LookupPage out = tx.execute(ctx, () -> {
             var page = patients.list(ctx.tenantId(), new PatientRepository.Query(text, PatientRepository.AgeBracket.ALL, false, ctx.allowedFacilityIds()), cursor, l);
             return new LookupPage(page.items().stream().map(p -> new LookupRow(p.id(), p.facilityId(), p.fullName(), p.ageYears(), p.gender().db(), p.clinicNumber())).toList(), page.nextCursor());
         });
+        // the query text is identifying: only its hash is kept (tenant-salted), with the row count
+        String qh = IdempotencyKeys.sha256("lookup|" + ctx.tenantId() + "|" + text.toLowerCase(java.util.Locale.ROOT));
+        reads.record(ctx, new com.opeshealth.platform.application.PatientReadAudit.Read("patient_lookup", qh, null, null, "list", "care", out.items().size()));
+        return out;
     }
 
     public Lookup lookup(TenantContext ctx, String code) {
         requireRole(ctx, READ_ROLES);
         if (code == null || !code.matches("^WB-[A-Z2-7]{26}$")) throw new Failure(Kind.NOT_FOUND, "wristband not found");
-        return tx.execute(ctx, () -> {
+        Instant now = Instant.now(clock);
+        Lookup out = tx.execute(ctx, () -> {
             var w = wristbands.find(ctx.tenantId(), code).orElseThrow(() -> new Failure(Kind.NOT_FOUND, "wristband not found"));
-            if (!ctx.canAccessFacility(w.facilityId())) throw new Failure(Kind.FACILITY_FORBIDDEN, "facility not allowed");
-            if (!w.active()) throw new Failure(Kind.STATE_CONFLICT, "wristband revoked: a newer wristband was issued for this patient");
+            // S-21: a code of a facility the caller cannot see, or an expired code, answers exactly like an unknown one (no state oracle)
+            if (!ctx.canAccessFacility(w.facilityId()) || w.expired(now)) throw new Failure(Kind.NOT_FOUND, "wristband not found");
+            if (!w.active()) throw new Failure(Kind.STATE_CONFLICT, "wristband revoked: a newer wristband was issued or the patient was discharged");
             return new Lookup(view(w), bannerOf(ctx, load(ctx, w.patientId())));
         });
+        reads.record(ctx, com.opeshealth.platform.application.PatientReadAudit.Read.view("wristband_scan", out.banner().patientId(), out.banner().facilityId(), "care"));
+        return out;
     }
 
     /** Issues a new code and revokes the previous one in the same transaction. Idempotency-Key required (checked by the caller after the role check). */
@@ -117,7 +145,7 @@ public class PatientBannerService {
             Patient p = load(ctx, patientId);
             Instant now = Instant.now(clock).truncatedTo(ChronoUnit.MICROS);
             int revoked = wristbands.revokeActive(ctx.tenantId(), p.id(), ctx.actorId(), now);
-            var w = new WristbandRepository.Wristband(newCode(), p.id(), p.facilityId(), ctx.actorId(), now, null, null);
+            var w = new WristbandRepository.Wristband(newCode(), p.id(), p.facilityId(), ctx.actorId(), now, null, null, wristbandTtl == null ? null : now.plus(wristbandTtl));
             wristbands.insert(ctx.tenantId(), w);
             // ids only: the code is a lookup key, not PHI, but it is still kept out of the event and the audit details
             events.publish(ctx, p.facilityId(), p.id(), "patient_access.wristband.issued", "{\"patientId\":\"" + p.id() + "\",\"revokedPrevious\":" + (revoked > 0) + "}");
@@ -147,7 +175,29 @@ public class PatientBannerService {
 
     public List<PrecautionView> precautions(TenantContext ctx, String patientId) {
         requireRole(ctx, READ_ROLES);
-        return tx.execute(ctx, () -> precautionRepo().forPatient(ctx.tenantId(), load(ctx, patientId).id(), false).stream().map(PatientBannerService::view).toList());
+        Patient[] seen = new Patient[1];
+        List<PrecautionView> out = tx.execute(ctx, () -> { seen[0] = load(ctx, patientId); return precautionRepo().forPatient(ctx.tenantId(), seen[0].id(), false).stream().map(PatientBannerService::view).toList(); });
+        reads.record(ctx, com.opeshealth.platform.application.PatientReadAudit.Read.view("patient_precautions", seen[0].id(), seen[0].facilityId(), "care"));
+        return out;
+    }
+
+    /** Actor of the automatic wristband revocation on discharge. */
+    public static final String DISCHARGE_ACTOR = "system:discharge";
+
+    /**
+     * S-21: revokes the patient's active wristband when the patient is discharged (called by {@link WristbandDischargeJob} with a system context,
+     * inside the job's tenant transaction). Audited; returns how many codes were revoked.
+     */
+    public int revokeOnDischargeJoined(TenantContext ctx, String patientId, Instant dischargedAt) {
+        if (patientId == null || patientId.isBlank() || patientId.length() > 120) return 0;
+        var p = patients.find(ctx.tenantId(), patientId, false);
+        if (p.isEmpty()) return 0;
+        int n = wristbands.revokeActiveIssuedBefore(ctx.tenantId(), patientId, dischargedAt == null ? Instant.now(clock) : dischargedAt, DISCHARGE_ACTOR, Instant.now(clock).truncatedTo(ChronoUnit.MICROS));
+        if (n > 0) {
+            events.publish(ctx, p.get().facilityId(), patientId, "patient_access.wristband.revoked", "{\"patientId\":\"" + patientId + "\",\"reason\":\"discharge\"}");
+            audit.record(ctx, p.get().facilityId(), "UPDATE_PATIENT", patientId, "Patient wristband revoked on discharge");
+        }
+        return n;
     }
 
     public PrecautionView startPrecaution(TenantContext ctx, String patientId, String type, String note, String idempotencyKey) {

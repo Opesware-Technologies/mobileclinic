@@ -53,6 +53,36 @@ describe('patient portal client', () => {
     await api.pay('p', { invoiceId: 'v1', amount: 500, provider: 'MTN MoMo', payerPhone: '+237677000000' });
     expect(r.calls.at(-1)).toMatchObject({ m: 'CREATE', path: patientPaths.mobileMoney('p', 'v1'), body: { amount: 500, provider: 'MTN MoMo', payerPhone: '+237677000000' } });
   });
+  it('S-06: reuses one Idempotency-Key per payment attempt until it is resolved', async () => {
+    const keys: string[] = []; let fail: number | null = 0; let status = 'pending';
+    const c = {
+      create: async (_p: string, _b: unknown, key: string) => {
+        keys.push(key);
+        if (fail !== null) { const e = Object.assign(new Error('x'), { status: fail || undefined }); fail = null; throw e; }
+        return { id: `col${keys.length}`, status: 'pending' };
+      },
+      get: async (path: string) => ({ id: path.split('/').pop(), status }),
+    } as unknown as ApiClient;
+    const m = new Map<string, string>();
+    const store = { getItem: async (k: string) => m.get(k) ?? null, setItem: async (k: string, v: string) => { m.set(k, v); }, removeItem: async (k: string) => { m.delete(k); } };
+    const api = createPatientApi(c, store);
+    const b = { invoiceId: 'v1', amount: 500, provider: 'MTN MoMo' as const, payerPhone: '+237 677 000 000' };
+    await expect(api.pay('p', b)).rejects.toThrow();          // network error (no status): key kept
+    await api.pay('p', b);                                      // retry: same key
+    expect(keys[1]).toBe(keys[0]);
+    await api.pay('p', b);                                      // still pending: same key again
+    expect(keys[2]).toBe(keys[0]);
+    await api.pay('p', { ...b, amount: 400 });                  // a different attempt: new key
+    expect(keys[3]).not.toBe(keys[0]);
+    status = 'successful';
+    await api.paymentStatus('p', 'v1', 'col3');                 // resolved: next payment of the same amount starts fresh
+    await api.pay('p', b);
+    expect(keys[4]).not.toBe(keys[0]);
+    fail = 409;                                                 // definitive refusal clears the key
+    await expect(api.pay('p', { ...b, amount: 300 })).rejects.toThrow();
+    await api.pay('p', { ...b, amount: 300 });
+    expect(keys[6]).not.toBe(keys[5]);
+  });
   it('normalises server DTOs (demo server)', async () => {
     const api = createPatientApi(demoClient());
     const a = (await api.appointments('pp1')).items;
