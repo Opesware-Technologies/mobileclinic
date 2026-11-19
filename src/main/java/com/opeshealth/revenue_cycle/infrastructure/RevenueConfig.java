@@ -80,6 +80,13 @@ public class RevenueConfig {
         return new com.opeshealth.revenue_cycle.application.ChargePostingService(tx, repo, tariffs, catalogue, dir, events, clock, invoiceStart).withAudit(auditRecorder);
     }
 
+    /** C-14 (W5): tariff quote and charge reversal for the pharmacy confirm/undo flow (public API used by orders_medication). */
+    @Bean
+    com.opeshealth.revenue_cycle.application.ChargeAdjustmentService chargeAdjustmentService(TenantScopedTransactions tx, JdbcTemplate jdbc, com.opeshealth.revenue_cycle.application.TariffRepository tariffs,
+            com.opeshealth.revenue_cycle.application.CatalogueRepository catalogue, RevenueEvents events, Clock clock) {
+        return new com.opeshealth.revenue_cycle.application.ChargeAdjustmentService(tx, jdbc, tariffs, catalogue, events, clock).withAudit(auditRecorder);
+    }
+
     @Bean com.opeshealth.revenue_cycle.application.PricingRepository pricingRepository(JdbcTemplate jdbc) { return new JdbcPricingRepository(jdbc); }
 
     /** Easy pricing configuration (D801-D809): readiness, CSV price import/export, starter template, settings. */

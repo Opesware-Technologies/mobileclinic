@@ -2,6 +2,7 @@ package com.opeshealth.orders_medication.application;
 
 import com.opeshealth.orders_medication.application.RxRepository.Page;
 import com.opeshealth.orders_medication.application.StockException.Kind;
+import com.opeshealth.orders_medication.domain.DispenseSafety;
 import com.opeshealth.orders_medication.domain.PrescribingGuard;
 import com.opeshealth.orders_medication.domain.Rx;
 import com.opeshealth.orders_medication.domain.Rx.Line;
@@ -51,12 +52,26 @@ public class RxService {
     private final IdempotencyKeys idempotency;
     private final Clock clock;
     private AuditRecorder audit = AuditRecorder.NONE;
+    private DispenseSafetyDeps safety;                 // C-14: null = not wired (unit tests of the lifecycle only); production wiring always sets it
 
     public RxService(TenantScopedTransactions tx, RxRepository repo, StockService stock, RxPorts.Consultations consultations, RxPorts.Billing billing, StockEvents events, IdempotencyKeys idempotency, Clock clock) {
         this.tx = tx; this.repo = repo; this.stock = stock; this.consultations = consultations; this.billing = billing; this.events = events; this.idempotency = idempotency; this.clock = clock;
     }
 
     public RxService withAudit(AuditRecorder audit) { this.audit = java.util.Objects.requireNonNull(audit, "audit"); return this; }
+
+    /**
+     * C-14 settings (clinic configuration, not clinical values): which dataset severities need an override reason ("*" = every severity, the default), the minimum reason length, the undo window
+     * (a zero window disables undo), and whether verification enforces overrides at all (default true).
+     */
+    public record DispenseSettings(Set<String> overrideSeverities, int minReasonLength, java.time.Duration voidWindow, boolean enforceOverrides) {
+        public static DispenseSettings defaults() { return new DispenseSettings(Set.of("*"), 5, java.time.Duration.ofMinutes(10), true); }
+    }
+
+    /** C-14 collaborators: the medication-safety dataset check, product identifiers (barcodes, drug codes), the stock lots, the patient banner. */
+    public record DispenseSafetyDeps(MedicationSafetyService safetyChecks, ProductIdentifierRepository identifiers, StockRepository lots, RxPorts.Patients patients, DispenseSettings settings) {}
+
+    public RxService withDispenseSafety(DispenseSafetyDeps deps) { this.safety = java.util.Objects.requireNonNull(deps, "deps"); return this; }
 
     // ---- prescriber ------------------------------------------------------------------------------------------------------------
     public Order create(TenantContext ctx, CreateInput in, String idempotencyKey) {
@@ -125,12 +140,36 @@ public class RxService {
     }
 
     // ---- pharmacist ------------------------------------------------------------------------------------------------------------
-    public Order verify(TenantContext ctx, String id, long ifMatch) {
+    public Order verify(TenantContext ctx, String id, long ifMatch) { return verify(ctx, id, ifMatch, List.of()); }
+
+    /**
+     * C-14 pharmacist verification: the server recomputes the medication-safety alerts for this order (dataset interactions, allergy, duplicate therapy, dose rules; recorded allergies by name)
+     * and refuses (OVERRIDE_REQUIRED, 422) while any alert that needs a reason has none. Each override is stored (insert-only) with the alert as shown and audited.
+     */
+    public Order verify(TenantContext ctx, String id, long ifMatch, List<DispenseSafety.Override> overrides) {
         requireRole(ctx, PHARMACIST_ROLES);
+        RxPorts.Patients.PatientBanner patient = safety == null ? null : patientOf(ctx, id);
         return tx.execute(ctx, () -> {
             Order before = load(ctx, id, ifMatch);
             if (before.state() != State.ORDERED) throw new StockException(Kind.CONFLICT, "only an ordered prescription can be verified (it is " + before.state().db() + ")");
             Instant now = now();
+            List<DispenseSafety.Override> given = overrides == null ? List.of() : overrides;
+            if (safety != null) {
+                Safety s = safetyOf(ctx, before, patient);
+                if (!DispenseSafety.unknownOverrides(s.alerts(), given).isEmpty()) throw new StockException(Kind.INVALID, "an override names an alert that is no longer shown; reload the order");
+                if (safety.settings().enforceOverrides()) {
+                    List<String> missing = DispenseSafety.missingOverrides(s.alerts(), given, safety.settings().minReasonLength());
+                    if (!missing.isEmpty()) throw new StockException(Kind.OVERRIDE_REQUIRED, "a reason of at least " + safety.settings().minReasonLength() + " characters is required to override alert(s) " + String.join(", ", missing));
+                }
+                for (DispenseSafety.Override o : given) {
+                    if (o.reason() == null || o.reason().isBlank()) continue;
+                    if (o.reason().trim().length() > 500) throw new StockException(Kind.INVALID, "an override reason has 500 characters at most");
+                    DispenseSafety.Alert a = s.alerts().stream().filter(x -> x.key().equals(o.alertKey())).findFirst().orElseThrow();
+                    repo.insertOverride(ctx.tenantId(), new RxRepository.OverrideRecord(UUID.randomUUID().toString(), id, before.version(), before.facilityId(), a.key(), a.type(), a.severity(),
+                            a.message().length() > 1000 ? a.message().substring(0, 1000) : a.message(), s.datasetId(), o.reason().trim(), ctx.actorId(), now));
+                    audit.record(ctx, before.facilityId(), "GENERATE_DOCUMENT", id, "Safety alert " + a.type() + " (" + a.severity() + ") overridden at verification of prescription order " + id + ": " + o.reason().trim());
+                }
+            }
             save(ctx, before.with(State.PHARMACIST_VERIFIED, ctx.actorId(), now, null, null, now), ifMatch);
             audit.record(ctx, before.facilityId(), "GENERATE_DOCUMENT", id, "Prescription order " + id + " verified by the pharmacist");
             events.publish(ctx, before.facilityId(), id, "rx_order", "orders_medication.rx.verified", "{\"orderId\":\"" + id + "\"}");
@@ -159,34 +198,54 @@ public class RxService {
     public DispenseResult dispense(TenantContext ctx, String id, long ifMatch, List<DispenseItem> items, String idempotencyKey) {
         requireRole(ctx, PHARMACIST_ROLES);
         requireKey(idempotencyKey);
+        List<ConfirmedItem> confirmed = items == null ? null : items.stream().map(i -> i == null ? null : new ConfirmedItem(i.lineNo(), i.quantity(), null, null, null, null)).toList();
+        return dispenseImpl(ctx, id, ifMatch, confirmed, idempotencyKey, "rxdispense|" + id + "|" + items, false);
+    }
+
+    /**
+     * C-14 confirmed dispensing from the pharmacist's confirm sheet: per line the quantity (partial allowed), the scanned product barcode (it must name the product of the line, else WRONG_PRODUCT)
+     * or the reason the scan was skipped, and optionally a lot other than the FEFO suggestion (with a reason; blocked lots are refused). Otherwise exactly {@link #dispense}.
+     */
+    public record ConfirmedItem(Integer lineNo, Integer quantity, String barcode, String scanSkippedReason, String lotId, String lotOverrideReason) {}
+
+    public DispenseResult dispenseConfirmed(TenantContext ctx, String id, long ifMatch, List<ConfirmedItem> items, String idempotencyKey) {
+        requireRole(ctx, PHARMACIST_ROLES);
+        requireKey(idempotencyKey);
+        return dispenseImpl(ctx, id, ifMatch, items, idempotencyKey, "rxdispense-confirmed|" + id + "|" + items, true);
+    }
+
+    private DispenseResult dispenseImpl(TenantContext ctx, String id, long ifMatch, List<ConfirmedItem> items, String idempotencyKey, String requestText, boolean requireScan) {
         return tx.execute(ctx, () -> {
-            String hash = IdempotencyKeys.sha256("rxdispense|" + id + "|" + items);
+            String hash = IdempotencyKeys.sha256(requestText);
             var prior = idempotency.find(ctx.tenantId(), idempotencyKey);
             if (prior.isPresent()) {
                 if (!prior.get().requestHash().equals(hash)) throw new StockException(Kind.IDEMPOTENCY_CONFLICT, "Idempotency-Key reused with a different request");
                 Order replayed = repo.find(ctx.tenantId(), id, false).orElseThrow(() -> new StockException(Kind.NOT_FOUND, "prescription order not found"));
                 requireFacility(ctx, replayed.facilityId());                                       // facility re-check on replay
                 List<Rx.Dispensing> made = new ArrayList<>();
-                for (DispenseItem i : items) repo.findDispensing(ctx.tenantId(), dispensingId(ctx, idempotencyKey, i.lineNo())).ifPresent(made::add);
+                for (ConfirmedItem i : items) repo.findDispensing(ctx.tenantId(), dispensingId(ctx, idempotencyKey, i.lineNo())).ifPresent(made::add);
                 return new DispenseResult(replayed, made, 0, false, true);
             }
             Order before = load(ctx, id, ifMatch);
             if (!before.state().dispensable()) throw new StockException(Kind.CONFLICT, "dispensing needs a pharmacist-verified prescription (it is " + before.state().db() + ")");
             if (items == null || items.isEmpty() || items.size() > 50) throw new StockException(Kind.INVALID, "give 1 to 50 items to dispense");
             Set<Integer> seen = new java.util.HashSet<>();
-            for (DispenseItem i : items) {
-                if (i.lineNo() == null || i.quantity() == null || i.quantity() <= 0) throw new StockException(Kind.INVALID, "every item needs a lineNo and a quantity greater than 0");
+            java.util.Map<Integer, String> scanned = new java.util.HashMap<>();
+            for (ConfirmedItem i : items) {
+                if (i == null || i.lineNo() == null || i.quantity() == null || i.quantity() <= 0) throw new StockException(Kind.INVALID, "every item needs a lineNo and a quantity greater than 0");
                 if (!seen.add(i.lineNo())) throw new StockException(Kind.INVALID, "a line can appear once per request");
                 Line l = lineOf(before, i.lineNo());
                 if (i.quantity() > l.remaining()) throw new StockException(Kind.INVALID, "line " + i.lineNo() + ": only " + l.remaining() + " left to dispense");
+                if (i.lotOverrideReason() != null && i.lotOverrideReason().trim().length() > 500) throw new StockException(Kind.INVALID, "reason is too long (500 characters at most)");
+                if (requireScan) scanned.put(i.lineNo(), checkScan(ctx, before, l, i));
             }
             List<Rx.Dispensing> made = new ArrayList<>();
             int missing = 0;
             boolean unpriced = false;
-            for (DispenseItem i : items) {
+            for (ConfirmedItem i : items) {
                 Line l = lineOf(before, i.lineNo());
                 String dispId = dispensingId(ctx, idempotencyKey, i.lineNo());
-                var r = supply(ctx, before, l, i.quantity(), dispId, true);
+                var r = supply(ctx, before, l, i.quantity(), dispId, true, null, i.lotId(), i.lotOverrideReason(), scanned.get(i.lineNo()), requireScan && scanned.get(i.lineNo()) == null ? i.scanSkippedReason().trim() : null);
                 missing += r.missing();
                 unpriced |= r.unpriced();
                 if (r.dispensing() != null) made.add(r.dispensing());
@@ -282,6 +341,241 @@ public class RxService {
         });
     }
 
+    // ---- C-14: verification review, scan, undo --------------------------------------------------------------------------------
+    public static final Set<String> REVIEW_ROLES = Set.of("pharmacist", "admin", "clinician");
+
+    public record SuggestedLot(String lotId, String batchNumber, java.time.LocalDate expiryDate, int onHand) {}
+    public record ReviewLine(Line line, String itemName, String unit, SuggestedLot suggestedLot, int usableLots, Long unitPriceXaf, List<String> barcodes, List<String> drugCodes) {}
+    public record ActiveMedication(String orderId, String state, String medicationName, String dosage, String frequency, Instant orderedAt) {}
+    /** status: checked | not_configured (no dataset imported) | not_enabled (gate OFF) | not_wired. Alerts with overrideRequired need a reason at verification. */
+    public record Safety(String status, String datasetId, Integer datasetVersion, List<DispenseSafety.Alert> alerts, List<String> notChecked, String review) {}
+    public record Review(Order order, RxPorts.Patients.PatientBanner patient, List<ActiveMedication> activeMedications, Safety safety, List<ReviewLine> lines, long voidWindowMinutes,
+                         List<RxRepository.OverrideRecord> overrides, List<Rx.Dispensing> voidable) {}
+
+    /** The pharmacist's order detail page: patient banner (age, allergies), all active medications, safety alerts with severity, FEFO lot suggestion, tariff price and barcodes per line. */
+    public Review review(TenantContext ctx, String id) {
+        requireRole(ctx, REVIEW_ROLES);
+        requireSafety();
+        RxPorts.Patients.PatientBanner patient = patientOf(ctx, id);
+        return tx.execute(ctx, () -> {
+            Order o = repo.find(ctx.tenantId(), id, false).orElseThrow(() -> new StockException(Kind.NOT_FOUND, "prescription order not found"));
+            requireFacility(ctx, o.facilityId());
+            Safety s = safetyOf(ctx, o, patient);
+            java.time.LocalDate today = java.time.LocalDate.ofInstant(now(), java.time.ZoneOffset.UTC);
+            List<ReviewLine> lines = new ArrayList<>();
+            for (Line l : o.lines()) {
+                var lot = safety.lots().findLot(ctx.tenantId(), l.medicationId(), false).orElse(null);
+                if (lot == null) { lines.add(new ReviewLine(l, null, null, null, 0, null, List.of(), List.of())); continue; }
+                var usable = com.opeshealth.orders_medication.domain.Fefo.order(safety.lots().itemLots(ctx.tenantId(), lot.facilityId(), lot.name(), false), today);
+                var first = usable.isEmpty() ? null : usable.get(0);
+                var ids = safety.identifiers().forItem(ctx.tenantId(), lot.facilityId(), lot.name());
+                Long price = ctx.roles().contains("pharmacist") || ctx.roles().contains("admin") || ctx.roles().contains("clinician") ? billing.unitPrice(ctx, List.of(lot.name(), l.medicationId())).orElse(null) : null;
+                lines.add(new ReviewLine(l, lot.name(), lot.unit(), first == null ? null : new SuggestedLot(first.id(), first.batchNumber(), first.expiryDate(), first.onHand()), usable.size(), price,
+                        ids.stream().filter(i -> i.kind().equals("barcode")).map(ProductIdentifierRepository.Identifier::value).toList(),
+                        ids.stream().filter(i -> !i.kind().equals("barcode")).map(i -> i.kind().toUpperCase() + ":" + i.value()).toList()));
+            }
+            Instant now = now();
+            List<Rx.Dispensing> voidable = new ArrayList<>();
+            for (Rx.Dispensing d : repo.dispensings(ctx.tenantId(), id, null, 200).items())
+                if (d.kind() == Rx.DispensingKind.DISPENSE && DispenseSafety.voidable(d.occurredAt(), now, safety.settings().voidWindow()) && repo.findVoidOf(ctx.tenantId(), d.id()).isEmpty()) voidable.add(d);
+            return new Review(o, patient, activeMedications(ctx, o), s, lines, safety.settings().voidWindow().toMinutes(), repo.overrides(ctx.tenantId(), id), voidable);
+        });
+    }
+
+    /**
+     * Undo of a dispensing within the configured short window (default 10 minutes; clinic configuration): in ONE transaction the stock is returned to the very lots it came from (append-only RETURN
+     * movements), the invoice line is reversed, a VOID record points at the dispensing, the line projection goes back, and the order state is recomputed. Audited and outboxed. After the window,
+     * or once anything was returned, the audited return is the only way back.
+     */
+    public DispenseResult voidDispensing(TenantContext ctx, String id, String dispensingId, long ifMatch, String reason, String idempotencyKey) {
+        requireRole(ctx, PHARMACIST_ROLES);
+        requireKey(idempotencyKey);
+        requireSafety();
+        return tx.execute(ctx, () -> {
+            String hash = IdempotencyKeys.sha256("rxvoid|" + id + "|" + dispensingId + "|" + reason);
+            String voidId = dispensingId(ctx, "void:" + idempotencyKey, 0);
+            var prior = idempotency.find(ctx.tenantId(), idempotencyKey);
+            if (prior.isPresent()) {
+                if (!prior.get().requestHash().equals(hash)) throw new StockException(Kind.IDEMPOTENCY_CONFLICT, "Idempotency-Key reused with a different request");
+                Order replayed = repo.find(ctx.tenantId(), id, false).orElseThrow(() -> new StockException(Kind.NOT_FOUND, "prescription order not found"));
+                requireFacility(ctx, replayed.facilityId());
+                return new DispenseResult(replayed, repo.findDispensing(ctx.tenantId(), voidId).map(List::of).orElse(List.of()), 0, false, true);
+            }
+            String why = requireText(reason, "reason", 500);
+            if (why.length() < safety.settings().minReasonLength()) throw new StockException(Kind.INVALID, "reason needs at least " + safety.settings().minReasonLength() + " characters");
+            Order before = load(ctx, id, ifMatch);
+            Rx.Dispensing d = repo.findDispensing(ctx.tenantId(), dispensingId).orElseThrow(() -> new StockException(Kind.NOT_FOUND, "dispensing not found"));
+            if (!d.orderId().equals(id) || d.kind() != Rx.DispensingKind.DISPENSE) throw new StockException(Kind.NOT_FOUND, "dispensing not found");
+            if (repo.findVoidOf(ctx.tenantId(), d.id()).isPresent()) throw new StockException(Kind.CONFLICT, "this dispensing was already undone");
+            Instant now = now();
+            if (!DispenseSafety.voidable(d.occurredAt(), now, safety.settings().voidWindow()))
+                throw new StockException(Kind.CONFLICT, "the undo window (" + safety.settings().voidWindow().toMinutes() + " min) has closed; record a return instead");
+            Line l = lineOf(before, d.lineNo());
+            if (l.returnable() < d.quantity()) throw new StockException(Kind.CONFLICT, "part of this dispensing was already returned; record a return instead");
+            String ref = "rxv:" + voidId;
+            var lots = safety.lots().deductions(ctx.tenantId(), d.stockRef());
+            if (lots.isEmpty() && d.lotId() != null) lots = java.util.Map.of(d.lotId(), d.quantity());
+            int back = 0;
+            for (var e : lots.entrySet()) { stock.returnToStock(ctx, before.facilityId(), e.getKey(), e.getValue(), ref, "undo of dispensing " + d.id() + ": " + why); back += e.getValue(); }
+            if (back != d.quantity()) throw new StockException(Kind.CONFLICT, "the stock movements of this dispensing do not match its quantity; record a return instead");
+            if (d.billingRef() != null) billing.reverse(ctx, d.billingRef(), "rxvoid:" + voidId, "undo of dispensing " + d.id() + ": " + why);
+            Rx.Dispensing v = new Rx.Dispensing(voidId, id, d.lineNo(), before.facilityId(), Rx.DispensingKind.VOID, d.quantity(), d.quantity(), d.lotId(), ref, null, why, ctx.actorId(), now);
+            repo.insertDispensing(ctx.tenantId(), v, null, null, d.id());
+            repo.addToLine(ctx.tenantId(), id, d.lineNo(), -d.quantity(), 0);
+            Order after = refresh(ctx, id);
+            save(ctx, after.with(after.stateAfterDispensing(), after.verifiedBy(), after.verifiedAt(), null, null, now), ifMatch);
+            audit.record(ctx, before.facilityId(), "DISPENSE_INVENTORY", id, "Undo of dispensing " + d.id() + " (" + d.quantity() + " of line " + d.lineNo() + ") of prescription order " + id + ": stock returned"
+                    + (d.billingRef() == null ? "" : " and charge reversed") + "; reason: " + why);
+            events.publish(ctx, before.facilityId(), id, "rx_order", "orders_medication.rx.dispensing_voided", "{\"orderId\":\"" + id + "\",\"dispensingId\":\"" + d.id() + "\",\"quantity\":" + d.quantity() + "}");
+            idempotency.remember(ctx.tenantId(), idempotencyKey, hash, id);
+            return new DispenseResult(repo.find(ctx.tenantId(), id, false).orElseThrow(), List.of(v), 0, false, false);
+        });
+    }
+
+    /** Quantity still to supply for one medication of a consultation across its pharmacist-verified orders; empty when no such order exists (pharmacy worklist completion). */
+    public java.util.Optional<Integer> remainingForConsultation(TenantContext ctx, String encounterId, String medicationId) {
+        requireRole(ctx, PHARMACIST_ROLES);
+        return tx.execute(ctx, () -> {
+            var page = repo.page(ctx.tenantId(), ctx.allowedFacilityIds(), null, encounterId, null, null, 200).items();
+            int remaining = 0;
+            boolean any = false;
+            for (Order o : page) {
+                if (!(o.state().dispensable() || o.state() == State.DISPENSED)) continue;
+                for (Line l : o.lines()) if (l.medicationId().equals(medicationId)) { any = true; remaining += l.remaining(); }
+            }
+            return any ? java.util.Optional.of(remaining) : java.util.Optional.<Integer>empty();
+        });
+    }
+
+    private String checkScan(TenantContext ctx, Order o, Line l, ConfirmedItem i) {
+        String code = DispenseSafety.normaliseBarcode(i.barcode());
+        if (code == null) {
+            int min = safety == null ? 5 : safety.settings().minReasonLength();
+            if (i.scanSkippedReason() == null || i.scanSkippedReason().trim().length() < min || i.scanSkippedReason().trim().length() > 500)
+                throw new StockException(Kind.INVALID, "line " + l.lineNo() + ": scan the product barcode or give the reason the scan was skipped (" + min + "-500 characters)");
+            return null;
+        }
+        requireSafety();
+        var lot = safety.lots().findLot(ctx.tenantId(), l.medicationId(), false).orElseThrow(() -> new StockException(Kind.WRONG_PRODUCT, "line " + l.lineNo() + ": the prescribed product has no stock record"));
+        var hit = safety.identifiers().findBarcode(ctx.tenantId(), Set.of(o.facilityId()), code);
+        if (hit.isEmpty()) throw new StockException(Kind.WRONG_PRODUCT, "line " + l.lineNo() + ": this barcode is not registered for any product");
+        if (!hit.get().itemName().equalsIgnoreCase(lot.name())) throw new StockException(Kind.WRONG_PRODUCT, "line " + l.lineNo() + ": the scanned product is " + hit.get().itemName() + ", not " + lot.name());
+        return code;
+    }
+
+    private void requireSafety() {
+        if (safety == null) throw new StockException(Kind.NOT_CONFIGURED, "dispense safety is not wired");
+    }
+
+    private List<ActiveMedication> activeMedications(TenantContext ctx, Order o) {
+        List<ActiveMedication> out = new ArrayList<>();
+        Instant now = now();
+        for (State st : List.of(State.PHARMACIST_VERIFIED, State.PARTIALLY_DISPENSED, State.DISPENSED, State.ORDERED)) {
+            for (Order other : repo.page(ctx.tenantId(), ctx.allowedFacilityIds(), o.patientId(), null, st, null, 50).items()) {
+                if (other.id().equals(o.id())) continue;
+                for (Line l : other.lines()) {
+                    // a fully dispensed course is active while its stated duration runs; with no duration recorded it is listed (the pharmacist decides), never silently dropped
+                    if (st == State.DISPENSED && l.durationDays() > 0 && other.updatedAt().plus(java.time.Duration.ofDays(l.durationDays())).isBefore(now)) continue;
+                    out.add(new ActiveMedication(other.id(), other.state().db(), l.medicationName(), l.dosage(), l.frequency(), other.createdAt()));
+                }
+            }
+        }
+        return out;
+    }
+
+    private record Coded(Line line, List<com.opeshealth.orders_medication.domain.safety.SafetyDataset.Code> codes, String itemName, String genericName) {}
+
+    private Coded coded(TenantContext ctx, Line l) {
+        var lot = safety.lots().findLot(ctx.tenantId(), l.medicationId(), false).orElse(null);
+        if (lot == null) return new Coded(l, List.of(), null, null);
+        var codes = safety.identifiers().forItem(ctx.tenantId(), lot.facilityId(), lot.name()).stream().filter(i -> !i.kind().equals("barcode"))
+                .map(i -> new com.opeshealth.orders_medication.domain.safety.SafetyDataset.Code(i.kind().equals("atc") ? "ATC" : "SNOMEDCT", i.value())).toList();
+        return new Coded(l, codes, lot.name(), lot.genericName());
+    }
+
+    /** Alerts for the order: dataset findings (when a dataset is imported and the gate is on) plus recorded allergies matched by name, plus explicit "not checked" warnings. */
+    /**
+     * The banner is read in its OWN transaction before the order's (a refusal inside a joined transaction would mark it rollback-only). The order is read first for its patient and facility.
+     */
+    private RxPorts.Patients.PatientBanner patientOf(TenantContext ctx, String orderId) {
+        Order o = tx.execute(ctx, () -> repo.find(ctx.tenantId(), orderId, false)).orElseThrow(() -> new StockException(Kind.NOT_FOUND, "prescription order not found"));
+        requireFacility(ctx, o.facilityId());
+        try {
+            return safety.patients().find(ctx, o.patientId()).orElse(null);
+        } catch (StockException e) {
+            if (e.kind() == Kind.FORBIDDEN) return null;          // a reviewing role without banner access still sees the order; the banner reads "not available"
+            throw e;
+        }
+    }
+
+    Safety safetyOf(TenantContext ctx, Order o, RxPorts.Patients.PatientBanner patient) {
+        Set<String> required = safety.settings().overrideSeverities();
+        List<DispenseSafety.Alert> alerts = new ArrayList<>();
+        List<String> notChecked = new ArrayList<>();
+        List<String> allergies = patient == null || patient.allergies() == null ? List.of() : patient.allergies();
+        List<Coded> proposed = o.lines().stream().filter(l -> l.remaining() > 0 || o.state() == State.ORDERED).map(l -> coded(ctx, l)).toList();
+        // 1. recorded allergy text that names the product (brand, item or generic name): shown whatever the dataset says
+        for (String al : allergies) {
+            String a = al == null ? "" : al.trim().toLowerCase();
+            if (a.length() < 3) continue;
+            for (Coded c : proposed) {
+                boolean hit = c.line().medicationName().toLowerCase().contains(a) || (c.itemName() != null && c.itemName().toLowerCase().contains(a)) || (c.genericName() != null && c.genericName().toLowerCase().contains(a));
+                if (hit) alerts.add(new DispenseSafety.Alert(DispenseSafety.key("allergy_name", List.of(a, c.line().medicationId())), "allergy_name", "contraindicated",
+                        "Recorded allergy \"" + al.trim() + "\" matches " + c.line().medicationName() + ".", DispenseSafety.overrideRequired("contraindicated", required)));
+            }
+        }
+        if (patient == null) notChecked.add("allergy: the patient banner could not be read");
+        else if (!patient.allergiesRecorded()) notChecked.add("allergy: no allergy status is recorded for this patient (not the same as no known allergies)");
+        // 2. dataset checks
+        String status;
+        String datasetId = null;
+        Integer datasetVersion = null;
+        var coded = proposed.stream().filter(c -> !c.codes().isEmpty()).toList();
+        for (Coded c : proposed) if (c.codes().isEmpty()) notChecked.add("dataset: " + c.line().medicationName() + " has no drug code (ATC / SNOMED CT) registered, so it was not checked");
+        try {
+            List<com.opeshealth.orders_medication.domain.safety.MedicationSafetyEngine.Line> prop = new ArrayList<>();
+            for (Coded c : coded) for (var code : c.codes()) prop.add(new com.opeshealth.orders_medication.domain.safety.MedicationSafetyEngine.Line(code, null, null));
+            List<com.opeshealth.orders_medication.domain.safety.MedicationSafetyEngine.Line> cur = new ArrayList<>();
+            for (State st : List.of(State.PHARMACIST_VERIFIED, State.PARTIALLY_DISPENSED, State.DISPENSED))
+                for (Order other : repo.page(ctx.tenantId(), ctx.allowedFacilityIds(), o.patientId(), null, st, null, 50).items()) {
+                    if (other.id().equals(o.id())) continue;
+                    for (Line l : other.lines()) for (var code : coded(ctx, l).codes()) cur.add(new com.opeshealth.orders_medication.domain.safety.MedicationSafetyEngine.Line(code, null, null));
+                }
+            List<com.opeshealth.orders_medication.domain.safety.SafetyDataset.Code> allergyCodes = new ArrayList<>();
+            for (String al : allergies) {
+                String t = al == null ? "" : al.trim();
+                if (t.matches("[A-Z]\\d{2}([A-Z]([A-Z](\\d{2})?)?)?")) allergyCodes.add(new com.opeshealth.orders_medication.domain.safety.SafetyDataset.Code("ATC", t));
+                else if (t.matches("\\d{6,18}")) allergyCodes.add(new com.opeshealth.orders_medication.domain.safety.SafetyDataset.Code("SNOMEDCT", t));
+                else for (var i : safety.identifiers().forItem(ctx.tenantId(), o.facilityId(), t)) if (!i.kind().equals("barcode"))
+                    allergyCodes.add(new com.opeshealth.orders_medication.domain.safety.SafetyDataset.Code(i.kind().equals("atc") ? "ATC" : "SNOMEDCT", i.value()));
+            }
+            if (prop.isEmpty()) {
+                status = "checked";
+                notChecked.add("dataset: no line of this order has a drug code, nothing was compared");
+            } else {
+                var out = safety.safetyChecks().check(ctx, new com.opeshealth.orders_medication.domain.safety.MedicationSafetyEngine.Request(prop, cur, allergyCodes, null, null));
+                status = "checked";
+                datasetId = out.dataset().id();
+                datasetVersion = out.dataset().version();
+                for (var f : out.result().findings())
+                    alerts.add(new DispenseSafety.Alert(DispenseSafety.key(f.type(), f.codes()), f.type(), f.severity(), f.message(), DispenseSafety.overrideRequired(f.severity(), required)));
+                notChecked.addAll(out.result().notChecked());
+            }
+        } catch (StockException e) {
+            if (e.kind() == Kind.NOT_CONFIGURED) { status = "not_configured"; notChecked.add("dataset: no medication-safety dataset is imported for this clinic; interactions were NOT checked"); }
+            else if (e.kind() == Kind.FORBIDDEN) { status = "not_permitted"; notChecked.add("dataset: this role cannot run the safety check"); }
+            else throw e;
+        } catch (com.opeshealth.platform.application.FeatureNotEnabledException e) {
+            status = "not_enabled";
+            notChecked.add("dataset: medication-safety checks are switched off for this clinic; interactions were NOT checked");
+        }
+        // de-duplicate alerts by key (the same finding found twice)
+        java.util.Map<String, DispenseSafety.Alert> unique = new java.util.LinkedHashMap<>();
+        for (DispenseSafety.Alert a : alerts) unique.putIfAbsent(a.key(), a);
+        return new Safety(status, datasetId, datasetVersion, List.copyOf(unique.values()), List.copyOf(new java.util.LinkedHashSet<>(notChecked)),
+                com.opeshealth.orders_medication.domain.safety.MedicationSafetyEngine.REVIEW);
+    }
+
     // ---- reads -----------------------------------------------------------------------------------------------------------------
     public Order get(TenantContext ctx, String id) {
         requireRole(ctx, READ_ROLES);
@@ -311,11 +605,15 @@ public class RxService {
     // ---- internals -------------------------------------------------------------------------------------------------------------
     private record Supplied(Rx.Dispensing dispensing, int missing, boolean unpriced, String name, String unit) {}
 
-    private Supplied supply(TenantContext ctx, Order o, Line l, int quantity, String dispId, boolean postInvoice) { return supply(ctx, o, l, quantity, dispId, postInvoice, null); }
-
     private Supplied supply(TenantContext ctx, Order o, Line l, int quantity, String dispId, boolean postInvoice, String externalBillingRef) {
+        return supply(ctx, o, l, quantity, dispId, postInvoice, externalBillingRef, null, null, null, null);
+    }
+
+    private Supplied supply(TenantContext ctx, Order o, Line l, int quantity, String dispId, boolean postInvoice, String externalBillingRef, String chosenLotId, String lotOverrideReason,
+                            String scanBarcode, String scanSkippedReason) {
         String stockRef = "rxd:" + dispId;
-        var d = stock.dispense(ctx, o.facilityId(), l.medicationId(), quantity, stockRef);
+        var d = chosenLotId == null || chosenLotId.isBlank() ? stock.dispense(ctx, o.facilityId(), l.medicationId(), quantity, stockRef)
+                : stock.dispense(ctx, o.facilityId(), l.medicationId(), quantity, stockRef, chosenLotId, lotOverrideReason);
         if (d.deducted() <= 0) return new Supplied(null, d.missing(), false, d.name(), d.unit());
         String billingRef = postInvoice ? "rxbill:" + dispId : externalBillingRef;
         boolean unpriced = false;
@@ -324,7 +622,8 @@ public class RxService {
             unpriced = posted.unpriced();
         }
         Rx.Dispensing rec = new Rx.Dispensing(dispId, o.id(), l.lineNo(), o.facilityId(), Rx.DispensingKind.DISPENSE, d.deducted(), quantity, d.lotId(), stockRef, billingRef, null, ctx.actorId(), now());
-        repo.insertDispensing(ctx.tenantId(), rec);
+        if (scanBarcode == null && scanSkippedReason == null) repo.insertDispensing(ctx.tenantId(), rec);
+        else repo.insertDispensing(ctx.tenantId(), rec, scanBarcode, scanSkippedReason, null);
         repo.addToLine(ctx.tenantId(), o.id(), l.lineNo(), d.deducted(), 0);
         audit.record(ctx, o.facilityId(), "DISPENSE_INVENTORY", o.id(), "Dispensed " + d.deducted() + " of line " + l.lineNo() + " of prescription order " + o.id());
         events.publish(ctx, o.facilityId(), o.id(), "rx_order", "orders_medication.rx.dispensed",

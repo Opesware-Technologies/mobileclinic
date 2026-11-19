@@ -55,8 +55,30 @@ public class OrdersMedicationConfig {
 
     @Bean
     com.opeshealth.orders_medication.application.RxService rxService(TenantScopedTransactions tx, com.opeshealth.orders_medication.application.RxRepository repo, StockService stock,
-            com.opeshealth.outpatient_clinical.application.EncounterService encounters, com.opeshealth.revenue_cycle.application.ChargePostingService charges, StockEvents events, IdempotencyKeys idem, Clock clock) {
-        return new com.opeshealth.orders_medication.application.RxService(tx, repo, stock, new RxAdapters.EncounterConsultations(encounters), new RxAdapters.RevenueBilling(charges), events, idem, clock).withAudit(auditRecorder);
+            com.opeshealth.outpatient_clinical.application.EncounterService encounters, com.opeshealth.revenue_cycle.application.ChargePostingService charges, StockEvents events, IdempotencyKeys idem, Clock clock,
+            org.springframework.beans.factory.ObjectProvider<com.opeshealth.revenue_cycle.application.ChargeAdjustmentService> adjustments,
+            org.springframework.beans.factory.ObjectProvider<com.opeshealth.patient_access.application.mobile.PatientBannerService> banners,
+            com.opeshealth.orders_medication.application.MedicationSafetyService safetyChecks, com.opeshealth.orders_medication.application.ProductIdentifierRepository identifiers, StockRepository lots,
+            @org.springframework.beans.factory.annotation.Value("${opes.pharmacy.override-severities:*}") String overrideSeverities,
+            @org.springframework.beans.factory.annotation.Value("${opes.pharmacy.override-min-reason-length:5}") int minReason,
+            @org.springframework.beans.factory.annotation.Value("${opes.pharmacy.void-window-minutes:10}") long voidWindowMinutes,
+            @org.springframework.beans.factory.annotation.Value("${opes.pharmacy.enforce-overrides:true}") boolean enforceOverrides) {
+        var adj = adjustments.getIfAvailable();
+        var billing = adj == null ? new RxAdapters.RevenueBilling(charges) : new RxAdapters.RevenueBillingWithAdjustments(charges, adj);
+        var banner = banners.getIfAvailable();
+        com.opeshealth.orders_medication.application.RxPorts.Patients patients = banner == null ? (ctx, id) -> java.util.Optional.empty() : new RxAdapters.BannerPatients(banner);
+        java.util.Set<String> severities = java.util.Arrays.stream(overrideSeverities.split(",")).map(String::trim).map(String::toLowerCase).filter(x -> !x.isEmpty()).collect(java.util.stream.Collectors.toUnmodifiableSet());
+        var settings = new com.opeshealth.orders_medication.application.RxService.DispenseSettings(severities.isEmpty() ? java.util.Set.of("*") : severities, Math.max(1, minReason),
+                java.time.Duration.ofMinutes(Math.max(0, voidWindowMinutes)), enforceOverrides);
+        return new com.opeshealth.orders_medication.application.RxService(tx, repo, stock, new RxAdapters.EncounterConsultations(encounters), billing, events, idem, clock).withAudit(auditRecorder)
+                .withDispenseSafety(new com.opeshealth.orders_medication.application.RxService.DispenseSafetyDeps(safetyChecks, identifiers, lots, patients, settings));
+    }
+
+    @Bean com.opeshealth.orders_medication.application.ProductIdentifierRepository productIdentifierRepository(JdbcTemplate jdbc) { return new JdbcProductIdentifierRepository(jdbc); }
+
+    @Bean
+    com.opeshealth.orders_medication.application.ProductIdentifierService productIdentifierService(TenantScopedTransactions tx, com.opeshealth.orders_medication.application.ProductIdentifierRepository repo, IdempotencyKeys idem, Clock clock) {
+        return new com.opeshealth.orders_medication.application.ProductIdentifierService(tx, repo, idem, clock).withAudit(auditRecorder);
     }
 
     @Bean

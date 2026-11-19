@@ -3,6 +3,7 @@ package com.opeshealth.orders_medication.api;
 import com.opeshealth.orders_medication.application.RxService;
 import com.opeshealth.orders_medication.application.StockException;
 import com.opeshealth.orders_medication.application.StockException.Kind;
+import com.opeshealth.orders_medication.domain.DispenseSafety;
 import com.opeshealth.orders_medication.domain.Rx;
 import com.opeshealth.platform.application.TenantContextHolder;
 import com.opeshealth.platform.application.TenantFeatureFlags;
@@ -37,6 +38,19 @@ public class RxController {
     public record OrderPage(List<OrderView> items, String nextCursor) {}
     public record DispensingView(String id, String orderId, int lineNo, String kind, int quantity, int requested, String lotId, String billingRef, String reason, String actor, Instant occurredAt) {}
     public record DispensingPage(List<DispensingView> items, String nextCursor) {}
+    public record OverrideRequest(String alertKey, String reason) {}
+    public record VerifyRequest(List<OverrideRequest> overrides) {}
+    public record ConfirmedLineRequest(Integer lineNo, Integer quantity, String barcode, String scanSkippedReason, String lotId, String lotOverrideReason) {}
+    public record ConfirmedDispenseRequest(List<ConfirmedLineRequest> items) {}
+    public record PatientView(String patientId, String fullName, Integer ageYears, String sex, String mrn, List<String> allergies, boolean allergiesRecorded, Double weightKg) {}
+    public record ActiveMedicationView(String orderId, String state, String medicationName, String dosage, String frequency, Instant orderedAt) {}
+    public record AlertView(String key, String type, String severity, String message, boolean overrideRequired) {}
+    public record SafetyView(String status, String datasetId, Integer datasetVersion, List<AlertView> alerts, List<String> notChecked, String review) {}
+    public record LotView(String lotId, String batchNumber, java.time.LocalDate expiryDate, int onHand) {}
+    public record ReviewLineView(int lineNo, String itemName, String unit, int remaining, LotView suggestedLot, int usableLots, Long unitPriceXaf, List<String> barcodes, List<String> drugCodes) {}
+    public record OverrideView(String alertKey, String alertType, String severity, String message, String reason, String actor, Instant occurredAt) {}
+    public record ReviewView(OrderView order, PatientView patient, List<ActiveMedicationView> activeMedications, SafetyView safety, List<ReviewLineView> lines, long voidWindowMinutes,
+                             List<OverrideView> overrides, List<DispensingView> voidable) {}
     public record DispenseOutcomeView(OrderView order, List<DispensingView> dispensings, int missing, boolean unpriced, boolean replay) {}
 
     private final RxService service;
@@ -79,8 +93,48 @@ public class RxController {
         return view(service.amend(gate(), id, ifMatch, new RxService.AmendInput(lines(in.lines()), in.prescriberLicenceNumber(), in.signatureRef())));
     }
 
+    /** C-14: optional body {overrides:[{alertKey, reason}]}; every alert of the dispense review that needs a reason must have one (422 OVERRIDE_REQUIRED otherwise). */
     @PostMapping("/{id}/verification")
-    public OrderView verify(@PathVariable String id, @RequestHeader("If-Match") long ifMatch) { return view(service.verify(gate(), id, ifMatch)); }
+    public OrderView verify(@PathVariable String id, @RequestHeader("If-Match") long ifMatch, @RequestBody(required = false) VerifyRequest in) {
+        var ctx = gate();
+        List<DispenseSafety.Override> overrides = in == null || in.overrides() == null ? List.of() : in.overrides().stream().map(o -> o == null ? null : new DispenseSafety.Override(o.alertKey(), o.reason())).toList();
+        return view(service.verify(ctx, id, ifMatch, overrides));
+    }
+
+    /** C-14: the pharmacist's order detail page (patient banner, active medications, safety alerts, FEFO lot, price, barcodes, undoable dispensings). */
+    @GetMapping("/{id}/dispense-review")
+    public ReviewView review(@PathVariable String id) {
+        var r = service.review(gate(), id);
+        var p = r.patient();
+        return new ReviewView(view(r.order()), p == null ? null : new PatientView(p.patientId(), p.fullName(), p.ageYears(), p.sex(), p.mrn(), p.allergies(), p.allergiesRecorded(), p.weightKg()),
+                r.activeMedications().stream().map(a -> new ActiveMedicationView(a.orderId(), a.state(), a.medicationName(), a.dosage(), a.frequency(), a.orderedAt())).toList(),
+                new SafetyView(r.safety().status(), r.safety().datasetId(), r.safety().datasetVersion(),
+                        r.safety().alerts().stream().map(a -> new AlertView(a.key(), a.type(), a.severity(), a.message(), a.overrideRequired())).toList(), r.safety().notChecked(), r.safety().review()),
+                r.lines().stream().map(l -> new ReviewLineView(l.line().lineNo(), l.itemName(), l.unit(), l.line().remaining(),
+                        l.suggestedLot() == null ? null : new LotView(l.suggestedLot().lotId(), l.suggestedLot().batchNumber(), l.suggestedLot().expiryDate(), l.suggestedLot().onHand()),
+                        l.usableLots(), l.unitPriceXaf(), l.barcodes(), l.drugCodes())).toList(),
+                r.voidWindowMinutes(),
+                r.overrides().stream().map(o -> new OverrideView(o.alertKey(), o.alertType(), o.severity(), o.message(), o.reason(), o.actor(), o.occurredAt())).toList(),
+                r.voidable().stream().map(RxController::view).toList());
+    }
+
+    /** C-14: dispensing from the confirm sheet: per line quantity (partial allowed), scanned barcode or skip reason, optional lot choice with reason. */
+    @PostMapping("/{id}/confirmed-dispensings")
+    public DispenseOutcomeView dispenseConfirmed(@PathVariable String id, @RequestHeader("If-Match") long ifMatch, @RequestHeader(value = "Idempotency-Key", required = false) String key,
+                                                 @RequestBody ConfirmedDispenseRequest in) {
+        var ctx = gate();
+        List<RxService.ConfirmedItem> items = in == null || in.items() == null ? null
+                : in.items().stream().map(i -> i == null ? null : new RxService.ConfirmedItem(i.lineNo(), i.quantity(), i.barcode(), i.scanSkippedReason(), i.lotId(), i.lotOverrideReason())).toList();
+        return view(service.dispenseConfirmed(ctx, id, ifMatch, items, key));
+    }
+
+    /** C-14: undo of one dispensing within the configured window: stock and charge reversed atomically, audited. */
+    @PostMapping("/{id}/dispensings/{dispensingId}/void")
+    public DispenseOutcomeView voidDispensing(@PathVariable String id, @PathVariable String dispensingId, @RequestHeader("If-Match") long ifMatch,
+                                              @RequestHeader(value = "Idempotency-Key", required = false) String key, @RequestBody ReasonRequest in) {
+        var ctx = gate();
+        return view(service.voidDispensing(ctx, id, dispensingId, ifMatch, in == null ? null : in.reason(), key));
+    }
 
     @PostMapping("/{id}/rejection")
     public OrderView reject(@PathVariable String id, @RequestHeader("If-Match") long ifMatch, @RequestBody ReasonRequest in) { return view(service.reject(gate(), id, ifMatch, in.reason())); }

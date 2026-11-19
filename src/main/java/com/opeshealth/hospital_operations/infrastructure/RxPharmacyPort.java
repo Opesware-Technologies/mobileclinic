@@ -27,4 +27,14 @@ public class RxPharmacyPort implements PharmacyPort {
             }, e.getMessage());
         }
     }
+
+    @Override
+    public Integer remaining(TenantContext ctx, String encounterId, String medicationRef) {
+        if (encounterId == null || medicationRef == null) return null;
+        try {
+            return rx.remainingForConsultation(ctx, encounterId, medicationRef).orElse(null);
+        } catch (StockException e) {
+            throw new OperationsException(e.kind() == StockException.Kind.FACILITY_FORBIDDEN ? OperationsException.Kind.FACILITY_FORBIDDEN : OperationsException.Kind.FORBIDDEN, e.getMessage());
+        }
+    }
 }
