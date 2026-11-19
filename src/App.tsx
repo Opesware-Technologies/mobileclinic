@@ -87,7 +87,7 @@ import { SET_PRICE_EVENT } from './pricing/setPriceNavigation.ts';
 import { CatalogueManager } from './components/CatalogueManager.tsx';
 import { DESKS } from './api/workflowApi';
 import { useAuth } from './context/AuthContext.tsx';
-import { useHashTab, tabLabel, documentTitle } from './navigation/routing';
+import { usePathTab, tabLabel, documentTitle } from './navigation/routing';
 import { tabStatus, canSeeTab } from './navigation/permissions';
 import { landingTab, bottomBarTabs } from './navigation/menus';
 import { canonicalTab } from './navigation/tabs';
@@ -102,9 +102,9 @@ import { BRAND_NAME } from './brand';
 export default function App() {
   const { currentUser, isAuthenticated, role, roles, logout, switchRole } = useAuth();
   const [language, setLanguage] = useState<Language>('en');
-  // The screen lives in the URL hash (#/<screen>): deep links, back/forward and refresh keep it. Every navigation,
+  // The screen lives in the URL path (/<screen>): deep links, back/forward and refresh keep it. Every navigation,
   // including onSelectTab / onNavigateTab calls from inside screens, goes through the same canSeeTab guard at render time.
-  const { tab: hashTab, navigate: setCurrentTab, replace: replaceTab } = useHashTab();
+  const { tab: hashTab, navigate: setCurrentTab, replace: replaceTab } = usePathTab();
   const home = landingTab(role);
   const currentTab = canonicalTab(hashTab || home);
   const status = tabStatus(roles, currentTab);
@@ -127,7 +127,7 @@ export default function App() {
   const t = translations[language];
   const pendingSyncCount = offlineDb.getPendingSyncCount();
 
-  // Role change: an empty hash, or a screen the new role may not open, lands on the role's dashboard.
+  // Role change: an empty path, or a screen the new role may not open, lands on the role's dashboard.
   // A deep link opened directly keeps its URL and shows the Not authorised / Page not found panel instead.
   const prevRole = useRef<AppRole | null>(null);
   useEffect(() => {
@@ -172,26 +172,6 @@ export default function App() {
     <div className="min-h-screen bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 transition-colors flex flex-col pb-16 lg:pb-0">
       {/* Real-Time Omnipresent Emergency Broadcast System Banner & Response Overlay */}
       <EmergencyBroadcastBanner />
-
-      {/* Offline Status Top Alert Strip (Quiet, unboxed) */}
-      <div className="no-print bg-teal-700 dark:bg-teal-900 text-white text-[11px] font-medium py-1 px-4 text-center flex items-center justify-center gap-2">
-        <Database className="w-3.5 h-3.5 text-teal-200" />
-        <span>{t.offlineStatus}</span>
-        <span className="text-teal-200">·</span>
-        <span>Medicabria · 100% field operational without internet</span>
-        {role !== 'patient' && pendingSyncCount > 0 && canSeeTab(roles, 'sync') && (
-          <>
-            <span className="text-teal-200">·</span>
-            <button
-              onClick={() => setCurrentTab('sync')}
-              className="inline-flex items-center gap-1 font-semibold underline text-amber-200 hover:text-white cursor-pointer"
-            >
-              <CloudUpload className="w-3.5 h-3.5 text-amber-300" />
-              <span>{pendingSyncCount} pending offline records (Open Sync Queue)</span>
-            </button>
-          </>
-        )}
-      </div>
 
       {/* Top Bar Navigation */}
       <TopBar
@@ -591,13 +571,10 @@ export default function App() {
       )}
 
       {/* Quiet Footer */}
-      <footer className="no-print mt-auto py-6 border-t border-slate-200 dark:border-slate-800 text-center text-xs text-slate-500 dark:text-slate-400">
-        <div className="max-w-7xl mx-auto px-4 flex flex-col sm:flex-row items-center justify-between gap-2">
+      <footer className="no-print mt-auto py-6 border-t border-slate-200 dark:border-slate-800 text-sm text-slate-500">
+        <div className="px-4 lg:px-6">
           <span>
-            {BRAND_NAME} · Developed by <strong>Opes Health Systems</strong>
-          </span>
-          <span className="font-mono text-[11px] text-slate-400">
-            Offline SQLite Wasm Engine · PostgreSQL Relational Model
+            © 2026 {BRAND_NAME} · Opes Health Systems
           </span>
         </div>
       </footer>

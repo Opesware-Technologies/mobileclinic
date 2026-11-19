@@ -80,7 +80,7 @@ export function mockApi(flags, routes = {}) {
   return { requests, handle };
 }
 
-const USERS = { admin: ['Dr. André', 'admin123'], clinician: ['Dr. Kwame', 'doctor123'], saas: ['Prof. Diane', 'superadmin123'] };
+const DEMO_ROLE = { admin: 'admin', clinician: 'clinician', saas: 'saas_admin' };
 /** Roles with no demo login profile yet: sign in through the real login screen, then hold only that role (as a Keycloak account would). */
 const ROLE_ONLY = new Set(['pharmacist', 'cashier', 'lab_technician', 'radiographer', 'triage_nurse', 'accountant', 'hr_payroll']);
 
@@ -91,10 +91,8 @@ export async function openApp(api, who = 'admin') {
   await page.route(`${API}/**`, api.handle);
   await page.route((url) => url.hostname !== 'localhost' && !url.href.startsWith(API), (r) => r.abort());
   await page.goto(APP);
-  const [profile, password] = USERS[ROLE_ONLY.has(who) ? 'admin' : who];
-  await page.getByText(profile, { exact: true }).click();
-  await page.getByPlaceholder('••••••••').fill(password);
-  await page.getByRole('button', { name: /^Sign in as/ }).click();
+  // One-click demo entry on the login screen (seeded offline profile for that role).
+  await page.getByTestId(`demo-role-${DEMO_ROLE[ROLE_ONLY.has(who) ? 'admin' : who]}`).click();
   // The login view stores the remembered session; the app picks it up on load.
   await page.waitForFunction(() => localStorage.getItem('mobileemr_auth_session') !== null);
   if (ROLE_ONLY.has(who)) {

@@ -3,7 +3,7 @@ import React from 'react';
 import { render, screen, act, fireEvent } from '@testing-library/react';
 import { Sidebar } from '../../components/Sidebar';
 import { NotAuthorisedPanel, NotFoundPanel } from '../panels';
-import { useHashTab, tabFromHash, hashForTab, documentTitle, tabLabel } from '../routing';
+import { useHashTab, usePathTab, tabFromHash, tabFromPath, hashForTab, pathForTab, isReservedPath, readTabFromLocation, documentTitle, tabLabel } from '../routing';
 import { ALL_ROLES } from '../roles';
 import { menuFor } from '../menus';
 import { canSeeTab } from '../permissions';
@@ -60,40 +60,85 @@ describe('panels', () => {
   });
 });
 
-describe('hash routing', () => {
+describe('path routing', () => {
   beforeEach(() => window.history.replaceState(null, '', '/'));
 
-  it('parses and builds hashes; titles every screen', () => {
+  it('parses and builds paths; titles every screen', () => {
+    expect(tabFromPath('/consult')).toBe('consult');
+    expect(tabFromPath('/consult/')).toBe('consult');
+    expect(tabFromPath('/')).toBe('');
+    expect(tabFromPath('')).toBe('');
+    expect(tabFromPath('/index.html')).toBe('');
+    expect(tabFromPath('/consult?code=abc&state=xyz')).toBe('consult');
+    expect(pathForTab('clin-maternity')).toBe('/clin-maternity');
+    expect(hashForTab('clin-maternity')).toBe('/clin-maternity');
     expect(tabFromHash('#/consult')).toBe('consult');
-    expect(tabFromHash('#consult')).toBe('consult');
-    expect(tabFromHash('')).toBe('');
-    expect(hashForTab('clin-maternity')).toBe('#/clin-maternity');
+    expect(useHashTab).toBe(usePathTab);
     expect(documentTitle(tabLabel('consult', 'en'))).toBe('Consultation · Medicabria');
     expect(tabLabel('followup', 'fr')).toBe('Suivi des patients');
     for (const t of TABS) expect(tabLabel(t.id, 'en')).toBe(t.en);
   });
 
+  it('never treats reserved paths as screens', () => {
+    for (const p of ['/verify/x', '/verify/CM-MED-2026-ABCDE12345', '/api/v1/x', '/auth/realms/opes', '/actuator/health', '/assets/index.js', '/api']) {
+      expect(isReservedPath(p)).toBe(true);
+      expect(tabFromPath(p)).toBe('');
+    }
+    expect(isReservedPath('/consult')).toBe(false);
+    window.history.replaceState(null, '', '/verify/x#/consult');
+    expect(readTabFromLocation()).toBe('');
+    expect(window.location.pathname).toBe('/verify/x');
+  });
+
   const Probe: React.FC = () => {
-    const { tab, navigate } = useHashTab();
-    return <div><span data-testid="tab">{tab}</span><button onClick={() => navigate('lab')}>go</button></div>;
+    const { tab, navigate, replace } = usePathTab();
+    return <div><span data-testid="tab">{tab}</span><button onClick={() => navigate('lab')}>go</button><button onClick={() => replace('billing')}>swap</button></div>;
   };
 
-  it('reads a deep link, pushes on navigate and follows back/forward', () => {
-    window.history.replaceState(null, '', '/#/consult');
+  it('reads a deep link, pushes on navigate, replaces without pushing and follows back/forward', () => {
+    window.history.replaceState(null, '', '/consult');
     render(<Probe />);
     expect(screen.getByTestId('tab').textContent).toBe('consult');
+    const before = window.history.length;
     fireEvent.click(screen.getByText('go'));
-    expect(window.location.hash).toBe('#/lab');
+    expect(window.location.pathname).toBe('/lab');
+    expect(window.location.hash).toBe('');
+    expect(window.history.length).toBe(before + 1);
     expect(screen.getByTestId('tab').textContent).toBe('lab');
+    fireEvent.click(screen.getByText('swap'));
+    expect(window.location.pathname).toBe('/billing');
+    expect(window.history.length).toBe(before + 1);
     act(() => {
-      window.history.replaceState(null, '', '/#/consult');
+      window.history.replaceState(null, '', '/consult');
       window.dispatchEvent(new PopStateEvent('popstate'));
     });
     expect(screen.getByTestId('tab').textContent).toBe('consult');
-    act(() => {
-      window.location.hash = '#/billing';
-      window.dispatchEvent(new HashChangeEvent('hashchange'));
-    });
-    expect(screen.getByTestId('tab').textContent).toBe('billing');
+  });
+
+  it('migrates a legacy #/<screen> URL to the path form once, without adding a history entry', () => {
+    window.history.replaceState(null, '', '/#/consult');
+    const before = window.history.length;
+    render(<Probe />);
+    expect(screen.getByTestId('tab').textContent).toBe('consult');
+    expect(window.location.pathname).toBe('/consult');
+    expect(window.location.hash).toBe('');
+    expect(window.history.length).toBe(before);
+  });
+
+  it('ignores the query string (Keycloak ?code=...&state=...) and survives its removal', () => {
+    window.history.replaceState(null, '', '/?code=abc&state=xyz');
+    const first = render(<Probe />);
+    expect(screen.getByTestId('tab').textContent).toBe('');
+    window.history.replaceState(null, '', window.location.pathname);
+    expect(window.location.pathname + window.location.search).toBe('/');
+    first.unmount();
+    window.history.replaceState(null, '', '/lab?code=abc&state=xyz');
+    const second = render(<Probe />);
+    expect(screen.getByTestId('tab').textContent).toBe('lab');
+    second.unmount();
+    window.history.replaceState(null, '', '/?code=abc&state=xyz#/consult');
+    render(<Probe />);
+    expect(screen.getByTestId('tab').textContent).toBe('consult');
+    expect(window.location.pathname + window.location.search).toBe('/consult?code=abc&state=xyz');
   });
 });

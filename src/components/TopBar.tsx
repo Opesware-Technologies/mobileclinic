@@ -36,6 +36,24 @@ import { offlineDb } from '../db/offlineSqlEngine.ts';
 import { useAuth } from '../context/AuthContext.tsx';
 import { EMR_MODULE_REGISTRY } from './SaasProgressAuditor.tsx';
 
+/** What the signed-in person sees under their name. */
+const ROLE_LABELS: Partial<Record<AppRole, { en: string; fr: string }>> = {
+  clinician: { en: 'Clinician', fr: 'Clinicien' },
+  triage_nurse: { en: 'Triage nurse', fr: 'Infirmier de triage' },
+  pharmacist: { en: 'Pharmacist', fr: 'Pharmacien' },
+  lab_technician: { en: 'Lab technician', fr: 'Technicien de laboratoire' },
+  radiographer: { en: 'Radiographer', fr: 'Radiographe' },
+  cashier: { en: 'Cashier', fr: 'Caissier' },
+  accountant: { en: 'Accountant', fr: 'Comptable' },
+  hr_payroll: { en: 'HR and payroll', fr: 'RH et paie' },
+  admin: { en: 'Hospital admin', fr: 'Administrateur de l’hôpital' },
+  saas_admin: { en: 'Platform admin', fr: 'Administrateur de la plateforme' },
+  platform_admin: { en: 'Platform admin', fr: 'Administrateur de la plateforme' },
+  patient: { en: 'Patient', fr: 'Patient' },
+  research_officer: { en: 'Research officer', fr: 'Chargé de recherche' },
+  fhir_partner: { en: 'Integration partner', fr: 'Partenaire d’intégration' },
+};
+
 interface TopBarProps {
   currentTab: string;
   onSelectTab: (tab: string) => void;
@@ -175,205 +193,97 @@ export const TopBar: React.FC<TopBarProps> = ({
 
   return (
     <>
-      <header className="no-print sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-slate-200">
-        <div className="max-w-7xl mx-auto px-3 sm:px-6 flex items-center justify-between gap-2 sm:gap-6 h-16">
-          {/* Zone 1: Mobile Menu Trigger + Wordmark and Brand */}
+      <header className="no-print sticky top-0 z-40 bg-white border-b border-slate-200">
+        <div className="px-3 sm:px-4 lg:px-6 flex items-center gap-3 h-16">
+          {/* Brand */}
           <div className="flex items-center gap-2.5 shrink-0">
             {role !== 'patient' && onToggleMobileMenu && (
               <button
                 onClick={onToggleMobileMenu}
-                className="lg:hidden p-2 rounded-lg border border-slate-200 text-slate-700 hover:bg-slate-100 transition-colors cursor-pointer"
+                className="lg:hidden w-10 h-10 inline-flex items-center justify-center rounded-lg border border-slate-200 text-slate-700 hover:bg-slate-100 transition-colors cursor-pointer"
                 aria-label="Open module navigation drawer"
               >
                 <Menu className="w-5 h-5" />
               </button>
             )}
-            <div className="w-9 h-9 rounded-lg bg-teal-700 flex items-center justify-center text-white shrink-0">
+            <div aria-hidden="true" className="w-9 h-9 rounded-lg bg-teal-700 flex items-center justify-center text-white shrink-0">
               <HeartPulse className="w-5 h-5" />
             </div>
-            <div className="min-w-0">
-              <span className="text-base sm:text-lg font-bold tracking-tight text-slate-900 whitespace-nowrap block leading-none">
-                {t.brandTitle}
-              </span>
-              <span className="hidden sm:block text-xs font-medium text-slate-500 mt-0.5 whitespace-nowrap">
-                {t.brandSubtitle}
-              </span>
-            </div>
+            <span className="hidden sm:block text-base font-semibold text-slate-900 whitespace-nowrap">{t.brandTitle}</span>
           </div>
 
-          {/* Zone 2: Global Command & Patient Search Trigger */}
-          <div className="flex-1 min-w-10 flex justify-center max-w-xs">
+          {/* Search */}
+          <div className="flex-1 min-w-0 flex justify-start lg:justify-center">
             {role !== 'patient' && (
               <button
                 type="button"
                 onClick={() => setShowCommandModal(true)}
-                title="Open Global Patient & Module Command Palette (Ctrl+K / Cmd+K)"
+                title="Search (Ctrl+K)"
                 aria-label="Search patients and modules"
-                className="w-full flex items-center justify-between gap-2 px-3 py-1.5 rounded-xl border border-slate-200 bg-slate-50 hover:border-teal-600 text-slate-500 text-xs transition-colors cursor-pointer"
+                className="w-full max-w-md h-10 flex items-center justify-between gap-2 px-3 rounded-lg border border-slate-300 bg-white hover:border-teal-700 text-slate-500 text-sm transition-colors cursor-pointer"
               >
-                <span className="flex items-center gap-2 truncate">
-                  <Search className="w-3.5 h-3.5 text-teal-600 shrink-0" />
-                  <span className="truncate hidden lg:inline">Search patients, modules...</span>
+                <span className="flex items-center gap-2 min-w-0">
+                  <Search className="w-4 h-4 shrink-0" />
+                  <span className="truncate">{language === 'fr' ? 'Rechercher un patient ou un écran' : 'Search patients or screens'}</span>
                 </span>
-                <kbd className="hidden lg:inline-block px-1.5 py-0.5 rounded bg-white border border-slate-200 text-xs font-mono font-bold text-slate-500 shrink-0">
-                  ⌘K
-                </kbd>
+                <kbd className="hidden md:inline-block px-1.5 py-0.5 rounded border border-slate-200 text-xs text-slate-500 shrink-0">Ctrl K</kbd>
               </button>
             )}
           </div>
 
-          {/* Zone 3: Controls & Primary Actions */}
-          <div className="flex items-center gap-1.5 sm:gap-2.5 min-w-0 shrink overflow-x-auto [scrollbar-width:none]">
+          {/* Actions */}
+          <div className="flex items-center gap-2 shrink-0">
             {bioFeedback && (
-              <span className="hidden md:inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-teal-50 border border-teal-200 text-teal-800 text-xs font-medium">
-                <CheckCircle2 className="w-3.5 h-3.5" />
+              <span role="status" className="hidden md:inline-flex items-center gap-1 px-2.5 h-10 rounded-lg bg-teal-50 border border-teal-200 text-teal-800 text-sm">
+                <CheckCircle2 className="w-4 h-4" />
                 <span>{bioFeedback}</span>
               </span>
             )}
 
-            {/* Dedicated SaaS Company Platform Admin Quick Trigger */}
-            <button
-              onClick={() => {
-                onSelectTab('platform-admin');
-                if (role !== 'saas_admin') {
-                  onRoleChange('saas_admin');
-                }
-              }}
-              title="SaaS Company Platform Super Admin: Manage all tenant hospitals and infrastructure"
-              className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border text-xs font-semibold transition-colors shrink-0 cursor-pointer ${
-                currentTab === 'platform-admin' || role === 'saas_admin'
-                  ? 'bg-indigo-900 text-white border-indigo-700 shadow-xs'
-                  : 'border-slate-200 text-slate-700 hover:bg-indigo-50'
-              }`}
-            >
-              <Globe2 className="w-3.5 h-3.5 text-indigo-500" />
-              <span className="font-bold">Platform Admin</span>
-            </button>
-
-            {/* Dedicated Pharmacy Data Engine & Licensing Trigger */}
-            <button
-              onClick={() => onSelectTab('pharmacy-data-engine')}
-              title="Pharmacy Data Engine, HIPAA Safe Harbor De-identifier & Hospital Value-Exchange Licensing"
-              className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border text-xs font-semibold transition-colors shrink-0 cursor-pointer ${
-                currentTab === 'pharmacy-data-engine'
-                  ? 'bg-teal-800 text-white border-teal-750 shadow-xs'
-                  : 'border-slate-200 text-slate-700 hover:bg-teal-50'
-              }`}
-            >
-              <Pill className="w-3.5 h-3.5 text-teal-600" />
-              <span className="font-bold">Data Engine &amp; Licensing</span>
-            </button>
-
-            {/* Quick Link to Admin & Facility Operations Hub */}
-            {role !== 'patient' && (
+            {role !== 'patient' && pendingSyncCount > 0 && (
               <button
-                onClick={() => onSelectTab('admin-hub')}
-                title="Facility Admin Panel, Onboarding, HR Lifecycle, Pricing & RBAC"
-                className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border text-xs font-semibold transition-colors shrink-0 cursor-pointer ${
-                  currentTab === 'admin-hub'
-                    ? 'bg-teal-800 text-white border-teal-800'
-                    : 'border-slate-200 text-slate-700 hover:bg-slate-50'
-                }`}
+                onClick={() => onSelectTab('sync')}
+                title={`${pendingSyncCount} records waiting to sync`}
+                className="hidden sm:inline-flex items-center gap-1.5 px-3 h-10 rounded-lg border border-amber-300 bg-amber-50 text-amber-900 hover:bg-amber-100 text-sm font-medium transition-colors cursor-pointer"
               >
-                <Building2 className="w-3.5 h-3.5 text-teal-600" />
-                <span className="hidden sm:inline">Admin Hub</span>
+                <CloudUpload className="w-4 h-4" />
+                <span>{pendingSyncCount}</span>
+                <span className="hidden xl:inline">{language === 'fr' ? 'à synchroniser' : 'to sync'}</span>
               </button>
             )}
 
-            {/* Quick Link to Field Outreach Mobile Smartphone App */}
-            {role !== 'patient' && (
-              <button
-                onClick={() => onSelectTab('mobile')}
-                title="Open Mobile Clinic Smartphone Touch Mode"
-                className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border text-xs font-semibold transition-colors shrink-0 cursor-pointer ${
-                  currentTab === 'mobile'
-                    ? 'bg-teal-800 text-white border-teal-800'
-                    : 'border-slate-200 text-slate-700 hover:bg-slate-50'
-                }`}
-              >
-                <Smartphone className="w-3.5 h-3.5 text-teal-600" />
-                <span className="hidden md:inline">Mobile App</span>
-              </button>
-            )}
-
-            {/* Quick Link to SaaS Launch Plan & Progress Auditor */}
-            {role !== 'patient' && (
-              <button
-                onClick={() => onSelectTab('audsaas')}
-                title="Open SaaS EMR Launch Plan & Progress Auditor"
-                className={`hidden lg:flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border text-xs font-semibold transition-colors shrink-0 cursor-pointer ${
-                  currentTab === 'audsaas'
-                    ? 'bg-teal-700 text-white border-teal-700'
-                    : 'border-slate-200 text-slate-700 hover:bg-slate-50'
-                }`}
-              >
-                <Compass className="w-3.5 h-3.5" />
-                <span>Launch Auditor</span>
-              </button>
-            )}
-
-            {/* Emergency Broadcast Quick Trigger */}
             {role !== 'patient' && onOpenEmergencyModal && (
               <button
                 onClick={onOpenEmergencyModal}
-                title="Broadcast critical hospital emergency (Code Blue, Code Red, Trauma STAT)"
-                className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-rose-300 bg-rose-50 text-rose-700 hover:bg-rose-100/70 text-xs font-bold transition-colors shrink-0 cursor-pointer"
+                title="Broadcast a hospital emergency"
+                aria-label="Emergency"
+                className="inline-flex items-center gap-1.5 px-3 h-10 rounded-lg border border-red-300 bg-white text-red-700 hover:bg-red-50 text-sm font-medium transition-colors cursor-pointer"
               >
-                <Siren className="w-3.5 h-3.5 text-rose-600" />
-                <span className="hidden sm:inline">Emergency</span>
+                <Siren className="w-4 h-4" />
+                <span className="hidden md:inline">{language === 'fr' ? 'Urgence' : 'Emergency'}</span>
               </button>
             )}
 
-            {/* Sync Queue Quick Action */}
-            {role !== 'patient' && (
-              <button
-                onClick={() => onSelectTab('sync')}
-                title={`${pendingSyncCount} pending offline records waiting for PostgreSQL sync`}
-                className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border text-xs font-semibold transition-colors shrink-0 cursor-pointer ${
-                  currentTab === 'sync'
-                    ? 'bg-teal-50 border-teal-500 text-teal-700'
-                    : pendingSyncCount > 0
-                    ? 'border-amber-300 bg-amber-50 text-amber-800 hover:bg-amber-100/60'
-                    : 'border-slate-200 text-slate-700 hover:bg-slate-50'
-                }`}
-              >
-                <CloudUpload
-                  className={`w-3.5 h-3.5 ${
-                    pendingSyncCount > 0
-                      ? 'text-amber-600'
-                      : 'text-slate-400'
-                  }`}
-                />
-                <span className="hidden md:inline">Sync</span>
-                {pendingSyncCount > 0 && (
-                  <span className="px-1.5 py-0.2 rounded text-xs bg-amber-500 text-white font-mono font-bold leading-tight">
-                    {pendingSyncCount}
-                  </span>
-                )}
-              </button>
-            )}
-
-            {/* Offline SQL Status & Direct Dump Button */}
-            <button
-              onClick={handleDownloadSql}
-              title="Download offline SQL dump of all patient and clinical data"
-              className="hidden xl:flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-slate-200 text-xs font-medium text-slate-700 hover:bg-slate-50 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+            <select
+              value={language}
+              onChange={(e) => onLanguageChange(e.target.value as Language)}
+              aria-label="Select Language"
+              className="h-10 px-2 rounded-lg border border-slate-300 bg-white text-sm text-slate-800 cursor-pointer"
             >
-              <Database className="w-3.5 h-3.5 text-teal-600" />
-              <span>.SQL Dump</span>
-            </button>
+              <option value="en">English</option>
+              <option value="fr">Français</option>
+              <option value="es">Español</option>
+              <option value="pidgin">Pidgin</option>
+              <option value="fulfulde">Fulfulde</option>
+            </select>
 
-            {/* Biometric Enrollment Quick Action */}
             {isBiometricAvailable && currentUser && (
               <button
                 onClick={handleRegisterBiometrics}
                 disabled={isRegLoading}
-                title="Enroll this device for secure biometric login (WebAuthn)"
-                className={`hidden sm:inline-flex p-2 rounded-lg transition-colors cursor-pointer ${
-                  currentUser.biometricCredentials?.length
-                    ? 'text-teal-600 bg-teal-50 border border-teal-200'
-                    : 'text-slate-500 hover:text-slate-900 hover:bg-slate-100'
-                }`}
+                title="Set up fingerprint or face sign-in on this device"
+                aria-label="Set up biometric sign-in"
+                className="hidden md:inline-flex w-10 h-10 items-center justify-center rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-100 transition-colors cursor-pointer"
               >
                 {isRegLoading ? (
                   <div className="w-4 h-4 border-2 border-teal-600/30 border-t-teal-600 rounded-full animate-spin" />
@@ -383,142 +293,27 @@ export const TopBar: React.FC<TopBarProps> = ({
               </button>
             )}
 
-            {/* Backup / Restore Modal Trigger */}
-            <button
-              onClick={() => setShowBackupModal(true)}
-              title="Backup or restore offline clinic data"
-              className="hidden sm:inline-flex p-2 rounded-lg text-slate-500 hover:text-slate-900 hover:bg-slate-100 transition-colors cursor-pointer"
-            >
-              <HardDriveDownload className="w-4 h-4" />
-            </button>
-
-            {/* 5-Language Switcher (Responsive: Dropdown on Mobile, Segmented on Tablet+) */}
-            <select
-              value={language}
-              onChange={(e) => onLanguageChange(e.target.value as Language)}
-              aria-label="Select Language"
-              className="sm:hidden px-2 py-1.5 rounded-lg border border-slate-200 bg-slate-100 text-xs font-semibold text-slate-800"
-            >
-              <option value="en">EN</option>
-              <option value="fr">FR</option>
-              <option value="es">ES</option>
-              <option value="pidgin">PG</option>
-              <option value="fulfulde">FF</option>
-            </select>
-
-            <div className="hidden sm:flex items-center bg-slate-100 p-0.5 rounded-lg text-xs font-medium">
-              {(['en', 'fr', 'es', 'pidgin', 'fulfulde'] as Language[]).map((lang) => (
-                <button
-                  key={lang}
-                  onClick={() => onLanguageChange(lang)}
-                  className={`px-2 py-1 rounded-md transition-colors cursor-pointer uppercase ${
-                    language === lang
-                      ? 'bg-white text-teal-700 shadow-xs font-semibold'
-                      : 'text-slate-600 hover:text-slate-900'
-                  }`}
-                >
-                  {lang === 'pidgin' ? 'PG' : lang === 'fulfulde' ? 'FF' : lang}
-                </button>
-              ))}
-            </div>
-
-            {/* Light mode only: the dark-mode toggle was removed (owner design rule). */}
-
-            {/* User Profile Badge */}
             {currentUser && (
-              <div className="hidden 2xl:flex items-center gap-2 px-2.5 py-1 rounded-lg bg-slate-50 border border-slate-200 text-xs">
-                <div className="w-6 h-6 rounded-md bg-teal-700 text-white flex items-center justify-center font-bold text-xs">
-                  {currentUser.fullName.charAt(0)}
+              <div className="hidden lg:flex items-center gap-2 pl-2 border-l border-slate-200">
+                <div aria-hidden="true" className="w-9 h-9 rounded-full bg-slate-100 text-slate-700 flex items-center justify-center text-sm font-semibold">
+                  {currentUser.fullName.replace(/^(Dr\.|Prof\.)\s*/i, '').charAt(0)}
                 </div>
-                <div className="text-left leading-tight">
-                  <span className="font-semibold text-slate-900 block max-w-[120px] truncate">
-                    {currentUser.fullName}
-                  </span>
-                  <span className="text-xs text-slate-400 font-mono block">
-                    {currentUser.minSanteId || currentUser.role}
-                  </span>
+                <div className="leading-tight min-w-0">
+                  <span className="block text-sm font-medium text-slate-900 max-w-40 truncate">{currentUser.fullName}</span>
+                  <span className="block text-sm text-slate-500 max-w-40 truncate">{ROLE_LABELS[role]?.[language === 'fr' ? 'fr' : 'en'] ?? role}</span>
                 </div>
               </div>
             )}
 
-            {/* Role Switcher Menu (Compact select on mobile, segmented on md+) */}
-            <select
-              value={role}
-              onChange={(e) => {
-                const newRole = e.target.value as AppRole;
-                onRoleChange(newRole);
-                if (newRole === 'saas_admin') {
-                  onSelectTab('platform-admin');
-                }
-              }}
-              aria-label="Switch Role"
-              className="md:hidden px-2 py-1.5 rounded-lg border border-slate-200 bg-slate-100 text-xs font-semibold text-slate-800"
-            >
-              <option value="clinician">Clinician</option>
-              <option value="admin">Hospital Admin</option>
-              <option value="saas_admin">SaaS Platform Admin</option>
-              <option value="patient">Patient Portal</option>
-            </select>
-
-            <div className="hidden md:flex items-center bg-slate-100 p-0.5 rounded-lg text-xs font-semibold">
-              <button
-                onClick={() => onRoleChange('clinician')}
-                className={`px-2 py-1 rounded-md transition cursor-pointer ${
-                  role === 'clinician'
-                    ? 'bg-white text-teal-700 shadow-2xs font-bold'
-                    : 'text-slate-600'
-                }`}
-                title="Switch to Clinician Mode"
-              >
-                Clinician
-              </button>
-              <button
-                onClick={() => onRoleChange('admin')}
-                className={`px-2 py-1 rounded-md transition cursor-pointer ${
-                  role === 'admin'
-                    ? 'bg-white text-teal-700 shadow-2xs font-bold'
-                    : 'text-slate-600'
-                }`}
-                title="Switch to Hospital Admin Mode"
-              >
-                Admin
-              </button>
-              <button
-                onClick={() => {
-                  onRoleChange('saas_admin');
-                  onSelectTab('platform-admin');
-                }}
-                className={`px-2 py-1 rounded-md transition cursor-pointer ${
-                  role === 'saas_admin'
-                    ? 'bg-indigo-700 text-white shadow-2xs font-bold'
-                    : 'text-slate-600'
-                }`}
-                title="Switch to SaaS Platform Super Admin Mode"
-              >
-                SaaS Admin
-              </button>
-              <button
-                onClick={() => onRoleChange('patient')}
-                className={`px-2 py-1 rounded-md transition cursor-pointer ${
-                  role === 'patient'
-                    ? 'bg-white text-teal-700 shadow-2xs font-bold'
-                    : 'text-slate-600'
-                }`}
-                title="Switch to Patient Portal"
-              >
-                Patient
-              </button>
-            </div>
-
-            {/* Logout Button */}
             {onLogout && (
               <button
                 onClick={onLogout}
-                title="Log out of Medicabria session"
-                className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-slate-200 hover:border-rose-300 text-slate-600 hover:text-rose-600 text-xs font-medium transition-colors cursor-pointer"
+                title="Log out"
+                aria-label="Logout"
+                className="inline-flex items-center gap-1.5 px-3 h-10 rounded-lg border border-slate-300 text-slate-700 hover:bg-slate-50 text-sm font-medium transition-colors cursor-pointer"
               >
-                <LogOut className="w-3.5 h-3.5" />
-                <span className="hidden xl:inline">Logout</span>
+                <LogOut className="w-4 h-4" />
+                <span className="hidden xl:inline">{language === 'fr' ? 'Déconnexion' : 'Logout'}</span>
               </button>
             )}
           </div>
