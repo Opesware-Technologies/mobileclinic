@@ -2,6 +2,7 @@ import { router } from 'expo-router';
 import { useApp } from '../../../src/AppProvider';
 import { canOpen, ROLE_LABELS, primaryRole } from '../../../src/auth/roles';
 import { useI18n } from '../../../src/i18n';
+import { flowText } from '../../../src/flows/strings';
 import { Avatar, Row, Screen, Section } from '../../../src/ui/components';
 
 export default function More() {
@@ -15,6 +16,7 @@ export default function More() {
         <Row last leading={<Avatar name={user?.name} size={48} />} title={user?.name ?? ''} subtitle={`${t('signedInAs')} ${user?.username ?? ''}${role ? ` · ${ROLE_LABELS[role][lang]}` : ''}`} />
       </Section>
       <Section>
+        {canOpen(roles, 'handover') ? <Row leading={<Avatar icon="swap-horizontal-outline" />} title={flowText(lang, 'handovers')} onPress={() => router.push('/(staff)/handovers')} /> : null}
         <Row leading={<Avatar icon="notifications-outline" />} title={t('notifications')} onPress={() => router.push('/(staff)/notifications')} />
         {canOpen(roles, 'verifyDocument') ? <Row leading={<Avatar icon="qr-code-outline" />} title={t('verifyDocument')} onPress={() => router.push('/verify')} /> : null}
         <Row last leading={<Avatar icon="sync-outline" />} title={t('sync')} onPress={() => router.push('/sync')} />

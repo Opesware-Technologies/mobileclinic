@@ -63,7 +63,8 @@ export function primaryRole(roles: readonly AppRole[]): AppRole | null {
 export type ScreenId =
   | 'dashboard' | 'patients' | 'patientRegister' | 'patientDetail' | 'queue' | 'triage' | 'encounter' | 'emar'
   | 'labWorklist' | 'pharmacyQueue' | 'worklist' | 'inbox' | 'notifications' | 'verifyDocument'
-  | 'patientLookup' | 'patientBanner' | 'wristbandIssue' | 'wristbandScan' | 'resultAck' | 'roleDashboard' | 'myNotifications' | 'pushDevices' | 'billing' | 'precautionWrite';
+  | 'patientLookup' | 'patientBanner' | 'wristbandIssue' | 'wristbandScan' | 'resultAck' | 'roleDashboard' | 'myNotifications' | 'pushDevices' | 'billing' | 'precautionWrite'
+  | 'handover' | 'progressNotes' | 'progressNoteWrite';
 
 /** Roles allowed per practitioner screen (server role sets of the endpoints each screen calls). */
 export const SCREEN_ROLES: Record<ScreenId, AppRole[]> = {
@@ -114,6 +115,12 @@ export const SCREEN_ROLES: Record<ScreenId, AppRole[]> = {
   precautionWrite: ['clinician', 'triage_nurse'],
   // GET /revenue-cycle/invoices
   billing: ['saas_admin', 'admin', 'clinician', 'cashier', 'accountant'],
+  // GET|POST /outpatient-clinical/handovers, POST /handovers/{id}/acknowledge (shift handover, SBAR)
+  handover: ['clinician', 'triage_nurse'],
+  // GET /outpatient-clinical/patients/{id}/progress-notes
+  progressNotes: ['clinician', 'triage_nurse'],
+  // POST /outpatient-clinical/progress-notes and /{id}/sign
+  progressNoteWrite: ['clinician'],
 };
 
 export function canOpen(roles: readonly AppRole[], screen: ScreenId): boolean {
