@@ -386,8 +386,8 @@ class StaffServiceTest {
         JsonNode one = body(mvc.perform(get("/api/v1/workforce/payslips/" + p.id())).andExpect(status().isOk()));
         assertThat(one.get("cnpsMatricule").isNull()).isTrue();
         assertThat(one.get("redacted").asBoolean()).isTrue();
-        assertThat(one.get("netPayableXaf").asLong()).isEqualTo(p.calc().netPayableXaf());
-        assertThat(one.get("grossSalaryXaf").asLong()).isEqualTo(p.calc().grossSalaryXaf());
+        assertThat(one.get("netPayableXaf").asLong()).isEqualTo((long) p.calc().netPayableXaf());
+        assertThat(one.get("grossSalaryXaf").asLong()).isEqualTo((long) p.calc().grossSalaryXaf());
         String list = mvc.perform(get("/api/v1/workforce/payslips").param("periodMonth", "2027-02")).andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
         assertThat(list).doesNotContain("CNPS-SECRET").contains("Redact Me");
         as("ten_w9", "hr_payroll", "u-hr-r");

@@ -13,6 +13,7 @@ import org.springframework.web.bind.annotation.*;
 @RequestMapping("/api/v1/workforce/payslips")
 @ConditionalOnProperty(name = "opes.api.v1.enabled", havingValue = "true")
 public class PayslipsController extends WorkforceApi {
+    private static final tools.jackson.databind.json.JsonMapper JSON = tools.jackson.databind.json.JsonMapper.builder().build();
     private final StaffService service;
 
     public PayslipsController(StaffService service, TenantFeatureFlags flags) {
@@ -68,11 +69,14 @@ public class PayslipsController extends WorkforceApi {
     /** submitted -> draft with a reason, by admin or accountant who is NOT the preparer. The role is checked before the body is looked at. */
     @PostMapping("/{id}/rejection")
     public PayslipView reject(@PathVariable String id, @RequestHeader(value = "If-Match", required = false) String ifMatch, @RequestHeader(value = "Idempotency-Key", required = false) String key,
-                              @RequestBody(required = false) PayslipRejectionRequest in) {
+                              @RequestBody(required = false) String raw) {
         var ctx = gate();
         service.authorizeCheck(ctx);
         long v = version(ifMatch);
         requireKey(key);
+        PayslipRejectionRequest in;   // the body is parsed only after the role check (403 before 400)
+        try { in = raw == null || raw.isBlank() ? null : JSON.readValue(raw, PayslipRejectionRequest.class); }
+        catch (RuntimeException e) { throw new com.opeshealth.workforce.application.WorkforceException(com.opeshealth.workforce.application.WorkforceException.Kind.INVALID, "malformed JSON body"); }
         if (in == null || in.reason() == null || in.reason().isBlank()) throw new com.opeshealth.workforce.application.WorkforceException(com.opeshealth.workforce.application.WorkforceException.Kind.INVALID, "reason is required");
         return out(ctx, service.reject(ctx, id, v, in.reason(), key));
     }
