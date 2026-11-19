@@ -23,10 +23,10 @@ const OneTimeSecret: React.FC<{ title: string; value: string; onClose: () => voi
   const [copied, setCopied] = useState(false);
   return (
     <div role="dialog" aria-label={title} className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
-      <div className="bg-white dark:bg-slate-900 rounded-xl p-6 max-w-lg w-full space-y-3">
+      <div className="bg-white rounded-xl p-6 max-w-lg w-full space-y-3">
         <h3 className="text-base font-bold flex items-center gap-2"><ShieldAlert className="w-4 h-4 text-amber-600" aria-hidden="true" />{title}</h3>
         <p className="text-xs text-rose-700">{t('This is shown ONCE. Copy it now: it cannot be displayed again (only a hash is stored).')}</p>
-        <code data-testid="one-time-secret" className="block break-all p-2 rounded bg-slate-100 dark:bg-slate-800 text-xs">{value}</code>
+        <code data-testid="one-time-secret" className="block break-all p-2 rounded bg-slate-100 text-xs">{value}</code>
         <div className="flex justify-end gap-2">
           <button type="button" onClick={() => { void navigator.clipboard?.writeText(value); setCopied(true); }} className="px-3 py-2 text-xs border rounded-lg inline-flex items-center gap-1">
             <Copy className="w-3 h-3" aria-hidden="true" />{copied ? t('Copied') : t('Copy')}
@@ -78,7 +78,7 @@ export const ApiAccessAdmin: React.FC<{ language?: AdminLanguage }> = ({ languag
       {secret && <OneTimeSecret title={secret.title} value={secret.value} onClose={() => setSecret(null)} t={t} />}
 
       {keys && (
-        <section className="bg-white dark:bg-slate-900 rounded-xl border p-5 space-y-4">
+        <section className="bg-white rounded-xl border p-5 space-y-4">
           <h2 className="text-base font-bold flex items-center gap-2"><KeyRound className="w-4 h-4 text-teal-700" aria-hidden="true" />{t('API clients & keys')}</h2>
           {clients.loadError && <div role="alert" aria-live="assertive" className="p-2 rounded bg-amber-50 text-xs text-amber-900">API clients could not be loaded: {clients.loadError}</div>}
           <form className="flex gap-2" onSubmit={(e) => { e.preventDefault(); if (!clientName.trim()) return;
@@ -131,7 +131,7 @@ export const ApiAccessAdmin: React.FC<{ language?: AdminLanguage }> = ({ languag
       )}
 
       {hooks && (
-        <section className="bg-white dark:bg-slate-900 rounded-xl border p-5 space-y-4">
+        <section className="bg-white rounded-xl border p-5 space-y-4">
           <h2 className="text-base font-bold flex items-center gap-2"><Webhook className="w-4 h-4 text-teal-700" aria-hidden="true" />{t('Webhooks')}</h2>
           {(subs.loadError || eventTypes.loadError) && <div role="alert" aria-live="assertive" className="p-2 rounded bg-amber-50 text-xs text-amber-900">Webhooks could not be loaded: {subs.loadError || eventTypes.loadError}</div>}
           <form className="space-y-2 text-xs" onSubmit={(e) => { e.preventDefault();

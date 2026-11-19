@@ -164,14 +164,14 @@ export const TenantOnboardingWizard: React.FC<{ language?: AdminLanguage }> = ({
           {steps.map((s, i) => (
             <li key={s}>
               <button type="button" disabled={disabledStep(i + 1)} aria-current={step === i + 1 ? 'step' : undefined} onClick={() => setStep(i + 1)}
-                className={`px-3 py-1.5 rounded-lg border font-bold ${step === i + 1 ? 'bg-teal-700 text-white' : 'bg-white dark:bg-slate-900'} disabled:opacity-40`}>{t(s)}</button>
+                className={`px-3 py-1.5 rounded-lg border font-bold ${step === i + 1 ? 'bg-teal-700 text-white' : 'bg-white'} disabled:opacity-40`}>{t(s)}</button>
             </li>
           ))}
         </ol>
       </nav>
 
       {step === 1 && (
-        <section aria-label={t('1. Provision tenant')} className="bg-white dark:bg-slate-900 rounded-xl border p-5 space-y-4">
+        <section aria-label={t('1. Provision tenant')} className="bg-white rounded-xl border p-5 space-y-4">
           {plans.loadError && <div role="alert" className="p-2 rounded bg-amber-50 text-amber-900">{plans.loadError}</div>}
           {pricing.loadError && <div role="alert" className="p-2 rounded bg-amber-50 text-amber-900">{t('Pricing settings could not be loaded; the price band is unknown.')} {pricing.loadError}</div>}
           {band && (
@@ -214,7 +214,7 @@ export const TenantOnboardingWizard: React.FC<{ language?: AdminLanguage }> = ({
       )}
 
       {step === 2 && tenant && (
-        <section aria-label={t('2. Module flags')} className="bg-white dark:bg-slate-900 rounded-xl border p-5 space-y-3">
+        <section aria-label={t('2. Module flags')} className="bg-white rounded-xl border p-5 space-y-3">
           <p>{t('Flags start OFF. Entitled modules for this plan')}: <strong data-testid="entitled">{(tenantPlan?.apiModules ?? []).join(', ') || '-'}</strong></p>
           <button type="button" className={btnCls} onClick={() => void applyEntitlements()}>{t('Apply plan entitlements')}</button>
           {tenantPlan?.apiModules?.length === 0 && <p>{t('The plan includes no modules: nothing to apply.')}</p>}
@@ -235,7 +235,7 @@ export const TenantOnboardingWizard: React.FC<{ language?: AdminLanguage }> = ({
       )}
 
       {step === 3 && tenant && (
-        <section aria-label={t('3. First administrator')} className="bg-white dark:bg-slate-900 rounded-xl border p-5 space-y-3">
+        <section aria-label={t('3. First administrator')} className="bg-white rounded-xl border p-5 space-y-3">
           <p className="text-slate-600">{t('The administrator account must already exist in the identity provider. No password or token is entered or stored here.')}</p>
           <form className="grid md:grid-cols-2 gap-2" onSubmit={createAdmin}>
             <input aria-label={t('Identity provider subject (uid)')} placeholder={t('Identity provider subject (uid)')} value={admin.subjectId} onChange={(e) => setAdmin({ ...admin, subjectId: e.target.value })} className={inputCls} maxLength={120} />
@@ -250,7 +250,7 @@ export const TenantOnboardingWizard: React.FC<{ language?: AdminLanguage }> = ({
       )}
 
       {step === 4 && tenant && (
-        <section aria-label={t('4. Invoice preview')} className="bg-white dark:bg-slate-900 rounded-xl border p-5 space-y-3">
+        <section aria-label={t('4. Invoice preview')} className="bg-white rounded-xl border p-5 space-y-3">
           <div className="flex gap-2 items-center">
             <select aria-label={t('Invoice cycle')} value={cycle} onChange={(e) => setCycle(e.target.value as (typeof CYCLES)[number])} className="border rounded px-2 py-1">{CYCLES.map((c) => <option key={c} value={c}>{c}</option>)}</select>
             <button type="button" className={btnCls} onClick={showInvoice}>{t('Show invoice preview')}</button>

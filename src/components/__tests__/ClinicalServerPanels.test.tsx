@@ -11,7 +11,7 @@ import { ClinicalScoresPanel } from '../ClinicalScoresPanel.tsx';
 import { MedicationSafetyCheckPanel, MedicationSafetyDatasetsPanel, parseCodeLines } from '../MedicationSafetyPanels.tsx';
 import { ReferralsPanel } from '../ReferralsPanel.tsx';
 import { EmarPanel } from '../EmarPanel.tsx';
-import { PaediatricsPanel, parseGivenDoses } from '../PaediatricsPanel.tsx';
+import { PaediatricsPanel, dosesFromRows } from '../PaediatricsPanel.tsx';
 import { OncologyPanel } from '../OncologyPanel.tsx';
 import { installApi, uninstallApi, apiCalls } from './wiringTestKit';
 
@@ -232,9 +232,9 @@ describe('EmarPanel', () => {
 });
 
 describe('PaediatricsPanel', () => {
-  it('parses dose lines', () => {
-    expect(parseGivenDoses('BCG|1|2026-01-02').given).toEqual([{ vaccineCode: 'BCG', doseNumber: 1, givenOn: '2026-01-02' }]);
-    expect(parseGivenDoses('BCG|x|2026').bad).toBe(1);
+  it('builds given doses from structured rows', () => {
+    expect(dosesFromRows([{ vaccine: 'BCG', dose: '1', date: '2026-01-02' }, { vaccine: '', dose: '', date: '' }]).given).toEqual([{ vaccineCode: 'BCG', doseNumber: 1, givenOn: '2026-01-02' }]);
+    expect(Object.keys(dosesFromRows([{ vaccine: 'BCG', dose: 'x', date: '2026' }]).errors)).toEqual(['row0-dose', 'row0-date']);
   });
   it('ON: z-score and immunisation assessment call the right endpoints', async () => {
     const reqs = installApi(['neonatal'], (r) => (r.method === 'POST' ? { status: 200, body: { zScore: -1.2, doses: [] } } : { status: 200, body: { items: [{ id: 's1', kind: 'growth_lms', indicator: 'weight_for_age', sex: 'male', source: 'Clinic WHO import', version: '1', rowCount: 10, active: true }] } }));
@@ -248,8 +248,10 @@ describe('PaediatricsPanel', () => {
     expect(apiCalls(reqs).find((r) => r.path.endsWith('/growth-zscores'))!.body).toEqual({ indicator: 'weight_for_age', sex: 'male', dateOfBirth: '2025-01-01', measuredOn: '2025-07-01', value: 7.5 });
     const e = screen.getByTestId('paed-epi'); fireEvent.click(e.querySelector('summary')!);
     const ei = e.querySelectorAll('input'); fireEvent.change(ei[0], { target: { value: '2025-01-01' } }); fireEvent.change(ei[1], { target: { value: '2025-07-01' } });
-    fireEvent.change(e.querySelector('textarea')!, { target: { value: 'BCG|1|2025-01-02' } });
-    fireEvent.click(e.querySelector('button')!);
+    fireEvent.change(screen.getByLabelText('Vaccine 1'), { target: { value: 'BCG' } });
+    fireEvent.change(screen.getByLabelText('Dose number 1'), { target: { value: '1' } });
+    fireEvent.change(screen.getByLabelText('Date given 1'), { target: { value: '2025-01-02' } });
+    fireEvent.click(screen.getByText('Assess'));
     await waitFor(() => expect(apiCalls(reqs).some((r) => r.path.endsWith('/immunisation-assessments'))).toBe(true));
     expect(apiCalls(reqs).find((r) => r.path.endsWith('/immunisation-assessments'))!.body).toEqual({ dateOfBirth: '2025-01-01', asOf: '2025-07-01', given: [{ vaccineCode: 'BCG', doseNumber: 1, givenOn: '2025-01-02' }] });
   });

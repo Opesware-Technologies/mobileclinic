@@ -8,6 +8,7 @@
 import React from 'react';
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+vi.mock('../../context/AuthContext.tsx', () => ({ useAuth: () => ({ currentUser: { fullName: 'Synthetic Signed-in Clinician', clinicianRole: 'doctor' } }) }));
 import { DoctorConsultation } from '../DoctorConsultation.tsx';
 import { offlineDb } from '../../db/offlineSqlEngine.ts';
 import { translations } from '../../i18n/translations.ts';
@@ -97,7 +98,8 @@ describe('DoctorConsultation Component', () => {
     );
 
     // Click + Log Rapid Test button
-    const logTestBtn = screen.getByRole('button', { name: /\+ Log Rapid Test/i });
+    fireEvent.change(screen.getByLabelText(/Point-of-care test/i), { target: { value: 'Negative' } });
+    const logTestBtn = screen.getByRole('button', { name: /\+ Log point-of-care test/i });
     fireEvent.click(logTestBtn);
 
     // Ordered test should appear in lab orders list
@@ -169,7 +171,7 @@ describe('DoctorConsultation Component', () => {
     const encounters = offlineDb.getEncounters();
     const savedEncounter = encounters.find((enc) => enc.patientId === activePatient.id && enc.primaryDiagnosis.includes('Malaria'));
     expect(savedEncounter).toBeDefined();
-    expect(savedEncounter?.clinicianName).toBe('Dr. Michael Chen');
+    expect(savedEncounter?.clinicianName).toBe('Synthetic Signed-in Clinician');
   });
 
   it('allows quick switching between patients from the triage queue header bar', () => {
