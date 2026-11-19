@@ -10,6 +10,7 @@ import { useModuleApi, useIdempotentWrite } from '../api/moduleSource';
 import { createMoneyControlsApi, type MoneyRules, type Refund, type RefundStatus } from '../api/moneyControlsApi';
 import type { Payment } from '../api/revenueCycleApi';
 import { wpT, type WpLanguage } from '../i18n/wiringScreens';
+import { RefundNote } from './finance/RefundNote';
 import { Banner, Field, Msgs, TabPanel, Tabs, btnCls, dash, errText, inputCls, primaryBtnCls, useAction } from './wiring/wiringUi.tsx';
 
 type Tab = 'rules' | 'refunds' | 'reconcile';
@@ -29,7 +30,7 @@ export const MoneyControlsPanel: React.FC<{ role?: string; language?: WpLanguage
         tabs={[{ id: 'rules', label: t('Money rules') }, { id: 'refunds', label: t('Refunds') }, { id: 'reconcile', label: t('Reconciliation') }]} />
       <TabPanel id={tab}>
         {tab === 'rules' && <RulesTab api={api} t={t} mayAct={role === 'admin'} />}
-        {tab === 'refunds' && <RefundsTab api={api} t={t} mayAct={mayAct} role={role} />}
+        {tab === 'refunds' && <RefundsTab api={api} t={t} mayAct={mayAct} role={role} language={language} />}
         {tab === 'reconcile' && <ReconcileTab api={api} t={t} mayAct={role === 'admin'} />}
       </TabPanel>
     </section>
@@ -82,7 +83,8 @@ function RulesTab({ api, t, mayAct }: { api: Api; t: T; mayAct: boolean }) {
   );
 }
 
-function RefundsTab({ api, t, mayAct, role }: { api: Api; t: T; mayAct: boolean; role: string }) {
+function RefundsTab({ api, t, mayAct, role, language }: { api: Api; t: T; mayAct: boolean; role: string; language?: string }) {
+  const [note, setNote] = useState<Refund | null>(null);
   const [items, setItems] = useState<Refund[]>([]);
   const [cursor, setCursor] = useState<string | null>(null);
   const [filter, setFilter] = useState<'' | RefundStatus>('');
@@ -152,11 +154,13 @@ function RefundsTab({ api, t, mayAct, role }: { api: Api; t: T; mayAct: boolean;
                   <input id={`dr-${r.id}`} className={inputCls + ' max-w-[14rem]'} placeholder={t('Decision reason')} value={decision[r.id] ?? ''} onChange={(e) => setDecision((x) => ({ ...x, [r.id]: e.target.value }))} />
                   <button className={btnCls} disabled={act.busy} onClick={() => decide(r, 'approve')}>{t('Approve')}</button>
                   <button className={btnCls} disabled={act.busy} onClick={() => decide(r, 'reject')}>{t('Reject')}</button>
-                </div>)}</td>
+                </div>)}
+                {r.status === 'approved' && <button type="button" className={btnCls} onClick={() => setNote(r)}>{language === 'fr' ? 'Note de remboursement' : 'Refund note'}</button>}</td>
             </tr>))}</tbody>
         </table></div>
       )}
       {cursor && <button className={btnCls} onClick={() => void load(cursor)}>{t('Load more')}</button>}
+      {note && <RefundNote refund={note} language={language} onClose={() => setNote(null)} />}
     </div>
   );
 }
