@@ -13,7 +13,9 @@ export default function StaffLayout() {
       <Stack.Screen name="encounter/[id]" options={{ title: t('encounter') }} />
       <Stack.Screen name="emar" options={{ title: t('emar') }} />
       <Stack.Screen name="lab" options={{ title: t('lab') }} />
-      <Stack.Screen name="pharmacy" options={{ title: t('pharmacy') }} />
+      <Stack.Screen name="pharmacy/index" options={{ title: t('pharmacy') }} />
+      <Stack.Screen name="pharmacy/[id]" options={{ title: t('dispense') }} />
+      <Stack.Screen name="pharmacy/scan" options={{ title: t('dispense'), presentation: 'modal' }} />
       <Stack.Screen name="worklist/[queue]" options={{ title: t('worklist') }} />
       <Stack.Screen name="scan" options={{ title: t('scanWristband'), presentation: 'modal' }} />
       <Stack.Screen name="queue" options={{ title: t('queueTitle') }} />
