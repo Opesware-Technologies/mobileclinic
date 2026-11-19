@@ -544,6 +544,9 @@ export const InsuranceVerifier: React.FC = () => {
                       <td className="text-right tabular-nums whitespace-nowrap">{pec.ceilingAmountXaf.toLocaleString()} XAF</td>
                       <td className="text-right tabular-nums whitespace-nowrap">
                         {pec.consumedAmountXaf.toLocaleString()} XAF <span className="text-xs text-slate-500">({usedPct}%)</span>
+                        <span aria-hidden="true" className="mt-1 ml-auto block h-1.5 w-24 rounded-full bg-slate-100 overflow-hidden">
+                          <span className="block h-full bg-teal-600" style={{ width: `${usedPct}%` }} />
+                        </span>
                       </td>
                       <td className="text-right tabular-nums whitespace-nowrap font-semibold text-slate-900">{remainingXaf.toLocaleString()} XAF</td>
                       <td className="whitespace-nowrap tabular-nums text-slate-700">{pec.expiresAt}</td>

@@ -31,6 +31,13 @@ import { GeneralLedgerPanel } from './GeneralLedgerPanel.tsx';
 import { FinanceReportsPanel } from './finance/FinanceReportsPanel';
 import { PayrollRunPanel } from './finance/PayrollRunPanel';
 import { ClaimsRegisterPanel, CreditNotesPanel } from './ClaimsCreditNotesPanels.tsx';
+import { useApiFlag } from '../api/apiFlags';
+import { ResponsiveContainer, BarChart, Bar, XAxis, YAxis, Tooltip, Legend, PieChart, Pie, Cell, CartesianGrid } from 'recharts';
+
+/** Chart palette: teal and slate only. */
+const CHANNEL_COLORS = ['#0f766e', '#14b8a6', '#475569', '#94a3b8'];
+const CHART_TICK = { fontSize: 12, fill: '#475569' };
+const CHART_TOOLTIP = { backgroundColor: '#ffffff', border: '1px solid #e2e8f0', borderRadius: '8px', color: '#0f172a', fontSize: '12px' };
 
 interface HospitalRevenueHubProps {
   language: Language;
@@ -134,7 +141,14 @@ export const HospitalRevenueHub: React.FC<HospitalRevenueHubProps> = ({ language
   // Active top-level tab
   const [activeTab, setActiveTab] = useState<
     'hospital_billing' | 'payments' | 'platform_saas' | 'gateway_manager' | 'cashier_shift'
+    | 'ledger' | 'finance_reports' | 'payroll' | 'claims' | 'credit_notes'
   >('hospital_billing');
+  // Server-backed finance registers: their sub-views are offered only when their own tenant flag is ON (each panel renders nothing otherwise).
+  const ledgerOn = useApiFlag('general_ledger');
+  const reportsOn = useApiFlag('revenue_cycle');
+  const payrollOn = useApiFlag('workforce');
+  const claimsOn = useApiFlag('claims_register');
+  const creditNotesOn = useApiFlag('credit_notes');
 
   // Wave 1: Cashier Shift & Float Reconciliation (Module 53 & Form 2.33)
   const cashierShifts = useMemo(
@@ -529,7 +543,6 @@ export const HospitalRevenueHub: React.FC<HospitalRevenueHubProps> = ({ language
   const openInvoiceCount = invoices.filter((i) => i.balanceDue > 0).length;
   const paidInvoiceCount = invoices.filter((i) => i.status === 'paid').length;
   const mobileMoneyCount = payments.filter((p) => p.method === 'mobile_money').length + subscriptions.length;
-  const channelMax = Math.max(1, ...paymentMethodData.map((c) => c.value));
   const receiptPayments = receiptInvoice ? payments.filter((p) => p.invoiceId === receiptInvoice.id) : [];
 
   const invoiceStatus = (status: string) => {
@@ -573,6 +586,8 @@ export const HospitalRevenueHub: React.FC<HospitalRevenueHubProps> = ({ language
         <StatTile label={L('Open invoices', 'Factures ouvertes')} value={openInvoiceCount} />
         <StatTile label={L('Paid invoices', 'Factures payées')} value={paidInvoiceCount} />
         <StatTile label={L('Mobile money payments', 'Paiements mobile money')} value={mobileMoneyCount} />
+        <StatTile label={L('Platform subscriptions per month (XAF)', 'Abonnements plateforme par mois (XAF)')} value={totalPlatformSaasRevenue.toLocaleString()}
+          hint={`${L('Per year', 'Par an')}: ${xaf(totalPlatformSaasRevenue * 12)} · ${subscriptions.length} ${L('hospitals', 'hôpitaux')}`} />
       </StatGrid>
 
       <Segmented
@@ -585,6 +600,11 @@ export const HospitalRevenueHub: React.FC<HospitalRevenueHubProps> = ({ language
           { value: 'cashier_shift', label: L('Cashier shifts', 'Sessions de caisse') },
           { value: 'gateway_manager', label: L('Mobile money setup', 'Configuration mobile money') },
           { value: 'platform_saas', label: L('Platform subscriptions', 'Abonnements plateforme') },
+          ...(ledgerOn ? [{ value: 'ledger' as const, label: L('General ledger', 'Grand livre') }] : []),
+          ...(reportsOn ? [{ value: 'finance_reports' as const, label: L('Finance reports', 'Rapports financiers') }] : []),
+          ...(payrollOn ? [{ value: 'payroll' as const, label: L('Payroll', 'Paie') }] : []),
+          ...(claimsOn ? [{ value: 'claims' as const, label: L('Insurance claims', 'Demandes de remboursement') }] : []),
+          ...(creditNotesOn ? [{ value: 'credit_notes' as const, label: L('Credit notes', 'Avoirs') }] : []),
         ]}
       />
 
@@ -640,7 +660,9 @@ export const HospitalRevenueHub: React.FC<HospitalRevenueHubProps> = ({ language
                     <td>{invoiceStatus(inv.status)}</td>
                     <td className="text-right whitespace-nowrap">
                       <div className="inline-flex items-center justify-end gap-2">
-                        {inv.balanceDue > 0 && <Button size="sm" onClick={() => handleInitiatePayment(inv)}>{L('Take payment', 'Encaisser')}</Button>}
+                        {inv.balanceDue > 0
+                          ? <Button size="sm" onClick={() => handleInitiatePayment(inv)}>{L('Take payment', 'Encaisser')}</Button>
+                          : <span className="text-sm text-emerald-700 inline-flex items-center gap-1"><Check className="w-4 h-4" aria-hidden="true" />{L('Settled', 'Réglée')}</span>}
                         <Button size="sm" tone="plain" onClick={() => setReceiptInvoice(inv)}>{L('Receipt', 'Reçu')}</Button>
                       </div>
                     </td>
@@ -694,19 +716,50 @@ export const HospitalRevenueHub: React.FC<HospitalRevenueHubProps> = ({ language
             <Pagination {...paymentPg.bar} language={language} />
           </Panel>
 
-          <Panel title={L('Collected by channel', 'Encaissements par canal')}>
-            <ul className="divide-y divide-slate-200/70">
-              {paymentMethodData.map((item) => (
-                <li key={item.name} className="py-3 grid grid-cols-[minmax(0,1fr)_auto] sm:grid-cols-[minmax(0,14rem)_minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1 text-sm">
-                  <span className="text-slate-700">{item.name}</span>
-                  <span aria-hidden="true" className="hidden sm:block h-2 rounded-full bg-slate-100">
-                    <span className="block h-full rounded-full bg-slate-500" style={{ width: `${Math.round((item.value / channelMax) * 100)}%` }} />
-                  </span>
-                  <span className="text-right tabular-nums font-semibold text-slate-900 whitespace-nowrap">{xaf(item.value)}</span>
-                </li>
-              ))}
-            </ul>
-          </Panel>
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
+            <Panel className="lg:col-span-2" title={L('Revenue collected (XAF)', 'Recettes encaissées (XAF)')}>
+              <p className="text-sm text-slate-600 mb-3">{L('Patient care payments compared with platform subscriptions.', 'Paiements des soins comparés aux abonnements plateforme.')}</p>
+              <div className="h-64 w-full" data-testid="revenue-volume-chart">
+                <ResponsiveContainer width="100%" height="100%">
+                  <BarChart data={dailyVolumeData} margin={{ top: 10, right: 10, left: 0, bottom: 0 }}>
+                    <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
+                    <XAxis dataKey="date" tick={CHART_TICK} />
+                    <YAxis tick={CHART_TICK} tickFormatter={(val) => `${(val / 1000).toFixed(0)}k`} />
+                    <Tooltip formatter={(value: any) => [xaf(Number(value)), '']} contentStyle={CHART_TOOLTIP} />
+                    <Legend wrapperStyle={{ fontSize: '12px', paddingTop: '8px' }} />
+                    <Bar dataKey="hospitalCare" name={L('Patient care', 'Soins des patients')} fill="#0f766e" radius={[4, 4, 0, 0]} />
+                    <Bar dataKey="platformSaas" name={L('Platform subscriptions', 'Abonnements plateforme')} fill="#94a3b8" radius={[4, 4, 0, 0]} />
+                  </BarChart>
+                </ResponsiveContainer>
+              </div>
+            </Panel>
+
+            <Panel title={L('Collected by channel', 'Encaissements par canal')}>
+              <div className="h-48 w-full" data-testid="payment-channel-chart">
+                <ResponsiveContainer width="100%" height="100%">
+                  <PieChart>
+                    <Pie data={paymentMethodData} cx="50%" cy="50%" innerRadius={45} outerRadius={70} paddingAngle={3} dataKey="value" nameKey="name">
+                      {paymentMethodData.map((entry, index) => (
+                        <Cell key={entry.name} fill={CHANNEL_COLORS[index % CHANNEL_COLORS.length]} />
+                      ))}
+                    </Pie>
+                    <Tooltip formatter={(value: any) => [xaf(Number(value)), '']} contentStyle={CHART_TOOLTIP} />
+                  </PieChart>
+                </ResponsiveContainer>
+              </div>
+              <ul className="divide-y divide-slate-200/70 border-t border-slate-200/70">
+                {paymentMethodData.map((item, index) => (
+                  <li key={item.name} className="py-2.5 flex items-center justify-between gap-3 text-sm">
+                    <span className="inline-flex items-center gap-2 text-slate-700 min-w-0">
+                      <span aria-hidden="true" className="w-2.5 h-2.5 rounded-sm shrink-0" style={{ backgroundColor: CHANNEL_COLORS[index % CHANNEL_COLORS.length] }} />
+                      {item.name}
+                    </span>
+                    <span className="text-right tabular-nums font-semibold text-slate-900 whitespace-nowrap">{xaf(item.value)}</span>
+                  </li>
+                ))}
+              </ul>
+            </Panel>
+          </div>
         </>
       )}
 
@@ -932,11 +985,11 @@ export const HospitalRevenueHub: React.FC<HospitalRevenueHubProps> = ({ language
       )}
 
       {/* Server-backed registers: each renders nothing (and sends nothing) unless its own tenant flag is ON */}
-      <GeneralLedgerPanel language={language} />
-      <FinanceReportsPanel language={language} />
-      <PayrollRunPanel language={language} />
-      <ClaimsRegisterPanel language={language} />
-      <CreditNotesPanel language={language} />
+      {activeTab === 'ledger' && <GeneralLedgerPanel language={language} />}
+      {activeTab === 'finance_reports' && <FinanceReportsPanel language={language} />}
+      {activeTab === 'payroll' && <PayrollRunPanel language={language} />}
+      {activeTab === 'claims' && <ClaimsRegisterPanel language={language} />}
+      {activeTab === 'credit_notes' && <CreditNotesPanel language={language} />}
 
       {showPaymentModal && (
         <Dialog
@@ -1214,6 +1267,11 @@ export const HospitalRevenueHub: React.FC<HospitalRevenueHubProps> = ({ language
           size="md"
         >
           <div className="space-y-4">
+            <div className="border-b border-slate-200 pb-3">
+              <div className="text-xs font-medium text-slate-600">{L('Republic of Cameroon · Ministry of Public Health (MINSANTE)', 'République du Cameroun · Ministère de la Santé Publique (MINSANTE)')}</div>
+              <div className="text-sm font-semibold text-slate-900 mt-0.5">{L('Official hospital invoice and receipt', 'Facture et reçu officiels de l’hôpital')}</div>
+              <div className="text-xs text-slate-500 tabular-nums">{L('Document no.', 'Document n°')} {receiptInvoice.id} · {L('Issued', 'Émis le')} {receiptInvoice.issuedAt.split('T')[0]}</div>
+            </div>
             <div className="flex flex-wrap items-start justify-between gap-3 text-sm">
               <div>
                 <div className="text-xs text-slate-500">{L('Patient', 'Patient')}</div>
