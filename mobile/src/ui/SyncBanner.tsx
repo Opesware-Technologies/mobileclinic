@@ -13,11 +13,13 @@ export function SyncBanner() {
   const items = useQueueState();
   const pending = items.filter((i) => i.status === 'pending').length;
   const failed = items.filter((i) => i.status === 'failed').length;
-  if (online && pending === 0 && failed === 0) return null;
+  const review = items.filter((i) => i.status === 'resolved').length;
+  if (online && pending === 0 && failed === 0 && review === 0) return null;
   const danger = failed > 0;
   const parts = [online ? t('online') : t('offline')];
   if (pending) parts.push(`${pending} ${t('syncPending')}`);
   if (failed) parts.push(`${failed} ${t('syncFailed')}`);
+  if (review) parts.push(`${review} ${t('needsReview').toLowerCase()}`);
   const text = parts.join(' · ');
   return (
     <Pressable accessibilityRole="button" onPress={() => router.push('/sync')} accessibilityLabel={`${t('sync')}: ${text}`}

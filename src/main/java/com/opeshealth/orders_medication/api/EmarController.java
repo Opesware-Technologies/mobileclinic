@@ -25,8 +25,13 @@ public class EmarController {
     public record OrderView(String id, String facilityId, String patientId, String drugCode, String drugName, String drugClass, BigDecimal doseValue, String doseUnit, String route, boolean timeCritical, String orderedBy, String createdAt) {}
     public record TaskView(String id, String orderId, String facilityId, String patientId, String scheduledAt, String status, String reasonCode, String reasonNote, String administeredAt, String administeredBy, String secondChecker, Boolean withinWindow, String lateReason) {}
     public record OrderWithTasksView(OrderView order, List<TaskView> tasks) {}
-    public record AdministerRequest(String patientId, String drugCode, BigDecimal doseValue, String doseUnit, String route, String secondCheckerId, String lateReason) {}
-    public record NotGivenRequest(String status, String reasonCode, String note) {}
+    /** givenAt = bedside event time captured on the device; deviceSentAt = device clock at send (skew check); recordedOffline = replayed from the offline queue (C-05). */
+    public record AdministerRequest(String patientId, String drugCode, BigDecimal doseValue, String doseUnit, String route, String secondCheckerId, String lateReason, String givenAt, String deviceSentAt, Boolean recordedOffline) {}
+    /** status is optional: the server derives it from reasonCode (C-08). */
+    public record NotGivenRequest(String status, String reasonCode, String note, String recordedAt, String deviceSentAt, Boolean recordedOffline) {}
+    public record ReceiptView(String receivedAt, boolean recordedOffline, Long deviceClockSkewSeconds, boolean clockSkewFlagged) {}
+    public record OfflineReviewRequest(String taskId, String writeKind, String idempotencyKey, Integer errorStatus, String errorDetail, String resolution, String note, String eventAt) {}
+    public record OfflineReviewView(String id, String taskId, String writeKind, String resolution, String reportedBy, String reportedAt) {}
     public record ConfigRequest(Integer windowMinutes, Integer timeCriticalWindowMinutes) {}
     public record ConfigView(long version, int windowMinutes, int timeCriticalWindowMinutes, boolean configured, String source) {}
     public record HighAlertRequest(String drugKey, String label, String source) {}
@@ -43,6 +48,11 @@ public class EmarController {
         TenantContext ctx = TenantContextHolder.require();
         if (!flags.isEnabled(ctx, FLAG)) throw new StockException(Kind.NOT_FOUND, "module API not enabled for this tenant");
         return ctx;
+    }
+
+    private static Instant instant(String v, String name) {
+        if (v == null || v.isBlank()) return null;
+        try { return Instant.parse(v); } catch (java.time.format.DateTimeParseException e) { throw new StockException(Kind.INVALID, name + " must be an ISO-8601 instant"); }
     }
 
     private static String key(String k) { if (k == null || k.isBlank()) throw new StockException(Kind.INVALID, "Idempotency-Key header is required"); return k; }
@@ -83,14 +93,34 @@ public class EmarController {
     public TaskView administer(@PathVariable String id, @RequestBody AdministerRequest in, @RequestHeader(value = "Idempotency-Key", required = false) String k) {
         var ctx = gate();
         key(k);
-        return view(service.administer(ctx, id, new Presented(in.patientId(), in.drugCode(), in.doseValue(), in.doseUnit(), in.route(), in.secondCheckerId(), in.lateReason()), k));
+        service.requireGiver(ctx);
+        var timing = new Timing(instant(in.givenAt(), "givenAt"), instant(in.deviceSentAt(), "deviceSentAt"), Boolean.TRUE.equals(in.recordedOffline()));
+        return view(service.administer(ctx, id, new Presented(in.patientId(), in.drugCode(), in.doseValue(), in.doseUnit(), in.route(), in.secondCheckerId(), in.lateReason()), k, timing));
     }
 
     @PostMapping("/administrations/{id}/not-given")
     public TaskView notGiven(@PathVariable String id, @RequestBody NotGivenRequest in, @RequestHeader(value = "Idempotency-Key", required = false) String k) {
         var ctx = gate();
         key(k);
-        return view(service.notGiven(ctx, id, in.status(), in.reasonCode(), in.note()));
+        service.requireGiver(ctx);
+        var timing = new Timing(instant(in.recordedAt(), "recordedAt"), instant(in.deviceSentAt(), "deviceSentAt"), Boolean.TRUE.equals(in.recordedOffline()));
+        return view(service.notGiven(ctx, id, in.status(), in.reasonCode(), in.note(), k, timing));
+    }
+
+    @GetMapping("/administrations/{id}/receipt")
+    public ReceiptView receipt(@PathVariable String id) {
+        var r = service.receipt(gate(), id).orElseThrow(() -> new StockException(Kind.NOT_FOUND, "no receipt recorded for this administration"));
+        return new ReceiptView(r.receivedAt().toString(), r.recordedOffline(), r.deviceClockSkewSeconds(), r.clockSkewFlagged());
+    }
+
+    @PostMapping("/offline-reviews")
+    @ResponseStatus(HttpStatus.CREATED)
+    public OfflineReviewView offlineReview(@RequestBody OfflineReviewRequest in, @RequestHeader(value = "Idempotency-Key", required = false) String k) {
+        var ctx = gate();
+        key(k);
+        service.requireGiver(ctx);
+        var r = service.reportOfflineReview(ctx, new OfflineReviewInput(in.taskId(), in.writeKind(), in.idempotencyKey(), in.errorStatus(), in.errorDetail(), in.resolution(), in.note(), instant(in.eventAt(), "eventAt")));
+        return new OfflineReviewView(r.id(), r.taskId(), r.writeKind(), r.resolution(), r.reportedBy(), r.reportedAt().toString());
     }
 
     @GetMapping("/config")

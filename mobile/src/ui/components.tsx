@@ -15,6 +15,7 @@ import { useI18n } from '../i18n';
 import { toProblemInfo } from '../api/problem';
 import { BUTTON_HEIGHT, colors, COMPACT_BREAKPOINT, MAX_FONT_SCALE, MIN_TOUCH, radius, shadow, space, tabular, type, WIDE_BREAKPOINT } from './theme';
 import { BRAND_FOOTER } from '../config';
+import { FreshnessNote } from '../offline/FreshnessNote';
 
 export const useWide = () => useWindowDimensions().width >= WIDE_BREAKPOINT;
 /** < 360 compact · 360–767 phone · >= 768 tablet. */
@@ -366,8 +367,8 @@ export function Skeleton({ rows = 3 }: { rows?: number }) {
 }
 
 /** Loading / error / data for a TanStack query result. Cached data stays visible offline. */
-export function QueryView<D>({ q, children }: { q: { data: D | undefined; error: unknown; isPending: boolean; refetch: () => unknown }; children: (d: D) => ReactNode }) {
-  if (q.data !== undefined) return <>{q.error ? <OfflineNote /> : null}{children(q.data)}</>;
+export function QueryView<D>({ q, children }: { q: { data: D | undefined; error: unknown; isPending: boolean; refetch: () => unknown; dataUpdatedAt?: number }; children: (d: D) => ReactNode }) {
+  if (q.data !== undefined) return <>{q.dataUpdatedAt ? <FreshnessNote updatedAt={q.dataUpdatedAt} /> : null}{q.error ? <OfflineNote /> : null}{children(q.data)}</>;
   if (q.isPending) return <Skeleton />;
   return <ProblemView error={q.error} onRetry={() => q.refetch()} />;
 }
