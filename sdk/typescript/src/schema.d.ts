@@ -24935,6 +24935,110 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/patient-access/registrations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * registerPatientWithDetails
+         * @description Flag api.mobile_practitioner (default OFF => 404). The role check runs before any header, path or body validation. admin|clinician. Registers a patient with date of birth (required; approximate = estimated year) and 1-5 emergency contacts in ONE transaction; the age is computed from the date of birth. Audited; Idempotency-Key required.
+         */
+        post: operations["registerPatientWithDetails"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/patient-access/patients/{id}/date-of-birth": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * setPatientDateOfBirth
+         * @description Flag api.mobile_practitioner (default OFF => 404). The role check runs before any header, path or body validation. admin|clinician. If-Match = patient version (412). Audited.
+         */
+        put: operations["setPatientDateOfBirth"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/patient-access/patients/{id}/emergency-contacts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * listEmergencyContacts
+         * @description Flag api.mobile_practitioner (default OFF => 404). The role check runs before any header, path or body validation. admin|clinician|triage_nurse|pharmacist|lab_technician. Active contacts, primary first (max 20). Facility-scoped.
+         */
+        get: operations["listEmergencyContacts"];
+        put?: never;
+        /**
+         * addEmergencyContact
+         * @description Flag api.mobile_practitioner (default OFF => 404). The role check runs before any header, path or body validation. admin|clinician|triage_nurse. At most 5 active; primary moves to this one when set (or when it is the first). Audited; Idempotency-Key required.
+         */
+        post: operations["addEmergencyContact"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/patient-access/patients/{id}/emergency-contacts/{contactId}/remove": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * removeEmergencyContact
+         * @description Flag api.mobile_practitioner (default OFF => 404). The role check runs before any header, path or body validation. admin|clinician|triage_nurse. Soft removal; If-Match = contact version (412). Audited.
+         */
+        post: operations["removeEmergencyContact"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/patient-access/portal/patients/{id}/emergency-contacts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * listMyPortalEmergencyContacts
+         * @description Flag api.patient_access. patient only, linked patients only (404 otherwise). The patient's own emergency contacts (read-only).
+         */
+        get: operations["listMyPortalEmergencyContacts"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/outpatient-clinical/handovers": {
         parameters: {
             query?: never;
@@ -40292,6 +40396,18 @@ export interface components {
             precautions: ("airborne" | "contact" | "droplet" | "protective")[];
             /** Format: int64 */
             version: number;
+            /**
+             * Format: date
+             * @description null = not recorded
+             */
+            dateOfBirth?: string | null;
+            dateOfBirthApproximate?: boolean;
+            primaryEmergencyContact?: {
+                fullName?: string;
+                /** @enum {string} */
+                relationship?: "parent" | "spouse_partner" | "child" | "sibling" | "other_relative" | "guardian" | "friend" | "other";
+                phone?: string;
+            } | null;
         };
         PatientPrecautionRequest: {
             /** @enum {string} */
@@ -40389,6 +40505,54 @@ export interface components {
             nextCursor?: string | null;
             /** Format: int64 */
             unread: number;
+        };
+        EmergencyContactRequest: {
+            fullName: string;
+            phone: string;
+            /** @enum {string} */
+            relationship: "parent" | "spouse_partner" | "child" | "sibling" | "other_relative" | "guardian" | "friend" | "other";
+            primary?: boolean;
+        };
+        EmergencyContact: {
+            id: string;
+            patientId: string;
+            fullName: string;
+            phone: string;
+            /** @enum {string} */
+            relationship: "parent" | "spouse_partner" | "child" | "sibling" | "other_relative" | "guardian" | "friend" | "other";
+            primary: boolean;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: int64 */
+            version: number;
+        };
+        EmergencyContactList: {
+            items: components["schemas"]["EmergencyContact"][];
+        };
+        DateOfBirthRequest: {
+            /** Format: date */
+            dateOfBirth: string;
+            /** @description true = only an estimated year is known; stored as 1 January of that year */
+            approximate?: boolean;
+        };
+        DateOfBirth: {
+            /** Format: date */
+            dateOfBirth: string;
+            approximate: boolean;
+        };
+        MobileRegistrationRequest: {
+            patient: components["schemas"]["PatientInput"];
+            /** Format: date */
+            dateOfBirth: string;
+            dateOfBirthApproximate?: boolean;
+            emergencyContacts: components["schemas"]["EmergencyContactRequest"][];
+        };
+        MobileRegistration: {
+            patient: components["schemas"]["Patient"];
+            /** Format: date */
+            dateOfBirth: string;
+            dateOfBirthApproximate: boolean;
+            emergencyContacts: components["schemas"]["EmergencyContact"][];
         };
         ShiftHandoverRequest: {
             patientId: string;
@@ -87030,6 +87194,186 @@ export interface operations {
             403: components["responses"]["Problem"];
             404: components["responses"]["Problem"];
             412: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    registerPatientWithDetails: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MobileRegistrationRequest"];
+            };
+        };
+        responses: {
+            /** @description Registered */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MobileRegistration"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    setPatientDateOfBirth: {
+        parameters: {
+            query?: never;
+            header: {
+                "If-Match": number;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DateOfBirthRequest"];
+            };
+        };
+        responses: {
+            /** @description Set */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DateOfBirth"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            412: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    listEmergencyContacts: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Contacts */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EmergencyContactList"];
+                };
+            };
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    addEmergencyContact: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EmergencyContactRequest"];
+            };
+        };
+        responses: {
+            /** @description Added */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EmergencyContact"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    removeEmergencyContact: {
+        parameters: {
+            query?: never;
+            header: {
+                "If-Match": number;
+            };
+            path: {
+                id: string;
+                contactId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Removed */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        status?: "removed";
+                    };
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            412: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    listMyPortalEmergencyContacts: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Contacts */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EmergencyContactList"];
+                };
+            };
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
             default: components["responses"]["Problem"];
         };
     };

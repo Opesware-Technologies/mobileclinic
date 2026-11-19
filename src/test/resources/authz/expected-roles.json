@@ -2245,6 +2245,13 @@
   "pharmacist",
   "triage_nurse"
  ],
+ "GET /api/v1/patient-access/patients/{id}/emergency-contacts": [
+  "admin",
+  "clinician",
+  "lab_technician",
+  "pharmacist",
+  "triage_nurse"
+ ],
  "GET /api/v1/patient-access/patients/{id}/precautions": [
   "admin",
   "clinician",
@@ -2262,6 +2269,9 @@
   "patient"
  ],
  "GET /api/v1/patient-access/portal/patients/{id}/contact": [
+  "patient"
+ ],
+ "GET /api/v1/patient-access/portal/patients/{id}/emergency-contacts": [
   "patient"
  ],
  "GET /api/v1/patient-access/wristbands/{code}": [
@@ -5330,6 +5340,16 @@
   "admin",
   "clinician"
  ],
+ "POST /api/v1/patient-access/patients/{id}/emergency-contacts": [
+  "admin",
+  "clinician",
+  "triage_nurse"
+ ],
+ "POST /api/v1/patient-access/patients/{id}/emergency-contacts/{contactId}/remove": [
+  "admin",
+  "clinician",
+  "triage_nurse"
+ ],
  "POST /api/v1/patient-access/patients/{id}/precautions": [
   "clinician",
   "triage_nurse"
@@ -5348,6 +5368,10 @@
  ],
  "POST /api/v1/patient-access/portal-links/{id}/revoke": [
   "admin"
+ ],
+ "POST /api/v1/patient-access/registrations": [
+  "admin",
+  "clinician"
  ],
  "POST /api/v1/patient-engagement/contact-opt-outs": [
   "admin",
@@ -6583,6 +6607,10 @@
  ],
  "PUT /api/v1/patient-access/patients/{id}/clinic-number": [
   "admin"
+ ],
+ "PUT /api/v1/patient-access/patients/{id}/date-of-birth": [
+  "admin",
+  "clinician"
  ],
  "PUT /api/v1/patient-access/portal/patients/{id}/contact": [
   "patient"

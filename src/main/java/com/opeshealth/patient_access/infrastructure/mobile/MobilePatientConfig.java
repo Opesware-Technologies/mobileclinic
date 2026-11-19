@@ -18,6 +18,14 @@ import org.springframework.jdbc.core.JdbcTemplate;
 public class MobilePatientConfig {
     @Bean
     PatientBannerService patientBannerService(TenantScopedTransactions tx, JdbcTemplate jdbc, PatientRepository patients, IdempotencyKeys idem, AuditRecorder audit, Clock clock) {
-        return new PatientBannerService(tx, patients, new JdbcWristbandRepository(jdbc), new OutboxPatientEvents(jdbc), idem, audit, clock).withPrecautions(new JdbcPrecautionRepository(jdbc));
+        return new PatientBannerService(tx, patients, new JdbcWristbandRepository(jdbc), new OutboxPatientEvents(jdbc), idem, audit, clock).withPrecautions(new JdbcPrecautionRepository(jdbc))
+                .withEmergencyContacts(new JdbcEmergencyContactRepository(jdbc));
+    }
+
+    @Bean
+    com.opeshealth.patient_access.application.mobile.PatientDetailsService patientDetailsService(TenantScopedTransactions tx, JdbcTemplate jdbc, com.opeshealth.patient_access.application.PatientService service,
+            PatientRepository patients, IdempotencyKeys idem, AuditRecorder audit, Clock clock, com.opeshealth.patient_access.application.PortalService portal) {
+        return new com.opeshealth.patient_access.application.mobile.PatientDetailsService(tx, service, patients, new JdbcEmergencyContactRepository(jdbc), new OutboxPatientEvents(jdbc), idem, audit, clock)
+                .withPortal(portal);
     }
 }

@@ -33,7 +33,10 @@ public class PatientBannerService {
     public static final Set<String> PRECAUTION_TYPES = Set.of("contact", "droplet", "airborne", "protective");
 
     public record Banner(String patientId, String facilityId, String fullName, int ageYears, String sex, String mrn, String nationalHealthId, List<String> allergies,
-                         boolean allergiesRecorded, String isolation, List<String> precautions, long version) {}
+                         boolean allergiesRecorded, String isolation, List<String> precautions, long version,
+                         /** null = not recorded */ String dateOfBirth, boolean dateOfBirthApproximate, EmergencyContactView primaryEmergencyContact) {}
+    /** Name, relationship and phone of the primary emergency contact, for clinical staff (null = none recorded). */
+    public record EmergencyContactView(String fullName, String relationship, String phone) {}
     public record PrecautionView(String id, String patientId, String facilityId, String type, String note, Instant startedAt, String startedBy, Instant endedAt, String endedBy,
                                  boolean active, long version) {}
     public record WristbandView(String code, String patientId, String facilityId, String issuedBy, Instant issuedAt, boolean active, Instant revokedAt) {}
@@ -48,6 +51,7 @@ public class PatientBannerService {
     private final PatientRepository patients;
     private final WristbandRepository wristbands;
     private PrecautionRepository precautions;
+    private EmergencyContactRepository contacts;
     private final PatientService.Events events;
     private final IdempotencyKeys idempotency;
     private final AuditRecorder audit;
@@ -58,6 +62,9 @@ public class PatientBannerService {
         this.tx = tx; this.patients = patients; this.wristbands = wristbands; this.events = events; this.idempotency = idempotency;
         this.audit = audit == null ? AuditRecorder.NONE : audit; this.clock = clock;
     }
+
+    /** Wires date of birth and emergency contacts into the banner. Returns this service. */
+    public PatientBannerService withEmergencyContacts(EmergencyContactRepository repo) { this.contacts = repo; return this; }
 
     /** Wires the precaution record (banner isolation status). Returns this service. */
     public PatientBannerService withPrecautions(PrecautionRepository repo) { this.precautions = repo; return this; }
@@ -136,10 +143,14 @@ public class PatientBannerService {
 
     private Banner bannerOf(TenantContext ctx, Patient p) {
         List<String> allergies = p.knownAllergies() == null ? List.of() : List.copyOf(p.knownAllergies());
+        var dob = contacts == null ? null : contacts.dateOfBirth(ctx.tenantId(), p.id()).orElse(null);
+        var ec = contacts == null ? null : PatientDetailsService.primary(contacts.active(ctx.tenantId(), p.id()));
         List<String> active = precautions == null ? List.of()
                 : precautions.forPatient(ctx.tenantId(), p.id(), true).stream().map(PrecautionRepository.Precaution::type).distinct().sorted().toList();
         return new Banner(p.id(), p.facilityId(), p.fullName(), p.ageYears(), p.gender().db(), p.clinicNumber(), p.nationalHealthId(), allergies, !allergies.isEmpty(),
-                active.isEmpty() ? "none_recorded" : "active", active, p.version());
+                active.isEmpty() ? "none_recorded" : "active", active, p.version(),
+                dob == null ? null : dob.date().toString(), dob != null && dob.approximate(),
+                ec == null ? null : new EmergencyContactView(ec.fullName(), ec.relationship(), ec.phone()));
     }
 
     // ---- precautions -----------------------------------------------------------------------------------------------------------

@@ -97,6 +97,26 @@
         "eventType": "patient_access.precaution.ended",
         "aggregateType": "patient",
         "schemaVersion": 1
+      },
+      {
+        "eventType": "patient_access.emergency_contacts.recorded",
+        "aggregateType": "patient",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "patient_access.emergency_contact.added",
+        "aggregateType": "patient",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "patient_access.emergency_contact.removed",
+        "aggregateType": "patient",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "patient_access.date_of_birth.set",
+        "aggregateType": "patient",
+        "schemaVersion": 1
       }
     ],
     "outpatient_clinical": [

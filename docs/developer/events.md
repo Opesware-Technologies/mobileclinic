@@ -490,6 +490,10 @@ Envelope fields: `eventId`, `tenantId`, `facilityId`, `eventType`, `schemaVersio
 |---|---|---|
 | `patient_access.appointment.created` | appointment | 1 |
 | `patient_access.appointment.updated` | appointment | 1 |
+| `patient_access.date_of_birth.set` | patient | 1 |
+| `patient_access.emergency_contact.added` | patient | 1 |
+| `patient_access.emergency_contact.removed` | patient | 1 |
+| `patient_access.emergency_contacts.recorded` | patient | 1 |
 | `patient_access.insurance_policy.enrolled` | insurance_policy | 1 |
 | `patient_access.insurance_policy.verified` | insurance_policy | 1 |
 | `patient_access.merge_request.created` | merge_request | 1 |

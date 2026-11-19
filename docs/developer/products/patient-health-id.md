@@ -1,6 +1,6 @@
 # Patient and Health ID
 
-Product slug: `patient-health-id`. 37 operations.
+Product slug: `patient-health-id`. 43 operations.
 
 | Method | Path | Operation |
 |---|---|---|
@@ -29,6 +29,10 @@ Product slug: `patient-health-id`. 37 operations.
 | POST | `/api/v1/patient-access/patients/{id}/archive` | archivePatient |
 | GET | `/api/v1/patient-access/patients/{id}/banner` | getPatientBanner |
 | PUT | `/api/v1/patient-access/patients/{id}/clinic-number` | changePatientClinicNumber |
+| PUT | `/api/v1/patient-access/patients/{id}/date-of-birth` | setPatientDateOfBirth |
+| GET | `/api/v1/patient-access/patients/{id}/emergency-contacts` | listEmergencyContacts |
+| POST | `/api/v1/patient-access/patients/{id}/emergency-contacts` | addEmergencyContact |
+| POST | `/api/v1/patient-access/patients/{id}/emergency-contacts/{contactId}/remove` | removeEmergencyContact |
 | GET | `/api/v1/patient-access/patients/{id}/precautions` | listPatientPrecautions |
 | POST | `/api/v1/patient-access/patients/{id}/precautions` | startPatientPrecaution |
 | POST | `/api/v1/patient-access/patients/{id}/precautions/{precautionId}/end` | endPatientPrecaution |
@@ -40,6 +44,8 @@ Product slug: `patient-health-id`. 37 operations.
 | GET | `/api/v1/patient-access/portal/patients/{id}` | getMyPortalPatient |
 | GET | `/api/v1/patient-access/portal/patients/{id}/contact` | getMyPortalContact |
 | PUT | `/api/v1/patient-access/portal/patients/{id}/contact` | updateMyPortalContact |
+| GET | `/api/v1/patient-access/portal/patients/{id}/emergency-contacts` | listMyPortalEmergencyContacts |
+| POST | `/api/v1/patient-access/registrations` | registerPatientWithDetails |
 | GET | `/api/v1/patient-access/wristbands/{code}` | lookupPatientWristband |
 
 ### `GET /api/v1/patient-access/duplicate-candidates`
@@ -590,6 +596,104 @@ Request body: `ClinicNumberRequest`
 | 412 | RFC 9457 problem details | ProblemDetail |
 | default | RFC 9457 problem details | ProblemDetail |
 
+### `PUT /api/v1/patient-access/patients/{id}/date-of-birth`
+
+Operation: `setPatientDateOfBirth`  
+Tag: mobile_practitioner
+
+Flag api.mobile_practitioner (default OFF => 404). The role check runs before any header, path or body validation. admin|clinician. If-Match = patient version (412). Audited.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+| `If-Match` | header | yes | integer (int64) |
+
+Request body: `DateOfBirthRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `approximate` | boolean | no |
+| `dateOfBirth` | string (date) | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Set | DateOfBirth |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/patient-access/patients/{id}/emergency-contacts`
+
+Operation: `listEmergencyContacts`  
+Tag: mobile_practitioner
+
+Flag api.mobile_practitioner (default OFF => 404). The role check runs before any header, path or body validation. admin|clinician|triage_nurse|pharmacist|lab_technician. Active contacts, primary first (max 20). Facility-scoped.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Contacts | EmergencyContactList |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/patient-access/patients/{id}/emergency-contacts`
+
+Operation: `addEmergencyContact`  
+Tag: mobile_practitioner
+
+Flag api.mobile_practitioner (default OFF => 404). The role check runs before any header, path or body validation. admin|clinician|triage_nurse. At most 5 active; primary moves to this one when set (or when it is the first). Audited; Idempotency-Key required.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+| `Idempotency-Key` | header | yes | string |
+
+Request body: `EmergencyContactRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `fullName` | string | yes |
+| `phone` | string | yes |
+| `primary` | boolean | no |
+| `relationship` | string (parent, spouse_partner, child, sibling, other_relative, guardian, friend, other) | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 201 | Added | EmergencyContact |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/patient-access/patients/{id}/emergency-contacts/{contactId}/remove`
+
+Operation: `removeEmergencyContact`  
+Tag: mobile_practitioner
+
+Flag api.mobile_practitioner (default OFF => 404). The role check runs before any header, path or body validation. admin|clinician|triage_nurse. Soft removal; If-Match = contact version (412). Audited.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+| `contactId` | path | yes | string |
+| `If-Match` | header | yes | integer (int64) |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Removed | object |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
 ### `GET /api/v1/patient-access/patients/{id}/precautions`
 
 Operation: `listPatientPrecautions`  
@@ -827,6 +931,53 @@ Request body: `PortalContactChange`
 | 404 | RFC 9457 problem details | ProblemDetail |
 | 409 | RFC 9457 problem details | ProblemDetail |
 | 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/patient-access/portal/patients/{id}/emergency-contacts`
+
+Operation: `listMyPortalEmergencyContacts`  
+Tag: patient_access
+
+Flag api.patient_access. patient only, linked patients only (404 otherwise). The patient's own emergency contacts (read-only).
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Contacts | EmergencyContactList |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/patient-access/registrations`
+
+Operation: `registerPatientWithDetails`  
+Tag: mobile_practitioner
+
+Flag api.mobile_practitioner (default OFF => 404). The role check runs before any header, path or body validation. admin|clinician. Registers a patient with date of birth (required; approximate = estimated year) and 1-5 emergency contacts in ONE transaction; the age is computed from the date of birth. Audited; Idempotency-Key required.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `Idempotency-Key` | header | yes | string |
+
+Request body: `MobileRegistrationRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `dateOfBirth` | string (date) | yes |
+| `dateOfBirthApproximate` | boolean | no |
+| `emergencyContacts` | array of EmergencyContactRequest | yes |
+| `patient` | PatientInput | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 201 | Registered | MobileRegistration |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
 | default | RFC 9457 problem details | ProblemDetail |
 
 ### `GET /api/v1/patient-access/wristbands/{code}`
