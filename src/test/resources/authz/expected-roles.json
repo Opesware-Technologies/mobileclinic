@@ -1752,6 +1752,11 @@
   "clinician",
   "triage_nurse"
  ],
+ "GET /api/v1/orders-medication/emar/administrations/{id}/receipt": [
+  "admin",
+  "clinician",
+  "triage_nurse"
+ ],
  "GET /api/v1/orders-medication/emar/config": [
   "admin",
   "clinician",
@@ -4943,6 +4948,11 @@
  ],
  "POST /api/v1/orders-medication/emar/high-alert-drugs/ismp-import": [
   "admin"
+ ],
+ "POST /api/v1/orders-medication/emar/offline-reviews": [
+  "admin",
+  "clinician",
+  "triage_nurse"
  ],
  "POST /api/v1/orders-medication/emar/orders": [
   "admin",

@@ -29,5 +29,6 @@ CREATE TABLE orders_medication.emar_offline_review (
     UNIQUE (tenant_id, reported_by, idempotency_key)
 );
 CREATE INDEX emar_offline_review_at_idx ON orders_medication.emar_offline_review (tenant_id, reported_at, id);
+CREATE INDEX emar_offline_review_patient_idx ON orders_medication.emar_offline_review (tenant_id, patient_id, reported_at DESC, id DESC);
 SELECT platform.enable_tenant_rls('orders_medication.emar_offline_review');
 GRANT SELECT, INSERT ON orders_medication.emar_offline_review TO opes_app;

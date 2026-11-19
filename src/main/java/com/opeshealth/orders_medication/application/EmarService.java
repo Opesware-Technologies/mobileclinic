@@ -274,7 +274,10 @@ public class EmarService {
         if (in.note() != null && in.note().length() > 500) throw new StockException(Kind.INVALID, "note is too long");
         return tx.execute(ctx, () -> {
             var prior = repo.offlineReview(ctx.tenantId(), ctx.actorId(), in.idempotencyKey().trim());
-            if (prior.isPresent()) return prior.get();
+            if (prior.isPresent()) {
+                if (!ctx.canAccessFacility(prior.get().facilityId())) throw new StockException(Kind.FACILITY_FORBIDDEN, "facility not allowed");
+                return prior.get();
+            }
             String facility = null, patient = null;
             if (!blank(in.taskId())) {
                 Administration a = repo.administration(ctx.tenantId(), in.taskId()).orElseThrow(() -> new StockException(Kind.NOT_FOUND, "administration task not found"));
