@@ -3143,6 +3143,206 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/revenue-cycle/reports/ar-ageing": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * getArAgeingReport
+         * @description Admin or saas_admin (role checked before any parameter). Read-only. Open invoice balances aged from the invoice date into 0-30/31-60/61-90/91-120/120+ days, overall and by payer (latest claim insurer, else Self-pay or Insurance (no claim)). Balances are current balances. format=csv exports RFC 4180 CSV (formula-injection safe).
+         */
+        get: operations["getArAgeingReport"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/revenue-cycle/reports/daily-cash": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * getDailyCashReport
+         * @description Admin or saas_admin (role checked before any parameter). Read-only. Payments collected per local day and method, approved refunds per day, and net. Default range: last 30 days; at most 400 days. format=csv exports RFC 4180 CSV (formula-injection safe).
+         */
+        get: operations["getDailyCashReport"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/revenue-cycle/reports/cashier-shifts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * getCashierShiftReconciliation
+         * @description Admin or saas_admin (role checked before any parameter). Read-only. Cashier shifts opened in the range, newest first: expected vs counted cash and variance, with totals over the whole range. format=csv exports RFC 4180 CSV (formula-injection safe).
+         */
+        get: operations["getCashierShiftReconciliation"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/revenue-cycle/reports/claims-denials": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * getClaimsDenialReport
+         * @description Admin or saas_admin (role checked before any parameter). Read-only. Submitted claims created in the range by insurer, classified by their latest response (denied = error outcome or nothing paid), with top denial reasons. Default range: last 90 days. format=csv exports RFC 4180 CSV (formula-injection safe).
+         */
+        get: operations["getClaimsDenialReport"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/revenue-cycle/reports/adjustments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * getAdjustmentsReport
+         * @description Admin or saas_admin (role checked before any parameter). Read-only. Discounts, price overrides and credit/void notes (waivers and write-offs) with who requested and who approved them, newest first. format=csv exports RFC 4180 CSV (formula-injection safe).
+         */
+        get: operations["getAdjustmentsReport"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/revenue-cycle/reports/tax-summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * getTaxSummaryReport
+         * @description Admin or saas_admin (role checked before any parameter). Read-only. Issued invoices per month: subtotal, discount, tax and total as invoiced (no tax rate is assumed), plus credit notes approved in the range. format=csv exports RFC 4180 CSV (formula-injection safe).
+         */
+        get: operations["getTaxSummaryReport"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/revenue-cycle/reports/trial-balance": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * getTrialBalanceReport
+         * @description Admin or saas_admin (role checked before any parameter). Read-only. Posted (approved) general-ledger lines to the as-of date per clinic-entered account. format=csv exports RFC 4180 CSV (formula-injection safe).
+         */
+        get: operations["getTrialBalanceReport"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/revenue-cycle/reports/profit-loss": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * getProfitLossReport
+         * @description Admin or saas_admin (role checked before any parameter). Read-only. Revenue and expense account movements in the range from posted ledger lines. Not by cost centre: the ledger has no cost centres. format=csv exports RFC 4180 CSV (formula-injection safe).
+         */
+        get: operations["getProfitLossReport"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/revenue-cycle/reports/balance-sheet": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * getBalanceSheetReport
+         * @description Admin or saas_admin (role checked before any parameter). Read-only. Assets, liabilities and equity from posted ledger lines to the as-of date, with current earnings; balanced = assets equal liabilities + equity + earnings. format=csv exports RFC 4180 CSV (formula-injection safe).
+         */
+        get: operations["getBalanceSheetReport"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/workforce/payroll-summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * getPayrollSummary
+         * @description Admin or hr_payroll (role checked before any parameter). Read-only. Payslip totals per month and status (what the payroll rule computed; nothing recalculated). Totals only. format=csv exports RFC 4180 CSV (formula-injection safe).
+         */
+        get: operations["getPayrollSummary"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/hospital-operations/facility-account": {
         parameters: {
             query?: never;
@@ -26185,6 +26385,246 @@ export interface components {
             /** @description The approval (pay_change id) of the pay configuration the payslip used; stamped by the database, a payslip cannot be generated without one (D1090) */
             approvalId?: string | null;
         };
+        ArAgeingRow: {
+            payer: string;
+            /** @description 0-30, 31-60, 61-90, 91-120, 120+ days from the invoice date */
+            buckets: number[];
+            /** Format: int64 */
+            total: number;
+            invoices: number;
+        };
+        ArAgeingReport: {
+            /** Format: date */
+            asOf: string;
+            total: components["schemas"]["ArAgeingRow"];
+            byPayer: components["schemas"]["ArAgeingRow"][];
+        };
+        CashCollectionRow: {
+            /** Format: date */
+            day: string;
+            method: string;
+            payments: number;
+            /** Format: int64 */
+            amount: number;
+        };
+        RefundDayRow: {
+            /** Format: date */
+            day: string;
+            refunds: number;
+            /** Format: int64 */
+            amount: number;
+        };
+        DailyCashReport: {
+            /** Format: date */
+            from: string;
+            /** Format: date */
+            to: string;
+            collections: components["schemas"]["CashCollectionRow"][];
+            refunds: components["schemas"]["RefundDayRow"][];
+            /** Format: int64 */
+            totalCollected: number;
+            /** Format: int64 */
+            totalRefunded: number;
+            /** Format: int64 */
+            net: number;
+        };
+        ShiftReconciliationRow: {
+            id: string;
+            shiftCode: string;
+            cashierName?: string;
+            deskName?: string;
+            /** Format: date-time */
+            openedAt: string;
+            closedAt?: string | null;
+            status: string;
+            /** Format: int64 */
+            openingFloat?: number;
+            /** Format: int64 */
+            cashCollected?: number;
+            /** Format: int64 */
+            mtnMomo?: number;
+            /** Format: int64 */
+            orangeMoney?: number;
+            /** Format: int64 */
+            insuranceVouchers?: number;
+            /** Format: int64 */
+            refunds?: number;
+            /** Format: int64 */
+            expectedCash: number;
+            /** Format: int64 */
+            countedCash?: number | null;
+            /**
+             * Format: int64
+             * @description counted - expected
+             */
+            variance?: number | null;
+            supervisorSignOff?: string | null;
+        };
+        ShiftReconciliationPage: {
+            items: components["schemas"]["ShiftReconciliationRow"][];
+            nextCursor?: string | null;
+            shifts?: number;
+            /** Format: int64 */
+            totalExpected?: number;
+            /** Format: int64 */
+            totalCounted?: number;
+            /** Format: int64 */
+            totalVariance?: number;
+            withVariance?: number;
+            open?: number;
+        };
+        ClaimDenialRow: {
+            insurer: string;
+            claims: number;
+            answered: number;
+            paidInFull: number;
+            partial: number;
+            denied: number;
+            /** Format: int64 */
+            claimed: number;
+            /** Format: int64 */
+            paid: number;
+            /** Format: int64 */
+            shortfall: number;
+        };
+        DenialReasonRow: {
+            reason: string;
+            claims: number;
+        };
+        ClaimsDenialReport: {
+            /** Format: date */
+            from: string;
+            /** Format: date */
+            to: string;
+            byInsurer: components["schemas"]["ClaimDenialRow"][];
+            total: components["schemas"]["ClaimDenialRow"];
+            topReasons: components["schemas"]["DenialReasonRow"][];
+        };
+        AdjustmentRow: {
+            id: string;
+            /** Format: date-time */
+            at: string;
+            /** @enum {string} */
+            kind: "discount" | "price_override" | "credit" | "void";
+            invoiceId?: string;
+            invoiceNumber?: string;
+            /** Format: int64 */
+            amount: number;
+            reason?: string | null;
+            requestedBy?: string | null;
+            approvedBy?: string | null;
+            status: string;
+        };
+        AdjustmentPage: {
+            items: components["schemas"]["AdjustmentRow"][];
+            nextCursor?: string | null;
+        };
+        TaxSummaryRow: {
+            month: string;
+            invoices: number;
+            /** Format: int64 */
+            subtotal: number;
+            /** Format: int64 */
+            discount: number;
+            /** Format: int64 */
+            tax: number;
+            /** Format: int64 */
+            total: number;
+        };
+        TaxSummaryReport: {
+            /** Format: date */
+            from: string;
+            /** Format: date */
+            to: string;
+            months: components["schemas"]["TaxSummaryRow"][];
+            total: components["schemas"]["TaxSummaryRow"];
+            /** Format: int64 */
+            creditNotesApproved: number;
+        };
+        TrialBalanceRow: {
+            code: string;
+            name: string;
+            type: string;
+            /** Format: int64 */
+            debit: number;
+            /** Format: int64 */
+            credit: number;
+            /** Format: int64 */
+            balanceDebit: number;
+            /** Format: int64 */
+            balanceCredit: number;
+        };
+        TrialBalanceReport: {
+            /** Format: date */
+            asOf: string;
+            rows: components["schemas"]["TrialBalanceRow"][];
+            /** Format: int64 */
+            totalDebit: number;
+            /** Format: int64 */
+            totalCredit: number;
+            balanced: boolean;
+        };
+        StatementAmountRow: {
+            code: string;
+            name: string;
+            /** Format: int64 */
+            amount: number;
+        };
+        ProfitLossReport: {
+            /** Format: date */
+            from: string;
+            /** Format: date */
+            to: string;
+            revenue: components["schemas"]["StatementAmountRow"][];
+            /** Format: int64 */
+            totalRevenue: number;
+            expenses: components["schemas"]["StatementAmountRow"][];
+            /** Format: int64 */
+            totalExpenses: number;
+            /** Format: int64 */
+            netResult: number;
+        };
+        BalanceSheetReport: {
+            /** Format: date */
+            asOf: string;
+            assets: components["schemas"]["StatementAmountRow"][];
+            /** Format: int64 */
+            totalAssets: number;
+            liabilities: components["schemas"]["StatementAmountRow"][];
+            /** Format: int64 */
+            totalLiabilities: number;
+            equity: components["schemas"]["StatementAmountRow"][];
+            /** Format: int64 */
+            totalEquity: number;
+            /**
+             * Format: int64
+             * @description cumulative revenue - expenses to the as-of date
+             */
+            currentEarnings: number;
+            /** Format: int64 */
+            totalLiabilitiesAndEquity: number;
+            balanced: boolean;
+        };
+        PayrollSummaryRow: {
+            periodMonth: string;
+            status: string;
+            payslips: number;
+            /** Format: int64 */
+            gross: number;
+            /** Format: int64 */
+            employeeDeductions: number;
+            /** Format: int64 */
+            employerCnps: number;
+            /** Format: int64 */
+            netPayable: number;
+            dipeDeclared: number;
+        };
+        PayrollSummary: {
+            fromMonth: string;
+            toMonth: string;
+            rows: components["schemas"]["PayrollSummaryRow"][];
+            total: components["schemas"]["PayrollSummaryRow"];
+        };
         HospitalResourceRequest: {
             facilityId?: string | null;
             /** @description Unique per facility (case-insensitive) */
@@ -44060,6 +44500,295 @@ export interface operations {
             403: components["responses"]["Problem"];
             404: components["responses"]["Problem"];
             409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getArAgeingReport: {
+        parameters: {
+            query?: {
+                asOf?: string;
+                tz?: string;
+                format?: "json" | "csv";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Report */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ArAgeingReport"];
+                    "text/csv": string;
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getDailyCashReport: {
+        parameters: {
+            query?: {
+                from?: string;
+                to?: string;
+                tz?: string;
+                format?: "json" | "csv";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Report */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DailyCashReport"];
+                    "text/csv": string;
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getCashierShiftReconciliation: {
+        parameters: {
+            query?: {
+                from?: string;
+                to?: string;
+                status?: "open" | "closed_balanced" | "closed_variance";
+                tz?: string;
+                cursor?: components["parameters"]["Cursor"];
+                limit?: components["parameters"]["Limit"];
+                format?: "json" | "csv";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Report */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ShiftReconciliationPage"];
+                    "text/csv": string;
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getClaimsDenialReport: {
+        parameters: {
+            query?: {
+                from?: string;
+                to?: string;
+                tz?: string;
+                format?: "json" | "csv";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Report */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClaimsDenialReport"];
+                    "text/csv": string;
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getAdjustmentsReport: {
+        parameters: {
+            query?: {
+                from?: string;
+                to?: string;
+                kind?: "discount" | "price_override" | "credit" | "void";
+                tz?: string;
+                cursor?: components["parameters"]["Cursor"];
+                limit?: components["parameters"]["Limit"];
+                format?: "json" | "csv";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Report */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdjustmentPage"];
+                    "text/csv": string;
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getTaxSummaryReport: {
+        parameters: {
+            query?: {
+                from?: string;
+                to?: string;
+                tz?: string;
+                format?: "json" | "csv";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Report */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TaxSummaryReport"];
+                    "text/csv": string;
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getTrialBalanceReport: {
+        parameters: {
+            query?: {
+                asOf?: string;
+                format?: "json" | "csv";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Report */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TrialBalanceReport"];
+                    "text/csv": string;
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getProfitLossReport: {
+        parameters: {
+            query?: {
+                from?: string;
+                to?: string;
+                format?: "json" | "csv";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Report */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProfitLossReport"];
+                    "text/csv": string;
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getBalanceSheetReport: {
+        parameters: {
+            query?: {
+                asOf?: string;
+                format?: "json" | "csv";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Report */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BalanceSheetReport"];
+                    "text/csv": string;
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getPayrollSummary: {
+        parameters: {
+            query?: {
+                fromMonth?: string;
+                toMonth?: string;
+                format?: "json" | "csv";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Report */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PayrollSummary"];
+                    "text/csv": string;
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
             default: components["responses"]["Problem"];
         };
     };
