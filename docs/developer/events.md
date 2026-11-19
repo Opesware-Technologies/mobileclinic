@@ -507,6 +507,8 @@ Envelope fields: `eventId`, `tenantId`, `facilityId`, `eventType`, `schemaVersio
 | `patient_engagement.notification.failed` | notification | 1 |
 | `patient_engagement.notification.queued` | notification | 1 |
 | `patient_engagement.notification.sent` | notification | 1 |
+| `patient_engagement.portal_message.received` | portal_message | 1 |
+| `patient_engagement.portal_message.replied` | portal_message | 1 |
 
 ## patient_relations
 

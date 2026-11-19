@@ -24,6 +24,8 @@ public interface SchedulingRepository {
 
     void insert(String tenantId, Appointment a);
     Optional<Appointment> find(String tenantId, String id);
+    /** The patient has a checked-in visit or an encounter at the facility. */
+    boolean patientSeenAt(String tenantId, String patientId, String facilityId);
     boolean update(String tenantId, Appointment a, long expected);
     Page<Appointment> page(String tenantId, Filter f, Set<String> facilityScope, String cursor, int limit);
     List<Appointment> bySeries(String tenantId, String seriesId);

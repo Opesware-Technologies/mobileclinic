@@ -28,6 +28,9 @@ public class DiagnosticsConfig {
     @Bean DiagnosticsRepository diagnosticsRepository(JdbcTemplate jdbc) { return new JdbcDiagnosticsRepository(jdbc); }
     @Bean com.opeshealth.diagnostics.application.W3DiagnosticsRepository w3DiagnosticsRepository(JdbcTemplate jdbc) { return new JdbcW3DiagnosticsRepository(jdbc); }
     @org.springframework.beans.factory.annotation.Autowired private com.opeshealth.platform.application.W3Gates w3Gates;
+    @Bean com.opeshealth.diagnostics.application.DiagnosticsPortalService diagnosticsPortalService(TenantScopedTransactions tx, JdbcTemplate jdbc, com.opeshealth.patient_access.application.PortalService portal) {
+        return new com.opeshealth.diagnostics.application.DiagnosticsPortalService(tx, new JdbcDiagnosticsPortalReads(jdbc), new PatientAccessPortalLinks(portal));
+    }
     @Bean DiagnosticsEvents diagnosticsEvents(JdbcTemplate jdbc) { return new OutboxDiagnosticsEvents(jdbc); }
     @Bean(name = "diagnosticsPatientDirectory") PatientDirectory diagnosticsPatientDirectory(PatientService patients) { return new PatientAccessPatientDirectory(patients); }
 

@@ -52,4 +52,20 @@ public class PortalController extends PatientAccessApi {
 
     @GetMapping("/portal/patients/{id}")
     public PortalPatient myPatient(@PathVariable String id) { return service.myPatient(gate(), id); }
+
+    @GetMapping("/portal/patients/{id}/contact")
+    public PortalService.PortalContact myContact(@PathVariable String id) {
+        var ctx = gate(); service.requirePortalRole(ctx);
+        return service.myContact(ctx, id);
+    }
+
+    @PutMapping("/portal/patients/{id}/contact")
+    public PortalService.PortalContact updateMyContact(@PathVariable String id, @RequestBody(required = false) PortalService.ContactChange in,
+                                                       @RequestHeader(value = "If-Match", required = false) String ifMatch) {
+        var ctx = gate(); service.requirePortalRole(ctx);   // role before headers/body are used
+        Long v;
+        try { v = ifMatch == null || ifMatch.isBlank() ? null : Long.parseLong(ifMatch.replace("W/", "").replace("\"", "").trim()); }
+        catch (NumberFormatException e) { throw new com.opeshealth.patient_access.application.PatientAccessException(com.opeshealth.patient_access.application.PatientAccessException.Kind.INVALID, "invalid If-Match"); }
+        return service.updateMyContact(ctx, id, v, in);
+    }
 }

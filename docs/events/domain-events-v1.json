@@ -323,6 +323,16 @@
         "schemaVersion": 1
       },
       {
+        "eventType": "patient_engagement.portal_message.received",
+        "aggregateType": "portal_message",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "patient_engagement.portal_message.replied",
+        "aggregateType": "portal_message",
+        "schemaVersion": 1
+      },
+      {
         "eventType": "patient_engagement.migration.completed",
         "aggregateType": "migration_run",
         "schemaVersion": 1

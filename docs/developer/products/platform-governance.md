@@ -1,6 +1,6 @@
 # Platform governance
 
-Product slug: `platform-governance`. 165 operations.
+Product slug: `platform-governance`. 166 operations.
 
 | Method | Path | Operation |
 |---|---|---|
@@ -101,6 +101,7 @@ Product slug: `platform-governance`. 165 operations.
 | GET | `/api/v1/governance/platform-audit-entries` | listPlatformAuditEntries |
 | POST | `/api/v1/governance/platform-audit-entries/verifications` | verifyPlatformAuditChain |
 | GET | `/api/v1/governance/platform-audit-entries/{id}` | getPlatformAuditEntry |
+| GET | `/api/v1/governance/portal/patients/{patientId}/documents` | listMyPortalDocuments |
 | POST | `/api/v1/governance/quality-capas/{capaId}/status` | updateQualityCapaStatus |
 | GET | `/api/v1/governance/quality-incidents` | listQualityIncidents |
 | POST | `/api/v1/governance/quality-incidents` | reportQualityIncident |
@@ -2325,6 +2326,27 @@ Tag: governance
 | Response | Meaning | Schema |
 |---|---|---|
 | 200 | OK | AuditEntry |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/governance/portal/patients/{patientId}/documents`
+
+Operation: `listMyPortalDocuments`  
+Tag: governance
+
+Role patient only (checked before any header or body); the patient must be linked to the caller's account, otherwise 404. Non-voided generated documents with their verification code. Flag api.governance.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `patientId` | path | yes | string |
+| `cursor` | query | no | string |
+| `limit` | query | no | integer |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | PortalDocumentPage |
+| 400 | RFC 9457 problem details | ProblemDetail |
 | 403 | RFC 9457 problem details | ProblemDetail |
 | 404 | RFC 9457 problem details | ProblemDetail |
 | default | RFC 9457 problem details | ProblemDetail |

@@ -1,6 +1,6 @@
 # Patient and Health ID
 
-Product slug: `patient-health-id`. 28 operations.
+Product slug: `patient-health-id`. 30 operations.
 
 | Method | Path | Operation |
 |---|---|---|
@@ -32,6 +32,8 @@ Product slug: `patient-health-id`. 28 operations.
 | POST | `/api/v1/patient-access/portal-links/{id}/revoke` | revokePortalLink |
 | GET | `/api/v1/patient-access/portal/patients` | listMyPortalPatients |
 | GET | `/api/v1/patient-access/portal/patients/{id}` | getMyPortalPatient |
+| GET | `/api/v1/patient-access/portal/patients/{id}/contact` | getMyPortalContact |
+| PUT | `/api/v1/patient-access/portal/patients/{id}/contact` | updateMyPortalContact |
 
 ### `GET /api/v1/patient-access/duplicate-candidates`
 
@@ -638,4 +640,55 @@ Role patient only. A patient that is not linked to the caller answers 404, the s
 | 403 | RFC 9457 problem details | ProblemDetail |
 | 404 | RFC 9457 problem details | ProblemDetail |
 | 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/patient-access/portal/patients/{id}/contact`
+
+Operation: `getMyPortalContact`  
+Tag: patient_access
+
+Role patient only (checked before any header or body); the patient must be linked to the caller's account, otherwise 404. Own contact details with version. Flag api.patient_access.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | PortalContact |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `PUT /api/v1/patient-access/portal/patients/{id}/contact`
+
+Operation: `updateMyPortalContact`  
+Tag: patient_access
+
+Role patient only (checked before any header or body); the patient must be linked to the caller's account, otherwise 404. Updates own contact details only (identity and clinical fields never change here); If-Match; audited; outbox event.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+| `If-Match` | header | yes | string |
+
+Request body: `PortalContactChange`
+
+| Field | Type | Required |
+|---|---|---|
+| `emergencyContact` | string or null | no |
+| `phone` | string | yes |
+| `preferredLanguage` | string or null (en, fr, es, pidgin, fulfulde, None) | no |
+| `region` | string or null | no |
+| `village` | string or null | no |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | PortalContact |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
 | default | RFC 9457 problem details | ProblemDetail |

@@ -76,7 +76,8 @@ public final class FormRegister {
     public record PatientRef(String id, String facilityId) {}
 
     public static final class Failure extends RuntimeException {
-        public enum Kind { NOT_FOUND, FORBIDDEN, FACILITY_FORBIDDEN, INVALID, IDEMPOTENCY_CONFLICT, VERSION_CONFLICT, STATE_CONFLICT }
+        public enum Kind { NOT_FOUND, FORBIDDEN, FACILITY_FORBIDDEN, INVALID, IDEMPOTENCY_CONFLICT, VERSION_CONFLICT, STATE_CONFLICT,
+            /** Well-formed but not allowed by a business rule (422). */ UNPROCESSABLE }
         private final Kind kind;
         public Failure(Kind kind, String message) { super(message); this.kind = kind; }
         public Kind kind() { return kind; }
