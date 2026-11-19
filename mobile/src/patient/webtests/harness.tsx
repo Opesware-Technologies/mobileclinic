@@ -17,12 +17,13 @@ export const fail404 = () => Promise.reject(new ApiProblem(404, { status: 404, t
 export const empty = () => Promise.resolve({ items: [] });
 /** The demo server's raw DTOs run through the real normalisers. */
 export function demoData() {
-  const r = demoServer() as unknown as Record<string, Record<string, unknown>[]> & { contact: Record<string, unknown> };
+  const r = demoServer() as unknown as Record<string, Record<string, unknown>[]> & { contact: Record<string, unknown>; visitTypes: { code: string; nameEn: string; nameFr: string; defaultMinutes: number }[] };
   const pay = r.payments!.map(normPayment);
   return {
     appointments: r.appointments!.map(normAppointment), results: r.labResults!.map(normResult), imaging: r.imagingResults!.map(normImaging),
     prescriptions: r.prescriptions!.flatMap(normPrescriptions), invoices: r.invoices!.map((x) => normInvoice(x, pay)), documents: r.documents!.map(normDocument),
-    messages: r.messages!.map(normMessage), contact: normContact(r.contact),
+    messages: r.messages!.map(normMessage), contact: normContact(r.contact), visitTypes: r.visitTypes,
+    invoiceDetail: (id: string) => normInvoice({ ...r.invoices!.find((x) => x.id === id)!, payments: r.payments!.filter((x) => x.invoiceId === id) }),
   };
 }
 export const data = demoData;
@@ -38,7 +39,8 @@ export function setApi(over: Api) {
     prescriptions: () => Promise.resolve({ items: d.prescriptions }), invoices: () => Promise.resolve({ items: d.invoices }),
     documents: () => Promise.resolve({ items: d.documents }), messages: () => Promise.resolve({ items: d.messages }),
     imagingResults: () => Promise.resolve({ items: d.imaging }), notifications: () => Promise.resolve({ items: [] }),
-    invoice: (async (_p: string, id: string) => d.invoices.find((x) => x.id === id)) as never, markRead: async () => ({}),
+    invoice: (async (_p: string, id: string) => d.invoiceDetail(id)) as never, markRead: async () => ({}),
+    visitTypes: async () => d.visitTypes, markSeen: async () => ({}), paymentStatus: async () => ({ id: 'c', status: 'successful' }),
     contact: () => Promise.resolve(d.contact), updateContact: (async (_p: string, b: object) => b) as never,
     requestAppointment: async () => ({ id: 'x' }), cancelAppointment: async () => ({ id: 'x' }), rescheduleAppointment: async () => ({ id: 'x' }),
     sendMessage: async () => ({ id: 'x' }), pay: async () => ({ id: 'c', status: 'pending', paymentUrl: null }),

@@ -92,34 +92,35 @@ export const payPoll = { ms: 4000 };
 const POLL_MS_get = () => payPoll.ms;
 export function PaySheet({ visible, inv, onClose, onDone }: { visible: boolean; inv: Invoice; onClose: () => void; onDone: (msg: string) => void }) {
   const { t, lang } = usePT();
-  const { start, check } = usePay();
+  const { start, status } = usePay();
   const [provider, setProvider] = useState<MoMoProvider>('MTN MoMo');
   const [phone, setPhone] = useState('');
   const [amount, setAmount] = useState(String(inv.balanceDue));
   const [step, setStep] = useState<'form' | 'confirm' | 'waiting' | 'failed'>('form');
-  const [before, setBefore] = useState(inv.balanceDue);
+  const [colId, setColId] = useState<string | null>(null);
   const msisdn = normaliseMsisdn(phone);
   const amt = Number(amount.replace(/[^\d]/g, ''));
   const amtOk = amt >= 1 && amt <= inv.balanceDue;
 
   useEffect(() => {
-    if (step !== 'waiting') return;
+    if (step !== 'waiting' || !colId) return;
     let n = 0;
     const iv = setInterval(() => {
       n += 1;
-      check(inv.id, before).then((paid) => {
-        if (paid) { clearInterval(iv); reset(); onDone(t('paySuccess')); }
-        else if (n > 30) { clearInterval(iv); setStep('failed'); }
+      status(inv.id, colId).then((st) => {
+        if (st === 'paid') { clearInterval(iv); reset(); onDone(t('paySuccess')); }
+        else if (st === 'failed' || n > 30) { clearInterval(iv); setStep('failed'); }
       }).catch(() => undefined);
     }, POLL_MS_get());
     return () => clearInterval(iv);
-  }, [step]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [step, colId]); // eslint-disable-line react-hooks/exhaustive-deps
 
   function reset() { setStep('form'); start.reset(); }
   const close = () => { reset(); onClose(); };
-  const go = () => { setBefore(inv.balanceDue); start.mutate({ invoiceId: inv.id, amount: amt, provider, payerPhone: msisdn! }, {
+  const go = () => { start.mutate({ invoiceId: inv.id, amount: amt, provider, payerPhone: msisdn! }, {
     onSuccess: (c) => {
       if (c.status === 'failed') { setStep('failed'); return; }
+      setColId(c.id);
       if (c.paymentUrl) WebBrowser.openBrowserAsync(c.paymentUrl).catch(() => undefined);
       setStep('waiting');
     },

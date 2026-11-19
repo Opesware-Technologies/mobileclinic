@@ -1,7 +1,7 @@
 import './mocks';
 import { byLabel, fail500, never, press, render, setApi, text, type } from './harness';
 import { DocumentDetail, ResultDetail } from '../screens/Records';
-import { BillDetail, ReceiptScreen } from '../screens/Bills';
+import { BillDetail, payPoll, ReceiptScreen } from '../screens/Bills';
 import { ComposeScreen, MessageDetail } from '../screens/Messages';
 import { MeScreen, SettingsScreen } from '../screens/Me';
 import { fake } from './harness';
@@ -14,6 +14,11 @@ describe('Result detail', () => {
     const s = text();
     expect(s).toContain('12–16 g/dL'); expect(s).toContain('L · Low'); expect(s).toContain('2 outside range'); expect(s).toContain('slightly low');
     expect(document.querySelector('[aria-label^="Haemoglobin: 10.9 g/dL"]')).not.toBeNull();
+  });
+  it('records the read receipt when an unseen result is opened', async () => {
+    const markSeen = jest.fn(async () => ({}));
+    setApi({ markSeen: markSeen as never }); await render(<ResultDetail id="r1" mode="page" />);
+    expect(markSeen).toHaveBeenCalledWith('pp1', 'lab', 'r1');
   });
   it('derives a high flag from the range and falls back to a default note', async () => {
     setApi({}); await render(<ResultDetail id="r2" mode="page" />);
@@ -37,8 +42,10 @@ describe('Bill detail and mobile-money payment', () => {
   it('error', async () => { setApi({ invoices: fail500, invoice: fail500 }); await render(<BillDetail id="v1" mode="page" />); expect(text()).toContain('Something broke'); });
   it('paid invoice has no pay action', async () => { setApi({}); await render(<BillDetail id="v2" mode="page" />); expect(text()).toContain('RCT-DEMO-0577'); expect(text()).not.toContain('Pay with mobile money'); });
   it('validates the number, confirms, then requests the collection', async () => {
+    payPoll.ms = 5;
     const pay = jest.fn(async () => ({ id: 'c1', status: 'pending' }));
-    setApi({ pay: pay as never }); await render(<BillDetail id="v1" mode="page" />);
+    const st = jest.fn(async () => ({ id: 'c1', status: 'successful' }));
+    setApi({ pay: pay as never, paymentStatus: st as never }); await render(<BillDetail id="v1" mode="page" />);
     expect(text()).toContain('Consultation');
     (document.querySelector('[aria-label^="Pay with mobile money"]') as HTMLElement).click();
     await new Promise((r) => setTimeout(r, 10));
@@ -52,6 +59,9 @@ describe('Bill detail and mobile-money payment', () => {
     await new Promise((r) => setTimeout(r, 10));
     expect(pay).toHaveBeenCalledWith('pp1', { invoiceId: 'v1', amount: 17500, provider: 'MTN MoMo', payerPhone: '+237677123456' });
     expect(text()).toContain('Waiting for you to approve');
+    await new Promise((r) => setTimeout(r, 30)); await press('Total').catch(() => undefined);
+    expect(st).toHaveBeenCalledWith('pp1', 'v1', 'c1');
+    expect(text()).toContain('Payment received');
   });
   it('receipt', async () => { setApi({}); await render(<ReceiptScreen invoiceId="v1" paymentId="pay1" />); expect(text()).toContain('RCT-DEMO-0911'); });
   it('receipt loading', async () => { setApi({ invoices: never, invoice: never }); await render(<ReceiptScreen invoiceId="v1" paymentId="pay1" />); expect(byLabel('Loading…')).not.toBeNull(); });

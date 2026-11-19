@@ -4,8 +4,8 @@ import { View } from 'react-native';
 import { Button, Card, Field, KeyValue, NotAvailable, ProblemView, Screen, Section, Segmented, Row, Skeleton, T, Toast, useWide, FormSection } from '../../ui/components';
 import { space } from '../../ui/theme';
 import { dateTime, dayParts, isFutureDate } from '../format';
-import { VISIT_TYPES } from '../api';
-import { useAppointments, useCancelAppointment, useItem, useRequestAppointment, useRequestFacility, useRescheduleAppointment } from '../hooks';
+import { ApiProblem } from '../../api/problem';
+import { useAppointments, useCancelAppointment, useItem, useRequestAppointment, useRequestFacility, useRescheduleAppointment, useVisitTypeName, useVisitTypes } from '../hooks';
 import { usePT, type PKey } from '../strings';
 import type { Appointment } from '../types';
 import { ApptBadge, DateLeaf, DetailFrame, DetailHeader, isUnavailable, ListState, SelectPrompt, Sheet, SplitView, type Mode } from '../ui';
@@ -14,9 +14,10 @@ const isUpcoming = (a: Appointment) => new Date(a.startsAt).getTime() >= Date.no
 
 export function AppointmentRow({ a, onPress, last }: { a: Appointment; onPress: () => void; last?: boolean }) {
   const { lang } = usePT();
+  const vtName = useVisitTypeName();
   const p = dayParts(a.startsAt, lang);
   return (
-    <Row title={a.visitType} subtitle={`${dateTime(a.startsAt, lang)}${a.providerName ? ` · ${a.providerName}` : ''}`} onPress={onPress} last={last}
+    <Row title={vtName(a)} subtitle={`${dateTime(a.startsAt, lang)}${a.providerName ? ` · ${a.providerName}` : ''}`} onPress={onPress} last={last}
       leading={<DateLeaf day={p.day} month={p.month} muted={!isUpcoming(a)} />} right={<ApptBadge status={a.status} />} />
   );
 }
@@ -57,6 +58,7 @@ export function AppointmentDetail({ id, mode }: { id: string; mode: Mode }) {
   const [date, setDate] = useState('');
   const [done, setDone] = useState<string | null>(null);
   const cancel = useCancelAppointment();
+  const vtName = useVisitTypeName();
   const resched = useRescheduleAppointment();
   const a = q.data;
   if (!a) {
@@ -80,7 +82,7 @@ export function AppointmentDetail({ id, mode }: { id: string; mode: Mode }) {
   return (
     <DetailFrame mode={mode} actions={actions} onRefresh={() => q.refetch()}>
       {done ? <Toast text={done} /> : null}
-      <DetailHeader overline={t('appointment')} title={a.visitType} subtitle={dateTime(a.startsAt, lang)} icon="calendar" chip={<ApptBadge status={a.status} />} />
+      <DetailHeader overline={t('appointment')} title={vtName(a)} subtitle={dateTime(a.startsAt, lang)} icon="calendar" chip={<ApptBadge status={a.status} />} />
       <Section>
         <KeyValue k={t('when')} v={dateTime(a.startsAt, lang)} />
         {a.providerName ? <KeyValue k={t('clinician')} v={a.providerName} /> : null}
@@ -102,17 +104,30 @@ export function AppointmentDetail({ id, mode }: { id: string; mode: Mode }) {
   );
 }
 
-const TYPE_LABEL: Record<(typeof VISIT_TYPES)[number], PKey> = { GENERAL_CONSULTATION: 'generalConsultation', FOLLOW_UP: 'followUp', ANTENATAL: 'antenatal', VACCINATION: 'vaccination' };
-const TYPES = VISIT_TYPES;
-export function RequestAppointmentScreen() {
+/** 422 FACILITY_NOT_ALLOWED → a plain explanation instead of the server's code. */
+function RequestError({ error }: { error: unknown }) {
   const { t } = usePT();
-  const [type, setType] = useState<(typeof VISIT_TYPES)[number]>('GENERAL_CONSULTATION');
+  if (isUnavailable(error)) return <NotAvailable />;
+  if (error instanceof ApiProblem && error.status === 422 && /FACILITY_NOT_ALLOWED/.test(`${error.problem.detail ?? ''} ${(error.problem as { code?: string }).code ?? ''}`)) {
+    return <Card><T accessibilityRole="alert">{t('facilityNotAllowed')}</T></Card>;
+  }
+  return <ProblemView error={error} />;
+}
+
+export function RequestAppointmentScreen() {
+  const { t, lang } = usePT();
+  const types = useVisitTypes();
+  const [code, setCode] = useState<string | null>(null);
   const facilityId = useRequestFacility();
   const [period, setPeriod] = useState<'morning' | 'afternoon' | 'any'>('any');
   const [date, setDate] = useState('');
+  const [reason, setReason] = useState('');
   const [confirm, setConfirm] = useState(false);
   const m = useRequestAppointment();
-  const valid = isFutureDate(date);
+  const list = types.data ?? [];
+  const vt = list.find((x) => x.code === code) ?? list[0];
+  const name = (x: { nameEn: string; nameFr: string }) => (lang === 'fr' ? x.nameFr || x.nameEn : x.nameEn || x.nameFr);
+  const valid = !!vt && isFutureDate(date) && reason.length <= 300;
   if (m.isSuccess) {
     return <Screen actionBar={<Button title={t('visits')} onPress={() => router.back()} />}><Toast text={t('requestSent')} /></Screen>;
   }
@@ -120,8 +135,13 @@ export function RequestAppointmentScreen() {
     <Screen actionBar={<Button title={t('sendRequest')} disabled={!valid} onPress={() => setConfirm(true)} />}>
       <T variant="secondary" muted>{t('requestIntro')}</T>
       <FormSection title={t('visitType')}>
-        {TYPES.map((k, i) => <Row key={k} title={t(TYPE_LABEL[k])} onPress={() => setType(k)} last={i === TYPES.length - 1}
-          accessibilityLabel={`${t(TYPE_LABEL[k])}${type === k ? ', ✓' : ''}`} right={type === k ? <T style={{ color: '#00706E', fontWeight: '700' }}>✓</T> : undefined} />)}
+        {types.isPending ? <Skeleton rows={3} /> : types.error && !types.data ? (isUnavailable(types.error) ? <T muted>{t('noVisitTypes')}</T> : <ProblemView error={types.error} onRetry={() => types.refetch()} />)
+          : list.length === 0 ? <T muted style={{ paddingVertical: space.m }}>{t('noVisitTypes')}</T>
+          : list.map((x, i) => {
+            const on = vt?.code === x.code;
+            return <Row key={x.code} title={name(x)} subtitle={x.defaultMinutes ? `${x.defaultMinutes} min` : undefined} onPress={() => setCode(x.code)} last={i === list.length - 1}
+              accessibilityLabel={`${name(x)}${on ? ', ✓' : ''}`} right={on ? <T style={{ color: '#00706E', fontWeight: '700' }}>✓</T> : undefined} />;
+          })}
       </FormSection>
       <FormSection title={t('when')}>
         <Field label={t('preferredDate')} hint={t('preferredDateHint')} value={date} onChangeText={setDate} error={isFutureDate(date) ? null : t('dateInvalid')} keyboardType="numbers-and-punctuation" autoCorrect={false} />
@@ -129,10 +149,15 @@ export function RequestAppointmentScreen() {
         <Segmented label={t('period')} value={period} onChange={setPeriod} options={[{ value: 'morning', label: t('morning') }, { value: 'afternoon', label: t('afternoon') }, { value: 'any', label: t('any') }]} />
         <View style={{ height: space.l }} />
       </FormSection>
-      <Sheet visible={confirm} onClose={() => setConfirm(false)} title={t('requestTitle')} body={`${t(TYPE_LABEL[type])} · ${date} · ${t(period)}`}>
+      <FormSection title={t('reasonOptional')}>
+        <Field label={t('reasonOptional')} hint={`${t('reasonHint')} ${reason.length}/300`} value={reason} onChangeText={setReason} multiline maxLength={300}
+          style={{ minHeight: 88, textAlignVertical: 'top', paddingTop: space.m }} />
+      </FormSection>
+      <Sheet visible={confirm} onClose={() => setConfirm(false)} title={t('requestTitle')} body={`${vt ? name(vt) : ''} · ${date} · ${t(period)}`}>
         {!facilityId ? <T style={{ color: '#B42318' }}>{t('noFacility')}</T> : null}
-        {m.error ? (isUnavailable(m.error) ? <NotAvailable /> : <ProblemView error={m.error} />) : null}
-        <Button title={t('sendRequest')} haptic busy={m.isPending} disabled={!facilityId} onPress={() => m.mutate({ facilityId: facilityId!, visitTypeCode: type, preferredDate: date, period }, { onSuccess: () => setConfirm(false) })} />
+        {m.error ? <RequestError error={m.error} /> : null}
+        <Button title={t('sendRequest')} haptic busy={m.isPending} disabled={!facilityId || !vt}
+          onPress={() => m.mutate({ facilityId: facilityId!, visitTypeCode: vt!.code, preferredDate: date, period, minutes: vt!.defaultMinutes, reason }, { onSuccess: () => setConfirm(false) })} />
         <Button kind="tertiary" title={t('cancel')} onPress={() => setConfirm(false)} />
       </Sheet>
     </Screen>

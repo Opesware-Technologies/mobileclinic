@@ -18,16 +18,19 @@ const e = encodeURIComponent;
 const pp = (mod: string, pid: string) => `/api/v1/${mod}/portal/patients/${e(pid)}`;
 export const patientPaths = {
   appointments: (pid: string) => `${pp('outpatient-clinical', pid)}/appointments`,
+  visitTypes: (pid: string) => `${pp('outpatient-clinical', pid)}/visit-types`,
   appointment: (pid: string, id: string) => `${pp('outpatient-clinical', pid)}/appointments/${e(id)}`,
   cancelAppointment: (pid: string, id: string) => `${pp('outpatient-clinical', pid)}/appointments/${e(id)}/cancel`,
   rescheduleAppointment: (pid: string, id: string) => `${pp('outpatient-clinical', pid)}/appointments/${e(id)}/reschedule`,
   labResults: (pid: string) => `${pp('diagnostics', pid)}/lab-results`,
   imagingResults: (pid: string) => `${pp('diagnostics', pid)}/imaging-results`,
+  seen: (pid: string, kind: 'lab' | 'imaging', id: string) => `${pp('diagnostics', pid)}/${kind === 'lab' ? 'lab-results' : 'imaging-results'}/${e(id)}/seen`,
   prescriptions: (pid: string) => `${pp('orders-medication', pid)}/prescriptions`,
   invoices: (pid: string) => `${pp('revenue-cycle', pid)}/invoices`,
   invoice: (pid: string, id: string) => `${pp('revenue-cycle', pid)}/invoices/${e(id)}`,
   payments: (pid: string) => `${pp('revenue-cycle', pid)}/payments`,
   mobileMoney: (pid: string, invoiceId: string) => `${pp('revenue-cycle', pid)}/invoices/${e(invoiceId)}/mobile-money-payments`,
+  mobileMoneyStatus: (pid: string, invoiceId: string, id: string) => `${pp('revenue-cycle', pid)}/invoices/${e(invoiceId)}/mobile-money-payments/${e(id)}`,
   documents: (pid: string) => `${pp('governance', pid)}/documents`,
   notifications: (pid: string) => `${pp('patient-engagement', pid)}/notifications`,
   messages: (pid: string) => `${pp('patient-engagement', pid)}/messages`,
@@ -48,7 +51,7 @@ export function normAppointment(r: Raw): Appointment {
   const live = status === 'requested' || status === 'booked';
   return {
     id: String(r.id), startsAt, endsAt: str(r.endsAt), visitTypeCode: String(r.visitTypeCode ?? ''), visitType: humanise(String(r.visitTypeCode ?? r.visitType ?? '')),
-    providerName: str(r.providerName), location: str(r.location ?? r.roomName), status, reason: str(r.statusReason ?? r.reason),
+    providerName: str(r.clinicianName ?? r.providerName), location: str(r.roomName ?? r.location), status, reason: str(r.statusReason ?? r.reason),
     facilityId: str(r.facilityId), version: num(r.version, 0), canCancel: live && future, canReschedule: live && future,
   };
 }
@@ -65,6 +68,9 @@ export function parseRange(s: string | null): Pick<Observation, 'refLow' | 'refH
 }
 function normObservation(r: Raw): Observation {
   const o: Observation = { name: String(r.parameter ?? r.name ?? ''), value: String(r.value ?? ''), unit: str(r.unit) || null, ...parseRange(str(r.referenceRange ?? r.range)) };
+  if (r.refLow != null) o.refLow = num(r.refLow);
+  if (r.refHigh != null) o.refHigh = num(r.refHigh);
+  if (r.refLow != null || r.refHigh != null) o.refText = null;
   const f = String(r.flag ?? '').toLowerCase();
   const derived = flagOf({ ...o, flag: null });
   const map: Record<string, Flag> = { high: 'H', low: 'L', normal: 'N', h: 'H', l: 'L', n: 'N', hh: 'HH', ll: 'LL' };
@@ -74,17 +80,17 @@ function normObservation(r: Raw): Observation {
 const NEW_DAYS = 7;
 export function normResult(r: Raw): LabResult {
   const res = r.results;
-  const arr = Array.isArray(res) ? res : res && typeof res === 'object' && Array.isArray((res as Raw).items) ? (res as Raw).items as unknown[] : [];
+  const arr = Array.isArray(r.observations) ? r.observations : Array.isArray(res) ? res : res && typeof res === 'object' && Array.isArray((res as Raw).items) ? (res as Raw).items as unknown[] : [];
   const releasedAt = String(r.releasedAt ?? r.requestedAt ?? '');
   return {
     id: String(r.id), testName: String(r.testName ?? ''), releasedAt, orderedBy: str(r.orderedBy), observations: arr.map((x) => normObservation(x as Raw)),
-    results: typeof res === 'string' ? res : null, note: str(r.interpretation ?? r.note), hasCriticalResult: !!(r.hasCritical ?? r.hasCriticalResult),
-    // the server has no per-patient "seen" marker yet: results released in the last week count as new
-    seen: Date.now() - new Date(releasedAt).getTime() > NEW_DAYS * 86_400_000,
+    results: typeof res === 'string' ? res : null, note: str(r.note ?? r.interpretation), hasCriticalResult: !!(r.hasCritical ?? r.hasCriticalResult),
+    // server read receipt; older servers without it: released in the last week counts as new
+    seen: typeof r.seen === 'boolean' ? r.seen : Date.now() - new Date(releasedAt).getTime() > NEW_DAYS * 86_400_000,
   };
 }
 export function normImaging(r: Raw): ImagingResult {
-  return { id: String(r.id), studyType: String(r.studyType ?? ''), bodyPart: str(r.bodyPart), findings: str(r.findings), interpretation: str(r.interpretation), signedAt: String(r.signedAt ?? r.orderedAt ?? '') };
+  return { id: String(r.id), studyType: String(r.studyType ?? ''), bodyPart: str(r.bodyPart), findings: str(r.findings), interpretation: str(r.note ?? r.interpretation), signedAt: String(r.signedAt ?? r.orderedAt ?? ''), seen: r.seen !== false };
 }
 const RX: Record<string, Prescription['status']> = { ordered: 'active', pharmacist_verified: 'active', partially_dispensed: 'active', dispensed: 'dispensed', completed: 'completed', cancelled: 'stopped', stopped: 'stopped' };
 /** One card per medication line. */
@@ -92,9 +98,10 @@ export function normPrescriptions(r: Raw): Prescription[] {
   const lines = Array.isArray(r.lines) ? (r.lines as Raw[]) : [];
   const status = RX[String(r.state ?? '').toLowerCase()] ?? 'active';
   return lines.map((l) => ({
+    // prescriberName may arrive per prescription or per line
     id: `${r.id}:${l.lineNo}`, drugName: String(l.medicationName ?? ''), dose: str(l.dosage), frequency: str(l.frequency),
     duration: l.durationDays ? `${l.durationDays} d` : null, instructions: str(l.instructions), status: num(l.quantityDispensed) >= num(l.quantityOrdered, 1) && status === 'active' ? 'dispensed' : status,
-    prescriber: str(r.prescriberName), createdAt: String(r.createdAt ?? ''), refillsRemaining: null,
+    prescriber: str(l.prescriberName ?? r.prescriberName), createdAt: String(r.createdAt ?? ''), refillsRemaining: null,
   }));
 }
 const METHOD: Record<string, string> = { cash: 'Cash', mobile_money: 'Mobile money', card: 'Card', insurance: 'Insurance', bank_transfer: 'Bank transfer' };
@@ -112,7 +119,7 @@ export function normInvoice(r: Raw, payments: (Payment & { invoiceId: string })[
   return {
     id: String(r.id), invoiceNumber: String(r.invoiceNumber ?? r.id), status, totalAmount: total, balanceDue: bal, paidAmount: num(r.paidAmount, total - bal),
     currency: String(r.currency ?? 'XAF'), issuedAt: String(r.issuedAt ?? ''), dueAt: due, facilityName: str(r.facilityName),
-    lines: Array.isArray(r.lines) ? (r.lines as Raw[]).map((l) => ({ description: String(l.description ?? ''), quantity: num(l.quantity, 1), unitPrice: num(l.unitPrice), amount: num(l.amount ?? l.lineTotal) })) : [],
+    lines: Array.isArray(r.lines) ? (r.lines as Raw[]).map((l) => ({ description: String(l.description ?? ''), quantity: num(l.quantity, 1), unitPrice: num(l.unitPrice), amount: num(l.total ?? l.amount ?? l.lineTotal) })) : [],
     payments: own.map(({ invoiceId: _i, ...p }) => p),
   };
 }
@@ -127,14 +134,13 @@ export function normContact(r: Raw): Contact {
   return { phone: str(r.phone), village: str(r.village), region: str(r.region), emergencyContact: str(r.emergencyContact), preferredLanguage: str(r.preferredLanguage), version: num(r.version, 0) };
 }
 
-/** Visit-type codes offered for portal requests (outpatient-clinical visit types). */
-export const VISIT_TYPES = ['GENERAL_CONSULTATION', 'FOLLOW_UP', 'ANTENATAL', 'VACCINATION'] as const;
+export interface VisitType { code: string; nameEn: string; nameFr: string; defaultMinutes?: number | null }
 const SLOT: Record<string, [number, number]> = { morning: [9, 0], afternoon: [14, 0], any: [10, 0] };
 /** Preferred date + time of day → the [startsAt, endsAt) the server requires (30 min; the clinic confirms the exact slot). */
-export function slot(date: string, period: string): { startsAt: string; endsAt: string } {
+export function slot(date: string, period: string, minutes = 30): { startsAt: string; endsAt: string } {
   const [h, m] = SLOT[period] ?? SLOT.any!;
   const s = new Date(`${date}T00:00:00`); s.setHours(h, m, 0, 0);
-  return { startsAt: s.toISOString(), endsAt: new Date(s.getTime() + 30 * 60_000).toISOString() };
+  return { startsAt: s.toISOString(), endsAt: new Date(s.getTime() + minutes * 60_000).toISOString() };
 }
 
 const MAX_PAGES = 10;
@@ -154,8 +160,11 @@ export function createPatientApi(real: ApiClient) {
   const payments = (pid: string) => all(patientPaths.payments(pid)).then((x) => x.map(normPayment)).catch(() => []);
   return {
     appointments: async (pid: string) => ({ items: (await all(patientPaths.appointments(pid))).map(normAppointment) }),
-    requestAppointment: (pid: string, b: { facilityId: string; visitTypeCode: string; preferredDate: string; period: string }) =>
-      c.create<Raw>(patientPaths.appointments(pid), { facilityId: b.facilityId, visitTypeCode: b.visitTypeCode, ...slot(b.preferredDate, b.period) }).then(normAppointment),
+    visitTypes: (pid: string) => c.get<VisitType[] | { items: VisitType[] }>(patientPaths.visitTypes(pid)).then((r) => (Array.isArray(r) ? r : r?.items ?? [])),
+    requestAppointment: (pid: string, b: { facilityId: string; visitTypeCode: string; preferredDate: string; period: string; minutes?: number | null; reason?: string }) =>
+      c.create<Raw>(patientPaths.appointments(pid), {
+        facilityId: b.facilityId, visitTypeCode: b.visitTypeCode, ...slot(b.preferredDate, b.period, b.minutes ?? 30), ...(b.reason?.trim() ? { reason: b.reason.trim().slice(0, 300) } : {}),
+      }).then(normAppointment),
     cancelAppointment: (pid: string, a: Pick<Appointment, 'id' | 'version'>, reason: string) =>
       c.post<Raw>(patientPaths.cancelAppointment(pid, a.id), { reason }, { ifMatch: a.version }).then(normAppointment),
     rescheduleAppointment: (pid: string, a: Pick<Appointment, 'id' | 'version'>, b: { preferredDate: string; period?: string; reason: string }) =>
@@ -172,6 +181,7 @@ export function createPatientApi(real: ApiClient) {
       const [r, pay] = await Promise.all([c.get<Raw>(patientPaths.invoice(pid, id)), payments(pid)]);
       return normInvoice(r, pay);
     },
+    markSeen: (pid: string, kind: 'lab' | 'imaging', id: string) => c.post<unknown>(patientPaths.seen(pid, kind, id)),
     documents: async (pid: string) => ({ items: (await all(patientPaths.documents(pid))).map(normDocument) }),
     notifications: async (pid: string) => ({ items: await all(patientPaths.notifications(pid)) }),
     messages: async (pid: string) => ({ items: (await all(patientPaths.messages(pid))).map(normMessage).sort((x, y) => y.sentAt.localeCompare(x.sentAt)) }),
@@ -184,6 +194,7 @@ export function createPatientApi(real: ApiClient) {
     },
     pay: (pid: string, b: { invoiceId: string; amount: number; provider: MoMoProvider; payerPhone: string }) =>
       c.create<Collection>(patientPaths.mobileMoney(pid, b.invoiceId), { amount: b.amount, provider: b.provider, payerPhone: b.payerPhone }),
+    paymentStatus: (pid: string, invoiceId: string, id: string) => c.get<Collection>(patientPaths.mobileMoneyStatus(pid, invoiceId, id)),
   };
 }
 export type PatientApi = ReturnType<typeof createPatientApi>;

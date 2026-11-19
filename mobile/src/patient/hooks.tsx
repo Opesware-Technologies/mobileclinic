@@ -5,6 +5,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { createContext, useContext, useMemo, useState, type ReactNode } from 'react';
 import { useApp } from '../AppProvider';
+import { useI18n } from '../i18n';
 import { usePortalPatients } from '../ui/portal';
 import type { PortalPatient } from '../api/types';
 import { createPatientApi, type PatientApi } from './api';
@@ -70,9 +71,27 @@ export function useRequestFacility(): string | null {
   const latest = [...(q.data?.items ?? [])].sort((x, y) => y.startsAt.localeCompare(x.startsAt)).find((x) => x.facilityId);
   return latest?.facilityId ?? user?.facilityIds?.find((f) => f !== '*') ?? null;
 }
+export function useVisitTypes() {
+  const pid = usePid(); const papi = usePatientApi();
+  return useQuery({ queryKey: ['portal', pid, 'visitTypes'], queryFn: () => papi.visitTypes(pid!), enabled: !!pid, staleTime: 3600_000 });
+}
+/** Visit-type display name in the app language (catalogue from the server), falling back to the humanised code. */
+export function useVisitTypeName() {
+  const { lang } = useI18n();
+  const q = useVisitTypes();
+  return (a: Appointment) => {
+    const v = q.data?.find((x) => x.code === a.visitTypeCode);
+    return v ? (lang === 'fr' ? v.nameFr || v.nameEn : v.nameEn || v.nameFr) : a.visitType;
+  };
+}
+/** Records the patient's read receipt once, then refreshes the list so the "New" chip clears. */
+export function useMarkSeen(kind: 'lab' | 'imaging') {
+  const papi = usePatientApi(); const pid = usePid(); const inv = useInvalidate();
+  return useMutation({ mutationFn: (id: string) => papi.markSeen(pid!, kind, id), onSuccess: () => inv(kind === 'lab' ? 'labResults' : 'imagingResults') });
+}
 export function useRequestAppointment() {
   const papi = usePatientApi(); const pid = usePid(); const inv = useInvalidate();
-  return useMutation({ mutationFn: (b: { facilityId: string; visitTypeCode: string; preferredDate: string; period: string }) => papi.requestAppointment(pid!, b), onSuccess: () => inv('appointments') });
+  return useMutation({ mutationFn: (b: { facilityId: string; visitTypeCode: string; preferredDate: string; period: string; minutes?: number | null; reason?: string }) => papi.requestAppointment(pid!, b), onSuccess: () => inv('appointments') });
 }
 export function useCancelAppointment() {
   const papi = usePatientApi(); const pid = usePid(); const inv = useInvalidate();
@@ -107,18 +126,19 @@ export function useUpdateContact() {
   return useMutation({ mutationFn: (b: Contact) => papi.updateContact(pid!, b), onSettled: () => inv('contact') });
 }
 /**
- * Mobile money: POST starts a 'pending' collection; the payment exists only after the provider confirms (callback on the server).
- * There is no patient route for the collection status, so `check` re-reads the invoice and reports success once its balance drops.
+ * Mobile money: POST starts a 'pending' collection; the payment exists only after the provider confirms (server callback).
+ * `status` reads the patient's own collection (RC …/invoices/{id}/mobile-money-payments/{cid}); on a terminal state the invoices refresh.
  */
 export function usePay() {
   const papi = usePatientApi(); const pid = usePid(); const qc = useQueryClient();
   return {
     start: useMutation({ mutationFn: (b: { invoiceId: string; amount: number; provider: MoMoProvider; payerPhone: string }) => papi.pay(pid!, b) }),
-    check: async (invoiceId: string, balanceBefore: number) => {
-      const inv = await papi.invoice(pid!, invoiceId).catch(async () => (await papi.invoices(pid!)).items.find((x) => x.id === invoiceId)!);
-      const paid = !!inv && inv.balanceDue < balanceBefore;
-      if (paid) { qc.invalidateQueries({ queryKey: ['portal', pid, 'invoices'] }); }
-      return paid;
+    status: async (invoiceId: string, collectionId: string): Promise<'pending' | 'paid' | 'failed'> => {
+      const c = await papi.paymentStatus(pid!, invoiceId, collectionId);
+      const st = String(c.status).toLowerCase();
+      const out = st === 'successful' || st === 'succeeded' ? 'paid' : st === 'failed' ? 'failed' : 'pending';
+      if (out !== 'pending') qc.invalidateQueries({ queryKey: ['portal', pid, 'invoices'] });
+      return out;
     },
   };
 }

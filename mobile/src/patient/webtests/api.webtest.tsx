@@ -27,6 +27,10 @@ describe('patient portal client', () => {
     expect(patientPaths.messages('p')).toBe('/api/v1/patient-engagement/portal/patients/p/messages');
     expect(patientPaths.markRead('p', 'm')).toBe('/api/v1/patient-engagement/portal/patients/p/messages/m/read');
     expect(patientPaths.contact('p')).toBe('/api/v1/patient-access/portal/patients/p/contact');
+    expect(patientPaths.visitTypes('p')).toBe('/api/v1/outpatient-clinical/portal/patients/p/visit-types');
+    expect(patientPaths.seen('p', 'lab', 'r')).toBe('/api/v1/diagnostics/portal/patients/p/lab-results/r/seen');
+    expect(patientPaths.seen('p', 'imaging', 'i')).toBe('/api/v1/diagnostics/portal/patients/p/imaging-results/i/seen');
+    expect(patientPaths.mobileMoneyStatus('p', 'v', 'c')).toBe('/api/v1/revenue-cycle/portal/patients/p/invoices/v/mobile-money-payments/c');
   });
   it('follows nextCursor across pages', async () => {
     const r = recorder();
@@ -40,8 +44,10 @@ describe('patient portal client', () => {
     expect(r.calls.at(-1)).toEqual({ m: 'POST', path: patientPaths.cancelAppointment('p', 'a1'), body: { reason: 'Travelling' }, extra: { ifMatch: 4 } });
     await api.rescheduleAppointment('p', { id: 'a1', version: 5 }, { preferredDate: '2099-02-03', reason: 'Work' });
     expect(r.calls.at(-1)).toMatchObject({ path: patientPaths.rescheduleAppointment('p', 'a1'), body: { ...slot('2099-02-03', 'any'), reason: 'Work' }, extra: { ifMatch: 5 } });
-    await api.requestAppointment('p', { facilityId: 'F', visitTypeCode: 'FOLLOW_UP', preferredDate: '2099-02-03', period: 'morning' });
-    expect(r.calls.at(-1)).toMatchObject({ m: 'CREATE', body: { facilityId: 'F', visitTypeCode: 'FOLLOW_UP', ...slot('2099-02-03', 'morning') } });
+    await api.requestAppointment('p', { facilityId: 'F', visitTypeCode: 'FOLLOW_UP', preferredDate: '2099-02-03', period: 'morning', minutes: 15, reason: '  Check-up ' });
+    expect(r.calls.at(-1)).toEqual({ m: 'CREATE', path: patientPaths.appointments('p'), body: { facilityId: 'F', visitTypeCode: 'FOLLOW_UP', ...slot('2099-02-03', 'morning', 15), reason: 'Check-up' } });
+    await api.requestAppointment('p', { facilityId: 'F', visitTypeCode: 'FOLLOW_UP', preferredDate: '2099-02-03', period: 'morning', reason: '' });
+    expect(r.calls.at(-1)!.body).not.toHaveProperty('reason');
     await api.updateContact('p', { phone: '+237677000000', version: 3 });
     expect(r.calls.at(-1)).toEqual({ m: 'PUT', path: patientPaths.contact('p'), body: { phone: '+237677000000' }, extra: 3 });
     await api.pay('p', { invoiceId: 'v1', amount: 500, provider: 'MTN MoMo', payerPhone: '+237677000000' });
@@ -55,6 +61,10 @@ describe('patient portal client', () => {
     const r = (await api.labResults('pp1')).items.find((x) => x.id === 'r1')!;
     expect(r.observations[0]).toMatchObject({ name: 'Haemoglobin', refLow: 12, refHigh: 16, flag: 'L' });
     expect(r.seen).toBe(false);
+    await api.markSeen('pp1', 'lab', 'r1');
+    expect((await api.labResults('pp1')).items.find((x) => x.id === 'r1')!.seen).toBe(true);
+    expect((await api.visitTypes('pp1')).map((x) => x.code)).toContain('ANC');
+    expect((await api.appointments('pp1')).items.find((x) => x.id === 'a1')).toMatchObject({ providerName: 'Dr Demo Clinician', location: 'Outpatient clinic · Room 4' });
     const rx = (await api.prescriptions('pp1')).items;
     expect(rx.map((x) => x.status)).toEqual(['dispensed', 'active']);
     const inv = (await api.invoices('pp1')).items.find((x) => x.id === 'v1')!;
@@ -65,9 +75,11 @@ describe('patient portal client', () => {
     expect(m.find((x) => x.id === 'm3')).toMatchObject({ outgoing: true, read: true });
     expect(m.find((x) => x.id === 'm1')).toMatchObject({ outgoing: false, read: false, from: 'Care team' });
     expect(await api.contact('pp1')).toMatchObject({ village: 'Sampleville', version: 3 });
-    const before = inv.balanceDue;
-    await api.pay('pp1', { invoiceId: 'v1', amount: 5000, provider: 'Orange Money', payerPhone: '+237699000000' });
-    expect((await api.invoice('pp1', 'v1')).balanceDue).toBe(before - 5000);
+    const col = await api.pay('pp1', { invoiceId: 'v1', amount: 5000, provider: 'Orange Money', payerPhone: '+237699000000' });
+    expect(col.status).toBe('pending');
+    expect((await api.paymentStatus('pp1', 'v1', col.id)).status).toBe('pending');
+    expect((await api.paymentStatus('pp1', 'v1', col.id)).status).toBe('successful');
+    expect((await api.prescriptions('pp1')).items[0]!.prescriber).toBe('Dr Demo Clinician');
   });
   it('parses reference ranges', () => {
     expect(parseRange('3.9-5.6')).toEqual({ refLow: 3.9, refHigh: 5.6 });

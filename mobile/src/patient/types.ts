@@ -29,6 +29,6 @@ export interface Message { id: string; subject: string; from: string; sentAt: st
 export interface Contact { phone?: string | null; village?: string | null; region?: string | null; emergencyContact?: string | null; preferredLanguage?: string | null; version?: number }
 /** Adapter names as registered on the server (PaymentProvider.name()). */
 export type MoMoProvider = 'MTN MoMo' | 'Orange Money';
-export interface ImagingResult { id: string; studyType: string; bodyPart?: string | null; findings?: string | null; interpretation?: string | null; signedAt: string }
-export interface Collection { id: string; invoiceId: string; provider: string; amount: number; currency: string; status: 'pending' | 'succeeded' | 'failed' | string; failureReason?: string | null; paymentId?: string | null; paymentUrl?: string | null }
+export interface ImagingResult { id: string; studyType: string; bodyPart?: string | null; findings?: string | null; interpretation?: string | null; signedAt: string; seen?: boolean }
+export interface Collection { id: string; invoiceId: string; provider: string; amount: number; currency: string; status: 'pending' | 'successful' | 'failed' | string; failureReason?: string | null; paymentId?: string | null; paymentUrl?: string | null }
 export interface List<T> { items: T[]; nextCursor?: string | null }

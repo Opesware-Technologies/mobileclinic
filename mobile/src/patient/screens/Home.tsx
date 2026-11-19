@@ -4,7 +4,7 @@ import { Pressable, View } from 'react-native';
 import { Avatar, Card, Grid, Hero, HeroPill, ProblemView, Screen, Segmented, Skeleton, Stat, T } from '../../ui/components';
 import { colors, radius, shadow, space } from '../../ui/theme';
 import { dateTime, dayParts, money } from '../format';
-import { useAppointments, useInvoices, useMessages, useResults, useSelection } from '../hooks';
+import { useAppointments, useInvoices, useMessages, useResults, useSelection, useVisitTypeName } from '../hooks';
 import { usePT, type PKey } from '../strings';
 import { ApptBadge, DateLeaf } from '../ui';
 import { totalDue } from './Bills';
@@ -31,6 +31,7 @@ export function HomeScreen() {
   const results = useResults();
   const bills = useInvoices();
   const msgs = useMessages();
+  const vtName = useVisitTypeName();
   const refresh = () => { sel.q.refetch(); appts.refetch(); results.refetch(); bills.refetch(); msgs.refetch(); };
   const p = sel.patient;
   const first = p?.fullName.split(' ')[0];
@@ -55,11 +56,11 @@ export function HomeScreen() {
 
       <Card title={t('nextVisit')} right={<T variant="label" style={{ color: colors.tealText }} onPress={() => router.push('/(patient)/(tabs)/appointments')} accessibilityRole="link">{t('viewAll')}</T>}>
         {appts.isPending && !appts.data ? <Skeleton rows={1} /> : appts.error && !appts.data ? <ProblemView error={appts.error} onRetry={() => appts.refetch()} /> : next ? (
-          <Pressable accessibilityRole="button" accessibilityLabel={`${t('nextVisit')}: ${next.visitType}, ${dateTime(next.startsAt, lang)}, ${next.providerName ?? ''}`}
+          <Pressable accessibilityRole="button" accessibilityLabel={`${t('nextVisit')}: ${vtName(next)}, ${dateTime(next.startsAt, lang)}, ${next.providerName ?? ''}`}
             onPress={() => router.push(`/(patient)/appointment/${next.id}`)} style={{ flexDirection: 'row', gap: space.m, alignItems: 'center' }}>
             <DateLeaf {...dayParts(next.startsAt, lang)} />
             <View style={{ flex: 1 }}>
-              <T variant="heading">{next.visitType}</T>
+              <T variant="heading">{vtName(next)}</T>
               <T variant="secondary" muted>{dateTime(next.startsAt, lang)}</T>
               {next.providerName ? <T variant="secondary" muted>{next.providerName}{next.location ? ` · ${next.location}` : ''}</T> : null}
             </View>

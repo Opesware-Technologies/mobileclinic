@@ -14,7 +14,7 @@ describe('Patient home', () => {
     const s = text();
     expect(s).toContain('Demo');
     expect(s).toContain('Next visit');
-    expect(s).toContain('Follow up');
+    expect(s).toContain('Follow-up'); expect(s).toContain('Outpatient clinic · Room 4');
     expect(s).toMatch(/new results/i);
     expect(s).toMatch(/17 500 FCFA/);
     expect(s).toContain('Request a visit');

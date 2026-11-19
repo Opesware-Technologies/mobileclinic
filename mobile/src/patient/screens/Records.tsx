@@ -1,12 +1,12 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router, useLocalSearchParams } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Share, View } from 'react-native';
 import { Avatar, Badge, Button, Card, KeyValue, ProblemView, Row, Screen, Section, Segmented, Skeleton, T, useWide } from '../../ui/components';
 import { colors, space } from '../../ui/theme';
 import { date, flagOf, rangeText, verifyLink } from '../format';
-import { useDocuments, useImaging, useItem, usePrescriptions, useResults } from '../hooks';
+import { useDocuments, useImaging, useItem, useMarkSeen, usePrescriptions, useResults } from '../hooks';
 import { usePT } from '../strings';
 import type { LabResult } from '../types';
 import { DetailFrame, DetailHeader, FlagBadge, ListState, QRCode, RxBadge, SelectPrompt, SplitView, type Mode } from '../ui';
@@ -58,6 +58,8 @@ export function ResultDetail({ id, mode }: { id: string; mode: Mode }) {
   const { t, lang } = usePT();
   const q = useItem(useResults(), id);
   const r = q.data;
+  const seen = useMarkSeen('lab');
+  useEffect(() => { if (r && r.seen === false && !seen.isPending) seen.mutate(r.id); }, [r?.id, r?.seen]); // eslint-disable-line react-hooks/exhaustive-deps
   if (!r) return <DetailFrame mode={mode}>{q.isPending ? <Card><Skeleton rows={4} /></Card> : <ProblemView error={q.error ?? new Error(t('noResults'))} onRetry={() => q.refetch()} />}</DetailFrame>;
   const n = abnormal(r);
   return (
@@ -180,6 +182,9 @@ export function ImagingSection() {
   const { t, lang } = usePT();
   const q = useImaging();
   const items = q.data?.items ?? [];
+  const seen = useMarkSeen('imaging');
+  // imaging reports are shown in full here, so being listed counts as opened
+  useEffect(() => { items.filter((x) => x.seen === false).forEach((x) => seen.mutate(x.id)); }, [items.map((x) => `${x.id}${x.seen}`).join()]); // eslint-disable-line react-hooks/exhaustive-deps
   if (!items.length) return null;
   return (
     <Section title={t('imaging')}>
@@ -192,6 +197,7 @@ export function ImagingSection() {
               <T style={{ fontWeight: '500' }}>{x.studyType}{x.bodyPart && !x.studyType.includes(x.bodyPart) ? ` · ${x.bodyPart}` : ''}</T>
               <T variant="secondary" muted>{date(x.signedAt, lang)}</T>
             </View>
+            {x.seen === false ? <Badge text={t('newBadge')} tone="info" /> : null}
           </View>
           {x.findings ? <T variant="secondary"><T variant="secondary" style={{ fontWeight: '600' }}>{t('findings')}: </T>{x.findings}</T> : null}
           {x.interpretation ? <T variant="secondary"><T variant="secondary" style={{ fontWeight: '600' }}>{t('interpretation')}: </T>{x.interpretation}</T> : null}
