@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { Alert, Platform, Switch, View } from 'react-native';
 import { useApp, useQueueState } from '../src/AppProvider';
 import { useI18n } from '../src/i18n';
-import { Button, Card, Row, Screen, Segmented, T } from '../src/ui/components';
+import { Button, Card, Row, Screen, Section, Segmented, T } from '../src/ui/components';
 import { colors, space } from '../src/ui/theme';
 import { useSyncExternalStore } from 'react';
 
@@ -47,18 +47,18 @@ export default function Settings() {
           options={LOCK_OPTIONS.map((m) => ({ value: String(m), label: `${m} ${t('minutes')}` }))} />
       </Card>
       {facilities.length > 1 || facilities.includes('*') ? (
-        <Card title={t('facility')}>
+        <Section title={t('facility')}>
           <Row title={t('allFacilities')} right={facilityId === null ? <T style={{ color: colors.tealText }}>✓</T> : undefined} onPress={() => setFacilityId(null)} />
           {facilities.filter((f) => f !== '*').map((f) => (
             <Row key={f} title={f} right={facilityId === f ? <T style={{ color: colors.tealText }}>✓</T> : undefined} onPress={() => setFacilityId(f)} />
           ))}
-        </Card>
+        </Section>
       ) : null}
-      <Card style={{ gap: space.s }}>
-        <Button kind="secondary" title={t('switchUser')} onPress={confirmSignOut} accessibilityHint={t('switchUserHint')} />
+      <View style={{ gap: space.s }}>
+        <Button kind="secondary" icon="swap-horizontal-outline" title={t('switchUser')} onPress={confirmSignOut} accessibilityHint={t('switchUserHint')} />
         <T variant="small" muted>{t('switchUserHint')}</T>
-        <Button kind="danger" title={t('signOut')} onPress={confirmSignOut} />
-      </Card>
+        <Button kind="danger" icon="log-out-outline" title={t('signOut')} onPress={confirmSignOut} />
+      </View>
     </Screen>
   );
 }

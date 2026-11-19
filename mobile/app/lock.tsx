@@ -29,11 +29,11 @@ export default function Lock() {
       <View style={{ alignItems: 'center', marginTop: space.xxl * 2, marginBottom: space.xl }}>
         <Image source={require('../assets/icon.png')} style={{ width: 80, height: 80, borderRadius: 18 }} accessibilityLabel="Medicabria" />
         <T variant="title" style={{ marginTop: space.l }}>{t('locked')}</T>
-        {name ? <T muted>{t('welcomeBack')}, {name}</T> : null}
+        {name ? <T variant="secondary" muted>{t('signedInAs')} {name}</T> : null}
       </View>
       <Card style={{ maxWidth: 480, width: '100%', alignSelf: 'center', gap: space.m }}>
         {msg ? <T style={{ color: colors.danger }} accessibilityRole="alert">{msg}</T> : null}
-        <Button title={kind === 'face' ? 'Face ID' : t('unlockBiometric')} onPress={unlock} busy={busy} haptic />
+        <Button icon={kind === 'face' ? 'scan-outline' : 'finger-print-outline'} title={kind === 'face' ? 'Face ID' : t('unlockBiometric')} onPress={unlock} busy={busy} haptic />
         <Button kind="secondary" title={t('switchUser')} onPress={signOut} accessibilityHint={t('switchUserHint')} />
       </Card>
     </Screen>

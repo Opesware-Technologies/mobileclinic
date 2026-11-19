@@ -32,7 +32,7 @@ export default function Dashboard() {
   const critical = lab.data?.items.filter((o) => o.hasCriticalResult).length ?? 0;
 
   return (
-    <Screen title={`${t('hello')}, ${user?.name?.split(' ')[0] ?? ''}`} subtitle={role ? ROLE_LABELS[role][lang] : undefined} onRefresh={refetchAll} refreshing={false} footer>
+    <Screen title={`${t('hello')}, ${user?.name ?? ''}`} subtitle={role ? ROLE_LABELS[role][lang] : undefined} onRefresh={refetchAll} refreshing={false} footer>
       <SyncBanner />
       <Grid>
         {canOpen(roles, 'emar') ? <Stat icon="medkit-outline" label={t('emarDueNext')} value={count(emar.data?.length)} tone={overdue ? 'warning' : 'neutral'} chip={overdue ? `${overdue} ${t('overdue')}` : undefined} onPress={() => router.push('/(staff)/emar')} /> : null}

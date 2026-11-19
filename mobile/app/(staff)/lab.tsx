@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { View } from 'react-native';
 import { useApp } from '../../src/AppProvider';
 import { useI18n } from '../../src/i18n';
-import { Badge, Card, Empty, QueryView, Row, Screen, T } from '../../src/ui/components';
+import { Avatar, Badge, Empty, QueryView, Row, Screen, Section, T } from '../../src/ui/components';
 import { RequireScreen } from '../../src/ui/nav';
 import { space } from '../../src/ui/theme';
 
@@ -15,10 +15,10 @@ export default function Lab() {
   return (
     <RequireScreen id="labWorklist">
       <Screen onRefresh={() => q.refetch()} refreshing={q.isRefetching}>
-        <Card title={t('lab')}>
+        <Section title={t('lab')}>
           <QueryView q={q}>{(d) => d.items.length === 0 ? <Empty text={t('noResults')} /> : <>{d.items.map((o) => (
             <View key={o.id}>
-              <Row title={`${o.testName} · ${o.patientName}`} subtitle={`${o.accessionNumber ?? ''} · ${o.status}${o.urgency !== 'routine' ? ` · ${o.urgency}` : ''}`}
+              <Row leading={<Avatar name={o.patientName} />} title={`${o.testName} · ${o.patientName}`} subtitle={`${o.accessionNumber ?? ''} · ${o.status}${o.urgency !== 'routine' ? ` · ${o.urgency}` : ''}`}
                 right={o.hasCriticalResult ? <Badge text={t('critical')} tone="danger" /> : <Badge text={String(o.specimenStatus ?? o.status)} />}
                 onPress={() => setOpen(open === o.id ? null : o.id)} />
               {open === o.id ? (
@@ -30,7 +30,7 @@ export default function Lab() {
               ) : null}
             </View>
           ))}</>}</QueryView>
-        </Card>
+        </Section>
       </Screen>
     </RequireScreen>
   );

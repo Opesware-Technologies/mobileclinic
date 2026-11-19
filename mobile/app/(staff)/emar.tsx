@@ -8,7 +8,7 @@ import { paths } from '../../src/api/endpoints';
 import type { EmarNotGivenRequest, EmarTask } from '../../src/api/types';
 import { useI18n } from '../../src/i18n';
 import { submitOrQueue } from '../../src/offline/submit';
-import { Badge, Button, Card, Empty, Field, ProblemView, QueryView, Row, Screen, Segmented, T } from '../../src/ui/components';
+import { Avatar, Badge, Button, Empty, Field, ProblemView, QueryView, Row, Screen, Section, Segmented, T, Toast } from '../../src/ui/components';
 import { RequireScreen } from '../../src/ui/nav';
 import { SyncBanner } from '../../src/ui/SyncBanner';
 import { space } from '../../src/ui/theme';
@@ -63,7 +63,7 @@ function Administer({ task, onDone }: { task: EmarTask; onDone: (msg: string) =>
           ) : (
             <>
               <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.xs }}>
-                {REASONS.map((r) => <Button key={r} kind={r === reason ? 'primary' : 'secondary'} title={r.replace(/_/g, ' ')} onPress={() => setReason(r)} />)}
+                {REASONS.map((r) => <Button compact key={r} kind={r === reason ? 'primary' : 'secondary'} title={r.replace(/_/g, ' ')} onPress={() => setReason(r)} style={{ flexGrow: 0 }} />)}
               </View>
               <Field label={t('notes')} value={note} onChangeText={setNote} />
               {notGiven.error ? <ProblemView error={notGiven.error} /> : null}
@@ -88,17 +88,17 @@ export default function Emar() {
     <RequireScreen id="emar">
       <Screen onRefresh={() => q.refetch()} refreshing={q.isRefetching}>
         <SyncBanner />
-        {msg ? <Card><T accessibilityRole="alert">{msg}</T></Card> : null}
-        <Card title={t('emarDue')}>
+        {msg ? <Toast text={msg} /> : null}
+        <Section title={t('emarDue')}>
           <QueryView q={q}>{(tasks) => tasks.length === 0 ? <Empty text={t('noResults')} /> : <>{tasks.map((task) => (
             <View key={task.id}>
-              <Row title={new Date(task.scheduledAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })} subtitle={`${t('patientId')}: ${task.patientId}`}
-                right={task.withinWindow === false ? <Badge text="late" tone="warning" /> : <Badge text={t('scheduled')} tone="info" />}
+              <Row leading={<Avatar icon="medkit-outline" tone="teal" />} title={new Date(task.scheduledAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })} subtitle={`${t('patientId')}: ${task.patientId}`}
+                right={task.withinWindow === false ? <Badge text={t('overdue')} tone="warning" /> : <Badge text={t('due')} tone="info" />}
                 onPress={() => { setOpen(open === task.id ? null : task.id); setMsg(null); }} />
               {open === task.id ? <View style={{ paddingVertical: space.m }}><Administer task={task} onDone={(m) => { setMsg(m); setOpen(null); qc.invalidateQueries({ queryKey: ['emar'] }); }} /></View> : null}
             </View>
           ))}</>}</QueryView>
-        </Card>
+        </Section>
       </Screen>
     </RequireScreen>
   );
