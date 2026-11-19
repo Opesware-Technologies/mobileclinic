@@ -19,6 +19,7 @@ import { menuFor, SECTION_LABELS } from '../navigation/menus';
 import { canSeeTab } from '../navigation/permissions';
 import { DYNAMIC_PREFIXES, TAB_BY_ID, canonicalTab, type ModuleFlag } from '../navigation/tabs';
 import { MODULE_OFF } from '../navigation/panels';
+import { useAuth } from '../context/AuthContext.tsx';
 
 interface SidebarProps {
   currentTab: string;
@@ -68,7 +69,6 @@ export const Sidebar: React.FC<SidebarProps> = ({
   // The menu lists only what the account can open right now: a screen the role may not see (canSeeTab, in menuFor) or whose
   // module is switched off for the clinic is left out, never shown as a dead or "not authorised" entry.
 
-  if (role === 'patient' && allRoles.length === 1) return null;
 
   const sections: NavSection[] = menuFor(role, allRoles)
     .map((s) => ({
@@ -105,6 +105,10 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
   // The platform operator works in a console with its own look, so it is never mistaken for a hospital workspace.
   const consoleMode = role === 'saas_admin' || role === 'platform_admin';
+  // What the person is working in, shown at the top of the navigation: the platform console, or their hospital.
+  let facilityName: string | null = null;
+  try { facilityName = useAuth().currentUser?.facilityName ?? null; } catch { facilityName = null; /* rendered outside the auth provider (tests) */ }
+  const workspaceLabel = consoleMode ? (fr ? 'Console de la plateforme' : 'Platform console') : (facilityName || 'Medicabria');
   const active = canonicalTab(currentTab);
   const [openGroups, setOpenGroups] = useState<Record<string, boolean>>({});
   const handleSelect = (id: string) => {
@@ -116,7 +120,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
   const isOpen = (section: NavSection) => !section.collapsible || (openGroups[section.title] ?? section.items.length <= 6) || section.items.some((i) => i.id === active);
 
   const renderNavContent = () => (
-    <nav aria-label={fr ? 'Navigation principale' : 'Main navigation'} className="flex-1 py-5 px-3 space-y-6">
+    <nav aria-label={fr ? 'Navigation principale' : 'Main navigation'} className="flex-1 py-4 px-3 space-y-4">
       {sections.map((section) => (
         <div key={section.title} className="space-y-1.5" data-testid="nav-section">
           {section.collapsible ? (
@@ -147,7 +151,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                     aria-current={isActive ? 'page' : undefined}
                     title={item.disabled ? (fr ? MODULE_OFF.fr : MODULE_OFF.en) : undefined}
                     onClick={() => !item.disabled && handleSelect(item.id)}
-                    className={`w-full min-h-10 flex items-center gap-3 px-3 py-2 rounded-xl text-sm text-left transition-colors ${
+                    className={`w-full min-h-9 flex items-center gap-3 px-3 py-1.5 rounded-lg text-sm text-left transition-colors ${
                       item.disabled
                         ? 'text-slate-400 cursor-not-allowed'
                         : isActive
@@ -175,22 +179,25 @@ export const Sidebar: React.FC<SidebarProps> = ({
     </nav>
   );
 
+  // After every hook: a patient-only account has no staff navigation.
+  if (role === 'patient' && allRoles.length === 1) return null;
+
   return (
     <>
-      <aside className={`no-print hidden lg:flex flex-col w-64 border-r h-[calc(100vh-4rem)] sticky top-16 overflow-y-auto shrink-0 ${consoleMode ? 'console-nav' : 'glass-bar'}`}>
-        {consoleMode && <p className="px-6 pt-5 text-xs font-medium console-nav-label">{fr ? 'Console de la plateforme' : 'Platform console'}</p>}
+      <aside data-console={consoleMode || undefined} className="app-nav no-print hidden lg:flex flex-col w-64 border-r h-[calc(100vh-4rem)] sticky top-16 overflow-y-auto shrink-0">
+        <p className="app-nav-label shrink-0 px-6 pt-5 truncate" title={workspaceLabel}>{workspaceLabel}</p>
         {renderNavContent()}
       </aside>
 
       {isOpenMobile && (
         <div className="no-print lg:hidden fixed inset-0 z-50 flex">
           <div className="fixed inset-0 bg-slate-950/50" onClick={onCloseMobile} />
-          <aside className="relative z-10 flex flex-col w-72 max-w-[85vw] bg-white border-r border-slate-200 h-full overflow-y-auto">
-            <div className="px-4 py-4 border-b border-slate-200 flex items-center justify-between sticky top-0 bg-white z-10">
-              <span className="text-sm font-bold text-slate-900">{fr ? 'Menu' : 'Menu'}</span>
+          <aside data-console={consoleMode || undefined} className="app-nav relative z-10 flex flex-col w-72 max-w-[85vw] border-r h-full overflow-y-auto">
+            <div className="app-nav-head px-4 py-4 flex items-center justify-between sticky top-0 z-10">
+              <span className="app-nav-label truncate">{workspaceLabel}</span>
               <button
                 onClick={onCloseMobile}
-                className="p-2 rounded-lg text-slate-600 hover:text-slate-900 hover:bg-slate-100 cursor-pointer"
+                className="app-nav-close p-2 rounded-lg cursor-pointer"
                 aria-label={fr ? 'Fermer le menu' : 'Close navigation menu'}
               >
                 <X className="w-4 h-4" />

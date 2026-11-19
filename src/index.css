@@ -321,12 +321,22 @@ button[aria-busy="true"] { cursor: progress; }
 /* Chart labels (Recharts sets inline 10-11px sizes): lift to 12px. */
 .recharts-wrapper text, .recharts-wrapper tspan, .recharts-legend-item-text, .recharts-tooltip-wrapper { font-size: 12px !important; }
 
-/* Platform console navigation: a dark rail, used only for the platform operator, so the console never reads as a hospital workspace. */
-.console-nav { background-color: #0f2340; border-color: #0f2340 !important; color: #c5d9f1; }
-.console-nav .console-nav-label { color: #ffffff; font-size: 14px; }
-.console-nav h3, .console-nav [data-nav-toggle] { color: #8fb0dd !important; }
-.console-nav button[data-tab] { color: #d5e3f5 !important; }
-.console-nav button[data-tab]:hover { background-color: rgb(255 255 255 / 0.08) !important; color: #ffffff !important; }
-.console-nav button[data-tab][aria-current="page"] { background-color: #2f62ac !important; color: #ffffff !important; }
-.console-nav::-webkit-scrollbar-thumb { background: rgb(255 255 255 / 0.2); }
-.console-nav [data-testid="nav-section"]:first-of-type > h3 { display: none; }
+/*
+ * App navigation: one dark blue rail for every role (design decision: blue sidebar, light header). The header stays light so
+ * search and the emergency action keep their contrast. The platform console is told apart by its label and its own menu.
+ */
+.app-nav { background-color: #0f2340; border-color: #0f2340 !important; color: #c5d9f1; }
+.app-nav .app-nav-label { color: #ffffff; font-size: 14px; font-weight: 500; }
+.app-nav .app-nav-head { background-color: #0f2340; border-bottom: 1px solid rgb(255 255 255 / 0.12); }
+.app-nav .app-nav-close { color: #c5d9f1; }
+.app-nav .app-nav-close:hover { background-color: rgb(255 255 255 / 0.1); color: #ffffff; }
+.app-nav h3, .app-nav [data-nav-toggle] { color: #8fb0dd !important; }
+.app-nav [data-nav-toggle]:hover { background-color: rgb(255 255 255 / 0.08) !important; color: #ffffff !important; }
+.app-nav button[data-tab] { color: #d5e3f5 !important; }
+.app-nav button[data-tab]:hover { background-color: rgb(255 255 255 / 0.08) !important; color: #ffffff !important; }
+.app-nav button[data-tab][aria-current="page"] { background-color: #2f62ac !important; color: #ffffff !important; }
+.app-nav button[data-tab] span[class*="bg-"] { background-color: rgb(255 255 255 / 0.16) !important; color: #ffffff !important; }
+.app-nav :focus-visible { outline-color: #ffffff !important; }
+.app-nav::-webkit-scrollbar-thumb { background: rgb(255 255 255 / 0.2); }
+.app-nav[data-console] [data-testid="nav-section"]:first-of-type > h3 { display: none; }
+.app-nav { scrollbar-width: thin; scrollbar-color: rgb(255 255 255 / 0.22) transparent; }
