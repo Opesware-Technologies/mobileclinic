@@ -1,10 +1,10 @@
 import { createApiClient } from '../src/api/client';
-import { flowEndpoints } from '../src/flows/api';
+import { flowEndpoints, RELATIONSHIPS } from '../src/flows/api';
 import { createDraftStore, draftKey } from '../src/flows/drafts';
 import { medicationTimeline, prnStatuses, formatInterval, type MedOrder } from '../src/flows/meds';
 import { patientLabel } from '../src/flows/display';
 import { flowEn, flowFr, flowLabel, flowText } from '../src/flows/strings';
-import { intRangeError } from '../src/flows/validation';
+import { ageFrom, dobError, intRangeError, phoneOk, yearError } from '../src/flows/validation';
 import { canOpen } from '../src/auth/roles';
 import type { EmarTask } from '../src/api/types';
 
@@ -104,5 +104,31 @@ describe('medication history and PRN (read-only)', () => {
     expect(n!.allowedNow).toBeNull();
     expect(prnStatuses([order('b')], tasks)).toEqual([]);
     expect(formatInterval(90, { h: 'h', min: 'min' })).toBe('1 h 30 min');
+  });
+});
+
+describe('date of birth and emergency contacts', () => {
+  const today = new Date('2026-11-19T10:00:00Z');
+  it('validates DOB and estimated year with translated messages', async () => {
+    expect(dobError('1990-02-30', 'en', today)).toMatch(/real date/);
+    expect(dobError('2030-01-01', 'fr', today)).toMatch(/futur/);
+    expect(dobError('1990-02-28', 'en', today)).toBeNull();
+    expect(yearError('1800', 'en', today)).toBe('Enter a year from 1896 to 2026.');
+    expect(yearError('1980', 'en', today)).toBeNull();
+    expect(ageFrom('1980-12-01', today)).toBe(45);
+    expect(ageFrom('1980-11-19', today)).toBe(46);
+    expect(phoneOk('+237 6000 00001')).toBe(true);
+    expect(phoneOk('abc')).toBe(false);
+  });
+  it('relationship labels exist in EN and FR', async () => {
+    for (const r of RELATIONSHIPS) { expect(flowLabel('en', 'rel_', r)).not.toContain('_'); expect(flowLabel('fr', 'rel_', r)).not.toContain('_'); }
+  });
+  it('registers with details through one call with an Idempotency-Key', async () => {
+    const { calls, fe } = recorder({ patient: { id: 'p1' }, emergencyContacts: [] });
+    await fe.registerWithDetails({ patient: {} as never, dateOfBirth: '1980-01-01', dateOfBirthApproximate: true, emergencyContacts: [{ fullName: 'S', phone: '+237600000001', relationship: 'parent', primary: true }] }, 'k9');
+    await fe.portalEmergencyContacts('p1');
+    expect(calls[0]).toMatchObject({ method: 'POST', url: 'https://h/api/v1/patient-access/registrations' });
+    expect(calls[0]!.headers['Idempotency-Key']).toBe('k9');
+    expect(calls[1]!.url).toBe('https://h/api/v1/patient-access/portal/patients/p1/emergency-contacts');
   });
 });

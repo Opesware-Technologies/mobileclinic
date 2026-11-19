@@ -23,3 +23,33 @@ export function lengthError(raw: string, max: number, lang: Lang): string | null
 export function requiredLabel(label: string, lang: Lang): { label: string; a11y: string } {
   return { label: `${label} *`, a11y: `${label}, ${flowText(lang, 'required').toLowerCase()}` };
 }
+
+/** Exact date of birth: a real calendar date, not in the future, at most 130 years ago. */
+export function dobError(raw: string, lang: Lang, today: Date = new Date()): string | null {
+  const v = raw.trim();
+  if (v === '') return null;
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(v);
+  const d = m ? new Date(Date.UTC(+m[1]!, +m[2]! - 1, +m[3]!)) : null;
+  const real = !!d && d.getUTCFullYear() === +m![1]! && d.getUTCMonth() === +m![2]! - 1 && d.getUTCDate() === +m![3]!;
+  if (!real || d!.getTime() > today.getTime() || today.getUTCFullYear() - d!.getUTCFullYear() > 130) return flowText(lang, 'dobInvalid');
+  return null;
+}
+
+/** Estimated year of birth (approximate DOB). */
+export function yearError(raw: string, lang: Lang, today: Date = new Date()): string | null {
+  const v = raw.trim();
+  if (v === '') return null;
+  const max = today.getUTCFullYear();
+  const min = max - 130;
+  return /^\d{4}$/.test(v) && +v >= min && +v <= max ? null : flowText(lang, 'yearInvalid', { min, max });
+}
+
+/** Whole years between a YYYY-MM-DD date and today (UTC). */
+export function ageFrom(dob: string, today: Date = new Date()): number {
+  const [y, m, d] = dob.split('-').map(Number) as [number, number, number];
+  let a = today.getUTCFullYear() - y;
+  if (today.getUTCMonth() + 1 < m || (today.getUTCMonth() + 1 === m && today.getUTCDate() < d)) a -= 1;
+  return Math.max(0, a);
+}
+
+export const phoneOk = (v: string) => /^\+?[0-9][0-9 ()-]{5,28}$/.test(v.trim());

@@ -13,6 +13,7 @@ import { Precautions } from './Precautions';
 import { space } from './theme';
 import { MedsTab } from '../flows/MedsTab';
 import { NotesSection } from '../flows/NotesSection';
+import { IdentityExtras } from '../flows/IdentityExtras';
 
 type Tab = 'summary' | 'vitals' | 'notes' | 'orders' | 'results' | 'meds' | 'billing';
 
@@ -51,6 +52,7 @@ export function PatientDetail({ id, page }: { id: string; page?: boolean }) {
           <KeyValue k="NHID" v={bn.data.nationalHealthId} num last />
         </Section>
       ) : null}
+      {tab === 'summary' && bn.data ? <IdentityExtras b={bn.data} /> : null}
       {tab === 'summary' && bn.data ? <Precautions patientId={id} /> : null}
       {tab === 'summary' && canOpen(roles, 'wristbandIssue') && bp ? <Wristband patientId={id} /> : null}
       {tab === 'summary' && p.data ? (

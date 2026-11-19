@@ -6,6 +6,12 @@ import { useI18n, type Lang } from '../i18n';
 
 export const flowEn = {
   required: 'Required',
+  dateOfBirth: 'Date of birth', dobFormat: 'YYYY-MM-DD', dobApproximate: 'Exact date unknown (estimated year)', estimatedYear: 'Estimated year of birth',
+  dobInvalid: 'Enter a real date, not in the future, as YYYY-MM-DD.', yearInvalid: 'Enter a year from {min} to {max}.', dobApproxShort: 'approx.',
+  emergencyContacts: 'Emergency contacts', emergencyContact: 'Emergency contact', contactName: 'Name', contactPhone: 'Phone', relationship: 'Relationship',
+  addContact: 'Add another contact', removeContact: 'Remove', primaryContact: 'Primary', phoneInvalid: 'Enter a phone number (digits, + allowed).',
+  rel_parent: 'Parent', rel_spouse_partner: 'Spouse / partner', rel_child: 'Child', rel_sibling: 'Sibling', rel_other_relative: 'Other relative', rel_guardian: 'Guardian',
+  rel_friend: 'Friend', rel_other: 'Other', noContacts: 'No emergency contact recorded.', dobNotRecorded: 'Not recorded',
   requiredHint: 'Fields marked * are required.',
   yearsShort: 'y',
   rangeError: 'Enter a whole number from {min} to {max} {unit}.',
@@ -55,6 +61,12 @@ export type FlowKey = keyof typeof flowEn;
 
 export const flowFr: Record<FlowKey, string> = {
   required: 'Obligatoire',
+  dateOfBirth: 'Date de naissance', dobFormat: 'AAAA-MM-JJ', dobApproximate: 'Date exacte inconnue (année estimée)', estimatedYear: 'Année de naissance estimée',
+  dobInvalid: 'Saisissez une date réelle, pas dans le futur, au format AAAA-MM-JJ.', yearInvalid: 'Saisissez une année de {min} à {max}.', dobApproxShort: 'approx.',
+  emergencyContacts: 'Contacts d’urgence', emergencyContact: 'Contact d’urgence', contactName: 'Nom', contactPhone: 'Téléphone', relationship: 'Lien',
+  addContact: 'Ajouter un contact', removeContact: 'Retirer', primaryContact: 'Principal', phoneInvalid: 'Saisissez un numéro de téléphone (chiffres, + autorisé).',
+  rel_parent: 'Parent', rel_spouse_partner: 'Conjoint(e) / partenaire', rel_child: 'Enfant', rel_sibling: 'Frère / sœur', rel_other_relative: 'Autre membre de la famille', rel_guardian: 'Tuteur / tutrice',
+  rel_friend: 'Ami(e)', rel_other: 'Autre', noContacts: 'Aucun contact d’urgence enregistré.', dobNotRecorded: 'Non renseignée',
   requiredHint: 'Les champs marqués * sont obligatoires.',
   yearsShort: 'ans',
   rangeError: 'Saisissez un nombre entier de {min} à {max} {unit}.',
