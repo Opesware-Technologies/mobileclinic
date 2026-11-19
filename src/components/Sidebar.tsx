@@ -110,7 +110,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
     if (onCloseMobile) onCloseMobile();
   };
 
-  const isOpen = (section: NavSection) => !section.collapsible || !!openGroups[section.title] || section.items.some((i) => i.id === active);
+  // A short optional group is simply shown; a long one starts collapsed unless the person opened it or is on one of its screens.
+  const isOpen = (section: NavSection) => !section.collapsible || (openGroups[section.title] ?? section.items.length <= 6) || section.items.some((i) => i.id === active);
 
   const renderNavContent = () => (
     <nav aria-label={fr ? 'Navigation principale' : 'Main navigation'} className="flex-1 py-5 px-3 space-y-6">
@@ -124,7 +125,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
               onClick={() => setOpenGroups((g) => ({ ...g, [section.title]: !isOpen(section) }))}
               className="w-full min-h-9 px-3 flex items-center justify-between gap-2 rounded-lg text-xs font-medium text-slate-500 hover:bg-white/70 hover:text-slate-800 cursor-pointer"
             >
-              <span>{section.title} ({section.items.length})</span>
+              <span className="flex items-center gap-1.5"><span>{section.title}</span><span className="tabular-nums">{section.items.length}</span></span>
               <ChevronDown aria-hidden="true" className={`w-4 h-4 transition-transform ${isOpen(section) ? 'rotate-180' : ''}`} />
             </button>
           ) : (
