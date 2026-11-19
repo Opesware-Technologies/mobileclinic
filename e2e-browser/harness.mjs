@@ -117,3 +117,8 @@ export async function scenario(name, api, who, fn) {
 export async function nav(page, label) {
   await page.getByRole('button', { name: label, exact: false }).first().click();
 }
+
+/** Opens a screen by its URL hash (#/<screen>), as a deep link would. */
+export async function openTab(page, tab) {
+  await page.evaluate((t) => { window.location.hash = `#/${t}`; }, tab);
+}

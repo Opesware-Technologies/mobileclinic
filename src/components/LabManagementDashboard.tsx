@@ -50,6 +50,7 @@ import { offlineDb } from '../db/offlineSqlEngine.ts';
 import { useAuth } from '../context/AuthContext.tsx';
 import { useDiagnosticsSource, isCriticalOrder } from '../api/diagnosticsSource';
 import { toProblemInfo } from '../api/apiCommon';
+import { LabReleaseActions } from './LabReleaseActions.tsx';
 
 interface LabManagementDashboardProps {
   language: Language;
@@ -164,7 +165,7 @@ export const LabManagementDashboard: React.FC<LabManagementDashboardProps> = ({
   onDataMutated,
 }) => {
   const { currentUser } = useAuth();
-  const [activeMainTab, setActiveMainTab] = useState<'lab' | 'radiology'>('lab');
+  const activeMainTab = 'lab' as const; // imaging moved to LabImagingWorkflow (the one radiology worklist)
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<string>('all');
   const [selectedStatusTab, setSelectedStatusTab] = useState<string>('all');
@@ -211,7 +212,6 @@ export const LabManagementDashboard: React.FC<LabManagementDashboardProps> = ({
   };
   const labOrders: Array<ReturnType<typeof offlineDb.getLabOrders>[number] & { hasCriticalResult?: boolean }> = source.labOrders ?? offlineDb.getLabOrders();
   const patients = apiMode ? [] : offlineDb.getPatients();
-  const radiologyStudies: Array<RadiologyStudy & { patientName?: string }> = source.radiologyStudies ?? offlineDb.getRadiologyStudies();
 
   // Statistics calculation
   const stats = useMemo(() => {
@@ -274,54 +274,26 @@ export const LabManagementDashboard: React.FC<LabManagementDashboardProps> = ({
     }
   };
 
-  // Radiology modal states
-  const [isRadiologyOrderOpen, setIsRadiologyOrderOpen] = useState(false);
-  const [radPatientId, setRadPatientId] = useState(patients[0]?.id || 'p-101');
-  const [radType, setRadType] = useState<'xray' | 'ultrasound' | 'ct' | 'mri'>('xray');
-  const [radBodyPart, setRadBodyPart] = useState('Thorax Face (PA)');
-  const [radFindings, setRadFindings] = useState('');
-  const [radInterpretation, setRadInterpretation] = useState('');
-  const [editingRadStudy, setEditingRadStudy] = useState<RadiologyStudy | null>(null);
-
-  const handleCreateRadiologyOrder = (e: React.FormEvent) => {
+  // Specimen rejection (one form; the reason is required and stored with the specimen status)
+  const [rejectingOrder, setRejectingOrder] = useState<LabOrderRequest | null>(null);
+  const [rejectReason, setRejectReason] = useState('');
+  const [rejectError, setRejectError] = useState<string | null>(null);
+  const [rejectBusy, setRejectBusy] = useState(false);
+  const handleRejectSpecimen = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!radPatientId || !radBodyPart.trim()) return;
+    if (!rejectingOrder) return;
+    const reason = rejectReason.trim();
+    if (!reason) { setRejectError(language === 'fr' ? 'Le motif du refus est obligatoire.' : 'A rejection reason is required.'); return; }
+    const note = `Specimen rejected: ${reason}`;
     if (apiMode) {
-      if (radFindings.trim() || radInterpretation.trim()) {
-        setActionError('Findings and interpretation cannot be sent with the order in server mode: order the study, then use "Record Radiology Report".');
-        return;
-      }
-      void runApiWrite('Radiology order was not placed', () => source.orderRadiology({ patientId: radPatientId.trim(), studyType: radType, bodyPart: radBodyPart.trim() }))
-        .then((ok) => { if (ok) setIsRadiologyOrderOpen(false); });
+      setRejectBusy(true);
+      const ok = await runApiWrite('Specimen rejection was not saved', () => source.updateSpecimen(rejectingOrder.id, 'rejected', note));
+      setRejectBusy(false);
+      if (ok) setRejectingOrder(null);
       return;
     }
-    offlineDb.orderRadiology({
-      patientId: radPatientId,
-      type: radType,
-      bodyPart: radBodyPart.trim(),
-      findings: radFindings.trim() || 'Acquisition réalisée au service d’imagerie.',
-      interpretation: radInterpretation.trim() || undefined,
-    });
-    setIsRadiologyOrderOpen(false);
-    setRadFindings('');
-    setRadInterpretation('');
-    onDataMutated?.();
-  };
-
-  const handleSaveRadiologyReport = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!editingRadStudy) return;
-    if (apiMode) {
-      void runApiWrite('Radiology report was not saved', () => source.completeRadiology(editingRadStudy.id, radFindings.trim(), radInterpretation.trim()))
-        .then((ok) => { if (ok) setEditingRadStudy(null); });
-      return;
-    }
-    offlineDb.updateRadiologyStudy(
-      editingRadStudy.id,
-      radFindings.trim(),
-      radInterpretation.trim()
-    );
-    setEditingRadStudy(null);
+    offlineDb.updateSpecimenStatus(rejectingOrder.id, 'rejected', note);
+    setRejectingOrder(null);
     onDataMutated?.();
   };
 
@@ -476,7 +448,7 @@ export const LabManagementDashboard: React.FC<LabManagementDashboardProps> = ({
     <div className="max-w-7xl mx-auto px-4 sm:px-6 py-6 space-y-6">
       {source.loadError && (
         <div role="alert" className="p-3 rounded-lg bg-amber-50 text-amber-800 border border-amber-200 text-xs font-semibold">
-          Could not load lab and radiology data from the server ({source.loadError}). Showing the offline copy, which may be out of date.
+          Could not load lab data from the server ({source.loadError}). Showing the offline copy, which may be out of date.
         </div>
       )}
       {actionError && (
@@ -506,32 +478,9 @@ export const LabManagementDashboard: React.FC<LabManagementDashboardProps> = ({
         </div>
 
         <div className="flex items-center gap-3">
-          {/* Main Tab Toggle: LIS vs Radiology */}
-          <div className="flex p-1 bg-slate-100 dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700">
-            <button
-              onClick={() => setActiveMainTab('lab')}
-              className={`px-3 py-1.5 rounded-lg text-xs font-bold transition flex items-center gap-1.5 cursor-pointer ${
-                activeMainTab === 'lab'
-                  ? 'bg-white dark:bg-slate-900 text-teal-700 dark:text-teal-400 shadow-xs'
-                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900'
-              }`}
-            >
-              <TestTube2 className="w-3.5 h-3.5" />
-              <span>Lab Queue</span>
-            </button>
-            <button
-              onClick={() => setActiveMainTab('radiology')}
-              className={`px-3 py-1.5 rounded-lg text-xs font-bold transition flex items-center gap-1.5 cursor-pointer ${
-                activeMainTab === 'radiology'
-                  ? 'bg-white dark:bg-slate-900 text-teal-700 dark:text-teal-400 shadow-xs'
-                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900'
-              }`}
-            >
-              <ImageIcon className="w-3.5 h-3.5" />
-              <span>Radiology ({radiologyStudies.length})</span>
-            </button>
-          </div>
-
+          <p className="text-sm text-slate-700" data-testid="imaging-redirect">
+            {language === 'fr' ? 'Imagerie : voir la liste de travail radiologie.' : 'Imaging studies: see the radiology worklist.'}
+          </p>
           <button
             onClick={() => {
               if (apiMode) setOrderPatientId(''); // no hard-coded patient in server mode
@@ -541,12 +490,12 @@ export const LabManagementDashboard: React.FC<LabManagementDashboardProps> = ({
             className="px-4 py-2.5 rounded-xl bg-teal-700 hover:bg-teal-800 text-white font-bold text-xs shadow-xs transition flex items-center gap-2 cursor-pointer active:scale-95"
           >
             <Plus className="w-4 h-4" />
-            <span>Order Lab Test</span>
+            <span>{language === 'fr' ? 'Demande sans rendez-vous' : 'Walk-in lab order'}</span>
           </button>
         </div>
       </div>
 
-      {activeMainTab === 'lab' ? (
+      {activeMainTab === 'lab' && (
         <>
           {/* KPI Summary Cards */}
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3.5">
@@ -747,7 +696,7 @@ export const LabManagementDashboard: React.FC<LabManagementDashboardProps> = ({
                       <td colSpan={7} className="py-12 text-center text-slate-400">
                         <Beaker className="w-8 h-8 mx-auto mb-2 opacity-40 text-teal-600" />
                         <p className="font-semibold text-sm">No laboratory orders matched your filter.</p>
-                        <p className="text-[11px]">Click "+ Order Lab Test" above to request a diagnostic test.</p>
+                        <p className="text-[11px]">Orders from consultations appear here; use "Walk-in lab order" only for walk-in patients.</p>
                       </td>
                     </tr>
                   ) : (
@@ -864,6 +813,16 @@ export const LabManagementDashboard: React.FC<LabManagementDashboardProps> = ({
                           {/* Action Buttons */}
                           <td className="py-3.5 px-4 text-right">
                             <div className="flex items-center justify-end gap-1.5">
+                              {(order.specimenStatus === 'pending_collection' || order.specimenStatus === 'collected' || order.specimenStatus === 'received') && order.status !== 'cancelled' && (
+                                <button
+                                  type="button"
+                                  onClick={() => { setRejectingOrder(order); setRejectReason(''); setRejectError(null); }}
+                                  className="px-2.5 py-1.5 border border-rose-300 text-rose-800 rounded-lg text-xs font-bold cursor-pointer"
+                                  title={language === 'fr' ? 'Refuser l’échantillon' : 'Reject specimen'}
+                                >
+                                  {language === 'fr' ? 'Refuser' : 'Reject'}
+                                </button>
+                              )}
                               {order.specimenStatus === 'pending_collection' && (
                                 <button
                                   onClick={() => handleOpenCollectModal(order)}
@@ -931,6 +890,9 @@ export const LabManagementDashboard: React.FC<LabManagementDashboardProps> = ({
                                 </>
                               )}
                             </div>
+                            {apiMode && (order.status === 'in_progress' || order.status === 'completed') && (
+                              <LabReleaseActions orderId={order.id} language={language} onChanged={() => source.reload()} />
+                            )}
                           </td>
                         </tr>
                       );
@@ -941,279 +903,28 @@ export const LabManagementDashboard: React.FC<LabManagementDashboardProps> = ({
             </div>
           </div>
         </>
-      ) : (
-        /* Radiology & Imaging Tab */
-        <div className="space-y-4">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <div>
-              <h3 className="text-sm font-bold text-slate-900 dark:text-white uppercase tracking-wider">
-                Diagnostic Radiology & Imaging Studies ({radiologyStudies.length})
-              </h3>
-              <span className="text-xs text-slate-500 font-mono">
-                DICOM Study Registry & Radiologist Clinical Impressions
-              </span>
+      )}
+
+      {rejectingOrder && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4" role="dialog" aria-modal="true" aria-labelledby="reject-specimen-title">
+          <form onSubmit={handleRejectSpecimen} className="bg-white rounded-2xl max-w-md w-full border border-slate-200 p-6 space-y-3 text-sm" data-testid="specimen-reject-form">
+            <h3 id="reject-specimen-title" className="text-base font-bold text-slate-900">
+              {language === 'fr' ? 'Refuser l’échantillon' : 'Reject specimen'} · {rejectingOrder.accessionNumber}
+            </h3>
+            <p className="text-slate-700">{rejectingOrder.patientName} · {rejectingOrder.testName}</p>
+            <label className="block font-semibold">
+              {language === 'fr' ? 'Motif du refus (ex. hémolysé, mal étiqueté, volume insuffisant)' : 'Rejection reason (e.g. haemolysed, mislabelled, insufficient volume)'}
+              <textarea rows={3} value={rejectReason} onChange={(e) => setRejectReason(e.target.value)} aria-label={language === 'fr' ? 'Motif du refus' : 'Rejection reason'}
+                className="mt-1 w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" />
+            </label>
+            {rejectError && <p role="alert" className="text-red-800">{rejectError}</p>}
+            <div className="flex justify-end gap-2">
+              <button type="button" onClick={() => setRejectingOrder(null)} className="px-4 py-2 rounded-xl border border-slate-300 text-sm">{language === 'fr' ? 'Annuler' : 'Cancel'}</button>
+              <button type="submit" disabled={rejectBusy} className="px-4 py-2 rounded-xl bg-rose-700 text-white text-sm font-bold disabled:opacity-60">
+                {rejectBusy ? (language === 'fr' ? 'En cours…' : 'Working…') : (language === 'fr' ? 'Refuser l’échantillon' : 'Reject specimen')}
+              </button>
             </div>
-            <button
-              onClick={() => {
-                if (apiMode) setRadPatientId('');
-                else if (patients.length > 0) setRadPatientId(patients[0].id);
-                setIsRadiologyOrderOpen(true);
-              }}
-              className="px-3.5 py-2 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-xs font-bold flex items-center gap-1.5 self-start sm:self-auto cursor-pointer"
-            >
-              <Plus className="w-3.5 h-3.5" />
-              <span>Order Imaging Study</span>
-            </button>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            {radiologyStudies.map((study) => {
-              const pat = patients.find((p) => p.id === study.patientId);
-              return (
-                <div
-                  key={study.id}
-                  className="bg-white dark:bg-slate-900 p-5 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-2xs space-y-4 flex flex-col justify-between"
-                >
-                  <div className="space-y-4">
-                    <div className="flex items-center justify-between">
-                      <span className="text-[11px] font-mono font-bold text-teal-700 dark:text-teal-300 uppercase">
-                        {study.id}
-                      </span>
-                      <span
-                        className={`text-[10px] font-bold uppercase ${
-                          study.status === 'completed'
-                            ? 'text-emerald-600 dark:text-emerald-400'
-                            : 'text-amber-600 dark:text-amber-400'
-                        }`}
-                      >
-                        {study.status}
-                      </span>
-                    </div>
-
-                    <div className="flex items-center gap-3">
-                      <div className="w-14 h-14 rounded-xl bg-slate-900 flex items-center justify-center text-slate-400 border border-slate-800 overflow-hidden shrink-0">
-                        {study.imageUrl ? (
-                          <img
-                            src={study.imageUrl}
-                            alt={study.bodyPart}
-                            className="w-full h-full object-cover"
-                          />
-                        ) : (
-                          <ImageIcon className="w-7 h-7 opacity-40 text-white" />
-                        )}
-                      </div>
-                      <div>
-                        <h4 className="text-sm font-bold text-slate-900 dark:text-white uppercase tracking-tight">
-                          {study.type.toUpperCase()} · {study.bodyPart}
-                        </h4>
-                        <p className="text-xs font-bold text-teal-700 dark:text-teal-400">
-                          {pat?.fullName || study.patientName || 'Patient Record'} ({pat?.clinicNumber})
-                        </p>
-                        <span className="text-[10px] text-slate-400 font-mono">
-                          Ordered: {new Date(study.orderedAt).toLocaleDateString()}
-                        </span>
-                      </div>
-                    </div>
-
-                    {study.findings && (
-                      <div className="text-xs text-slate-600 dark:text-slate-300">
-                        <strong className="text-slate-900 dark:text-white">
-                          Findings:
-                        </strong>{' '}
-                        {study.findings}
-                      </div>
-                    )}
-
-                    <div className="p-3 bg-slate-50 dark:bg-slate-800/40 rounded-xl border border-slate-200/80 dark:border-slate-800 text-xs text-slate-600 dark:text-slate-300">
-                      <strong className="block text-slate-900 dark:text-white uppercase text-[10px] tracking-wider mb-1 font-bold">
-                        Radiologist Clinical Impression:
-                      </strong>
-                      {study.interpretation ||
-                        'Awaiting formal review by district radiologist.'}
-                    </div>
-                  </div>
-
-                  <div className="pt-2 flex justify-end">
-                    <button
-                      onClick={() => {
-                        setEditingRadStudy(study);
-                        setRadFindings(study.findings || '');
-                        setRadInterpretation(study.interpretation || '');
-                      }}
-                      className="px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 hover:border-teal-600 text-xs font-semibold text-slate-700 dark:text-slate-200 transition-colors cursor-pointer"
-                    >
-                      {study.interpretation
-                        ? 'Update Radiology Report'
-                        : 'Record Radiology Report'}
-                    </button>
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-
-          {/* Order New Imaging Study Modal */}
-          {isRadiologyOrderOpen && (
-            <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 backdrop-blur-xs p-4">
-              <div className="bg-white dark:bg-slate-900 rounded-2xl max-w-md w-full border border-slate-200 dark:border-slate-800 shadow-xl overflow-hidden">
-                <div className="px-6 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between bg-slate-50 dark:bg-slate-800/50">
-                  <h3 className="text-sm font-bold text-slate-900 dark:text-white">
-                    Order Radiology / Ultrasound Study
-                  </h3>
-                  <button
-                    onClick={() => setIsRadiologyOrderOpen(false)}
-                    className="text-slate-400 hover:text-slate-600 cursor-pointer"
-                  >
-                    <X className="w-5 h-5" />
-                  </button>
-                </div>
-                <form onSubmit={handleCreateRadiologyOrder} className="p-6 space-y-4">
-                  <div>
-                    <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
-                      Patient *
-                    </label>
-                    {apiMode ? (
-                      <input
-                        aria-label="Radiology patient ID"
-                        value={radPatientId}
-                        onChange={(e) => setRadPatientId(e.target.value)}
-                        placeholder="Patient ID from the patient registry"
-                        className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs text-slate-900 dark:text-white"
-                      />
-                    ) : (
-                    <select
-                      value={radPatientId}
-                      onChange={(e) => setRadPatientId(e.target.value)}
-                      className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs text-slate-900 dark:text-white"
-                    >
-                      {patients.map((p) => (
-                        <option key={p.id} value={p.id}>
-                          {p.fullName} ({p.clinicNumber})
-                        </option>
-                      ))}
-                    </select>
-                    )}
-                  </div>
-                  <div className="grid grid-cols-2 gap-3">
-                    <div>
-                      <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
-                        Modality
-                      </label>
-                      <select
-                        value={radType}
-                        onChange={(e) => setRadType(e.target.value as any)}
-                        className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs text-slate-900 dark:text-white"
-                      >
-                        <option value="xray">X-Ray (Radiographie)</option>
-                        <option value="ultrasound">Ultrasound (Échographie)</option>
-                        <option value="ct">CT Scan (Scanner)</option>
-                        <option value="mri">MRI (IRM)</option>
-                      </select>
-                    </div>
-                    <div>
-                      <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
-                        Anatomical Region *
-                      </label>
-                      <input
-                        type="text"
-                        value={radBodyPart}
-                        onChange={(e) => setRadBodyPart(e.target.value)}
-                        className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs text-slate-900 dark:text-white"
-                        required
-                      />
-                    </div>
-                  </div>
-                  <div>
-                    <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
-                      Initial Findings / Clinical Indication
-                    </label>
-                    <textarea
-                      rows={2}
-                      value={radFindings}
-                      onChange={(e) => setRadFindings(e.target.value)}
-                      placeholder="Enter clinical indication or preliminary findings..."
-                      className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs text-slate-900 dark:text-white"
-                    />
-                  </div>
-                  <div className="flex justify-end gap-2 pt-2">
-                    <button
-                      type="button"
-                      onClick={() => setIsRadiologyOrderOpen(false)}
-                      className="px-4 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-semibold text-slate-600 dark:text-slate-300 cursor-pointer"
-                    >
-                      Cancel
-                    </button>
-                    <button
-                      type="submit"
-                      className="px-4 py-2 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-xs font-bold cursor-pointer"
-                    >
-                      Submit Imaging Order
-                    </button>
-                  </div>
-                </form>
-              </div>
-            </div>
-          )}
-
-          {/* Update Radiology Report Modal */}
-          {editingRadStudy && (
-            <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 backdrop-blur-xs p-4">
-              <div className="bg-white dark:bg-slate-900 rounded-2xl max-w-md w-full border border-slate-200 dark:border-slate-800 shadow-xl overflow-hidden">
-                <div className="px-6 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between bg-slate-50 dark:bg-slate-800/50">
-                  <h3 className="text-sm font-bold text-slate-900 dark:text-white">
-                    Radiologist Report · {editingRadStudy.id}
-                  </h3>
-                  <button
-                    onClick={() => setEditingRadStudy(null)}
-                    className="text-slate-400 hover:text-slate-600 cursor-pointer"
-                  >
-                    <X className="w-5 h-5" />
-                  </button>
-                </div>
-                <form onSubmit={handleSaveRadiologyReport} className="p-6 space-y-4">
-                  <div>
-                    <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
-                      Radiological Findings *
-                    </label>
-                    <textarea
-                      rows={3}
-                      value={radFindings}
-                      onChange={(e) => setRadFindings(e.target.value)}
-                      className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs text-slate-900 dark:text-white"
-                      required
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
-                      Formal Clinical Impression *
-                    </label>
-                    <textarea
-                      rows={2}
-                      value={radInterpretation}
-                      onChange={(e) => setRadInterpretation(e.target.value)}
-                      className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs text-slate-900 dark:text-white"
-                      required
-                    />
-                  </div>
-                  <div className="flex justify-end gap-2 pt-2">
-                    <button
-                      type="button"
-                      onClick={() => setEditingRadStudy(null)}
-                      className="px-4 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-semibold text-slate-600 dark:text-slate-300 cursor-pointer"
-                    >
-                      Cancel
-                    </button>
-                    <button
-                      type="submit"
-                      className="px-4 py-2 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-xs font-bold cursor-pointer"
-                    >
-                      Verify & Save Report
-                    </button>
-                  </div>
-                </form>
-              </div>
-            </div>
-          )}
+          </form>
         </div>
       )}
 

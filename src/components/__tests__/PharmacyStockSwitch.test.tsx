@@ -71,7 +71,7 @@ describe('PharmacyInventory (stock) DataSource switch', () => {
     renderScreen();
     await waitFor(() => expect(reqs.some((r) => r.url.endsWith('/api/v1/platform/api-flags'))).toBe(true));
     expect(screen.queryByText('Server Amoxicillin')).not.toBeInTheDocument();
-    fireEvent.click(screen.getAllByTitle('Dispense 1 unit')[0]);
+    fireEvent.click(screen.getAllByTitle('Remove 1 unit (offline stock correction)')[0]);
     fireEvent.click(screen.getAllByTitle('Restock 5 units')[0]);
     expect(decrement).toHaveBeenCalledTimes(1);
     expect(restock).toHaveBeenCalledTimes(1);
@@ -105,13 +105,14 @@ describe('PharmacyInventory (stock) DataSource switch', () => {
     expect(restock).not.toHaveBeenCalled();
   });
 
-  it('(b) flag ON: deduction is refused visibly and never touches the offline store or the server', async () => {
+  it('(b) flag ON: no deduction control on the stock screen (dispensing is the pharmacy desk); nothing is written', async () => {
     const reqs = installApi({ flagOn: true });
     const decrement = vi.spyOn(offlineDb, 'decrementInventory');
     renderScreen();
     await screen.findByText('Server Amoxicillin');
-    fireEvent.click(screen.getByTitle('Dispense 1 unit'));
-    expect(await screen.findByRole('alert')).toHaveTextContent(/Stock deduction is not done from this screen/);
+    expect(screen.queryByTitle(/Remove 1 unit|Dispense 1 unit/)).toBeNull();
+    expect(screen.queryByText('Synced with encounters')).toBeNull();
+    expect(screen.getByTestId('expired-lots')).toBeInTheDocument();
     expect(decrement).not.toHaveBeenCalled();
     expect(reqs.filter((r) => r.method === 'POST')).toHaveLength(0);
   });
