@@ -5,6 +5,7 @@
  * Placeholders {n} are kept.
  */
 const FR: Record<string, string> = {
+  'Studies to perform': 'Examens à réaliser', 'Studies to report': 'Examens à interpréter', 'Studies ordered today': 'Examens prescrits aujourd’hui',
   'Loading…': 'Chargement…', 'Not available yet': 'Pas encore disponible', 'Nothing waiting.': 'Rien en attente.',
   'Could not load this item.': 'Impossible de charger cet élément.', 'Retry': 'Réessayer', 'Open': 'Ouvrir',
   'Server data': 'Données serveur', 'Offline data': 'Données hors ligne', 'and {n} more': 'et {n} de plus',

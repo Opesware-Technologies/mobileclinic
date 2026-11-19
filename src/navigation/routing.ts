@@ -10,7 +10,7 @@ import { TAB_BY_ID, canonicalTab } from './tabs';
 export const BRAND = 'Medicabria';
 
 /** First path segments that belong to the server or to other public pages, never to a screen. */
-export const RESERVED_PATHS: readonly string[] = ['verify', 'api', 'auth', 'actuator', 'assets', 'platform'];
+export const RESERVED_PATHS: readonly string[] = ['verify', 'api', 'auth', 'actuator', 'assets', 'platform', 'signup'];
 
 function decode(raw: string): string {
   try {

@@ -17,6 +17,7 @@ import { isDraftResult } from '../api/payPricingApi';
 import { PriceCataloguePanel } from './PriceCataloguePanel.tsx';
 import { CHARGE_KINDS, loadPlatformCharges, savePlatformCharges, validateCharge, type ChargeKind, type PlatformChargesData } from '../pricing/platformChargesStore.ts';
 import { anyRole, effectiveRoles } from '../auth/effectiveRoles';
+import { FacilityPlansPanel } from './FacilityPlansPanel.tsx';
 
 export const canEditPlatformPricing = (role: AppRole) => role === 'saas_admin';
 
@@ -84,6 +85,10 @@ export const PlatformPricing: React.FC<{ role: AppRole; roles?: readonly AppRole
       {!mayEdit && <p role="note" className="text-xs p-2 rounded border bg-slate-50">{t('Platform administrators only.')}</p>}
       {error && <div role="alert" className="p-2 rounded border border-red-300 bg-red-50 text-red-900 text-xs">{error}</div>}
       {note && <div role="status" className="p-2 rounded border border-emerald-300 bg-emerald-50 text-xs">{note}</div>}
+
+      {/* Per-facility plans (defaults in src/platform/pricing.ts); a control-plane plan of the same name is priced through PUT /plans/{id}/price. */}
+      <FacilityPlansPanel key={plans.map((p) => `${p.id}:${p.monthlyFeeXaf}`).join('|')} language={language} mayEdit={mayEdit} serverPlans={plans}
+        onSaveServerPrice={async (p, fee) => { await api!.setPlanPrice(p.id, { monthlyFeeXaf: fee }); await load(); }} />
 
       <div className="space-y-2">
         <h2 className="font-bold">{t('Subscription plans')}</h2>

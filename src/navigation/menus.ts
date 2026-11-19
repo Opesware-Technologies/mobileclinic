@@ -4,8 +4,9 @@
  * Need-first, grouped menus per role. The first five reachable items also fill the mobile bottom bar.
  * Developed by Opes Health Systems
  */
-import type { AppRole } from '../types/index.ts';
-import { canSeeTab } from './permissions';
+import type { AppRole, FacilityType } from '../types/index.ts';
+import { canSeeTab, getActiveFacilityType } from './permissions';
+import { FACILITY_ADMIN_MENU, facilityLandingTab, normalizeFacilityType } from '../platform/facilityTypes';
 import { TAB_BY_ID, type TabDef } from './tabs';
 
 export type SectionKey =
@@ -121,30 +122,34 @@ export interface ResolvedSection { section: SectionKey; items: TabDef[] }
  * Menu for an account: the primary role's need-first menu, then any screen another held role adds (in that role's order),
  * filtered by canSeeTab and de-duplicated.
  */
-export function menuFor(primary: AppRole, roles: readonly AppRole[]): ResolvedSection[] {
+export function menuFor(primary: AppRole, roles: readonly AppRole[], facilityType: FacilityType = getActiveFacilityType()): ResolvedSection[] {
   const all = roles.includes(primary) ? roles : [primary, ...roles];
   const seen = new Set<string>();
+  const ft = normalizeFacilityType(facilityType);
+  // A pharmacy / imaging centre / laboratory admin gets that business's own menu; every item still goes through canSeeTab.
+  const menuOf = (r: AppRole): MenuSection[] => (r === 'admin' && FACILITY_ADMIN_MENU[ft]) || ROLE_MENUS[r];
   const take = (ids: string[]) => ids.filter((id) => {
-    if (seen.has(id) || !TAB_BY_ID[id] || !canSeeTab(all, id)) return false;
+    if (seen.has(id) || !TAB_BY_ID[id] || !canSeeTab(all, id, ft)) return false;
     seen.add(id);
     return true;
   }).map((id) => TAB_BY_ID[id]);
   const out: ResolvedSection[] = [];
-  for (const s of ROLE_MENUS[primary]) {
+  for (const s of menuOf(primary)) {
     const items = take(s.tabs);
     if (items.length) out.push({ section: s.section, items });
   }
-  const extra = all.filter((r) => r !== primary).flatMap((r) => ROLE_MENUS[r].flatMap((s) => s.tabs));
+  const extra = all.filter((r) => r !== primary).flatMap((r) => menuOf(r).flatMap((s) => s.tabs));
   const extraItems = take(extra);
   if (extraItems.length) out.push({ section: 'other', items: extraItems });
   return out;
 }
 
 /** Top five need-first screens for the mobile bottom bar (flagged screens whose module is OFF are skipped). */
-export function bottomBarTabs(primary: AppRole, roles: readonly AppRole[], flagOn: (f: string) => boolean = () => true): TabDef[] {
-  return menuFor(primary, roles).flatMap((s) => s.items).filter((t) => !t.flag || flagOn(t.flag)).slice(0, 5);
+export function bottomBarTabs(primary: AppRole, roles: readonly AppRole[], flagOn: (f: string) => boolean = () => true, facilityType: FacilityType = getActiveFacilityType()): TabDef[] {
+  return menuFor(primary, roles, facilityType).flatMap((s) => s.items).filter((t) => !t.flag || flagOn(t.flag)).slice(0, 5);
 }
 
-export function landingTab(primary: AppRole): string {
-  return LANDING_TAB[primary];
+/** Landing screen of a role; in a pharmacy / imaging centre / laboratory the admin lands on that type's dashboard. */
+export function landingTab(primary: AppRole, facilityType: FacilityType = getActiveFacilityType()): string {
+  return facilityLandingTab(facilityType, primary) ?? LANDING_TAB[primary];
 }

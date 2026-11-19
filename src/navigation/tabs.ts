@@ -43,6 +43,10 @@ export const TABS: TabDef[] = [
   { id: 'dash-cashier', en: 'My dashboard', fr: 'Mon tableau de bord', icon: LayoutDashboard, roles: ['cashier'], endpoints: [] },
   { id: 'dash-accountant', en: 'Finance dashboard', fr: 'Tableau de bord financier', icon: LayoutDashboard, roles: ['accountant'], endpoints: [] },
   { id: 'dash-hr', en: 'My dashboard', fr: 'Mon tableau de bord', icon: LayoutDashboard, roles: ['hr_payroll'], endpoints: [] },
+  // Facility-type dashboards (src/platform/facilityTypes.ts): only the matching facility type includes each one.
+  { id: 'dash-pharmacy', en: 'Pharmacy dashboard', fr: 'Tableau de bord de la pharmacie', icon: LayoutDashboard, roles: ['admin'], endpoints: [] },
+  { id: 'dash-imaging', en: 'Imaging centre dashboard', fr: 'Tableau de bord du centre d’imagerie', icon: LayoutDashboard, roles: ['admin'], endpoints: [] },
+  { id: 'dash-laboratory', en: 'Laboratory dashboard', fr: 'Tableau de bord du laboratoire', icon: LayoutDashboard, roles: ['admin'], endpoints: [] },
   { id: 'dash-admin', en: 'Admin dashboard', fr: 'Tableau de bord administrateur', icon: LayoutDashboard, roles: ['admin', 'saas_admin', 'platform_admin'], endpoints: [] },
 
   // Clinical care.

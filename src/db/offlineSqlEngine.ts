@@ -149,6 +149,8 @@ import {
   RbacRoleMatrixItem,
 } from './enterpriseFacilityData.ts';
 import { INITIAL_TENANT_HOSPITALS, INITIAL_GLOBAL_AUDIT_LOGS } from './tenantHospitalData.ts';
+import { facilityTypeOfTenant } from '../platform/facilityTypes.ts';
+import { convertExpiredTrial } from '../platform/pricing.ts';
 import {
   calculateCameroonPayroll,
   INITIAL_PAYER_CONVENTIONS,
@@ -4098,6 +4100,17 @@ class OfflineSqlEngine {
     if (!this.state.tenantHospitals || this.state.tenantHospitals.length === 0) {
       this.state.tenantHospitals = demoOnly(INITIAL_TENANT_HOSPITALS);
     }
+    // Every tenant has a facility type (older records: derived from category, CSI / CMA = health centre), and a trial whose
+    // 90 days have passed converts to 'active' at the plan's monthly price.
+    const now = new Date();
+    let changed = false;
+    const normalised = this.state.tenantHospitals.map((t) => {
+      const typed = t.facilityType ? t : { ...t, facilityType: facilityTypeOfTenant(t) };
+      const next = convertExpiredTrial(typed, now);
+      if (next !== t) changed = true;
+      return next;
+    });
+    if (changed) this.state.tenantHospitals = normalised;
     return this.state.tenantHospitals;
   }
 

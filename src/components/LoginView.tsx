@@ -24,7 +24,8 @@ import {
   Globe2,
   type LucideIcon,
 } from 'lucide-react';
-import { Language, AppRole, UserAccount } from '../types/index.ts';
+import { Language, AppRole, UserAccount, FacilityType } from '../types/index.ts';
+import { SignupView } from './SignupView.tsx';
 import { INITIAL_USERS } from '../db/offlineSqlEngine.ts';
 import { getApiAuthMode } from '../api/idTokenProvider';
 import { keycloakConfigFromEnv } from '../api/keycloakAuth';
@@ -36,15 +37,15 @@ interface LoginViewProps {
   language: Language;
   onLanguageChange: (lang: Language) => void;
   onLoginSuccess: (user: UserAccount) => void;
-  /** 'platform' is the operator's own sign-in page (/platform); hospital staff and patients use the default page. */
-  variant?: 'hospital' | 'platform';
+  /** 'platform' is the operator's own sign-in page (/platform); 'signup' is "Register your facility" (/signup); hospital staff and patients use the default page. */
+  variant?: 'hospital' | 'platform' | 'signup';
 }
 
 type Lang3 = 'en' | 'fr' | 'es';
 
 const COPY: Record<Lang3, {
   tagline: string; staffTitle: string; staffBody: string; staffButton: string; biometric: string; google: string; googleBusy: string;
-  demoTitle: string; demoBody: string; demoNote: string; groupCare: string; groupOffice: string; groupOther: string; footer: string;
+  demoTitle: string; demoBody: string; demoNote: string; groupCare: string; groupOffice: string; groupOther: string; groupFacilities: string; footer: string; signup: string;
 }> = {
   en: {
     tagline: 'Hospital and clinic management',
@@ -60,7 +61,9 @@ const COPY: Record<Lang3, {
     groupCare: 'Clinical',
     groupOffice: 'Front office and finance',
     groupOther: 'Administration and patients',
+    groupFacilities: 'Other facility types',
     footer: '© 2026 Medicabria · Opes Health Systems',
+    signup: 'Register your facility',
   },
   fr: {
     tagline: 'Gestion hospitalière et clinique',
@@ -76,7 +79,9 @@ const COPY: Record<Lang3, {
     groupCare: 'Clinique',
     groupOffice: 'Accueil et finances',
     groupOther: 'Administration et patients',
+    groupFacilities: 'Autres types d’établissement',
     footer: '© 2026 Medicabria · Opes Health Systems',
+    signup: 'Inscrire votre établissement',
   },
   es: {
     tagline: 'Gestión hospitalaria y clínica',
@@ -92,14 +97,16 @@ const COPY: Record<Lang3, {
     groupCare: 'Clínico',
     groupOffice: 'Recepción y finanzas',
     groupOther: 'Administración y pacientes',
+    groupFacilities: 'Otros tipos de centro',
     footer: '© 2026 Medicabria · Opes Health Systems',
+    signup: 'Registrar su centro',
   },
 };
 
-interface DemoRole { role: AppRole; icon: LucideIcon; name: string; label: Record<Lang3, string> }
+interface DemoRole { role: AppRole; icon: LucideIcon; name: string; label: Record<Lang3, string>; facilityType?: FacilityType; facilityName?: string }
 
 /** One demo entry per role, in order of how often the role is used at a clinic. Names are fictional. */
-const DEMO_GROUPS: { key: 'groupCare' | 'groupOffice' | 'groupOther'; roles: DemoRole[] }[] = [
+const DEMO_GROUPS: { key: 'groupCare' | 'groupOffice' | 'groupOther' | 'groupFacilities'; roles: DemoRole[] }[] = [
   {
     key: 'groupCare',
     roles: [
@@ -125,6 +132,15 @@ const DEMO_GROUPS: { key: 'groupCare' | 'groupOffice' | 'groupOther'; roles: Dem
       { role: 'patient', icon: UserRound, name: 'Maria Elena Santos', label: { en: 'Patient', fr: 'Patient', es: 'Paciente' } },
     ],
   },
+  {
+    // Each facility type gets its own dashboard and screens (src/platform/facilityTypes.ts).
+    key: 'groupFacilities',
+    roles: [
+      { role: 'admin', facilityType: 'pharmacy', facilityName: 'Pharmacie du Marché (demo)', icon: Pill, name: 'Joséphine Sampleton', label: { en: 'Pharmacy owner', fr: 'Titulaire de la pharmacie', es: 'Titular de la farmacia' } },
+      { role: 'admin', facilityType: 'imaging_centre', facilityName: 'Centre d’Imagerie Akwa (demo)', icon: ScanLine, name: 'Dr. Paul Exemplar', label: { en: 'Imaging centre admin', fr: 'Administrateur du centre d’imagerie', es: 'Administrador del centro de imagen' } },
+      { role: 'admin', facilityType: 'laboratory', facilityName: 'Laboratoire Bastos (demo)', icon: FlaskConical, name: 'Aïcha Mockwell', label: { en: 'Laboratory admin', fr: 'Administrateur du laboratoire', es: 'Administrador del laboratorio' } },
+    ],
+  },
 ];
 
 /** The platform operator has its own page: it is not offered next to hospital roles. */
@@ -138,6 +154,21 @@ const PLATFORM_COPY: Record<Lang3, { tagline: string; staffTitle: string; staffB
 
 /** The demo account for a role: the seeded offline profile when one exists, otherwise a fictional one built on the first seed. */
 function demoAccount(entry: DemoRole): UserAccount {
+  if (entry.facilityType) {
+    return {
+      ...INITIAL_USERS[0],
+      id: `demo-${entry.facilityType}-${entry.role}`,
+      email: `${entry.facilityType.replace(/_/g, '.')}.${entry.role}@demo.medicabria.test`,
+      fullName: entry.name,
+      role: entry.role,
+      roles: [entry.role],
+      clinicianRole: undefined,
+      minSanteId: undefined,
+      biometricCredentials: undefined,
+      facilityName: entry.facilityName ?? INITIAL_USERS[0].facilityName,
+      facilityType: entry.facilityType,
+    };
+  }
   const seeded = INITIAL_USERS.find((u) => u.role === entry.role);
   if (seeded) return { ...seeded, roles: [entry.role] };
   return {
@@ -160,6 +191,7 @@ export const LoginView: React.FC<LoginViewProps> = ({ language, onLanguageChange
   const googleOn = firebaseEnabled();
   const lang: Lang3 = language === 'fr' || language === 'es' ? language : 'en';
   const platform = variant === 'platform';
+  const signup = variant === 'signup';
   const pt = PLATFORM_COPY[lang];
   const t = platform ? { ...COPY[lang], tagline: pt.tagline, staffTitle: pt.staffTitle, staffBody: pt.staffBody, demoTitle: pt.demoTitle, demoBody: pt.demoBody } : COPY[lang];
   const groups = platform ? [{ key: 'groupOther' as const, roles: [PLATFORM_ENTRY] }] : DEMO_GROUPS;
@@ -224,6 +256,14 @@ export const LoginView: React.FC<LoginViewProps> = ({ language, onLanguageChange
         </div>
       </header>
 
+      {signup ? (
+        <SignupView
+          language={lang === 'fr' ? 'fr' : 'en'}
+          mode={getApiAuthMode() === 'keycloak' ? 'server' : 'offline'}
+          onEnterDemo={(user) => { updateCurrentUser(user); onLoginSuccess(user); }}
+          onBackToSignIn={() => { window.location.assign('/'); }}
+        />
+      ) : (
       <main className="flex-1 mx-auto w-full max-w-5xl px-4 sm:px-6 py-8 sm:py-12">
         <div className={`grid grid-cols-1 gap-6 items-start ${hasStaffSignIn ? 'lg:grid-cols-[minmax(0,22rem)_minmax(0,1fr)]' : ''}`}>
           {hasStaffSignIn && (
@@ -287,9 +327,9 @@ export const LoginView: React.FC<LoginViewProps> = ({ language, onLanguageChange
                     const Icon = entry.icon;
                     return (
                       <button
-                        key={entry.role}
+                        key={`${entry.role}-${entry.facilityType ?? ''}`}
                         type="button"
-                        data-testid={`demo-role-${entry.role}`}
+                        data-testid={entry.facilityType ? `demo-facility-${entry.facilityType}` : `demo-role-${entry.role}`}
                         onClick={() => enterDemo(entry)}
                         className="group min-h-14 px-3 py-2 rounded-lg border border-slate-200/80 bg-white/70 text-left hover:border-teal-700 hover:bg-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700 transition-colors cursor-pointer flex items-center gap-3"
                       >
@@ -311,11 +351,13 @@ export const LoginView: React.FC<LoginViewProps> = ({ language, onLanguageChange
           </section>
         </div>
       </main>
+      )}
 
       <footer className="glass-bar border-t">
         <div className="mx-auto max-w-5xl px-4 sm:px-6 py-4 text-sm text-slate-500 flex flex-wrap items-center justify-between gap-2">
           <span>{t.footer}</span>
-          <a href={platform ? '/' : '/platform'} data-testid="login-switch-link" className="font-medium text-teal-700 hover:underline">{platform ? pt.toHospital : pt.toPlatform}</a>
+          {!platform && !signup && <a href="/signup" data-testid="login-signup-link" className="font-medium text-teal-700 hover:underline">{t.signup}</a>}
+          <a href={platform || signup ? '/' : '/platform'} data-testid="login-switch-link" className="font-medium text-teal-700 hover:underline">{platform || signup ? pt.toHospital : pt.toPlatform}</a>
         </div>
       </footer>
     </div>

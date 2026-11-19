@@ -84,7 +84,8 @@ import { CatalogueManager } from './components/CatalogueManager.tsx';
 import { DESKS } from './api/workflowApi';
 import { useAuth } from './context/AuthContext.tsx';
 import { usePathTab, tabLabel, documentTitle } from './navigation/routing';
-import { tabStatus, canSeeTab } from './navigation/permissions';
+import { tabStatus, canSeeTab, setActiveFacilityType } from './navigation/permissions';
+import { PharmacyAdminDashboard, ImagingAdminDashboard, LaboratoryAdminDashboard } from './components/dashboards/facility';
 import { landingTab, bottomBarTabs } from './navigation/menus';
 import { canonicalTab } from './navigation/tabs';
 import { NotAuthorisedPanel, NotFoundPanel } from './navigation/panels';
@@ -107,6 +108,8 @@ const PLATFORM_VIEWS: Record<string, 'overview' | 'registry' | 'subscriptions' |
 
 export default function App() {
   const { currentUser, isAuthenticated, role, roles, logout, switchRole } = useAuth();
+  // The account's facility type limits its screens (pharmacy, imaging centre, laboratory); set before anything reads canSeeTab.
+  setActiveFacilityType(isAuthenticated ? currentUser?.facilityType : undefined);
   const [language, setLanguage] = useState<Language>('en');
   // The screen lives in the URL path (/<screen>): deep links, back/forward and refresh keep it. Every navigation,
   // including onSelectTab / onNavigateTab calls from inside screens, goes through the same canSeeTab guard at render time.
@@ -157,7 +160,8 @@ export default function App() {
     if (!user) return;
     // Each role lands on its own dashboard, unless a deep link the account may open is already in the URL.
     const wanted = canonicalTab(hashTab);
-    if (!wanted || !canSeeTab(user.roles?.length ? user.roles : [user.role], wanted)) replaceTab(landingTab(user.role));
+    setActiveFacilityType(user.facilityType);
+    if (!wanted || !canSeeTab(user.roles?.length ? user.roles : [user.role], wanted, user.facilityType ?? 'hospital')) replaceTab(landingTab(user.role, user.facilityType ?? 'hospital'));
     setDataVersion((v) => v + 1);
   };
 
@@ -169,7 +173,7 @@ export default function App() {
           language={language}
           onLanguageChange={setLanguage}
           onLoginSuccess={handleLoginSuccess}
-          variant={/^\/platform\/?$/.test(window.location.pathname) ? 'platform' : 'hospital'}
+          variant={/^\/platform\/?$/.test(window.location.pathname) ? 'platform' : /^\/signup\/?$/.test(window.location.pathname) ? 'signup' : 'hospital'}
         />
       </div>
     );
@@ -236,6 +240,9 @@ export default function App() {
             {currentTab === 'dash-accountant' && <AccountantDashboard language={language} />}
             {currentTab === 'dash-hr' && <HrDashboard language={language} />}
             {currentTab === 'dash-admin' && <AdminDashboard language={language} />}
+            {currentTab === 'dash-pharmacy' && <PharmacyAdminDashboard language={language} onNavigate={setCurrentTab} />}
+            {currentTab === 'dash-imaging' && <ImagingAdminDashboard language={language} onNavigate={setCurrentTab} />}
+            {currentTab === 'dash-laboratory' && <LaboratoryAdminDashboard language={language} onNavigate={setCurrentTab} />}
             {currentTab === 'facility' && (
               <FacilityOverview
                 key={`facility-${dataVersion}-${language}`}

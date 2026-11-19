@@ -39,6 +39,8 @@ export interface UserAccount {
   minSanteId?: string; // MINSANTE professional registration ID
   facilityName: string; // e.g. Hôpital de District de Deido / Mobile Clinic Unit
   facilityLevel: 'District Hospital' | 'CMA' | 'CSI' | 'MobileVan';
+  /** Kind of facility the account works in (src/platform/facilityTypes.ts); absent = 'hospital' (full scope). */
+  facilityType?: FacilityType;
   region: string;
   healthDistrict: string;
   rememberMe?: boolean;
@@ -806,7 +808,12 @@ export type TenantSubscriptionPlan =
   | 'Regional Network Tier'
   | 'District Hospital Tier'
   | 'Standard Clinic Tier'
-  | 'Mobile Outreach Free';
+  | 'Mobile Outreach Free'
+  // Per-facility plans (src/platform/pricing.ts).
+  | 'Health centre plan' | 'Pharmacy plan' | 'Laboratory plan' | 'Imaging centre plan' | 'Clinic plan' | 'Hospital plan';
+
+/** Kind of facility a tenant is; decides its screens, roles, landing dashboard and plan (src/platform/facilityTypes.ts). */
+export type FacilityType = 'hospital' | 'health_centre' | 'clinic' | 'pharmacy' | 'imaging_centre' | 'laboratory';
 
 export type TenantSubscriptionStatus = 'active' | 'suspended' | 'pending' | 'trial' | 'past_due';
 
@@ -815,7 +822,7 @@ export interface TenantHospital {
   name: string;
   legalEntity: string;
   code: string; // MINSANTE code
-  category: 'National Referral' | 'Regional Hospital' | 'District Hospital' | 'Sub-Divisional (CMA)' | 'Integrated Health Centre (CSI)' | 'Mobile Outreach Fleet' | 'Faith-Based Mission';
+  category: 'National Referral' | 'Regional Hospital' | 'District Hospital' | 'Sub-Divisional (CMA)' | 'Integrated Health Centre (CSI)' | 'Mobile Outreach Fleet' | 'Faith-Based Mission' | 'Clinic' | 'Pharmacy' | 'Imaging Centre' | 'Laboratory';
   region: string;
   district: string;
   address: string;
@@ -832,6 +839,10 @@ export interface TenantHospital {
   totalRevenueCollectedXaf?: number;
   subscriptionPlan: TenantSubscriptionPlan;
   subscriptionStatus: TenantSubscriptionStatus;
+  /** Facility kind; absent on older records = derived from category (facilityTypeOfTenant). */
+  facilityType?: FacilityType;
+  /** ISO date the free trial ends (status 'trial'); after it the plan's monthly price applies. */
+  trialEndsAt?: string;
   monthlyFeeXaf: number;
   currency: 'XAF';
   billingCycle: 'monthly' | 'annual';

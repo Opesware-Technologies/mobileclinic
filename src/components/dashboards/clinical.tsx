@@ -15,8 +15,8 @@ import { createPublicHealthApi } from '../../api/publicHealthApi';
 import { dt } from '../../i18n/dashboards';
 import { DashboardShell, Widget, PAGE, pageCount, listCount, isToday, daysUntil, todayIso, type DashboardProps, type WidgetSpec, type WidgetValue } from './kit';
 
-type W = { key: string; title: string; spec: WidgetSpec; tab?: string };
-const render = (ws: W[], p: DashboardProps) =>
+export type W = { key: string; title: string; spec: WidgetSpec; tab?: string };
+export const render = (ws: W[], p: DashboardProps) =>
   ws.map((w) => <Widget key={w.key} testId={`w-${w.key}`} title={dt(p.language, w.title)} spec={w.spec} tab={w.tab} language={p.language} onNavigate={p.onNavigate} />);
 
 // ---- shared specs ----
@@ -121,7 +121,8 @@ export const ClinicianDashboard: React.FC<DashboardProps> = (p) => {
 };
 
 // ---- Pharmacist ----
-export const PharmacistDashboard: React.FC<DashboardProps> = (p) => {
+/** Pharmacist widgets (also used by the pharmacy facility dashboard). */
+export function pharmacistWidgets(): W[] {
   const low: WidgetSpec = {
     module: 'orders_medication',
     server: async (c) => pageCount(await createPharmacyStockApi(c).listStockLots({ lowOnly: true, limit: PAGE }),
@@ -140,17 +141,18 @@ export const PharmacistDashboard: React.FC<DashboardProps> = (p) => {
     offline: () => listCount(offlineDb.getInventory().filter((i) => i.stockQuantity > 0 && soon(i.expiryDate)),
       (i) => ({ id: i.id, label: `${i.name} (${i.batchNumber})`, detail: i.expiryDate }), 'warn'),
   };
-  return (
-    <DashboardShell title={dt(p.language, 'Pharmacist dashboard')} language={p.language} testId="dash-pharmacist">
-      {render([
-        { key: 'verify', title: 'Prescriptions to verify', spec: rxState(['ordered']), tab: 'desk-pharmacy' },
-        { key: 'dispense', title: 'Prescriptions to dispense', spec: rxState(['pharmacist_verified', 'partially_dispensed']), tab: 'desk-pharmacy' },
-        { key: 'low', title: 'Low stock', spec: low, tab: 'pharmacy' },
-        { key: 'expiring', title: 'Lots expiring within 90 days', spec: expiring, tab: 'pharmacy' },
-      ], p)}
-    </DashboardShell>
-  );
-};
+  return [
+    { key: 'verify', title: 'Prescriptions to verify', spec: rxState(['ordered']), tab: 'desk-pharmacy' },
+    { key: 'dispense', title: 'Prescriptions to dispense', spec: rxState(['pharmacist_verified', 'partially_dispensed']), tab: 'desk-pharmacy' },
+    { key: 'low', title: 'Low stock', spec: low, tab: 'pharmacy' },
+    { key: 'expiring', title: 'Lots expiring within 90 days', spec: expiring, tab: 'pharmacy' },
+  ];
+}
+export const PharmacistDashboard: React.FC<DashboardProps> = (p) => (
+  <DashboardShell title={dt(p.language, 'Pharmacist dashboard')} language={p.language} testId="dash-pharmacist">
+    {render(pharmacistWidgets(), p)}
+  </DashboardShell>
+);
 
 // ---- Laboratory ----
 /** Median hours from request to completion over completed orders; computed from recorded timestamps only. */
@@ -162,21 +164,23 @@ export function medianTatHours(xs: LabLike[]): WidgetValue {
   const m = hrs.length % 2 ? hrs[(hrs.length - 1) / 2] : (hrs[hrs.length / 2 - 1] + hrs[hrs.length / 2]) / 2;
   return { count: hrs.length, display: m.toFixed(1), sub: `n=${hrs.length}` };
 }
-export const LabDashboard: React.FC<DashboardProps> = (p) => {
+/** Laboratory widgets (also used by the laboratory facility dashboard). */
+export function labWidgets(): W[] {
   const tat: WidgetSpec = {
     module: 'diagnostics',
     server: async (c) => medianTatHours((await createDiagnosticsApi(c).listLabOrders({ status: 'completed', limit: PAGE })).items as LabLike[]),
     offline: () => medianTatHours(offlineDb.getLabOrders() as LabLike[]),
   };
-  return (
-    <DashboardShell title={dt(p.language, 'Laboratory dashboard')} language={p.language} testId="dash-lab">
-      {render([
-        { key: 'critical', title: 'Critical results', spec: labSpec(critOpen, true), tab: 'desk-lab' },
-        { key: 'collect', title: 'To collect', spec: labSpec((o) => o.status !== 'cancelled' && o.specimenStatus === 'pending_collection'), tab: 'desk-lab' },
-        { key: 'run', title: 'To run', spec: labSpec((o) => o.status !== 'cancelled' && ['collected', 'received', 'processing'].includes(o.specimenStatus)), tab: 'desk-lab' },
-        { key: 'validate', title: 'To validate / release', spec: labSpec(toReview), tab: 'lab' },
-        { key: 'tat', title: 'Median turnaround (hours)', spec: tat, tab: 'lab' },
-      ], p)}
-    </DashboardShell>
-  );
-};
+  return [
+    { key: 'critical', title: 'Critical results', spec: labSpec(critOpen, true), tab: 'desk-lab' },
+    { key: 'collect', title: 'To collect', spec: labSpec((o) => o.status !== 'cancelled' && o.specimenStatus === 'pending_collection'), tab: 'desk-lab' },
+    { key: 'run', title: 'To run', spec: labSpec((o) => o.status !== 'cancelled' && ['collected', 'received', 'processing'].includes(o.specimenStatus)), tab: 'desk-lab' },
+    { key: 'validate', title: 'To validate / release', spec: labSpec(toReview), tab: 'lab' },
+    { key: 'tat', title: 'Median turnaround (hours)', spec: tat, tab: 'lab' },
+  ];
+}
+export const LabDashboard: React.FC<DashboardProps> = (p) => (
+  <DashboardShell title={dt(p.language, 'Laboratory dashboard')} language={p.language} testId="dash-lab">
+    {render(labWidgets(), p)}
+  </DashboardShell>
+);

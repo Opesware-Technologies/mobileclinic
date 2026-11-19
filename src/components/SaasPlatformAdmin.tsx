@@ -23,6 +23,9 @@ import { usePlanPrices } from '../pricing/usePlanPrices.ts';
 import { useModuleApi, useApiRead, useIdempotentWrite, problemMessage } from '../api/moduleSource';
 import { TenantFlagsPanel } from './TenantFlagsPanel.tsx';
 import { BillingTermsPanel, SubscriptionPaymentsPanel } from './BillingAdminPanel.tsx';
+import { facilityTypeLabel, facilityTypeOfTenant } from '../platform/facilityTypes';
+import { trialLabel, fcfa } from '../platform/pricing';
+import { listSignupRequests, removeSignupRequest, type SignupRequest } from '../platform/signup';
 import { createControlPlaneApi, type CpTenant, type CpImpersonationGrant, type CpProvisionRequest } from '../api/controlPlaneApi';
 
 /** Server tenant -> registry row. Fields the control plane does not report stay empty/zero and are listed in D191 (never estimated). */
@@ -219,7 +222,8 @@ export const SaasPlatformAdmin: React.FC<SaasPlatformAdminProps> = ({
       const tenantId = wizardForm.code.toLowerCase().replace(/[^a-z0-9_-]+/g, '-').replace(/^-+|-+$/g, '');
       const input: CpProvisionRequest = {
         tenantId, displayName: wizardForm.name, legalEntity: wizardForm.legalEntity || null, minsanteCode: wizardForm.code,
-        category: wizardForm.category, region: wizardForm.region, district: wizardForm.district, address: wizardForm.address,
+        // The server category enum has no pharmacy / imaging / laboratory / clinic yet; this wizard only offers hospital categories.
+        category: wizardForm.category as CpProvisionRequest['category'], region: wizardForm.region, district: wizardForm.district, address: wizardForm.address,
         directorName: wizardForm.directorName || null, directorEmail: wizardForm.directorEmail || null, directorPhone: wizardForm.directorPhone || null,
         adminEmail: wizardForm.adminEmail, adminName: wizardForm.adminName, bedCapacity: wizardForm.bedCapacity,
         activeModules: wizardForm.selectedModules, planId: plan.id, monthlyFeeXaf: wizardForm.monthlyFeeXaf,
@@ -546,7 +550,7 @@ export const SaasPlatformAdmin: React.FC<SaasPlatformAdminProps> = ({
                     <tr key={t.id} className="h-11">
                       <td><Two a={t.name} b={[t.code, t.createdAt ? String(t.createdAt).slice(0, 10) : ''].filter(Boolean).join(' · ')} /></td>
                       <td className="text-slate-700">{t.subscriptionPlan || '—'}</td>
-                      <td><Badge tone={statusTone(t.subscriptionStatus)}>{statusLabel(t.subscriptionStatus)}</Badge></td>
+                      <td><Badge tone={statusTone(t.subscriptionStatus)}>{statusLabel(t.subscriptionStatus)}</Badge>{trialLabel(t, language) && <div className="text-xs text-slate-600 mt-0.5">{trialLabel(t, language)}</div>}</td>
                       <td className="text-right tabular-nums whitespace-nowrap">{xaf(t.monthlyFeeXaf)}</td>
                     </tr>
                   ))}
@@ -588,6 +592,9 @@ export const SaasPlatformAdmin: React.FC<SaasPlatformAdminProps> = ({
         </>
       )}
 
+      {/* Sign-up requests from /signup (server mode: no public endpoint yet, kept in this browser). */}
+      {view === 'registry' && <SignupRequestsPanel language={language} />}
+
       {/* Hospitals */}
       {view === 'registry' && (
         <Panel>
@@ -628,8 +635,11 @@ export const SaasPlatformAdmin: React.FC<SaasPlatformAdminProps> = ({
                       <button type="button" onClick={() => setEditingTenant(tenant)} className="font-medium text-slate-900 text-left hover:underline cursor-pointer">{tenant.name}</button>
                       <div className="text-xs text-slate-500">{[tenant.code, tenant.district, tenant.region].filter(Boolean).join(' · ')}</div>
                     </td>
-                    <td><Badge tone={statusTone(tenant.subscriptionStatus)}>{statusLabel(tenant.subscriptionStatus)}</Badge></td>
-                    <td><Two a={tenant.subscriptionPlan || '—'} b={sentence(tenant.billingCycle)} /></td>
+                    <td>
+                      <Badge tone={statusTone(tenant.subscriptionStatus)}>{statusLabel(tenant.subscriptionStatus)}</Badge>
+                      {trialLabel(tenant, language) && <div className="text-xs text-slate-600 mt-0.5" data-testid="trial-left">{trialLabel(tenant, language)}</div>}
+                    </td>
+                    <td><Two a={tenant.subscriptionPlan || '—'} b={`${facilityTypeLabel(facilityTypeOfTenant(tenant), language)} · ${sentence(tenant.billingCycle)}`} /></td>
                     <td className="whitespace-nowrap text-slate-700">{tenant.bedCapacity} {L('beds', 'lits')} · {tenant.activeStaff} {L('staff', 'agents')}</td>
                     <td className="text-right tabular-nums whitespace-nowrap">{xaf(tenant.monthlyFeeXaf)}</td>
                     <td className="tabular-nums whitespace-nowrap text-slate-700">{day(tenant.lastLoginTime || tenant.lastSyncTimestamp)}</td>
@@ -692,7 +702,7 @@ export const SaasPlatformAdmin: React.FC<SaasPlatformAdminProps> = ({
                       <td className="text-slate-700">{t.subscriptionPlan || '—'}</td>
                       <td className="text-slate-700">{sentence(t.billingCycle)}</td>
                       <td className="text-right tabular-nums whitespace-nowrap">{xaf(t.monthlyFeeXaf)}</td>
-                      <td><Badge tone={statusTone(t.subscriptionStatus)}>{statusLabel(t.subscriptionStatus)}</Badge></td>
+                      <td><Badge tone={statusTone(t.subscriptionStatus)}>{statusLabel(t.subscriptionStatus)}</Badge>{trialLabel(t, language) && <div className="text-xs text-slate-600 mt-0.5">{trialLabel(t, language)}</div>}</td>
                       <td className="text-right">
                         <Button size="sm" tone="plain" onClick={() => triggerToast(L(`Receipt created for ${t.name}`, `Reçu créé pour ${t.name}`))}>{L('Receipt', 'Reçu')}</Button>
                       </td>
@@ -877,7 +887,8 @@ export const SaasPlatformAdmin: React.FC<SaasPlatformAdminProps> = ({
         >
           <dl className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-4">
             <Fact label={L('Code', 'Code')} value={editingTenant.code || '—'} />
-            <Fact label={L('Status', 'Statut')} value={statusLabel(editingTenant.subscriptionStatus)} />
+            <Fact label={L('Status', 'Statut')} value={statusLabel(editingTenant.subscriptionStatus)} hint={trialLabel(editingTenant, language) ?? undefined} />
+            <Fact label={L('Facility type', 'Type d’établissement')} value={facilityTypeLabel(facilityTypeOfTenant(editingTenant), language)} />
             <Fact label={L('Category', 'Catégorie')} value={editingTenant.category || '—'} />
             <Fact label={L('Location', 'Lieu')} value={[editingTenant.district, editingTenant.region].filter(Boolean).join(', ') || '—'} hint={editingTenant.address || undefined} />
             <Fact label={L('Director', 'Directeur')} value={editingTenant.directorName || '—'} hint={[editingTenant.directorPhone, editingTenant.directorEmail].filter(Boolean).join(' · ') || undefined} />
@@ -1039,5 +1050,39 @@ export const SaasPlatformAdmin: React.FC<SaasPlatformAdminProps> = ({
         </div>
       )}
     </Page>
+  );
+};
+
+/** Requests from "Register your facility" waiting for the platform team (offline store until a backend endpoint exists). */
+const SignupRequestsPanel: React.FC<{ language: string }> = ({ language }) => {
+  const L = (en: string, fr: string) => (language === 'fr' ? fr : en);
+  const [reqs, setReqs] = useState<SignupRequest[]>(() => listSignupRequests());
+  if (reqs.length === 0) return null;
+  return (
+    <Panel title={L('Sign-up requests', 'Demandes d’inscription')} className="mb-4" data-testid="signup-requests">
+      <p className="text-sm text-slate-600 mb-3">{L('Facilities that registered online. Add each one with “Add hospital” after checking its licence, then remove the request.', 'Établissements inscrits en ligne. Ajoutez chacun avec « Ajouter un hôpital » après vérification de son autorisation, puis retirez la demande.')}</p>
+      <Table label={L('Sign-up requests', 'Demandes d’inscription')}>
+        <thead>
+          <tr>
+            <th scope="col">{L('Facility', 'Établissement')}</th>
+            <th scope="col">{L('Type and plan', 'Type et formule')}</th>
+            <th scope="col">{L('Administrator', 'Administrateur')}</th>
+            <th scope="col">{L('Received', 'Reçue')}</th>
+            <th scope="col" className="text-right"><span className="sr-only">{L('Actions', 'Actions')}</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          {reqs.map((r) => (
+            <tr key={r.id} data-testid="signup-request-row">
+              <td><Two a={r.form.facilityName} b={[r.form.licenceNumber, r.form.town, r.form.region].filter(Boolean).join(' · ')} /></td>
+              <td><Two a={facilityTypeLabel(r.form.facilityType, language)} b={`${r.planName} · ${fcfa(r.monthlyFeeXaf)} · ${L('3 months free', '3 mois gratuits')}`} /></td>
+              <td><Two a={r.form.adminName} b={[r.form.adminEmail, r.form.adminPhone].filter(Boolean).join(' · ')} /></td>
+              <td className="tabular-nums whitespace-nowrap">{r.createdAt.slice(0, 10)}</td>
+              <td className="text-right"><Button size="sm" tone="plain" onClick={() => { removeSignupRequest(r.id); setReqs(listSignupRequests()); }}>{L('Remove', 'Retirer')}</Button></td>
+            </tr>
+          ))}
+        </tbody>
+      </Table>
+    </Panel>
   );
 };

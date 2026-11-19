@@ -58,6 +58,14 @@ const reconciliation: WidgetSpec = {
   server: async (c) => listCount((await createMoneyControlsApi(c).listPendingReconciliations({ limit: PAGE })).items, (x) => ({ id: x.id, label: x.paymentNumber, detail: xaf(x.amount) }), 'warn'),
 };
 
+/** Front-desk money widgets (also used by the pharmacy, imaging and laboratory dashboards). */
+export function takingsWidgets(language?: string) {
+  return [
+    { key: 'payments', title: 'Payments today (XAF)', spec: paymentsToday(language), tab: 'billing' },
+    { key: 'invoices', title: 'Pending invoices', spec: pendingInvoices, tab: 'billing' },
+    { key: 'shift', title: 'Open cashier shifts', spec: openShifts, tab: 'desk-cashier' },
+  ];
+}
 export const CashierDashboard: React.FC<DashboardProps> = (p) => (
   <DashboardShell title={dt(p.language, 'Cashier dashboard')} language={p.language} testId="dash-cashier">
     {render([
