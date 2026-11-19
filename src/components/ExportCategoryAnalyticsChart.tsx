@@ -5,6 +5,7 @@
  * Uses Recharts to provide immediate visual feedback on scrubbing granularity parameters
  */
 import React, { useMemo, useState } from 'react';
+import { Table } from './ui';
 import {
   ResponsiveContainer,
   ComposedChart,
@@ -750,14 +751,14 @@ export const ExportCategoryAnalyticsChart: React.FC<ExportCategoryAnalyticsChart
         </div>
 
         {/* Segmented Chart Switcher */}
-        <div className="flex flex-wrap items-center gap-1 p-1 bg-slate-100 rounded-lg text-xs font-semibold shrink-0 self-start xl:self-center">
+        <div className="inline-flex flex-wrap max-w-full overflow-x-auto rounded-xl border border-slate-200/80 bg-white/60 p-1 gap-1 shrink-0 self-start xl:self-center">
           <button
             type="button"
             data-testid="chart-mode-usage-btn"
             onClick={() => setChartView('usage_efficacy')}
-            className={`px-3 py-1.5 rounded-md transition-colors cursor-pointer whitespace-nowrap shrink-0 flex items-center gap-1.5 ${
+            className={`min-h-9 px-3 rounded-lg text-sm transition-colors cursor-pointer whitespace-nowrap shrink-0 flex items-center gap-1.5 ${
               chartView === 'usage_efficacy'
-                ? 'bg-white text-teal-800'
+                ? 'bg-teal-700 text-white font-semibold'
                 : 'text-slate-600 hover:text-slate-900'
             }`}
           >
@@ -768,9 +769,9 @@ export const ExportCategoryAnalyticsChart: React.FC<ExportCategoryAnalyticsChart
             type="button"
             data-testid="chart-mode-comparison-btn"
             onClick={() => setChartView('side_by_side_comparison')}
-            className={`px-3 py-1.5 rounded-md transition-colors cursor-pointer whitespace-nowrap shrink-0 flex items-center gap-1.5 ${
+            className={`min-h-9 px-3 rounded-lg text-sm transition-colors cursor-pointer whitespace-nowrap shrink-0 flex items-center gap-1.5 ${
               chartView === 'side_by_side_comparison'
-                ? 'bg-white text-teal-800'
+                ? 'bg-teal-700 text-white font-semibold'
                 : 'text-slate-600 hover:text-slate-900'
             }`}
           >
@@ -781,9 +782,9 @@ export const ExportCategoryAnalyticsChart: React.FC<ExportCategoryAnalyticsChart
             type="button"
             data-testid="chart-mode-granularity-btn"
             onClick={() => setChartView('granularity_impact')}
-            className={`px-3 py-1.5 rounded-md transition-colors cursor-pointer whitespace-nowrap shrink-0 flex items-center gap-1.5 ${
+            className={`min-h-9 px-3 rounded-lg text-sm transition-colors cursor-pointer whitespace-nowrap shrink-0 flex items-center gap-1.5 ${
               chartView === 'granularity_impact'
-                ? 'bg-white text-teal-800'
+                ? 'bg-teal-700 text-white font-semibold'
                 : 'text-slate-600 hover:text-slate-900'
             }`}
           >
@@ -810,7 +811,7 @@ export const ExportCategoryAnalyticsChart: React.FC<ExportCategoryAnalyticsChart
                   type="button"
                   data-testid="compare-dim-demo"
                   onClick={() => handleSwitchComparisonDimension('demographic_subsets')}
-                  className={`px-2.5 py-1 rounded-md transition-colors cursor-pointer whitespace-nowrap shrink-0 flex items-center gap-1.5 ${
+                  className={`min-h-9 px-3 rounded-lg text-sm transition-colors cursor-pointer whitespace-nowrap shrink-0 flex items-center gap-1.5 ${
                     comparisonDimension === 'demographic_subsets'
                       ? 'bg-teal-700 text-white'
                       : 'text-slate-600 hover:text-slate-900'
@@ -823,7 +824,7 @@ export const ExportCategoryAnalyticsChart: React.FC<ExportCategoryAnalyticsChart
                   type="button"
                   data-testid="compare-dim-time"
                   onClick={() => handleSwitchComparisonDimension('time_periods')}
-                  className={`px-2.5 py-1 rounded-md transition-colors cursor-pointer whitespace-nowrap shrink-0 flex items-center gap-1.5 ${
+                  className={`min-h-9 px-3 rounded-lg text-sm transition-colors cursor-pointer whitespace-nowrap shrink-0 flex items-center gap-1.5 ${
                     comparisonDimension === 'time_periods'
                       ? 'bg-teal-700 text-white'
                       : 'text-slate-600 hover:text-slate-900'
@@ -1191,7 +1192,7 @@ export const ExportCategoryAnalyticsChart: React.FC<ExportCategoryAnalyticsChart
               </span>
             </div>
             <div className="overflow-x-auto">
-              <table data-testid="comparison-delta-table" className="w-full text-left text-xs">
+              <Table data-testid="comparison-delta-table" className="">
                 <thead className="border-b border-slate-200 text-slate-500 bg-white text-xs">
                   <tr>
                     <th className="py-2 px-3 font-semibold">Therapeutic Drug Class</th>
@@ -1234,7 +1235,7 @@ export const ExportCategoryAnalyticsChart: React.FC<ExportCategoryAnalyticsChart
                     </tr>
                   ))}
                 </tbody>
-              </table>
+              </Table>
             </div>
           </div>
         </div>
@@ -1379,7 +1380,7 @@ export const ExportCategoryAnalyticsChart: React.FC<ExportCategoryAnalyticsChart
       {/* Footer note linking scrubbing parameters to visual output */}
       <div className="pt-2 border-t border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs text-slate-500">
         <div className="flex items-center gap-1.5">
-          <ShieldCheck className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+          <ShieldCheck className="w-3.5 h-3.5 text-slate-500 shrink-0" />
           <span>
             Active Scrubbing Applied: <strong className="text-slate-700">{scrubbingParameters.ageGranularity.split('[')[0].trim()}</strong>
           </span>
