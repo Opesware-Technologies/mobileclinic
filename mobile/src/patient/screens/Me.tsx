@@ -7,7 +7,7 @@ import { colors, space } from '../../ui/theme';
 import { normaliseMsisdn } from '../format';
 import { useContact, useSelection, useUpdateContact } from '../hooks';
 import { usePT, type PKey } from '../strings';
-import { isUnavailable } from '../ui';
+import { isUnavailable, LeadIcon } from '../ui';
 
 
 export function MeScreen() {
@@ -57,8 +57,8 @@ export function MeScreen() {
       {upd.error ? (isUnavailable(upd.error) ? <NotAvailable what={t('contact')} /> : <ProblemView error={upd.error} />) : null}
 
       <Section>
-        <Row title={t('messages')} leading={<Avatar icon="mail-outline" tone="teal" />} onPress={() => router.push('/(patient)/messages')} />
-        <Row title={t('settings')} leading={<Avatar icon="settings-outline" tone="teal" />} onPress={() => router.push('/(patient)/preferences')} last />
+        <Row title={t('messages')} leading={<LeadIcon name="mail-outline" />} onPress={() => router.push('/(patient)/messages')} />
+        <Row title={t('settings')} leading={<LeadIcon name="settings-outline" />} onPress={() => router.push('/(patient)/preferences')} last />
       </Section>
     </Screen>
   );

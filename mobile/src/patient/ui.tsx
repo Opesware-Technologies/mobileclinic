@@ -74,7 +74,7 @@ export function QRCode({ value, size = 184, label }: { value: string; size?: num
     for (let y = 0; y < n; y++) { const r: boolean[] = []; for (let x = 0; x < n; x++) r.push(bits[y * n + x] === 1); rows.push(r); }
     return { n, rows };
   }, [value]);
-  const cell = Math.floor(size / (n + 8));
+  const cell = Math.max(2, Math.floor(size / (n + 8)));
   return (
     <View accessible accessibilityRole="image" accessibilityLabel={label} style={{ padding: cell * 4, backgroundColor: colors.white, alignSelf: 'center', borderRadius: radius.m, borderWidth: 1, borderColor: colors.hairline }}>
       {rows.map((r, y) => (
@@ -109,22 +109,31 @@ export function RxBadge({ status }: { status: Prescription['status'] }) {
   return <Badge text={t(`rx_${status}` as PKey)} tone={RX[status] ?? 'neutral'} />;
 }
 
+/** Leading list icon: plain stroke glyph, no tinted backdrop (navy for meaning-neutral, slate when muted). */
+export function LeadIcon({ name, muted }: { name: keyof typeof Ionicons.glyphMap; muted?: boolean }) {
+  return (
+    <View style={{ width: 28, alignItems: 'center' }} importantForAccessibility="no" accessibilityElementsHidden>
+      <Ionicons name={name} size={22} color={muted ? colors.textMuted : colors.navy} />
+    </View>
+  );
+}
+
 /** Calendar leaf used as the leading element of appointment rows. */
 export function DateLeaf({ day, month, muted }: { day: string; month: string; muted?: boolean }) {
   return (
-    <View style={[s.leaf, muted && { backgroundColor: '#F2F4F7' }]} importantForAccessibility="no" accessibilityElementsHidden>
-      <T variant="small" style={{ color: muted ? colors.textMuted : colors.tealText, fontWeight: '700', letterSpacing: 0.5 }}>{month}</T>
+    <View style={s.leaf} importantForAccessibility="no" accessibilityElementsHidden>
+      <T variant="small" style={{ color: colors.textMuted, fontWeight: '700', letterSpacing: 0.5 }}>{month}</T>
       <T variant="title" num style={{ color: muted ? colors.textMuted : colors.navy, lineHeight: 26 }}>{day}</T>
     </View>
   );
 }
 
 /** Navy summary header for detail pages (title, subtitle, trailing chip). */
-export function DetailHeader({ overline, title, subtitle, chip, icon }: { overline?: string; title: string; subtitle?: string; chip?: ReactNode; icon?: keyof typeof Ionicons.glyphMap }) {
+/** `icon` is accepted for call-site symmetry but not drawn: no decorative glyphs on the header band. */
+export function DetailHeader({ overline, title, subtitle, chip }: { overline?: string; title: string; subtitle?: string; chip?: ReactNode; icon?: keyof typeof Ionicons.glyphMap }) {
   return (
     <View style={s.header}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.m }}>
-        {icon ? <View style={s.headerIcon}><Ionicons name={icon} size={22} color={colors.white} /></View> : null}
         <View style={{ flex: 1 }}>
           {overline ? <T variant="small" style={{ color: '#C9D6E8', fontWeight: '600' }}>{overline}</T> : null}
           <T variant="title" style={{ color: colors.white }} accessibilityRole="header">{title}</T>
@@ -138,11 +147,11 @@ export function DetailHeader({ overline, title, subtitle, chip, icon }: { overli
 
 const s = StyleSheet.create({
   sheet: { borderTopLeftRadius: radius.l, borderTopRightRadius: radius.l, overflow: 'hidden', maxHeight: '90%', ...shadow.raised },
-  sheetWide: { alignSelf: 'center', width: 560, borderRadius: radius.l },
+  sheetWide: { alignSelf: 'center', width: '100%', maxWidth: 560, borderRadius: radius.l },
   grabber: { width: 36, height: 5, borderRadius: 3, backgroundColor: '#C4CBD6', alignSelf: 'center', marginTop: space.s },
-  leaf: { width: 52, height: 56, borderRadius: radius.m, backgroundColor: colors.tealTint, alignItems: 'center', justifyContent: 'center' },
-  header: { backgroundColor: colors.navy, borderRadius: radius.l, padding: space.l, ...shadow.card },
-  headerIcon: { width: 44, height: 44, borderRadius: 22, backgroundColor: 'rgba(255,255,255,0.14)', alignItems: 'center', justifyContent: 'center' },
+  leaf: { minWidth: 48, paddingVertical: space.xs, paddingHorizontal: space.xs, borderRadius: radius.m, borderWidth: 1, borderColor: colors.hairline, backgroundColor: colors.surface, alignItems: 'center', justifyContent: 'center' },
+  amount: { backgroundColor: colors.surface, borderRadius: radius.l, borderWidth: 1, borderColor: colors.hairline, padding: space.l, gap: space.xs },
+  header: { backgroundColor: colors.navy, borderRadius: radius.l, padding: space.l },
 });
 
 export type Mode = 'page' | 'inline';
@@ -150,4 +159,32 @@ export type Mode = 'page' | 'inline';
 export function DetailFrame({ mode, actions, children, onRefresh }: { mode: Mode; actions?: ReactNode; children: ReactNode; onRefresh?: () => void }) {
   if (mode === 'page') return <Screen actionBar={actions || undefined} onRefresh={onRefresh}>{children}</Screen>;
   return <>{children}{actions ? <View style={{ flexDirection: 'row', gap: space.m }}>{actions}</View> : null}</>;
+}
+
+/** Fixed-column grid: every row has `per` equal-width, equal-height cells; a short last row is padded with spacers, never stretched. */
+export function EqualRows({ per, children }: { per: number; children: ReactNode[] }) {
+  const rows: ReactNode[][] = [];
+  for (let i = 0; i < children.length; i += per) rows.push(children.slice(i, i + per));
+  return (
+    <View style={{ gap: space.m }}>
+      {rows.map((r, i) => (
+        <View key={i} style={{ flexDirection: 'row', gap: space.m, alignItems: 'stretch' }}>
+          {r.map((c, j) => <View key={j} style={{ flex: 1, minWidth: 0, flexDirection: 'row' }}>{c}</View>)}
+          {Array.from({ length: per - r.length }).map((_, j) => <View key={`s${j}`} style={{ flex: 1 }} />)}
+        </View>
+      ))}
+    </View>
+  );
+}
+
+/** Compact amount-due summary (no fixed min-height, so no empty band under the number). */
+export function AmountDue({ label, value, paidText, owing, onPress }: { label: string; value: string; paidText: string; owing: boolean; onPress?: () => void }) {
+  return (
+    <Pressable onPress={onPress} disabled={!onPress} accessibilityRole={onPress ? 'button' : 'summary'} accessibilityLabel={`${label}: ${value}`}
+      style={({ pressed }) => [s.amount, pressed && { backgroundColor: colors.bg }]}>
+      <T variant="small" muted style={{ fontWeight: '600', letterSpacing: 0.6 }}>{label.toUpperCase()}</T>
+      <T variant="largeTitle" num style={{ color: colors.navy }}>{value}</T>
+      {owing ? null : <Badge text={paidText} tone="success" />}
+    </Pressable>
+  );
 }

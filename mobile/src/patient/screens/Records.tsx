@@ -3,13 +3,13 @@ import { router, useLocalSearchParams } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
 import { useEffect, useState } from 'react';
 import { Share, View } from 'react-native';
-import { Avatar, Badge, Button, Card, KeyValue, ProblemView, Row, Screen, Section, Segmented, Skeleton, T, useWide } from '../../ui/components';
+import { Badge, Button, Card, KeyValue, ProblemView, Row, Screen, Section, Segmented, Skeleton, T, useWide } from '../../ui/components';
 import { colors, space } from '../../ui/theme';
 import { date, flagOf, rangeText, verifyLink } from '../format';
 import { useDocuments, useImaging, useItem, useMarkSeen, usePrescriptions, useResults } from '../hooks';
 import { usePT } from '../strings';
 import type { LabResult } from '../types';
-import { DetailFrame, DetailHeader, FlagBadge, ListState, QRCode, RxBadge, SelectPrompt, SplitView, type Mode } from '../ui';
+import { DetailFrame, DetailHeader, FlagBadge, ListState, QRCode, RxBadge, SelectPrompt, SplitView, type Mode, LeadIcon } from '../ui';
 
 type Tab = 'results' | 'prescriptions' | 'documents';
 export const abnormal = (r: LabResult) => r.observations.filter((o) => flagOf(o) !== 'N').length;
@@ -42,7 +42,7 @@ export function ResultsList() {
           return (
             <Row key={r.id} title={r.testName} subtitle={`${t('releasedOn')} ${date(r.releasedAt, lang)}`} onPress={() => open(r.id)} last={i === items.length - 1}
               priority={r.hasCriticalResult || r.observations.some((o) => ['HH', 'LL'].includes(flagOf(o))) ? 'critical' : undefined}
-              leading={<Avatar icon="flask-outline" tone="teal" />}
+              leading={<LeadIcon name="flask-outline" />}
               right={<View style={{ alignItems: 'flex-end', gap: 4 }}>
                 {r.seen === false ? <Badge text={t('newBadge')} tone="info" /> : null}
                 {n > 0 ? <Badge text={`${n} ${t('outOfRange')}`} tone={r.observations.some((o) => ['HH', 'LL'].includes(flagOf(o))) ? 'danger' : 'warning'} /> : null}
@@ -109,7 +109,7 @@ export function PrescriptionsList() {
         {items.map((p) => (
           <Card key={p.id} style={wide ? { flexBasis: 360, flexGrow: 1 } : undefined}>
             <View style={{ flexDirection: 'row', gap: space.m, alignItems: 'flex-start' }}>
-              <Avatar icon="medkit-outline" tone="teal" />
+              <LeadIcon name="medkit-outline" />
               <View style={{ flex: 1 }}>
                 <T variant="heading">{p.drugName}</T>
                 <T variant="secondary" muted>{[p.dose, p.frequency].filter(Boolean).join(' · ')}</T>
@@ -141,7 +141,7 @@ export function DocumentsList() {
       list={<ListState q={q} empty={t('noDocuments')} emptyIcon="document-text-outline" what={t('documents')}>{(items) => (
         <Section>{items.map((d, i) => (
           <Row key={d.id} title={d.title} subtitle={`${d.kind ? `${d.kind} · ` : ''}${date(d.issuedAt, lang)}`} onPress={() => open(d.id)} last={i === items.length - 1}
-            leading={<Avatar icon="document-text-outline" />} right={<Ionicons name="qr-code-outline" size={20} color={colors.textMuted} accessibilityLabel={t('verification')} />} />
+            leading={<LeadIcon name="document-text-outline" />} right={<Ionicons name="qr-code-outline" size={20} color={colors.textMuted} accessibilityLabel={t('verification')} />} />
         ))}</Section>
       )}</ListState>}
       detail={cur ? <DocumentDetail id={cur} mode="inline" /> : <SelectPrompt />} />
@@ -192,7 +192,7 @@ export function ImagingSection() {
         <View key={x.id} style={{ paddingVertical: space.m, gap: space.xs, borderBottomWidth: i === items.length - 1 ? 0 : 1, borderBottomColor: colors.hairline }}
           accessible accessibilityLabel={`${x.studyType}, ${date(x.signedAt, lang)}. ${x.interpretation ?? ''}`}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.m }}>
-            <Avatar icon="scan-outline" tone="teal" />
+            <LeadIcon name="scan-outline" />
             <View style={{ flex: 1 }}>
               <T style={{ fontWeight: '500' }}>{x.studyType}{x.bodyPart && !x.studyType.includes(x.bodyPart) ? ` · ${x.bodyPart}` : ''}</T>
               <T variant="secondary" muted>{date(x.signedAt, lang)}</T>

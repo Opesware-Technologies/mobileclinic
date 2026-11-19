@@ -1,8 +1,9 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { View } from 'react-native';
+import Ionicons from '@expo/vector-icons/Ionicons';
+import { Pressable, StyleSheet, View } from 'react-native';
 import { Button, Card, Field, KeyValue, NotAvailable, ProblemView, Screen, Section, Segmented, Row, Skeleton, T, Toast, useWide, FormSection } from '../../ui/components';
-import { space } from '../../ui/theme';
+import { colors, space } from '../../ui/theme';
 import { dateTime, dayParts, isFutureDate } from '../format';
 import { ApiProblem } from '../../api/problem';
 import { useAppointments, useCancelAppointment, useItem, useRequestAppointment, useRequestFacility, useRescheduleAppointment, useVisitTypeName, useVisitTypes } from '../hooks';
@@ -12,13 +13,23 @@ import { ApptBadge, DateLeaf, DetailFrame, DetailHeader, isUnavailable, ListStat
 
 const isUpcoming = (a: Appointment) => new Date(a.startsAt).getTime() >= Date.now() - 3600_000 && !['cancelled', 'completed', 'rescheduled', 'no_show'].includes(a.status);
 
+/** Visit row: date leaf · type / time / clinician · status chip on its own line so nothing squeezes at 320 pt or 1.4× text. */
 export function AppointmentRow({ a, onPress, last }: { a: Appointment; onPress: () => void; last?: boolean }) {
-  const { lang } = usePT();
+  const { t, lang } = usePT();
   const vtName = useVisitTypeName();
   const p = dayParts(a.startsAt, lang);
   return (
-    <Row title={vtName(a)} subtitle={`${dateTime(a.startsAt, lang)}${a.providerName ? ` · ${a.providerName}` : ''}`} onPress={onPress} last={last}
-      leading={<DateLeaf day={p.day} month={p.month} muted={!isUpcoming(a)} />} right={<ApptBadge status={a.status} />} />
+    <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={`${vtName(a)}, ${dateTime(a.startsAt, lang)}, ${t(`st_${a.status}` as PKey)}`}
+      style={({ pressed }) => [{ flexDirection: 'row', alignItems: 'center', gap: space.m, paddingVertical: space.m, borderBottomWidth: last ? 0 : StyleSheet.hairlineWidth, borderBottomColor: colors.hairline }, pressed && { backgroundColor: colors.bg }]}>
+      <DateLeaf day={p.day} month={p.month} muted={!isUpcoming(a)} />
+      <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
+        <T style={{ fontWeight: '500' }}>{vtName(a)}</T>
+        <T variant="secondary" muted>{dateTime(a.startsAt, lang)}</T>
+        {a.providerName ? <T variant="secondary" muted>{a.providerName}</T> : null}
+        <View style={{ marginTop: space.xs }}><ApptBadge status={a.status} /></View>
+      </View>
+      <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />
+    </Pressable>
   );
 }
 

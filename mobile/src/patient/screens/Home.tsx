@@ -1,12 +1,12 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router } from 'expo-router';
 import { Pressable, View } from 'react-native';
-import { Avatar, Card, Grid, Hero, HeroPill, ProblemView, Screen, Segmented, Skeleton, Stat, T } from '../../ui/components';
-import { colors, radius, shadow, space } from '../../ui/theme';
+import { useWide, Card, Grid, Hero, HeroPill, ProblemView, Screen, Segmented, Skeleton, Stat, T } from '../../ui/components';
+import { colors, radius, space } from '../../ui/theme';
 import { dateTime, dayParts, money } from '../format';
 import { useAppointments, useInvoices, useMessages, useResults, useSelection, useVisitTypeName } from '../hooks';
 import { usePT, type PKey } from '../strings';
-import { ApptBadge, DateLeaf } from '../ui';
+import { AmountDue, ApptBadge, DateLeaf, EqualRows, LeadIcon } from '../ui';
 import { totalDue } from './Bills';
 
 function greeting(): PKey {
@@ -17,8 +17,8 @@ function greeting(): PKey {
 function Quick({ icon, label, onPress }: { icon: keyof typeof Ionicons.glyphMap; label: string; onPress: () => void }) {
   return (
     <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={label}
-      style={({ pressed }) => [{ flexGrow: 1, flexBasis: 150, minHeight: 88, backgroundColor: colors.surface, borderRadius: radius.l, borderWidth: 1, borderColor: colors.hairline, padding: space.l, gap: space.s, ...shadow.card }, pressed && { opacity: 0.85 }]}>
-      <Ionicons name={icon} size={24} color={colors.tealText} />
+      style={({ pressed }) => [{ flex: 1, minHeight: 88, backgroundColor: colors.surface, borderRadius: radius.l, borderWidth: 1, borderColor: colors.hairline, padding: space.l, gap: space.s }, pressed && { backgroundColor: colors.bg }]}>
+      <Ionicons name={icon} size={24} color={colors.navy} />
       <T variant="label">{label}</T>
     </Pressable>
   );
@@ -26,6 +26,7 @@ function Quick({ icon, label, onPress }: { icon: keyof typeof Ionicons.glyphMap;
 
 export function HomeScreen() {
   const { t, lang } = usePT();
+  const wide = useWide();
   const sel = useSelection();
   const appts = useAppointments();
   const results = useResults();
@@ -59,36 +60,42 @@ export function HomeScreen() {
           <Pressable accessibilityRole="button" accessibilityLabel={`${t('nextVisit')}: ${vtName(next)}, ${dateTime(next.startsAt, lang)}, ${next.providerName ?? ''}`}
             onPress={() => router.push(`/(patient)/appointment/${next.id}`)} style={{ flexDirection: 'row', gap: space.m, alignItems: 'center' }}>
             <DateLeaf {...dayParts(next.startsAt, lang)} />
-            <View style={{ flex: 1 }}>
+            <View style={{ flex: 1, minWidth: 0 }}>
               <T variant="heading">{vtName(next)}</T>
               <T variant="secondary" muted>{dateTime(next.startsAt, lang)}</T>
               {next.providerName ? <T variant="secondary" muted>{next.providerName}{next.location ? ` · ${next.location}` : ''}</T> : null}
+              <View style={{ marginTop: space.xs }}><ApptBadge status={next.status} /></View>
             </View>
-            <ApptBadge status={next.status} />
           </Pressable>
         ) : <T muted>{t('noUpcoming')}</T>}
       </Card>
 
-      <Grid>
-        <Stat icon="flask-outline" label={t('newResults')} value={newResults === undefined ? '—' : String(newResults)} tone={newResults ? 'info' : 'neutral'}
-          chip={newResults ? t('newBadge') : undefined} okText={t('released')} onPress={() => router.push({ pathname: '/(patient)/(tabs)/records', params: { tab: 'results' } })} />
-        <Stat icon="wallet-outline" label={t('amountDue')} value={due === undefined ? '—' : money(due, lang)} tone={due ? 'warning' : 'success'}
-          chip={due ? t('balance') : undefined} okText={t('allPaid')} onPress={() => router.push('/(patient)/(tabs)/bills')} />
-        <Stat icon="mail-outline" label={t('messages')} value={unread === undefined ? '—' : String(unread)} chip={unread ? t('unread') : undefined} okText={t('inbox')} tone="info"
-          onPress={() => router.push('/(patient)/messages')} />
-      </Grid>
+      {!wide ? <AmountDue label={t('amountDue')} value={due === undefined ? '—' : money(due, lang)} owing={!!due} paidText={t('allPaid')} onPress={() => router.push('/(patient)/(tabs)/bills')} /> : null}
+      <EqualRows per={wide ? 3 : 2}>{wide ? [
+        <Stat key="res" icon="flask-outline" label={t('newResults')} value={newResults === undefined ? '—' : String(newResults)} tone={newResults ? 'info' : 'neutral'}
+          chip={newResults ? t('newBadge') : undefined} okText={t('released')} onPress={() => router.push({ pathname: '/(patient)/(tabs)/records', params: { tab: 'results' } })} />,
+        <Stat key="due" icon="wallet-outline" label={t('amountDue')} value={due === undefined ? '—' : money(due, lang)} tone={due ? 'warning' : 'success'}
+          chip={due ? t('balance') : undefined} okText={t('allPaid')} onPress={() => router.push('/(patient)/(tabs)/bills')} />,
+        <Stat key="msg" icon="mail-outline" label={t('messages')} value={unread === undefined ? '—' : String(unread)} chip={unread ? t('unread') : undefined} okText={t('inbox')} tone="info"
+          onPress={() => router.push('/(patient)/messages')} />,
+      ] : [
+        <Stat key="res" icon="flask-outline" label={t('newResults')} value={newResults === undefined ? '—' : String(newResults)} tone={newResults ? 'info' : 'neutral'}
+          chip={newResults ? t('newBadge') : undefined} okText={t('released')} onPress={() => router.push({ pathname: '/(patient)/(tabs)/records', params: { tab: 'results' } })} />,
+        <Stat key="msg" icon="mail-outline" label={t('messages')} value={unread === undefined ? '—' : String(unread)} chip={unread ? t('unread') : undefined} okText={t('inbox')} tone="info"
+          onPress={() => router.push('/(patient)/messages')} />,
+      ]}</EqualRows>
 
       <View style={{ gap: space.s }}>
         <T variant="label" muted accessibilityRole="header" style={{ paddingHorizontal: space.xs }}>{t('quickActions')}</T>
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.m }}>
-          <Quick icon="calendar-outline" label={t('requestVisit')} onPress={() => router.push('/(patient)/appointment/request')} />
-          <Quick icon="card-outline" label={t('payBill')} onPress={() => router.push('/(patient)/(tabs)/bills')} />
-          <Quick icon="flask-outline" label={t('myResults')} onPress={() => router.push({ pathname: '/(patient)/(tabs)/records', params: { tab: 'results' } })} />
-          <Quick icon="qr-code-outline" label={t('myDocuments')} onPress={() => router.push({ pathname: '/(patient)/(tabs)/records', params: { tab: 'documents' } })} />
-        </View>
+        <EqualRows per={wide ? 4 : 2}>{[
+          <Quick key="r" icon="calendar-outline" label={t('requestVisit')} onPress={() => router.push('/(patient)/appointment/request')} />,
+          <Quick key="p" icon="card-outline" label={t('payBill')} onPress={() => router.push('/(patient)/(tabs)/bills')} />,
+          <Quick key="m" icon="flask-outline" label={t('myResults')} onPress={() => router.push({ pathname: '/(patient)/(tabs)/records', params: { tab: 'results' } })} />,
+          <Quick key="d" icon="qr-code-outline" label={t('myDocuments')} onPress={() => router.push({ pathname: '/(patient)/(tabs)/records', params: { tab: 'documents' } })} />,
+        ]}</EqualRows>
       </View>
       <View style={{ flexDirection: 'row', gap: space.s, alignItems: 'center', paddingHorizontal: space.xs }}>
-        <Avatar icon="lock-closed-outline" size={28} />
+        <LeadIcon name="lock-closed-outline" />
         <T variant="small" muted style={{ flex: 1 }}>{t('privacy')}</T>
       </View>
     </Screen>

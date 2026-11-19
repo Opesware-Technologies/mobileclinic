@@ -1,12 +1,12 @@
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { View } from 'react-native';
-import { Avatar, Badge, Button, Card, Field, NotAvailable, ProblemView, Row, Screen, Section, Skeleton, T, Toast, useWide } from '../../ui/components';
+import { Badge, Button, Card, Field, NotAvailable, ProblemView, Row, Screen, Section, Skeleton, T, Toast, useWide } from '../../ui/components';
 import { colors, space } from '../../ui/theme';
 import { dateTime } from '../format';
 import { useItem, useMarkRead, useMessages, useSendMessage } from '../hooks';
 import { usePT } from '../strings';
-import { DetailFrame, DetailHeader, isUnavailable, ListState, SelectPrompt, SplitView, type Mode } from '../ui';
+import { DetailFrame, DetailHeader, isUnavailable, ListState, SelectPrompt, SplitView, type Mode, LeadIcon } from '../ui';
 
 export function InboxScreen() {
   const { t, lang } = usePT();
@@ -23,7 +23,7 @@ export function InboxScreen() {
           <Section>{items.map((m, i) => (
             <Row key={m.id} title={m.subject} subtitle={`${m.outgoing ? t('you') : m.from === 'Care team' ? t('careTeam') : m.from} · ${dateTime(m.sentAt, lang)}`} onPress={() => open(m.id)} last={i === items.length - 1}
               accessibilityLabel={`${m.read ? '' : `${t('unread')}, `}${m.subject}`}
-              leading={<Avatar icon={m.outgoing ? 'arrow-redo-outline' : 'medkit-outline'} tone={m.read ? 'navy' : 'teal'} />}
+              leading={<LeadIcon name={m.outgoing ? 'arrow-redo-outline' : m.read ? 'mail-open-outline' : 'mail-unread-outline'} muted={m.read} />}
               right={!m.read ? <Badge text={t('newBadge')} tone="info" /> : undefined} />
           ))}</Section>
         )}</ListState>}

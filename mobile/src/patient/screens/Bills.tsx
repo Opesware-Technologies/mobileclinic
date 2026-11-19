@@ -1,14 +1,14 @@
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, View } from 'react-native';
-import { Avatar, Button, Card, Field, KeyValue, NotAvailable, ProblemView, Row, Screen, Section, Segmented, Skeleton, Stat, Stepper, T, Toast, useWide } from '../../ui/components';
+import { Badge, Button, Card, Field, KeyValue, NotAvailable, ProblemView, Row, Screen, Section, Segmented, Skeleton, Stat, Stepper, T, Toast, useWide } from '../../ui/components';
 import { colors, space } from '../../ui/theme';
 import { date, money, normaliseMsisdn } from '../format';
 import * as WebBrowser from 'expo-web-browser';
 import { useInvoice, useInvoices, useItem, usePay } from '../hooks';
 import { usePT } from '../strings';
 import type { Invoice, MoMoProvider } from '../types';
-import { DetailFrame, DetailHeader, InvoiceBadge, isUnavailable, ListState, SelectPrompt, Sheet, SplitView, type Mode } from '../ui';
+import { DetailFrame, DetailHeader, InvoiceBadge, isUnavailable, ListState, SelectPrompt, Sheet, SplitView, type Mode, LeadIcon, AmountDue } from '../ui';
 
 export const totalDue = (items: Invoice[]) => items.filter((i) => i.status !== 'void').reduce((s, i) => s + Math.max(0, i.balanceDue), 0);
 
@@ -23,12 +23,12 @@ export function BillsScreen() {
   const due = totalDue(items);
   return (
     <Screen title={t('bills')} onRefresh={() => q.refetch()} refreshing={q.isRefetching}>
-      {q.data ? <Stat label={t('amountDue')} value={money(due, lang)} icon="wallet-outline" tone={due > 0 ? 'warning' : 'success'} chip={due > 0 ? t('balance') : undefined} okText={t('allPaid')} /> : null}
+      {q.data ? <AmountDue label={t('amountDue')} value={money(due, lang)} owing={due > 0} paidText={t('allPaid')} /> : null}
       <SplitView
         list={<ListState q={q} empty={t('noBills')} emptyIcon="receipt-outline" what={t('bills')}>{(list) => (
           <Section>{list.map((i, n) => (
             <Row key={i.id} title={i.invoiceNumber} subtitle={`${date(i.issuedAt, lang)} · ${t('total')} ${money(i.totalAmount, lang, i.currency)}`} onPress={() => open(i.id)} last={n === list.length - 1}
-              leading={<Avatar icon="receipt-outline" />}
+              leading={<LeadIcon name="receipt-outline" />}
               right={<View style={{ alignItems: 'flex-end', gap: 4 }}>
                 {i.balanceDue > 0 ? <T num style={{ fontWeight: '600' }}>{money(i.balanceDue, lang, i.currency)}</T> : null}
                 <InvoiceBadge status={i.status} />
@@ -78,7 +78,7 @@ export function BillDetail({ id, mode }: { id: string; mode: Mode }) {
       <Section title={t('receipts')}>
         {inv.payments.length === 0 ? <View style={{ paddingVertical: space.l }}><T muted>{t('noPayments')}</T></View> : inv.payments.map((p, i) => (
           <Row key={p.id} title={p.receiptNumber} subtitle={`${p.method} · ${date(p.paidAt, lang)}`} last={i === inv.payments.length - 1}
-            leading={<Avatar icon="checkmark-done-outline" tone="teal" />} right={<T num>{money(p.amount, lang)}</T>}
+            leading={<LeadIcon name="checkmark-done-outline" />} right={<T num>{money(p.amount, lang)}</T>}
             onPress={() => router.push({ pathname: '/(patient)/receipt/[id]', params: { id: p.id, invoice: inv.id } })} />
         ))}
       </Section>
