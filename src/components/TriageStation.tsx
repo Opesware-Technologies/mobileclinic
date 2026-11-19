@@ -408,7 +408,7 @@ export const TriageStation: React.FC<TriageStationProps> = ({
       <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,24rem)_minmax(0,1fr)] gap-6 items-start">
         {/* Pickers: the patient list and the queue of patients already triaged. On phones they move below the open form. */}
         <div className={`min-w-0 space-y-6 ${selectedPatient ? 'order-2 lg:order-1' : ''}`}>
-          <Panel title={tx('Select patient')} className={selectedPatient ? 'hidden lg:block' : undefined}>
+          <Panel title={tx('Select patient')} actions={<span className="text-xs text-slate-500 tabular-nums">{filteredPatients.length} {t.patientsFoundInDb}</span>} className={selectedPatient ? 'hidden lg:block' : undefined}>
             <SearchInput value={searchQuery} onChange={setSearchQuery} label={tx('Search patients')} placeholder={t.searchPatientsPlaceholder} className="mb-3" />
             {filteredPatients.length === 0 ? (
               <EmptyState

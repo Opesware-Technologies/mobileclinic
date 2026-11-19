@@ -81,7 +81,9 @@ const FR: Record<string, string> = {
   'Search patients': 'Rechercher un patient', 'No patients waiting.': 'Aucun patient en attente.', 'No patient found.': 'Aucun patient trouvé.',
   'yrs': 'ans', 'Allergies': 'Allergies', 'Dismiss': 'Fermer',
   'Could not load the pharmacy stock': 'Impossible de charger le stock de la pharmacie',
-  'Could not load the pre-consult queue from the server': "Impossible de charger la file de pré-consultation depuis le serveur",
+  'lab orders': 'demandes de laboratoire',
+  'Dispensing deducts from the van stock': 'La dispensation est déduite du stock du véhicule',
+  'Could not load the pre-consult queue from the server':"Impossible de charger la file de pré-consultation depuis le serveur",
   'Showing the copy saved on this device.': 'Affichage de la copie enregistrée sur cet appareil.',
   'Chief complaint': 'Motif de consultation', 'Symptoms and duration': 'Symptômes et durée',
   'Medication before the visit': 'Médicaments avant la visite', 'Self-medicated': 'Automédication', 'None': 'Aucun', 'Pain': 'Douleur',
@@ -547,7 +549,7 @@ export const DoctorConsultation: React.FC<DoctorConsultationProps> = ({
   const pickerRows: PickerRow[] = pickerView === 'all'
     ? searchResults.map((p) => {
         const queued = preconsultQueue.find((q) => q.patientId === p.id);
-        return { id: p.id, name: p.fullName, clinicNumber: p.clinicNumber, detail: `${p.age} ${tx('yrs')}, ${p.gender} · ${p.village}`, complaint: queued?.reasonForVisit, acuity: queued?.triageAcuity };
+        return { id: p.id, name: p.fullName, clinicNumber: p.clinicNumber, detail: `${p.age} ${tx('yrs')}, ${p.gender} · ${p.village} · ${p.id}`, complaint: queued?.reasonForVisit, acuity: queued?.triageAcuity };
       })
     : preconsultQueue
         .filter((item) => !pickerNeedle || [item.patientName, item.clinicNumber, item.reasonForVisit].some((v) => (v ?? '').toLowerCase().includes(pickerNeedle)))
@@ -602,7 +604,7 @@ export const DoctorConsultation: React.FC<DoctorConsultationProps> = ({
 
       <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,22rem)_minmax(0,1fr)] gap-6 items-start">
         {/* Patient picker. On phones it moves below the open chart. */}
-        <Panel title={tx('Patients')} className={activePatient ? 'order-2 lg:order-1' : undefined}>
+        <Panel title={tx('Patients')} actions={pickerView === 'all' ? <span className="text-xs text-slate-500 tabular-nums">{searchResults.length} {t.patientsFoundInDb}</span> : undefined} className={activePatient ? 'order-2 lg:order-1' : undefined}>
           <Segmented
             label={tx('Patient list')}
             value={pickerView}
@@ -797,7 +799,7 @@ export const DoctorConsultation: React.FC<DoctorConsultationProps> = ({
                 </Panel>
 
                 {/* Laboratory */}
-                <Panel title={tx('Laboratory tests')}>
+                <Panel title={tx('Laboratory tests')} actions={<span className="text-xs text-slate-500 tabular-nums">{patientLisOrders.length} {tx('lab orders')}</span>}>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <FormField label={tx('Test')}>
                       {(p) => (
@@ -889,7 +891,7 @@ export const DoctorConsultation: React.FC<DoctorConsultationProps> = ({
                 </Panel>
 
                 {/* Prescription */}
-                <Panel title={t.rxTitle}>
+                <Panel title={t.rxTitle} actions={<span className="text-xs text-slate-500">{tx('Dispensing deducts from the van stock')}</span>}>
                   <PrescriptionHelper
                     patientAge={activePatient.age}
                     patientGender={activePatient.gender}
