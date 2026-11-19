@@ -229,7 +229,7 @@ export const LabImagingWorkflow: React.FC<LabImagingWorkflowProps> = ({ language
                 <th scope="col">{tr('Patient', 'Patient')}</th>
                 <th scope="col">{tr('Ordered', 'Demandé le')}</th>
                 <th scope="col">{tr('Status', 'État')}</th>
-                <th scope="col">{tr('Impression', 'Conclusion')}</th>
+                <th scope="col">{tr('Findings / impression', 'Constatations / conclusion')}</th>
                 <th scope="col" className="text-right">{tr('Action', 'Action')}</th>
               </tr>
             </thead>
@@ -240,8 +240,15 @@ export const LabImagingWorkflow: React.FC<LabImagingWorkflowProps> = ({ language
                 return (
                   <tr key={study.id} className="align-top">
                     <td className="min-w-44">
-                      <div className="font-medium text-slate-900">{study.bodyPart}</div>
-                      <div className="text-xs text-slate-500">{modalityLabel(study.type)} · {study.id}</div>
+                      <div className="flex items-start gap-3">
+                        {study.imageUrl && (
+                          <img src={study.imageUrl} alt={study.bodyPart} className="h-10 w-10 shrink-0 rounded-md border border-slate-200 bg-slate-900 object-cover" />
+                        )}
+                        <div className="min-w-0">
+                          <div className="font-medium text-slate-900">{study.bodyPart}</div>
+                          <div className="text-xs text-slate-500">{modalityLabel(study.type)} · {study.id}</div>
+                        </div>
+                      </div>
                     </td>
                     <td className="min-w-40">
                       <div className="text-slate-900">{pat?.fullName || study.patientName || tr('Unknown patient', 'Patient inconnu')}</div>
@@ -252,7 +259,14 @@ export const LabImagingWorkflow: React.FC<LabImagingWorkflowProps> = ({ language
                       <Badge tone={reported ? 'ok' : 'warn'}>{reported ? tr('Reported', 'Rendu') : tr('Awaiting report', 'En attente')}</Badge>
                     </td>
                     <td className="max-w-xs text-slate-600">
-                      <div className="truncate" title={study.interpretation || undefined}>{study.interpretation || '—'}</div>
+                      {study.findings && (
+                        <div className="line-clamp-2 text-xs" title={study.findings}>
+                          <span className="font-medium text-slate-700">{tr('Findings', 'Constatations')}:</span> {study.findings}
+                        </div>
+                      )}
+                      <div className="line-clamp-2" title={study.interpretation || undefined}>
+                        {study.interpretation || <span className="text-slate-400">{tr('Awaiting radiologist review', 'En attente de lecture par le radiologue')}</span>}
+                      </div>
                     </td>
                     <td className="text-right">
                       <Button

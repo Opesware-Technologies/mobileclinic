@@ -529,7 +529,8 @@ export const LabManagementDashboard: React.FC<LabManagementDashboardProps> = ({
         }
       />
 
-      <StatGrid className="xl:grid-cols-4">
+      <StatGrid className="xl:grid-cols-5">
+        <StatTile label={tr('All orders', 'Toutes les demandes')} value={stats.total} />
         <StatTile label={tr('To collect', 'À prélever')} value={stats.pendingCollection} tone={stats.pendingCollection > 0 ? 'warn' : 'neutral'} />
         <StatTile label={tr('In progress', 'En cours')} value={stats.inProcessing} />
         <StatTile label={tr('Completed', 'Terminées')} value={stats.completed} />
@@ -605,7 +606,7 @@ export const LabManagementDashboard: React.FC<LabManagementDashboardProps> = ({
                 const badge = specimenBadge(order);
                 const canReject = (order.specimenStatus === 'pending_collection' || order.specimenStatus === 'collected' || order.specimenStatus === 'received') && order.status !== 'cancelled';
                 return (
-                  <tr key={order.id} className="align-top">
+                  <tr key={order.id} className={`align-top ${hasCritical ? 'bg-red-50/50' : ''}`}>
                     <td className="whitespace-nowrap">
                       <div className="font-medium text-slate-900">{order.accessionNumber}</div>
                       <div className="text-xs text-slate-500">{pick(SPECIMEN_LABELS, order.specimenType)}</div>
@@ -614,9 +615,14 @@ export const LabManagementDashboard: React.FC<LabManagementDashboardProps> = ({
                       <div className="font-medium text-slate-900">{order.patientName}</div>
                       <div className="text-xs text-slate-500">{order.clinicNumber}</div>
                     </td>
-                    <td className="min-w-48 max-w-xs" title={order.clinicalIndication || undefined}>
+                    <td className="min-w-48 max-w-xs">
                       <div className="text-slate-900">{order.testName}</div>
                       <div className="text-xs text-slate-500">{pick(CATEGORY_LABELS, order.testCategory)}</div>
+                      {order.clinicalIndication && (
+                        <div className="mt-0.5 line-clamp-2 text-xs text-slate-600" title={order.clinicalIndication}>
+                          <span className="font-medium text-slate-700">{tr('Indication', 'Indication')}:</span> {order.clinicalIndication}
+                        </div>
+                      )}
                     </td>
                     <td>
                       <div className="flex flex-wrap gap-1">
@@ -721,7 +727,7 @@ export const LabManagementDashboard: React.FC<LabManagementDashboardProps> = ({
               ) : (
                 <select {...p} value={orderPatientId} onChange={(e) => setOrderPatientId(e.target.value)} required className={fieldCls}>
                   {patients.map((pt) => (
-                    <option key={pt.id} value={pt.id}>{pt.fullName} ({pt.clinicNumber})</option>
+                    <option key={pt.id} value={pt.id}>{pt.fullName} ({pt.clinicNumber}) · {pt.age} {tr('y', 'ans')} · {pt.gender}</option>
                   ))}
                 </select>
               )}
@@ -731,7 +737,7 @@ export const LabManagementDashboard: React.FC<LabManagementDashboardProps> = ({
               {(p) => (
                 <select {...p} value={orderTestName} onChange={(e) => handleSelectPreset(e.target.value)} className={fieldCls}>
                   {STANDARD_TEST_PRESETS.map((preset) => (
-                    <option key={preset.name} value={preset.name}>{preset.name}</option>
+                    <option key={preset.name} value={preset.name}>{pick(CATEGORY_LABELS, preset.category)} · {preset.name}</option>
                   ))}
                 </select>
               )}

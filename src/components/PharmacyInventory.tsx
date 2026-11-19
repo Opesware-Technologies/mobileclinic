@@ -344,7 +344,7 @@ export const PharmacyInventory: React.FC<PharmacyInventoryProps> = ({
                     <th scope="col">{tr('Expiry', 'Péremption')}</th>
                     <th scope="col" className="text-right">{tr('Quantity', 'Quantité')}</th>
                     <th scope="col">{tr('Status', 'État')}</th>
-                    <th scope="col" className="text-right">{tr('Adjust', 'Ajuster')}</th>
+                    <th scope="col" className="text-right">{tr('Actions', 'Actions')}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -373,6 +373,25 @@ export const PharmacyInventory: React.FC<PharmacyInventoryProps> = ({
                         <td><Badge tone={status.tone}>{status.label}</Badge></td>
                         <td>
                           <div className="flex items-center justify-end gap-2">
+                            <Button
+                              size="sm"
+                              tone="plain"
+                              className="whitespace-nowrap"
+                              onClick={() => setInspectLotItem(item)}
+                              title={tr('Lot details and quality checks', 'Détails du lot et contrôles qualité')}
+                            >
+                              {tr('Lot audit', 'Audit du lot')}
+                            </Button>
+                            <Button
+                              size="sm"
+                              tone="plain"
+                              className="whitespace-nowrap"
+                              onClick={() => setPrintingLabelItem(item)}
+                              title={tr('Print dosing label', 'Imprimer l’étiquette de posologie')}
+                            >
+                              <Printer className="h-4 w-4" aria-hidden="true" />
+                              {tr('Label', 'Étiquette')}
+                            </Button>
                             <Button
                               size="sm"
                               tone="plain"
