@@ -10557,7 +10557,7 @@
         ],
         "operationId": "listPayslips",
         "x-opes-product": "hr-payroll",
-        "description": "Admin only.",
+        "description": "admin, hr_payroll, accountant. For an accountant without an HR role the personal identifiers (cnpsMatricule) are withheld (redacted=true): minimum necessary.",
         "parameters": [
           {
             "name": "employeeId",
@@ -10580,6 +10580,7 @@
               "type": "string",
               "enum": [
                 "draft",
+                "submitted",
                 "approved",
                 "paid"
               ]
@@ -10744,14 +10745,14 @@
         "summary": "getPayslipPaySource"
       }
     },
-    "/api/v1/workforce/payslips/{id}/approval": {
+    "/api/v1/workforce/payslips/{id}/submission": {
       "post": {
         "tags": [
           "workforce"
         ],
-        "operationId": "approvePayslip",
+        "operationId": "submitPayslip",
         "x-opes-product": "hr-payroll",
-        "description": "Admin only. draft -> approved; the approver must differ from the person who generated it.",
+        "description": "admin or hr_payroll (preparer). draft -> submitted for approval. Audited SUBMIT_PAYSLIP. Segregation of duties (maker-checker): the preparer is the person who generated the payslip; approval, rejection and payment must be done by a DIFFERENT person (409 SEPARATION_OF_DUTIES). The role is checked before the headers or body (403). Audited with the actor.",
         "parameters": [
           {
             "name": "id",
@@ -10760,6 +10761,78 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Payslip version (optimistic concurrency; 409 when it moved)"
+          },
+          {
+            "$ref": "#/components/parameters/IdempotencyKeyRequired"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Updated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Payslip"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "submitPayslip"
+      }
+    },
+    "/api/v1/workforce/payslips/{id}/approval": {
+      "post": {
+        "tags": [
+          "workforce"
+        ],
+        "operationId": "approvePayslip",
+        "x-opes-product": "hr-payroll",
+        "description": "admin or accountant (finance checker). submitted -> approved. Audited APPROVE_PAYSLIP. Segregation of duties (maker-checker): the preparer is the person who generated the payslip; approval, rejection and payment must be done by a DIFFERENT person (409 SEPARATION_OF_DUTIES). The role is checked before the headers or body (403). Audited with the actor.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Payslip version (optimistic concurrency; 409 when it moved)"
+          },
+          {
+            "$ref": "#/components/parameters/IdempotencyKeyRequired"
           }
         ],
         "responses": {
@@ -10799,7 +10872,7 @@
         ],
         "operationId": "markPayslipPaid",
         "x-opes-product": "hr-payroll",
-        "description": "Admin only. approved -> paid.",
+        "description": "admin or accountant (payment release). approved -> paid. Audited PAY_PAYSLIP. Segregation of duties (maker-checker): the preparer is the person who generated the payslip; approval, rejection and payment must be done by a DIFFERENT person (409 SEPARATION_OF_DUTIES). The role is checked before the headers or body (403). Audited with the actor.",
         "parameters": [
           {
             "name": "id",
@@ -10808,6 +10881,18 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Payslip version (optimistic concurrency; 409 when it moved)"
+          },
+          {
+            "$ref": "#/components/parameters/IdempotencyKeyRequired"
           }
         ],
         "responses": {
@@ -10840,6 +10925,76 @@
         "summary": "markPayslipPaid"
       }
     },
+    "/api/v1/workforce/payslips/{id}/rejection": {
+      "post": {
+        "tags": [
+          "workforce"
+        ],
+        "operationId": "rejectPayslip",
+        "x-opes-product": "hr-payroll",
+        "description": "admin or accountant. submitted -> draft with a reason; the preparer corrects and resubmits. Audited REJECT_PAYSLIP. Segregation of duties (maker-checker): the preparer is the person who generated the payslip; approval, rejection and payment must be done by a DIFFERENT person (409 SEPARATION_OF_DUTIES). The role is checked before the headers or body (403). Audited with the actor.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Payslip version (optimistic concurrency; 409 when it moved)"
+          },
+          {
+            "$ref": "#/components/parameters/IdempotencyKeyRequired"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PayslipRejectionRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Updated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Payslip"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "rejectPayslip"
+      }
+    },
     "/api/v1/workforce/payslips/{id}/dipe-declaration": {
       "post": {
         "tags": [
@@ -10847,7 +11002,7 @@
         ],
         "operationId": "declarePayslipDipe",
         "x-opes-product": "hr-payroll",
-        "description": "Admin only. Records the CNPS DIPE declaration (approved or paid slips only; TypeScript hard-coded it true).",
+        "description": "admin or hr_payroll. Records the CNPS DIPE declaration (approved or paid slips only; TypeScript hard-coded it true).",
         "parameters": [
           {
             "name": "id",
@@ -11550,7 +11705,7 @@
         ],
         "operationId": "getPayrollSummary",
         "x-opes-product": "hr-payroll",
-        "description": "Admin or hr_payroll (role checked before any parameter). Read-only. Payslip totals per month and status (what the payroll rule computed; nothing recalculated). Totals only. format=csv exports RFC 4180 CSV (formula-injection safe).",
+        "description": "admin, hr_payroll or accountant (role checked before any parameter). Read-only. Payslip totals per month and status, or per month, status and cost centre (department) with groupBy=costCentre: the payroll journal totals finance posts (what the payroll rule computed; nothing recalculated). Totals only: no individual's amounts or identifiers (minimum necessary). format=csv exports RFC 4180 CSV (formula-injection safe).",
         "parameters": [
           {
             "name": "fromMonth",
@@ -11566,6 +11721,17 @@
             "schema": {
               "type": "string",
               "pattern": "^[0-9]{4}-(0[1-9]|1[0-2])$"
+            }
+          },
+          {
+            "name": "groupBy",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "status",
+                "costCentre"
+              ]
             }
           },
           {
@@ -13150,6 +13316,10 @@
                 "CREATE_CHANGE_REQUEST",
                 "RETRY_SYNC_OPERATION",
                 "DISCARD_SYNC_OPERATION",
+                "SUBMIT_PAYSLIP",
+                "APPROVE_PAYSLIP",
+                "REJECT_PAYSLIP",
+                "PAY_PAYSLIP",
                 "FACILITY_PROVISIONED",
                 "CONFIG_UPDATED",
                 "ADMIN_LOGIN",
@@ -13349,6 +13519,10 @@
                 "CREATE_CHANGE_REQUEST",
                 "RETRY_SYNC_OPERATION",
                 "DISCARD_SYNC_OPERATION",
+                "SUBMIT_PAYSLIP",
+                "APPROVE_PAYSLIP",
+                "REJECT_PAYSLIP",
+                "PAY_PAYSLIP",
                 "FACILITY_PROVISIONED",
                 "CONFIG_UPDATED",
                 "ADMIN_LOGIN",
@@ -92528,6 +92702,7 @@
             "type": "string",
             "enum": [
               "draft",
+              "submitted",
               "approved",
               "paid"
             ]
@@ -92552,6 +92727,63 @@
           "version": {
             "type": "integer",
             "format": "int64"
+          },
+          "preparedBy": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The maker: who generated the payslip"
+          },
+          "submittedBy": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "submittedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "approvedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "paidBy": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "rejectionReason": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Set when finance sent the payslip back to draft"
+          },
+          "rejectedBy": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "rejectedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "redacted": {
+            "type": "boolean",
+            "description": "true when personal identifiers (cnpsMatricule) were withheld for a finance-only reader (minimum necessary)"
           }
         }
       },
@@ -92657,6 +92889,20 @@
               "null"
             ],
             "description": "The approval (pay_change id) of the pay configuration the payslip used; stamped by the database, a payslip cannot be generated without one (D1090)"
+          }
+        }
+      },
+      "PayslipRejectionRequest": {
+        "type": "object",
+        "required": [
+          "reason"
+        ],
+        "properties": {
+          "reason": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500,
+            "description": "Why the payslip goes back to the preparer"
           }
         }
       },
@@ -93380,6 +93626,7 @@
         "required": [
           "periodMonth",
           "status",
+          "costCentre",
           "payslips",
           "gross",
           "employeeDeductions",
@@ -93393,6 +93640,13 @@
           },
           "status": {
             "type": "string"
+          },
+          "costCentre": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Department of the employee (payroll journal cost centre) when groupBy=costCentre; null otherwise"
           },
           "payslips": {
             "type": "integer"
@@ -95123,6 +95377,10 @@
               "CREATE_CHANGE_REQUEST",
               "RETRY_SYNC_OPERATION",
               "DISCARD_SYNC_OPERATION",
+              "SUBMIT_PAYSLIP",
+              "APPROVE_PAYSLIP",
+              "REJECT_PAYSLIP",
+              "PAY_PAYSLIP",
               "FACILITY_PROVISIONED",
               "CONFIG_UPDATED",
               "ADMIN_LOGIN",

@@ -1238,7 +1238,7 @@ Roles tested: saas_admin, research_officer, admin, clinician, patient, fhir_part
 | `GET /api/v1/revenue-cycle/pricing/settings` | billing-payments | api.revenue_cycle | saas_admin, admin, clinician | scope billing-payments:read |  |
 | `PUT /api/v1/revenue-cycle/pricing/settings` | billing-payments | api.revenue_cycle | admin | scope billing-payments:write |  |
 | `POST /api/v1/revenue-cycle/pricing/starter-template` | billing-payments | api.revenue_cycle | admin | scope billing-payments:write |  |
-| `GET /api/v1/revenue-cycle/reconciliations/pending` | billing-payments | api.revenue_cycle | admin | scope billing-payments:read |  |
+| `GET /api/v1/revenue-cycle/reconciliations/pending` | billing-payments | api.revenue_cycle | admin, accountant | scope billing-payments:read |  |
 | `GET /api/v1/revenue-cycle/refunds` | billing-payments | api.revenue_cycle | saas_admin, admin, cashier, clinician, accountant | scope billing-payments:read |  |
 | `POST /api/v1/revenue-cycle/refunds` | billing-payments | api.revenue_cycle | admin, cashier | scope billing-payments:write |  |
 | `GET /api/v1/revenue-cycle/refunds/{id}` | billing-payments | api.revenue_cycle | saas_admin, admin, cashier, clinician, accountant | scope billing-payments:read |  |
@@ -1555,10 +1555,12 @@ Roles tested: saas_admin, research_officer, admin, clinician, patient, fhir_part
 | `GET /api/v1/workforce/payslips` | hr-payroll | api.workforce | admin, accountant, hr_payroll | scope hr-payroll:read |  |
 | `POST /api/v1/workforce/payslips` | hr-payroll | api.workforce | admin, hr_payroll | scope hr-payroll:write |  |
 | `GET /api/v1/workforce/payslips/{id}` | hr-payroll | api.workforce | admin, accountant, hr_payroll | scope hr-payroll:read |  |
-| `POST /api/v1/workforce/payslips/{id}/approval` | hr-payroll | api.workforce | admin | scope hr-payroll:write |  |
+| `POST /api/v1/workforce/payslips/{id}/approval` | hr-payroll | api.workforce | admin, accountant | scope hr-payroll:write |  |
 | `POST /api/v1/workforce/payslips/{id}/dipe-declaration` | hr-payroll | api.workforce | admin, hr_payroll | scope hr-payroll:write |  |
 | `GET /api/v1/workforce/payslips/{id}/pay-source` | hr-payroll | api.workforce | admin, accountant, hr_payroll | scope hr-payroll:read |  |
-| `POST /api/v1/workforce/payslips/{id}/payment` | hr-payroll | api.workforce | admin | scope hr-payroll:write |  |
+| `POST /api/v1/workforce/payslips/{id}/payment` | hr-payroll | api.workforce | admin, accountant | scope hr-payroll:write |  |
+| `POST /api/v1/workforce/payslips/{id}/rejection` | hr-payroll | api.workforce | admin, accountant | scope hr-payroll:write |  |
+| `POST /api/v1/workforce/payslips/{id}/submission` | hr-payroll | api.workforce | admin, hr_payroll | scope hr-payroll:write |  |
 | `GET /api/v1/workforce/staff-credentials` | hr-payroll | api.workforce | admin, clinician, hr_payroll | scope hr-payroll:read |  |
 | `POST /api/v1/workforce/staff-credentials` | hr-payroll | api.workforce | admin, hr_payroll | scope hr-payroll:write |  |
 | `GET /api/v1/workforce/staff-credentials/expiring` | hr-payroll | api.workforce | admin, clinician, hr_payroll | scope hr-payroll:read |  |
@@ -1579,17 +1581,17 @@ Roles tested: saas_admin, research_officer, admin, clinician, patient, fhir_part
 
 ## Operations reachable per role
 
-- saas_admin: 473 of 1561
-- research_officer: 31 of 1561
-- admin: 1391 of 1561
-- clinician: 1047 of 1561
-- patient: 9 of 1561
-- fhir_partner: 13 of 1561
-- platform_admin: 65 of 1561
-- triage_nurse: 105 of 1561
-- pharmacist: 54 of 1561
-- cashier: 40 of 1561
-- lab_technician: 41 of 1561
-- radiographer: 31 of 1561
-- hr_payroll: 43 of 1561
-- accountant: 39 of 1561
+- saas_admin: 473 of 1563
+- research_officer: 31 of 1563
+- admin: 1393 of 1563
+- clinician: 1047 of 1563
+- patient: 9 of 1563
+- fhir_partner: 13 of 1563
+- platform_admin: 65 of 1563
+- triage_nurse: 105 of 1563
+- pharmacist: 54 of 1563
+- cashier: 40 of 1563
+- lab_technician: 41 of 1563
+- radiographer: 31 of 1563
+- hr_payroll: 44 of 1563
+- accountant: 43 of 1563

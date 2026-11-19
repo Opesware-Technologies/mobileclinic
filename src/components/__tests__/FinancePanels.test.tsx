@@ -49,13 +49,13 @@ describe('finance screens (synthetic data)', () => {
     expect(toCsv([{ key: 'a', label: 'A' }], [{ a: 'x' }])).toBe('A\r\nx\r\n');
   });
 
-  it('payroll run: computes one payslip per active employee with a stable key, then approves', async () => {
+  it('payroll run: computes one payslip per active employee with a stable key, then submits for approval', async () => {
     let slips = [] as Record<string, unknown>[];
     const reqs = installApi(['workforce'], {
       [`GET ${W}/staff-employees`]: () => ({ items: [{ id: 'e1', fullName: 'Synthetic One' }, { id: 'e2', fullName: 'Synthetic Two' }], nextCursor: null }),
       [`POST ${W}/payslips`]: (r) => { const s = { id: `p-${r.body.employeeId}`, payslipNumber: `PAIE-${r.body.employeeId}`, employeeId: r.body.employeeId, employeeName: r.body.employeeId, periodMonth: r.body.periodMonth, netPayableXaf: 100000, grossSalaryXaf: 120000, totalEmployeeDeductionsXaf: 20000, status: 'draft', dipeDeclared: false, version: 1 }; slips.push(s); return { status: 201, body: s }; },
       [`GET ${W}/payslips`]: () => ({ items: slips, nextCursor: null }),
-      [`POST ${W}/payslips/p-e1/approval`]: () => { slips = slips.map((s) => (s.id === 'p-e1' ? { ...s, status: 'approved' } : s)); return slips[0]; },
+      [`POST ${W}/payslips/p-e1/submission`]: () => { slips = slips.map((s) => (s.id === 'p-e1' ? { ...s, status: 'submitted', version: 2 } : s)); return slips[0]; },
       [`GET ${W}/payroll-summary`]: () => ({ fromMonth: '2026-05', toMonth: '2026-05', rows: [{ periodMonth: '2026-05', status: 'draft', payslips: 2, gross: 240000, employeeDeductions: 40000, employerCnps: 0, netPayable: 200000, dipeDeclared: 0 }], total: { periodMonth: 'ALL', status: 'all', payslips: 2, gross: 240000, employeeDeductions: 40000, employerCnps: 0, netPayable: 200000, dipeDeclared: 0 } }),
     });
     render(<PayrollRunPanel />);
@@ -65,8 +65,50 @@ describe('finance screens (synthetic data)', () => {
     const posts = reqs.filter((r) => r.method === 'POST' && r.path === `${W}/payslips`);
     expect(posts.map((p) => p.headers['Idempotency-Key'])).toEqual(['payroll-run:e1:2026-05', 'payroll-run:e2:2026-05']);
     expect(await screen.findByText('Payroll summary')).toBeInTheDocument();
-    fireEvent.click(screen.getAllByRole('button', { name: 'Approve' })[0]);
-    await waitFor(() => expect(reqs.some((r) => r.path === `${W}/payslips/p-e1/approval`)).toBe(true));
+    fireEvent.click(screen.getAllByRole('button', { name: 'Submit for approval' })[0]);
+    await waitFor(() => expect(reqs.some((r) => r.path === `${W}/payslips/p-e1/submission`)).toBe(true));
+    const sub = reqs.find((r) => r.path === `${W}/payslips/p-e1/submission`)!;
+    expect(sub.headers['If-Match']).toBe('"1"');
+    expect(sub.headers['Idempotency-Key']).toBe('payslip-submit:p-e1:1');
+  });
+
+  const slip = (id: string, status: string, preparedBy: string) => ({ id, payslipNumber: `PAIE-${id}`, employeeId: 'e1', employeeName: 'Synthetic One', periodMonth: '2026-05', netPayableXaf: 100000, grossSalaryXaf: 120000, totalEmployeeDeductionsXaf: 20000, status, dipeDeclared: false, version: 3, preparedBy });
+
+  it('payroll approval: the accountant approves, rejects with a reason and pays, but cannot prepare', async () => {
+    const reqs = installApi(['workforce'], {
+      ['GET /api/v1/platform/identity/me']: () => ({ tenantId: 't', actorId: 'u-acc', roles: ['accountant'], facilityIds: ['*'] }),
+      [`GET ${W}/payslips`]: () => ({ items: [slip('s1', 'submitted', 'u-hr'), slip('s2', 'approved', 'u-hr')], nextCursor: null }),
+      [`POST ${W}/payslips/s1/rejection`]: () => slip('s1', 'draft', 'u-hr'),
+    });
+    render(<PayrollRunPanel />);
+    fireEvent.change(await screen.findByLabelText('Pay period (YYYY-MM)'), { target: { value: '2026-05' } });
+    expect(await screen.findByTestId('payroll-checker-note')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Show period' }));
+    expect(await screen.findByText('PAIE-s1')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Compute payslips' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Submit for approval' })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Approve' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Release payment' })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Reject' }));
+    fireEvent.change(screen.getByLabelText('Reason for rejection'), { target: { value: 'wrong allowance' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Send back' }));
+    await waitFor(() => expect(reqs.some((r) => r.path === `${W}/payslips/s1/rejection`)).toBe(true));
+    const rej = reqs.find((r) => r.path === `${W}/payslips/s1/rejection`)!;
+    expect(rej.body).toEqual({ reason: 'wrong allowance' });
+    expect(rej.headers['If-Match']).toBe('"3"');
+  });
+
+  it('payroll approval: the preparer never sees approve or pay on their own payslip and is told why', async () => {
+    installApi(['workforce'], {
+      ['GET /api/v1/platform/identity/me']: () => ({ tenantId: 't', actorId: 'u-boss', roles: ['admin'], facilityIds: ['*'] }),
+      [`GET ${W}/payslips`]: () => ({ items: [slip('s1', 'submitted', 'u-boss'), slip('s2', 'approved', 'u-boss')], nextCursor: null }),
+    });
+    render(<PayrollRunPanel language="fr" />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Afficher la période' }));
+    expect(await screen.findByText('PAIE-s1')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Approuver' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Libérer le paiement' })).toBeNull();
+    expect(screen.getByTestId('sod-note-s1')).toHaveTextContent('une autre personne doit l’approuver');
   });
 
   it('refund note shows requester and approver', () => {

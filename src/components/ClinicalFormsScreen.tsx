@@ -24,18 +24,20 @@ import { clinicalCollectionLabel, clinicalModuleName, clinT, type ClinLanguage }
 import { ClinicalPatientPicker, type PickedPatient } from './ClinicalPatientPicker.tsx';
 import { ClinicalRecordForm, InboxTaskForm } from './ClinicalRecordForm.tsx';
 import { ClinicalReportPanel, RegimenCatalogue } from './ClinicalReports.tsx';
+import { anyRole, effectiveRoles } from '../auth/effectiveRoles';
 
 type Outcome = { tone: 'ok'; text: string } | null;
 
-export const ClinicalFormsScreen: React.FC<{ def: ClinicalModuleDef; role: AppRole; language?: ClinLanguage }> = ({ def, role, language = 'en' }) => {
+export const ClinicalFormsScreen: React.FC<{ def: ClinicalModuleDef; role: AppRole; roles?: readonly AppRole[]; language?: ClinLanguage }> = ({ def, role, roles, language = 'en' }) => {
+  const rs = effectiveRoles(role, roles);
   const t = useMemo(() => clinT(language), [language]); // stable identity: it is a dependency of the load callbacks
   const flagOn = useApiFlag(def.module);
   const api = useModuleApi(def.module, (c) => createClinicalApi(c, def));
-  const mayRead = canReadClinical(role, def);
+  const mayRead = anyRole(rs, (r) => canReadClinical(r, def));
   const name = clinicalModuleName(def.module, language);
   const headingId = `clin-${def.module}-title`;
   const active = api !== null && mayRead;
-  const readable = def.collections.filter((c) => canReadCollection(role, c));
+  const readable = def.collections.filter((c) => anyRole(rs, (r) => canReadCollection(r, c)));
 
   const [tab, setTab] = useState<string>(readable[0]?.id ?? 'report');
   const [patient, setPatient] = useState<PickedPatient | null>(null);
@@ -89,7 +91,7 @@ export const ClinicalFormsScreen: React.FC<{ def: ClinicalModuleDef; role: AppRo
 
           {coll && (
             <div role="tabpanel" id={`clin-${def.module}-panel-${coll.id}`} aria-labelledby={`clin-${def.module}-tab-${coll.id}`}>
-              <CollectionPanel key={coll.id} api={api} coll={coll} role={role} language={language} patient={patient} regimens={regimens} t={t} onOutcome={done} onError={fail} onClear={clear} />
+              <CollectionPanel key={coll.id} api={api} coll={coll} roles={rs} language={language} patient={patient} regimens={regimens} t={t} onOutcome={done} onError={fail} onClear={clear} />
             </div>
           )}
           {tab === 'report' && def.report && (
@@ -97,7 +99,7 @@ export const ClinicalFormsScreen: React.FC<{ def: ClinicalModuleDef; role: AppRo
           )}
           {tab === 'regimens' && def.regimens && (
             <div role="tabpanel" id={`clin-${def.module}-panel-regimens`} aria-labelledby={`clin-${def.module}-tab-regimens`}>
-              <RegimenCatalogue api={api} mayWrite={canWriteRegimens(role)} t={t} onOutcome={done} onError={fail} onChanged={loadRegimens} />
+              <RegimenCatalogue api={api} mayWrite={anyRole(rs, canWriteRegimens)} t={t} onOutcome={done} onError={fail} onChanged={loadRegimens} />
             </div>
           )}
         </>
@@ -109,14 +111,14 @@ export const ClinicalFormsScreen: React.FC<{ def: ClinicalModuleDef; role: AppRo
 // ---------------------------------------------------------------- one collection: list, steps, edit
 
 interface PanelProps {
-  api: ClinicalApi; coll: ClinicalCollectionDef; role: AppRole; language: ClinLanguage; patient: PickedPatient | null; regimens: Regimen[]; t: (s: string) => string;
+  api: ClinicalApi; coll: ClinicalCollectionDef; roles: readonly AppRole[]; language: ClinLanguage; patient: PickedPatient | null; regimens: Regimen[]; t: (s: string) => string;
   onOutcome: (text: string) => void; onError: (e: unknown) => void; onClear: () => void;
 }
 type Editor = { mode: 'create' } | { mode: 'edit'; row: ClinicalRow } | null;
 
-const CollectionPanel: React.FC<PanelProps> = ({ api, coll, role, language, patient, regimens, t, onOutcome, onError, onClear }) => {
-  const mayWrite = canWriteCollection(role, coll);
-  const maySteps = canStepCollection(role, coll);
+const CollectionPanel: React.FC<PanelProps> = ({ api, coll, roles, language, patient, regimens, t, onOutcome, onError, onClear }) => {
+  const mayWrite = anyRole(roles, (r) => canWriteCollection(r, coll));
+  const maySteps = anyRole(roles, (r) => canStepCollection(r, coll));
   const inbox = coll.shape === 'inbox';
   const [kind, setKind] = useState('');
   const [status, setStatus] = useState('');

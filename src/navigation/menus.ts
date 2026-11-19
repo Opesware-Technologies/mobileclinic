@@ -69,10 +69,10 @@ export const ROLE_MENUS: Record<AppRole, MenuSection[]> = {
   ],
   accountant: [
     { section: 'today', tabs: ['dash-accountant', 'billing', 'pricing-ledger', 'insurance'] },
-    { section: 'finance', tabs: ['money-controls'] },
+    { section: 'finance', tabs: ['money-controls', 'payroll-approval'] },
   ],
   hr_payroll: [
-    { section: 'today', tabs: ['dash-hr', 'hr-management', 'payroll', 'salaries-setup'] },
+    { section: 'today', tabs: ['dash-hr', 'hr-management', 'payroll', 'payroll-approval', 'salaries-setup'] },
   ],
   research_officer: [
     { section: 'today', tabs: ['deid-exports', 'pharmacy-data-engine'] },
@@ -87,7 +87,7 @@ export const ROLE_MENUS: Record<AppRole, MenuSection[]> = {
     { section: 'today', tabs: ['dash-admin', 'facility', 'approvals', 'reports', 'alerts'] },
     { section: 'clinical', tabs: ['directory', 'ipd', 'lab', 'pharmacy', 'scheduling', 'scheduling-desk', 'templates', 'platform-multipliers', 'rule-policies'] },
     { section: 'finance', tabs: ['billing', 'insurance', 'money-controls', 'prices-setup', 'catalogue', 'pricing-ledger', 'desk-cashier'] },
-    { section: 'people', tabs: ['hr-management', 'payroll', 'salaries-setup', 'user-memberships', 'rbac'] },
+    { section: 'people', tabs: ['hr-management', 'payroll', 'payroll-approval', 'salaries-setup', 'user-memberships', 'rbac'] },
     { section: 'platform', tabs: ['admin-hub', 'facility-settings', 'go-live', 'audsaas', 'api-access', 'gateway', 'data-import', 'sync', 'sync-review', 'deid-exports', 'pharmacy-data-engine', 'system'] },
   ],
   saas_admin: [

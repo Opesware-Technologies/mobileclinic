@@ -21,6 +21,7 @@ import { useEnabledStandardsModules } from '../api/useStandardsModules';
 import { getActiveFacility } from '../api/activeFacility';
 import { registerModuleName, type RegLanguage } from '../i18n/registerScreens';
 import { standardsT } from '../i18n/standardsScreens';
+import { anyRole, effectiveRoles } from '../auth/effectiveRoles';
 
 type Tab = 'standards' | 'assessments' | 'settings';
 type Kind = 'number' | 'boolean' | 'string';
@@ -28,14 +29,15 @@ const KIND_LABEL: Record<Kind, string> = { number: 'Number', boolean: 'Yes / no'
 const field = 'border rounded px-2 py-1 min-h-[32px]';
 const btn = 'px-3 py-1 min-h-[32px] rounded bg-teal-700 text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-900 disabled:opacity-60';
 
-export const StandardsAssessmentScreen: React.FC<{ role: AppRole; language?: RegLanguage }> = ({ role, language = 'en' }) => {
+export const StandardsAssessmentScreen: React.FC<{ role: AppRole; roles?: readonly AppRole[]; language?: RegLanguage }> = ({ role, roles, language = 'en' }) => {
+  const rs = effectiveRoles(role, roles);
   const t = useMemo(() => standardsT(language), [language]);
   const modules = useEnabledStandardsModules();
   const [moduleKey, setModuleKey] = useState<string>('');
   const def = modules.find((m) => m.module === moduleKey) ?? modules[0];
   const pickerId = useId();
   if (!def) return null; // flag OFF for every standards module: nothing rendered, nothing requested
-  if (!canReadStandards(role)) return <div role="status" className="p-3 rounded-xl border bg-slate-50">{t('Your role cannot open this screen.')}</div>;
+  if (!anyRole(rs, canReadStandards)) return <div role="status" className="p-3 rounded-xl border bg-slate-50">{t('Your role cannot open this screen.')}</div>;
   return (
     <section aria-labelledby={`${pickerId}-h`} data-testid="standards-screen" className="p-4 rounded-xl border bg-white space-y-3 text-sm">
       <h2 id={`${pickerId}-h`} className="font-bold text-base">{t('Standards assessments')}</h2>
@@ -45,19 +47,19 @@ export const StandardsAssessmentScreen: React.FC<{ role: AppRole; language?: Reg
           {modules.map((m) => <option key={m.module} value={m.module}>{registerModuleName(m.module, language)}</option>)}
         </select>
       </div>
-      <ModulePanel key={def.module} def={def} role={role} language={language} />
+      <ModulePanel key={def.module} def={def} roles={rs} language={language} />
     </section>
   );
 };
 
-const ModulePanel: React.FC<{ def: StandardsModuleDef; role: AppRole; language: RegLanguage }> = ({ def, role, language }) => {
+const ModulePanel: React.FC<{ def: StandardsModuleDef; roles: readonly AppRole[]; language: RegLanguage }> = ({ def, roles, language }) => {
   const t = useMemo(() => standardsT(language), [language]);
   const api = useModuleApi(def.module, (c) => createStandardsApi(c, def));
   const pack = useApiRead(api, async (a) => [await a.standards()]);
   const [tab, setTab] = useState<Tab>('standards');
   const [reloadKey, setReloadKey] = useState(0);
-  const mayWrite = canWriteStandards(role);
-  const mayConfig = canConfigureStandards(role) && def.ruleConfig;
+  const mayWrite = anyRole(roles, canWriteStandards);
+  const mayConfig = anyRole(roles, canConfigureStandards) && def.ruleConfig;
   if (!api) return null;
   const data = pack.items?.[0];
   const rules = data?.items ?? [];

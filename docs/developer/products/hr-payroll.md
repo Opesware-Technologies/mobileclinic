@@ -1,6 +1,6 @@
 # HR and payroll
 
-Product slug: `hr-payroll`. 77 operations.
+Product slug: `hr-payroll`. 79 operations.
 
 | Method | Path | Operation |
 |---|---|---|
@@ -64,6 +64,8 @@ Product slug: `hr-payroll`. 77 operations.
 | POST | `/api/v1/workforce/payslips/{id}/dipe-declaration` | declarePayslipDipe |
 | GET | `/api/v1/workforce/payslips/{id}/pay-source` | getPayslipPaySource |
 | POST | `/api/v1/workforce/payslips/{id}/payment` | markPayslipPaid |
+| POST | `/api/v1/workforce/payslips/{id}/rejection` | rejectPayslip |
+| POST | `/api/v1/workforce/payslips/{id}/submission` | submitPayslip |
 | GET | `/api/v1/workforce/staff-credentials` | listStaffCredentials |
 | POST | `/api/v1/workforce/staff-credentials` | registerStaffCredential |
 | GET | `/api/v1/workforce/staff-credentials/expiring` | listExpiringStaffCredentials |
@@ -1309,12 +1311,13 @@ Request body: `PayScaleRequest`
 Operation: `getPayrollSummary`  
 Tag: workforce
 
-Admin or hr_payroll (role checked before any parameter). Read-only. Payslip totals per month and status (what the payroll rule computed; nothing recalculated). Totals only. format=csv exports RFC 4180 CSV (formula-injection safe).
+admin, hr_payroll or accountant (role checked before any parameter). Read-only. Payslip totals per month and status, or per month, status and cost centre (department) with groupBy=costCentre: the payroll journal totals finance posts (what the payroll rule computed; nothing recalculated). Totals only: no individual's amounts or identifiers (minimum necessary). format=csv exports RFC 4180 CSV (formula-injection safe).
 
 | Parameter | In | Required | Type |
 |---|---|---|---|
 | `fromMonth` | query | no | string |
 | `toMonth` | query | no | string |
+| `groupBy` | query | no | string (status, costCentre) |
 | `format` | query | no | string (json, csv) |
 
 | Response | Meaning | Schema |
@@ -1329,13 +1332,13 @@ Admin or hr_payroll (role checked before any parameter). Read-only. Payslip tota
 Operation: `listPayslips`  
 Tag: workforce
 
-Admin only.
+admin, hr_payroll, accountant. For an accountant without an HR role the personal identifiers (cnpsMatricule) are withheld (redacted=true): minimum necessary.
 
 | Parameter | In | Required | Type |
 |---|---|---|---|
 | `employeeId` | query | no | string |
 | `periodMonth` | query | no | string |
-| `status` | query | no | string (draft, approved, paid) |
+| `status` | query | no | string (draft, submitted, approved, paid) |
 | `cursor` | query | no | string |
 | `limit` | query | no | integer |
 
@@ -1394,11 +1397,13 @@ Tag: workforce
 Operation: `approvePayslip`  
 Tag: workforce
 
-Admin only. draft -> approved; the approver must differ from the person who generated it.
+admin or accountant (finance checker). submitted -> approved. Audited APPROVE_PAYSLIP. Segregation of duties (maker-checker): the preparer is the person who generated the payslip; approval, rejection and payment must be done by a DIFFERENT person (409 SEPARATION_OF_DUTIES). The role is checked before the headers or body (403). Audited with the actor.
 
 | Parameter | In | Required | Type |
 |---|---|---|---|
 | `id` | path | yes | string |
+| `If-Match` | header | yes | string |
+| `Idempotency-Key` | header | yes | string |
 
 | Response | Meaning | Schema |
 |---|---|---|
@@ -1414,7 +1419,7 @@ Admin only. draft -> approved; the approver must differ from the person who gene
 Operation: `declarePayslipDipe`  
 Tag: workforce
 
-Admin only. Records the CNPS DIPE declaration (approved or paid slips only; TypeScript hard-coded it true).
+admin or hr_payroll. Records the CNPS DIPE declaration (approved or paid slips only; TypeScript hard-coded it true).
 
 | Parameter | In | Required | Type |
 |---|---|---|---|
@@ -1451,11 +1456,63 @@ Admin only. Which pay-configuration version and statutory parameter set produced
 Operation: `markPayslipPaid`  
 Tag: workforce
 
-Admin only. approved -> paid.
+admin or accountant (payment release). approved -> paid. Audited PAY_PAYSLIP. Segregation of duties (maker-checker): the preparer is the person who generated the payslip; approval, rejection and payment must be done by a DIFFERENT person (409 SEPARATION_OF_DUTIES). The role is checked before the headers or body (403). Audited with the actor.
 
 | Parameter | In | Required | Type |
 |---|---|---|---|
 | `id` | path | yes | string |
+| `If-Match` | header | yes | string |
+| `Idempotency-Key` | header | yes | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Updated | Payslip |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/workforce/payslips/{id}/rejection`
+
+Operation: `rejectPayslip`  
+Tag: workforce
+
+admin or accountant. submitted -> draft with a reason; the preparer corrects and resubmits. Audited REJECT_PAYSLIP. Segregation of duties (maker-checker): the preparer is the person who generated the payslip; approval, rejection and payment must be done by a DIFFERENT person (409 SEPARATION_OF_DUTIES). The role is checked before the headers or body (403). Audited with the actor.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+| `If-Match` | header | yes | string |
+| `Idempotency-Key` | header | yes | string |
+
+Request body: `PayslipRejectionRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `reason` | string | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Updated | Payslip |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/workforce/payslips/{id}/submission`
+
+Operation: `submitPayslip`  
+Tag: workforce
+
+admin or hr_payroll (preparer). draft -> submitted for approval. Audited SUBMIT_PAYSLIP. Segregation of duties (maker-checker): the preparer is the person who generated the payslip; approval, rejection and payment must be done by a DIFFERENT person (409 SEPARATION_OF_DUTIES). The role is checked before the headers or body (403). Audited with the actor.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+| `If-Match` | header | yes | string |
+| `Idempotency-Key` | header | yes | string |
 
 | Response | Meaning | Schema |
 |---|---|---|

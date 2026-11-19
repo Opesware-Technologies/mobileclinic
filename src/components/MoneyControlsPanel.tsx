@@ -12,15 +12,18 @@ import type { Payment } from '../api/revenueCycleApi';
 import { wpT, type WpLanguage } from '../i18n/wiringScreens';
 import { RefundNote } from './finance/RefundNote';
 import { Banner, Field, Msgs, TabPanel, Tabs, btnCls, dash, errText, inputCls, primaryBtnCls, useAction } from './wiring/wiringUi.tsx';
+import { anyRole, effectiveRoles } from '../auth/effectiveRoles';
 
 type Tab = 'rules' | 'refunds' | 'reconcile';
 const xaf = (n: number) => `${n.toLocaleString('en-US')} XAF`;
 
-export const MoneyControlsPanel: React.FC<{ role?: string; language?: WpLanguage }> = ({ role = 'admin', language = 'en' }) => {
+export const MoneyControlsPanel: React.FC<{ role?: string; roles?: readonly string[]; language?: WpLanguage }> = ({ role = 'admin', roles, language = 'en' }) => {
+  const rs = effectiveRoles(role, roles);
+  const isAdmin = anyRole(rs, ['admin']);
   const t = wpT(language);
   const api = useModuleApi('revenue_cycle', createMoneyControlsApi);
   const [tab, setTab] = useState<Tab>('rules');
-  const mayAct = role === 'admin' || role === 'cashier' || role === 'clinician';
+  const mayAct = anyRole(rs, ['admin', 'cashier', 'clinician']);
   if (!api) return <Banner kind="info">{t('This server screen is not enabled for your clinic. The existing screens of the app keep working.')}</Banner>;
   return (
     <section aria-labelledby="money-h" className="space-y-3">
@@ -29,9 +32,9 @@ export const MoneyControlsPanel: React.FC<{ role?: string; language?: WpLanguage
       <Tabs label={t('Money controls')} active={tab} onChange={(i) => setTab(i as Tab)}
         tabs={[{ id: 'rules', label: t('Money rules') }, { id: 'refunds', label: t('Refunds') }, { id: 'reconcile', label: t('Reconciliation') }]} />
       <TabPanel id={tab}>
-        {tab === 'rules' && <RulesTab api={api} t={t} mayAct={role === 'admin'} />}
-        {tab === 'refunds' && <RefundsTab api={api} t={t} mayAct={mayAct} role={role} language={language} />}
-        {tab === 'reconcile' && <ReconcileTab api={api} t={t} mayAct={role === 'admin'} />}
+        {tab === 'rules' && <RulesTab api={api} t={t} mayAct={isAdmin} />}
+        {tab === 'refunds' && <RefundsTab api={api} t={t} mayAct={mayAct} mayDecide={isAdmin} language={language} />}
+        {tab === 'reconcile' && <ReconcileTab api={api} t={t} mayAct={isAdmin} />}
       </TabPanel>
     </section>
   );
@@ -83,7 +86,7 @@ function RulesTab({ api, t, mayAct }: { api: Api; t: T; mayAct: boolean }) {
   );
 }
 
-function RefundsTab({ api, t, mayAct, role, language }: { api: Api; t: T; mayAct: boolean; role: string; language?: string }) {
+function RefundsTab({ api, t, mayAct, mayDecide, language }: { api: Api; t: T; mayAct: boolean; mayDecide: boolean; language?: string }) {
   const [note, setNote] = useState<Refund | null>(null);
   const [items, setItems] = useState<Refund[]>([]);
   const [cursor, setCursor] = useState<string | null>(null);
@@ -148,7 +151,7 @@ function RefundsTab({ api, t, mayAct, role, language }: { api: Api; t: T; mayAct
             <tr key={r.id} className="border-t align-top" data-testid="refund-row">
               <td>{r.paymentId}</td><td>{xaf(r.amount)}</td><td>{r.reason}</td><td>{r.requestedBy}</td>
               <td>{t(r.status)}{r.decidedBy ? ` (${r.decidedBy}${r.decisionReason ? `: ${r.decisionReason}` : ''})` : ''}</td>
-              <td>{r.status === 'requested' && role === 'admin' && (
+              <td>{r.status === 'requested' && mayDecide && (
                 <div className="flex flex-wrap gap-2 items-center">
                   <label className="sr-only" htmlFor={`dr-${r.id}`}>{t('Decision reason')}</label>
                   <input id={`dr-${r.id}`} className={inputCls + ' max-w-[14rem]'} placeholder={t('Decision reason')} value={decision[r.id] ?? ''} onChange={(e) => setDecision((x) => ({ ...x, [r.id]: e.target.value }))} />

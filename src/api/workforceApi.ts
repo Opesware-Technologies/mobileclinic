@@ -21,6 +21,8 @@ export type PayslipRequest = S['PayslipRequest'];
 
 export function createWorkforceApi(client: Client) {
   const m = moduleCalls(client, '/api/v1/workforce');
+  const step = (path: string, version: number, key?: string, body?: unknown) =>
+    client.call<Payslip>('POST', `/api/v1/workforce${path}`, body, { 'If-Match': `"${version}"`, 'Idempotency-Key': key ?? crypto.randomUUID() });
   return {
     listStaffEmployees: (o: ListOptions & { status?: string; department?: string; q?: string } = {}) => m.get<StaffEmployeePage>('/staff-employees', o),
     onboardStaffEmployee: (input: StaffEmployeeRequest, key?: string) => m.create<StaffEmployee>('/staff-employees', input, key),
@@ -34,8 +36,11 @@ export function createWorkforceApi(client: Client) {
     listPayslips: (o: ListOptions & { employeeId?: string; periodMonth?: string; status?: string } = {}) => m.get<PayslipPage>('/payslips', o),
     generatePayslip: (input: PayslipRequest, key?: string) => m.create<Payslip>('/payslips', input, key),
     getPayslip: (id: string) => m.get<Payslip>(`/payslips/${enc(id)}`),
-    approvePayslip: (id: string) => m.post<Payslip>(`/payslips/${enc(id)}/approval`),
-    markPayslipPaid: (id: string) => m.post<Payslip>(`/payslips/${enc(id)}/payment`),
+    /** Maker-checker transitions (If-Match = payslip version, Idempotency-Key required). The preparer submits; a DIFFERENT person (admin or accountant) approves, rejects or pays. */
+    submitPayslip: (id: string, version: number, key?: string) => step(`/payslips/${enc(id)}/submission`, version, key),
+    approvePayslip: (id: string, version: number, key?: string) => step(`/payslips/${enc(id)}/approval`, version, key),
+    rejectPayslip: (id: string, version: number, reason: string, key?: string) => step(`/payslips/${enc(id)}/rejection`, version, key, { reason }),
+    markPayslipPaid: (id: string, version: number, key?: string) => step(`/payslips/${enc(id)}/payment`, version, key),
     declarePayslipDipe: (id: string) => m.post<Payslip>(`/payslips/${enc(id)}/dipe-declaration`),
   };
 }

@@ -32,8 +32,10 @@ public class StaffService {
 
     /** Staff records and payslip preparation/reads: clinic admin and the HR login role. */
     public static final Set<String> ROLES = Set.of("admin", "hr_payroll");
-    /** Payslip approval and payment: admin only (no maker-checker on payslips yet, so HR who prepares a payslip must not also approve or pay it). */
-    public static final Set<String> APPROVE_PAY_ROLES = Set.of("admin");
+    /** Payslip approval, rejection and payment release: admin or the finance checker (accountant). Maker-checker: never the preparer (409 SEPARATION_OF_DUTIES). */
+    public static final Set<String> APPROVE_PAY_ROLES = Set.of("admin", "accountant");
+    /** Roles that see personal identifiers on a payslip. A reader holding none of these (the accountant) gets the minimum-necessary projection. */
+    public static final Set<String> PAYSLIP_PII_ROLES = Set.of("admin", "hr_payroll");
     /** Payslip reads: ROLES plus the read-only accountant (posts payroll to the books; never writes here). */
     public static final Set<String> PAYSLIP_READ_ROLES = Set.of("admin", "hr_payroll", "accountant");
 
@@ -187,19 +189,60 @@ public class StaffService {
         });
     }
 
-    public Payslip approve(TenantContext ctx, String id) { requireRole(ctx, APPROVE_PAY_ROLES); return step(ctx, id, "approved", p -> p.approved(ctx.actorId())); }
+    /** Role gates for the controller: checked BEFORE any header or body is parsed (403 first). */
+    public void authorizePrepare(TenantContext ctx) { requireRole(ctx, ROLES); }
+    public void authorizeCheck(TenantContext ctx) { requireRole(ctx, APPROVE_PAY_ROLES); }
 
-    public Payslip markPaid(TenantContext ctx, String id) { requireRole(ctx, APPROVE_PAY_ROLES); return step(ctx, id, "paid", p -> p.paid(now())); }
+    /** True when the reader may see personal identifiers on payslips (admin or HR); an accountant-only reader gets amounts without identifiers. */
+    public static boolean seesPayslipIdentifiers(TenantContext ctx) { return ctx.roles().stream().anyMatch(PAYSLIP_PII_ROLES::contains); }
 
-    public Payslip declareDipe(TenantContext ctx, String id) { return step(ctx, id, "dipe_declared", Payslip::withDipeDeclared); }
+    /** draft -> submitted (maker). */
+    public Payslip submit(TenantContext ctx, String id, long expectedVersion, String key) {
+        requireRole(ctx, ROLES);
+        return transition(ctx, id, expectedVersion, key, "submit", "submitted", "SUBMIT_PAYSLIP", p -> p.submitted(ctx.actorId(), now()), "Submitted payslip %s for approval");
+    }
 
-    private Payslip step(TenantContext ctx, String id, String what, java.util.function.Function<Payslip, Payslip> f) {
-        requireRole(ctx);
+    /** submitted -> approved (checker; never the preparer). */
+    public Payslip approve(TenantContext ctx, String id, long expectedVersion, String key) {
+        requireRole(ctx, APPROVE_PAY_ROLES);
+        return transition(ctx, id, expectedVersion, key, "approve", "approved", "APPROVE_PAYSLIP", p -> p.approved(ctx.actorId(), now()), "Approved payslip %s (maker-checker)");
+    }
+
+    /** submitted -> draft with a reason (checker; never the preparer). */
+    public Payslip reject(TenantContext ctx, String id, long expectedVersion, String reason, String key) {
+        requireRole(ctx, APPROVE_PAY_ROLES);
+        return transition(ctx, id, expectedVersion, key, "reject|" + reason, "rejected", "REJECT_PAYSLIP", p -> p.rejected(ctx.actorId(), reason, now()), "Rejected payslip %s back to draft");
+    }
+
+    /** approved -> paid (payment release; never the preparer). */
+    public Payslip markPaid(TenantContext ctx, String id, long expectedVersion, String key) {
+        requireRole(ctx, APPROVE_PAY_ROLES);
+        return transition(ctx, id, expectedVersion, key, "pay", "paid", "PAY_PAYSLIP", p -> p.paid(ctx.actorId(), now()), "Released payment of payslip %s");
+    }
+
+    public Payslip declareDipe(TenantContext ctx, String id) {
+        requireRole(ctx, ROLES);
         return tx.execute(ctx, () -> {
             Payslip before = repo.findPayslip(ctx.tenantId(), id, true).orElseThrow(() -> new WorkforceException(Kind.NOT_FOUND, "payslip not found"));
+            Payslip after = valid(before::withDipeDeclared);
+            if (!repo.savePayslip(ctx.tenantId(), before, after)) throw new WorkforceException(Kind.VERSION_CONFLICT, "payslip changed concurrently");
+            events.publish(ctx, null, id, "payslip", "workforce.payslip.dipe_declared", "{\"payslipId\":\"" + id + "\"}");
+            audit.record(ctx, null, "DECLARE_CNPS_DIPE", id, "Declared CNPS DIPE for payslip " + id);
+            return repo.findPayslip(ctx.tenantId(), id, false).orElseThrow();
+        });
+    }
+
+    private Payslip transition(TenantContext ctx, String id, long expectedVersion, String key, String step, String event, String auditAction, java.util.function.Function<Payslip, Payslip> f, String auditDetail) {
+        String material = "payslip-" + step + "|" + id + "|" + expectedVersion;
+        return tx.execute(ctx, () -> {
+            if (replay(ctx, key, material) != null) return repo.findPayslip(ctx.tenantId(), id, false).orElseThrow(() -> new WorkforceException(Kind.NOT_FOUND, "payslip not found"));
+            Payslip before = repo.findPayslip(ctx.tenantId(), id, true).orElseThrow(() -> new WorkforceException(Kind.NOT_FOUND, "payslip not found"));
+            if (before.version() != expectedVersion) throw new WorkforceException(Kind.VERSION_CONFLICT, "payslip version is " + before.version() + ", not " + expectedVersion);
             Payslip after = valid(() -> f.apply(before));
             if (!repo.savePayslip(ctx.tenantId(), before, after)) throw new WorkforceException(Kind.VERSION_CONFLICT, "payslip changed concurrently");
-            events.publish(ctx, null, id, "payslip", "workforce.payslip." + what, "{\"payslipId\":\"" + id + "\"}");
+            events.publish(ctx, null, id, "payslip", "workforce.payslip." + event, "{\"payslipId\":\"" + id + "\",\"actor\":\"" + ctx.actorId().replace("\"", "") + "\"}");
+            audit.record(ctx, null, auditAction, id, String.format(auditDetail, id) + " (preparer " + before.generatedByActor() + ")");
+            remember(ctx, key, material, id);
             return repo.findPayslip(ctx.tenantId(), id, false).orElseThrow();
         });
     }
@@ -236,6 +279,8 @@ public class StaffService {
     private static <T> T valid(java.util.function.Supplier<T> s) {
         try {
             return s.get();
+        } catch (SeparationOfDutiesException e) {
+            throw new WorkforceException(Kind.SEPARATION_OF_DUTIES, e.getMessage());
         } catch (StaffValidationException e) {
             throw new WorkforceException(Kind.INVALID, e.getMessage());
         }

@@ -16,6 +16,11 @@ public final class Staff {
         public StaffValidationException(String m) { super(m); }
     }
 
+    /** The same person tried to act as both maker and checker (409 SEPARATION_OF_DUTIES). */
+    public static class SeparationOfDutiesException extends StaffValidationException {
+        public SeparationOfDutiesException(String m) { super(m); }
+    }
+
     private static void req(String v, String what) { if (v == null || v.isBlank()) throw new StaffValidationException(what + " is required"); }
 
     public enum Role { MEDICAL_DIRECTOR("Medical Director"), SENIOR_CLINICIAN("Senior Clinician"), TRIAGE_NURSE("Triage Nurse"), HEAD_PHARMACIST("Head Pharmacist"), LAB_SCIENTIST("Lab Scientist"),
@@ -78,14 +83,29 @@ public final class Staff {
         }
     }
 
-    public enum PayslipStatus { DRAFT, APPROVED, PAID;
+    public enum PayslipStatus { DRAFT, SUBMITTED, APPROVED, PAID;
         public String db() { return name().toLowerCase(); }
         public static PayslipStatus fromDb(String s) { return valueOf(s.toUpperCase()); }
     }
 
     public record Payslip(String id, String payslipNumber, String employeeId, String employeeNumber, String employeeName, String role, String department, String contractType, String cnpsMatricule, String periodMonth,
                           long baseSalaryXaf, long onCallAllowanceXaf, long clinicalRiskAllowanceXaf, long transportHousingAllowanceXaf, CameroonPayroll.Result calc, String paymentMethod, boolean dipeDeclared,
-                          PayslipStatus status, String generatedByActor, String approvedByActor, Instant paidAt, Instant generatedAt, long version) {
+                          PayslipStatus status, String generatedByActor, String approvedByActor, Instant paidAt, Instant generatedAt, long version, Workflow workflow) {
+
+        /** Who moved the payslip through the maker-checker workflow and when (nulls for steps not taken, and for slips approved/paid before the workflow existed). */
+        public record Workflow(String submittedByActor, Instant submittedAt, Instant approvedAt, String paidByActor, String rejectionReason, String rejectedByActor, Instant rejectedAt) {
+            public static final Workflow NONE = new Workflow(null, null, null, null, null, null, null);
+        }
+
+        public Payslip(String id, String payslipNumber, String employeeId, String employeeNumber, String employeeName, String role, String department, String contractType, String cnpsMatricule, String periodMonth,
+                       long baseSalaryXaf, long onCallAllowanceXaf, long clinicalRiskAllowanceXaf, long transportHousingAllowanceXaf, CameroonPayroll.Result calc, String paymentMethod, boolean dipeDeclared,
+                       PayslipStatus status, String generatedByActor, String approvedByActor, Instant paidAt, Instant generatedAt, long version) {
+            this(id, payslipNumber, employeeId, employeeNumber, employeeName, role, department, contractType, cnpsMatricule, periodMonth, baseSalaryXaf, onCallAllowanceXaf, clinicalRiskAllowanceXaf, transportHousingAllowanceXaf,
+                    calc, paymentMethod, dipeDeclared, status, generatedByActor, approvedByActor, paidAt, generatedAt, version, Workflow.NONE);
+        }
+
+        /** The preparer (maker) is the person who generated the payslip. */
+        public String preparedByActor() { return generatedByActor; }
 
         /** Computes a DRAFT payslip with the ported statutory rule; allowances and base are whole XAF and cannot be negative. */
         public static Payslip draft(CameroonPayroll.Params params, String id, String number, Employee e, String periodMonth, long base, long onCall, long risk, long transport, String paymentMethod, String actor, Instant now) {
@@ -102,29 +122,45 @@ public final class Staff {
                     false, PayslipStatus.DRAFT, actor, null, null, now, 1);
         }
 
-        /** draft -> approved, by someone other than the person who generated it. */
-        public Payslip approved(String actor) {
-            if (status != PayslipStatus.DRAFT) throw new StaffValidationException("only a draft can be approved");
-            if (actor.equals(generatedByActor)) throw new StaffValidationException("a payslip cannot be approved by the person who generated it");
-            return copy(PayslipStatus.APPROVED, actor, null, dipeDeclared);
+        /** draft -> submitted (the preparer, or another payroll preparer, hands it to finance for approval). */
+        public Payslip submitted(String actor, Instant now) {
+            if (status != PayslipStatus.DRAFT) throw new StaffValidationException("only a draft can be submitted for approval");
+            return with(PayslipStatus.SUBMITTED, null, null, dipeDeclared, new Workflow(actor, now, null, null, workflow.rejectionReason(), workflow.rejectedByActor(), workflow.rejectedAt()));
         }
 
-        /** approved -> paid. */
-        public Payslip paid(Instant now) {
+        /** submitted -> approved, by someone other than the preparer (maker-checker). */
+        public Payslip approved(String actor, Instant now) {
+            if (status != PayslipStatus.SUBMITTED) throw new StaffValidationException("only a submitted payslip can be approved");
+            if (actor.equals(generatedByActor)) throw new SeparationOfDutiesException("a payslip cannot be approved by the person who prepared it");
+            return with(PayslipStatus.APPROVED, actor, null, dipeDeclared, new Workflow(workflow.submittedByActor(), workflow.submittedAt(), now, null, workflow.rejectionReason(), workflow.rejectedByActor(), workflow.rejectedAt()));
+        }
+
+        /** submitted -> draft with a reason, by someone other than the preparer; the preparer corrects and resubmits. */
+        public Payslip rejected(String actor, String reason, Instant now) {
+            if (status != PayslipStatus.SUBMITTED) throw new StaffValidationException("only a submitted payslip can be rejected");
+            if (actor.equals(generatedByActor)) throw new SeparationOfDutiesException("a payslip cannot be rejected by the person who prepared it");
+            if (reason == null || reason.isBlank()) throw new StaffValidationException("a rejection reason is required");
+            if (reason.trim().length() > 500) throw new StaffValidationException("the rejection reason is at most 500 characters");
+            return with(PayslipStatus.DRAFT, null, null, dipeDeclared, new Workflow(null, null, null, null, reason.trim(), actor, now));
+        }
+
+        /** approved -> paid (payment release), by someone other than the preparer. */
+        public Payslip paid(String actor, Instant now) {
             if (status != PayslipStatus.APPROVED) throw new StaffValidationException("only an approved payslip can be marked paid");
-            return copy(PayslipStatus.PAID, approvedByActor, now, dipeDeclared);
+            if (actor.equals(generatedByActor)) throw new SeparationOfDutiesException("a payslip cannot be paid out by the person who prepared it");
+            return with(PayslipStatus.PAID, approvedByActor, now, dipeDeclared, new Workflow(workflow.submittedByActor(), workflow.submittedAt(), workflow.approvedAt(), actor, workflow.rejectionReason(), workflow.rejectedByActor(), workflow.rejectedAt()));
         }
 
         /** Records the CNPS DIPE declaration (only once the slip is approved or paid). */
         public Payslip withDipeDeclared() {
-            if (status == PayslipStatus.DRAFT) throw new StaffValidationException("a draft cannot be declared");
+            if (status != PayslipStatus.APPROVED && status != PayslipStatus.PAID) throw new StaffValidationException("only an approved or paid payslip can be declared");
             if (dipeDeclared) throw new StaffValidationException("already declared");
-            return copy(status, approvedByActor, paidAt, true);
+            return with(status, approvedByActor, paidAt, true, workflow);
         }
 
-        private Payslip copy(PayslipStatus s, String approver, Instant paid, boolean dipe) {
+        private Payslip with(PayslipStatus s, String approver, Instant paid, boolean dipe, Workflow wf) {
             return new Payslip(id, payslipNumber, employeeId, employeeNumber, employeeName, role, department, contractType, cnpsMatricule, periodMonth, baseSalaryXaf, onCallAllowanceXaf, clinicalRiskAllowanceXaf,
-                    transportHousingAllowanceXaf, calc, paymentMethod, dipe, s, generatedByActor, approver, paid, generatedAt, version);
+                    transportHousingAllowanceXaf, calc, paymentMethod, dipe, s, generatedByActor, approver, paid, generatedAt, version, wf);
         }
     }
 }

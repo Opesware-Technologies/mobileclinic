@@ -88,6 +88,10 @@ const payrollDue: WidgetSpec = {
   server: async (c) => pageCount(await createWorkforceApi(c).listPayslips({ status: 'approved', limit: PAGE }), (s) => ({ id: s.id, label: s.employeeName, detail: xaf(s.netPayableXaf ?? 0) })),
   offline: () => listCount(offlineDb.getPayrollSlips().filter((s) => s.status === 'approved'), (s) => ({ id: s.id, label: s.employeeName, detail: xaf(s.netPayableXaf) })),
 };
+const payrollAwaiting: WidgetSpec = {
+  module: 'workforce',
+  server: async (c) => pageCount(await createWorkforceApi(c).listPayslips({ status: 'submitted', limit: PAGE }), (s) => ({ id: s.id, label: s.employeeName, detail: xaf(s.netPayableXaf ?? 0) }), 'warn'),
+};
 const claimsPending: WidgetSpec = {
   module: 'claims_register',
   server: async (c) => listCount((await createClaimsApi(c).list({ limit: PAGE })).filter((x) => x.status === 'draft'), (x) => ({ id: x.id, label: x.id })),
@@ -107,7 +111,8 @@ export const AccountantDashboard: React.FC<DashboardProps> = (p) => {
         { key: 'variances', title: 'Shift variances', spec: variances, tab: 'desk-cashier' },
         { key: 'ar', title: 'Receivables ageing (XAF)', spec: ar, tab: 'billing' },
         { key: 'payables', title: 'Payables', spec: {} },
-        { key: 'payroll', title: 'Payroll due (approved, unpaid)', spec: payrollDue, tab: 'payroll' },
+        { key: 'payroll-approval', title: 'Payroll awaiting approval', spec: payrollAwaiting, tab: 'payroll-approval' },
+        { key: 'payroll', title: 'Payroll due (approved, unpaid)', spec: payrollDue, tab: 'payroll-approval' },
         { key: 'recon', title: 'Reconciliation pending', spec: reconciliation, tab: 'money-controls' },
         { key: 'claims', title: 'Claims pending submission', spec: claimsPending, tab: 'insurance' },
         { key: 'claims-rejected', title: 'Rejected claims', spec: {}, tab: 'insurance' },

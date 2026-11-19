@@ -1102,7 +1102,7 @@ def typed_finance_reports(paths, schemas):
     obj("ProfitLossReport", {"from": D, "to": D, "revenue": arr(ref("StatementAmountRow")), "totalRevenue": I, "expenses": arr(ref("StatementAmountRow")), "totalExpenses": I, "netResult": I})
     obj("BalanceSheetReport", {"asOf": D, "assets": arr(ref("StatementAmountRow")), "totalAssets": I, "liabilities": arr(ref("StatementAmountRow")), "totalLiabilities": I, "equity": arr(ref("StatementAmountRow")),
         "totalEquity": I, "currentEarnings": {**I, "description": "cumulative revenue - expenses to the as-of date"}, "totalLiabilitiesAndEquity": I, "balanced": S("boolean")})
-    obj("PayrollSummaryRow", {"periodMonth": T, "status": T, "payslips": S("integer"), "gross": I, "employeeDeductions": I, "employerCnps": I, "netPayable": I, "dipeDeclared": S("integer")})
+    obj("PayrollSummaryRow", {"periodMonth": T, "status": T, "costCentre": {"type": ["string", "null"], "description": "Department of the employee (payroll journal cost centre) when groupBy=costCentre; null otherwise"}, "payslips": S("integer"), "gross": I, "employeeDeductions": I, "employerCnps": I, "netPayable": I, "dipeDeclared": S("integer")})
     obj("PayrollSummary", {"fromMonth": T, "toMonth": T, "rows": arr(ref("PayrollSummaryRow")), "total": ref("PayrollSummaryRow")})
     q = lambda n, **k: {"name": n, "in": "query", "schema": S("string", **k)}
     fmt = q("format", enum=["json", "csv"])
@@ -1123,8 +1123,8 @@ def typed_finance_reports(paths, schemas):
     rep(b + "/trial-balance", "getTrialBalanceReport", "Posted (approved) general-ledger lines to the as-of date per clinic-entered account.", [q("asOf", format="date")], "TrialBalanceReport")
     rep(b + "/profit-loss", "getProfitLossReport", "Revenue and expense account movements in the range from posted ledger lines. Not by cost centre: the ledger has no cost centres.", rng, "ProfitLossReport")
     rep(b + "/balance-sheet", "getBalanceSheetReport", "Assets, liabilities and equity from posted ledger lines to the as-of date, with current earnings; balanced = assets equal liabilities + equity + earnings.", [q("asOf", format="date")], "BalanceSheetReport")
-    rep("/api/v1/workforce/payroll-summary", "getPayrollSummary", "Payslip totals per month and status (what the payroll rule computed; nothing recalculated). Totals only.", [q("fromMonth", pattern="^[0-9]{4}-(0[1-9]|1[0-2])$"), q("toMonth", pattern="^[0-9]{4}-(0[1-9]|1[0-2])$")], "PayrollSummary",
-        tag="workforce", prod="hr-payroll", roles="Admin or hr_payroll")
+    rep("/api/v1/workforce/payroll-summary", "getPayrollSummary", "Payslip totals per month and status, or per month, status and cost centre (department) with groupBy=costCentre: the payroll journal totals finance posts (what the payroll rule computed; nothing recalculated). Totals only: no individual's amounts or identifiers (minimum necessary).", [q("fromMonth", pattern="^[0-9]{4}-(0[1-9]|1[0-2])$"), q("toMonth", pattern="^[0-9]{4}-(0[1-9]|1[0-2])$"), q("groupBy", enum=["status", "costCentre"])], "PayrollSummary",
+        tag="workforce", prod="hr-payroll", roles="admin, hr_payroll or accountant")
 
 
 def typed_patient_engagement(paths, schemas):
@@ -1631,8 +1631,11 @@ def typed_staff_payslips(paths, schemas):
               "totalEmployeeDeductionsXaf", "cnpsFamilyAllowanceEmployerXaf", "cnpsPvidEmployerXaf", "cnpsWorkInjuryEmployerXaf", "totalEmployerCnpsXaf", "netPayableXaf"]
     schemas["Payslip"] = {"type": "object", "required": ["id", "payslipNumber", "employeeId", "periodMonth", "netPayableXaf", "status", "dipeDeclared", "version"], "properties": {"id": s_("string"),
         "payslipNumber": s_("string", description="PAIE-CM-YYYY-MM-NNN, counted per month"), "employeeId": s_("string"), "employeeNumber": s_("string"), "employeeName": s_("string"), "role": s_("string"), "department": s_("string"), "contractType": s_("string"),
-        "cnpsMatricule": nul("string"), "periodMonth": s_("string"), **{f: xaf() for f in fields}, "paymentMethod": s_("string"), "dipeDeclared": s_("boolean"), "status": s_("string", enum=["draft", "approved", "paid"]),
-        "approvedBy": nul("string"), "paidAt": nul("string", format="date-time"), "generatedAt": s_("string", format="date-time"), "version": s_("integer", format="int64")}}
+        "cnpsMatricule": nul("string"), "periodMonth": s_("string"), **{f: xaf() for f in fields}, "paymentMethod": s_("string"), "dipeDeclared": s_("boolean"), "status": s_("string", enum=["draft", "submitted", "approved", "paid"]),
+        "approvedBy": nul("string"), "paidAt": nul("string", format="date-time"), "generatedAt": s_("string", format="date-time"), "version": s_("integer", format="int64"),
+        "preparedBy": nul("string", description="The maker: who generated the payslip"), "submittedBy": nul("string"), "submittedAt": nul("string", format="date-time"), "approvedAt": nul("string", format="date-time"),
+        "paidBy": nul("string"), "rejectionReason": nul("string", description="Set when finance sent the payslip back to draft"), "rejectedBy": nul("string"), "rejectedAt": nul("string", format="date-time"),
+        "redacted": s_("boolean", description="true when personal identifiers (cnpsMatricule) were withheld for a finance-only reader (minimum necessary)")}}
     page("PayslipPage", "Payslip")
     err = {"default": {"$ref": "#/components/responses/Problem"}}
     bad = {"400": {"$ref": "#/components/responses/Problem"}}
@@ -1655,8 +1658,8 @@ def typed_staff_payslips(paths, schemas):
     paths[base + "/staff-employees/{id}/offboard"] = {"post": {"tags": tag, "operationId": "offboardStaffEmployee", "x-opes-product": prod, "description": "Replaces the TypeScript hard delete: the record is kept and marked offboarded.", "parameters": [pid],
         "responses": {**jok("200", "Offboarded", ref("StaffEmployee")), **bad, **forb, **nf, **err}}}
     paths[base + "/payslips"] = {
-        "get": {"tags": tag, "operationId": "listPayslips", "x-opes-product": prod, "description": "Admin only.", "parameters": [{"name": "employeeId", "in": "query", "schema": s_("string")}, {"name": "periodMonth", "in": "query", "schema": s_("string")},
-                {"name": "status", "in": "query", "schema": s_("string", enum=["draft", "approved", "paid"])}] + cl, "responses": {**jok("200", "Page", ref("PayslipPage")), **bad, **err}},
+        "get": {"tags": tag, "operationId": "listPayslips", "x-opes-product": prod, "description": "admin, hr_payroll, accountant. For an accountant without an HR role the personal identifiers (cnpsMatricule) are withheld (redacted=true): minimum necessary.", "parameters": [{"name": "employeeId", "in": "query", "schema": s_("string")}, {"name": "periodMonth", "in": "query", "schema": s_("string")},
+                {"name": "status", "in": "query", "schema": s_("string", enum=["draft", "submitted", "approved", "paid"])}] + cl, "responses": {**jok("200", "Page", ref("PayslipPage")), **bad, **err}},
         "post": {"tags": tag, "operationId": "generatePayslip", "x-opes-product": prod, "description": "FINANCE/LEGAL-RISK. Computes a DRAFT payslip from the employee's OWN pay configuration in force on the first day of the month (D834) and the statutory parameter set in force that day (statutory figures NOT validated against current law). 422 when no pay configuration or no base salary exists (nothing is written). The payslip records the pay-configuration version and statutory set it used (GET /payslips/{id}/pay-source). One payslip per employee and month.",
                  "parameters": [idp], "requestBody": jbody("PayslipRequest"), "responses": {**jok("201", "Draft generated", ref("Payslip")), **bad, **forb, **nf, "422": {"$ref": "#/components/responses/Problem"}, **err}}}
     paths[base + "/payslips/{id}"] = {"get": {"tags": tag, "operationId": "getPayslip", "x-opes-product": prod, "parameters": [pid], "responses": {**jok("200", "OK", ref("Payslip")), **nf, **err}}}
@@ -1667,9 +1670,19 @@ def typed_staff_payslips(paths, schemas):
         "approvalId": nul("string", description="The approval (pay_change id) of the pay configuration the payslip used; stamped by the database, a payslip cannot be generated without one (D1090)")}}
     paths[base + "/payslips/{id}/pay-source"] = {"get": {"tags": tag, "operationId": "getPayslipPaySource", "x-opes-product": prod, "description": "Admin only. Which pay-configuration version and statutory parameter set produced the payslip. 404 for a payslip generated by a legacy path.",
         "parameters": [pid], "responses": {**jok("200", "OK", ref("PaySource")), **nf, **err}}}
-    for seg, op, desc in [("approval", "approvePayslip", "draft -> approved; the approver must differ from the person who generated it."), ("payment", "markPayslipPaid", "approved -> paid."),
-                          ("dipe-declaration", "declarePayslipDipe", "Records the CNPS DIPE declaration (approved or paid slips only; TypeScript hard-coded it true).")]:
-        paths[base + "/payslips/{id}/" + seg] = {"post": {"tags": tag, "operationId": op, "x-opes-product": prod, "description": "Admin only. " + desc, "parameters": [pid], "responses": {**jok("200", "Updated", ref("Payslip")), **bad, **forb, **nf, **err}}}
+    ps_ifm = {"name": "If-Match", "in": "header", "required": True, "schema": s_("string"), "description": "Payslip version (optimistic concurrency; 409 when it moved)"}
+    sod = ("Segregation of duties (maker-checker): the preparer is the person who generated the payslip; approval, rejection and payment must be done by a DIFFERENT person "
+           "(409 SEPARATION_OF_DUTIES). The role is checked before the headers or body (403). Audited with the actor.")
+    for seg, op, desc in [("submission", "submitPayslip", "admin or hr_payroll (preparer). draft -> submitted for approval. Audited SUBMIT_PAYSLIP."),
+                          ("approval", "approvePayslip", "admin or accountant (finance checker). submitted -> approved. Audited APPROVE_PAYSLIP."),
+                          ("payment", "markPayslipPaid", "admin or accountant (payment release). approved -> paid. Audited PAY_PAYSLIP.")]:
+        paths[base + "/payslips/{id}/" + seg] = {"post": {"tags": tag, "operationId": op, "x-opes-product": prod, "description": desc + " " + sod, "parameters": [pid, ps_ifm, idp],
+            "responses": {**jok("200", "Updated", ref("Payslip")), **bad, **forb, **nf, **err}}}
+    schemas["PayslipRejectionRequest"] = {"type": "object", "required": ["reason"], "properties": {"reason": s_("string", minLength=1, maxLength=500, description="Why the payslip goes back to the preparer")}}
+    paths[base + "/payslips/{id}/rejection"] = {"post": {"tags": tag, "operationId": "rejectPayslip", "x-opes-product": prod, "description": "admin or accountant. submitted -> draft with a reason; the preparer corrects and resubmits. Audited REJECT_PAYSLIP. " + sod,
+        "parameters": [pid, ps_ifm, idp], "requestBody": jbody("PayslipRejectionRequest"), "responses": {**jok("200", "Updated", ref("Payslip")), **bad, **forb, **nf, **err}}}
+    paths[base + "/payslips/{id}/dipe-declaration"] = {"post": {"tags": tag, "operationId": "declarePayslipDipe", "x-opes-product": prod, "description": "admin or hr_payroll. Records the CNPS DIPE declaration (approved or paid slips only; TypeScript hard-coded it true).",
+        "parameters": [pid], "responses": {**jok("200", "Updated", ref("Payslip")), **bad, **forb, **nf, **err}}}
 
 
 def typed_w3_diagnostics(paths, schemas):
@@ -2146,7 +2159,7 @@ def typed_audit_and_ai(paths, schemas):
         "UPDATE_FACILITY", "CREATE_STAFF", "UPDATE_STAFF", "DELETE_STAFF", "UPDATE_TARIFF", "UPDATE_RBAC", "CREATE_TENANT", "UPDATE_TENANT", "DELETE_TENANT", "IMPERSONATE_TENANT", "ISSUE_PRISE_EN_CHARGE",
         "CREATE_PAYER_CONVENTION", "OPEN_CASHIER_SHIFT", "CLOSE_CASHIER_SHIFT", "GENERATE_PAYSLIP", "DECLARE_CNPS_DIPE", "CREATE_FORM_VERSION", "SUBMIT_VERSIONED_FORM", "UPDATE_WORKFLOW_RULE",
         "ADD_TERMINOLOGY_CONCEPT", "DISPATCH_NOTIFICATION_TEMPLATE", "CREATE_CHANGE_REQUEST",
-        "RETRY_SYNC_OPERATION", "DISCARD_SYNC_OPERATION"]
+        "RETRY_SYNC_OPERATION", "DISCARD_SYNC_OPERATION", "SUBMIT_PAYSLIP", "APPROVE_PAYSLIP", "REJECT_PAYSLIP", "PAY_PAYSLIP"]
     platform_actions = ["FACILITY_PROVISIONED", "CONFIG_UPDATED", "ADMIN_LOGIN", "SUBSCRIPTION_CHANGE", "STATUS_TOGGLED", "CLINICAL_ACCESS", "SCHEMA_MIGRATION", "DISPENSATION_AUDIT"]
     schemas["AuditEntry"] = {"type": "object", "required": ["id", "sequence", "timestamp", "actorId", "actorRoles", "action", "details", "status", "previousHash", "entryHash"], "properties": {
         "id": s_("string", format="uuid"), "sequence": s_("integer", format="int64", description="Position in the tenant's chain, starting at 1"), "timestamp": s_("string", format="date-time"),

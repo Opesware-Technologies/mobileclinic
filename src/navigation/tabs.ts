@@ -9,6 +9,7 @@
  */
 import type { LucideIcon } from 'lucide-react';
 import {
+  Stamp,
   LayoutDashboard, LayoutGrid, ClipboardList, HeartPulse, Stethoscope, Users, CalendarCheck, Video, Bed, HeartHandshake,
   TestTube2, Microscope, ScanLine, ScanSearch, Package, Pill, Smartphone, MessageSquare, FileText, FileBarChart2, BellRing, BadgeCheck,
   CalendarRange, Wallet, Banknote, Building2, Settings2, KeyRound, Siren, FormInput, Compass, Network, RefreshCw, ScrollText,
@@ -88,6 +89,7 @@ export const TABS: TabDef[] = [
 
   // People.
   { id: 'payroll', en: 'Payroll (CNPS and DIPE)', fr: 'Paie (CNPS et DIPE)', icon: Banknote, roles: ['admin', 'hr_payroll'], endpoints: ['workforce/pay-scales'] },
+  { id: 'payroll-approval', en: 'Payroll run and approval', fr: 'Paie : préparation et approbation', icon: Stamp, roles: ['admin', 'hr_payroll', 'accountant'], endpoints: ['workforce/payslips'] },
   { id: 'salaries-setup', en: 'Salary setup', fr: 'Configuration des salaires', icon: PiggyBank, roles: ['admin', 'hr_payroll'], endpoints: ['workforce/pay-scales'] },
   { id: 'hr-management', en: 'Staff records', fr: 'Dossiers du personnel', icon: UserCog, roles: ['admin', 'hr_payroll'], endpoints: ['workforce/staff-employees'] },
   { id: 'scheduling', en: 'Resource planner', fr: 'Planification des ressources', icon: CalendarRange, roles: ['admin', 'clinician', 'saas_admin'], endpoints: ['hospital-operations/resources'] },

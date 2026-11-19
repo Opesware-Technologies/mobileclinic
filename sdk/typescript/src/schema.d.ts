@@ -3031,7 +3031,7 @@ export interface paths {
         };
         /**
          * listPayslips
-         * @description Admin only.
+         * @description admin, hr_payroll, accountant. For an accountant without an HR role the personal identifiers (cnpsMatricule) are withheld (redacted=true): minimum necessary.
          */
         get: operations["listPayslips"];
         put?: never;
@@ -3083,6 +3083,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/workforce/payslips/{id}/submission": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * submitPayslip
+         * @description admin or hr_payroll (preparer). draft -> submitted for approval. Audited SUBMIT_PAYSLIP. Segregation of duties (maker-checker): the preparer is the person who generated the payslip; approval, rejection and payment must be done by a DIFFERENT person (409 SEPARATION_OF_DUTIES). The role is checked before the headers or body (403). Audited with the actor.
+         */
+        post: operations["submitPayslip"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/workforce/payslips/{id}/approval": {
         parameters: {
             query?: never;
@@ -3094,7 +3114,7 @@ export interface paths {
         put?: never;
         /**
          * approvePayslip
-         * @description Admin only. draft -> approved; the approver must differ from the person who generated it.
+         * @description admin or accountant (finance checker). submitted -> approved. Audited APPROVE_PAYSLIP. Segregation of duties (maker-checker): the preparer is the person who generated the payslip; approval, rejection and payment must be done by a DIFFERENT person (409 SEPARATION_OF_DUTIES). The role is checked before the headers or body (403). Audited with the actor.
          */
         post: operations["approvePayslip"];
         delete?: never;
@@ -3114,9 +3134,29 @@ export interface paths {
         put?: never;
         /**
          * markPayslipPaid
-         * @description Admin only. approved -> paid.
+         * @description admin or accountant (payment release). approved -> paid. Audited PAY_PAYSLIP. Segregation of duties (maker-checker): the preparer is the person who generated the payslip; approval, rejection and payment must be done by a DIFFERENT person (409 SEPARATION_OF_DUTIES). The role is checked before the headers or body (403). Audited with the actor.
          */
         post: operations["markPayslipPaid"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/workforce/payslips/{id}/rejection": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * rejectPayslip
+         * @description admin or accountant. submitted -> draft with a reason; the preparer corrects and resubmits. Audited REJECT_PAYSLIP. Segregation of duties (maker-checker): the preparer is the person who generated the payslip; approval, rejection and payment must be done by a DIFFERENT person (409 SEPARATION_OF_DUTIES). The role is checked before the headers or body (403). Audited with the actor.
+         */
+        post: operations["rejectPayslip"];
         delete?: never;
         options?: never;
         head?: never;
@@ -3134,7 +3174,7 @@ export interface paths {
         put?: never;
         /**
          * declarePayslipDipe
-         * @description Admin only. Records the CNPS DIPE declaration (approved or paid slips only; TypeScript hard-coded it true).
+         * @description admin or hr_payroll. Records the CNPS DIPE declaration (approved or paid slips only; TypeScript hard-coded it true).
          */
         post: operations["declarePayslipDipe"];
         delete?: never;
@@ -3332,7 +3372,7 @@ export interface paths {
         };
         /**
          * getPayrollSummary
-         * @description Admin or hr_payroll (role checked before any parameter). Read-only. Payslip totals per month and status (what the payroll rule computed; nothing recalculated). Totals only. format=csv exports RFC 4180 CSV (formula-injection safe).
+         * @description admin, hr_payroll or accountant (role checked before any parameter). Read-only. Payslip totals per month and status, or per month, status and cost centre (department) with groupBy=costCentre: the payroll journal totals finance posts (what the payroll rule computed; nothing recalculated). Totals only: no individual's amounts or identifiers (minimum necessary). format=csv exports RFC 4180 CSV (formula-injection safe).
          */
         get: operations["getPayrollSummary"];
         put?: never;
@@ -26651,7 +26691,7 @@ export interface components {
             paymentMethod?: string;
             dipeDeclared: boolean;
             /** @enum {string} */
-            status: "draft" | "approved" | "paid";
+            status: "draft" | "submitted" | "approved" | "paid";
             approvedBy?: string | null;
             /** Format: date-time */
             paidAt?: string | null;
@@ -26659,6 +26699,21 @@ export interface components {
             generatedAt?: string;
             /** Format: int64 */
             version: number;
+            /** @description The maker: who generated the payslip */
+            preparedBy?: string | null;
+            submittedBy?: string | null;
+            /** Format: date-time */
+            submittedAt?: string | null;
+            /** Format: date-time */
+            approvedAt?: string | null;
+            paidBy?: string | null;
+            /** @description Set when finance sent the payslip back to draft */
+            rejectionReason?: string | null;
+            rejectedBy?: string | null;
+            /** Format: date-time */
+            rejectedAt?: string | null;
+            /** @description true when personal identifiers (cnpsMatricule) were withheld for a finance-only reader (minimum necessary) */
+            redacted?: boolean;
         };
         PayslipPage: {
             items: components["schemas"]["Payslip"][];
@@ -26704,6 +26759,10 @@ export interface components {
             createdAt?: string;
             /** @description The approval (pay_change id) of the pay configuration the payslip used; stamped by the database, a payslip cannot be generated without one (D1090) */
             approvalId?: string | null;
+        };
+        PayslipRejectionRequest: {
+            /** @description Why the payslip goes back to the preparer */
+            reason: string;
         };
         ArAgeingRow: {
             payer: string;
@@ -26928,6 +26987,8 @@ export interface components {
         PayrollSummaryRow: {
             periodMonth: string;
             status: string;
+            /** @description Department of the employee (payroll journal cost centre) when groupBy=costCentre; null otherwise */
+            costCentre: string | null;
             payslips: number;
             /** Format: int64 */
             gross: number;
@@ -27349,7 +27410,7 @@ export interface components {
              * @description Tenant chain: TypeScript AuditAction; platform chain: PlatformGlobalAuditEntry.actionType
              * @enum {string}
              */
-            action: "LOGIN" | "LOGOUT" | "CREATE_PATIENT" | "UPDATE_PATIENT" | "DELETE_PATIENT" | "GENERATE_DOCUMENT" | "CREATE_ENCOUNTER" | "CREATE_TRIAGE" | "EXPORT_DATA" | "IMPORT_DATA" | "UPDATE_SYSTEM_CONFIG" | "RESTOCK_INVENTORY" | "DISPENSE_INVENTORY" | "VERIFY_INSURANCE" | "ENROLL_INSURANCE" | "BOOK_RESOURCE" | "CREATE_SHIFT" | "CREATE_LAB_ORDER" | "UPDATE_LAB_ORDER" | "DELETE_LAB_ORDER" | "CREATE_INVOICE" | "RECORD_PAYMENT" | "UPDATE_FACILITY" | "CREATE_STAFF" | "UPDATE_STAFF" | "DELETE_STAFF" | "UPDATE_TARIFF" | "UPDATE_RBAC" | "CREATE_TENANT" | "UPDATE_TENANT" | "DELETE_TENANT" | "IMPERSONATE_TENANT" | "ISSUE_PRISE_EN_CHARGE" | "CREATE_PAYER_CONVENTION" | "OPEN_CASHIER_SHIFT" | "CLOSE_CASHIER_SHIFT" | "GENERATE_PAYSLIP" | "DECLARE_CNPS_DIPE" | "CREATE_FORM_VERSION" | "SUBMIT_VERSIONED_FORM" | "UPDATE_WORKFLOW_RULE" | "ADD_TERMINOLOGY_CONCEPT" | "DISPATCH_NOTIFICATION_TEMPLATE" | "CREATE_CHANGE_REQUEST" | "RETRY_SYNC_OPERATION" | "DISCARD_SYNC_OPERATION" | "FACILITY_PROVISIONED" | "CONFIG_UPDATED" | "ADMIN_LOGIN" | "SUBSCRIPTION_CHANGE" | "STATUS_TOGGLED" | "CLINICAL_ACCESS" | "SCHEMA_MIGRATION" | "DISPENSATION_AUDIT";
+            action: "LOGIN" | "LOGOUT" | "CREATE_PATIENT" | "UPDATE_PATIENT" | "DELETE_PATIENT" | "GENERATE_DOCUMENT" | "CREATE_ENCOUNTER" | "CREATE_TRIAGE" | "EXPORT_DATA" | "IMPORT_DATA" | "UPDATE_SYSTEM_CONFIG" | "RESTOCK_INVENTORY" | "DISPENSE_INVENTORY" | "VERIFY_INSURANCE" | "ENROLL_INSURANCE" | "BOOK_RESOURCE" | "CREATE_SHIFT" | "CREATE_LAB_ORDER" | "UPDATE_LAB_ORDER" | "DELETE_LAB_ORDER" | "CREATE_INVOICE" | "RECORD_PAYMENT" | "UPDATE_FACILITY" | "CREATE_STAFF" | "UPDATE_STAFF" | "DELETE_STAFF" | "UPDATE_TARIFF" | "UPDATE_RBAC" | "CREATE_TENANT" | "UPDATE_TENANT" | "DELETE_TENANT" | "IMPERSONATE_TENANT" | "ISSUE_PRISE_EN_CHARGE" | "CREATE_PAYER_CONVENTION" | "OPEN_CASHIER_SHIFT" | "CLOSE_CASHIER_SHIFT" | "GENERATE_PAYSLIP" | "DECLARE_CNPS_DIPE" | "CREATE_FORM_VERSION" | "SUBMIT_VERSIONED_FORM" | "UPDATE_WORKFLOW_RULE" | "ADD_TERMINOLOGY_CONCEPT" | "DISPATCH_NOTIFICATION_TEMPLATE" | "CREATE_CHANGE_REQUEST" | "RETRY_SYNC_OPERATION" | "DISCARD_SYNC_OPERATION" | "SUBMIT_PAYSLIP" | "APPROVE_PAYSLIP" | "REJECT_PAYSLIP" | "PAY_PAYSLIP" | "FACILITY_PROVISIONED" | "CONFIG_UPDATED" | "ADMIN_LOGIN" | "SUBSCRIPTION_CHANGE" | "STATUS_TOGGLED" | "CLINICAL_ACCESS" | "SCHEMA_MIGRATION" | "DISPENSATION_AUDIT";
             entityId?: string | null;
             details: string;
             /** @enum {string} */
@@ -44692,7 +44753,7 @@ export interface operations {
             query?: {
                 employeeId?: string;
                 periodMonth?: string;
-                status?: "draft" | "approved" | "paid";
+                status?: "draft" | "submitted" | "approved" | "paid";
                 cursor?: components["parameters"]["Cursor"];
                 limit?: components["parameters"]["Limit"];
             };
@@ -44795,10 +44856,45 @@ export interface operations {
             default: components["responses"]["Problem"];
         };
     };
+    submitPayslip: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Payslip version (optimistic concurrency; 409 when it moved) */
+                "If-Match": string;
+                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Updated */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Payslip"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
     approvePayslip: {
         parameters: {
             query?: never;
-            header?: never;
+            header: {
+                /** @description Payslip version (optimistic concurrency; 409 when it moved) */
+                "If-Match": string;
+                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
+            };
             path: {
                 id: string;
             };
@@ -44825,13 +44921,52 @@ export interface operations {
     markPayslipPaid: {
         parameters: {
             query?: never;
-            header?: never;
+            header: {
+                /** @description Payslip version (optimistic concurrency; 409 when it moved) */
+                "If-Match": string;
+                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
+            };
             path: {
                 id: string;
             };
             cookie?: never;
         };
         requestBody?: never;
+        responses: {
+            /** @description Updated */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Payslip"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    rejectPayslip: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Payslip version (optimistic concurrency; 409 when it moved) */
+                "If-Match": string;
+                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PayslipRejectionRequest"];
+            };
+        };
         responses: {
             /** @description Updated */
             200: {
@@ -45142,6 +45277,7 @@ export interface operations {
             query?: {
                 fromMonth?: string;
                 toMonth?: string;
+                groupBy?: "status" | "costCentre";
                 format?: "json" | "csv";
             };
             header?: never;
@@ -45994,7 +46130,7 @@ export interface operations {
     listAuditLogEntries: {
         parameters: {
             query?: {
-                action?: "LOGIN" | "LOGOUT" | "CREATE_PATIENT" | "UPDATE_PATIENT" | "DELETE_PATIENT" | "GENERATE_DOCUMENT" | "CREATE_ENCOUNTER" | "CREATE_TRIAGE" | "EXPORT_DATA" | "IMPORT_DATA" | "UPDATE_SYSTEM_CONFIG" | "RESTOCK_INVENTORY" | "DISPENSE_INVENTORY" | "VERIFY_INSURANCE" | "ENROLL_INSURANCE" | "BOOK_RESOURCE" | "CREATE_SHIFT" | "CREATE_LAB_ORDER" | "UPDATE_LAB_ORDER" | "DELETE_LAB_ORDER" | "CREATE_INVOICE" | "RECORD_PAYMENT" | "UPDATE_FACILITY" | "CREATE_STAFF" | "UPDATE_STAFF" | "DELETE_STAFF" | "UPDATE_TARIFF" | "UPDATE_RBAC" | "CREATE_TENANT" | "UPDATE_TENANT" | "DELETE_TENANT" | "IMPERSONATE_TENANT" | "ISSUE_PRISE_EN_CHARGE" | "CREATE_PAYER_CONVENTION" | "OPEN_CASHIER_SHIFT" | "CLOSE_CASHIER_SHIFT" | "GENERATE_PAYSLIP" | "DECLARE_CNPS_DIPE" | "CREATE_FORM_VERSION" | "SUBMIT_VERSIONED_FORM" | "UPDATE_WORKFLOW_RULE" | "ADD_TERMINOLOGY_CONCEPT" | "DISPATCH_NOTIFICATION_TEMPLATE" | "CREATE_CHANGE_REQUEST" | "RETRY_SYNC_OPERATION" | "DISCARD_SYNC_OPERATION" | "FACILITY_PROVISIONED" | "CONFIG_UPDATED" | "ADMIN_LOGIN" | "SUBSCRIPTION_CHANGE" | "STATUS_TOGGLED" | "CLINICAL_ACCESS" | "SCHEMA_MIGRATION" | "DISPENSATION_AUDIT";
+                action?: "LOGIN" | "LOGOUT" | "CREATE_PATIENT" | "UPDATE_PATIENT" | "DELETE_PATIENT" | "GENERATE_DOCUMENT" | "CREATE_ENCOUNTER" | "CREATE_TRIAGE" | "EXPORT_DATA" | "IMPORT_DATA" | "UPDATE_SYSTEM_CONFIG" | "RESTOCK_INVENTORY" | "DISPENSE_INVENTORY" | "VERIFY_INSURANCE" | "ENROLL_INSURANCE" | "BOOK_RESOURCE" | "CREATE_SHIFT" | "CREATE_LAB_ORDER" | "UPDATE_LAB_ORDER" | "DELETE_LAB_ORDER" | "CREATE_INVOICE" | "RECORD_PAYMENT" | "UPDATE_FACILITY" | "CREATE_STAFF" | "UPDATE_STAFF" | "DELETE_STAFF" | "UPDATE_TARIFF" | "UPDATE_RBAC" | "CREATE_TENANT" | "UPDATE_TENANT" | "DELETE_TENANT" | "IMPERSONATE_TENANT" | "ISSUE_PRISE_EN_CHARGE" | "CREATE_PAYER_CONVENTION" | "OPEN_CASHIER_SHIFT" | "CLOSE_CASHIER_SHIFT" | "GENERATE_PAYSLIP" | "DECLARE_CNPS_DIPE" | "CREATE_FORM_VERSION" | "SUBMIT_VERSIONED_FORM" | "UPDATE_WORKFLOW_RULE" | "ADD_TERMINOLOGY_CONCEPT" | "DISPATCH_NOTIFICATION_TEMPLATE" | "CREATE_CHANGE_REQUEST" | "RETRY_SYNC_OPERATION" | "DISCARD_SYNC_OPERATION" | "SUBMIT_PAYSLIP" | "APPROVE_PAYSLIP" | "REJECT_PAYSLIP" | "PAY_PAYSLIP" | "FACILITY_PROVISIONED" | "CONFIG_UPDATED" | "ADMIN_LOGIN" | "SUBSCRIPTION_CHANGE" | "STATUS_TOGGLED" | "CLINICAL_ACCESS" | "SCHEMA_MIGRATION" | "DISPENSATION_AUDIT";
                 status?: "success" | "failure";
                 actorId?: string;
                 entityId?: string;
@@ -46071,7 +46207,7 @@ export interface operations {
     listPlatformAuditEntries: {
         parameters: {
             query?: {
-                action?: "LOGIN" | "LOGOUT" | "CREATE_PATIENT" | "UPDATE_PATIENT" | "DELETE_PATIENT" | "GENERATE_DOCUMENT" | "CREATE_ENCOUNTER" | "CREATE_TRIAGE" | "EXPORT_DATA" | "IMPORT_DATA" | "UPDATE_SYSTEM_CONFIG" | "RESTOCK_INVENTORY" | "DISPENSE_INVENTORY" | "VERIFY_INSURANCE" | "ENROLL_INSURANCE" | "BOOK_RESOURCE" | "CREATE_SHIFT" | "CREATE_LAB_ORDER" | "UPDATE_LAB_ORDER" | "DELETE_LAB_ORDER" | "CREATE_INVOICE" | "RECORD_PAYMENT" | "UPDATE_FACILITY" | "CREATE_STAFF" | "UPDATE_STAFF" | "DELETE_STAFF" | "UPDATE_TARIFF" | "UPDATE_RBAC" | "CREATE_TENANT" | "UPDATE_TENANT" | "DELETE_TENANT" | "IMPERSONATE_TENANT" | "ISSUE_PRISE_EN_CHARGE" | "CREATE_PAYER_CONVENTION" | "OPEN_CASHIER_SHIFT" | "CLOSE_CASHIER_SHIFT" | "GENERATE_PAYSLIP" | "DECLARE_CNPS_DIPE" | "CREATE_FORM_VERSION" | "SUBMIT_VERSIONED_FORM" | "UPDATE_WORKFLOW_RULE" | "ADD_TERMINOLOGY_CONCEPT" | "DISPATCH_NOTIFICATION_TEMPLATE" | "CREATE_CHANGE_REQUEST" | "RETRY_SYNC_OPERATION" | "DISCARD_SYNC_OPERATION" | "FACILITY_PROVISIONED" | "CONFIG_UPDATED" | "ADMIN_LOGIN" | "SUBSCRIPTION_CHANGE" | "STATUS_TOGGLED" | "CLINICAL_ACCESS" | "SCHEMA_MIGRATION" | "DISPENSATION_AUDIT";
+                action?: "LOGIN" | "LOGOUT" | "CREATE_PATIENT" | "UPDATE_PATIENT" | "DELETE_PATIENT" | "GENERATE_DOCUMENT" | "CREATE_ENCOUNTER" | "CREATE_TRIAGE" | "EXPORT_DATA" | "IMPORT_DATA" | "UPDATE_SYSTEM_CONFIG" | "RESTOCK_INVENTORY" | "DISPENSE_INVENTORY" | "VERIFY_INSURANCE" | "ENROLL_INSURANCE" | "BOOK_RESOURCE" | "CREATE_SHIFT" | "CREATE_LAB_ORDER" | "UPDATE_LAB_ORDER" | "DELETE_LAB_ORDER" | "CREATE_INVOICE" | "RECORD_PAYMENT" | "UPDATE_FACILITY" | "CREATE_STAFF" | "UPDATE_STAFF" | "DELETE_STAFF" | "UPDATE_TARIFF" | "UPDATE_RBAC" | "CREATE_TENANT" | "UPDATE_TENANT" | "DELETE_TENANT" | "IMPERSONATE_TENANT" | "ISSUE_PRISE_EN_CHARGE" | "CREATE_PAYER_CONVENTION" | "OPEN_CASHIER_SHIFT" | "CLOSE_CASHIER_SHIFT" | "GENERATE_PAYSLIP" | "DECLARE_CNPS_DIPE" | "CREATE_FORM_VERSION" | "SUBMIT_VERSIONED_FORM" | "UPDATE_WORKFLOW_RULE" | "ADD_TERMINOLOGY_CONCEPT" | "DISPATCH_NOTIFICATION_TEMPLATE" | "CREATE_CHANGE_REQUEST" | "RETRY_SYNC_OPERATION" | "DISCARD_SYNC_OPERATION" | "SUBMIT_PAYSLIP" | "APPROVE_PAYSLIP" | "REJECT_PAYSLIP" | "PAY_PAYSLIP" | "FACILITY_PROVISIONED" | "CONFIG_UPDATED" | "ADMIN_LOGIN" | "SUBSCRIPTION_CHANGE" | "STATUS_TOGGLED" | "CLINICAL_ACCESS" | "SCHEMA_MIGRATION" | "DISPENSATION_AUDIT";
                 status?: "success" | "failure";
                 actorId?: string;
                 entityId?: string;

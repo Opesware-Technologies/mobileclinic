@@ -168,13 +168,14 @@ public class ClaimService {
         return c;
     }
 
-    public Claim get(TenantContext ctx, String id) { requireRole(ctx, READ_ROLES); return tx.execute(ctx, () -> find(ctx, id)); }
+    /** Read; a finance-only reader (accountant) gets the claim without diagnoses (FinanceProjection, minimum necessary). */
+    public Claim get(TenantContext ctx, String id) { requireRole(ctx, READ_ROLES); return FinanceProjection.project(ctx, tx.execute(ctx, () -> find(ctx, id))); }
 
     public List<Claim> list(TenantContext ctx, String patientId, int limit) {
         requireRole(ctx, READ_ROLES);
         boolean all = ctx.allowedFacilityIds().contains("*");
         return tx.execute(ctx, () -> jdbc.query("select " + CCOLS + " from revenue_cycle.claim where tenant_id = ? and (?::text is null or patient_id = ?) and (? or facility_id is null or facility_id = any (?)) order by created_at desc, id desc limit ?",
-                CMAP, ctx.tenantId(), patientId, patientId, all, ctx.allowedFacilityIds().toArray(new String[0]), Math.max(1, Math.min(limit, 200))));
+                CMAP, ctx.tenantId(), patientId, patientId, all, ctx.allowedFacilityIds().toArray(new String[0]), Math.max(1, Math.min(limit, 200)))).stream().map(c -> FinanceProjection.project(ctx, c)).toList();
     }
 
     public List<ClaimResponse> responses(TenantContext ctx, String claimId) {
@@ -211,7 +212,7 @@ public class ClaimService {
                 its.add(Map.of("sequence", i.get("sequence").asInt(), "productOrService", Map.of("coding", List.of(coding)), "quantity", Map.of("value", i.get("quantity").asInt()),
                         "unitPrice", Map.of("value", i.get("unitPriceXaf").asLong(), "currency", "XAF"), "net", Map.of("value", i.get("netXaf").asLong(), "currency", "XAF")));
             }
-            r.put("diagnosis", dx);
+            if (!FinanceProjection.financeOnly(ctx)) r.put("diagnosis", dx);   // minimum necessary: no diagnoses for a finance-only reader
             r.put("item", its);
             r.put("total", Map.of("value", c.totalXaf(), "currency", "XAF"));
             audit.record(ctx, c.facilityId(), "EXPORT_DATA", id, "Exported claim " + c.claimNumber() + " as FHIR R4 Claim");

@@ -19,6 +19,7 @@ import {
 import { wfT, type WfLanguage } from '../i18n/workflowScreens';
 import { problemText } from './DeskQueue';
 import { PricingMoneyPanel } from './PricingMoneyPanel';
+import { anyRole, effectiveRoles } from '../auth/effectiveRoles';
 
 /** Mirrors the server (CatalogueService.WRITE_ROLES). */
 export const canManageCatalogue = (role: AppRole) => role === 'admin';
@@ -101,10 +102,10 @@ export function previewImport(rows: CatalogueImportRow[], existing: CatalogueIte
 }
 
 // ---- component ----------------------------------------------------------------------------------------------------
-export const CatalogueManager: React.FC<{ role: AppRole; language?: WfLanguage }> = ({ role, language = 'en' }) => {
+export const CatalogueManager: React.FC<{ role: AppRole; roles?: readonly AppRole[]; language?: WfLanguage }> = ({ role, roles, language = 'en' }) => {
   const t = wfT(language);
   const api = useModuleApi('revenue_cycle', createWorkflowApi);
-  const mayManage = canManageCatalogue(role);
+  const mayManage = anyRole(effectiveRoles(role, roles), canManageCatalogue);
   const [tab, setTab] = useState<TabId>('medication');
   const tabs: TabId[] = [...CATALOGUE_KINDS, 'tariffs', ...(mayManage ? (['import', 'pricing'] as TabId[]) : [])];
 
