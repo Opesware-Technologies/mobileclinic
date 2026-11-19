@@ -7,6 +7,7 @@ import NetInfo from '@react-native-community/netinfo';
 import { createAsyncStoragePersister } from '@tanstack/query-async-storage-persister';
 import { onlineManager, QueryClient } from '@tanstack/react-query';
 import { PersistQueryClientProvider } from '@tanstack/react-query-persist-client';
+import { getRandomBytes } from 'expo-crypto';
 import { getLocales } from 'expo-localization';
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { AppState, View } from 'react-native';
@@ -19,6 +20,7 @@ import { createTokenEndpoint, keycloakEndpoints } from './auth/oidc';
 import { API_BASE_URL, KEYCLOAK_CLIENT_ID, KEYCLOAK_ISSUER } from './config';
 import { DEMO, demoFetch, demoRole, demoTokens } from './demo/demo';
 import { I18nProvider, translate, type Lang } from './i18n';
+import { createEncryptedStorage } from './offline/encryptedStorage';
 import { createWriteQueue, type WriteQueue } from './offline/queue';
 
 const fetchImpl: typeof fetch = DEMO ? demoFetch : (...a) => fetch(...a);
@@ -32,7 +34,10 @@ export const session: Session = createSession({
   prompts: { unlock: 'Medicabria' },
 });
 
-export const writeQueue: WriteQueue = createWriteQueue(AsyncStorage);
+/** Everything written to AsyncStorage (query cache, write queue) is AES-256-GCM encrypted with a per-install key in SecureStore. */
+export const encrypted = createEncryptedStorage(AsyncStorage, secureStore, getRandomBytes);
+
+export const writeQueue: WriteQueue = createWriteQueue(encrypted.storage);
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -46,7 +51,7 @@ const queryClient = new QueryClient({
   },
 });
 /** Patient data cached for offline reading expires after 24 h and is wiped on sign-out / user switch. */
-const persister = createAsyncStoragePersister({ storage: AsyncStorage, key: 'mb.cache' });
+const persister = createAsyncStoragePersister({ storage: encrypted.storage, key: 'mb.cache' });
 
 interface AppCtx {
   session: Session;
@@ -138,6 +143,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
     await session.logout();
     queryClient.clear();
     await persister.removeClient();
+    await writeQueue.setOwner(null);
+    await encrypted.wipe(); // destroys the data key and every cached / queued entry on this device
     setFacilityId(null);
   }, []);
 

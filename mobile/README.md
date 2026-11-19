@@ -82,11 +82,18 @@ The realm export (`config/keycloak/opes-realm-export.json`) contains the public 
 4. **Auto-lock** happens after inactivity (1, 2, 5, 10 or 15 minutes; default 5) and whenever the app goes to the background. Locking drops
    the access token. Without biometrics, a lock means a full sign-in.
 5. **Sign out / Switch user** revokes the refresh token at Keycloak (`/protocol/openid-connect/revoke`), wipes SecureStore and clears the
-   offline cache. This is the shared-device flow for nurses.
+   offline cache, the write queue and the data-encryption key. This is the shared-device flow for nurses.
 
 ## Offline
 
-- Reads: the TanStack Query cache is persisted to AsyncStorage (24 h maximum age, bound to the signed-in user, wiped on sign-out). Offline,
+**Encryption at rest**: everything the app writes to AsyncStorage (the persisted query cache, which holds patient data, and the offline
+write queue) is encrypted with AES-256-GCM (`@noble/ciphers`). The 256-bit key is random per install and kept in `expo-secure-store`
+(`WHEN_UNLOCKED_THIS_DEVICE_ONLY`, never backed up). Each value has its own random 96-bit nonce and uses the storage key name as associated
+data, so a tampered or moved blob reads as absent. Sign-out and Switch user delete the key and every `mb.*` entry, unsent writes included
+(the user is warned first), so any copy taken earlier can no longer be read.
+
+
+- Reads: the TanStack Query cache is persisted to encrypted AsyncStorage (24 h maximum age, bound to the signed-in user, wiped on sign-out). Offline,
   the last data is shown read-only with an "Offline" note.
 - Writes (triage/vitals `POST nursing/preconsults`, eMAR `POST …/administer`): if the device is offline or the request fails transiently
   (network, 5xx, 429), the write is queued **per user** with its original `Idempotency-Key` and replayed when the device is back online.
