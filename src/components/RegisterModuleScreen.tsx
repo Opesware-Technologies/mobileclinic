@@ -21,18 +21,20 @@ import {
 import { registerProblemText } from '../api/registerProblem';
 import { registerModuleName, regT, type RegLanguage } from '../i18n/registerScreens';
 import { RegisterCatalogue } from './RegisterCatalogue.tsx';
+import { anyRole, effectiveRoles } from '../auth/effectiveRoles';
 
 type Tab = 'records' | 'counts' | 'catalogue';
 type Outcome = { tone: 'ok' | 'warn'; text: string } | null;
 type Editor = { mode: 'create' } | { mode: 'edit'; row: RegisterRow } | null;
 
-export const RegisterModuleScreen: React.FC<{ def: RegisterModuleDef; role: AppRole; language?: RegLanguage }> = ({ def, role, language = 'en' }) => {
+export const RegisterModuleScreen: React.FC<{ def: RegisterModuleDef; role: AppRole; roles?: readonly AppRole[]; language?: RegLanguage }> = ({ def, role, roles, language = 'en' }) => {
+  const rs = effectiveRoles(role, roles);
   const t = useMemo(() => regT(language), [language]); // stable identity: it is a dependency of the load callbacks
   const flagOn = useApiFlag(def.module);
   const api = useModuleApi(def.module, (c) => createRegisterApi(c, def));
-  const mayRead = canReadRegisters(role);
-  const mayWrite = canWriteRecords(role);
-  const mayCatalogue = canWriteCatalogue(role);
+  const mayRead = anyRole(rs, canReadRegisters);
+  const mayWrite = anyRole(rs, canWriteRecords);
+  const mayCatalogue = anyRole(rs, canWriteCatalogue);
   const name = registerModuleName(def.module, language);
   const headingId = `reg-${def.module}-title`;
   const active = api !== null && mayRead;

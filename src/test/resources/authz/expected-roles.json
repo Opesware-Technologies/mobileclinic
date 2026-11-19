@@ -2929,7 +2929,8 @@
   "clinician"
  ],
  "GET /api/v1/revenue-cycle/reconciliations/pending": [
-  "admin"
+  "admin",
+  "accountant"
  ],
  "GET /api/v1/revenue-cycle/refunds": [
   "saas_admin",
@@ -6017,14 +6018,24 @@
   "hr_payroll"
  ],
  "POST /api/v1/workforce/payslips/{id}/approval": [
-  "admin"
+  "admin",
+  "accountant"
  ],
  "POST /api/v1/workforce/payslips/{id}/dipe-declaration": [
   "admin",
   "hr_payroll"
  ],
  "POST /api/v1/workforce/payslips/{id}/payment": [
-  "admin"
+  "admin",
+  "accountant"
+ ],
+ "POST /api/v1/workforce/payslips/{id}/rejection": [
+  "admin",
+  "accountant"
+ ],
+ "POST /api/v1/workforce/payslips/{id}/submission": [
+  "admin",
+  "hr_payroll"
  ],
  "POST /api/v1/workforce/staff-credentials": [
   "admin",

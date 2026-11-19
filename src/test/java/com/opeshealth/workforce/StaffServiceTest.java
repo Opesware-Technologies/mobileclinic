@@ -113,6 +113,13 @@ class StaffServiceTest {
         return mvc.perform(r);
     }
 
+    private static ResultActions step(String id, String seg, Long ifMatch, String key) throws Exception {
+        var r = post("/api/v1/workforce/payslips/" + id + "/" + seg);
+        if (ifMatch != null) r.header("If-Match", "\"" + ifMatch + "\"");
+        if (key != null) r.header("Idempotency-Key", key);
+        return mvc.perform(r);
+    }
+
     private static JsonNode body(ResultActions a) throws Exception { return JSON.readTree(a.andReturn().getResponse().getContentAsString()); }
 
     @Test
@@ -174,20 +181,31 @@ class StaffServiceTest {
         assertThat(fail(() -> svc.generate(gen, new PayslipInput(e.id(), "2026-11", 1, 0, 0, 0, " "), "d")).kind()).isEqualTo(Kind.INVALID);
         assertThat(fail(() -> svc.generate(gen, slip("ghost", "2026-11", 1), "e")).kind()).isEqualTo(Kind.NOT_FOUND);
         var p = svc.generate(gen, slip(e.id(), "2026-11", 250_000), "g");
-        assertThat(fail(() -> svc.markPaid(gen, p.id())).kind()).isEqualTo(Kind.INVALID);          // not approved yet
-        assertThat(fail(() -> svc.declareDipe(gen, p.id())).kind()).isEqualTo(Kind.INVALID);       // draft cannot be declared
-        assertThat(fail(() -> svc.approve(gen, p.id())).kind()).isEqualTo(Kind.INVALID);           // generator cannot approve
-        var approved = svc.approve(appr, p.id());
+        assertThat(fail(() -> svc.markPaid(appr, p.id(), p.version(), "p0")).kind()).isEqualTo(Kind.INVALID);          // not approved yet
+        assertThat(fail(() -> svc.declareDipe(gen, p.id())).kind()).isEqualTo(Kind.INVALID);                        // draft cannot be declared
+        assertThat(fail(() -> svc.approve(appr, p.id(), p.version(), "a0")).kind()).isEqualTo(Kind.INVALID);          // not submitted yet
+        var submitted = svc.submit(gen, p.id(), p.version(), "s1");
+        assertThat(submitted.status()).isEqualTo(PayslipStatus.SUBMITTED);
+        assertThat(submitted.workflow().submittedByActor()).isEqualTo("u-generator");
+        assertThat(fail(() -> svc.declareDipe(gen, p.id())).kind()).isEqualTo(Kind.INVALID);                        // submitted cannot be declared either
+        assertThat(fail(() -> svc.approve(gen, p.id(), submitted.version(), "a1")).kind()).isEqualTo(Kind.SEPARATION_OF_DUTIES);   // preparer cannot approve
+        assertThat(fail(() -> svc.approve(appr, p.id(), p.version(), "a2")).kind()).isEqualTo(Kind.VERSION_CONFLICT);             // stale If-Match
+        var approved = svc.approve(appr, p.id(), submitted.version(), "a3");
         assertThat(approved.status()).isEqualTo(PayslipStatus.APPROVED);
         assertThat(approved.approvedByActor()).isEqualTo("u-approver");
-        assertThat(fail(() -> svc.approve(appr, p.id())).kind()).isEqualTo(Kind.INVALID);
-        assertThat(svc.declareDipe(appr, p.id()).dipeDeclared()).isTrue();
-        assertThat(fail(() -> svc.declareDipe(appr, p.id())).kind()).isEqualTo(Kind.INVALID);
-        var paid = svc.markPaid(appr, p.id());
+        assertThat(approved.workflow().approvedAt()).isNotNull();
+        assertThat(svc.approve(appr, p.id(), submitted.version(), "a3").version()).isEqualTo(approved.version());     // idempotent replay
+        assertThat(fail(() -> svc.approve(appr, p.id(), approved.version(), "a4")).kind()).isEqualTo(Kind.INVALID);
+        assertThat(svc.declareDipe(gen, p.id()).dipeDeclared()).isTrue();
+        assertThat(fail(() -> svc.declareDipe(gen, p.id())).kind()).isEqualTo(Kind.INVALID);
+        var current = svc.getPayslip(gen, p.id());
+        assertThat(fail(() -> svc.markPaid(gen, p.id(), current.version(), "p1")).kind()).isEqualTo(Kind.SEPARATION_OF_DUTIES);    // preparer cannot release payment
+        var paid = svc.markPaid(appr, p.id(), current.version(), "p2");
         assertThat(paid.status()).isEqualTo(PayslipStatus.PAID);
         assertThat(paid.paidAt()).isNotNull();
+        assertThat(paid.workflow().paidByActor()).isEqualTo("u-approver");
         assertThat(paid.calc()).isEqualTo(p.calc());                                                // amounts never move
-        assertThat(fail(() -> svc.markPaid(appr, p.id())).kind()).isEqualTo(Kind.INVALID);
+        assertThat(fail(() -> svc.markPaid(appr, p.id(), paid.version(), "p3")).kind()).isEqualTo(Kind.INVALID);
         svc.offboard(gen, e.id());
         assertThat(fail(() -> svc.generate(gen, slip(e.id(), "2026-12", 1), "h")).kind()).isEqualTo(Kind.INVALID);   // leavers are not paid
     }
@@ -246,16 +264,129 @@ class StaffServiceTest {
         assertThat(p.get("grossSalaryXaf").asLong()).isEqualTo(200_000);
         assertThat(p.get("netPayableXaf").asLong()).isGreaterThan(0);
         assertThat(p.get("cnpsMatricule").asString()).isEqualTo("CN-9");
-        send("/api/v1/workforce/payslips/" + p.get("id").asString() + "/approval", "", null).andExpect(status().isBadRequest());     // same actor generated it
+        String pid = p.get("id").asString();
+        assertThat(p.get("preparedBy").asString()).isEqualTo("u-admin-http");
+        step(pid, "submission", null, "hs1").andExpect(status().isBadRequest());                                                     // If-Match required
+        step(pid, "submission", 1L, null).andExpect(status().isBadRequest());                                                        // Idempotency-Key required
+        JsonNode sub = body(step(pid, "submission", 1L, "hs1").andExpect(status().isOk()));
+        assertThat(sub.get("status").asString()).isEqualTo("submitted");
+        step(pid, "approval", sub.get("version").asLong(), "ha1").andExpect(status().isConflict());                                 // same actor prepared it: 409 SEPARATION_OF_DUTIES
+        as("ten_w9", "hr_payroll", "u-hr-http");
+        step(pid, "approval", sub.get("version").asLong(), "ha2").andExpect(status().isForbidden());                               // the preparer role cannot approve
+        mvc.perform(post("/api/v1/workforce/payslips/" + pid + "/rejection").contentType(MediaType.APPLICATION_JSON).content("{not json")).andExpect(status().isForbidden());   // role before body
+        as("ten_w9", "accountant", "u-acc-http");
+        mvc.perform(post("/api/v1/workforce/payslips/" + pid + "/rejection").header("If-Match", sub.get("version").asString()).header("Idempotency-Key", "hr1").contentType(MediaType.APPLICATION_JSON).content("{}")).andExpect(status().isBadRequest());
+        JsonNode rej = body(mvc.perform(post("/api/v1/workforce/payslips/" + pid + "/rejection").header("If-Match", sub.get("version").asString()).header("Idempotency-Key", "hr2").contentType(MediaType.APPLICATION_JSON)
+                .content("{\"reason\":\"wrong month\"}")).andExpect(status().isOk()));
+        assertThat(rej.get("status").asString()).isEqualTo("draft");
+        assertThat(rej.get("rejectionReason").asString()).isEqualTo("wrong month");
+        assertThat(rej.get("redacted").asBoolean()).isTrue();
+        assertThat(rej.get("cnpsMatricule").isNull()).isTrue();                                                                     // minimum necessary for finance
+        as("ten_w9", "hr_payroll", "u-hr-http");
+        JsonNode sub2 = body(step(pid, "submission", rej.get("version").asLong(), "hs2").andExpect(status().isOk()));
+        assertThat(sub2.get("cnpsMatricule").asString()).isEqualTo("CN-9");
+        as("ten_w9", "accountant", "u-acc-http");
+        JsonNode appr = body(step(pid, "approval", sub2.get("version").asLong(), "ha3").andExpect(status().isOk()));
+        assertThat(appr.get("status").asString()).isEqualTo("approved");
+        assertThat(appr.get("approvedBy").asString()).isEqualTo("u-acc-http");
         as("ten_w9", "admin", "u-other-admin");
-        assertThat(body(send("/api/v1/workforce/payslips/" + p.get("id").asString() + "/approval", "", null).andExpect(status().isOk())).get("status").asString()).isEqualTo("approved");
-        assertThat(body(send("/api/v1/workforce/payslips/" + p.get("id").asString() + "/dipe-declaration", "", null).andExpect(status().isOk())).get("dipeDeclared").asBoolean()).isTrue();
-        assertThat(body(send("/api/v1/workforce/payslips/" + p.get("id").asString() + "/payment", "", null).andExpect(status().isOk())).get("status").asString()).isEqualTo("paid");
+        assertThat(body(send("/api/v1/workforce/payslips/" + pid + "/dipe-declaration", "", null).andExpect(status().isOk())).get("dipeDeclared").asBoolean()).isTrue();
+        JsonNode cur = body(mvc.perform(get("/api/v1/workforce/payslips/" + pid)).andExpect(status().isOk()));
+        assertThat(body(step(pid, "payment", cur.get("version").asLong(), "hp1").andExpect(status().isOk())).get("paidBy").asString()).isEqualTo("u-other-admin");
         assertThat(body(mvc.perform(get("/api/v1/workforce/payslips").param("status", "paid")).andExpect(status().isOk())).get("items")).hasSize(1);
         mvc.perform(get("/api/v1/workforce/payslips").param("status", "bogus")).andExpect(status().isBadRequest());
         as("ten_w9", "clinician", "u-clin");
         mvc.perform(get("/api/v1/workforce/staff-employees")).andExpect(status().isForbidden());
         as("ten_w1", "admin", "u-x");
         mvc.perform(get("/api/v1/workforce/staff-employees")).andExpect(status().isNotFound());                                       // flag off
+    }
+
+    @Test
+    void makerCheckerRolesRejectionAndEveryTransitionIsAuditedWithItsActor() {
+        var hr = ctx("ten_w7", "hr_payroll", "u-hr");
+        var hr2 = ctx("ten_w7", "hr_payroll", "u-hr2");
+        var acc = ctx("ten_w7", "accountant", "u-acc");
+        var adm = ctx("ten_w7", "admin", "u-adm");
+        var e = svc.onboard(hr, emp("Maker Checker", "CNPS-MC"), "k");
+        var p = svc.generate(hr, slip(e.id(), "2026-11", 300_000), "g");
+        assertThat(p.preparedByActor()).isEqualTo("u-hr");
+        // wrong roles: 403 before anything is read
+        for (String role : List.of("clinician", "cashier", "nurse", "saas_admin")) {
+            var other = ctx("ten_w7", role, "u-" + role);
+            assertThat(fail(() -> svc.submit(other, "ghost", 1, "x")).kind()).as(role).isEqualTo(Kind.FORBIDDEN);
+            assertThat(fail(() -> svc.approve(other, "ghost", 1, "x")).kind()).as(role).isEqualTo(Kind.FORBIDDEN);
+            assertThat(fail(() -> svc.reject(other, "ghost", 1, "r", "x")).kind()).as(role).isEqualTo(Kind.FORBIDDEN);
+            assertThat(fail(() -> svc.markPaid(other, "ghost", 1, "x")).kind()).as(role).isEqualTo(Kind.FORBIDDEN);
+        }
+        assertThat(fail(() -> svc.submit(acc, p.id(), p.version(), "x")).kind()).isEqualTo(Kind.FORBIDDEN);           // finance does not prepare
+        assertThat(fail(() -> svc.generate(acc, slip(e.id(), "2026-12", 1), "x")).kind()).isEqualTo(Kind.FORBIDDEN);
+        assertThat(fail(() -> svc.approve(hr2, p.id(), p.version(), "x")).kind()).isEqualTo(Kind.FORBIDDEN);          // HR never approves, even another HR user
+        assertThat(fail(() -> svc.markPaid(hr2, p.id(), p.version(), "x")).kind()).isEqualTo(Kind.FORBIDDEN);
+        var s1 = svc.submit(hr, p.id(), p.version(), "s1");
+        assertThat(fail(() -> svc.reject(acc, p.id(), s1.version(), " ", "r0")).kind()).isEqualTo(Kind.INVALID);       // a reason is required
+        var back = svc.reject(acc, p.id(), s1.version(), "allowance missing", "r1");
+        assertThat(back.status()).isEqualTo(PayslipStatus.DRAFT);
+        assertThat(back.workflow().rejectionReason()).isEqualTo("allowance missing");
+        assertThat(back.workflow().rejectedByActor()).isEqualTo("u-acc");
+        var s2 = svc.submit(hr, p.id(), back.version(), "s2");
+        var ok = svc.approve(acc, p.id(), s2.version(), "a1");
+        var paid = svc.markPaid(adm, p.id(), ok.version(), "p1");
+        assertThat(paid.workflow().paidByActor()).isEqualTo("u-adm");
+        // a multi-role user who prepared the payslip is still the preparer: admin+hr who generated it cannot approve or pay it
+        var both = new TenantContext("ten_w7", Set.of("f1"), "u-both", Set.of("admin", "hr_payroll"), false);
+        var e2 = svc.onboard(both, emp("Self Check", null), "k2");
+        var q = svc.submit(both, svc.generate(both, slip(e2.id(), "2026-11", 100_000), "g2").id(), 1, "s3");
+        assertThat(fail(() -> svc.approve(both, q.id(), q.version(), "a2")).kind()).isEqualTo(Kind.SEPARATION_OF_DUTIES);
+        assertThat(fail(() -> svc.reject(both, q.id(), q.version(), "self", "r2")).kind()).isEqualTo(Kind.SEPARATION_OF_DUTIES);
+        var q2 = svc.approve(acc, q.id(), q.version(), "a3");
+        assertThat(fail(() -> svc.markPaid(both, q.id(), q2.version(), "p2")).kind()).isEqualTo(Kind.SEPARATION_OF_DUTIES);
+        // the database refuses a payment released by the preparer even if the service were bypassed
+        assertThatThrownBy(() -> tx.execute(both, () -> app.update("update workforce.payslip set status = 'paid', paid_at = now(), paid_by_actor = generated_by_actor where id = ?", q.id()))).isInstanceOf(Exception.class);
+        // every transition is in the outbox with its actor
+        assertThat(count(adm, "select count(*) from platform.outbox_events where event_type = 'workforce.payslip.submitted'")).isEqualTo(3);
+        assertThat(count(adm, "select count(*) from platform.outbox_events where event_type = 'workforce.payslip.rejected' and payload::text like '%u-acc%'")).isEqualTo(1);
+        assertThat(count(adm, "select count(*) from platform.outbox_events where event_type = 'workforce.payslip.approved'")).isEqualTo(2);
+        assertThat(count(adm, "select count(*) from platform.outbox_events where event_type = 'workforce.payslip.paid' and payload::text like '%u-adm%'")).isEqualTo(1);
+    }
+
+    @Test
+    void transitionsAreRecordedInTheTenantAuditTrailWithTheActor() {
+        var recorded = new java.util.concurrent.CopyOnWriteArrayList<String>();
+        var audited = new StaffService(tx, new JdbcWorkforceRepository(app), new OutboxWorkforceEvents(app), new JdbcIdempotencyKeys(app), CLOCK).withPayrollParameters(PayrollFixtures.port())
+                .withAudit((c, f, action, id, details) -> recorded.add(action + "|" + c.actorId() + "|" + id));
+        var hr = ctx("ten_w8", "hr_payroll", "u-hr");
+        var acc = ctx("ten_w8", "accountant", "u-acc");
+        var e = audited.onboard(hr, emp("Audit Trail", null), "k");
+        var p = audited.generate(hr, slip(e.id(), "2026-11", 150_000), "g");
+        var s = audited.submit(hr, p.id(), p.version(), "s");
+        var r = audited.reject(acc, p.id(), s.version(), "check", "r");
+        var s2 = audited.submit(hr, p.id(), r.version(), "s2");
+        var a = audited.approve(acc, p.id(), s2.version(), "a");
+        audited.markPaid(acc, p.id(), a.version(), "p");
+        assertThat(recorded).contains("SUBMIT_PAYSLIP|u-hr|" + p.id(), "REJECT_PAYSLIP|u-acc|" + p.id(), "APPROVE_PAYSLIP|u-acc|" + p.id(), "PAY_PAYSLIP|u-acc|" + p.id());
+        assertThat(recorded.stream().filter(x -> x.startsWith("SUBMIT_PAYSLIP")).count()).isEqualTo(2);
+        int before = recorded.size();
+        audited.markPaid(acc, p.id(), a.version(), "p");                                                                        // replay: no second audit entry
+        assertThat(recorded).hasSize(before);
+        assertThat(com.opeshealth.governance.domain.AuditEntries.TENANT_ACTIONS).contains("SUBMIT_PAYSLIP", "APPROVE_PAYSLIP", "REJECT_PAYSLIP", "PAY_PAYSLIP");
+    }
+
+    @Test
+    void accountantReadsPayslipsWithoutPersonalIdentifiersButHrAndAdminSeeThem() throws Exception {
+        var a = ctx("ten_w9", "admin", "u-redact-admin");
+        var e = svc.onboard(a, emp("Redact Me", "CNPS-SECRET"), "rk");
+        var p = svc.generate(a, slip(e.id(), "2027-02", 180_000), "rg");
+        assertThat(StaffService.seesPayslipIdentifiers(ctx("ten_w9", "accountant", "x"))).isFalse();
+        assertThat(StaffService.seesPayslipIdentifiers(new TenantContext("ten_w9", Set.of("*"), "x", Set.of("accountant", "hr_payroll"), false))).isTrue();   // union of roles
+        as("ten_w9", "accountant", "u-acc-r");
+        JsonNode one = body(mvc.perform(get("/api/v1/workforce/payslips/" + p.id())).andExpect(status().isOk()));
+        assertThat(one.get("cnpsMatricule").isNull()).isTrue();
+        assertThat(one.get("redacted").asBoolean()).isTrue();
+        assertThat(one.get("netPayableXaf").asLong()).isEqualTo(p.calc().netPayableXaf());
+        assertThat(one.get("grossSalaryXaf").asLong()).isEqualTo(p.calc().grossSalaryXaf());
+        String list = mvc.perform(get("/api/v1/workforce/payslips").param("periodMonth", "2027-02")).andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+        assertThat(list).doesNotContain("CNPS-SECRET").contains("Redact Me");
+        as("ten_w9", "hr_payroll", "u-hr-r");
+        assertThat(mvc.perform(get("/api/v1/workforce/payslips/" + p.id())).andReturn().getResponse().getContentAsString()).contains("CNPS-SECRET");
     }
 }

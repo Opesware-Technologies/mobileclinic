@@ -102,12 +102,13 @@ public class BillingService {
 
     public Invoice getInvoice(TenantContext ctx, String id) {
         requireRole(ctx, BILLING_READ_ROLES);
-        return tx.execute(ctx, () -> loadInvoice(ctx, id, false));
+        return FinanceProjection.project(ctx, tx.execute(ctx, () -> loadInvoice(ctx, id, false)));
     }
 
     public Page<Invoice> invoices(TenantContext ctx, String patientId, Status status, String cursor, int limit) {
         requireRole(ctx, BILLING_READ_ROLES);
-        return tx.execute(ctx, () -> repo.invoices(ctx.tenantId(), patientId, status, ctx.allowedFacilityIds(), cursor, bounded(limit)));
+        var page = tx.execute(ctx, () -> repo.invoices(ctx.tenantId(), patientId, status, ctx.allowedFacilityIds(), cursor, bounded(limit)));
+        return FinanceProjection.financeOnly(ctx) ? new Page<>(page.items().stream().map(FinanceProjection::forFinance).toList(), page.nextCursor()) : page;
     }
 
     /** Records a payment and updates the invoice balance/status in one transaction (the invoice row is locked, so concurrent payments cannot overpay). */

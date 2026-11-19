@@ -16,6 +16,7 @@ import { createPriceCatalogueApi } from '../api/payPricingApi';
 import { isDraftResult } from '../api/payPricingApi';
 import { PriceCataloguePanel } from './PriceCataloguePanel.tsx';
 import { CHARGE_KINDS, loadPlatformCharges, savePlatformCharges, validateCharge, type ChargeKind, type PlatformChargesData } from '../pricing/platformChargesStore.ts';
+import { anyRole, effectiveRoles } from '../auth/effectiveRoles';
 
 export const canEditPlatformPricing = (role: AppRole) => role === 'saas_admin';
 
@@ -32,11 +33,11 @@ const FR: Record<string, string> = {
 const field = 'border rounded px-2 py-1 w-full text-xs';
 const whole = (s: string) => /^\d+$/.test(s.trim());
 
-export const PlatformPricing: React.FC<{ role: AppRole; language?: string }> = ({ role, language = 'en' }) => {
+export const PlatformPricing: React.FC<{ role: AppRole; roles?: readonly AppRole[]; language?: string }> = ({ role, roles, language = 'en' }) => {
   const t = (s: string) => (language === 'fr' ? FR[s] ?? s : s);
   const api = useModuleApi('platform_admin', createControlPlaneApi);
   const catApi = useModuleApi('platform_admin', createPriceCatalogueApi);
-  const mayEdit = canEditPlatformPricing(role);
+  const mayEdit = anyRole(effectiveRoles(role, roles), canEditPlatformPricing);
   const [plans, setPlans] = useState<CpPlan[]>([]);
   const [fees, setFees] = useState<Record<string, string>>({});
   const [settings, setSettings] = useState<Record<keyof CpPricingSettings, string> | null>(null);

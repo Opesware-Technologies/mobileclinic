@@ -71,6 +71,7 @@ import { MoneyControlsPanel } from './components/MoneyControlsPanel.tsx';
 import { SchedulingDeskPanel } from './components/SchedulingDeskPanel.tsx';
 import { OrderingDeskPanel } from './components/OrderingDeskPanel.tsx';
 import { RulePoliciesPanel } from './components/RulePoliciesPanel.tsx';
+import { PayrollRunPanel } from './components/finance/PayrollRunPanel';
 import { ApprovalsInbox } from './components/ApprovalsInbox.tsx';
 import { DeskQueue } from './components/DeskQueue.tsx';
 import { RegisterModuleScreen } from './components/RegisterModuleScreen.tsx';
@@ -492,24 +493,25 @@ export default function App() {
               />
             )}
 
-            {DESKS.map((d) => currentTab === `desk-${d}` && <DeskQueue key={`desk-${d}`} desk={d} role={role} language={language === 'fr' ? 'fr' : 'en'} />)}
-            {currentTab === 'standards' && <StandardsAssessmentScreen role={role} language={language === 'fr' ? 'fr' : 'en'} />}
+            {DESKS.map((d) => currentTab === `desk-${d}` && <DeskQueue key={`desk-${d}`} desk={d} role={role} roles={roles} language={language === 'fr' ? 'fr' : 'en'} />)}
+            {currentTab === 'standards' && <StandardsAssessmentScreen role={role} roles={roles} language={language === 'fr' ? 'fr' : 'en'} />}
             {currentTab.startsWith('reg-') && getRegisterModule(currentTab.slice(4)) && (
-              <RegisterModuleScreen key={currentTab} def={getRegisterModule(currentTab.slice(4))!} role={role} language={language === 'fr' ? 'fr' : 'en'} />
+              <RegisterModuleScreen key={currentTab} def={getRegisterModule(currentTab.slice(4))!} role={role} roles={roles} language={language === 'fr' ? 'fr' : 'en'} />
             )}
             {currentTab.startsWith('clin-') && getClinicalModule(currentTab.slice(5)) && (
-              <ClinicalFormsScreen key={currentTab} def={getClinicalModule(currentTab.slice(5))!} role={role} language={language === 'fr' ? 'fr' : 'en'} />
+              <ClinicalFormsScreen key={currentTab} def={getClinicalModule(currentTab.slice(5))!} role={role} roles={roles} language={language === 'fr' ? 'fr' : 'en'} />
             )}
-            {currentTab === 'prices-setup' && <PricesAndSetup key="prices-setup" role={role} language={language === 'fr' ? 'fr' : 'en'} onNavigateTab={setCurrentTab} />}
-            {currentTab === 'platform-pricing' && <PlatformPricing key="platform-pricing" role={role} language={language === 'fr' ? 'fr' : 'en'} />}
-            {currentTab === 'approvals' && (navFlagOn('revenue_cycle') || navFlagOn('orders_medication')) && <ApprovalsInbox key="approvals-inbox" role={role} language={language === 'fr' ? 'fr' : 'en'} onOpen={setCurrentTab} />}
+            {currentTab === 'prices-setup' && <PricesAndSetup key="prices-setup" role={role} roles={roles} language={language === 'fr' ? 'fr' : 'en'} onNavigateTab={setCurrentTab} />}
+            {currentTab === 'platform-pricing' && <PlatformPricing key="platform-pricing" role={role} roles={roles} language={language === 'fr' ? 'fr' : 'en'} />}
+            {currentTab === 'approvals' && (navFlagOn('revenue_cycle') || navFlagOn('orders_medication')) && <ApprovalsInbox key="approvals-inbox" role={role} roles={roles} language={language === 'fr' ? 'fr' : 'en'} onOpen={setCurrentTab} />}
             {currentTab === 'approvals' && (roles.includes('admin') || roles.includes('saas_admin')) && <Approvals key="approvals" language={language === 'fr' ? 'fr' : 'en'} />}
-            {currentTab === 'salaries-setup' && <SalarySetup key="salaries-setup" role={role} language={language === 'fr' ? 'fr' : 'en'} />}
-            {currentTab === 'money-controls' && <MoneyControlsPanel key="money-controls" role={role} language={language === 'fr' ? 'fr' : 'en'} />}
-            {currentTab === 'scheduling-desk' && <SchedulingDeskPanel key="scheduling-desk" role={role} language={language === 'fr' ? 'fr' : 'en'} />}
-            {currentTab === 'ordering-desk' && <OrderingDeskPanel key="ordering-desk" role={role} language={language === 'fr' ? 'fr' : 'en'} />}
-            {currentTab === 'rule-policies' && <RulePoliciesPanel key="rule-policies" role={role} language={language === 'fr' ? 'fr' : 'en'} />}
-            {currentTab === 'catalogue' && <CatalogueManager key="catalogue" role={role} language={language === 'fr' ? 'fr' : 'en'} />}
+            {currentTab === 'salaries-setup' && <SalarySetup key="salaries-setup" role={role} roles={roles} language={language === 'fr' ? 'fr' : 'en'} />}
+            {currentTab === 'money-controls' && <MoneyControlsPanel key="money-controls" role={role} roles={roles} language={language === 'fr' ? 'fr' : 'en'} />}
+            {currentTab === 'scheduling-desk' && <SchedulingDeskPanel key="scheduling-desk" role={role} roles={roles} language={language === 'fr' ? 'fr' : 'en'} />}
+            {currentTab === 'ordering-desk' && <OrderingDeskPanel key="ordering-desk" role={role} roles={roles} language={language === 'fr' ? 'fr' : 'en'} />}
+            {currentTab === 'payroll-approval' && <PayrollRunPanel key="payroll-approval" roles={roles} language={language === 'fr' ? 'fr' : 'en'} />}
+            {currentTab === 'rule-policies' && <RulePoliciesPanel key="rule-policies" role={role} roles={roles} language={language === 'fr' ? 'fr' : 'en'} />}
+            {currentTab === 'catalogue' && <CatalogueManager key="catalogue" role={role} roles={roles} language={language === 'fr' ? 'fr' : 'en'} />}
             {currentTab === 'api-access' && <ApiAccessAdmin key={`api-access-${dataVersion}`} language={language === 'fr' ? 'fr' : 'en'} />}
             {currentTab === 'go-live' && <><GoLiveDashboard key={`go-live-${dataVersion}`} language={language === 'fr' ? 'fr' : 'en'} />{role === 'admin' && <div className="max-w-6xl mx-auto p-4 md:p-6"><MySubscriptionPanel language={language === 'fr' ? 'fr' : 'en'} /></div>}</>}
             {currentTab === 'deid-exports' && <><DeidExportAdmin key={`deid-exports-${dataVersion}`} language={language === 'fr' ? 'fr' : 'en'} /><div className="max-w-6xl mx-auto p-4 md:p-6"><ResearchOpsPanels language={language === 'fr' ? 'fr' : 'en'} /></div></>}

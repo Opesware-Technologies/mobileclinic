@@ -30,6 +30,8 @@ public class MoneyControls {
     public static final Set<String> REFUND_REQUEST_ROLES = Set.of("admin", "cashier");
     public static final Set<String> FINANCE_ROLES = Set.of("admin");
     public static final Set<String> READ_ROLES = Set.of("admin", "cashier", "clinician", "saas_admin", "accountant");
+    /** Reading the unreconciled-payments list (financial fields only; reconciling stays FINANCE_ROLES): admin and the read-only accountant. */
+    public static final Set<String> RECONCILIATION_READ_ROLES = Set.of("admin", "accountant");
 
     public record Refund(String id, String facilityId, String paymentId, String invoiceId, long amount, String reason, String status, String requestedBy, Instant requestedAt,
                          String decidedBy, Instant decidedAt, String decisionReason) {}
@@ -187,7 +189,7 @@ public class MoneyControls {
     }
 
     public Page<Payment> unreconciled(TenantContext ctx, int limit) {
-        requireRole(ctx, FINANCE_ROLES);
+        requireRole(ctx, RECONCILIATION_READ_ROLES);
         int n = Math.max(1, Math.min(limit, 200));
         return tx.execute(ctx, () -> {
             List<String> ids = jdbc.queryForList("select p.id from revenue_cycle.payment p where p.tenant_id = ? and p.method <> 'cash' and not exists (select 1 from revenue_cycle.payment_reconciliation r where r.tenant_id = p.tenant_id and r.payment_id = p.id) order by p.paid_at, p.id limit ?", String.class, ctx.tenantId(), n);

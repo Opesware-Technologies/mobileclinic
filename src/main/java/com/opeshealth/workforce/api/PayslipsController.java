@@ -23,12 +23,17 @@ public class PayslipsController extends WorkforceApi {
     @GetMapping
     public PayslipPage list(@RequestParam(required = false) String employeeId, @RequestParam(required = false) String periodMonth, @RequestParam(required = false) String status, @RequestParam(required = false) String cursor,
                             @RequestParam(defaultValue = "50") int limit) {
-        var page = service.payslips(gate(), employeeId, periodMonth, parse(status, PayslipStatus::fromDb, "status"), cursor, bounded(limit));
-        return new PayslipPage(page.items().stream().map(WorkforceDtos::view).toList(), page.nextCursor());
+        var ctx = gate();
+        var page = service.payslips(ctx, employeeId, periodMonth, parse(status, PayslipStatus::fromDb, "status"), cursor, bounded(limit));
+        boolean ids = StaffService.seesPayslipIdentifiers(ctx);
+        return new PayslipPage(page.items().stream().map(p -> WorkforceDtos.view(p, ids)).toList(), page.nextCursor());
     }
 
     @GetMapping("/{id}")
-    public PayslipView get(@PathVariable String id) { return WorkforceDtos.view(service.getPayslip(gate(), id)); }
+    public PayslipView get(@PathVariable String id) {
+        var ctx = gate();
+        return WorkforceDtos.view(service.getPayslip(ctx, id), StaffService.seesPayslipIdentifiers(ctx));
+    }
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
@@ -44,13 +49,48 @@ public class PayslipsController extends WorkforceApi {
         return PayConfigDtos.view(service.paySource(gate(), id).orElseThrow(() -> new com.opeshealth.workforce.application.WorkforceException(com.opeshealth.workforce.application.WorkforceException.Kind.NOT_FOUND, "this payslip has no recorded pay source")));
     }
 
-    /** draft -> approved, by someone other than the generator. */
-    @PostMapping("/{id}/approval")
-    public PayslipView approve(@PathVariable String id) { return WorkforceDtos.view(service.approve(gate(), id)); }
+    /** draft -> submitted (preparer: admin or hr_payroll). Role first, then If-Match and Idempotency-Key. */
+    @PostMapping("/{id}/submission")
+    public PayslipView submit(@PathVariable String id, @RequestHeader(value = "If-Match", required = false) String ifMatch, @RequestHeader(value = "Idempotency-Key", required = false) String key) {
+        var ctx = gate();
+        service.authorizePrepare(ctx);
+        return out(ctx, service.submit(ctx, id, version(ifMatch), requireKey(key)));
+    }
 
-    /** approved -> paid. */
+    /** submitted -> approved, by admin or accountant who is NOT the preparer (409 SEPARATION_OF_DUTIES). */
+    @PostMapping("/{id}/approval")
+    public PayslipView approve(@PathVariable String id, @RequestHeader(value = "If-Match", required = false) String ifMatch, @RequestHeader(value = "Idempotency-Key", required = false) String key) {
+        var ctx = gate();
+        service.authorizeCheck(ctx);
+        return out(ctx, service.approve(ctx, id, version(ifMatch), requireKey(key)));
+    }
+
+    /** submitted -> draft with a reason, by admin or accountant who is NOT the preparer. The role is checked before the body is looked at. */
+    @PostMapping("/{id}/rejection")
+    public PayslipView reject(@PathVariable String id, @RequestHeader(value = "If-Match", required = false) String ifMatch, @RequestHeader(value = "Idempotency-Key", required = false) String key,
+                              @RequestBody(required = false) PayslipRejectionRequest in) {
+        var ctx = gate();
+        service.authorizeCheck(ctx);
+        long v = version(ifMatch);
+        requireKey(key);
+        if (in == null || in.reason() == null || in.reason().isBlank()) throw new com.opeshealth.workforce.application.WorkforceException(com.opeshealth.workforce.application.WorkforceException.Kind.INVALID, "reason is required");
+        return out(ctx, service.reject(ctx, id, v, in.reason(), key));
+    }
+
+    /** approved -> paid (payment release), by admin or accountant who is NOT the preparer. */
     @PostMapping("/{id}/payment")
-    public PayslipView pay(@PathVariable String id) { return WorkforceDtos.view(service.markPaid(gate(), id)); }
+    public PayslipView pay(@PathVariable String id, @RequestHeader(value = "If-Match", required = false) String ifMatch, @RequestHeader(value = "Idempotency-Key", required = false) String key) {
+        var ctx = gate();
+        service.authorizeCheck(ctx);
+        return out(ctx, service.markPaid(ctx, id, version(ifMatch), requireKey(key)));
+    }
+
+    private static PayslipView out(com.opeshealth.platform.domain.TenantContext ctx, com.opeshealth.workforce.domain.Staff.Payslip p) { return WorkforceDtos.view(p, StaffService.seesPayslipIdentifiers(ctx)); }
+
+    private static long version(String h) {
+        if (h == null || h.isBlank()) throw new com.opeshealth.workforce.application.WorkforceException(com.opeshealth.workforce.application.WorkforceException.Kind.INVALID, "If-Match header is required");
+        try { return Long.parseLong(h.replace("\"", "").replace("W/", "").trim()); } catch (NumberFormatException e) { throw new com.opeshealth.workforce.application.WorkforceException(com.opeshealth.workforce.application.WorkforceException.Kind.INVALID, "invalid If-Match"); }
+    }
 
     /** Records the CNPS DIPE declaration (approved or paid slips only). */
     @PostMapping("/{id}/dipe-declaration")

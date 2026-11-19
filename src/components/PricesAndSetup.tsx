@@ -19,6 +19,7 @@ import { computeReadiness, type ReadinessItem, type ReadinessKey } from '../pric
 import { exportPricesCsv, previewPricesCsv, type PricePreview } from '../pricing/priceCsv.ts';
 import { consumePriceFocus } from '../pricing/setPriceNavigation.ts';
 import type { CatalogueItem, WorkflowApi } from '../api/workflowApi';
+import { anyRole, effectiveRoles } from '../auth/effectiveRoles';
 
 export const canEditPrices = (role: AppRole) => role === 'admin';
 
@@ -30,9 +31,9 @@ const field = 'border rounded px-2 py-1 w-full text-xs';
 
 interface EditRow { key: string; id?: string; category: PriceCategory; code: string; name: string; price: string; isNew: boolean; ledgerCode?: string; ledgerName?: string }
 
-export const PricesAndSetup: React.FC<{ role: AppRole; language?: string; onNavigateTab?: (tab: string) => void }> = ({ role, language = 'en', onNavigateTab }) => {
+export const PricesAndSetup: React.FC<{ role: AppRole; roles?: readonly AppRole[]; language?: string; onNavigateTab?: (tab: string) => void }> = ({ role, roles, language = 'en', onNavigateTab }) => {
   const t = prT(language);
-  const mayEdit = canEditPrices(role);
+  const mayEdit = anyRole(effectiveRoles(role, roles), canEditPrices);
   const { book, api, error: loadError, refresh } = usePriceBook();
   const [catalogue, setCatalogue] = useState<CatalogueItem[]>([]);
   const [focus] = useState<PriceCategory | null>(() => consumePriceFocus());

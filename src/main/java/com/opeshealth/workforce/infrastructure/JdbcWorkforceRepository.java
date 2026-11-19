@@ -114,7 +114,8 @@ public class JdbcWorkforceRepository implements WorkforceRepository {
     // ---- payslips --------------------------------------------------------------------------------------------------------
     private static final String PS = "id, payslip_number, employee_id, employee_number, employee_name, role, department, contract_type, cnps_matricule, period_month, base_salary_xaf, on_call_allowance_xaf, clinical_risk_allowance_xaf, "
             + "transport_housing_allowance_xaf, gross_salary_xaf, cnps_pvid_employee_xaf, irpp_tax_xaf, cac_surtax_xaf, credit_foncier_employee_xaf, rav_tax_xaf, tdl_tax_xaf, total_employee_deductions_xaf, cnps_family_allowance_employer_xaf, "
-            + "cnps_pvid_employer_xaf, cnps_work_injury_employer_xaf, total_employer_cnps_xaf, net_payable_xaf, payment_method, dipe_declared, status, generated_by_actor, approved_by_actor, paid_at, generated_at, version";
+            + "cnps_pvid_employer_xaf, cnps_work_injury_employer_xaf, total_employer_cnps_xaf, net_payable_xaf, payment_method, dipe_declared, status, generated_by_actor, approved_by_actor, paid_at, generated_at, version, "
+            + "submitted_by_actor, submitted_at, approved_at, paid_by_actor, rejection_reason, rejected_by_actor, rejected_at";
 
     private static Payslip payslip(ResultSet rs, int n) throws SQLException {
         var calc = new CameroonPayroll.Result(rs.getLong("gross_salary_xaf"), rs.getLong("cnps_pvid_employee_xaf"), rs.getLong("irpp_tax_xaf"), rs.getLong("cac_surtax_xaf"), rs.getLong("credit_foncier_employee_xaf"), rs.getLong("rav_tax_xaf"),
@@ -123,7 +124,9 @@ public class JdbcWorkforceRepository implements WorkforceRepository {
         return new Payslip(rs.getString("id"), rs.getString("payslip_number"), rs.getString("employee_id"), rs.getString("employee_number"), rs.getString("employee_name"), rs.getString("role"), rs.getString("department"),
                 rs.getString("contract_type"), rs.getString("cnps_matricule"), rs.getString("period_month"), rs.getLong("base_salary_xaf"), rs.getLong("on_call_allowance_xaf"), rs.getLong("clinical_risk_allowance_xaf"),
                 rs.getLong("transport_housing_allowance_xaf"), calc, rs.getString("payment_method"), rs.getBoolean("dipe_declared"), PayslipStatus.fromDb(rs.getString("status")), rs.getString("generated_by_actor"),
-                rs.getString("approved_by_actor"), inst(rs.getTimestamp("paid_at")), rs.getTimestamp("generated_at").toInstant(), rs.getLong("version"));
+                rs.getString("approved_by_actor"), inst(rs.getTimestamp("paid_at")), rs.getTimestamp("generated_at").toInstant(), rs.getLong("version"),
+                new Payslip.Workflow(rs.getString("submitted_by_actor"), inst(rs.getTimestamp("submitted_at")), inst(rs.getTimestamp("approved_at")), rs.getString("paid_by_actor"), rs.getString("rejection_reason"),
+                        rs.getString("rejected_by_actor"), inst(rs.getTimestamp("rejected_at"))));
     }
 
     @Override
@@ -151,8 +154,11 @@ public class JdbcWorkforceRepository implements WorkforceRepository {
 
     @Override
     public boolean savePayslip(String t, Payslip before, Payslip a) {
-        return jdbc.update("update workforce.payslip set status = ?, approved_by_actor = ?, paid_at = ?, dipe_declared = ?, version = version + 1 where tenant_id = ? and id = ? and version = ?",
-                a.status().db(), a.approvedByActor(), ts(a.paidAt()), a.dipeDeclared(), t, a.id(), before.version()) > 0;
+        var w = a.workflow();
+        return jdbc.update("update workforce.payslip set status = ?, approved_by_actor = ?, paid_at = ?, dipe_declared = ?, submitted_by_actor = ?, submitted_at = ?, approved_at = ?, paid_by_actor = ?, rejection_reason = ?, "
+                        + "rejected_by_actor = ?, rejected_at = ?, version = version + 1 where tenant_id = ? and id = ? and version = ?",
+                a.status().db(), a.approvedByActor(), ts(a.paidAt()), a.dipeDeclared(), w.submittedByActor(), ts(w.submittedAt()), ts(w.approvedAt()), w.paidByActor(), w.rejectionReason(), w.rejectedByActor(), ts(w.rejectedAt()),
+                t, a.id(), before.version()) > 0;
     }
 
     @Override

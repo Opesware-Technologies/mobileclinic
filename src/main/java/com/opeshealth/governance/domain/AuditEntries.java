@@ -36,7 +36,9 @@ public final class AuditEntries {
             "GENERATE_PAYSLIP", "DECLARE_CNPS_DIPE", "CREATE_FORM_VERSION", "SUBMIT_VERSIONED_FORM", "UPDATE_WORKFLOW_RULE", "ADD_TERMINOLOGY_CONCEPT",
             "DISPATCH_NOTIFICATION_TEMPLATE", "CREATE_CHANGE_REQUEST",
             // V60260 (owner decision 2026-11-18): sync recovery (retry once / discard a rejected offline operation); not in the TypeScript list
-            "RETRY_SYNC_OPERATION", "DISCARD_SYNC_OPERATION");
+            "RETRY_SYNC_OPERATION", "DISCARD_SYNC_OPERATION",
+            // V60411 (owner decision 2026-11-19): payroll maker-checker workflow; not in the TypeScript list
+            "SUBMIT_PAYSLIP", "APPROVE_PAYSLIP", "REJECT_PAYSLIP", "PAY_PAYSLIP");
 
     /** TypeScript PlatformGlobalAuditEntry.actionType, verbatim. */
     public static final Set<String> PLATFORM_ACTIONS = Set.of(

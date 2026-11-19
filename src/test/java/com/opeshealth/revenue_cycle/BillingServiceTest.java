@@ -256,4 +256,35 @@ class BillingServiceTest {
         assertThat(seen.stream().map(Invoice::id).distinct().count()).isEqualTo(3);
         assertThat(p2.nextCursor()).isNull();
     }
+
+    @Test
+    void accountantGetsFinancialFieldsOnlyAndReadsPendingReconciliations() {
+        var admin = ctx("ten_b11", "admin", "f1");
+        var acc = ctx("ten_b11", "accountant", "*");
+        var pt = patient("ten_b11");
+        var tariffLine = new Line("Consultation generale", 1, 5_000, Category.CONSULTATION, false, "CONS-01", null);
+        var i = svc.createInvoice(admin, inv(pt.id(), 0, 0, tariffLine, new Line("Suspected malaria, febrile 3 days", 1, 2_000, Category.LAB)), "proj-1");
+        var full = svc.getInvoice(admin, i.id());
+        assertThat(full.patientName()).isEqualTo("Billed Patient");
+        var fin = svc.getInvoice(acc, i.id());
+        assertThat(fin.patientName()).isNull();                                                          // patient display id only
+        assertThat(fin.patientId()).isEqualTo(pt.id());
+        assertThat(fin.invoiceNumber()).isEqualTo(full.invoiceNumber());
+        assertThat(fin.totalAmount()).isEqualTo(7_000);
+        assertThat(fin.balanceDue()).isEqualTo(full.balanceDue());
+        assertThat(fin.lines().get(0).description()).isEqualTo("Consultation generale");                 // tariff name kept
+        assertThat(fin.lines().get(0).tariffCode()).isEqualTo("CONS-01");
+        assertThat(fin.lines().get(1).description()).isEqualTo("lab").doesNotContain("malaria");         // free text with clinical content withheld
+        assertThat(fin.lines().get(1).total()).isEqualTo(2_000);
+        assertThat(svc.invoices(acc, null, null, null, 10).items()).allSatisfy(x -> assertThat(x.patientName()).isNull());
+        var both = new TenantContext("ten_b11", Set.of("*"), "u-both", Set.of("accountant", "cashier"), false);   // union of roles: cashier keeps the full view
+        assertThat(svc.getInvoice(both, i.id()).patientName()).isEqualTo("Billed Patient");
+        assertThat(com.opeshealth.revenue_cycle.application.FinanceProjection.financeOnly(acc)).isTrue();
+        assertThat(com.opeshealth.revenue_cycle.application.FinanceProjection.financeOnly(both)).isFalse();
+        // pending reconciliations: readable by the accountant (dashboard tile), still refused to others; reconciling stays admin
+        var money = new com.opeshealth.revenue_cycle.application.MoneyControls(tx, app, new JdbcRevenueRepository(app), null, new JdbcIdempotencyKeys(app), CLOCK, false);
+        assertThat(money.unreconciled(acc, 10).items()).isNotNull();
+        assertThat(fail(() -> money.unreconciled(ctx("ten_b11", "cashier", "f1"), 10)).kind()).isEqualTo(Kind.FORBIDDEN);
+        assertThat(fail(() -> money.reconcile(acc, "x", "ref", null, "k")).kind()).isEqualTo(Kind.FORBIDDEN);
+    }
 }

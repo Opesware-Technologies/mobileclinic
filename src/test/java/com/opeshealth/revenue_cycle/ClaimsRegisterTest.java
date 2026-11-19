@@ -44,7 +44,7 @@ class ClaimsRegisterTest {
         Flyway.configure().dataSource(pg.getPostgresDatabase()).locations(locations.toArray(new String[0])).load().migrate();
         try (Connection c = pg.getPostgresDatabase().getConnection(); Statement s = c.createStatement()) {
             s.execute("CREATE ROLE cl_login LOGIN PASSWORD 'x' IN ROLE opes_app NOSUPERUSER NOBYPASSRLS");
-            s.execute("INSERT INTO platform.tenants (tenant_id, display_name) SELECT 'ten_l' || g, 'L' || g FROM generate_series(1, 5) g");
+            s.execute("INSERT INTO platform.tenants (tenant_id, display_name) SELECT 'ten_l' || g, 'L' || g FROM generate_series(1, 6) g");
         }
         DriverManagerDataSource ds = new DriverManagerDataSource(pg.getJdbcUrl("cl_login", "postgres"), "cl_login", "x");
         app = new JdbcTemplate(ds);
@@ -147,5 +147,20 @@ class ClaimsRegisterTest {
         var res = runConcurrently(jobs);
         assertThat(res).allMatch(r -> r instanceof Claim);
         assertThat(res.stream().map(r -> ((Claim) r).claimNumber()).distinct()).hasSize(8);
+    }
+
+    @Test
+    void accountantSeesClaimAmountsAndTariffCodesButNoDiagnoses() {
+        var c = ctx("ten_l6", "admin");
+        var acc = ctx("ten_l6", "accountant");
+        var cl = svc.create(c, claim("Synthetic Insurer"), "acc-1");
+        assertThat(svc.get(c, cl.id()).diagnosesJson()).contains("A09");
+        var fin = svc.get(acc, cl.id());
+        assertThat(fin.diagnosesJson()).isEqualTo("null");
+        assertThat(fin.totalXaf()).isEqualTo(13000);
+        assertThat(fin.itemsJson()).contains("CONS-1");
+        assertThat(svc.list(acc, null, 10)).allSatisfy(x -> assertThat(x.diagnosesJson()).doesNotContain("A09"));
+        assertThat(svc.fhirClaim(acc, cl.id())).doesNotContainKey("diagnosis").containsKey("item").containsKey("total");
+        assertThat(svc.fhirClaim(c, cl.id())).containsKey("diagnosis");
     }
 }

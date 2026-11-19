@@ -10,16 +10,17 @@ import { useModuleApi, useIdempotentWrite } from '../api/moduleSource';
 import { createSchedulingApi, type Appointment, type AppointmentAction, type QueueTicket, type Referral, type ReferralAction, type TicketAction } from '../api/schedulingApi';
 import { wpT, type WpLanguage } from '../i18n/wiringScreens';
 import { Banner, Field, Msgs, TabPanel, Tabs, btnCls, dash, errText, inputCls, primaryBtnCls, useAction } from './wiring/wiringUi.tsx';
+import { anyRole, effectiveRoles } from '../auth/effectiveRoles';
 
 type Tab = 'appointments' | 'queue' | 'referrals';
 type Api = NonNullable<ReturnType<typeof createSchedulingApi>>;
 type T = (s: string) => string;
 
-export const SchedulingDeskPanel: React.FC<{ role?: string; facilityId?: string; language?: WpLanguage }> = ({ role = 'clinician', facilityId = '', language = 'en' }) => {
+export const SchedulingDeskPanel: React.FC<{ role?: string; roles?: readonly string[]; facilityId?: string; language?: WpLanguage }> = ({ role = 'clinician', roles, facilityId = '', language = 'en' }) => {
   const t = wpT(language);
   const api = useModuleApi('outpatient_clinical', createSchedulingApi);
   const [tab, setTab] = useState<Tab>('appointments');
-  const mayAct = role === 'admin' || role === 'clinician' || role === 'triage_nurse';
+  const mayAct = anyRole(effectiveRoles(role, roles), ['admin', 'clinician', 'triage_nurse']);
   if (!api) return <Banner kind="info">{t('This server screen is not enabled for your clinic. The existing screens of the app keep working.')}</Banner>;
   return (
     <section aria-labelledby="sched-h" className="space-y-3">

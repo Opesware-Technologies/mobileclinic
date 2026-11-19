@@ -18,7 +18,9 @@ public final class WorkforceDtos {
     public record PayslipView(String id, String payslipNumber, String employeeId, String employeeNumber, String employeeName, String role, String department, String contractType, String cnpsMatricule, String periodMonth,
                               long baseSalaryXaf, long onCallAllowanceXaf, long clinicalRiskAllowanceXaf, long transportHousingAllowanceXaf, long grossSalaryXaf, long cnpsPvidEmployeeXaf, long irppTaxXaf, long cacSurtaxXaf,
                               long creditFoncierEmployeeXaf, long ravTaxXaf, long tdlTaxXaf, long totalEmployeeDeductionsXaf, long cnpsFamilyAllowanceEmployerXaf, long cnpsPvidEmployerXaf, long cnpsWorkInjuryEmployerXaf,
-                              long totalEmployerCnpsXaf, long netPayableXaf, String paymentMethod, boolean dipeDeclared, String status, String approvedBy, String paidAt, String generatedAt, long version) {}
+                              long totalEmployerCnpsXaf, long netPayableXaf, String paymentMethod, boolean dipeDeclared, String status, String approvedBy, String paidAt, String generatedAt, long version,
+                              String preparedBy, String submittedBy, String submittedAt, String approvedAt, String paidBy, String rejectionReason, String rejectedBy, String rejectedAt, boolean redacted) {}
+    public record PayslipRejectionRequest(String reason) {}
     public record PayslipPage(List<PayslipView> items, String nextCursor) {}
 
     private static String s(java.time.Instant i) { return i == null ? null : i.toString(); }
@@ -29,12 +31,20 @@ public final class WorkforceDtos {
                 e.phone(), e.email(), e.status().db(), e.emergencyContact(), e.lastAppraisalScore(), e.annualLeaveDaysRemaining(), e.assignedWard(), e.cnpsMatricule(), e.version());
     }
 
-    public static PayslipView view(Payslip p) {
+    public static PayslipView view(Payslip p) { return view(p, true); }
+
+    /**
+     * Role-based projection (HIPAA/GDPR "minimum necessary"): a finance reader who is not HR or admin sees the amounts it must approve and post, the employee number and name it
+     * needs to recognise the line, but NOT the personal identifiers (the CNPS social-security number). Payslips carry no bank account or contact fields.
+     */
+    public static PayslipView view(Payslip p, boolean withIdentifiers) {
         var c = p.calc();
-        return new PayslipView(p.id(), p.payslipNumber(), p.employeeId(), p.employeeNumber(), p.employeeName(), p.role(), p.department(), p.contractType(), p.cnpsMatricule(), p.periodMonth(), p.baseSalaryXaf(), p.onCallAllowanceXaf(),
+        var w = p.workflow();
+        return new PayslipView(p.id(), p.payslipNumber(), p.employeeId(), p.employeeNumber(), p.employeeName(), p.role(), p.department(), p.contractType(), withIdentifiers ? p.cnpsMatricule() : null, p.periodMonth(), p.baseSalaryXaf(), p.onCallAllowanceXaf(),
                 p.clinicalRiskAllowanceXaf(), p.transportHousingAllowanceXaf(), (long) c.grossSalaryXaf(), (long) c.cnpsPvidEmployeeXaf(), (long) c.irppTaxXaf(), (long) c.cacSurtaxXaf(), (long) c.creditFoncierEmployeeXaf(), (long) c.ravTaxXaf(),
                 (long) c.tdlTaxXaf(), (long) c.totalEmployeeDeductionsXaf(), (long) c.cnpsFamilyAllowanceEmployerXaf(), (long) c.cnpsPvidEmployerXaf(), (long) c.cnpsWorkInjuryEmployerXaf(), (long) c.totalEmployerCnpsXaf(),
-                (long) c.netPayableXaf(), p.paymentMethod(), p.dipeDeclared(), p.status().db(), p.approvedByActor(), s(p.paidAt()), s(p.generatedAt()), p.version());
+                (long) c.netPayableXaf(), p.paymentMethod(), p.dipeDeclared(), p.status().db(), p.approvedByActor(), s(p.paidAt()), s(p.generatedAt()), p.version(),
+                p.generatedByActor(), w.submittedByActor(), s(w.submittedAt()), s(w.approvedAt()), w.paidByActor(), w.rejectionReason(), w.rejectedByActor(), s(w.rejectedAt()), !withIdentifiers);
     }
 
     public record ShiftRequest(String facilityId, String userId, String userName, String startTime, String endTime, String role, String assignedArea) {}

@@ -13,8 +13,10 @@ const rows: Row<A>[] = [
   { name: 'listPayslips', call: (a) => a.listPayslips({ employeeId: 'e1', periodMonth: '2026-10', status: 'draft' }), method: 'GET', path: `${B}/payslips?employeeId=e1&periodMonth=2026-10&status=draft`, idem: false },
   { name: 'generatePayslip', call: (a) => a.generatePayslip(body), method: 'POST', path: `${B}/payslips`, idem: true, body: { x: 1 } },
   { name: 'getPayslip', call: (a) => a.getPayslip('p1'), method: 'GET', path: `${B}/payslips/p1`, idem: false },
-  { name: 'approvePayslip', call: (a) => a.approvePayslip('p1'), method: 'POST', path: `${B}/payslips/p1/approval`, idem: false },
-  { name: 'markPayslipPaid', call: (a) => a.markPayslipPaid('p1'), method: 'POST', path: `${B}/payslips/p1/payment`, idem: false },
+  { name: 'submitPayslip', call: (a) => a.submitPayslip('p1', 1), method: 'POST', path: `${B}/payslips/p1/submission`, idem: true, ifMatch: '"1"' },
+  { name: 'approvePayslip', call: (a) => a.approvePayslip('p1', 2), method: 'POST', path: `${B}/payslips/p1/approval`, idem: true, ifMatch: '"2"' },
+  { name: 'rejectPayslip', call: (a) => a.rejectPayslip('p1', 2, 'why'), method: 'POST', path: `${B}/payslips/p1/rejection`, idem: true, ifMatch: '"2"', body: { reason: 'why' } },
+  { name: 'markPayslipPaid', call: (a) => a.markPayslipPaid('p1', 3), method: 'POST', path: `${B}/payslips/p1/payment`, idem: true, ifMatch: '"3"' },
   { name: 'declarePayslipDipe', call: (a) => a.declarePayslipDipe('p1'), method: 'POST', path: `${B}/payslips/p1/dipe-declaration`, idem: false },
 ];
 describeClient('workforce', (c) => createWorkforceApi(c), rows, { idemRetry: (a, k) => a.generatePayslip(body, k) });

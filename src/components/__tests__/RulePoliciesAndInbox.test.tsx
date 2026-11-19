@@ -54,6 +54,15 @@ describe('RulePoliciesPanel', () => {
       unmount();
     }
   });
+  it('a multi-role user gets the union: primary role clinician plus admin may act', async () => {
+    const routes = { [`GET ${RP}`]: () => ({ items: [fam] }), [`GET ${RP}/news2`]: () => pol, [`GET ${RP}/news2/versions`]: () => ({ items: [ver] }) };
+    installApi([], routes);
+    render(<RulePoliciesPanel role="clinician" roles={['clinician', 'admin']} />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Open' }));
+    await screen.findByTestId('policy-detail');
+    expect(screen.queryByRole('button', { name: 'Propose (draft)' })).not.toBeNull();
+    expect(screen.queryByText(/Read-only: your role/)).toBeNull();
+  });
   it('a 403 on approve is shown', async () => {
     installApi([], { [`GET ${RP}`]: () => ({ items: [fam] }), [`GET ${RP}/news2`]: () => pol, [`GET ${RP}/news2/versions`]: () => ({ items: [ver] }), [`POST ${RP}/news2/versions/v2/approve`]: () => ({ status: 403, body: { status: 403, detail: 'maker cannot approve' } }) });
     render(<RulePoliciesPanel role="admin" />);

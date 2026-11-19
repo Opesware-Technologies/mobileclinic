@@ -27,7 +27,7 @@ const FR: Record<string, string> = {
   'Pending invoices': 'Factures en attente', 'Refunds awaiting decision': 'Remboursements en attente de décision',
   'Reconciliation pending': 'Rapprochements en attente',
   'Shift variances': 'Écarts de caisse', 'Receivables ageing (XAF)': 'Ancienneté des créances (XAF)',
-  'Payables': 'Dettes fournisseurs', 'Payroll due (approved, unpaid)': 'Paie due (approuvée, non payée)',
+  'Payables': 'Dettes fournisseurs', 'Payroll due (approved, unpaid)': 'Paie due (approuvée, non payée)', 'Payroll awaiting approval': 'Paie en attente d’approbation',
   'Claims pending submission': 'Demandes de remboursement à soumettre', 'Rejected claims': 'Demandes rejetées',
   'Reports and exports': 'Rapports et exports', 'Financial reports': 'Rapports financiers', 'Document templates': 'Modèles de documents',
   'Staff on duty': 'Personnel en service', 'Absences today (roster gaps)': "Absences aujourd'hui (trous de planning)",

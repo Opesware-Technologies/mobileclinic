@@ -18,6 +18,7 @@ import { createWorkflowApi, type Desk, type DispenseResult, type Invoice, type W
 import { createPricingMoneyApi } from '../api/pricingMoneyApi';
 import { wfT, type WfLanguage } from '../i18n/workflowScreens';
 import { PrescriptionOrdersPanel } from './PrescriptionOrdersPanel';
+import { anyRole, effectiveRoles } from '../auth/effectiveRoles';
 
 /** Mirrors the server (WorkflowService.WORK_ROLES): only these roles may act; saas_admin can read. */
 export const WORK_ROLES: ReadonlyArray<AppRole> = ['admin', 'clinician'];
@@ -37,13 +38,14 @@ export function problemText(p: ProblemInfo, t: (s: string) => string): string {
   return p.message;
 }
 
-export const DeskQueue: React.FC<{ desk: Desk; role: AppRole; language?: WfLanguage; baseMs?: number }> = ({ desk, role, language = 'en', baseMs }) => {
+export const DeskQueue: React.FC<{ desk: Desk; role: AppRole; roles?: readonly AppRole[]; language?: WfLanguage; baseMs?: number }> = ({ desk, role, roles, language = 'en', baseMs }) => {
+  const rs = effectiveRoles(role, roles);
   const t = wfT(language);
   const api = useModuleApi('hospital_operations', createWorkflowApi);
   const revenueOn = useApiFlag('revenue_cycle');
   const flagOn = api !== null;
-  const mayDispense = canDispenseDesk(role);
-  const mayWork = canWorkDesk(role) || (desk === 'pharmacy' && mayDispense);
+  const mayDispense = anyRole(rs, canDispenseDesk);
+  const mayWork = anyRole(rs, canWorkDesk) || (desk === 'pharmacy' && mayDispense);
 
   const load = useMemo(() => (api ? () => api.listQueue(desk, { limit: 200 }) : null), [api, desk]);
   const poll = usePolling(load, { baseMs });

@@ -13,6 +13,7 @@ import { useModuleApi } from '../api/dataSourceCommon';
 import { createPayApi } from '../api/payPricingApi';
 import { PayScalesPanel } from './PayScalesPanel.tsx';
 import { loadSalaryData, saveSalaryProfile } from '../salary/salaryStore.ts';
+import { anyRole, effectiveRoles } from '../auth/effectiveRoles';
 
 export const canEditSalaries = (role: AppRole) => role === 'admin';
 
@@ -33,8 +34,8 @@ const FIELDS: Array<[Field, string]> = [['baseSalaryXaf', 'Base salary'], ['onCa
 interface Row { grade: string; effectiveDate: string; values: Record<Field, string>; set: boolean }
 const input = 'border rounded px-2 py-1 w-full text-xs';
 
-export const SalarySetup: React.FC<{ role: AppRole; language?: string }> = ({ role, language = 'en' }) => {
-  const t = tr(language); const mayEdit = canEditSalaries(role);
+export const SalarySetup: React.FC<{ role: AppRole; roles?: readonly AppRole[]; language?: string }> = ({ role, roles, language = 'en' }) => {
+  const t = tr(language); const mayEdit = anyRole(effectiveRoles(role, roles), canEditSalaries);
   const payApi = useModuleApi('workforce', createPayApi);
   const [tick, setTick] = useState(0);
   const { staff, profiles } = useMemo(() => loadSalaryData(), [tick]);

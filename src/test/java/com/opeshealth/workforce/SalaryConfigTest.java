@@ -324,8 +324,8 @@ class SalaryConfigTest {
         var hr = ctx("ten_s8", "hr_payroll", "u-hr");
         assertThat(putApproved(hr, e.id(), cfg("2026-03-01", base(470_000))).value().createdBy()).isEqualTo("u-hr");
         assertThat(fail(() -> staff.getPayslip(hr, "x")).kind()).isEqualTo(Kind.NOT_FOUND);                       // hr_payroll now reads payslips (owner task); unknown id
-        assertThat(fail(() -> staff.approve(hr, "x")).kind()).isEqualTo(Kind.FORBIDDEN);                          // approval and payment stay admin only
-        assertThat(fail(() -> staff.markPaid(hr, "x")).kind()).isEqualTo(Kind.FORBIDDEN);
+        assertThat(fail(() -> staff.approve(hr, "x", 1, "k")).kind()).isEqualTo(Kind.FORBIDDEN);                  // approval and payment: admin or accountant (maker-checker), never HR
+        assertThat(fail(() -> staff.markPaid(hr, "x", 1, "k")).kind()).isEqualTo(Kind.FORBIDDEN);
     }
 
     @Test

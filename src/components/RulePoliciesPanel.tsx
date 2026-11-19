@@ -12,13 +12,14 @@ import { createRulePoliciesApi, type RulePolicy, type RulePolicyFamily, type Rul
 import { wpT, type WpLanguage } from '../i18n/wiringScreens';
 import { Banner, Field, Msgs, btnCls, dash, errText, inputCls, primaryBtnCls, useAction, useRuntimeClient } from './wiring/wiringUi.tsx';
 import { useMemo } from 'react';
+import { anyRole, effectiveRoles } from '../auth/effectiveRoles';
 
-export const RulePoliciesPanel: React.FC<{ role?: string; language?: WpLanguage }> = ({ role = 'admin', language = 'en' }) => {
+export const RulePoliciesPanel: React.FC<{ role?: string; roles?: readonly string[]; language?: WpLanguage }> = ({ role = 'admin', roles, language = 'en' }) => {
   const t = wpT(language);
   const client = useRuntimeClient();
   const api = useMemo(() => (client ? createRulePoliciesApi(client) : null), [client]);
   // Only the roles the server accepts for propose/approve/reject (expected-roles.json): admin and platform_admin.
-  const mayAct = role === 'admin' || role === 'platform_admin';
+  const mayAct = anyRole(effectiveRoles(role, roles), ['admin', 'platform_admin']);   // union of every role the user holds
   const [families, setFamilies] = useState<RulePolicyFamily[]>([]);
   const [loadErr, setLoadErr] = useState<string | null>(null);
   const [sel, setSel] = useState('');

@@ -335,7 +335,8 @@ export type AuditAction =
   | 'GENERATE_PAYSLIP' | 'DECLARE_CNPS_DIPE'
   | 'CREATE_FORM_VERSION' | 'SUBMIT_VERSIONED_FORM' | 'UPDATE_WORKFLOW_RULE'
   | 'ADD_TERMINOLOGY_CONCEPT' | 'DISPATCH_NOTIFICATION_TEMPLATE' | 'CREATE_CHANGE_REQUEST'
-  | 'RETRY_SYNC_OPERATION' | 'DISCARD_SYNC_OPERATION';
+  | 'RETRY_SYNC_OPERATION' | 'DISCARD_SYNC_OPERATION'
+  | 'SUBMIT_PAYSLIP' | 'APPROVE_PAYSLIP' | 'REJECT_PAYSLIP' | 'PAY_PAYSLIP';
 
 export interface MpiPatientRecord {
   ins: string; // Cameroon National Health ID
@@ -1656,7 +1657,7 @@ export interface PayrollSlipRecord {
   netPayableXaf: number;
   paymentMethod: string;
   dipeDeclared: boolean;
-  status: 'draft' | 'approved' | 'paid';
+  status: 'draft' | 'submitted' | 'approved' | 'paid';
   generatedAt: string;
 }
 

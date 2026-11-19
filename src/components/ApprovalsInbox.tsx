@@ -13,15 +13,19 @@ import { createOrderingApi } from '../api/orderingApi';
 import { createRulePoliciesApi } from '../api/rulePoliciesApi';
 import { wpT, type WpLanguage } from '../i18n/wiringScreens';
 import { Banner, btnCls, errText, useRuntimeClient } from './wiring/wiringUi.tsx';
+import { anyRole, effectiveRoles } from '../auth/effectiveRoles';
 
 export interface InboxItem { key: string; source: string; title: string; detail: string; target: string }
 
-export const ApprovalsInbox: React.FC<{ role?: string; language?: WpLanguage; onOpen?: (target: string) => void }> = ({ role = 'admin', language = 'en', onOpen }) => {
+export const ApprovalsInbox: React.FC<{ role?: string; roles?: readonly string[]; language?: WpLanguage; onOpen?: (target: string) => void }> = ({ role = 'admin', roles, language = 'en', onOpen }) => {
+  const rolesKey = effectiveRoles(role, roles).join(',');
+  const isAdmin = rolesKey.split(',').includes('admin');
+  const isRuleChecker = anyRole(rolesKey.split(','), ['admin', 'saas_admin']);
   const t = wpT(language);
   const money = useModuleApi('revenue_cycle', createMoneyControlsApi);
   const ordering = useModuleApi('orders_medication', createOrderingApi);
   const client = useRuntimeClient();
-  const rules = useMemo(() => (client && (role === 'admin' || role === 'saas_admin') ? createRulePoliciesApi(client) : null), [client, role]);
+  const rules = useMemo(() => (client && isRuleChecker ? createRulePoliciesApi(client) : null), [client, isRuleChecker]);
   const [items, setItems] = useState<InboxItem[]>([]);
   const [failed, setFailed] = useState<string[]>([]);
   const [loading, setLoading] = useState(false);
@@ -33,12 +37,12 @@ export const ApprovalsInbox: React.FC<{ role?: string; language?: WpLanguage; on
     const src = async (name: string, fn: () => Promise<InboxItem[]>) => { try { out.push(...(await fn())); } catch (e) { bad.push(`${t(name)} (${errText(e, t)})`); } };
     await Promise.all([
       money && src('Source: refunds', async () => (await money.listRefunds({ status: 'requested', limit: 50 })).items.map((r) => ({ key: `refund-${r.id}`, source: 'refunds', title: t('Refund request'), detail: `${r.paymentId} · ${r.amount} XAF · ${r.requestedBy} · ${r.reason}`, target: 'money-controls' }))),
-      money && role === 'admin' && src('Source: payment reconciliation', async () => (await money.listPendingReconciliations({ limit: 50 })).items.map((p) => ({ key: `recon-${p.id}`, source: 'reconciliation', title: t('Payment to reconcile'), detail: `${p.paymentNumber} · ${p.amount} XAF · ${p.method}`, target: 'money-controls' }))),
+      money && isAdmin && src('Source: payment reconciliation', async () => (await money.listPendingReconciliations({ limit: 50 })).items.map((p) => ({ key: `recon-${p.id}`, source: 'reconciliation', title: t('Payment to reconcile'), detail: `${p.paymentNumber} · ${p.amount} XAF · ${p.method}`, target: 'money-controls' }))),
       ordering && src('Source: verbal orders', async () => (await ordering.listVerbalOrders({ state: 'recorded', limit: 50 })).items.map((o) => ({ key: `verbal-${o.id}`, source: 'verbal', title: t('Verbal order to co-sign'), detail: `${o.patientId} · ${o.orderText}${o.overdue ? ` · ${t('Overdue')}` : ''}`, target: 'ordering' }))),
       rules && src('Source: rule policies', async () => (await rules.listFamilies()).items.filter((f) => f.pendingProposals > 0).map((f) => ({ key: `rule-${f.family}`, source: 'rules', title: t('Rule change proposal'), detail: `${f.family} · ${f.rule} · ${f.pendingProposals}`, target: 'rule-policies' }))),
     ]);
     setItems(out); setFailed(bad); setLoading(false);
-  }, [money, ordering, rules, role, t]);
+  }, [money, ordering, rules, isAdmin, t]);
   useEffect(() => { if (any) void load(); }, [any, load]);
 
   if (!any) return <Banner kind="info">{t('No approval source is enabled for your clinic.')}</Banner>;

@@ -25,18 +25,19 @@ const FR_ORD: Record<string, string> = {
 };
 const ordT = (language: string | undefined) => { const base = wpT(language); return (s: string) => (language === 'fr' && FR_ORD[s] ? FR_ORD[s] : base(s)); };
 import { Banner, Field, Msgs, TabPanel, Tabs, btnCls, dash, errText, inputCls, primaryBtnCls, useAction } from './wiring/wiringUi.tsx';
+import { anyRole, effectiveRoles } from '../auth/effectiveRoles';
 
 type Tab = 'order' | 'verbal' | 'reconcile';
 type Api = NonNullable<ReturnType<typeof createOrderingApi>>;
 type T = (s: string) => string;
 
-export const OrderingDeskPanel: React.FC<{ role?: string; facilityId?: string; language?: WpLanguage }> = ({ role = 'clinician', facilityId = '', language = 'en' }) => {
+export const OrderingDeskPanel: React.FC<{ role?: string; roles?: readonly string[]; facilityId?: string; language?: WpLanguage }> = ({ role = 'clinician', roles, facilityId = '', language = 'en' }) => {
   const t = ordT(language);
   const api = useModuleApi('orders_medication', createOrderingApi);
   const [tab, setTab] = useState<Tab>('order');
   // One patient for every tab: the CPOE review, verbal orders and reconciliation all work on the same picked patient.
   const [patient, setPatient] = useState<PickedPatient | null>(null);
-  const clinician = role === 'clinician';
+  const clinician = anyRole(effectiveRoles(role, roles), ['clinician']);
   if (!api) return <Banner kind="info">{t('This server screen is not enabled for your clinic. The existing screens of the app keep working.')}</Banner>;
   return (
     <section aria-labelledby="ord-h" className="space-y-3">
