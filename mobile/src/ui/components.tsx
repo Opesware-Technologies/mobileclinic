@@ -217,8 +217,8 @@ export function Row({ title, subtitle, right, onPress, accessibilityLabel, leadi
       {priority ? <View style={{ position: 'absolute', left: -space.l, top: 8, bottom: 8, width: 3, borderRadius: 2, backgroundColor: priority === 'critical' ? colors.danger : '#DC6803' }} /> : null}
       {leading ? <View style={{ marginRight: space.m }}>{leading}</View> : null}
       <View style={{ flex: 1, paddingVertical: space.m }}>
-        <T variant="body" style={{ fontWeight: '600' }} numberOfLines={2}>{title}</T>
-        {subtitle ? <T variant="secondary" muted numberOfLines={2} style={{ marginTop: 2 }}>{subtitle}</T> : null}
+        <T variant="body" style={{ fontWeight: '600' }}>{title}</T>
+        {subtitle ? <T variant="secondary" muted style={{ marginTop: 2 }}>{subtitle}</T> : null}
       </View>
       {right ? <View style={{ marginLeft: space.s }}>{right}</View> : null}
       {onPress ? <Ionicons name="chevron-forward" size={18} color={colors.textMuted} style={{ marginLeft: space.s }} /> : null}
@@ -260,13 +260,16 @@ export function Badge({ text, tone = 'neutral' }: { text: string; tone?: Tone })
 
 /** Segmented control for 2–4 in-page views. */
 export function Segmented<V extends string>({ value, options, onChange, label }: { value: V; options: { value: V; label: string }[]; onChange: (v: V) => void; label: string }) {
+  // more than 3 options on a phone: two per row so labels never squeeze into each other
+  const width = useWindowDimensions().width;
+  const twoRows = options.length > 3 && width < WIDE_BREAKPOINT;
   return (
-    <View accessibilityRole="radiogroup" accessibilityLabel={label} style={styles.segment}>
+    <View accessibilityRole="radiogroup" accessibilityLabel={label} style={[styles.segment, twoRows && { flexWrap: 'wrap', rowGap: 3 }]}>
       {options.map((o) => {
         const on = o.value === value;
         return (
           <Pressable key={o.value} accessibilityRole="radio" accessibilityState={{ selected: on }} accessibilityLabel={o.label}
-            onPress={() => { Haptics.selectionAsync().catch(() => undefined); onChange(o.value); }} style={[styles.segmentItem, on && styles.segmentOn]}>
+            onPress={() => { Haptics.selectionAsync().catch(() => undefined); onChange(o.value); }} style={[styles.segmentItem, twoRows && { flexBasis: '48%' }, on && styles.segmentOn]}>
             <T variant="label" style={{ color: on ? colors.navy : colors.textMuted, textAlign: 'center' }}>{o.label}</T>
           </Pressable>
         );
@@ -398,7 +401,7 @@ export function Stat({ label, value, tone = 'neutral', onPress, icon, chip, okTe
   return (
     <Pressable accessibilityRole={onPress ? 'button' : 'summary'} accessibilityLabel={`${label}: ${value}${chip ? `, ${chip}` : ''}`} onPress={onPress} disabled={!onPress}
       style={({ pressed }) => [styles.card, styles.stat, bp === 'tablet' && { flexBasis: '22%' }, bp === 'compact' && { flexBasis: '100%' }, pressed && { opacity: 0.85 }]}>
-      <T variant="small" muted style={styles.overline} numberOfLines={2}>{label.toUpperCase()}</T>
+      <T variant="small" muted style={styles.overline}>{label.toUpperCase()}</T>
       <T variant="largeTitle" num style={{ marginTop: space.xs, color: colors.navy }}>{value}</T>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.xs, marginTop: space.xs, minHeight: 20 }}>
         <Ionicons name={chip ? TONE[tone].icon : icon ?? 'checkmark-circle-outline'} size={16} color={chip ? TONE[tone].fg : colors.textMuted} />

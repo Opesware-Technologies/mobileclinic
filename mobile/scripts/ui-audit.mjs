@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * UI audit for the practitioner screens. Builds nothing itself: run `EXPO_PUBLIC_DEMO=1 npx expo export --platform web --output-dir dist-audit`
+ * UI audit for the practitioner and patient screens. Builds nothing itself: run `EXPO_PUBLIC_DEMO=1 npx expo export --platform web --output-dir dist-audit`
  * first (or use `npm run audit:ui`). Serves that export, opens every practitioner screen for every role at phone/landscape/iPad sizes in
  * Playwright Chromium (synthetic demo data), and fails on:
  *  - horizontal overflow (page wider than the viewport, or text running past the right edge outside a horizontal scroller)
@@ -44,6 +44,9 @@ const SCREENS = [
   ['clinician', '/'], ['clinician', '/patients'], ['clinician', '/patient/p1'], ['clinician', '/encounter/e1'], ['clinician', '/register'],
   ['clinician', '/inbox'], ['clinician', '/lab'], ['clinician', '/more'], ['clinician', '/worklist/doctor'],
   ['lab_technician', '/'], ['lab_technician', '/lab'], ['pharmacist', '/'], ['pharmacist', '/pharmacy'], ['cashier', '/'], ['radiographer', '/worklist/imaging'],
+  ['patient', '/'], ['patient', '/appointments'], ['patient', '/records'], ['patient', '/bills'], ['patient', '/profile'],
+  ['patient', '/appointment/a1'], ['patient', '/appointment/request'], ['patient', '/bill/v1'], ['patient', '/document/d1'], ['patient', '/result/r1'],
+  ['patient', '/messages'], ['patient', '/compose'], ['patient', '/preferences'], ['patient', '/receipt/pay1'], ['patient', '/message/m1'],
   ['admin', '/'], ['triage_nurse', '/settings'], ['triage_nurse', '/about'], ['triage_nurse', '/sync'], ['triage_nurse', '/verify'], ['pharmacist', '/emar'],
 ];
 const VIEWPORTS = [[320, 640], [360, 760], [390, 844], [430, 932], [844, 390], [768, 1024], [1024, 1366], [1366, 1024]];

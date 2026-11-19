@@ -2,7 +2,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { router, useLocalSearchParams } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
 import { useEffect, useState } from 'react';
-import { Share, View } from 'react-native';
+import { Share, useWindowDimensions, View } from 'react-native';
 import { Badge, Button, Card, KeyValue, ProblemView, Row, Screen, Section, Segmented, Skeleton, T, useWide } from '../../ui/components';
 import { colors, space } from '../../ui/theme';
 import { date, flagOf, rangeText, verifyLink } from '../format';
@@ -55,6 +55,8 @@ export function ResultsList() {
 }
 
 export function ResultDetail({ id, mode }: { id: string; mode: Mode }) {
+  // below 360 pt the test name takes its own line so value and range never collide
+  const narrow = useWindowDimensions().width < 360;
   const { t, lang } = usePT();
   const q = useItem(useResults(), id);
   const r = q.data;
@@ -78,8 +80,8 @@ export function ResultDetail({ id, mode }: { id: string; mode: Mode }) {
           return (
             <View key={i} accessible accessibilityLabel={`${o.name}: ${o.value}${o.unit ? ` ${o.unit}` : ''}. ${t('range')}: ${rangeText(o)}. ${f === 'N' ? t('normal') : f}`}
               style={{ paddingVertical: space.m, borderBottomWidth: i === r.observations.length - 1 ? 0 : 1, borderBottomColor: colors.hairline }}>
-              <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-                <T style={{ flex: 2, fontWeight: '500' }}>{o.name}</T>
+              <View style={{ flexDirection: 'row', alignItems: 'center', flexWrap: narrow ? 'wrap' : 'nowrap', columnGap: space.s }}>
+                <T style={{ flex: narrow ? undefined : 2, flexBasis: narrow ? '100%' : undefined, fontWeight: '500' }}>{o.name}</T>
                 <T num style={{ flex: 1.3, textAlign: 'right', fontWeight: abn ? '700' : '400', color: abn ? (f.length === 2 ? colors.danger : colors.warning) : colors.text }}>
                   {o.value}{o.unit ? ` ${o.unit}` : ''}
                 </T>
