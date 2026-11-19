@@ -12,7 +12,7 @@ const cx = (...parts: Array<string | false | null | undefined>) => parts.filter(
 /** Neutral white surface with a 1px border. */
 export const Card: React.FC<React.HTMLAttributes<HTMLElement> & { as?: 'section' | 'div' | 'article'; padded?: boolean }> = ({ as = 'div', padded = true, className, children, ...rest }) => {
   const Tag = as as 'div';
-  return <Tag {...rest} className={cx('bg-white border border-slate-200 rounded-xl', padded && 'p-4 sm:p-5', className)}>{children}</Tag>;
+  return <Tag {...rest} className={cx('glass rounded-2xl', padded && 'p-4 sm:p-5', className)}>{children}</Tag>;
 };
 
 /** Page/section title with optional back action and right-hand actions; wraps on narrow screens. */
@@ -27,7 +27,7 @@ export const PageHeader: React.FC<{ title: string; subtitle?: string; onBack?: (
           </Button>
         )}
         <div className="min-w-0">
-          <H className={cx('text-slate-900 break-words', level === 1 ? 'text-xl' : 'text-base')}>{title}</H>
+          <H className={cx('text-slate-900 break-words', level === 1 ? 'text-2xl font-semibold tracking-tight' : 'text-base font-semibold')}>{title}</H>
           {subtitle && <p className="text-sm text-slate-600 mt-0.5">{subtitle}</p>}
         </div>
       </div>
@@ -71,7 +71,7 @@ export const Badge: React.FC<{ tone?: BadgeTone; children: React.ReactNode; clas
 
 /** Table that scrolls horizontally inside its own box, never the page. */
 export const Table: React.FC<React.TableHTMLAttributes<HTMLTableElement> & { label?: string }> = ({ label, className, children, ...rest }) => (
-  <div className="ui-table-wrap border border-slate-200 rounded-xl bg-white" role="region" aria-label={label} tabIndex={label ? 0 : undefined}>
+  <div className="ui-table-wrap border border-slate-200/70 rounded-xl bg-white/60" role="region" aria-label={label} tabIndex={label ? 0 : undefined}>
     <table {...rest} className={cx('w-full text-sm text-left [&_th]:px-3 [&_th]:py-2 [&_th]:font-semibold [&_th]:text-slate-700 [&_th]:bg-slate-50 [&_th]:border-b [&_th]:border-slate-200 [&_td]:px-3 [&_td]:py-2 [&_td]:border-b [&_td]:border-slate-100', className)}>
       {children}
     </table>
