@@ -82,6 +82,21 @@
         "eventType": "patient_access.portal_link.revoked",
         "aggregateType": "portal_link",
         "schemaVersion": 1
+      },
+      {
+        "eventType": "patient_access.wristband.issued",
+        "aggregateType": "patient",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "patient_access.precaution.started",
+        "aggregateType": "patient",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "patient_access.precaution.ended",
+        "aggregateType": "patient",
+        "schemaVersion": 1
       }
     ],
     "outpatient_clinical": [
@@ -123,6 +138,11 @@
       {
         "eventType": "outpatient_clinical.remote_consult_migration.completed",
         "aggregateType": "migration_run",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "outpatient_clinical.result_acknowledgement.recorded",
+        "aggregateType": "result_acknowledgement",
         "schemaVersion": 1
       }
     ],
@@ -320,6 +340,16 @@
       {
         "eventType": "patient_engagement.notification.delivered",
         "aggregateType": "notification",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "patient_engagement.portal_message.received",
+        "aggregateType": "portal_message",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "patient_engagement.portal_message.replied",
+        "aggregateType": "portal_message",
         "schemaVersion": 1
       },
       {
@@ -1900,6 +1930,16 @@
       {
         "eventType": "platform.sync.review_queued",
         "aggregateType": "sync_review",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "platform.push_device.registered",
+        "aggregateType": "push_device",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "platform.push_device.removed",
+        "aggregateType": "push_device",
         "schemaVersion": 1
       }
     ]

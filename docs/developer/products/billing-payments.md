@@ -1,6 +1,6 @@
 # Payments
 
-Product slug: `billing-payments`. 93 operations.
+Product slug: `billing-payments`. 98 operations.
 
 | Method | Path | Operation |
 |---|---|---|
@@ -67,6 +67,11 @@ Product slug: `billing-payments`. 93 operations.
 | GET | `/api/v1/revenue-cycle/payments` | listPayments |
 | GET | `/api/v1/revenue-cycle/payments/{id}` | getPayment |
 | POST | `/api/v1/revenue-cycle/payments/{id}/reconciliation` | reconcilePayment |
+| GET | `/api/v1/revenue-cycle/portal/patients/{patientId}/invoices` | listMyPortalInvoices |
+| GET | `/api/v1/revenue-cycle/portal/patients/{patientId}/invoices/{invoiceId}` | getMyPortalInvoice |
+| POST | `/api/v1/revenue-cycle/portal/patients/{patientId}/invoices/{invoiceId}/mobile-money-payments` | payMyPortalInvoiceByMobileMoney |
+| GET | `/api/v1/revenue-cycle/portal/patients/{patientId}/invoices/{invoiceId}/mobile-money-payments/{id}` | getMyPortalMobileMoneyPayment |
+| GET | `/api/v1/revenue-cycle/portal/patients/{patientId}/payments` | listMyPortalPayments |
 | GET | `/api/v1/revenue-cycle/pricing/export` | exportPriceList |
 | POST | `/api/v1/revenue-cycle/pricing/import` | importPriceList |
 | GET | `/api/v1/revenue-cycle/pricing/readiness` | getPricingReadiness |
@@ -1576,6 +1581,118 @@ Request body: `ReconcileRequest`
 | 409 | RFC 9457 problem details | ProblemDetail |
 | default | RFC 9457 problem details | ProblemDetail |
 
+### `GET /api/v1/revenue-cycle/portal/patients/{patientId}/invoices`
+
+Operation: `listMyPortalInvoices`  
+Tag: revenue_cycle
+
+Role patient only (checked before any header or body); the patient must be linked to the caller's account, otherwise 404. Issued invoices (drafts hidden). Flag api.revenue_cycle.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `patientId` | path | yes | string |
+| `cursor` | query | no | string |
+| `limit` | query | no | integer |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | PortalInvoicePage |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/revenue-cycle/portal/patients/{patientId}/invoices/{invoiceId}`
+
+Operation: `getMyPortalInvoice`  
+Tag: revenue_cycle
+
+Role patient only (checked before any header or body); the patient must be linked to the caller's account, otherwise 404. One issued invoice with its lines and payments (drafts are 404).
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `patientId` | path | yes | string |
+| `invoiceId` | path | yes | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | PortalInvoiceDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/revenue-cycle/portal/patients/{patientId}/invoices/{invoiceId}/mobile-money-payments`
+
+Operation: `payMyPortalInvoiceByMobileMoney`  
+Tag: revenue_cycle
+
+Role patient only (checked before any header or body); the patient must be linked to the caller's account, otherwise 404. Starts a mobile-money collection through the payment-provider port; 202 pending until the provider confirms. Needs flags api.revenue_cycle and api.provider_adapters. Idempotent on the key.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `patientId` | path | yes | string |
+| `invoiceId` | path | yes | string |
+| `Idempotency-Key` | header | yes | string |
+
+Request body: `PortalMobileMoneyRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `amount` | integer | yes |
+| `payerPhone` | string | yes |
+| `provider` | string | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 202 | OK | PortalMobileMoneyCollection |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 503 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/revenue-cycle/portal/patients/{patientId}/invoices/{invoiceId}/mobile-money-payments/{id}`
+
+Operation: `getMyPortalMobileMoneyPayment`  
+Tag: revenue_cycle
+
+Role patient only (checked before any header or body); the patient must be linked to the caller's account, otherwise 404. Status of one of the patient's own mobile-money collections (pending until the provider confirms). Needs flags api.revenue_cycle and api.provider_adapters.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `patientId` | path | yes | string |
+| `invoiceId` | path | yes | string |
+| `id` | path | yes | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | PortalMobileMoneyCollection |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/revenue-cycle/portal/patients/{patientId}/payments`
+
+Operation: `listMyPortalPayments`  
+Tag: revenue_cycle
+
+Role patient only (checked before any header or body); the patient must be linked to the caller's account, otherwise 404. Payments recorded against the patient's invoices. Flag api.revenue_cycle.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `patientId` | path | yes | string |
+| `cursor` | query | no | string |
+| `limit` | query | no | integer |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | PortalPaymentPage |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
 ### `GET /api/v1/revenue-cycle/pricing/export`
 
 Operation: `exportPriceList`  
@@ -1704,7 +1821,7 @@ Role: admin. Non-cash payments not yet reconciled, oldest first.
 Operation: `listRefunds`  
 Tag: revenue_cycle
 
-Roles: admin, cashier, clinician, saas_admin.
+Roles: admin, cashier, clinician, saas_admin, accountant. An accountant-only reader gets reasonCategory without the free-text reasons (redacted=true).
 
 | Parameter | In | Required | Type |
 |---|---|---|---|
@@ -1724,7 +1841,7 @@ Roles: admin, cashier, clinician, saas_admin.
 Operation: `requestRefund`  
 Tag: revenue_cycle
 
-Roles: admin, cashier. Requests a refund of a payment with a written reason. Nothing moves until a DIFFERENT supervisor approves (dual control).
+Roles: admin, cashier (checked before the body is read). Requests a refund of a payment with a written reason and a reason category. Nothing moves until a DIFFERENT supervisor approves (dual control).
 
 | Parameter | In | Required | Type |
 |---|---|---|---|
@@ -1737,6 +1854,7 @@ Request body: `RefundRequest`
 | `amount` | integer (int64) | yes |
 | `paymentId` | string | yes |
 | `reason` | string | yes |
+| `reasonCategory` | string (overpayment, duplicate_payment, service_not_rendered, billing_error, insurance_adjustment, patient_request, other) | no |
 
 | Response | Meaning | Schema |
 |---|---|---|
@@ -1752,7 +1870,7 @@ Request body: `RefundRequest`
 Operation: `getRefund`  
 Tag: revenue_cycle
 
-Roles: admin, cashier, clinician, saas_admin.
+Roles: admin, cashier, clinician, saas_admin, accountant. An accountant-only reader gets reasonCategory without the free-text reasons (redacted=true).
 
 | Parameter | In | Required | Type |
 |---|---|---|---|

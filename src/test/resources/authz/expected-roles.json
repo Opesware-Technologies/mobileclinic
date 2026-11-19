@@ -8,6 +8,13 @@
  "DELETE /api/v1/platform/control-plane/tenants/{id}/api-flags/{module}": [
   "platform_admin"
  ],
+ "DELETE /api/v1/platform/push-devices/{deviceId}": [
+  "admin",
+  "clinician",
+  "lab_technician",
+  "pharmacist",
+  "triage_nurse"
+ ],
  "GET /api/v1/adr-reporting/adr-reports": [
   "admin",
   "clinician",
@@ -590,6 +597,12 @@
   "admin",
   "clinician"
  ],
+ "GET /api/v1/diagnostics/portal/patients/{patientId}/imaging-results": [
+  "patient"
+ ],
+ "GET /api/v1/diagnostics/portal/patients/{patientId}/lab-results": [
+  "patient"
+ ],
  "GET /api/v1/diagnostics/procedure-records": [
   "admin",
   "clinician"
@@ -901,6 +914,9 @@
  ],
  "GET /api/v1/governance/platform-audit-entries/{id}": [
   "saas_admin"
+ ],
+ "GET /api/v1/governance/portal/patients/{patientId}/documents": [
+  "patient"
  ],
  "GET /api/v1/governance/quality-incidents": [
   "admin"
@@ -1803,6 +1819,9 @@
   "admin",
   "clinician"
  ],
+ "GET /api/v1/orders-medication/portal/patients/{patientId}/prescriptions": [
+  "patient"
+ ],
  "GET /api/v1/orders-medication/prescription-orders": [
   "saas_admin",
   "admin",
@@ -1968,6 +1987,10 @@
   "admin",
   "clinician"
  ],
+ "GET /api/v1/outpatient-clinical/lab-results/{labOrderId}/acknowledgements": [
+  "admin",
+  "clinician"
+ ],
  "GET /api/v1/outpatient-clinical/patient-queue/board": [
   "admin",
   "clinician",
@@ -2002,6 +2025,22 @@
   "saas_admin",
   "admin",
   "clinician"
+ ],
+ "GET /api/v1/outpatient-clinical/portal/patients/{patientId}/appointments": [
+  "patient"
+ ],
+ "GET /api/v1/outpatient-clinical/portal/patients/{patientId}/appointments/{id}": [
+  "patient"
+ ],
+ "GET /api/v1/outpatient-clinical/portal/patients/{patientId}/visit-types": [
+  "patient"
+ ],
+ "GET /api/v1/outpatient-clinical/practitioner-dashboard": [
+  "admin",
+  "clinician",
+  "lab_technician",
+  "pharmacist",
+  "triage_nurse"
  ],
  "GET /api/v1/outpatient-clinical/preconsults": [
   "saas_admin",
@@ -2164,6 +2203,14 @@
   "admin",
   "clinician"
  ],
+ "GET /api/v1/patient-access/patient-lookup": [
+  "admin",
+  "clinician",
+  "lab_technician",
+  "pharmacist",
+  "radiographer",
+  "triage_nurse"
+ ],
  "GET /api/v1/patient-access/patients": [
   "saas_admin",
   "admin",
@@ -2179,6 +2226,20 @@
   "admin",
   "clinician"
  ],
+ "GET /api/v1/patient-access/patients/{id}/banner": [
+  "admin",
+  "clinician",
+  "lab_technician",
+  "pharmacist",
+  "triage_nurse"
+ ],
+ "GET /api/v1/patient-access/patients/{id}/precautions": [
+  "admin",
+  "clinician",
+  "lab_technician",
+  "pharmacist",
+  "triage_nurse"
+ ],
  "GET /api/v1/patient-access/portal-links": [
   "admin"
  ],
@@ -2187,6 +2248,16 @@
  ],
  "GET /api/v1/patient-access/portal/patients/{id}": [
   "patient"
+ ],
+ "GET /api/v1/patient-access/portal/patients/{id}/contact": [
+  "patient"
+ ],
+ "GET /api/v1/patient-access/wristbands/{code}": [
+  "admin",
+  "clinician",
+  "lab_technician",
+  "pharmacist",
+  "triage_nurse"
  ],
  "GET /api/v1/patient-engagement/contact-opt-outs": [
   "admin",
@@ -2216,6 +2287,16 @@
  ],
  "GET /api/v1/patient-engagement/notifications/{id}/delivery": [
   "admin"
+ ],
+ "GET /api/v1/patient-engagement/portal-messages": [
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/patient-engagement/portal/patients/{patientId}/messages": [
+  "patient"
+ ],
+ "GET /api/v1/patient-engagement/portal/patients/{patientId}/notifications": [
+  "patient"
  ],
  "GET /api/v1/patient-engagement/secure-comms/escalations": [
   "admin",
@@ -2419,8 +2500,29 @@
   "hr_payroll",
   "accountant"
  ],
+ "GET /api/v1/platform/my-notifications": [
+  "accountant",
+  "admin",
+  "cashier",
+  "clinician",
+  "hr_payroll",
+  "lab_technician",
+  "pharmacist",
+  "platform_admin",
+  "radiographer",
+  "research_officer",
+  "saas_admin",
+  "triage_nurse"
+ ],
  "GET /api/v1/platform/my-subscription": [
   "admin"
+ ],
+ "GET /api/v1/platform/push-devices": [
+  "admin",
+  "clinician",
+  "lab_technician",
+  "pharmacist",
+  "triage_nurse"
  ],
  "GET /api/v1/platform/roles": [
   "admin"
@@ -2912,6 +3014,18 @@
   "clinician",
   "cashier",
   "accountant"
+ ],
+ "GET /api/v1/revenue-cycle/portal/patients/{patientId}/invoices": [
+  "patient"
+ ],
+ "GET /api/v1/revenue-cycle/portal/patients/{patientId}/invoices/{invoiceId}": [
+  "patient"
+ ],
+ "GET /api/v1/revenue-cycle/portal/patients/{patientId}/invoices/{invoiceId}/mobile-money-payments/{id}": [
+  "patient"
+ ],
+ "GET /api/v1/revenue-cycle/portal/patients/{patientId}/payments": [
+  "patient"
  ],
  "GET /api/v1/revenue-cycle/pricing/export": [
   "saas_admin",
@@ -3699,6 +3813,21 @@
   "admin",
   "hr_payroll"
  ],
+ "GET /api/v1/workforce/payroll-runs": [
+  "accountant",
+  "admin",
+  "hr_payroll"
+ ],
+ "GET /api/v1/workforce/payroll-runs/{id}": [
+  "accountant",
+  "admin",
+  "hr_payroll"
+ ],
+ "GET /api/v1/workforce/payroll-runs/{id}/payslips": [
+  "accountant",
+  "admin",
+  "hr_payroll"
+ ],
  "GET /api/v1/workforce/payroll-summary": [
   "admin",
   "hr_payroll",
@@ -3717,6 +3846,11 @@
  "GET /api/v1/workforce/payslips/{id}/pay-source": [
   "admin",
   "accountant",
+  "hr_payroll"
+ ],
+ "GET /api/v1/workforce/payslips/{payslipId}/adjustments": [
+  "accountant",
+  "admin",
   "hr_payroll"
  ],
  "GET /api/v1/workforce/staff-credentials": [
@@ -4168,6 +4302,12 @@
  ],
  "POST /api/v1/diagnostics/pathology-records/{id}/advance": [
   "clinician"
+ ],
+ "POST /api/v1/diagnostics/portal/patients/{patientId}/imaging-results/{id}/seen": [
+  "patient"
+ ],
+ "POST /api/v1/diagnostics/portal/patients/{patientId}/lab-results/{id}/seen": [
+  "patient"
  ],
  "POST /api/v1/diagnostics/procedure-records": [
   "clinician"
@@ -4989,6 +5129,9 @@
  "POST /api/v1/outpatient-clinical/follow-ups/{id}/status": [
   "clinician"
  ],
+ "POST /api/v1/outpatient-clinical/lab-results/{labOrderId}/acknowledgements": [
+  "clinician"
+ ],
  "POST /api/v1/outpatient-clinical/migrations": [
   "admin"
  ],
@@ -5015,6 +5158,15 @@
   "admin",
   "clinician",
   "triage_nurse"
+ ],
+ "POST /api/v1/outpatient-clinical/portal/patients/{patientId}/appointments": [
+  "patient"
+ ],
+ "POST /api/v1/outpatient-clinical/portal/patients/{patientId}/appointments/{id}/cancel": [
+  "patient"
+ ],
+ "POST /api/v1/outpatient-clinical/portal/patients/{patientId}/appointments/{id}/reschedule": [
+  "patient"
  ],
  "POST /api/v1/outpatient-clinical/preconsults": [
   "clinician"
@@ -5152,6 +5304,19 @@
   "admin",
   "clinician"
  ],
+ "POST /api/v1/patient-access/patients/{id}/precautions": [
+  "clinician",
+  "triage_nurse"
+ ],
+ "POST /api/v1/patient-access/patients/{id}/precautions/{precautionId}/end": [
+  "clinician",
+  "triage_nurse"
+ ],
+ "POST /api/v1/patient-access/patients/{id}/wristbands": [
+  "admin",
+  "clinician",
+  "triage_nurse"
+ ],
  "POST /api/v1/patient-access/portal-links": [
   "admin"
  ],
@@ -5185,6 +5350,16 @@
  ],
  "POST /api/v1/patient-engagement/notifications/{id}/receipt": [
   "admin"
+ ],
+ "POST /api/v1/patient-engagement/portal-messages/{id}/replies": [
+  "admin",
+  "clinician"
+ ],
+ "POST /api/v1/patient-engagement/portal/patients/{patientId}/messages": [
+  "patient"
+ ],
+ "POST /api/v1/patient-engagement/portal/patients/{patientId}/messages/{id}/read": [
+  "patient"
  ],
  "POST /api/v1/patient-engagement/secure-comms/escalations": [
   "admin",
@@ -5302,6 +5477,20 @@
   "radiographer",
   "hr_payroll",
   "accountant"
+ ],
+ "POST /api/v1/platform/my-notifications/{id}/read": [
+  "accountant",
+  "admin",
+  "cashier",
+  "clinician",
+  "hr_payroll",
+  "lab_technician",
+  "pharmacist",
+  "platform_admin",
+  "radiographer",
+  "research_officer",
+  "saas_admin",
+  "triage_nurse"
  ],
  "POST /api/v1/platform/roles/assignments/grant": [
   "admin"
@@ -5616,6 +5805,9 @@
  ],
  "POST /api/v1/revenue-cycle/payments/{id}/reconciliation": [
   "admin"
+ ],
+ "POST /api/v1/revenue-cycle/portal/patients/{patientId}/invoices/{invoiceId}/mobile-money-payments": [
+  "patient"
  ],
  "POST /api/v1/revenue-cycle/pricing/import": [
   "admin"
@@ -6013,6 +6205,26 @@
   "admin",
   "hr_payroll"
  ],
+ "POST /api/v1/workforce/payroll-runs": [
+  "admin",
+  "hr_payroll"
+ ],
+ "POST /api/v1/workforce/payroll-runs/{id}/approval": [
+  "accountant",
+  "admin"
+ ],
+ "POST /api/v1/workforce/payroll-runs/{id}/payment": [
+  "accountant",
+  "admin"
+ ],
+ "POST /api/v1/workforce/payroll-runs/{id}/rejection": [
+  "accountant",
+  "admin"
+ ],
+ "POST /api/v1/workforce/payroll-runs/{id}/submission": [
+  "admin",
+  "hr_payroll"
+ ],
  "POST /api/v1/workforce/payslips": [
   "admin",
   "hr_payroll"
@@ -6034,6 +6246,14 @@
   "accountant"
  ],
  "POST /api/v1/workforce/payslips/{id}/submission": [
+  "admin",
+  "hr_payroll"
+ ],
+ "POST /api/v1/workforce/payslips/{payslipId}/adjustments": [
+  "admin",
+  "hr_payroll"
+ ],
+ "POST /api/v1/workforce/payslips/{payslipId}/adjustments/{adjustmentId}/removal": [
   "admin",
   "hr_payroll"
  ],
@@ -6338,6 +6558,9 @@
  "PUT /api/v1/patient-access/patients/{id}/clinic-number": [
   "admin"
  ],
+ "PUT /api/v1/patient-access/portal/patients/{id}/contact": [
+  "patient"
+ ],
  "PUT /api/v1/patient-transport/catalogue/{id}": [
   "admin"
  ],
@@ -6369,6 +6592,13 @@
  ],
  "PUT /api/v1/platform/control-plane/tenants/{id}/subscription": [
   "platform_admin"
+ ],
+ "PUT /api/v1/platform/push-devices/{deviceId}": [
+  "admin",
+  "clinician",
+  "lab_technician",
+  "pharmacist",
+  "triage_nurse"
  ],
  "PUT /api/v1/platform/roles/{roleKey}/permissions/{code}": [
   "admin"

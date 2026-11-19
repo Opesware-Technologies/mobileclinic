@@ -1233,6 +1233,458 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/outpatient-clinical/portal/patients/{patientId}/appointments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * listMyPortalAppointments
+         * @description Role patient only (checked before any header or body); the patient must be linked to the caller's account, otherwise 404. Keyset page, newest start first. Flag api.outpatient_clinical.
+         */
+        get: operations["listMyPortalAppointments"];
+        put?: never;
+        /**
+         * requestMyPortalAppointment
+         * @description Role patient only (checked before any header or body); the patient must be linked to the caller's account, otherwise 404. Asks for a visit: status requested, channel portal; the clinic confirms. Only at a facility where the patient is registered or has been seen (else 422 FACILITY_NOT_ALLOWED). Idempotent on the key.
+         */
+        post: operations["requestMyPortalAppointment"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/outpatient-clinical/portal/patients/{patientId}/visit-types": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * listMyPortalVisitTypes
+         * @description Role patient only (checked before any header or body); the patient must be linked to the caller's account, otherwise 404. The clinic's ACTIVE visit types (tenant-wide catalogue) a patient may request.
+         */
+        get: operations["listMyPortalVisitTypes"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/outpatient-clinical/portal/patients/{patientId}/appointments/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * getMyPortalAppointment
+         * @description Role patient only (checked before any header or body); the patient must be linked to the caller's account, otherwise 404. One of the patient's own appointments.
+         */
+        get: operations["getMyPortalAppointment"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/outpatient-clinical/portal/patients/{patientId}/appointments/{id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * cancelMyPortalAppointment
+         * @description Role patient only (checked before any header or body); the patient must be linked to the caller's account, otherwise 404. Cancels a requested or confirmed visit; reason required; audited.
+         */
+        post: operations["cancelMyPortalAppointment"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/outpatient-clinical/portal/patients/{patientId}/appointments/{id}/reschedule": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * rescheduleMyPortalAppointment
+         * @description Role patient only (checked before any header or body); the patient must be linked to the caller's account, otherwise 404. The old visit becomes rescheduled and a NEW requested visit is returned; audited.
+         */
+        post: operations["rescheduleMyPortalAppointment"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/diagnostics/portal/patients/{patientId}/lab-results": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * listMyPortalLabResults
+         * @description Role patient only (checked before any header or body); the patient must be linked to the caller's account, otherwise 404. RELEASED lab results only (latest signed version). Flag api.diagnostics.
+         */
+        get: operations["listMyPortalLabResults"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/diagnostics/portal/patients/{patientId}/imaging-results": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * listMyPortalImagingResults
+         * @description Role patient only (checked before any header or body); the patient must be linked to the caller's account, otherwise 404. Signed final imaging reports only. Flag api.diagnostics.
+         */
+        get: operations["listMyPortalImagingResults"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/diagnostics/portal/patients/{patientId}/lab-results/{id}/seen": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * markMyPortalLabResultSeen
+         * @description Role patient only (checked before any header or body); the patient must be linked to the caller's account, otherwise 404. Read receipt for a released lab result (idempotent; the first time is kept). Unreleased = 404.
+         */
+        post: operations["markMyPortalLabResultSeen"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/diagnostics/portal/patients/{patientId}/imaging-results/{id}/seen": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * markMyPortalImagingResultSeen
+         * @description Role patient only (checked before any header or body); the patient must be linked to the caller's account, otherwise 404. Read receipt for a signed imaging report (idempotent). Unsigned = 404.
+         */
+        post: operations["markMyPortalImagingResultSeen"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/orders-medication/portal/patients/{patientId}/prescriptions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * listMyPortalPrescriptions
+         * @description Role patient only (checked before any header or body); the patient must be linked to the caller's account, otherwise 404. ACTIVE prescriptions only. Flag api.orders_medication.
+         */
+        get: operations["listMyPortalPrescriptions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/revenue-cycle/portal/patients/{patientId}/invoices": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * listMyPortalInvoices
+         * @description Role patient only (checked before any header or body); the patient must be linked to the caller's account, otherwise 404. Issued invoices (drafts hidden). Flag api.revenue_cycle.
+         */
+        get: operations["listMyPortalInvoices"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/revenue-cycle/portal/patients/{patientId}/invoices/{invoiceId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * getMyPortalInvoice
+         * @description Role patient only (checked before any header or body); the patient must be linked to the caller's account, otherwise 404. One issued invoice with its lines and payments (drafts are 404).
+         */
+        get: operations["getMyPortalInvoice"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/revenue-cycle/portal/patients/{patientId}/invoices/{invoiceId}/mobile-money-payments/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * getMyPortalMobileMoneyPayment
+         * @description Role patient only (checked before any header or body); the patient must be linked to the caller's account, otherwise 404. Status of one of the patient's own mobile-money collections (pending until the provider confirms). Needs flags api.revenue_cycle and api.provider_adapters.
+         */
+        get: operations["getMyPortalMobileMoneyPayment"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/revenue-cycle/portal/patients/{patientId}/payments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * listMyPortalPayments
+         * @description Role patient only (checked before any header or body); the patient must be linked to the caller's account, otherwise 404. Payments recorded against the patient's invoices. Flag api.revenue_cycle.
+         */
+        get: operations["listMyPortalPayments"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/revenue-cycle/portal/patients/{patientId}/invoices/{invoiceId}/mobile-money-payments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * payMyPortalInvoiceByMobileMoney
+         * @description Role patient only (checked before any header or body); the patient must be linked to the caller's account, otherwise 404. Starts a mobile-money collection through the payment-provider port; 202 pending until the provider confirms. Needs flags api.revenue_cycle and api.provider_adapters. Idempotent on the key.
+         */
+        post: operations["payMyPortalInvoiceByMobileMoney"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/governance/portal/patients/{patientId}/documents": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * listMyPortalDocuments
+         * @description Role patient only (checked before any header or body); the patient must be linked to the caller's account, otherwise 404. Non-voided generated documents with their verification code. Flag api.governance.
+         */
+        get: operations["listMyPortalDocuments"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/patient-access/portal/patients/{id}/contact": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * getMyPortalContact
+         * @description Role patient only (checked before any header or body); the patient must be linked to the caller's account, otherwise 404. Own contact details with version. Flag api.patient_access.
+         */
+        get: operations["getMyPortalContact"];
+        /**
+         * updateMyPortalContact
+         * @description Role patient only (checked before any header or body); the patient must be linked to the caller's account, otherwise 404. Updates own contact details only (identity and clinical fields never change here); If-Match; audited; outbox event.
+         */
+        put: operations["updateMyPortalContact"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/patient-engagement/portal/patients/{patientId}/notifications": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * listMyPortalNotifications
+         * @description Role patient only (checked before any header or body); the patient must be linked to the caller's account, otherwise 404. Flag api.patient_engagement.
+         */
+        get: operations["listMyPortalNotifications"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/patient-engagement/portal/patients/{patientId}/messages": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * listMyPortalMessages
+         * @description Role patient only (checked before any header or body); the patient must be linked to the caller's account, otherwise 404. Both directions, newest first.
+         */
+        get: operations["listMyPortalMessages"];
+        put?: never;
+        /**
+         * sendMyPortalMessage
+         * @description Role patient only (checked before any header or body); the patient must be linked to the caller's account, otherwise 404. Sends a secure message to the clinic; idempotent; audited; outbox event.
+         */
+        post: operations["sendMyPortalMessage"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/patient-engagement/portal/patients/{patientId}/messages/{id}/read": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * markMyPortalMessageRead
+         * @description Role patient only (checked before any header or body); the patient must be linked to the caller's account, otherwise 404. Marks a clinic message as read.
+         */
+        post: operations["markMyPortalMessageRead"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/patient-engagement/portal-messages": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * listClinicPortalMessages
+         * @description Admin or clinician: messages patients sent through the portal to the caller's facilities, newest first. Flag api.patient_engagement.
+         */
+        get: operations["listClinicPortalMessages"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/patient-engagement/portal-messages/{id}/replies": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * replyToPortalMessage
+         * @description Admin or clinician: replies to a patient's portal message; idempotent; audited; outbox event.
+         */
+        post: operations["replyToPortalMessage"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/revenue-cycle/invoices": {
         parameters: {
             query?: never;
@@ -3157,6 +3609,194 @@ export interface paths {
          * @description admin or accountant. submitted -> draft with a reason; the preparer corrects and resubmits. Audited REJECT_PAYSLIP. Segregation of duties (maker-checker): the preparer is the person who generated the payslip; approval, rejection and payment must be done by a DIFFERENT person (409 SEPARATION_OF_DUTIES). The role is checked before the headers or body (403). Audited with the actor.
          */
         post: operations["rejectPayslip"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/workforce/payroll-runs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * listPayrollRuns
+         * @description admin, hr_payroll, accountant. Newest first.
+         */
+        get: operations["listPayrollRuns"];
+        put?: never;
+        /**
+         * createPayrollRun
+         * @description admin or hr_payroll (preparer). Creates the DRAFT run of a period and facility (one per period and facility; 409 otherwise) and puts every unassigned draft payslip of the period into it; payslips generated later for the period join the open draft run. Audited CREATE_PAYROLL_RUN.
+         */
+        post: operations["createPayrollRun"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/workforce/payroll-runs/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * getPayrollRun
+         * @description admin, hr_payroll, accountant.
+         */
+        get: operations["getPayrollRun"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/workforce/payroll-runs/{id}/payslips": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * listPayrollRunPayslips
+         * @description admin, hr_payroll, accountant. Every payslip of the run (bounded by the headcount; not paginated). An accountant-only reader gets the minimum-necessary projection.
+         */
+        get: operations["listPayrollRunPayslips"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/workforce/payroll-runs/{id}/submission": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * submitPayrollRun
+         * @description admin or hr_payroll. draft -> submitted: freezes the run totals and submits every payslip. Audited SUBMIT_PAYROLL_RUN. Maker-checker: the person who prepared or submitted the run, or who generated or adjusted one of its payslips, cannot approve or pay it (409 SEPARATION_OF_DUTIES; the database also refuses it). Every payslip of the run moves in the same transaction (checked by the database at commit). The role is checked before the headers or body (403). Audited with the actor and published to the outbox.
+         */
+        post: operations["submitPayrollRun"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/workforce/payroll-runs/{id}/approval": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * approvePayrollRun
+         * @description admin or accountant. submitted -> approved: approves and locks every payslip of the run. Audited APPROVE_PAYROLL_RUN. Maker-checker: the person who prepared or submitted the run, or who generated or adjusted one of its payslips, cannot approve or pay it (409 SEPARATION_OF_DUTIES; the database also refuses it). Every payslip of the run moves in the same transaction (checked by the database at commit). The role is checked before the headers or body (403). Audited with the actor and published to the outbox.
+         */
+        post: operations["approvePayrollRun"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/workforce/payroll-runs/{id}/payment": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * markPayrollRunPaid
+         * @description admin or accountant. approved -> paid: payment release for every payslip of the run. Audited PAY_PAYROLL_RUN. Maker-checker: the person who prepared or submitted the run, or who generated or adjusted one of its payslips, cannot approve or pay it (409 SEPARATION_OF_DUTIES; the database also refuses it). Every payslip of the run moves in the same transaction (checked by the database at commit). The role is checked before the headers or body (403). Audited with the actor and published to the outbox.
+         */
+        post: operations["markPayrollRunPaid"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/workforce/payroll-runs/{id}/rejection": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * rejectPayrollRun
+         * @description admin or accountant. submitted -> draft with a reason; every payslip goes back to draft. Audited REJECT_PAYROLL_RUN. Maker-checker: the person who prepared or submitted the run, or who generated or adjusted one of its payslips, cannot approve or pay it (409 SEPARATION_OF_DUTIES; the database also refuses it). Every payslip of the run moves in the same transaction (checked by the database at commit). The role is checked before the headers or body (403). Audited with the actor and published to the outbox.
+         */
+        post: operations["rejectPayrollRun"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/workforce/payslips/{payslipId}/adjustments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * listPayslipAdjustments
+         * @description admin, hr_payroll, accountant. Every adjustment line, removed ones included (with who removed them and why).
+         */
+        get: operations["listPayslipAdjustments"];
+        put?: never;
+        /**
+         * addPayslipAdjustment
+         * @description admin or hr_payroll, while the payslip is DRAFT (409 once submitted: reject it before payment, or adjust the next run after payment). Adds a typed earning or deduction and recomputes the payslip. Audited ADD_PAYROLL_ADJUSTMENT with the actor and reason. Role before headers and body.
+         */
+        post: operations["addPayslipAdjustment"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/workforce/payslips/{payslipId}/adjustments/{adjustmentId}/removal": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * removePayslipAdjustment
+         * @description admin or hr_payroll, while the payslip is DRAFT. Records the removal (never deletes) with a reason and recomputes the payslip. Audited REMOVE_PAYROLL_ADJUSTMENT. Role before headers and body.
+         */
+        post: operations["removePayslipAdjustment"];
         delete?: never;
         options?: never;
         head?: never;
@@ -10988,13 +11628,13 @@ export interface paths {
         };
         /**
          * listRefunds
-         * @description Roles: admin, cashier, clinician, saas_admin.
+         * @description Roles: admin, cashier, clinician, saas_admin, accountant. An accountant-only reader gets reasonCategory without the free-text reasons (redacted=true).
          */
         get: operations["listRefunds"];
         put?: never;
         /**
          * requestRefund
-         * @description Roles: admin, cashier. Requests a refund of a payment with a written reason. Nothing moves until a DIFFERENT supervisor approves (dual control).
+         * @description Roles: admin, cashier (checked before the body is read). Requests a refund of a payment with a written reason and a reason category. Nothing moves until a DIFFERENT supervisor approves (dual control).
          */
         post: operations["requestRefund"];
         delete?: never;
@@ -11012,7 +11652,7 @@ export interface paths {
         };
         /**
          * getRefund
-         * @description Roles: admin, cashier, clinician, saas_admin.
+         * @description Roles: admin, cashier, clinician, saas_admin, accountant. An accountant-only reader gets reasonCategory without the free-text reasons (redacted=true).
          */
         get: operations["getRefund"];
         put?: never;
@@ -24043,6 +24683,258 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/outpatient-clinical/practitioner-dashboard": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * getPractitionerDashboard
+         * @description Flag api.mobile_practitioner (default OFF => 404). The role check runs before any header, path or body validation. admin|clinician|triage_nurse|pharmacist|lab_technician. Counts only, one tile set per role the caller holds (admin: all). eMAR due = scheduled within the clinic's administration window either side of now, overdue = scheduled before now minus that window; without a configured window both are not_configured. early_warning_alerts is not_available (NEWS2 evaluations are not stored). Facility-scoped; facilityId narrows to one allowed facility.
+         */
+        get: operations["getPractitionerDashboard"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/outpatient-clinical/lab-results/{labOrderId}/acknowledgements": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * listLabResultAcknowledgements
+         * @description Flag api.mobile_practitioner (default OFF => 404). The role check runs before any header, path or body validation. admin|clinician. Newest first (max 200).
+         */
+        get: operations["listLabResultAcknowledgements"];
+        put?: never;
+        /**
+         * acknowledgeLabResult
+         * @description Flag api.mobile_practitioner (default OFF => 404). The role check runs before any header, path or body validation. clinician only. Acknowledges a COMPLETED lab result at the reviewed version; append-only, once per (version, clinician): 409 when already acknowledged or not completed. Idempotency-Key required.
+         */
+        post: operations["acknowledgeLabResult"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/patient-access/patients/{id}/precautions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * listPatientPrecautions
+         * @description Flag api.mobile_practitioner (default OFF => 404). The role check runs before any header, path or body validation. admin|clinician|triage_nurse|pharmacist|lab_technician. Active and ended, newest first (max 100).
+         */
+        get: operations["listPatientPrecautions"];
+        put?: never;
+        /**
+         * startPatientPrecaution
+         * @description Flag api.mobile_practitioner (default OFF => 404). The role check runs before any header, path or body validation. clinician|triage_nurse (audited). Transmission-based (contact, droplet, airborne) or protective precaution; one active per type (409). Idempotency-Key required.
+         */
+        post: operations["startPatientPrecaution"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/patient-access/patients/{id}/precautions/{precautionId}/end": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * endPatientPrecaution
+         * @description Flag api.mobile_practitioner (default OFF => 404). The role check runs before any header, path or body validation. clinician|triage_nurse (audited). If-Match = precaution version (412); 409 when already ended.
+         */
+        post: operations["endPatientPrecaution"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/patient-access/patients/{id}/banner": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * getPatientBanner
+         * @description Flag api.mobile_practitioner (default OFF => 404). The role check runs before any header, path or body validation. admin|clinician|triage_nurse|pharmacist|lab_technician. Name, age, sex, MRN, allergies and isolation status in one call. Facility-scoped.
+         */
+        get: operations["getPatientBanner"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/patient-access/patients/{id}/wristbands": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * issuePatientWristband
+         * @description Flag api.mobile_practitioner (default OFF => 404). The role check runs before any header, path or body validation. admin|clinician|triage_nurse. Issues a new random QR code (not PHI) and revokes the patient's previous one. Idempotency-Key required.
+         */
+        post: operations["issuePatientWristband"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/patient-access/wristbands/{code}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * lookupPatientWristband
+         * @description Flag api.mobile_practitioner (default OFF => 404). The role check runs before any header, path or body validation. admin|clinician|triage_nurse|pharmacist|lab_technician. Resolves a scanned wristband code to the patient banner. 409 for a revoked code (a newer wristband exists). Facility-scoped.
+         */
+        get: operations["lookupPatientWristband"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/push-devices": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * listMyPushDevices
+         * @description Flag api.mobile_practitioner (default OFF => 404). The role check runs before any header, path or body validation. admin|clinician|triage_nurse|pharmacist|lab_technician; only the caller's OWN devices (actor from the token). Tokens are masked.
+         */
+        get: operations["listMyPushDevices"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/push-devices/{deviceId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * registerPushDevice
+         * @description Flag api.mobile_practitioner (default OFF => 404). The role check runs before any header, path or body validation. admin|clinician|triage_nurse|pharmacist|lab_technician; only the caller's OWN devices (actor from the token). Upsert by device id (naturally idempotent): 201 when created, 200 when replaced. If-Match optional; when sent it must equal the current version (412). Sending is a stub port until a provider is chosen (owner decision).
+         */
+        put: operations["registerPushDevice"];
+        post?: never;
+        /**
+         * removePushDevice
+         * @description Flag api.mobile_practitioner (default OFF => 404). The role check runs before any header, path or body validation. admin|clinician|triage_nurse|pharmacist|lab_technician; only the caller's OWN devices (actor from the token).
+         */
+        delete: operations["removePushDevice"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/patient-access/patient-lookup": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * lookupPatients
+         * @description Flag api.mobile_practitioner (default OFF => 404). The role check runs before any header, path or body validation. admin|clinician|triage_nurse|pharmacist|lab_technician|radiographer. Minimum-necessary patient search for floor and desk roles: identity fields only (no phone, address or clinical data), unarchived, facility-scoped, newest registered first. q is required (2-100 characters).
+         */
+        get: operations["lookupPatients"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/my-notifications": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * listMyNotifications
+         * @description Flag api.mobile_practitioner (default OFF => 404). The role check runs before any header, path or body validation. Every staff login role (admin, clinician, triage_nurse, pharmacist, cashier, lab_technician, radiographer, hr_payroll, accountant, research_officer, saas_admin, platform_admin); only the caller's OWN feed. Newest first.
+         */
+        get: operations["listMyNotifications"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/my-notifications/{id}/read": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * markMyNotificationRead
+         * @description Flag api.mobile_practitioner (default OFF => 404). The role check runs before any header, path or body validation. Every staff login role (admin, clinician, triage_nurse, pharmacist, cashier, lab_technician, radiographer, hr_payroll, accountant, research_officer, saas_admin, platform_admin); only the caller's OWN feed. Idempotent; If-Match optional (412 on mismatch).
+         */
+        post: operations["markMyNotificationRead"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/sync/push": {
         parameters: {
             query?: never;
@@ -25093,6 +25985,311 @@ export interface components {
         };
         PortalPatientList: {
             items: components["schemas"]["PortalPatient"][];
+        };
+        PortalAppointmentRequest: {
+            facilityId: string;
+            /** @description A code from listMyPortalVisitTypes */
+            visitTypeCode: string;
+            /** Format: date-time */
+            startsAt: string;
+            /** Format: date-time */
+            endsAt: string;
+            /** @description Optional reason for the visit; stored as the appointment's statusReason */
+            reason?: string | null;
+        };
+        PortalVisitType: {
+            code: string;
+            nameEn: string;
+            nameFr: string;
+            defaultMinutes?: number | null;
+        };
+        PortalVisitTypeList: components["schemas"]["PortalVisitType"][];
+        PortalAppointmentCancel: {
+            reason: string;
+        };
+        PortalAppointmentReschedule: {
+            /** Format: date-time */
+            startsAt: string;
+            /** Format: date-time */
+            endsAt: string;
+            reason?: string | null;
+        };
+        PortalAppointment: {
+            id: string;
+            facilityId?: string;
+            patientId: string;
+            visitTypeCode: string;
+            providerId?: string | null;
+            /** @description Display name and title from the staff directory; null when unknown */
+            clinicianName?: string | null;
+            roomId?: string | null;
+            /** @description Room / service point display name; null when unknown */
+            roomName?: string | null;
+            /** Format: date-time */
+            startsAt: string;
+            /** Format: date-time */
+            endsAt: string;
+            /** @enum {string} */
+            status: "requested" | "confirmed" | "checked_in" | "no_show" | "cancelled" | "rescheduled";
+            /** @enum {string} */
+            channel: "desk" | "phone" | "portal";
+            rescheduledTo?: string | null;
+            statusReason?: string | null;
+            /** Format: date-time */
+            createdAt?: string;
+            /** Format: date-time */
+            updatedAt?: string;
+            version: number;
+        };
+        PortalAppointmentPage: {
+            items: components["schemas"]["PortalAppointment"][];
+            nextCursor?: string | null;
+        };
+        /** @description A RELEASED lab result (a signed result version exists); unreleased results are never returned */
+        PortalLabResult: {
+            id: string;
+            accessionNumber: string;
+            testName: string;
+            testCategory?: string;
+            /** Format: date-time */
+            requestedAt?: string;
+            versionNo: number;
+            /** @enum {string} */
+            kind: "original" | "correction" | "addendum";
+            observations?: components["schemas"]["PortalObservation"][];
+            /** @description The clinician's released interpretation of the signed version */
+            note?: string | null;
+            hasCritical?: boolean;
+            /** Format: date-time */
+            releasedAt: string;
+            seen?: boolean;
+            /** Format: date-time */
+            seenAt?: string | null;
+        };
+        PortalObservation: {
+            name: string;
+            value: string;
+            unit?: string | null;
+            referenceRange?: string | null;
+            /** @description Parsed from a numeric 'low - high' range, else null */
+            refLow?: number | null;
+            refHigh?: number | null;
+            /** @enum {string|null} */
+            flag?: "normal" | "high" | "low" | "critical" | null;
+        };
+        PortalResultSeen: {
+            resultId: string;
+            /** @enum {string} */
+            kind: "lab" | "imaging";
+            /** Format: date-time */
+            seenAt: string;
+        };
+        /** @description A completed imaging study with a signed final report */
+        PortalImagingResult: {
+            id: string;
+            studyNumber: string;
+            studyType: string;
+            bodyPart?: string;
+            /** Format: date-time */
+            orderedAt?: string;
+            findings?: string | null;
+            note?: string | null;
+            /** Format: date-time */
+            signedAt: string;
+            seen?: boolean;
+            /** Format: date-time */
+            seenAt?: string | null;
+        };
+        PortalLabResultPage: {
+            items: components["schemas"]["PortalLabResult"][];
+            nextCursor?: string | null;
+        };
+        PortalImagingResultPage: {
+            items: components["schemas"]["PortalImagingResult"][];
+            nextCursor?: string | null;
+        };
+        PortalPrescriptionLine: {
+            lineNo: number;
+            medicationName: string;
+            dosage?: string;
+            frequency?: string;
+            durationDays?: number;
+            quantityOrdered?: number;
+            quantityDispensed?: number;
+            instructions?: string;
+        };
+        PortalPrescription: {
+            id: string;
+            facilityId?: string | null;
+            encounterId?: string;
+            /** @enum {string} */
+            state: "ordered" | "pharmacist_verified" | "partially_dispensed";
+            prescriberId?: string | null;
+            /** @description Display name and title from the staff directory; null when unknown */
+            prescriberName?: string | null;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            verifiedAt?: string | null;
+            lines: components["schemas"]["PortalPrescriptionLine"][];
+        };
+        PortalPrescriptionPage: {
+            items: components["schemas"]["PortalPrescription"][];
+            nextCursor?: string | null;
+        };
+        /** @description Amounts in minor units */
+        PortalInvoice: {
+            id: string;
+            facilityId?: string | null;
+            invoiceNumber: string;
+            /** Format: date-time */
+            issuedAt?: string;
+            /** Format: date */
+            dueDate?: string;
+            /** @enum {string} */
+            status: "unpaid" | "partial" | "paid" | "void";
+            subtotal?: number;
+            tax?: number;
+            discount?: number;
+            totalAmount: number;
+            balanceDue: number;
+        };
+        PortalPayment: {
+            id: string;
+            invoiceId: string;
+            invoiceNumber?: string;
+            paymentNumber?: string;
+            amount: number;
+            method: string;
+            provider?: string | null;
+            /** Format: date-time */
+            paidAt: string;
+        };
+        PortalMobileMoneyRequest: {
+            amount: number;
+            provider: string;
+            payerPhone: string;
+        };
+        PortalMobileMoneyCollection: {
+            id: string;
+            facilityId?: string | null;
+            invoiceId: string;
+            provider?: string;
+            amount?: number;
+            currency?: string;
+            payerMasked?: string;
+            status: string;
+            providerTransactionId?: string | null;
+            failureReason?: string | null;
+            paymentId?: string | null;
+            paymentUrl?: string | null;
+            requestedBy?: string;
+            requestedAt?: string;
+            updatedAt?: string;
+        };
+        PortalInvoicePage: {
+            items: components["schemas"]["PortalInvoice"][];
+            nextCursor?: string | null;
+        };
+        PortalPaymentPage: {
+            items: components["schemas"]["PortalPayment"][];
+            nextCursor?: string | null;
+        };
+        PortalInvoiceLine: {
+            position: number;
+            description: string;
+            quantity: number;
+            unitPrice: number;
+            total: number;
+            category: string;
+        };
+        /** @description Amounts in minor units */
+        PortalInvoiceDetail: {
+            id: string;
+            facilityId?: string | null;
+            invoiceNumber: string;
+            /** Format: date-time */
+            issuedAt?: string;
+            /** Format: date */
+            dueDate?: string;
+            /** @enum {string} */
+            status: "unpaid" | "partial" | "paid" | "void";
+            subtotal?: number;
+            tax?: number;
+            discount?: number;
+            totalAmount: number;
+            balanceDue: number;
+            lines: components["schemas"]["PortalInvoiceLine"][];
+            payments: components["schemas"]["PortalPayment"][];
+        };
+        PortalDocument: {
+            id: string;
+            templateType: string;
+            title: string;
+            issuedDate?: string;
+            facilityName?: string;
+            clinicianName?: string;
+            verificationCode: string;
+            /** Format: date-time */
+            createdAt?: string;
+        };
+        PortalDocumentPage: {
+            items: components["schemas"]["PortalDocument"][];
+            nextCursor?: string | null;
+        };
+        PortalContact: {
+            patientId: string;
+            phone: string;
+            village?: string | null;
+            region?: string | null;
+            emergencyContact?: string | null;
+            preferredLanguage?: string | null;
+            version: number;
+        };
+        PortalContactChange: {
+            phone: string;
+            village?: string | null;
+            region?: string | null;
+            emergencyContact?: string | null;
+            /** @enum {string|null} */
+            preferredLanguage?: "en" | "fr" | "es" | "pidgin" | "fulfulde" | null;
+        };
+        /** @description A notification sent to the patient; the destination number is never returned */
+        PortalNotification: {
+            id: string;
+            type: string;
+            channel: string;
+            message: string;
+            status: string;
+            /** Format: date-time */
+            createdAt: string;
+        };
+        PortalMessage: {
+            id: string;
+            /** @description The patient's registration facility */
+            facilityId?: string | null;
+            patientId: string;
+            /** @enum {string} */
+            direction: "patient_to_clinic" | "clinic_to_patient";
+            subject: string;
+            body: string;
+            inReplyTo?: string | null;
+            /** Format: date-time */
+            sentAt: string;
+            /** Format: date-time */
+            readAt?: string | null;
+        };
+        PortalMessageRequest: {
+            subject: string;
+            body: string;
+        };
+        PortalNotificationPage: {
+            items: components["schemas"]["PortalNotification"][];
+            nextCursor?: string | null;
+        };
+        PortalMessagePage: {
+            items: components["schemas"]["PortalMessage"][];
+            nextCursor?: string | null;
         };
         InvoiceLineRequest: {
             description: string;
@@ -26714,6 +27911,18 @@ export interface components {
             rejectedAt?: string | null;
             /** @description true when personal identifiers (cnpsMatricule) were withheld for a finance-only reader (minimum necessary) */
             redacted?: boolean;
+            /** @description The payroll run the payslip belongs to; null for an off-cycle payslip (the only kind approved one by one) */
+            payrollRunId?: string | null;
+            /**
+             * Format: int64
+             * @description Sum of active earning adjustments (included in grossSalaryXaf; statutory deductions recomputed on it)
+             */
+            adjustmentEarningsXaf?: number;
+            /**
+             * Format: int64
+             * @description Sum of active deduction adjustments (taken from net after statutory deductions)
+             */
+            adjustmentDeductionsXaf?: number;
         };
         PayslipPage: {
             items: components["schemas"]["Payslip"][];
@@ -26763,6 +27972,111 @@ export interface components {
         PayslipRejectionRequest: {
             /** @description Why the payslip goes back to the preparer */
             reason: string;
+        };
+        PayrollRunRequest: {
+            periodMonth: string;
+            /** @description The facility whose employees' payslips the run groups; null = tenant-wide */
+            facilityId?: string | null;
+        };
+        PayrollRunTotals: {
+            headcount: number;
+            /**
+             * Format: int64
+             * @description Whole XAF (no minor unit)
+             */
+            grossXaf: number;
+            /**
+             * Format: int64
+             * @description Statutory employee deductions plus deduction adjustments
+             */
+            employeeDeductionsXaf: number;
+            /**
+             * Format: int64
+             * @description Whole XAF (no minor unit)
+             */
+            employerContributionsXaf: number;
+            /**
+             * Format: int64
+             * @description Whole XAF (no minor unit)
+             */
+            netXaf: number;
+        };
+        PayrollRun: {
+            id: string;
+            /** @description RUN-YYYY-MM-NN */
+            runNumber: string;
+            facilityId?: string | null;
+            periodMonth: string;
+            /** @enum {string} */
+            status: "draft" | "submitted" | "approved" | "paid";
+            totals: components["schemas"]["PayrollRunTotals"];
+            /** @description true from submission on: the totals the approver approves; while draft they are recomputed on each read */
+            totalsFrozen: boolean;
+            preparedBy: string;
+            /** Format: date-time */
+            preparedAt: string;
+            submittedBy?: string | null;
+            /** Format: date-time */
+            submittedAt?: string | null;
+            approvedBy?: string | null;
+            /** Format: date-time */
+            approvedAt?: string | null;
+            paidBy?: string | null;
+            /** Format: date-time */
+            paidAt?: string | null;
+            rejectionReason?: string | null;
+            rejectedBy?: string | null;
+            /** Format: date-time */
+            rejectedAt?: string | null;
+            /** Format: int64 */
+            version: number;
+        };
+        PayrollRunPage: {
+            items: components["schemas"]["PayrollRun"][];
+            nextCursor?: string | null;
+        };
+        PayrollRunRejectionRequest: {
+            reason: string;
+        };
+        PayrollAdjustmentRequest: {
+            /** @enum {string} */
+            kind: "earning" | "deduction";
+            /**
+             * @description bonus/overtime/allowance are earnings; advance_recovery/loan_repayment are deductions; correction/reversal/other either. Statutory treatment per type: verification required
+             * @enum {string}
+             */
+            type: "bonus" | "overtime" | "allowance" | "advance_recovery" | "loan_repayment" | "correction" | "reversal" | "other";
+            /** Format: int64 */
+            amountXaf: number;
+            reason: string;
+            /** @description Required for a reversal: the PAID payslip (same employee) it corrects */
+            relatedPayslipId?: string | null;
+        };
+        PayrollAdjustmentRemovalRequest: {
+            reason: string;
+        };
+        PayrollAdjustment: {
+            id: string;
+            payslipId: string;
+            /** @enum {string} */
+            kind: "earning" | "deduction";
+            /** @enum {string} */
+            type: "bonus" | "overtime" | "allowance" | "advance_recovery" | "loan_repayment" | "correction" | "reversal" | "other";
+            /** Format: int64 */
+            amountXaf: number;
+            reason: string;
+            relatedPayslipId?: string | null;
+            createdBy: string;
+            /** Format: date-time */
+            createdAt: string;
+            active: boolean;
+            removedBy?: string | null;
+            /** Format: date-time */
+            removedAt?: string | null;
+            removalReason?: string | null;
+        };
+        PayrollAdjustmentList: {
+            items: components["schemas"]["PayrollAdjustment"][];
         };
         ArAgeingRow: {
             payer: string;
@@ -32817,7 +34131,13 @@ export interface components {
             invoiceId: string;
             /** Format: int64 */
             amount: number;
-            reason: string;
+            /** @description Free-text reason; null for a finance-only (accountant) reader, who sees reasonCategory instead (minimum necessary) */
+            reason: string | null;
+            /**
+             * @description Enumerated reason category (V60422); refunds requested before categories existed are 'other'
+             * @enum {string}
+             */
+            reasonCategory: "overpayment" | "duplicate_payment" | "service_not_rendered" | "billing_error" | "insurance_adjustment" | "patient_request" | "other";
             /** @enum {string} */
             status: "requested" | "approved" | "rejected";
             requestedBy: string;
@@ -32826,7 +34146,10 @@ export interface components {
             decidedBy?: string | null;
             /** Format: date-time */
             decidedAt?: string | null;
+            /** @description Free text; null for a finance-only (accountant) reader */
             decisionReason?: string | null;
+            /** @description true when the free-text reasons were withheld for a finance-only reader */
+            redacted: boolean;
         };
         RefundPage: {
             items: components["schemas"]["Refund"][];
@@ -32840,6 +34163,11 @@ export interface components {
              */
             amount: number;
             reason: string;
+            /**
+             * @description Enumerated category shown to finance-only readers; other when absent
+             * @enum {string}
+             */
+            reasonCategory?: "overpayment" | "duplicate_payment" | "service_not_rendered" | "billing_error" | "insurance_adjustment" | "patient_request" | "other";
         };
         RefundDecisionRequest: {
             /** @enum {string} */
@@ -38777,6 +40105,167 @@ export interface components {
         BloodCompatibilityEvaluation: {
             [key: string]: unknown;
         };
+        PractitionerDashboardTile: {
+            /** @enum {string} */
+            key: "queue_waiting" | "worklist_triage_open" | "emar_doses_due" | "emar_doses_overdue" | "early_warning_alerts" | "worklist_doctor_open" | "critical_results_unacknowledged" | "inbox_unsigned_mine" | "worklist_pharmacy_open" | "worklist_pharmacy_urgent" | "lab_orders_pending" | "lab_orders_in_progress" | "lab_orders_stat_open" | "worklist_lab_open";
+            /** @enum {string} */
+            role: "triage_nurse" | "clinician" | "pharmacist" | "lab_technician";
+            /**
+             * Format: int64
+             * @description null when status is not ok
+             */
+            count?: number | null;
+            /** @enum {string} */
+            status: "ok" | "not_configured" | "not_available";
+            note?: string | null;
+        };
+        PractitionerDashboard: {
+            /** Format: date-time */
+            generatedAt: string;
+            facilityId?: string | null;
+            roles: ("triage_nurse" | "clinician" | "pharmacist" | "lab_technician")[];
+            /** @description The clinic's eMAR administration window; null when not configured */
+            emarWindowMinutes?: number | null;
+            tiles: components["schemas"]["PractitionerDashboardTile"][];
+        };
+        ResultAcknowledgementRequest: {
+            note?: string | null;
+        };
+        ResultAcknowledgement: {
+            id: string;
+            labOrderId: string;
+            /** Format: int64 */
+            orderVersion: number;
+            facilityId?: string | null;
+            patientId: string;
+            /** @description Verified actor from the token */
+            acknowledgedBy: string;
+            /** Format: date-time */
+            acknowledgedAt: string;
+            note?: string | null;
+        };
+        ResultAcknowledgementList: {
+            items: components["schemas"]["ResultAcknowledgement"][];
+        };
+        PatientBanner: {
+            patientId: string;
+            facilityId?: string | null;
+            fullName: string;
+            ageYears: number;
+            /** @enum {string} */
+            sex: "male" | "female" | "other";
+            /** @description The clinic number */
+            mrn: string;
+            nationalHealthId?: string | null;
+            allergies: string[];
+            /** @description false means none recorded, NOT 'no known allergies' */
+            allergiesRecorded: boolean;
+            /**
+             * @description active when at least one precaution is active; none_recorded is NOT 'no isolation needed'
+             * @enum {string}
+             */
+            isolation: "none_recorded" | "active";
+            precautions: ("airborne" | "contact" | "droplet" | "protective")[];
+            /** Format: int64 */
+            version: number;
+        };
+        PatientPrecautionRequest: {
+            /** @enum {string} */
+            type: "contact" | "droplet" | "airborne" | "protective";
+            note?: string | null;
+        };
+        PatientPrecaution: {
+            id: string;
+            patientId: string;
+            facilityId?: string | null;
+            /** @enum {string} */
+            type: "contact" | "droplet" | "airborne" | "protective";
+            note?: string | null;
+            /** Format: date-time */
+            startedAt: string;
+            startedBy: string;
+            /** Format: date-time */
+            endedAt?: string | null;
+            endedBy?: string | null;
+            active: boolean;
+            /** Format: int64 */
+            version: number;
+        };
+        PatientPrecautionList: {
+            items: components["schemas"]["PatientPrecaution"][];
+        };
+        PatientWristband: {
+            code: string;
+            patientId: string;
+            facilityId?: string | null;
+            issuedBy: string;
+            /** Format: date-time */
+            issuedAt: string;
+            active: boolean;
+            /** Format: date-time */
+            revokedAt?: string | null;
+        };
+        PatientWristbandLookup: {
+            wristband: components["schemas"]["PatientWristband"];
+            banner: components["schemas"]["PatientBanner"];
+        };
+        PushDeviceRequest: {
+            /** @enum {string} */
+            platform: "ios" | "android";
+            pushToken: string;
+            appVersion?: string | null;
+        };
+        PushDevice: {
+            deviceId: string;
+            /** @enum {string} */
+            platform: "ios" | "android";
+            pushTokenMasked: string;
+            appVersion?: string | null;
+            /** Format: date-time */
+            registeredAt: string;
+            /** Format: date-time */
+            updatedAt: string;
+            /** Format: int64 */
+            version: number;
+        };
+        PushDeviceList: {
+            items: components["schemas"]["PushDevice"][];
+        };
+        PatientLookupRow: {
+            patientId: string;
+            facilityId?: string | null;
+            fullName: string;
+            ageYears: number;
+            /** @enum {string} */
+            sex: "male" | "female" | "other";
+            mrn: string;
+        };
+        PatientLookupPage: {
+            items: components["schemas"]["PatientLookupRow"][];
+            nextCursor?: string | null;
+        };
+        StaffNotification: {
+            id: string;
+            facilityId?: string | null;
+            /** @enum {string} */
+            category: "result" | "medication" | "task" | "queue" | "system";
+            /** @description Generic key; the app renders the text and fetches details after sign-in. Never PHI. */
+            messageKey: string;
+            refType?: string | null;
+            refId?: string | null;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            readAt?: string | null;
+            /** Format: int64 */
+            version: number;
+        };
+        StaffNotificationPage: {
+            items: components["schemas"]["StaffNotification"][];
+            nextCursor?: string | null;
+            /** Format: int64 */
+            unread: number;
+        };
         SyncChange: {
             opId: string;
             entity: string;
@@ -41276,6 +42765,745 @@ export interface operations {
                     "application/json": components["schemas"]["PortalPatient"];
                 };
             };
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    listMyPortalAppointments: {
+        parameters: {
+            query?: {
+                cursor?: components["parameters"]["Cursor"];
+                limit?: components["parameters"]["Limit"];
+            };
+            header?: never;
+            path: {
+                patientId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PortalAppointmentPage"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    requestMyPortalAppointment: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
+            };
+            path: {
+                patientId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PortalAppointmentRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PortalAppointment"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            422: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    listMyPortalVisitTypes: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                patientId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PortalVisitTypeList"];
+                };
+            };
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getMyPortalAppointment: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                patientId: string;
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PortalAppointment"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    cancelMyPortalAppointment: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Record version (optimistic concurrency) */
+                "If-Match": string;
+            };
+            path: {
+                patientId: string;
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PortalAppointmentCancel"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PortalAppointment"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            412: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    rescheduleMyPortalAppointment: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Record version (optimistic concurrency) */
+                "If-Match": string;
+            };
+            path: {
+                patientId: string;
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PortalAppointmentReschedule"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PortalAppointment"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            412: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    listMyPortalLabResults: {
+        parameters: {
+            query?: {
+                cursor?: components["parameters"]["Cursor"];
+                limit?: components["parameters"]["Limit"];
+            };
+            header?: never;
+            path: {
+                patientId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PortalLabResultPage"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    listMyPortalImagingResults: {
+        parameters: {
+            query?: {
+                cursor?: components["parameters"]["Cursor"];
+                limit?: components["parameters"]["Limit"];
+            };
+            header?: never;
+            path: {
+                patientId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PortalImagingResultPage"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    markMyPortalLabResultSeen: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                patientId: string;
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PortalResultSeen"];
+                };
+            };
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    markMyPortalImagingResultSeen: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                patientId: string;
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PortalResultSeen"];
+                };
+            };
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    listMyPortalPrescriptions: {
+        parameters: {
+            query?: {
+                cursor?: components["parameters"]["Cursor"];
+                limit?: components["parameters"]["Limit"];
+            };
+            header?: never;
+            path: {
+                patientId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PortalPrescriptionPage"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    listMyPortalInvoices: {
+        parameters: {
+            query?: {
+                cursor?: components["parameters"]["Cursor"];
+                limit?: components["parameters"]["Limit"];
+            };
+            header?: never;
+            path: {
+                patientId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PortalInvoicePage"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getMyPortalInvoice: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                patientId: string;
+                invoiceId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PortalInvoiceDetail"];
+                };
+            };
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getMyPortalMobileMoneyPayment: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                patientId: string;
+                invoiceId: string;
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PortalMobileMoneyCollection"];
+                };
+            };
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    listMyPortalPayments: {
+        parameters: {
+            query?: {
+                cursor?: components["parameters"]["Cursor"];
+                limit?: components["parameters"]["Limit"];
+            };
+            header?: never;
+            path: {
+                patientId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PortalPaymentPage"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    payMyPortalInvoiceByMobileMoney: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
+            };
+            path: {
+                patientId: string;
+                invoiceId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PortalMobileMoneyRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PortalMobileMoneyCollection"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            503: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    listMyPortalDocuments: {
+        parameters: {
+            query?: {
+                cursor?: components["parameters"]["Cursor"];
+                limit?: components["parameters"]["Limit"];
+            };
+            header?: never;
+            path: {
+                patientId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PortalDocumentPage"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getMyPortalContact: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PortalContact"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    updateMyPortalContact: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Record version (optimistic concurrency) */
+                "If-Match": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PortalContactChange"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PortalContact"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            412: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    listMyPortalNotifications: {
+        parameters: {
+            query?: {
+                cursor?: components["parameters"]["Cursor"];
+                limit?: components["parameters"]["Limit"];
+            };
+            header?: never;
+            path: {
+                patientId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PortalNotificationPage"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    listMyPortalMessages: {
+        parameters: {
+            query?: {
+                cursor?: components["parameters"]["Cursor"];
+                limit?: components["parameters"]["Limit"];
+            };
+            header?: never;
+            path: {
+                patientId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PortalMessagePage"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    sendMyPortalMessage: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
+            };
+            path: {
+                patientId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PortalMessageRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PortalMessage"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    markMyPortalMessageRead: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                patientId: string;
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PortalMessage"];
+                };
+            };
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    listClinicPortalMessages: {
+        parameters: {
+            query?: {
+                cursor?: components["parameters"]["Cursor"];
+                limit?: components["parameters"]["Limit"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PortalMessagePage"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    replyToPortalMessage: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PortalMessageRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PortalMessage"];
+                };
+            };
+            400: components["responses"]["Problem"];
             403: components["responses"]["Problem"];
             404: components["responses"]["Problem"];
             409: components["responses"]["Problem"];
@@ -44975,6 +47203,342 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Payslip"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    listPayrollRuns: {
+        parameters: {
+            query?: {
+                periodMonth?: string;
+                status?: "draft" | "submitted" | "approved" | "paid";
+                cursor?: components["parameters"]["Cursor"];
+                limit?: components["parameters"]["Limit"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Page */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PayrollRunPage"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    createPayrollRun: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PayrollRunRequest"];
+            };
+        };
+        responses: {
+            /** @description Draft run */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PayrollRun"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getPayrollRun: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PayrollRun"];
+                };
+            };
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    listPayrollRunPayslips: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Payslips */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PayslipPage"];
+                };
+            };
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    submitPayrollRun: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Payroll run version (optimistic concurrency; 409 when it moved) */
+                "If-Match": string;
+                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Updated */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PayrollRun"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    approvePayrollRun: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Payroll run version (optimistic concurrency; 409 when it moved) */
+                "If-Match": string;
+                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Updated */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PayrollRun"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    markPayrollRunPaid: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Payroll run version (optimistic concurrency; 409 when it moved) */
+                "If-Match": string;
+                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Updated */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PayrollRun"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    rejectPayrollRun: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Payroll run version (optimistic concurrency; 409 when it moved) */
+                "If-Match": string;
+                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PayrollRunRejectionRequest"];
+            };
+        };
+        responses: {
+            /** @description Updated */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PayrollRun"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    listPayslipAdjustments: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                payslipId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Adjustments */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PayrollAdjustmentList"];
+                };
+            };
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    addPayslipAdjustment: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Payslip version (optimistic concurrency; 409 when it moved) */
+                "If-Match": string;
+                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
+            };
+            path: {
+                payslipId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PayrollAdjustmentRequest"];
+            };
+        };
+        responses: {
+            /** @description Added */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PayrollAdjustment"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    removePayslipAdjustment: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Payslip version (optimistic concurrency; 409 when it moved) */
+                "If-Match": string;
+                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
+            };
+            path: {
+                payslipId: string;
+                adjustmentId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PayrollAdjustmentRemovalRequest"];
+            };
+        };
+        responses: {
+            /** @description Removed */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PayrollAdjustment"];
                 };
             };
             400: components["responses"]["Problem"];
@@ -83845,6 +86409,435 @@ export interface operations {
             400: components["responses"]["Problem"];
             403: components["responses"]["Problem"];
             404: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getPractitionerDashboard: {
+        parameters: {
+            query?: {
+                facilityId?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Dashboard */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PractitionerDashboard"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    listLabResultAcknowledgements: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                labOrderId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Acknowledgements */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ResultAcknowledgementList"];
+                };
+            };
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    acknowledgeLabResult: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The lab order version the clinician reviewed (412 when the result changed since) */
+                "If-Match": number;
+                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
+            };
+            path: {
+                labOrderId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["ResultAcknowledgementRequest"];
+            };
+        };
+        responses: {
+            /** @description Acknowledged */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ResultAcknowledgement"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            412: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    listPatientPrecautions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Precautions */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PatientPrecautionList"];
+                };
+            };
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    startPatientPrecaution: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PatientPrecautionRequest"];
+            };
+        };
+        responses: {
+            /** @description Started */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PatientPrecaution"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    endPatientPrecaution: {
+        parameters: {
+            query?: never;
+            header: {
+                "If-Match": number;
+            };
+            path: {
+                id: string;
+                precautionId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Ended */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PatientPrecaution"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            412: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getPatientBanner: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Banner */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PatientBanner"];
+                };
+            };
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    issuePatientWristband: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Issued */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PatientWristband"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    lookupPatientWristband: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                code: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Patient */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PatientWristbandLookup"];
+                };
+            };
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    listMyPushDevices: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Devices */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PushDeviceList"];
+                };
+            };
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    registerPushDevice: {
+        parameters: {
+            query?: never;
+            header?: {
+                "If-Match"?: number;
+            };
+            path: {
+                deviceId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PushDeviceRequest"];
+            };
+        };
+        responses: {
+            /** @description Replaced */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PushDevice"];
+                };
+            };
+            /** @description Registered */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PushDevice"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            412: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    removePushDevice: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                deviceId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Removed */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    lookupPatients: {
+        parameters: {
+            query: {
+                q: string;
+                cursor?: components["parameters"]["Cursor"];
+                limit?: components["parameters"]["Limit"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Page */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PatientLookupPage"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    listMyNotifications: {
+        parameters: {
+            query?: {
+                unread?: boolean;
+                cursor?: components["parameters"]["Cursor"];
+                limit?: components["parameters"]["Limit"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Feed */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StaffNotificationPage"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    markMyNotificationRead: {
+        parameters: {
+            query?: never;
+            header?: {
+                "If-Match"?: number;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Read */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StaffNotification"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            412: components["responses"]["Problem"];
             default: components["responses"]["Problem"];
         };
     };

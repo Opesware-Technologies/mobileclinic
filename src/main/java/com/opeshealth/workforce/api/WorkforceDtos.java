@@ -19,7 +19,8 @@ public final class WorkforceDtos {
                               long baseSalaryXaf, long onCallAllowanceXaf, long clinicalRiskAllowanceXaf, long transportHousingAllowanceXaf, long grossSalaryXaf, long cnpsPvidEmployeeXaf, long irppTaxXaf, long cacSurtaxXaf,
                               long creditFoncierEmployeeXaf, long ravTaxXaf, long tdlTaxXaf, long totalEmployeeDeductionsXaf, long cnpsFamilyAllowanceEmployerXaf, long cnpsPvidEmployerXaf, long cnpsWorkInjuryEmployerXaf,
                               long totalEmployerCnpsXaf, long netPayableXaf, String paymentMethod, boolean dipeDeclared, String status, String approvedBy, String paidAt, String generatedAt, long version,
-                              String preparedBy, String submittedBy, String submittedAt, String approvedAt, String paidBy, String rejectionReason, String rejectedBy, String rejectedAt, boolean redacted) {}
+                              String preparedBy, String submittedBy, String submittedAt, String approvedAt, String paidBy, String rejectionReason, String rejectedBy, String rejectedAt, boolean redacted,
+                              String payrollRunId, long adjustmentEarningsXaf, long adjustmentDeductionsXaf) {}
     public record PayslipRejectionRequest(String reason) {}
     public record PayslipPage(List<PayslipView> items, String nextCursor) {}
 
@@ -44,7 +45,35 @@ public final class WorkforceDtos {
                 p.clinicalRiskAllowanceXaf(), p.transportHousingAllowanceXaf(), (long) c.grossSalaryXaf(), (long) c.cnpsPvidEmployeeXaf(), (long) c.irppTaxXaf(), (long) c.cacSurtaxXaf(), (long) c.creditFoncierEmployeeXaf(), (long) c.ravTaxXaf(),
                 (long) c.tdlTaxXaf(), (long) c.totalEmployeeDeductionsXaf(), (long) c.cnpsFamilyAllowanceEmployerXaf(), (long) c.cnpsPvidEmployerXaf(), (long) c.cnpsWorkInjuryEmployerXaf(), (long) c.totalEmployerCnpsXaf(),
                 (long) c.netPayableXaf(), p.paymentMethod(), p.dipeDeclared(), p.status().db(), p.approvedByActor(), s(p.paidAt()), s(p.generatedAt()), p.version(),
-                p.generatedByActor(), w.submittedByActor(), s(w.submittedAt()), s(w.approvedAt()), w.paidByActor(), w.rejectionReason(), w.rejectedByActor(), s(w.rejectedAt()), !withIdentifiers);
+                p.generatedByActor(), w.submittedByActor(), s(w.submittedAt()), s(w.approvedAt()), w.paidByActor(), w.rejectionReason(), w.rejectedByActor(), s(w.rejectedAt()), !withIdentifiers,
+                p.extras().runId(), p.extras().adjustmentEarningsXaf(), p.extras().adjustmentDeductionsXaf());
+    }
+
+    // ---- payroll runs and adjustments (V60420) ----
+    public record PayrollRunRequest(String periodMonth, String facilityId) {}
+    public record PayrollRunTotals(int headcount, long grossXaf, long employeeDeductionsXaf, long employerContributionsXaf, long netXaf) {}
+    /** totalsFrozen = true once submitted: the totals are those the approver approves; while draft they are recomputed on every read. */
+    public record PayrollRunView(String id, String runNumber, String facilityId, String periodMonth, String status, PayrollRunTotals totals, boolean totalsFrozen, String preparedBy, String preparedAt,
+                                 String submittedBy, String submittedAt, String approvedBy, String approvedAt, String paidBy, String paidAt, String rejectionReason, String rejectedBy, String rejectedAt, long version) {}
+    public record PayrollRunPage(List<PayrollRunView> items, String nextCursor) {}
+    public record PayrollRunRejectionRequest(String reason) {}
+    public record AdjustmentRequest(String kind, String type, Long amountXaf, String reason, String relatedPayslipId) {}
+    public record AdjustmentRemovalRequest(String reason) {}
+    public record AdjustmentView(String id, String payslipId, String kind, String type, long amountXaf, String reason, String relatedPayslipId, String createdBy, String createdAt, boolean active,
+                                 String removedBy, String removedAt, String removalReason) {}
+    public record AdjustmentList(List<AdjustmentView> items) {}
+
+    public static PayrollRunView view(com.opeshealth.workforce.application.PayrollRunService.RunWithTotals x) {
+        var r = x.run();
+        var t = x.totals();
+        return new PayrollRunView(r.id(), r.runNumber(), r.facilityId(), r.periodMonth(), r.status().db(), new PayrollRunTotals(t.headcount(), t.grossXaf(), t.employeeDeductionsXaf(), t.employerContributionsXaf(), t.netXaf()),
+                r.frozenTotals() != null, r.preparedByActor(), s(r.preparedAt()), r.submittedByActor(), s(r.submittedAt()), r.approvedByActor(), s(r.approvedAt()), r.paidByActor(), s(r.paidAt()), r.rejectionReason(),
+                r.rejectedByActor(), s(r.rejectedAt()), r.version());
+    }
+
+    public static AdjustmentView view(com.opeshealth.workforce.domain.PayrollRuns.Adjustment a) {
+        return new AdjustmentView(a.id(), a.payslipId(), a.kind().db(), a.type().db(), a.amountXaf(), a.reason(), a.relatedPayslipId(), a.createdByActor(), s(a.createdAt()), a.active(), a.removedByActor(),
+                s(a.removedAt()), a.removalReason());
     }
 
     public record ShiftRequest(String facilityId, String userId, String userName, String startTime, String endTime, String role, String assignedArea) {}

@@ -1,6 +1,6 @@
 # Clinical records
 
-Product slug: `clinical-records`. 372 operations.
+Product slug: `clinical-records`. 381 operations.
 
 | Method | Path | Operation |
 |---|---|---|
@@ -178,6 +178,8 @@ Product slug: `clinical-records`. 372 operations.
 | GET | `/api/v1/outpatient-clinical/follow-ups/{id}` | getFollowUp |
 | POST | `/api/v1/outpatient-clinical/follow-ups/{id}/escalate-to-consult` | escalateFollowUpToConsult |
 | POST | `/api/v1/outpatient-clinical/follow-ups/{id}/status` | updateFollowUpStatus |
+| GET | `/api/v1/outpatient-clinical/lab-results/{labOrderId}/acknowledgements` | listLabResultAcknowledgements |
+| POST | `/api/v1/outpatient-clinical/lab-results/{labOrderId}/acknowledgements` | acknowledgeLabResult |
 | POST | `/api/v1/outpatient-clinical/migrations` | runOutpatientMigration |
 | POST | `/api/v1/outpatient-clinical/migrations/remote-consults` | runRemoteConsultMigration |
 | POST | `/api/v1/outpatient-clinical/nursing/follow-ups/{id}/status` | updateNursingFollowUpStatus |
@@ -194,6 +196,13 @@ Product slug: `clinical-records`. 372 operations.
 | GET | `/api/v1/outpatient-clinical/patient-queue/tickets/{id}` | getQueueTicket |
 | POST | `/api/v1/outpatient-clinical/patient-queue/tickets/{id}/transitions` | transitionQueueTicket |
 | GET | `/api/v1/outpatient-clinical/patients/{patientId}/vitals-history` | listPatientVitalsHistory |
+| GET | `/api/v1/outpatient-clinical/portal/patients/{patientId}/appointments` | listMyPortalAppointments |
+| POST | `/api/v1/outpatient-clinical/portal/patients/{patientId}/appointments` | requestMyPortalAppointment |
+| GET | `/api/v1/outpatient-clinical/portal/patients/{patientId}/appointments/{id}` | getMyPortalAppointment |
+| POST | `/api/v1/outpatient-clinical/portal/patients/{patientId}/appointments/{id}/cancel` | cancelMyPortalAppointment |
+| POST | `/api/v1/outpatient-clinical/portal/patients/{patientId}/appointments/{id}/reschedule` | rescheduleMyPortalAppointment |
+| GET | `/api/v1/outpatient-clinical/portal/patients/{patientId}/visit-types` | listMyPortalVisitTypes |
+| GET | `/api/v1/outpatient-clinical/practitioner-dashboard` | getPractitionerDashboard |
 | GET | `/api/v1/outpatient-clinical/preconsults` | listWaitingPreconsults |
 | POST | `/api/v1/outpatient-clinical/preconsults` | recordTriage |
 | GET | `/api/v1/outpatient-clinical/record-access-log` | listRecordAccessLog |
@@ -4351,6 +4360,53 @@ Request body: `FollowUpStatusRequest`
 | 400 | RFC 9457 problem details | ProblemDetail |
 | default | RFC 9457 problem details | ProblemDetail |
 
+### `GET /api/v1/outpatient-clinical/lab-results/{labOrderId}/acknowledgements`
+
+Operation: `listLabResultAcknowledgements`  
+Tag: mobile_practitioner
+
+Flag api.mobile_practitioner (default OFF => 404). The role check runs before any header, path or body validation. admin|clinician. Newest first (max 200).
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `labOrderId` | path | yes | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Acknowledgements | ResultAcknowledgementList |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/outpatient-clinical/lab-results/{labOrderId}/acknowledgements`
+
+Operation: `acknowledgeLabResult`  
+Tag: mobile_practitioner
+
+Flag api.mobile_practitioner (default OFF => 404). The role check runs before any header, path or body validation. clinician only. Acknowledges a COMPLETED lab result at the reviewed version; append-only, once per (version, clinician): 409 when already acknowledged or not completed. Idempotency-Key required.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `labOrderId` | path | yes | string |
+| `If-Match` | header | yes | integer (int64) |
+| `Idempotency-Key` | header | yes | string |
+
+Request body: `ResultAcknowledgementRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `note` | string or null | no |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 201 | Acknowledged | ResultAcknowledgement |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
 ### `POST /api/v1/outpatient-clinical/migrations`
 
 Operation: `runOutpatientMigration`  
@@ -4696,6 +4752,176 @@ Read-only (D1570). Triage and encounter vitals of one patient as recorded, newes
 | Response | Meaning | Schema |
 |---|---|---|
 | 200 | Newest first | VitalsHistoryPage |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/outpatient-clinical/portal/patients/{patientId}/appointments`
+
+Operation: `listMyPortalAppointments`  
+Tag: outpatient_clinical
+
+Role patient only (checked before any header or body); the patient must be linked to the caller's account, otherwise 404. Keyset page, newest start first. Flag api.outpatient_clinical.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `patientId` | path | yes | string |
+| `cursor` | query | no | string |
+| `limit` | query | no | integer |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | PortalAppointmentPage |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/outpatient-clinical/portal/patients/{patientId}/appointments`
+
+Operation: `requestMyPortalAppointment`  
+Tag: outpatient_clinical
+
+Role patient only (checked before any header or body); the patient must be linked to the caller's account, otherwise 404. Asks for a visit: status requested, channel portal; the clinic confirms. Only at a facility where the patient is registered or has been seen (else 422 FACILITY_NOT_ALLOWED). Idempotent on the key.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `patientId` | path | yes | string |
+| `Idempotency-Key` | header | yes | string |
+
+Request body: `PortalAppointmentRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `endsAt` | string (date-time) | yes |
+| `facilityId` | string | yes |
+| `reason` | string or null | no |
+| `startsAt` | string (date-time) | yes |
+| `visitTypeCode` | string | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 201 | OK | PortalAppointment |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 422 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/outpatient-clinical/portal/patients/{patientId}/appointments/{id}`
+
+Operation: `getMyPortalAppointment`  
+Tag: outpatient_clinical
+
+Role patient only (checked before any header or body); the patient must be linked to the caller's account, otherwise 404. One of the patient's own appointments.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `patientId` | path | yes | string |
+| `id` | path | yes | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | PortalAppointment |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/outpatient-clinical/portal/patients/{patientId}/appointments/{id}/cancel`
+
+Operation: `cancelMyPortalAppointment`  
+Tag: outpatient_clinical
+
+Role patient only (checked before any header or body); the patient must be linked to the caller's account, otherwise 404. Cancels a requested or confirmed visit; reason required; audited.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `patientId` | path | yes | string |
+| `id` | path | yes | string |
+| `If-Match` | header | yes | string |
+
+Request body: `PortalAppointmentCancel`
+
+| Field | Type | Required |
+|---|---|---|
+| `reason` | string | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | PortalAppointment |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/outpatient-clinical/portal/patients/{patientId}/appointments/{id}/reschedule`
+
+Operation: `rescheduleMyPortalAppointment`  
+Tag: outpatient_clinical
+
+Role patient only (checked before any header or body); the patient must be linked to the caller's account, otherwise 404. The old visit becomes rescheduled and a NEW requested visit is returned; audited.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `patientId` | path | yes | string |
+| `id` | path | yes | string |
+| `If-Match` | header | yes | string |
+
+Request body: `PortalAppointmentReschedule`
+
+| Field | Type | Required |
+|---|---|---|
+| `endsAt` | string (date-time) | yes |
+| `reason` | string or null | no |
+| `startsAt` | string (date-time) | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | PortalAppointment |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/outpatient-clinical/portal/patients/{patientId}/visit-types`
+
+Operation: `listMyPortalVisitTypes`  
+Tag: outpatient_clinical
+
+Role patient only (checked before any header or body); the patient must be linked to the caller's account, otherwise 404. The clinic's ACTIVE visit types (tenant-wide catalogue) a patient may request.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `patientId` | path | yes | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | PortalVisitTypeList |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/outpatient-clinical/practitioner-dashboard`
+
+Operation: `getPractitionerDashboard`  
+Tag: mobile_practitioner
+
+Flag api.mobile_practitioner (default OFF => 404). The role check runs before any header, path or body validation. admin|clinician|triage_nurse|pharmacist|lab_technician. Counts only, one tile set per role the caller holds (admin: all). eMAR due = scheduled within the clinic's administration window either side of now, overdue = scheduled before now minus that window; without a configured window both are not_configured. early_warning_alerts is not_available (NEWS2 evaluations are not stored). Facility-scoped; facilityId narrows to one allowed facility.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `facilityId` | query | no | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Dashboard | PractitionerDashboard |
+| 400 | RFC 9457 problem details | ProblemDetail |
 | 403 | RFC 9457 problem details | ProblemDetail |
 | 404 | RFC 9457 problem details | ProblemDetail |
 | default | RFC 9457 problem details | ProblemDetail |

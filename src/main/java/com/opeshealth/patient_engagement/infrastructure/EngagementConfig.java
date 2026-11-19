@@ -39,6 +39,11 @@ public class EngagementConfig {
     @Bean @ConditionalOnMissingBean Clock engagementClock() { return Clock.systemUTC(); }
     @Bean @ConditionalOnMissingBean(IdempotencyKeys.class) IdempotencyKeys engagementIdempotencyKeys(JdbcTemplate jdbc) { return new JdbcIdempotencyKeys(jdbc); }
     @Bean EngagementRepository engagementRepository(JdbcTemplate jdbc) { return new JdbcEngagementRepository(jdbc); }
+    @Bean com.opeshealth.patient_engagement.application.PortalInboxService portalInboxService(TenantScopedTransactions tx, JdbcTemplate jdbc, com.opeshealth.patient_access.application.PortalService portal,
+            EngagementEvents events, IdempotencyKeys idem, Clock clock) {
+        var s = new com.opeshealth.patient_engagement.application.PortalInboxService(tx, new JdbcPortalInboxRepository(jdbc), new PatientAccessPortalLinks(portal), events, idem, clock);
+        return auditRecorder == null ? s : s.withAudit(auditRecorder);
+    }
     @Bean EngagementEvents engagementEvents(JdbcTemplate jdbc) { return new OutboxEngagementEvents(jdbc); }
     @Bean(name = "engagementPatientDirectory") PatientDirectory engagementPatientDirectory(PatientService patients) { return new PatientAccessPatientDirectory(patients); }
 

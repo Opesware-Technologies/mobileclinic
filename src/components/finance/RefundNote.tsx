@@ -13,7 +13,7 @@ export const RefundNote: React.FC<{ refund: Refund; language?: string; onClose: 
   const t = (en: string, fr: string) => (language === 'fr' ? fr : en);
   const id = `refund-note-${r.id}`;
   const rows: [string, string][] = [[t('Refund', 'Remboursement'), r.id], [t('Payment', 'Paiement'), r.paymentId], [t('Invoice', 'Facture'), r.invoiceId ?? '—'], [t('Amount', 'Montant'), fmtXaf(r.amount)],
-    [t('Reason', 'Motif'), r.reason], [t('Requested by', 'Demandé par'), `${r.requestedBy} · ${r.requestedAt?.slice(0, 10) ?? ''}`], [t('Approved by', 'Approuvé par'), `${r.decidedBy ?? '—'} · ${r.decidedAt?.slice(0, 10) ?? ''}`],
+    [t('Reason category', 'Catégorie de motif'), r.reasonCategory ?? 'other'], [t('Reason', 'Motif'), r.reason ?? t('withheld for finance', 'masqué pour la finance')], [t('Requested by', 'Demandé par'), `${r.requestedBy} · ${r.requestedAt?.slice(0, 10) ?? ''}`], [t('Approved by', 'Approuvé par'), `${r.decidedBy ?? '—'} · ${r.decidedAt?.slice(0, 10) ?? ''}`],
     [t('Decision note', 'Note de décision'), r.decisionReason ?? '—']];
   return (
     <div className="space-y-2 border border-slate-200 rounded-lg p-3 bg-white text-sm" data-testid="refund-note">

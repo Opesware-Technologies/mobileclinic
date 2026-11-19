@@ -6,7 +6,7 @@ Creating operations take the header `Idempotency-Key` (maximum 128 characters). 
 - Where the header is required and missing, the server answers `400`.
 - Webhook subscription creation follows the same rule; a replayed creation does not show the signing secret again (it is shown once).
 
-## Operations that require the header (310)
+## Operations that require the header (324)
 
 - `POST /api/v1/adr-reporting/adr-reports`
 - `POST /api/v1/ambulance-fleet/catalogue`
@@ -179,9 +179,11 @@ Creating operations take the header `Idempotency-Key` (maximum 128 characters). 
 - `POST /api/v1/outpatient-clinical/encounters/{id}/addenda`
 - `POST /api/v1/outpatient-clinical/external-physicians`
 - `POST /api/v1/outpatient-clinical/follow-ups/{id}/escalate-to-consult`
+- `POST /api/v1/outpatient-clinical/lab-results/{labOrderId}/acknowledgements`
 - `POST /api/v1/outpatient-clinical/nursing/preconsults`
 - `POST /api/v1/outpatient-clinical/patient-queue/service-points`
 - `POST /api/v1/outpatient-clinical/patient-queue/tickets`
+- `POST /api/v1/outpatient-clinical/portal/patients/{patientId}/appointments`
 - `POST /api/v1/outpatient-clinical/preconsults`
 - `POST /api/v1/outpatient-clinical/referral-directory`
 - `POST /api/v1/outpatient-clinical/referrals`
@@ -199,10 +201,14 @@ Creating operations take the header `Idempotency-Key` (maximum 128 characters). 
 - `POST /api/v1/patient-access/insurance-policies`
 - `POST /api/v1/patient-access/merge-requests`
 - `POST /api/v1/patient-access/patients`
+- `POST /api/v1/patient-access/patients/{id}/precautions`
+- `POST /api/v1/patient-access/patients/{id}/wristbands`
 - `POST /api/v1/patient-engagement/contact-opt-outs`
 - `POST /api/v1/patient-engagement/notification-templates`
 - `POST /api/v1/patient-engagement/notifications`
 - `POST /api/v1/patient-engagement/notifications/{id}/receipt`
+- `POST /api/v1/patient-engagement/portal-messages/{id}/replies`
+- `POST /api/v1/patient-engagement/portal/patients/{patientId}/messages`
 - `POST /api/v1/patient-engagement/secure-comms/escalations`
 - `POST /api/v1/patient-engagement/secure-comms/on-call`
 - `POST /api/v1/patient-engagement/secure-comms/threads`
@@ -254,6 +260,7 @@ Creating operations take the header `Idempotency-Key` (maximum 128 characters). 
 - `POST /api/v1/revenue-cycle/payment-collections`
 - `POST /api/v1/revenue-cycle/payment-gateways`
 - `POST /api/v1/revenue-cycle/payments/{id}/reconciliation`
+- `POST /api/v1/revenue-cycle/portal/patients/{patientId}/invoices/{invoiceId}/mobile-money-payments`
 - `POST /api/v1/revenue-cycle/refunds`
 - `POST /api/v1/revenue-cycle/refunds/{id}/decision`
 - `POST /api/v1/revenue-cycle/tariff-prices`
@@ -310,11 +317,18 @@ Creating operations take the header `Idempotency-Key` (maximum 128 characters). 
 - `POST /api/v1/vigilance/records`
 - `POST /api/v1/visitor-security/catalogue`
 - `POST /api/v1/visitor-security/records`
+- `POST /api/v1/workforce/payroll-runs`
+- `POST /api/v1/workforce/payroll-runs/{id}/approval`
+- `POST /api/v1/workforce/payroll-runs/{id}/payment`
+- `POST /api/v1/workforce/payroll-runs/{id}/rejection`
+- `POST /api/v1/workforce/payroll-runs/{id}/submission`
 - `POST /api/v1/workforce/payslips`
 - `POST /api/v1/workforce/payslips/{id}/approval`
 - `POST /api/v1/workforce/payslips/{id}/payment`
 - `POST /api/v1/workforce/payslips/{id}/rejection`
 - `POST /api/v1/workforce/payslips/{id}/submission`
+- `POST /api/v1/workforce/payslips/{payslipId}/adjustments`
+- `POST /api/v1/workforce/payslips/{payslipId}/adjustments/{adjustmentId}/removal`
 - `POST /api/v1/workforce/staff-credentials`
 - `POST /api/v1/workforce/staff-employees`
 - `POST /api/v1/workforce/staff-shifts`

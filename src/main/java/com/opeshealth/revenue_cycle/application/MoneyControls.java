@@ -34,7 +34,16 @@ public class MoneyControls {
     public static final Set<String> RECONCILIATION_READ_ROLES = Set.of("admin", "accountant");
 
     public record Refund(String id, String facilityId, String paymentId, String invoiceId, long amount, String reason, String status, String requestedBy, Instant requestedAt,
-                         String decidedBy, Instant decidedAt, String decisionReason) {}
+                         String decidedBy, Instant decidedAt, String decisionReason, String reasonCategory) {
+        /** Finance-only (accountant) projection: the reason CATEGORY stays, the free-text request and decision reasons (which may name the patient or describe care) are withheld. */
+        public Refund forFinance() { return new Refund(id, facilityId, paymentId, invoiceId, amount, null, status, requestedBy, requestedAt, decidedBy, decidedAt, null, reasonCategory); }
+    }
+
+    /** Enumerated refund reason categories (V60422); 'other' is the default and the backfill of refunds requested before categories existed. */
+    public static final List<String> REFUND_REASON_CATEGORIES = List.of("overpayment", "duplicate_payment", "service_not_rendered", "billing_error", "insurance_adjustment", "patient_request", "other");
+
+    /** Role gate for the refund request, checked before the body is read. */
+    public void requireRefundRequester(TenantContext ctx) { requireRole(ctx, REFUND_REQUEST_ROLES); }
     public record Reconciliation(String paymentId, String statementReference, String note, String reconciledBy, Instant reconciledAt) {}
     public record Rules(boolean enforced, boolean tenantSet, String updatedBy, Instant updatedAt) {}
     public record Page<T>(List<T> items, String nextCursor) {}
@@ -201,13 +210,17 @@ public class MoneyControls {
 
     // ---- 4. refunds (dual control) -----------------------------------------------------------------------------------------------------------------
 
-    public Refund requestRefund(TenantContext ctx, String paymentId, Long amount, String reason, String key) {
+    public Refund requestRefund(TenantContext ctx, String paymentId, Long amount, String reason, String key) { return requestRefund(ctx, paymentId, amount, reason, null, key); }
+
+    public Refund requestRefund(TenantContext ctx, String paymentId, Long amount, String reason, String reasonCategory, String key) {
         requireRole(ctx, REFUND_REQUEST_ROLES);
         requireKey(key);
+        String category = reasonCategory == null || reasonCategory.isBlank() ? "other" : reasonCategory.trim();
+        if (!REFUND_REASON_CATEGORIES.contains(category)) throw new RevenueException(Kind.INVALID, "reasonCategory must be one of " + REFUND_REASON_CATEGORIES);
         if (amount == null || amount <= 0) throw new RevenueException(Kind.INVALID, "amount must be a positive whole number");
         String why = requireText(reason, "a written reason is required", 500);
         return tx.execute(ctx, () -> {
-            String hash = IdempotencyKeys.sha256("refund-request|" + paymentId + "|" + amount + "|" + why);
+            String hash = IdempotencyKeys.sha256("refund-request|" + paymentId + "|" + amount + "|" + why + ("other".equals(category) ? "" : "|" + category));
             var prior = idempotency.find(ctx.tenantId(), key);
             if (prior.isPresent()) {
                 if (!prior.get().requestHash().equals(hash)) throw new RevenueException(Kind.IDEMPOTENCY_CONFLICT, "Idempotency-Key reused with a different request");
@@ -218,8 +231,8 @@ public class MoneyControls {
             Long committed = jdbc.queryForObject("select coalesce(sum(amount), 0) from revenue_cycle.refund where tenant_id = ? and payment_id = ? and status in ('requested', 'approved')", Long.class, ctx.tenantId(), paymentId);
             if (amount > p.amount() - (committed == null ? 0 : committed)) throw new RevenueException(Kind.INVALID, "the refund exceeds what is left of the payment (requested and approved refunds count)");
             String id = UUID.randomUUID().toString();
-            jdbc.update("insert into revenue_cycle.refund (tenant_id, id, facility_id, payment_id, invoice_id, amount, reason, status, requested_by, requested_at) values (?,?,?,?,?,?,?,'requested',?,?)",
-                    ctx.tenantId(), id, p.facilityId(), paymentId, p.invoiceId(), amount, why, ctx.actorId(), ts(now()));
+            jdbc.update("insert into revenue_cycle.refund (tenant_id, id, facility_id, payment_id, invoice_id, amount, reason, status, requested_by, requested_at, reason_category) values (?,?,?,?,?,?,?,'requested',?,?,?)",
+                    ctx.tenantId(), id, p.facilityId(), paymentId, p.invoiceId(), amount, why, ctx.actorId(), ts(now()), category);
             audit.record(ctx, p.facilityId(), "RECORD_PAYMENT", id, "Refund of " + amount + " XAF requested on payment " + p.paymentNumber() + "; reason: " + cut(why, 200));
             idempotency.remember(ctx.tenantId(), key, hash, id);
             return find(ctx, id).orElseThrow();
@@ -285,12 +298,12 @@ public class MoneyControls {
         });
     }
 
-    private static final String COLS = "id, facility_id, payment_id, invoice_id, amount, reason, status, requested_by, requested_at, decided_by, decided_at, decision_reason";
+    private static final String COLS = "id, facility_id, payment_id, invoice_id, amount, reason, status, requested_by, requested_at, decided_by, decided_at, decision_reason, reason_category";
 
     private static Refund map(java.sql.ResultSet rs) throws java.sql.SQLException {
         Timestamp d = rs.getTimestamp("decided_at");
         return new Refund(rs.getString("id"), rs.getString("facility_id"), rs.getString("payment_id"), rs.getString("invoice_id"), rs.getLong("amount"), rs.getString("reason"), rs.getString("status"),
-                rs.getString("requested_by"), rs.getTimestamp("requested_at").toInstant(), rs.getString("decided_by"), d == null ? null : d.toInstant(), rs.getString("decision_reason"));
+                rs.getString("requested_by"), rs.getTimestamp("requested_at").toInstant(), rs.getString("decided_by"), d == null ? null : d.toInstant(), rs.getString("decision_reason"), rs.getString("reason_category"));
     }
 
     private Optional<Refund> find(TenantContext ctx, String id) {

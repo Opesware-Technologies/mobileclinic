@@ -20,6 +20,7 @@ public class WorkforceConfig {
     /** Tenant audit trail every service built here writes to (D250). */
     @org.springframework.beans.factory.annotation.Autowired private com.opeshealth.platform.application.AuditRecorder auditRecorder;
 
+    @Bean com.opeshealth.workforce.application.StaffDirectory staffDirectory(JdbcTemplate jdbc) { return new com.opeshealth.workforce.application.StaffDirectory(new JdbcStaffDirectoryReads(jdbc)); }
     @Bean @ConditionalOnMissingBean Clock workforceClock() { return Clock.systemUTC(); }
     @Bean @ConditionalOnMissingBean(IdempotencyKeys.class) IdempotencyKeys workforceIdempotencyKeys(JdbcTemplate jdbc) { return new JdbcIdempotencyKeys(jdbc); }
     @Bean com.opeshealth.workforce.application.PayrollSummaryService payrollSummaryService(com.opeshealth.platform.application.TenantScopedTransactions tx, JdbcTemplate jdbc) {
@@ -58,6 +59,13 @@ public class WorkforceConfig {
     StaffService staffService(TenantScopedTransactions tx, WorkforceRepository repo, WorkforceEvents events, IdempotencyKeys idem, Clock clock, com.opeshealth.workforce.application.PayrollParameters payrollParameters,
                               com.opeshealth.workforce.application.PayConfigRepository payConfig) {
         return new StaffService(tx, repo, events, idem, clock).withAudit(auditRecorder).withPayrollParameters(payrollParameters).withPayConfig(payConfig);
+    }
+
+    /** Payroll runs and draft adjustments (V60420). */
+    @Bean
+    com.opeshealth.workforce.application.PayrollRunService payrollRunService(TenantScopedTransactions tx, WorkforceRepository repo, WorkforceEvents events, IdempotencyKeys idem, Clock clock,
+                                                                         com.opeshealth.workforce.application.PayrollParameters payrollParameters) {
+        return new com.opeshealth.workforce.application.PayrollRunService(tx, repo, events, idem, clock, payrollParameters).withAudit(auditRecorder);
     }
 
     @Bean
