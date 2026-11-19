@@ -80048,6 +80048,107 @@
         "summary": "removeEmarProductBarcode"
       }
     },
+    "/api/v1/orders-medication/emar/administrations/{id}/receipt": {
+      "get": {
+        "tags": [
+          "emar"
+        ],
+        "operationId": "getEmarAdministrationReceipt",
+        "x-opes-product": "e-prescribing-pharmacy",
+        "description": "Standards: five rights of medication administration (ISMP; Joint Commission NPSG.03.06.01; WHO Medication Without Harm), administration windows per CMS 42 CFR 482.23(c) and ISMP timing guidelines (clinic-configurable), high-alert list per ISMP List of High-Alert Medications in Acute Care Settings (2024) held as clinic data. Nurse, clinician or admin. Event time vs server receive time and device clock skew of a recorded administration (C-05).",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmarReceipt"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "getEmarAdministrationReceipt"
+      }
+    },
+    "/api/v1/orders-medication/emar/offline-reviews": {
+      "post": {
+        "tags": [
+          "emar"
+        ],
+        "operationId": "reportEmarOfflineReview",
+        "x-opes-product": "e-prescribing-pharmacy",
+        "description": "Standards: five rights of medication administration (ISMP; Joint Commission NPSG.03.06.01; WHO Medication Without Harm), administration windows per CMS 42 CFR 482.23(c) and ISMP timing guidelines (clinic-configurable), high-alert list per ISMP List of High-Alert Medications in Acute Care Settings (2024) held as clinic data. Nurse, clinician or admin. A refused offline write the nurse resolved on the device (C-06); admins are notified.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdempotencyKeyRequired"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EmarOfflineReviewRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Recorded",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmarOfflineReview"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "reportEmarOfflineReview"
+      }
+    },
     "/api/v1/orders-medication/emar/administrations/{id}/not-given": {
       "post": {
         "tags": [
@@ -138943,6 +139044,55 @@
             ],
             "maxLength": 300,
             "description": "Required when the server raised an allergy warning"
+          },
+          "givenAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "Bedside event time captured on the device (C-05)"
+          },
+          "deviceSentAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "recordedOffline": {
+            "type": [
+              "boolean",
+              "null"
+            ]
+          },
+          "offlineWitness": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "description": "Offline high-alert double check, only with recordedOffline=true: the second checker (doctor or nurse) typed their PIN on the giver's device at the bedside; the server verifies it at sync (PIN lockout applies). A refusal leaves a pending offline review and notifies admins.",
+            "required": [
+              "witnessUserId",
+              "pin"
+            ],
+            "properties": {
+              "witnessUserId": {
+                "type": "string"
+              },
+              "pin": {
+                "type": "string",
+                "format": "password"
+              },
+              "witnessedAt": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "format": "date-time",
+                "description": "Bedside time of the double check"
+              }
+            }
           }
         }
       },
@@ -139127,17 +139277,37 @@
       "EmarNotGivenRequest": {
         "type": "object",
         "required": [
-          "status",
           "reasonCode"
         ],
         "properties": {
+          "recordedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "deviceSentAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "recordedOffline": {
+            "type": [
+              "boolean",
+              "null"
+            ]
+          },
           "status": {
             "type": "string",
             "enum": [
               "held",
               "refused",
               "omitted"
-            ]
+            ],
+            "description": "Optional: derived from reasonCode"
           },
           "reasonCode": {
             "type": "string",
@@ -139263,6 +139433,130 @@
           },
           "source": {
             "type": "string"
+          }
+        }
+      },
+      "EmarReceipt": {
+        "type": "object",
+        "required": [
+          "receivedAt",
+          "recordedOffline",
+          "clockSkewFlagged"
+        ],
+        "properties": {
+          "receivedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "recordedOffline": {
+            "type": "boolean"
+          },
+          "deviceClockSkewSeconds": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64"
+          },
+          "clockSkewFlagged": {
+            "type": "boolean"
+          }
+        }
+      },
+      "EmarOfflineReviewRequest": {
+        "type": "object",
+        "required": [
+          "writeKind",
+          "idempotencyKey",
+          "resolution"
+        ],
+        "properties": {
+          "taskId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "writeKind": {
+            "type": "string",
+            "enum": [
+              "emar_administer",
+              "emar_not_given",
+              "triage"
+            ]
+          },
+          "idempotencyKey": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "errorStatus": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "errorDetail": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "resolution": {
+            "type": "string",
+            "enum": [
+              "documented_elsewhere",
+              "not_given",
+              "entered_in_error",
+              "other"
+            ]
+          },
+          "note": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 500
+          },
+          "eventAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          }
+        }
+      },
+      "EmarOfflineReview": {
+        "type": "object",
+        "required": [
+          "id",
+          "writeKind",
+          "resolution",
+          "reportedBy",
+          "reportedAt"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "taskId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "writeKind": {
+            "type": "string"
+          },
+          "resolution": {
+            "type": "string"
+          },
+          "reportedBy": {
+            "type": "string"
+          },
+          "reportedAt": {
+            "type": "string",
+            "format": "date-time"
           }
         }
       },

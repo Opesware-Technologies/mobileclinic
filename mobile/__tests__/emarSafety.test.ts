@@ -40,3 +40,32 @@ describe('eMAR bedside evidence (C-01, C-02, C-04, C-07)', () => {
   });
   it('has EN and FR strings', () => { for (const k of ['emarHighAlert', 'emarAllergyStop', 'dob', 'emarConfirmIds'] as const) { expect(en[k]).toBeTruthy(); expect(fr[k]).toBeTruthy(); } });
 });
+
+describe('offline high-alert double check (owner decision)', () => {
+  it('offline, a typed witness PIN satisfies the double check and travels in the body', () => {
+    const { wipeSecrets } = jest.requireActual('../src/offline/queue') as typeof import('../src/offline/queue');
+    const ow = { witnessUserId: 'w1', pin: '604182', witnessedAt: '2026-11-19T10:00:00Z' };
+    const ok = { ...base, bandCode: 'WB-X', idsConfirmed: true, productBarcode: '1', offlineWitness: ow };
+    expect(missingStep(ok, safe({ highAlert: true }), false, false)).toBe('witness');   // online: token flow only
+    expect(missingStep(ok, safe({ highAlert: true }), false, true)).toBeNull();
+    expect(missingStep({ ...ok, offlineWitness: { ...ow, pin: '12' } }, safe({ highAlert: true }), false, true)).toBe('witness');
+    const body = administerBody(order, 'p1', ok) as unknown as Record<string, unknown>;
+    expect(body.offlineWitness).toEqual(ow);
+    expect((wipeSecrets(body) as { offlineWitness: { pin: unknown } }).offlineWitness.pin).toBeNull();
+  });
+});
+
+describe('queued offline witness PIN', () => {
+  it('is wiped from the stored item when the server refuses it', async () => {
+    const { createWriteQueue } = jest.requireActual('../src/offline/queue') as typeof import('../src/offline/queue');
+    const { ApiProblem } = jest.requireActual('../src/api/problem') as typeof import('../src/api/problem');
+    const mem = new Map<string, string>();
+    const storage = { getItem: async (k: string) => mem.get(k) ?? null, setItem: async (k: string, v: string) => { mem.set(k, v); }, removeItem: async (k: string) => { mem.delete(k); } };
+    const q = createWriteQueue(storage);
+    await q.setOwner('nurse-a');
+    await q.enqueue({ kind: 'emar_administer', path: '/x', idempotencyKey: 'k', label: 'KCl', refId: 't1', body: { offlineWitness: { witnessUserId: 'w1', pin: '604182', witnessedAt: 'z' } } });
+    await q.replay(async () => { throw new ApiProblem(422, { status: 422, title: 'RESOLUTION_REFUSED', detail: 'wrong PIN' } as never); });
+    expect(q.failedCount()).toBe(1);
+    expect([...mem.values()].join('')).not.toContain('604182');
+  });
+});

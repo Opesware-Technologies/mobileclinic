@@ -47,14 +47,28 @@ public class EmarService {
     /** A staff member as the tenant's membership directory knows them. */
     public record Staff(String id, boolean active, Set<String> roles, Set<String> facilityIds) {}
     public interface StaffDirectory { Optional<Staff> find(TenantContext ctx, String subjectId); }
-    /** Roles that may act as the independent second checker (placeholders, D37; clinic policy to confirm). */
-    public static final Set<String> WITNESS_ROLES = Set.of("clinician", "triage_nurse", "pharmacist");
+    /** Roles that may act as the independent second checker: doctors and nurses only (owner decision 2026-11-19). */
+    public static final Set<String> WITNESS_ROLES = Set.of("clinician", "triage_nurse");
+    /** Offline double check: the witness typed their PIN on the giver's device while offline; the server verifies it at sync. witnessedAt = bedside time. */
+    public record OfflineWitness(String witnessUserId, String pin, Instant witnessedAt) {}
     public static final Set<String> BARCODE_ROLES = Set.of("admin", "pharmacist");
     public static final Set<String> BARCODE_READ_ROLES = Set.of("admin", "clinician", "triage_nurse", "pharmacist");
     public static final Duration WITNESS_TTL = Duration.ofMinutes(5);
     public static final int PIN_MAX_FAILURES = 5;
     public static final Duration PIN_LOCKOUT = Duration.ofMinutes(15);
     public record OrderWithTasks(Order order, List<Administration> tasks) {}
+    /**
+     * C-05: when the write happened on the device. eventAt = givenAt / recordedAt captured at the bedside; deviceSentAt = the device clock when this request was sent
+     * (server receive time minus it = device clock skew); recordedOffline = replayed from the offline queue. NONE = online write, event time = server receive time.
+     */
+    public record Timing(Instant eventAt, Instant deviceSentAt, boolean recordedOffline) { public static final Timing NONE = new Timing(null, null, false); }
+    public record ResolvedTime(Instant eventAt, EmarRepository.Receipt receipt) {}
+    public record OfflineReviewInput(String taskId, String writeKind, String idempotencyKey, Integer errorStatus, String errorDetail, String resolution, String note, Instant eventAt) {}
+    public static final Set<String> REVIEW_KINDS = Set.of("emar_administer", "emar_not_given", "triage");
+    public static final Set<String> REVIEW_RESOLUTIONS = Set.of("documented_elsewhere", "not_given", "entered_in_error", "other");
+    /** Operational defaults, NOT clinical numbers - verification required per clinic; override with opes.emar.offline.max-age-minutes / clock-skew-tolerance-seconds. */
+    public static final Duration DEFAULT_MAX_OFFLINE_AGE = Duration.ofHours(12);
+    public static final Duration DEFAULT_CLOCK_SKEW_TOLERANCE = Duration.ofMinutes(5);
 
     private AuditRecorder audit = AuditRecorder.NONE;
     private final TenantScopedTransactions tx;
@@ -62,6 +76,8 @@ public class EmarService {
     private final PatientLookup lookup;
     private final IdempotencyKeys idempotency;
     private final Clock clock;
+    private Duration maxOfflineAge = DEFAULT_MAX_OFFLINE_AGE;
+    private Duration clockSkewTolerance = DEFAULT_CLOCK_SKEW_TOLERANCE;
 
     public interface PatientLookup {
         Optional<PatientRef> find(TenantContext ctx, String patientId);
@@ -78,6 +94,28 @@ public class EmarService {
     }
 
     public EmarService withAudit(AuditRecorder a) { this.audit = java.util.Objects.requireNonNull(a); return this; }
+
+    public EmarService withOfflinePolicy(Duration maxAge, Duration skewTolerance) {
+        if (maxAge.isNegative() || maxAge.isZero() || skewTolerance.isNegative()) throw new IllegalArgumentException("offline policy durations must be positive");
+        this.maxOfflineAge = maxAge; this.clockSkewTolerance = skewTolerance; return this;
+    }
+
+    /**
+     * C-05: resolves the clinical event time of a (possibly offline-queued) write against the server clock. A device clock that differs from the server by more than the
+     * tolerance is flagged and the event time corrected by the measured skew; an event in the future is refused; one older than the max offline age is refused (the dose
+     * must be reconciled by the downtime procedure - the device keeps the item in its needs-review list).
+     */
+    public ResolvedTime resolveTime(Timing t, Instant now) {
+        if (t == null || t.eventAt() == null) return new ResolvedTime(now, new EmarRepository.Receipt(now, t != null && t.recordedOffline(), null, false));
+        Long skew = t.deviceSentAt() == null ? null : Duration.between(t.deviceSentAt(), now).getSeconds();
+        boolean flagged = skew != null && Duration.ofSeconds(Math.abs(skew)).compareTo(clockSkewTolerance) > 0;
+        Instant event = (flagged ? t.eventAt().plusSeconds(skew) : t.eventAt()).truncatedTo(ChronoUnit.MICROS);
+        if (event.isAfter(now.plus(clockSkewTolerance))) throw new StockException(Kind.INVALID, "event time is in the future; check the device clock");
+        if (Duration.between(event, now).compareTo(maxOfflineAge) > 0)
+            throw new StockException(Kind.RESOLUTION_REFUSED, "offline record is older than the maximum offline age (" + maxOfflineAge.toMinutes() + " min); reconcile it with the downtime procedure");
+        if (event.isAfter(now)) event = now;
+        return new ResolvedTime(event, new EmarRepository.Receipt(now, t.recordedOffline(), skew, flagged));
+    }
 
     // ---- configuration (administration windows) ----
     public Config config(TenantContext ctx) {
@@ -254,12 +292,7 @@ public class EmarService {
             Administration a = repo.administration(ctx.tenantId(), taskId).orElseThrow(() -> new StockException(Kind.NOT_FOUND, "administration task not found"));
             if (!ctx.canAccessFacility(a.facilityId())) throw new StockException(Kind.FACILITY_FORBIDDEN, "facility not allowed");
             if (!"scheduled".equals(a.status())) throw new StockException(Kind.CONFLICT, "task is already " + a.status());
-            if (wid.equals(ctx.actorId())) throw new StockException(Kind.RESOLUTION_REFUSED, "the second checker must be a different person from the administering user");
-            Staff w = staff.find(ctx, wid).orElseThrow(() -> new StockException(Kind.RESOLUTION_REFUSED, "second checker is not a user of this clinic"));
-            if (!w.active()) throw new StockException(Kind.RESOLUTION_REFUSED, "second checker's account is not active");
-            if (w.roles().stream().noneMatch(WITNESS_ROLES::contains)) throw new StockException(Kind.RESOLUTION_REFUSED, "second checker does not hold a role that may double-check medication");
-            if (a.facilityId() != null && !w.facilityIds().contains(TenantContext.ALL_FACILITIES) && !w.facilityIds().contains(a.facilityId()))
-                throw new StockException(Kind.RESOLUTION_REFUSED, "second checker does not work at this facility");
+            verifyWitnessIdentity(ctx, a, wid);
             var pinRow = repo.witnessPin(ctx.tenantId(), wid);
             if (pinRow.isEmpty()) return new WitnessOutcome(PinOutcome.NOT_SET, null);
             PinOutcome check = checkPin(ctx, pinRow.get(), pin);
@@ -275,6 +308,16 @@ public class EmarService {
         });
         if (r.grant() == null) throw pinRefusal(r.pin(), "PIN for the second checker");
         return r.grant();
+    }
+
+    /** The witness is a real, active member of this tenant, a doctor or nurse, works at the task's facility, and is not the giver. */
+    private void verifyWitnessIdentity(TenantContext ctx, Administration a, String wid) {
+        if (wid.equals(ctx.actorId())) throw new StockException(Kind.RESOLUTION_REFUSED, "the second checker must be a different person from the administering user");
+        Staff w = staff.find(ctx, wid).orElseThrow(() -> new StockException(Kind.RESOLUTION_REFUSED, "second checker is not a user of this clinic"));
+        if (!w.active()) throw new StockException(Kind.RESOLUTION_REFUSED, "second checker's account is not active");
+        if (w.roles().stream().noneMatch(WITNESS_ROLES::contains)) throw new StockException(Kind.RESOLUTION_REFUSED, "second checker must be a doctor or nurse (clinician or triage_nurse)");
+        if (a.facilityId() != null && !w.facilityIds().contains(TenantContext.ALL_FACILITIES) && !w.facilityIds().contains(a.facilityId()))
+            throw new StockException(Kind.RESOLUTION_REFUSED, "second checker does not work at this facility");
     }
 
     // ---- product barcodes (C-01) ----
@@ -307,8 +350,40 @@ public class EmarService {
     }
 
     // ---- the five rights, verified by the server from independent evidence ----
-    public Administration administer(TenantContext ctx, String taskId, Presented in, String key) {
+    public Administration administer(TenantContext ctx, String taskId, Presented in, String key) { return administer(ctx, taskId, in, key, Timing.NONE); }
+
+    public Administration administer(TenantContext ctx, String taskId, Presented in, String key, Timing timing) { return administer(ctx, taskId, in, key, timing, null); }
+
+    public Administration administer(TenantContext ctx, String taskId, Presented in, String key, Timing timing, OfflineWitness offline) {
         requireRole(ctx, GIVE_ROLES);
+        // offline high-alert double check: verify the witness PIN in its OWN transaction first, so a wrong-PIN counter (lockout) commits even though the dose is refused
+        String offlineWitness = null;
+        if (offline != null && blank(in == null ? null : in.witnessToken())) {
+            if (timing == null || !timing.recordedOffline()) throw new StockException(Kind.INVALID, "offlineWitness is only accepted on a write replayed from the offline queue (recordedOffline=true); online, use POST .../witness");
+            if (blank(offline.witnessUserId()) || offline.witnessUserId().length() > 120 || blank(offline.pin())) throw new StockException(Kind.INVALID, "offlineWitness needs witnessUserId and pin");
+            String wid = offline.witnessUserId().trim();
+            WitnessOutcome r = tx.execute(ctx, () -> {
+                Administration a = repo.administration(ctx.tenantId(), taskId).orElseThrow(() -> new StockException(Kind.NOT_FOUND, "administration task not found"));
+                if (!ctx.canAccessFacility(a.facilityId())) throw new StockException(Kind.FACILITY_FORBIDDEN, "facility not allowed");
+                if (!"scheduled".equals(a.status())) return new WitnessOutcome(PinOutcome.OK, null);   // decided already: the replay path below answers it
+                verifyWitnessIdentity(ctx, a, wid);
+                var pinRow = repo.witnessPin(ctx.tenantId(), wid);
+                if (pinRow.isEmpty()) return new WitnessOutcome(PinOutcome.NOT_SET, null);
+                PinOutcome check = checkPin(ctx, pinRow.get(), offline.pin());
+                if (check != PinOutcome.OK) {
+                    audit.record(ctx, a.facilityId(), "DISPENSE_INVENTORY", a.patientId(), "eMAR OFFLINE second-check PIN refused at sync for administration " + a.id() + " (" + check.name().toLowerCase(Locale.ROOT) + "); dose not recorded, needs review; admins notified");
+                    // admins are told through the C-06 offline-review record (the staff notification producer reads it); the device keeps the item in needs-review
+                    repo.insertOfflineReview(ctx.tenantId(), new EmarRepository.OfflineReview(UUID.randomUUID().toString(), a.id(), a.facilityId(), a.patientId(), "emar_administer",
+                            "witness-refused:" + a.id() + ":" + UUID.randomUUID(), 422, "offline high-alert second check refused at sync: " + check.name().toLowerCase(Locale.ROOT), "other",
+                            "PENDING: offline second-checker PIN (" + wid + ") failed verification at sync; dose NOT recorded; reconcile with the giver and the witness",
+                            offline.witnessedAt() == null ? null : offline.witnessedAt().truncatedTo(ChronoUnit.MICROS), ctx.actorId(), now()));
+                }
+                return new WitnessOutcome(check, null);
+            });
+            if (r.pin() != PinOutcome.OK) throw pinRefusal(r.pin(), "PIN for the second checker (offline double check)");
+            offlineWitness = wid;
+        }
+        final String verifiedOffline = offlineWitness;
         if (in == null) throw new StockException(Kind.INVALID, "body is required");
         if (!"wristband_scan".equals(in.identificationMethod()) && !"manual_override".equals(in.identificationMethod()))
             throw new StockException(Kind.INVALID, "identificationMethod must be wristband_scan or manual_override");
@@ -359,25 +434,31 @@ public class EmarService {
             if ("warning".equals(ac.level()) && blank(in.allergyOverrideReason())) throw new StockException(Kind.RESOLUTION_REFUSED, "allergy warning: recorded allergy " + String.join("; ", ac.matches()) + " may cross-react; an allergyOverrideReason is required");
             // time
             Config cfg = repo.config(ctx.tenantId()).orElse(new Config(0, Emar.DEFAULT_WINDOW_MIN, Emar.DEFAULT_TIME_CRITICAL_WINDOW_MIN, false, null, null));
-            Instant at = now();
+            ResolvedTime rt = resolveTime(timing, now());
+            Instant at = rt.eventAt();   // C-05: the window is judged against the bedside event time, not the sync time
             long limit = o.timeCritical() ? cfg.timeCriticalWindowMinutes() : cfg.windowMinutes();
             boolean within = Duration.between(a.scheduledAt(), at).abs().compareTo(Duration.ofMinutes(limit)) <= 0;
             if (!within && blank(in.lateReason())) throw new StockException(Kind.RESOLUTION_REFUSED, "five-rights check failed: wrong time (outside the +-" + limit + " minute window); a lateReason is required to record it");
             // high-alert independent double check (C-07): only an authenticated witness token counts
             String checker = null;
-            if (repo.isHighAlert(ctx.tenantId(), o.drugCode(), o.drugClass())) {
+            if (repo.isHighAlert(ctx.tenantId(), o.drugCode(), o.drugClass()) && verifiedOffline != null) {
+                checker = verifiedOffline;
+                if (checker.equals(ctx.actorId())) throw new StockException(Kind.RESOLUTION_REFUSED, "the second checker must be a different person from the administering user");
+            } else if (repo.isHighAlert(ctx.tenantId(), o.drugCode(), o.drugClass())) {
                 if (blank(in.witnessToken())) throw new StockException(Kind.RESOLUTION_REFUSED, "high-alert drug: an independent double check by a second person is required (second checker must authenticate with their PIN)");
                 checker = repo.consumeWitnessToken(ctx.tenantId(), IdempotencyKeys.sha256(in.witnessToken().trim()), a.id(), ctx.actorId(), at)
                         .orElseThrow(() -> new StockException(Kind.RESOLUTION_REFUSED, "second-check authorisation is invalid, used or expired: the second checker must authenticate again"));
             }
             repo.saveEvidence(ctx.tenantId(), a.id(), new EmarRepository.Evidence(in.identificationMethod(), manualPatient ? in.identificationOverrideReason().trim() : null, true,
                     manualProduct ? "manual_override" : "barcode_scan", manualProduct ? in.productOverrideReason().trim() : null, scan == null ? null : scan.key(), scan == null ? null : scan.lot(),
-                    "warning".equals(ac.level()) ? in.allergyOverrideReason().trim() : null, checker == null ? null : "witness_pin"));
+                    "warning".equals(ac.level()) ? in.allergyOverrideReason().trim() : null, checker == null ? null : verifiedOffline != null ? "witness_pin_offline" : "witness_pin",
+                    checker == null ? null : verifiedOffline != null ? (offline.witnessedAt() != null ? offline.witnessedAt().truncatedTo(ChronoUnit.MICROS) : at) : at));
             Administration done = new Administration(a.id(), a.orderId(), a.facilityId(), a.patientId(), a.scheduledAt(), "given", null, null, at, ctx.actorId(), checker, within, within ? null : in.lateReason().trim());
+            repo.recordReceipt(ctx.tenantId(), a.id(), rt.receipt());
             if (!repo.decide(ctx.tenantId(), done)) throw new StockException(Kind.CONFLICT, "task was decided concurrently");
-            StringBuilder d = new StringBuilder("eMAR administration " + a.id() + " given" + (within ? "" : " outside window"));
+            StringBuilder d = new StringBuilder("eMAR administration " + a.id() + " given" + (within ? "" : " outside window") + receiptNote(rt));
             d.append("; patient id: ").append(in.identificationMethod()).append("; product id: ").append(manualProduct ? "manual_override" : "barcode_scan");
-            if (checker != null) d.append("; second check: witness_pin by ").append(checker);
+            if (checker != null) d.append("; second check: ").append(verifiedOffline != null ? "witness_pin_offline (PIN entered at the bedside, verified at sync)" : "witness_pin").append(" by ").append(checker);
             if ("warning".equals(ac.level())) d.append("; allergy warning overridden");
             audit.record(ctx, a.facilityId(), "DISPENSE_INVENTORY", a.patientId(), d.toString());
             if (manualPatient) audit.record(ctx, a.facilityId(), "DISPENSE_INVENTORY", a.patientId(), "eMAR manual_override of wristband scan for administration " + a.id() + ": " + in.identificationOverrideReason().trim());
@@ -386,8 +467,18 @@ public class EmarService {
         });
     }
 
-    public Administration notGiven(TenantContext ctx, String taskId, String status, String reasonCode, String note) {
+    public Administration notGiven(TenantContext ctx, String taskId, String status, String reasonCode, String note) { return notGiven(ctx, taskId, status, reasonCode, note, null, Timing.NONE); }
+
+    /** C-08: status is derived by the server from the reason when omitted; a replay with the same Idempotency-Key by the same user returns the recorded decision. */
+    public static String statusFor(String reasonCode) {
+        if ("patient_refused".equals(reasonCode)) return "refused";
+        if ("clinical_hold".equals(reasonCode)) return "held";
+        return "omitted";
+    }
+
+    public Administration notGiven(TenantContext ctx, String taskId, String requestedStatus, String reasonCode, String note, String key, Timing timing) {
         requireRole(ctx, GIVE_ROLES);
+        String status = requestedStatus == null && reasonCode != null && Emar.REASONS.contains(reasonCode) ? statusFor(reasonCode) : requestedStatus;
         if (status == null || !Emar.NOT_GIVEN.contains(status)) throw new StockException(Kind.INVALID, "status must be held, refused or omitted");
         if (reasonCode == null || !Emar.REASONS.contains(reasonCode)) throw new StockException(Kind.INVALID, "reasonCode is required (" + String.join(", ", new java.util.TreeSet<>(Emar.REASONS)) + ")");
         if ("other".equals(reasonCode) && blank(note)) throw new StockException(Kind.INVALID, "a note is required when the reason is other");
@@ -395,11 +486,62 @@ public class EmarService {
         return tx.execute(ctx, () -> {
             Administration a = repo.administration(ctx.tenantId(), taskId).orElseThrow(() -> new StockException(Kind.NOT_FOUND, "administration task not found"));
             if (!ctx.canAccessFacility(a.facilityId())) throw new StockException(Kind.FACILITY_FORBIDDEN, "facility not allowed");
-            if (!"scheduled".equals(a.status())) throw new StockException(Kind.CONFLICT, "task is already " + a.status());
-            Administration d = new Administration(a.id(), a.orderId(), a.facilityId(), a.patientId(), a.scheduledAt(), status, reasonCode, blank(note) ? null : note.trim(), now(), ctx.actorId(), null, null, null);
+            if (!"scheduled".equals(a.status())) {
+                if (status.equals(a.status()) && reasonCode.equals(a.reasonCode()) && ctx.actorId().equals(a.administeredBy()) && key != null) return a;   // idempotent replay by the same nurse
+                throw new StockException(Kind.CONFLICT, "task is already " + a.status());
+            }
+            ResolvedTime rt = resolveTime(timing, now());
+            Administration d = new Administration(a.id(), a.orderId(), a.facilityId(), a.patientId(), a.scheduledAt(), status, reasonCode, blank(note) ? null : note.trim(), rt.eventAt(), ctx.actorId(), null, null, null);
+            repo.recordReceipt(ctx.tenantId(), a.id(), rt.receipt());
             if (!repo.decide(ctx.tenantId(), d)) throw new StockException(Kind.CONFLICT, "task was decided concurrently");
-            audit.record(ctx, a.facilityId(), "DISPENSE_INVENTORY", a.patientId(), "eMAR administration " + a.id() + " " + status + " (" + reasonCode + ")");
+            audit.record(ctx, a.facilityId(), "DISPENSE_INVENTORY", a.patientId(), "eMAR administration " + a.id() + " " + status + " (" + reasonCode + ")" + receiptNote(rt));
             return d;
+        });
+    }
+
+    /** Role check callers run before parsing request fields (403 before 400). */
+    public void requireGiver(TenantContext ctx) { requireRole(ctx, GIVE_ROLES); }
+
+    private static String receiptNote(ResolvedTime rt) {
+        var r = rt.receipt();
+        return (r.recordedOffline() ? "; recorded offline at " + rt.eventAt() + ", received " + r.receivedAt() : "") + (r.clockSkewFlagged() ? "; device clock skew " + r.deviceClockSkewSeconds() + "s flagged" : "");
+    }
+
+    public java.util.Optional<EmarRepository.Receipt> receipt(TenantContext ctx, String taskId) {
+        requireRole(ctx, GIVE_ROLES);
+        return tx.execute(ctx, () -> {
+            Administration a = repo.administration(ctx.tenantId(), taskId).orElseThrow(() -> new StockException(Kind.NOT_FOUND, "administration task not found"));
+            if (!ctx.canAccessFacility(a.facilityId())) throw new StockException(Kind.FACILITY_FORBIDDEN, "facility not allowed");
+            return repo.receipt(ctx.tenantId(), taskId);
+        });
+    }
+
+    // ---- C-06: refused offline writes are never silently discarded ----
+    public EmarRepository.OfflineReview reportOfflineReview(TenantContext ctx, OfflineReviewInput in) {
+        requireRole(ctx, GIVE_ROLES);
+        if (in == null || in.writeKind() == null || !REVIEW_KINDS.contains(in.writeKind())) throw new StockException(Kind.INVALID, "writeKind must be one of " + new java.util.TreeSet<>(REVIEW_KINDS));
+        if (blank(in.idempotencyKey()) || in.idempotencyKey().length() > 200) throw new StockException(Kind.INVALID, "idempotencyKey of the queued write is required");
+        if (in.resolution() == null || !REVIEW_RESOLUTIONS.contains(in.resolution())) throw new StockException(Kind.INVALID, "resolution must be one of " + new java.util.TreeSet<>(REVIEW_RESOLUTIONS));
+        if ("other".equals(in.resolution()) && blank(in.note())) throw new StockException(Kind.INVALID, "a note is required when the resolution is other");
+        if (in.note() != null && in.note().length() > 500) throw new StockException(Kind.INVALID, "note is too long");
+        return tx.execute(ctx, () -> {
+            var prior = repo.offlineReview(ctx.tenantId(), ctx.actorId(), in.idempotencyKey().trim());
+            if (prior.isPresent()) {
+                if (!ctx.canAccessFacility(prior.get().facilityId())) throw new StockException(Kind.FACILITY_FORBIDDEN, "facility not allowed");
+                return prior.get();
+            }
+            String facility = null, patient = null;
+            if (!blank(in.taskId())) {
+                Administration a = repo.administration(ctx.tenantId(), in.taskId()).orElseThrow(() -> new StockException(Kind.NOT_FOUND, "administration task not found"));
+                if (!ctx.canAccessFacility(a.facilityId())) throw new StockException(Kind.FACILITY_FORBIDDEN, "facility not allowed");
+                facility = a.facilityId(); patient = a.patientId();
+            }
+            String detail = in.errorDetail() == null ? null : in.errorDetail().length() > 500 ? in.errorDetail().substring(0, 500) : in.errorDetail();
+            var r = new EmarRepository.OfflineReview(UUID.randomUUID().toString(), blank(in.taskId()) ? null : in.taskId(), facility, patient, in.writeKind(), in.idempotencyKey().trim(), in.errorStatus(), detail,
+                    in.resolution(), blank(in.note()) ? null : in.note().trim(), in.eventAt() == null ? null : in.eventAt().truncatedTo(ChronoUnit.MICROS), ctx.actorId(), now());
+            if (!repo.insertOfflineReview(ctx.tenantId(), r)) return repo.offlineReview(ctx.tenantId(), ctx.actorId(), r.idempotencyKey()).orElseThrow();
+            audit.record(ctx, facility, "UPDATE_PATIENT", patient == null ? r.id() : patient, "Refused offline " + r.writeKind() + " resolved on device as " + r.resolution() + " (review " + r.id() + "); supervisors notified");
+            return r;
         });
     }
 

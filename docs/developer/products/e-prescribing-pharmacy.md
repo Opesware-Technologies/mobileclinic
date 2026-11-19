@@ -1,12 +1,13 @@
 # e-Prescribing and pharmacy
 
-Product slug: `e-prescribing-pharmacy`. 45 operations.
+Product slug: `e-prescribing-pharmacy`. 47 operations.
 
 | Method | Path | Operation |
 |---|---|---|
 | GET | `/api/v1/orders-medication/emar/administrations` | listEmarAdministrations |
 | POST | `/api/v1/orders-medication/emar/administrations/{id}/administer` | administerEmarTask |
 | POST | `/api/v1/orders-medication/emar/administrations/{id}/not-given` | markEmarTaskNotGiven |
+| GET | `/api/v1/orders-medication/emar/administrations/{id}/receipt` | getEmarAdministrationReceipt |
 | GET | `/api/v1/orders-medication/emar/administrations/{id}/safety-check` | getEmarSafetyCheck |
 | POST | `/api/v1/orders-medication/emar/administrations/{id}/witness` | witnessEmarTask |
 | GET | `/api/v1/orders-medication/emar/config` | getEmarConfig |
@@ -15,6 +16,7 @@ Product slug: `e-prescribing-pharmacy`. 45 operations.
 | POST | `/api/v1/orders-medication/emar/high-alert-drugs` | addEmarHighAlertDrug |
 | POST | `/api/v1/orders-medication/emar/high-alert-drugs/ismp-import` | importEmarIsmpHighAlertList |
 | DELETE | `/api/v1/orders-medication/emar/high-alert-drugs/{drugKey}` | removeEmarHighAlertDrug |
+| POST | `/api/v1/orders-medication/emar/offline-reviews` | reportEmarOfflineReview |
 | GET | `/api/v1/orders-medication/emar/orders` | listEmarOrders |
 | POST | `/api/v1/orders-medication/emar/orders` | createEmarOrder |
 | GET | `/api/v1/orders-medication/emar/orders/{id}` | getEmarOrder |
@@ -90,16 +92,20 @@ Request body: `EmarAdministerRequest`
 | Field | Type | Required |
 |---|---|---|
 | `allergyOverrideReason` | string or null | no |
+| `deviceSentAt` | string or null (date-time) | no |
 | `doseUnit` | string | yes |
 | `doseValue` | number | yes |
 | `drugCode` | string or null | no |
+| `givenAt` | string or null (date-time) | no |
 | `identificationMethod` | string (wristband_scan, manual_override) | yes |
 | `identificationOverrideReason` | string or null | no |
 | `identityConfirmed` | boolean | yes |
 | `lateReason` | string or null | no |
+| `offlineWitness` | object or null | no |
 | `patientId` | string or null | no |
 | `productBarcode` | string or null | no |
 | `productOverrideReason` | string or null | no |
+| `recordedOffline` | boolean or null | no |
 | `route` | string | yes |
 | `secondCheckerId` | string or null | no |
 | `witnessToken` | string or null | no |
@@ -131,13 +137,36 @@ Request body: `EmarNotGivenRequest`
 
 | Field | Type | Required |
 |---|---|---|
+| `deviceSentAt` | string or null (date-time) | no |
 | `note` | string or null | no |
 | `reasonCode` | string (clinical_hold, patient_npo, adverse_reaction_suspected, patient_refused, drug_unavailable, patient_off_unit, other) | yes |
-| `status` | string (held, refused, omitted) | yes |
+| `recordedAt` | string or null (date-time) | no |
+| `recordedOffline` | boolean or null | no |
+| `status` | string (held, refused, omitted) | no |
 
 | Response | Meaning | Schema |
 |---|---|---|
 | 200 | Recorded | EmarTask |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/orders-medication/emar/administrations/{id}/receipt`
+
+Operation: `getEmarAdministrationReceipt`  
+Tag: emar
+
+Standards: five rights of medication administration (ISMP; Joint Commission NPSG.03.06.01; WHO Medication Without Harm), administration windows per CMS 42 CFR 482.23(c) and ISMP timing guidelines (clinic-configurable), high-alert list per ISMP List of High-Alert Medications in Acute Care Settings (2024) held as clinic data. Nurse, clinician or admin. Event time vs server receive time and device clock skew of a recorded administration (C-05).
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | EmarReceipt |
 | 400 | RFC 9457 problem details | ProblemDetail |
 | 403 | RFC 9457 problem details | ProblemDetail |
 | 404 | RFC 9457 problem details | ProblemDetail |
@@ -315,6 +344,39 @@ Standards: five rights of medication administration (ISMP; Joint Commission NPSG
 | Response | Meaning | Schema |
 |---|---|---|
 | 204 | Removed |  |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/orders-medication/emar/offline-reviews`
+
+Operation: `reportEmarOfflineReview`  
+Tag: emar
+
+Standards: five rights of medication administration (ISMP; Joint Commission NPSG.03.06.01; WHO Medication Without Harm), administration windows per CMS 42 CFR 482.23(c) and ISMP timing guidelines (clinic-configurable), high-alert list per ISMP List of High-Alert Medications in Acute Care Settings (2024) held as clinic data. Nurse, clinician or admin. A refused offline write the nurse resolved on the device (C-06); admins are notified.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `Idempotency-Key` | header | yes | string |
+
+Request body: `EmarOfflineReviewRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `errorDetail` | string or null | no |
+| `errorStatus` | integer or null | no |
+| `eventAt` | string or null (date-time) | no |
+| `idempotencyKey` | string | yes |
+| `note` | string or null | no |
+| `resolution` | string (documented_elsewhere, not_given, entered_in_error, other) | yes |
+| `taskId` | string or null | no |
+| `writeKind` | string (emar_administer, emar_not_given, triage) | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 201 | Recorded | EmarOfflineReview |
 | 400 | RFC 9457 problem details | ProblemDetail |
 | 403 | RFC 9457 problem details | ProblemDetail |
 | 404 | RFC 9457 problem details | ProblemDetail |

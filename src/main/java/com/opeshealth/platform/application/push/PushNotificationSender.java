@@ -24,6 +24,7 @@ public interface PushNotificationSender {
             "result.available", "You have a new result",
             "imaging.result_available", "You have a new imaging result",
             "medication.dose_overdue", "A medication dose is overdue",
+            "medication.offline_write_refused", "An offline medication record needs review",
             "referral.received", "You have a new referral",
             "task.assigned", "You have a new task",
             "payroll.submitted", "A payroll item is waiting for approval");

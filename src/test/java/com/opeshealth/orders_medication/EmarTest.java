@@ -230,4 +230,29 @@ class EmarTest {
         var done = svc.administer(nurse, t.id(), body, "h");
         assertThat(done.secondChecker()).isEqualTo("w1");
     }
+
+    @Test
+    void offlineHighAlertDoseSyncsWithAPinVerifiedAtSync() {
+        var admin = ctx("ten_m2", "admin", "adm");
+        var nurse = ctx("ten_m2", "triage_nurse", "off-giver");
+        svc.addHighAlert(admin, "kcl", null, null);
+        STAFF.put("off-w", new Staff("off-w", true, Set.of("clinician"), Set.of("f1")));
+        STAFF.put("off-ph", new Staff("off-ph", true, Set.of("pharmacist"), Set.of("f1")));
+        svc.setWitnessPin(ctx("ten_m2", "clinician", "off-w"), "604182", null);
+        assertThat(fail(() -> svc.setWitnessPin(ctx("ten_m2", "pharmacist", "off-ph"), "604182", null)).kind()).isEqualTo(Kind.FORBIDDEN);   // doctors and nurses only
+        Instant bedside = Instant.now().minus(20, ChronoUnit.MINUTES);
+        var t = svc.createOrder(admin, order("kcl", null, bedside, false), "off-o").tasks().get(0);
+        var body = p("WB-p1", "kcl", new BigDecimal("500"), "mg", "oral", null, null);
+        var offline = new Timing(bedside, Instant.now(), true);
+        assertThat(fail(() -> svc.administer(nurse, t.id(), body, "off", Timing.NONE, new OfflineWitness("off-w", "604182", bedside))).kind()).isEqualTo(Kind.INVALID);   // online must use the token flow
+        assertThat(fail(() -> svc.administer(nurse, t.id(), body, "off", offline, new OfflineWitness("off-ph", "604182", bedside))).getMessage()).contains("doctor or nurse");
+        assertThat(fail(() -> svc.administer(nurse, t.id(), body, "off", offline, new OfflineWitness("off-w", "000999", bedside))).getMessage()).contains("wrong");
+        // the refusal left a pending review row (admins are notified from it) and counted toward lockout
+        assertThat(tx.execute(admin, () -> app.queryForObject("select count(*) from orders_medication.emar_offline_review where tenant_id = 'ten_m2' and task_id = ?", Integer.class, t.id()))).isEqualTo(1);
+        assertThat(tx.execute(admin, () -> app.queryForObject("select failed_attempts from orders_medication.emar_witness_pin where tenant_id = 'ten_m2' and subject_id = 'off-w'", Integer.class))).isEqualTo(1);
+        var done = svc.administer(nurse, t.id(), body, "off", offline, new OfflineWitness("off-w", "604182", bedside));
+        assertThat(done.secondChecker()).isEqualTo("off-w");
+        assertThat(tx.execute(admin, () -> app.queryForObject("select second_check_method || '|' || (witnessed_at = ?) || '|' || recorded_offline from orders_medication.emar_administration where tenant_id = 'ten_m2' and id = ?",
+                String.class, java.sql.Timestamp.from(bedside.truncatedTo(ChronoUnit.MICROS)), t.id()))).isEqualTo("witness_pin_offline|true|true");
+    }
 }

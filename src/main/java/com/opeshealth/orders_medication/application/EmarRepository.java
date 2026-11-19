@@ -45,7 +45,7 @@ public interface EmarRepository {
 
     /** Bedside evidence stored with a decided 'given' administration (C-01/C-02/C-04/C-07). */
     record Evidence(String patientIdMethod, String patientIdReason, boolean identityConfirmed, String productIdMethod, String productIdReason, String productBarcode, String productLot,
-                    String allergyOverrideReason, String secondCheckMethod) {}
+                    String allergyOverrideReason, String secondCheckMethod, Instant witnessedAt) {}
     void saveEvidence(String t, String taskId, Evidence e);
     Optional<Evidence> evidence(String t, String taskId);
 
@@ -58,4 +58,15 @@ public interface EmarRepository {
     void insertWitnessToken(String t, String tokenHash, String taskId, String witnessId, String giverId, Instant createdAt, Instant expiresAt);
     /** Marks an unused, unexpired token for this task and giver as used; returns the witness id. */
     Optional<String> consumeWitnessToken(String t, String tokenHash, String taskId, String giverId, Instant now);
+    /** C-05: receipt facts of a write (event time vs received time, device clock skew). Set while the task is still scheduled, in the same transaction as decide. */
+    record Receipt(Instant receivedAt, boolean recordedOffline, Long deviceClockSkewSeconds, boolean clockSkewFlagged) {}
+    default boolean recordReceipt(String t, String id, Receipt r) { return true; }
+    default Optional<Receipt> receipt(String t, String id) { return Optional.empty(); }
+
+    /** C-06: a refused offline write the nurse resolved on the device; supervisors are notified from this table. */
+    record OfflineReview(String id, String taskId, String facilityId, String patientId, String writeKind, String idempotencyKey, Integer errorStatus, String errorDetail,
+                         String resolution, String note, Instant eventAt, String reportedBy, Instant reportedAt) {}
+    /** @return false when this user already reported the same queued write (same Idempotency-Key). */
+    default boolean insertOfflineReview(String t, OfflineReview r) { throw new UnsupportedOperationException(); }
+    default Optional<OfflineReview> offlineReview(String t, String reportedBy, String idempotencyKey) { return Optional.empty(); }
 }

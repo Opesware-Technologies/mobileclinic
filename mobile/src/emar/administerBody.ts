@@ -10,6 +10,8 @@ export interface Bedside {
   witnessToken: string | null;
   lateReason: string;
   allergyReason: string;
+  /** Offline high-alert double check: the witness typed their PIN on this device at the bedside; verified by the server at sync. */
+  offlineWitness?: { witnessUserId: string; pin: string; witnessedAt: string } | null;
 }
 
 export function administerBody(o: EmarOrder, patientId: string, b: Bedside): EmarAdministerRequest {
@@ -28,18 +30,20 @@ export function administerBody(o: EmarOrder, patientId: string, b: Bedside): Ema
     witnessToken: b.witnessToken,
     lateReason: b.lateReason.trim() || null,
     allergyOverrideReason: b.allergyReason.trim() || null,
+    ...(b.offlineWitness && !b.witnessToken ? { offlineWitness: b.offlineWitness } : {}),
   };
 }
 
 /** Why the Give button is still disabled (null = ready). Mirrors the server rules so the nurse sees what is missing before submitting. */
-export function missingStep(b: Bedside, safety: EmarSafetyCheck | undefined, late: boolean): string | null {
+export function missingStep(b: Bedside, safety: EmarSafetyCheck | undefined, late: boolean, offline = false): string | null {
   if (!b.bandCode && !b.manualIdReason.trim()) return 'patient';
   if (!b.idsConfirmed) return 'identifiers';
   if (!b.productBarcode && !b.manualMedReason.trim()) return 'medication';
   if (!safety) return 'safety';
   if (safety.allergyLevel === 'stop') return 'allergy_stop';
   if (safety.allergyLevel === 'warning' && !b.allergyReason.trim()) return 'allergy';
-  if (safety.highAlert && !b.witnessToken) return 'witness';
+  const offlineWitnessed = offline && !!b.offlineWitness?.witnessUserId.trim() && /^\d{6,12}$/.test(b.offlineWitness.pin);
+  if (safety.highAlert && !b.witnessToken && !offlineWitnessed) return 'witness';
   if (late && !b.lateReason.trim()) return 'late';
   return null;
 }

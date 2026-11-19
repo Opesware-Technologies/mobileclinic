@@ -121,15 +121,15 @@ public class JdbcEmarRepository implements EmarRepository {
     public void saveEvidence(String t, String taskId, Evidence e) {
         // the decided-row guard trigger only allows updates while status = 'scheduled', so evidence is written BEFORE decide() in the same transaction
         jdbc.update("update orders_medication.emar_administration set patient_id_method = ?, patient_id_reason = ?, identity_confirmed = ?, product_id_method = ?, product_id_reason = ?, product_barcode = ?, product_lot = ?, "
-                + "allergy_override_reason = ?, second_check_method = ? where tenant_id = ? and id = ? and status = 'scheduled'",
-                e.patientIdMethod(), e.patientIdReason(), e.identityConfirmed(), e.productIdMethod(), e.productIdReason(), e.productBarcode(), e.productLot(), e.allergyOverrideReason(), e.secondCheckMethod(), t, taskId);
+                + "allergy_override_reason = ?, second_check_method = ?, witnessed_at = ? where tenant_id = ? and id = ? and status = 'scheduled'",
+                e.patientIdMethod(), e.patientIdReason(), e.identityConfirmed(), e.productIdMethod(), e.productIdReason(), e.productBarcode(), e.productLot(), e.allergyOverrideReason(), e.secondCheckMethod(), e.witnessedAt() == null ? null : Timestamp.from(e.witnessedAt()), t, taskId);
     }
 
     @Override
     public Optional<Evidence> evidence(String t, String taskId) {
-        return jdbc.query("select patient_id_method, patient_id_reason, identity_confirmed, product_id_method, product_id_reason, product_barcode, product_lot, allergy_override_reason, second_check_method "
+        return jdbc.query("select patient_id_method, patient_id_reason, identity_confirmed, product_id_method, product_id_reason, product_barcode, product_lot, allergy_override_reason, second_check_method, witnessed_at "
                 + "from orders_medication.emar_administration where tenant_id = ? and id = ? and patient_id_method is not null",
-                (rs, i) -> new Evidence(rs.getString(1), rs.getString(2), rs.getBoolean(3), rs.getString(4), rs.getString(5), rs.getString(6), rs.getString(7), rs.getString(8), rs.getString(9)), t, taskId).stream().findFirst();
+                (rs, i) -> new Evidence(rs.getString(1), rs.getString(2), rs.getBoolean(3), rs.getString(4), rs.getString(5), rs.getString(6), rs.getString(7), rs.getString(8), rs.getString(9), ts(rs, "witnessed_at")), t, taskId).stream().findFirst();
     }
 
     @Override
@@ -163,5 +163,31 @@ public class JdbcEmarRepository implements EmarRepository {
     public Optional<String> consumeWitnessToken(String t, String hash, String taskId, String giverId, Instant now) {
         return jdbc.query("update orders_medication.emar_witness_token set used_at = ? where tenant_id = ? and token_hash = ? and task_id = ? and giver_id = ? and used_at is null and expires_at > ? returning witness_id",
                 (rs, i) -> rs.getString(1), Timestamp.from(now), t, hash, taskId, giverId, Timestamp.from(now)).stream().findFirst();
+    @Override
+    public boolean recordReceipt(String t, String id, Receipt r) {
+        return jdbc.update("update orders_medication.emar_administration set received_at = ?, recorded_offline = ?, device_clock_skew_seconds = ?, clock_skew_flagged = ? where tenant_id = ? and id = ? and status = 'scheduled'",
+                Timestamp.from(r.receivedAt()), r.recordedOffline(), r.deviceClockSkewSeconds(), r.clockSkewFlagged(), t, id) == 1;
+    }
+
+    @Override
+    public Optional<Receipt> receipt(String t, String id) {
+        return jdbc.query("select received_at, recorded_offline, device_clock_skew_seconds, clock_skew_flagged from orders_medication.emar_administration where tenant_id = ? and id = ? and received_at is not null",
+                (rs, i) -> new Receipt(ts(rs, "received_at"), rs.getBoolean("recorded_offline"), (Long) rs.getObject("device_clock_skew_seconds", Long.class), rs.getBoolean("clock_skew_flagged")), t, id).stream().findFirst();
+    }
+
+    private static final RowMapper<OfflineReview> RMAP = (rs, i) -> new OfflineReview(rs.getString("id"), rs.getString("task_id"), rs.getString("facility_id"), rs.getString("patient_id"), rs.getString("write_kind"),
+            rs.getString("idempotency_key"), (Integer) rs.getObject("error_status", Integer.class), rs.getString("error_detail"), rs.getString("resolution"), rs.getString("note"), ts(rs, "event_at"), rs.getString("reported_by"), ts(rs, "reported_at"));
+
+    @Override
+    public boolean insertOfflineReview(String t, OfflineReview r) {
+        return jdbc.update("insert into orders_medication.emar_offline_review (tenant_id, id, task_id, facility_id, patient_id, write_kind, idempotency_key, error_status, error_detail, resolution, note, event_at, reported_by, reported_at) "
+                + "values (?,?,?,?,?,?,?,?,?,?,?,?,?,?) on conflict (tenant_id, reported_by, idempotency_key) do nothing",
+                t, r.id(), r.taskId(), r.facilityId(), r.patientId(), r.writeKind(), r.idempotencyKey(), r.errorStatus(), r.errorDetail(), r.resolution(), r.note(),
+                r.eventAt() == null ? null : Timestamp.from(r.eventAt()), r.reportedBy(), Timestamp.from(r.reportedAt())) == 1;
+    }
+
+    @Override
+    public Optional<OfflineReview> offlineReview(String t, String reportedBy, String key) {
+        return jdbc.query("select * from orders_medication.emar_offline_review where tenant_id = ? and reported_by = ? and idempotency_key = ?", RMAP, t, reportedBy, key).stream().findFirst();
     }
 }

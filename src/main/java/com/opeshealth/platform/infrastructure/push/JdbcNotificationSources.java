@@ -24,6 +24,7 @@ import tools.jackson.databind.json.JsonMapper;
 public class JdbcNotificationSources implements NotificationSources, StaffNotificationProducer.Cursors {
     static final Set<String> NURSE = Set.of("triage_nurse");
     static final Set<String> CLINICIAN = Set.of("clinician");
+    static final Set<String> SUPERVISOR = Set.of("admin");
     static final Set<String> APPROVERS = Set.of("admin", "accountant");
     private static final JsonMapper JSON = JsonMapper.builder().build();
     private final JdbcTemplate jdbc;
@@ -70,6 +71,7 @@ public class JdbcNotificationSources implements NotificationSources, StaffNotifi
             case "payroll" -> outbox(t, List.of("workforce.payslip.submitted"), afterAt, afterId, limit, this::payroll);
             case "referral" -> referrals(t, afterAt, afterId, limit);
             case "emar_overdue" -> emarOverdue(t, afterAt, afterId, limit, now);
+            case "emar_offline_review" -> emarOfflineReview(t, afterAt, afterId, limit);
             default -> List.of();
         };
     }
@@ -157,6 +159,21 @@ public class JdbcNotificationSources implements NotificationSources, StaffNotifi
                     : List.of(new Signal("emar_overdue:" + r.id(), "medication", "medication.dose_overdue", "emar_administration", r.id(), r.facilityId(), staff(t, NURSE, r.facilityId())));
             out.add(new Item(r.at(), r.id(), s));
         }
+        return out;
+    }
+
+    /** C-06: a refused offline eMAR write resolved on the device -> the facility's supervisors (admin; no charge-nurse role exists yet), never the reporter alone. */
+    private List<Item> emarOfflineReview(String t, Instant afterAt, String afterId, int limit) {
+        StringBuilder sql = new StringBuilder("select id, reported_at, facility_id from orders_medication.emar_offline_review where tenant_id = ?");
+        List<Object> args = new ArrayList<>(List.of(t));
+        if (afterAt != null) { sql.append(" and (reported_at, id) > (?, ?)"); args.add(Timestamp.from(afterAt)); args.add(afterId); }
+        sql.append(" order by reported_at, id limit ?");
+        args.add(limit);
+        record Row(String id, Instant at, String facilityId) {}
+        List<Row> rows = jdbc.query(sql.toString(), (rs, n) -> new Row(rs.getString(1), rs.getTimestamp(2).toInstant(), rs.getString(3)), args.toArray());
+        List<Item> out = new ArrayList<>();
+        for (Row r : rows)
+            out.add(new Item(r.at(), r.id(), List.of(new Signal("emar_offline_review:" + r.id(), "medication", "medication.offline_write_refused", "emar_offline_review", r.id(), r.facilityId(), staff(t, SUPERVISOR, r.facilityId())))));
         return out;
     }
 }

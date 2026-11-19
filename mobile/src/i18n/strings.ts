@@ -7,7 +7,7 @@ export const en = {
   emarCancelScan: 'Cancel scan', emarHighAlert: 'HIGH-ALERT DRUG: independent double check required', emarWitnessId: 'Second checker user ID', emarWitnessPin: 'Second checker PIN (they type it)',
   emarWitnessConfirm: 'Second checker confirms', emarWitnessed: 'Double check by', emarAllergyWarning: 'Allergy warning: possible cross-reaction', emarAllergyStop: 'ALLERGY: do not give. Contact the prescriber.',
   emarAllergyReason: 'Reason to give despite the allergy warning', emarSetPin: 'My second-checker PIN', emarNewPin: 'New PIN (6-12 digits)', emarCurrentPin: 'Current PIN (if already set)',
-  emarPinSaved: 'PIN saved', emarDose: 'Dose', emarRoute: 'Route', emarScanned: 'Scanned', emarRescan: 'Scan again',
+  emarPinSaved: 'PIN saved', emarWitnessOffline: 'Offline: the PIN is kept encrypted on this device and checked by the server when it syncs. If it is wrong, the dose goes to Needs review.', emarDose: 'Dose', emarRoute: 'Route', emarScanned: 'Scanned', emarRescan: 'Scan again',
   appName: 'Medicabria',
   signIn: 'Sign in',
   signInHint: 'You sign in on the secure Medicabria page. Your password and verification code are never seen by this app.',
@@ -94,6 +94,17 @@ export const en = {
   msg_task_assigned: 'Task assigned to you', msg_referral_received: 'Referral received', msg_payroll_submitted: 'Payroll submitted for approval',
   msg_medication_dose_overdue: 'Medication dose overdue',
   emptyTitle: 'Nothing here yet', onTrack: 'On track', identity: 'Identity', contact: 'Contact', next: 'Next', back: 'Back', isolation: 'Isolation', allergyLabel: 'Allergies', noKnownAllergies: 'No known allergies', summary: 'Summary', orders: 'Orders', meds: 'Meds', billing: 'Billing', overdue: 'Overdue', due: 'Due', signedInAs: 'Signed in as', normalRange: 'Plausible range',
+  // offline integrity (C-05/C-06/C-08/C-17)
+  updatedAt: 'Updated', staleOffline: 'offline: this list may be out of date', staleOld: 'may be out of date',
+  givenPendingSync: 'Given — waiting to sync', notGivenPendingSync: 'Not given — waiting to sync', heldNeedsAttention: 'Recorded on this device — needs attention in Sync',
+  needsReview: 'Needs review', refusedItems: 'Refused by the server', resolve: 'Resolve…', dismiss: 'Remove from list',
+  resolveTitle: 'Resolve a refused record', resolveMessage: 'This record was NOT saved in the patient chart. Choose what happened. Your supervisor will be notified so it can be reconciled.',
+  resolution_documented_elsewhere: 'Documented elsewhere (paper / downtime MAR)', resolution_not_given: 'Dose was not given', resolution_entered_in_error: 'Entered in error', resolution_other: 'Other (note required)',
+  resolutionNoteRequired: 'Add a note for “Other”.', reviewReportPending: 'Supervisor report waiting to send', reviewReported: 'Supervisor notified',
+  syncConflictTitle: 'Someone else already recorded this', syncConflictMessage: 'The chart changed while this record was waiting. Check the eMAR before doing anything else; do not give the dose again.',
+  openEmar: 'Open eMAR', eventTime: 'Event time', notGivenConfirmTitle: 'Record dose as not given?', notGivenConfirmMessage: 'The dose will be recorded as not given with the reason below. This cannot be undone from the device.',
+  reason_patient_refused: 'Patient refused', reason_clinical_hold: 'Clinical hold', reason_patient_npo: 'Nil by mouth (NPO)', reason_drug_unavailable: 'Drug unavailable', reason_patient_off_unit: 'Patient off unit', reason_adverse_reaction_suspected: 'Suspected adverse reaction', reason_other: 'Other (note required)',
+  msg_medication_offline_write_refused: 'Offline medication record needs review',
 };
 export type StringKey = keyof typeof en;
 
@@ -106,7 +117,7 @@ export const fr: Record<StringKey, string> = {
   emarCancelScan: 'Annuler le scan', emarHighAlert: 'MÉDICAMENT À HAUT RISQUE : double contrôle indépendant requis', emarWitnessId: 'ID utilisateur du second contrôleur', emarWitnessPin: 'Code PIN du second contrôleur (saisi par lui)',
   emarWitnessConfirm: 'Le second contrôleur confirme', emarWitnessed: 'Double contrôle par', emarAllergyWarning: 'Alerte allergie : réaction croisée possible', emarAllergyStop: 'ALLERGIE : ne pas administrer. Contactez le prescripteur.',
   emarAllergyReason: 'Motif pour administrer malgré l’alerte allergie', emarSetPin: 'Mon code PIN de second contrôleur', emarNewPin: 'Nouveau PIN (6 à 12 chiffres)', emarCurrentPin: 'PIN actuel (s’il existe)',
-  emarPinSaved: 'PIN enregistré', emarDose: 'Dose', emarRoute: 'Voie', emarScanned: 'Scanné', emarRescan: 'Scanner à nouveau',
+  emarPinSaved: 'PIN enregistré', emarWitnessOffline: 'Hors ligne : le PIN est conservé chiffré sur cet appareil et vérifié par le serveur à la synchronisation. S’il est faux, la dose passe en « À revoir ».', emarDose: 'Dose', emarRoute: 'Voie', emarScanned: 'Scanné', emarRescan: 'Scanner à nouveau',
   appName: 'Medicabria',
   signIn: 'Se connecter',
   signInHint: 'Vous vous connectez sur la page sécurisée Medicabria. Votre mot de passe et votre code de vérification ne sont jamais vus par cette application.',
@@ -193,4 +204,15 @@ export const fr: Record<StringKey, string> = {
   msg_task_assigned: 'Tâche qui vous est assignée', msg_referral_received: 'Référence reçue', msg_payroll_submitted: 'Paie soumise pour approbation',
   msg_medication_dose_overdue: 'Dose de médicament en retard',
   emptyTitle: 'Rien pour le moment', onTrack: 'Dans les temps', identity: 'Identité', contact: 'Coordonnées', next: 'Suivant', back: 'Retour', isolation: 'Isolement', allergyLabel: 'Allergies', noKnownAllergies: 'Aucune allergie connue', summary: 'Résumé', orders: 'Prescriptions', meds: 'Médicaments', billing: 'Facturation', overdue: 'En retard', due: 'À donner', signedInAs: 'Connecté en tant que', normalRange: 'Plage plausible',
+  // offline integrity (C-05/C-06/C-08/C-17)
+  updatedAt: 'Mis à jour', staleOffline: 'hors ligne : cette liste peut ne pas être à jour', staleOld: 'peut ne pas être à jour',
+  givenPendingSync: 'Administré — en attente de synchro', notGivenPendingSync: 'Non administré — en attente de synchro', heldNeedsAttention: 'Enregistré sur l’appareil — à traiter dans Synchronisation',
+  needsReview: 'À revoir', refusedItems: 'Refusés par le serveur', resolve: 'Résoudre…', dismiss: 'Retirer de la liste',
+  resolveTitle: 'Résoudre un enregistrement refusé', resolveMessage: 'Cet enregistrement n’a PAS été enregistré dans le dossier. Indiquez ce qui s’est passé. Votre superviseur sera prévenu pour le rapprochement.',
+  resolution_documented_elsewhere: 'Documenté ailleurs (papier / MAR de secours)', resolution_not_given: 'Dose non administrée', resolution_entered_in_error: 'Saisi par erreur', resolution_other: 'Autre (note requise)',
+  resolutionNoteRequired: 'Ajoutez une note pour « Autre ».', reviewReportPending: 'Signalement au superviseur en attente d’envoi', reviewReported: 'Superviseur prévenu',
+  syncConflictTitle: 'Déjà enregistré par quelqu’un d’autre', syncConflictMessage: 'Le dossier a changé pendant l’attente. Vérifiez l’eMAR avant toute action ; ne redonnez pas la dose.',
+  openEmar: 'Ouvrir l’eMAR', eventTime: 'Heure de l’acte', notGivenConfirmTitle: 'Enregistrer la dose comme non administrée ?', notGivenConfirmMessage: 'La dose sera enregistrée comme non administrée avec le motif ci-dessous. Impossible d’annuler depuis l’appareil.',
+  reason_patient_refused: 'Refus du patient', reason_clinical_hold: 'Suspension clinique', reason_patient_npo: 'À jeun (NPO)', reason_drug_unavailable: 'Médicament indisponible', reason_patient_off_unit: 'Patient absent du service', reason_adverse_reaction_suspected: 'Effet indésirable suspecté', reason_other: 'Autre (note requise)',
+  msg_medication_offline_write_refused: 'Enregistrement médicament hors ligne à revoir',
 };
