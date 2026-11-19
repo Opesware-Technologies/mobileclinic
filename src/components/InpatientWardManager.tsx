@@ -25,7 +25,7 @@ import { errorMessage } from '../api/dataSourceCommon';
 import { PaediatricsPanel } from './PaediatricsPanel.tsx';
 import { useUnsavedChanges, useFieldErrors, requiredMsg, savingLabel, vitalProblem, vitalInputAttrs, VITAL_PLAUSIBILITY, type VitalKey } from '../hooks';
 import { Badge, Button, EmptyState, FormField, PageHeader, Table, controlCls } from './ui/index.tsx';
-import { Page, Panel, StatGrid, StatTile, Toolbar } from './ui/page.tsx';
+import { Page, Panel, Segmented, StatGrid, StatTile, Toolbar } from './ui/page.tsx';
 import { Pagination, SearchInput, useDebouncedValue, usePagination } from './ui/list.tsx';
 import { OncologyPanel } from './OncologyPanel.tsx';
 import { EmarPanel } from './EmarPanel.tsx';
@@ -451,7 +451,6 @@ export const InpatientWardManager: React.FC<InpatientWardManagerProps> = ({
     { key: 'spO2Percent', label: 'SpO2', value: roundSpo2, set: setRoundSpo2 },
   ];
 
-  const selectCls = 'h-10 max-w-full rounded-lg border border-slate-300 bg-white px-2 text-sm text-slate-900';
   const fieldCls = `${controlCls} min-h-10`;
 
   return (
@@ -492,6 +491,11 @@ export const InpatientWardManager: React.FC<InpatientWardManagerProps> = ({
         </div>
       )}
 
+      {/* Server-backed tools (medication administration, paediatrics, oncology): each renders nothing unless its own tenant flag is ON. Kept near the top as in the original screen. */}
+      <EmarPanel language={language} />
+      <PaediatricsPanel language={language} />
+      <OncologyPanel language={language} />
+
       <StatGrid>
         <StatTile label={tr('Beds occupied', 'Lits occupés')} value={occupiedBedCount} hint={tr(`of ${beds.length} beds`, `sur ${beds.length} lits`)} />
         <StatTile label={tr('Beds free', 'Lits libres')} value={freeBedCount} />
@@ -507,23 +511,30 @@ export const InpatientWardManager: React.FC<InpatientWardManagerProps> = ({
           label={tr('Search beds', 'Rechercher un lit')}
           placeholder={tr('Bed, patient or diagnosis', 'Lit, patient ou diagnostic')}
         />
-        <select
-          aria-label={tr('Ward', 'Service')}
-          value={selectedWardId}
-          onChange={(e) => setSelectedWardId(e.target.value)}
-          className={selectCls}
-        >
-          <option value="all">{tr(`All wards (${beds.length} beds)`, `Tous les services (${beds.length} lits)`)}</option>
-          {wards.map((w) => {
-            const wb = beds.filter((b) => b.wardId === w.id);
-            return (
-              <option key={w.id} value={w.id}>
-                {w.name} ({wb.filter((b) => b.status === 'occupied').length}/{wb.length})
-              </option>
-            );
-          })}
-        </select>
       </Toolbar>
+
+      <div className="flex flex-col lg:flex-row lg:items-center gap-3">
+        <Segmented
+          label={tr('Wards', 'Services')}
+          value={selectedWardId}
+          onChange={setSelectedWardId}
+          className="lg:flex-1"
+          options={[
+            { value: 'all', label: tr('All wards', 'Tous les services'), count: beds.length },
+            ...wards.map((w) => {
+              const wb = beds.filter((b) => b.wardId === w.id);
+              return { value: w.id, label: `${w.name} ${wb.filter((b) => b.status === 'occupied').length}/${wb.length}` };
+            }),
+          ]}
+        />
+        <div className="flex flex-wrap items-center gap-2 rounded-xl border border-slate-200/80 bg-white/60 px-3 py-2">
+          <span className="text-sm text-slate-700">
+            <span className="font-semibold text-slate-900">{tr('Quick admission', 'Admission rapide')}</span>
+            {' · '}{tr('click a free bed, or', 'cliquez un lit libre, ou')}
+          </span>
+          <Button size="sm" onClick={() => openAdmitModal()}>{tr('Open admission form', "Ouvrir le formulaire d'admission")}</Button>
+        </div>
+      </div>
 
       {visibleBoards.length === 0 && (
         <EmptyState
@@ -593,6 +604,9 @@ export const InpatientWardManager: React.FC<InpatientWardManagerProps> = ({
                       {isOccupied && admission ? (
                         <>
                           <Button size="sm" tone="plain" onClick={() => setActiveRoundsAdmission(admission)}>{tr('Rounds', 'Tours')}</Button>
+                          {onSelectPatientForConsult && (
+                            <Button size="sm" tone="plain" onClick={() => onSelectPatientForConsult(admission.patientId)}>{tr('Consult', 'Consulter')}</Button>
+                          )}
                           <Button size="sm" tone="plain" onClick={() => setDischargingAdmission(admission)}>{tr('Discharge', 'Sortie')}</Button>
                         </>
                       ) : isFree ? (
@@ -637,11 +651,6 @@ export const InpatientWardManager: React.FC<InpatientWardManagerProps> = ({
           <Pagination {...dischargePg.bar} language={language} />
         </Panel>
       )}
-
-      {/* Server-backed tools: each renders nothing (and sends nothing) unless its own tenant flag is ON */}
-      <EmarPanel language={language} />
-      <PaediatricsPanel language={language} />
-      <OncologyPanel language={language} />
 
       {/* Dialog: admit a patient */}
       {isAdmitModalOpen && (

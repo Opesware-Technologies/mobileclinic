@@ -768,7 +768,7 @@ export const FacilityManagementHub: React.FC<FacilityManagementHubProps> = ({
               <tbody>
                 {permRows.map((perm) => (
                   <tr key={perm.code}>
-                    <td className="font-medium text-slate-900">{perm.label}</td>
+                    <td><Two a={perm.label} b={perm.code} /></td>
                     {rbacMatrix.map((role) => {
                       const isAllowed = role.permissions.find((p) => p.code === perm.code)?.allowed ?? false;
                       return (
@@ -872,6 +872,8 @@ export const FacilityManagementHub: React.FC<FacilityManagementHubProps> = ({
               <Fact label={L('Licence valid until', 'Licence valable jusqu’au')} value={facilityProfile.licenseValidUntil || '—'} />
               <Fact label={L('DHIS2 unit', 'Unité DHIS2')} value={facilityProfile.dhis2OrgUnitCode || '—'} />
               <Fact label={L('Currency', 'Devise')} value={facilityProfile.currency} />
+              <Fact label={L('Sync interval', 'Intervalle de synchronisation')} value={facilityProfile.syncIntervalMinutes ? `${facilityProfile.syncIntervalMinutes} min` : '—'} />
+              <Fact label={L('Record ID', 'Identifiant')} value={facilityProfile.id || '—'} />
             </dl>
             <div className="flex justify-end"><Button type="submit">{L('Save changes', 'Enregistrer')}</Button></div>
           </form>
@@ -891,9 +893,19 @@ export const FacilityManagementHub: React.FC<FacilityManagementHubProps> = ({
             <div className="grid gap-4 max-w-3xl">
               <div>
                 <p className="text-sm text-slate-600">{L('Step', 'Étape')} {onboardingStep} {L('of', 'sur')} 5 · {setupSteps[onboardingStep - 1]}</p>
-                <div className="mt-2 h-1.5 rounded-full bg-slate-200 overflow-hidden" aria-hidden="true">
-                  <div className="h-full rounded-full bg-teal-700 transition-all" style={{ width: `${onboardingStep * 20}%` }} />
-                </div>
+                <ol className="mt-2 grid grid-cols-2 sm:grid-cols-5 gap-2">
+                  {setupSteps.map((label, i) => {
+                    const n = i + 1;
+                    const state = onboardingStep > n ? 'done' : onboardingStep === n ? 'current' : 'todo';
+                    return (
+                      <li key={label} aria-current={state === 'current' ? 'step' : undefined}
+                        className={`flex items-center gap-1.5 rounded-lg border px-2 py-1.5 text-xs ${state === 'done' ? 'border-teal-200 bg-teal-50 text-teal-800' : state === 'current' ? 'border-teal-700 bg-white text-slate-900 font-semibold' : 'border-slate-200 bg-white text-slate-500'}`}>
+                        {state === 'done' ? <Check className="w-3.5 h-3.5 shrink-0" aria-hidden="true" /> : <span className="tabular-nums">{n}.</span>}
+                        <span className="truncate">{label}</span>
+                      </li>
+                    );
+                  })}
+                </ol>
               </div>
 
               {onboardingStep === 1 && (
@@ -1067,7 +1079,7 @@ export const FacilityManagementHub: React.FC<FacilityManagementHubProps> = ({
             <Fact label={L('Employee', 'Agent')} value={slip.employeeName} hint={[slip.role, slip.department].filter(Boolean).join(' · ') || undefined} />
             <Fact label={L('Employer', 'Employeur')} value={facilityProfile.facilityName} />
             <Fact label={L('Payslip number', 'Numéro du bulletin')} value={slip.payslipNumber} hint={slip.cnpsMatricule ? `CNPS ${slip.cnpsMatricule}` : undefined} />
-            <Fact label={L('Status', 'Statut')} value={sentence(slip.status)} />
+            <Fact label={L('Status', 'Statut')} value={sentence(slip.status)} hint={`ID ${slip.id}`} />
           </dl>
           <Table label={L('Payslip lines', 'Lignes du bulletin')}>
             <thead>
