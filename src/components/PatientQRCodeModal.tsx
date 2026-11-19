@@ -34,12 +34,12 @@ export const PatientQRCodeModal: React.FC<PatientQRCodeModalProps> = ({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs">
-      <div className="bg-white dark:bg-slate-900 rounded-2xl max-w-sm w-full p-6 shadow-2xl border border-slate-200 dark:border-slate-800 space-y-5 print-card">
+      <div className="bg-white rounded-2xl max-w-sm w-full p-6 shadow-sm border border-slate-200 space-y-5 print-card">
         {/* Header (hidden during print) */}
-        <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800 no-print">
+        <div className="flex items-center justify-between pb-3 border-b border-slate-100 no-print">
           <div className="flex items-center gap-2">
             <QrCode className="w-4 h-4 text-teal-600" />
-            <h3 className="text-sm font-bold text-slate-900 dark:text-white">
+            <h3 className="text-sm font-bold text-slate-900">
               Patient QR Health Pass
             </h3>
           </div>
@@ -53,7 +53,7 @@ export const PatientQRCodeModal: React.FC<PatientQRCodeModalProps> = ({
             </button>
             <button
               onClick={onClose}
-              className="p-1 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200"
+              className="p-1 text-slate-400 hover:text-slate-600"
             >
               <X className="w-4 h-4" />
             </button>
@@ -61,7 +61,7 @@ export const PatientQRCodeModal: React.FC<PatientQRCodeModalProps> = ({
         </div>
 
         {/* Printable Health Pass Badge */}
-        <div className="border-2 border-slate-800 dark:border-slate-300 rounded-2xl p-5 bg-white text-slate-900 space-y-4 text-center font-sans">
+        <div className="border-2 border-slate-800 rounded-2xl p-5 bg-white text-slate-900 space-y-4 text-center font-sans">
           <div className="flex items-center justify-between border-b border-slate-200 pb-2">
             <div className="flex items-center gap-1.5">
               <HeartPulse className="w-4 h-4 text-teal-600" />
@@ -69,7 +69,7 @@ export const PatientQRCodeModal: React.FC<PatientQRCodeModalProps> = ({
                 Mobileclinic Pass
               </span>
             </div>
-            <span className="text-[10px] text-slate-500 font-mono">
+            <span className="text-xs text-slate-500 font-mono">
               Opes Health Systems
             </span>
           </div>
@@ -81,7 +81,7 @@ export const PatientQRCodeModal: React.FC<PatientQRCodeModalProps> = ({
             <div className="text-xs text-slate-600 font-mono mt-0.5">
               {patient.clinicNumber}
             </div>
-            <div className="text-[11px] text-slate-500 mt-1">
+            <div className="text-xs text-slate-500 mt-1">
               <span>{patient.age} yrs, {patient.gender}</span>
               <span className="mx-1.5">·</span>
               <span>{patient.village}</span>
@@ -100,7 +100,7 @@ export const PatientQRCodeModal: React.FC<PatientQRCodeModalProps> = ({
             />
           </div>
 
-          <div className="text-[10px] text-slate-500 leading-tight">
+          <div className="text-xs text-slate-500 leading-tight">
             Scan at mobile clinic triage desk to immediately pull medical records and vitals history.
           </div>
         </div>
@@ -108,7 +108,7 @@ export const PatientQRCodeModal: React.FC<PatientQRCodeModalProps> = ({
         <div className="flex justify-end pt-2 no-print">
           <button
             onClick={onClose}
-            className="px-4 py-1.5 text-xs font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg"
+            className="px-4 py-1.5 text-xs font-semibold text-slate-600 hover:bg-slate-100 rounded-lg"
           >
             Close
           </button>

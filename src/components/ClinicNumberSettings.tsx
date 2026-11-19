@@ -49,8 +49,8 @@ export const ClinicNumberSettings: React.FC<Props> = ({ api, facilityId = 'defau
   };
 
   return (
-    <form onSubmit={save} aria-label="Clinic number settings" className="p-4 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 space-y-3 text-xs">
-      <h2 className="text-sm font-bold text-slate-900 dark:text-white">Clinic number settings</h2>
+    <form onSubmit={save} aria-label="Clinic number settings" className="p-4 rounded-xl border border-slate-200 bg-white space-y-3 text-xs">
+      <h2 className="text-sm font-bold text-slate-900">Clinic number settings</h2>
       {error && <div role="alert" className="p-2 rounded-lg bg-rose-50 border border-rose-200 text-rose-800">{error}</div>}
       {saved && <div role="status" className="p-2 rounded-lg bg-teal-50 border border-teal-200 text-teal-800">{saved}</div>}
       <div className="flex flex-wrap gap-3 items-end">
