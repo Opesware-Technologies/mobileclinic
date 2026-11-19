@@ -81,12 +81,12 @@ export const FacilityOverview: React.FC<FacilityOverviewProps> = ({
         </div>
       )}
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-200 dark:border-slate-800 pb-5">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-200 pb-5">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-white">
+          <h1 className="text-2xl font-bold tracking-tight text-slate-900">
             Facility Command Center
           </h1>
-          <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 font-medium">
+          <p className="text-xs text-slate-500 mt-1 font-medium">
             Real-time Operational Intelligence ·{' '}
             {new Date().toLocaleDateString(undefined, {
               weekday: 'long',
@@ -108,89 +108,89 @@ export const FacilityOverview: React.FC<FacilityOverviewProps> = ({
               <span>Broadcast Code Blue / STAT</span>
             </button>
           )}
-          <div className="px-3 py-2 rounded-xl bg-teal-50 dark:bg-teal-950/60 border border-teal-200 dark:border-teal-800 flex items-center gap-2">
+          <div className="px-3 py-2 rounded-xl bg-teal-50 border border-teal-200 flex items-center gap-2">
             <div className="w-2 h-2 rounded-full bg-emerald-500" />
-            <span className="text-xs font-bold text-teal-800 dark:text-teal-300">System Optimal</span>
+            <span className="text-xs font-bold text-teal-800">System Optimal</span>
           </div>
         </div>
       </div>
 
       {/* Enterprise Operations & Administrative Quick Actions */}
-      <div className="bg-white dark:bg-slate-900 rounded-xl p-4 border border-slate-200 dark:border-slate-800 shadow-xs">
+      <div className="bg-white rounded-xl p-4 border border-slate-200 shadow-xs">
         <div className="flex items-center justify-between mb-3">
           <div className="flex items-center gap-2">
-            <Building2 className="w-4 h-4 text-teal-700 dark:text-teal-400" />
-            <h2 className="text-xs font-bold uppercase tracking-wider text-slate-800 dark:text-slate-200">
+            <Building2 className="w-4 h-4 text-teal-700" />
+            <h2 className="text-xs font-bold uppercase tracking-wider text-slate-800">
               Facility Administration & Operations Hub
             </h2>
           </div>
-          <span className="text-[11px] text-slate-500 font-mono">MINSANTE Compliant</span>
+          <span className="text-xs text-slate-500 font-mono">MINSANTE Compliant</span>
         </div>
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5">
           <button
             onClick={() => onSelectTab?.('platform-admin')}
-            className="p-3 rounded-lg border border-indigo-200 dark:border-indigo-800 bg-indigo-50/60 dark:bg-indigo-950/40 text-left transition-colors cursor-pointer group"
+            className="p-3 rounded-lg border border-indigo-200 bg-indigo-50/60 text-left transition-colors cursor-pointer group"
           >
-            <div className="flex items-center gap-2 text-indigo-700 dark:text-indigo-300 mb-1">
+            <div className="flex items-center gap-2 text-indigo-700 mb-1">
               <Globe2 className="w-4 h-4" />
               <span className="text-xs font-bold group-hover:underline">SaaS Platform HQ</span>
             </div>
-            <p className="text-[11px] text-indigo-700/80 dark:text-indigo-300/80">Manage all 10 hospitals & cloud tenants</p>
+            <p className="text-xs text-indigo-700/80">Manage all 10 hospitals & cloud tenants</p>
           </button>
 
           <button
             onClick={() => onSelectTab?.('facility-settings')}
-            className="p-3 rounded-lg border border-slate-200 dark:border-slate-800 hover:border-teal-600 bg-slate-50/50 dark:bg-slate-800/40 text-left transition-colors cursor-pointer group"
+            className="p-3 rounded-lg border border-slate-200 hover:border-teal-600 bg-slate-50/50 text-left transition-colors cursor-pointer group"
           >
-            <div className="flex items-center gap-2 text-teal-700 dark:text-teal-400 mb-1">
+            <div className="flex items-center gap-2 text-teal-700 mb-1">
               <Building2 className="w-4 h-4" />
               <span className="text-xs font-bold group-hover:underline">Facility Settings</span>
             </div>
-            <p className="text-[11px] text-slate-500">Legal info, MINSANTE codes & emergency line</p>
+            <p className="text-xs text-slate-500">Legal info, MINSANTE codes & emergency line</p>
           </button>
 
           <button
             onClick={() => onSelectTab?.('admin-hub')}
-            className="p-3 rounded-lg border border-slate-200 dark:border-slate-800 hover:border-teal-600 bg-slate-50/50 dark:bg-slate-800/40 text-left transition-colors cursor-pointer group"
+            className="p-3 rounded-lg border border-slate-200 hover:border-teal-600 bg-slate-50/50 text-left transition-colors cursor-pointer group"
           >
-            <div className="flex items-center gap-2 text-teal-700 dark:text-teal-400 mb-1">
+            <div className="flex items-center gap-2 text-teal-700 mb-1">
               <Sliders className="w-4 h-4" />
               <span className="text-xs font-bold group-hover:underline">Onboarding Flow</span>
             </div>
-            <p className="text-[11px] text-slate-500">5-step wizard to register new clinics & vans</p>
+            <p className="text-xs text-slate-500">5-step wizard to register new clinics & vans</p>
           </button>
 
           <button
             onClick={() => onSelectTab?.('hr-management')}
-            className="p-3 rounded-lg border border-slate-200 dark:border-slate-800 hover:border-teal-600 bg-slate-50/50 dark:bg-slate-800/40 text-left transition-colors cursor-pointer group"
+            className="p-3 rounded-lg border border-slate-200 hover:border-teal-600 bg-slate-50/50 text-left transition-colors cursor-pointer group"
           >
-            <div className="flex items-center gap-2 text-teal-700 dark:text-teal-400 mb-1">
+            <div className="flex items-center gap-2 text-teal-700 mb-1">
               <Users className="w-4 h-4" />
               <span className="text-xs font-bold group-hover:underline">HR & Staff Lifecycle</span>
             </div>
-            <p className="text-[11px] text-slate-500">ONMC licensing, CDI/CDD contracts & appraisals</p>
+            <p className="text-xs text-slate-500">ONMC licensing, CDI/CDD contracts & appraisals</p>
           </button>
 
           <button
             onClick={() => onSelectTab?.('pricing-ledger')}
-            className="p-3 rounded-lg border border-slate-200 dark:border-slate-800 hover:border-teal-600 bg-slate-50/50 dark:bg-slate-800/40 text-left transition-colors cursor-pointer group"
+            className="p-3 rounded-lg border border-slate-200 hover:border-teal-600 bg-slate-50/50 text-left transition-colors cursor-pointer group"
           >
-            <div className="flex items-center gap-2 text-teal-700 dark:text-teal-400 mb-1">
+            <div className="flex items-center gap-2 text-teal-700 mb-1">
               <BadgeDollarSign className="w-4 h-4" />
               <span className="text-xs font-bold group-hover:underline">Tariffs & Accounting</span>
             </div>
-            <p className="text-[11px] text-slate-500">Price schedules with auto-ledger journal write</p>
+            <p className="text-xs text-slate-500">Price schedules with auto-ledger journal write</p>
           </button>
 
           <button
             onClick={() => onSelectTab?.('mobile')}
-            className="p-3 rounded-lg border border-teal-200 dark:border-teal-800 bg-teal-50/60 dark:bg-teal-950/40 text-left transition-colors cursor-pointer group"
+            className="p-3 rounded-lg border border-teal-200 bg-teal-50/60 text-left transition-colors cursor-pointer group"
           >
-            <div className="flex items-center gap-2 text-teal-800 dark:text-teal-300 mb-1">
+            <div className="flex items-center gap-2 text-teal-800 mb-1">
               <Smartphone className="w-4 h-4" />
               <span className="text-xs font-bold group-hover:underline">Mobile Outreach App</span>
             </div>
-            <p className="text-[11px] text-teal-700/80 dark:text-teal-300/80">Smartphone touch mode for vans & tablets</p>
+            <p className="text-xs text-teal-700/80">Smartphone touch mode for vans & tablets</p>
           </button>
         </div>
       </div>
@@ -200,25 +200,25 @@ export const FacilityOverview: React.FC<FacilityOverviewProps> = ({
         {/* Bed Occupancy */}
         <div
           onClick={() => onSelectTab?.('ipd')}
-          className="bg-white dark:bg-slate-900 p-5 rounded-2xl border border-slate-200 dark:border-slate-800 hover:border-teal-500 transition-colors relative overflow-hidden cursor-pointer"
+          className="bg-white p-5 rounded-2xl border border-slate-200 hover:border-teal-500 transition-colors relative overflow-hidden cursor-pointer"
         >
           <div className="relative z-10 flex flex-col justify-between h-full">
             <div className="flex items-center justify-between">
-              <span className="text-xs font-bold text-slate-500 dark:text-slate-400">
+              <span className="text-xs font-bold text-slate-500">
                 Inpatient Bed Occupancy
               </span>
-              <Bed className="w-4 h-4 text-teal-600 dark:text-teal-400" />
+              <Bed className="w-4 h-4 text-teal-600" />
             </div>
             <div className="mt-4">
               <div className="flex items-baseline gap-2">
-                <span className="text-3xl font-bold text-slate-900 dark:text-white font-mono">
+                <span className="text-3xl font-bold text-slate-900 font-mono">
                   {occupancyRate}%
                 </span>
-                <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">
+                <span className="text-xs font-semibold text-slate-500">
                   {occupiedBeds} / {totalBeds} Beds
                 </span>
               </div>
-              <div className="mt-3 w-full bg-slate-100 dark:bg-slate-800 rounded-full h-1.5">
+              <div className="mt-3 w-full bg-slate-100 rounded-full h-1.5">
                 <div
                   className={`h-1.5 rounded-full ${
                     occupancyRate > 90
@@ -237,25 +237,25 @@ export const FacilityOverview: React.FC<FacilityOverviewProps> = ({
         {/* Staff Availability */}
         <div
           onClick={() => onSelectTab?.('scheduling')}
-          className="bg-white dark:bg-slate-900 p-5 rounded-2xl border border-slate-200 dark:border-slate-800 hover:border-teal-500 transition-colors relative overflow-hidden cursor-pointer"
+          className="bg-white p-5 rounded-2xl border border-slate-200 hover:border-teal-500 transition-colors relative overflow-hidden cursor-pointer"
         >
           <div className="relative z-10 flex flex-col justify-between h-full">
             <div className="flex items-center justify-between">
-              <span className="text-xs font-bold text-slate-500 dark:text-slate-400">
+              <span className="text-xs font-bold text-slate-500">
                 24h Staff Roster On-Duty
               </span>
-              <UserCheck className="w-4 h-4 text-teal-600 dark:text-teal-400" />
+              <UserCheck className="w-4 h-4 text-teal-600" />
             </div>
             <div className="mt-4">
               <div className="flex items-baseline gap-2">
-                <span className="text-3xl font-bold text-slate-900 dark:text-white font-mono">
+                <span className="text-3xl font-bold text-slate-900 font-mono">
                   {activeShifts}
                 </span>
-                <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">
+                <span className="text-xs font-semibold text-slate-500">
                   Active · {scheduledShifts} Scheduled
                 </span>
               </div>
-              <p className="mt-1.5 text-xs text-emerald-600 dark:text-emerald-400 font-semibold flex items-center gap-1">
+              <p className="mt-1.5 text-xs text-emerald-600 font-semibold flex items-center gap-1">
                 <ShieldCheck className="w-3.5 h-3.5" /> Manage 24h Shift Roster →
               </p>
             </div>
@@ -265,25 +265,25 @@ export const FacilityOverview: React.FC<FacilityOverviewProps> = ({
         {/* Daily Encounters */}
         <div
           onClick={() => onSelectTab?.('consult')}
-          className="bg-white dark:bg-slate-900 p-5 rounded-2xl border border-slate-200 dark:border-slate-800 hover:border-teal-500 transition-colors relative overflow-hidden cursor-pointer"
+          className="bg-white p-5 rounded-2xl border border-slate-200 hover:border-teal-500 transition-colors relative overflow-hidden cursor-pointer"
         >
           <div className="relative z-10 flex flex-col justify-between h-full">
             <div className="flex items-center justify-between">
-              <span className="text-xs font-bold text-slate-500 dark:text-slate-400">
+              <span className="text-xs font-bold text-slate-500">
                 Clinical Encounters
               </span>
-              <ClipboardList className="w-4 h-4 text-teal-600 dark:text-teal-400" />
+              <ClipboardList className="w-4 h-4 text-teal-600" />
             </div>
             <div className="mt-4">
               <div className="flex items-baseline gap-2">
-                <span className="text-3xl font-bold text-slate-900 dark:text-white font-mono">
+                <span className="text-3xl font-bold text-slate-900 font-mono">
                   {todayEncounters}
                 </span>
-                <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">
+                <span className="text-xs font-semibold text-slate-500">
                   Active SOAP Visits
                 </span>
               </div>
-              <p className="mt-1.5 text-xs text-teal-700 dark:text-teal-400 font-semibold">
+              <p className="mt-1.5 text-xs text-teal-700 font-semibold">
                 {preconsultQueue.length} patients in Triage Queue →
               </p>
             </div>
@@ -293,25 +293,25 @@ export const FacilityOverview: React.FC<FacilityOverviewProps> = ({
         {/* Clinical Notifications */}
         <div
           onClick={() => onSelectTab?.('alerts')}
-          className="bg-rose-50 dark:bg-rose-950/30 border border-rose-200 dark:border-rose-900/60 hover:border-rose-500 p-5 rounded-2xl transition-colors relative overflow-hidden cursor-pointer"
+          className="bg-rose-50 border border-rose-200 hover:border-rose-500 p-5 rounded-2xl transition-colors relative overflow-hidden cursor-pointer"
         >
           <div className="relative z-10 flex flex-col justify-between h-full">
             <div className="flex items-center justify-between">
-              <span className="text-xs font-bold text-rose-700 dark:text-rose-300">
+              <span className="text-xs font-bold text-rose-700">
                 Urgent Public Health Alerts
               </span>
-              <BellRing className="w-4 h-4 text-rose-600 dark:text-rose-400" />
+              <BellRing className="w-4 h-4 text-rose-600" />
             </div>
             <div className="mt-4">
               <div className="flex items-baseline gap-2">
-                <span className="text-3xl font-bold text-rose-700 dark:text-rose-300 font-mono">
+                <span className="text-3xl font-bold text-rose-700 font-mono">
                   {urgentAlerts.length}
                 </span>
-                <span className="text-xs font-bold text-rose-600 dark:text-rose-400">
+                <span className="text-xs font-bold text-rose-600">
                   Active Advisories
                 </span>
               </div>
-              <p className="mt-1.5 text-xs text-rose-700 dark:text-rose-300 font-semibold flex items-center gap-1">
+              <p className="mt-1.5 text-xs text-rose-700 font-semibold flex items-center gap-1">
                 Inspect MINSANTE COUSP Feed →
               </p>
             </div>
@@ -323,17 +323,17 @@ export const FacilityOverview: React.FC<FacilityOverviewProps> = ({
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* Ward Occupancy Detail */}
         <div className="lg:col-span-2 space-y-4">
-          <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 overflow-hidden shadow-xs">
-            <div className="px-6 py-4 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between bg-slate-50/50 dark:bg-slate-800/30">
+          <div className="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-xs">
+            <div className="px-6 py-4 border-b border-slate-100 flex items-center justify-between bg-slate-50/50">
               <div className="flex items-center gap-2">
-                <Bed className="w-4 h-4 text-teal-600 dark:text-teal-400" />
-                <h3 className="text-xs font-bold text-slate-900 dark:text-white uppercase tracking-wider">
+                <Bed className="w-4 h-4 text-teal-600" />
+                <h3 className="text-xs font-bold text-slate-900 uppercase tracking-wider">
                   Inpatient Ward Capacity Monitor
                 </h3>
               </div>
               <button
                 onClick={() => onSelectTab?.('ipd')}
-                className="text-xs font-bold text-teal-700 dark:text-teal-400 hover:underline cursor-pointer"
+                className="text-xs font-bold text-teal-700 hover:underline cursor-pointer"
               >
                 Open IPD Ward Manager →
               </button>
@@ -349,12 +349,12 @@ export const FacilityOverview: React.FC<FacilityOverviewProps> = ({
                   return (
                     <div key={ward.id} className="space-y-2">
                       <div className="flex items-center justify-between text-xs font-bold">
-                        <span className="text-slate-800 dark:text-slate-200">{ward.name}</span>
-                        <span className="text-slate-500 dark:text-slate-400 font-mono">
+                        <span className="text-slate-800">{ward.name}</span>
+                        <span className="text-slate-500 font-mono">
                           {occupied} / {wardBeds.length} Beds ({percent}%)
                         </span>
                       </div>
-                      <div className="w-full bg-slate-100 dark:bg-slate-800 rounded-full h-2 overflow-hidden flex">
+                      <div className="w-full bg-slate-100 rounded-full h-2 overflow-hidden flex">
                         <div
                           className={`h-full ${
                             percent > 90
@@ -375,39 +375,39 @@ export const FacilityOverview: React.FC<FacilityOverviewProps> = ({
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             {/* Live Triage Acuity & Queue Breakdown */}
-            <div className="bg-white dark:bg-slate-900 p-6 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xs flex flex-col justify-between space-y-4">
+            <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-xs flex flex-col justify-between space-y-4">
               <div>
                 <div className="flex items-center justify-between mb-3">
-                  <h4 className="text-xs font-bold text-slate-900 dark:text-white uppercase tracking-wider flex items-center gap-2">
-                    <Activity className="w-4 h-4 text-teal-600 dark:text-teal-400" /> Live Triage Acuity Queue
+                  <h4 className="text-xs font-bold text-slate-900 uppercase tracking-wider flex items-center gap-2">
+                    <Activity className="w-4 h-4 text-teal-600" /> Live Triage Acuity Queue
                   </h4>
-                  <span className="text-xs font-mono font-bold text-teal-700 dark:text-teal-400">
+                  <span className="text-xs font-mono font-bold text-teal-700">
                     {preconsultQueue.length} Queued
                   </span>
                 </div>
 
                 <div className="grid grid-cols-3 gap-2 text-center">
-                  <div className="p-2.5 rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800">
-                    <div className="text-lg font-bold font-mono text-rose-700 dark:text-rose-300">
+                  <div className="p-2.5 rounded-xl bg-rose-50 border border-rose-200">
+                    <div className="text-lg font-bold font-mono text-rose-700">
                       {emergencyTriageCount}
                     </div>
-                    <div className="text-[10px] font-bold text-rose-600 dark:text-rose-400 uppercase">
+                    <div className="text-xs font-bold text-rose-600 uppercase">
                       Emergency
                     </div>
                   </div>
-                  <div className="p-2.5 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800">
-                    <div className="text-lg font-bold font-mono text-amber-700 dark:text-amber-300">
+                  <div className="p-2.5 rounded-xl bg-amber-50 border border-amber-200">
+                    <div className="text-lg font-bold font-mono text-amber-700">
                       {urgentTriageCount}
                     </div>
-                    <div className="text-[10px] font-bold text-amber-600 dark:text-amber-400 uppercase">
+                    <div className="text-xs font-bold text-amber-600 uppercase">
                       Urgent
                     </div>
                   </div>
-                  <div className="p-2.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800">
-                    <div className="text-lg font-bold font-mono text-emerald-700 dark:text-emerald-300">
+                  <div className="p-2.5 rounded-xl bg-emerald-50 border border-emerald-200">
+                    <div className="text-lg font-bold font-mono text-emerald-700">
                       {routineTriageCount}
                     </div>
-                    <div className="text-[10px] font-bold text-emerald-600 dark:text-emerald-400 uppercase">
+                    <div className="text-xs font-bold text-emerald-600 uppercase">
                       Routine
                     </div>
                   </div>
@@ -423,37 +423,37 @@ export const FacilityOverview: React.FC<FacilityOverviewProps> = ({
             </div>
 
             {/* Sync Integrity */}
-            <div className="bg-white dark:bg-slate-900 p-6 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xs flex flex-col justify-between">
+            <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-xs flex flex-col justify-between">
               <div>
-                <h4 className="text-xs font-bold text-slate-900 dark:text-white uppercase tracking-wider mb-2 flex items-center gap-2">
-                  <ShieldCheck className="w-4 h-4 text-emerald-600 dark:text-emerald-400" /> PostgreSQL Sync Engine
+                <h4 className="text-xs font-bold text-slate-900 uppercase tracking-wider mb-2 flex items-center gap-2">
+                  <ShieldCheck className="w-4 h-4 text-emerald-600" /> PostgreSQL Sync Engine
                 </h4>
-                <p className="text-xs font-semibold text-slate-700 dark:text-slate-300">
+                <p className="text-xs font-semibold text-slate-700">
                   Edge-Cloud Coherence:{' '}
-                  <span className="font-mono font-bold text-emerald-600 dark:text-emerald-400">
+                  <span className="font-mono font-bold text-emerald-600">
                     99.8%
                   </span>
                 </p>
-                <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
+                <p className="text-xs text-slate-500 mt-1">
                   Offline SQLite WAL replication verified across clinical, billing, and LIS tables.
                 </p>
               </div>
-              <div className="mt-4 pt-4 border-t border-slate-100 dark:border-slate-800 space-y-2">
+              <div className="mt-4 pt-4 border-t border-slate-100 space-y-2">
                 {integrityCheckedAt && (
-                  <div className="text-[11px] font-mono text-emerald-600 dark:text-emerald-400">
+                  <div className="text-xs font-mono text-emerald-600">
                     ✓ Verified ACID Coherence at {integrityCheckedAt}
                   </div>
                 )}
                 <div className="flex items-center gap-2">
                   <button
                     onClick={() => setIntegrityCheckedAt(new Date().toLocaleTimeString())}
-                    className="flex-1 py-2 bg-slate-900 dark:bg-white text-white dark:text-slate-900 rounded-xl text-xs font-bold transition-colors cursor-pointer"
+                    className="flex-1 py-2 bg-slate-900 text-white rounded-xl text-xs font-bold transition-colors cursor-pointer"
                   >
                     Run Integrity Check
                   </button>
                   <button
                     onClick={() => onSelectTab?.('sync')}
-                    className="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-semibold text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 cursor-pointer"
+                    className="px-3 py-2 rounded-xl border border-slate-200 text-xs font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer"
                   >
                     Sync Queue
                   </button>
@@ -465,26 +465,26 @@ export const FacilityOverview: React.FC<FacilityOverviewProps> = ({
 
         {/* Right Column: Alerts & Notifications */}
         <div className="space-y-4">
-          <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 overflow-hidden shadow-xs flex flex-col h-full">
-            <div className="px-6 py-4 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between bg-slate-50/50 dark:bg-slate-800/30">
+          <div className="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-xs flex flex-col h-full">
+            <div className="px-6 py-4 border-b border-slate-100 flex items-center justify-between bg-slate-50/50">
               <div className="flex items-center gap-2">
-                <BellRing className="w-4 h-4 text-rose-600 dark:text-rose-400" />
-                <h3 className="text-xs font-bold text-slate-900 dark:text-white uppercase tracking-wider">
+                <BellRing className="w-4 h-4 text-rose-600" />
+                <h3 className="text-xs font-bold text-slate-900 uppercase tracking-wider">
                   Active Surveillance Alerts
                 </h3>
               </div>
-              <span className="px-2 py-0.5 rounded bg-rose-100 text-rose-700 dark:bg-rose-950 dark:text-rose-300 text-[10px] font-bold uppercase">
+              <span className="px-2 py-0.5 rounded bg-rose-100 text-rose-700 text-xs font-bold uppercase">
                 {urgentAlerts.length} Active
               </span>
             </div>
 
-            <div className="flex-1 overflow-y-auto divide-y divide-slate-100 dark:divide-slate-800 max-h-[500px]">
+            <div className="flex-1 overflow-y-auto divide-y divide-slate-100 max-h-[500px]">
               {urgentAlerts.length > 0 ? (
                 urgentAlerts.map((alert) => (
                   <div
                     key={alert.id}
                     onClick={() => onSelectTab?.('alerts')}
-                    className="p-4 hover:bg-slate-50 dark:hover:bg-slate-800/40 transition-colors group cursor-pointer"
+                    className="p-4 hover:bg-slate-50 transition-colors group cursor-pointer"
                   >
                     <div className="flex items-start gap-3">
                       <div
@@ -495,22 +495,22 @@ export const FacilityOverview: React.FC<FacilityOverviewProps> = ({
                       <div className="flex-1 min-w-0">
                         <div className="flex items-center justify-between mb-1">
                           <span
-                            className={`text-[10px] font-bold uppercase tracking-wider ${
+                            className={`text-xs font-bold uppercase tracking-wider ${
                               alert.severity === 'critical'
-                                ? 'text-rose-600 dark:text-rose-400'
-                                : 'text-amber-600 dark:text-amber-400'
+                                ? 'text-rose-600'
+                                : 'text-amber-600'
                             }`}
                           >
                             {alert.category.replace('_', ' ')}
                           </span>
-                          <span className="text-[10px] font-mono text-slate-400">
+                          <span className="text-xs font-mono text-slate-400">
                             {alert.publishedDate}
                           </span>
                         </div>
-                        <h4 className="text-xs font-bold text-slate-900 dark:text-white line-clamp-1 group-hover:text-teal-600 dark:group-hover:text-teal-400 transition-colors">
+                        <h4 className="text-xs font-bold text-slate-900 line-clamp-1 group-hover:text-teal-600 transition-colors">
                           {alert.title}
                         </h4>
-                        <p className="text-xs text-slate-600 dark:text-slate-400 mt-1 line-clamp-2 leading-relaxed">
+                        <p className="text-xs text-slate-600 mt-1 line-clamp-2 leading-relaxed">
                           {alert.description}
                         </p>
                       </div>
@@ -528,10 +528,10 @@ export const FacilityOverview: React.FC<FacilityOverviewProps> = ({
               )}
             </div>
 
-            <div className="p-4 bg-slate-50 dark:bg-slate-800/30 border-t border-slate-100 dark:border-slate-800">
+            <div className="p-4 bg-slate-50 border-t border-slate-100">
               <button
                 onClick={() => onSelectTab?.('alerts')}
-                className="w-full py-2 text-xs font-bold text-slate-600 dark:text-slate-300 hover:text-teal-700 dark:hover:text-teal-400 transition-colors flex items-center justify-center gap-1 cursor-pointer"
+                className="w-full py-2 text-xs font-bold text-slate-600 hover:text-teal-700 transition-colors flex items-center justify-center gap-1 cursor-pointer"
               >
                 Browse MINSANTE Surveillance Registry <ArrowUpRight className="w-3.5 h-3.5" />
               </button>

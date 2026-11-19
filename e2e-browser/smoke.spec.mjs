@@ -4,7 +4,7 @@
  */
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { startServer, stopServer, mockApi, scenario, nav } from './harness.mjs';
+import { startServer, stopServer, mockApi, scenario, nav, openTab } from './harness.mjs';
 
 before(startServer);
 after(stopServer);
@@ -17,7 +17,7 @@ const patient = (id, clinicNumber, fullName) => ({
 test('flag OFF: offline registration still works and the patient is listed', async () => {
   const api = mockApi({});
   await scenario('flag_off_offline_registration', api, 'admin', async (page) => {
-    await nav(page, 'Patient Registry (MPI)');
+    await nav(page, 'Patient directory');
     await page.getByText('Intake New Patient').click();
     await page.getByPlaceholder('e.g. Fatima Diallo').fill('Synthetic Offline Newcomer');
     await page.getByText('Save to SQLite Registry').click();
@@ -32,7 +32,7 @@ test('patient_access ON: list from the API, registration POSTs with an Idempoten
     'POST /api/v1/patient-access/patients': (r) => ({ status: 201, body: patient('srv-2', 'MC-0901', r.body.fullName) }),
   });
   await scenario('patients_api', api, 'admin', async (page) => {
-    await nav(page, 'Patient Registry (MPI)');
+    await nav(page, 'Patient directory');
     await page.getByText('Synthetic Server Patient').first().waitFor();
     await page.getByText('Intake New Patient').click();
     await page.getByPlaceholder('e.g. Fatima Diallo').fill('Synthetic Api Newcomer');
@@ -55,8 +55,8 @@ test('keys ON: API key shown once in the dialog and absent from storage after cl
     'GET /api/v1/platform/api-clients/c1/keys': () => ({ status: 200, body: { items: [keyView], nextCursor: null } }),
     'POST /api/v1/platform/api-clients/c1/keys': () => ({ status: 201, body: { key: keyView, apiKey: FULL_KEY } }),
   });
-  await scenario('api_key_one_time_secret', api, 'saas', async (page) => {
-    await nav(page, 'API Keys & Webhooks');
+  await scenario('api_key_one_time_secret', api, 'admin', async (page) => {
+    await nav(page, 'API keys and webhooks');
     await page.getByText('Synthetic LIS').click();
     await page.getByRole('button', { name: 'Issue key' }).click();
     await page.getByTestId('one-time-secret').getByText(FULL_KEY).waitFor();
@@ -72,8 +72,8 @@ test('patient_access ON: data import requires a dry run before the real run', as
   const report = (dryRun) => ({ runId: dryRun ? 'dry-1' : 'real-1', dryRun, facilityId: 'fac-1', reconciled: true,
     entities: [{ entity: 'patients', source: 2, imported: 1, skippedExisting: 0, rejected: 1, rejections: [{ id: 'p-bad', reason: 'missing date of birth' }], sourceChecksum: 'abcdef1234567890', targetChecksum: 'abcdef1234567890', checksumMatch: true }] });
   const api = mockApi({ patient_access: true }, { 'POST /api/v1/patient-access/migrations': (r) => ({ status: 200, body: report(r.body.dryRun) }) });
-  await scenario('data_import_dry_run', api, 'saas', async (page) => {
-    await nav(page, 'Legacy Data Import');
+  await scenario('data_import_dry_run', api, 'admin', async (page) => {
+    await nav(page, 'Legacy data import');
     await page.getByTestId('flag-states').getByText('api.patient_access: ON').waitFor();
     await page.getByLabel('Facility ID').fill('fac-1');
     await page.getByLabel('Export JSON').fill('{"patients":[]}');
@@ -93,7 +93,7 @@ test('401 from the API: global signed-out banner', async () => {
     'GET /api/v1/patient-access/patients': () => ({ status: 401, body: { title: 'Unauthorized', status: 401 } }),
   });
   await scenario('signed_out_banner', api, 'admin', async (page) => {
-    await nav(page, 'Patient Registry (MPI)');
+    await nav(page, 'Patient directory');
     await page.getByTestId('api-auth-banner').getByText(/Signed out/).waitFor();
   });
 });
@@ -117,7 +117,7 @@ test('revenue_cycle ON: invoice created on the server, overpayment refused visib
     'POST /api/v1/revenue-cycle/invoices/inv-e2e-1/payments': () => ({ status: 422, body: { title: 'Unprocessable', status: 422, detail: 'payment exceeds the balance due' } }),
   });
   await scenario('revenue_invoice_overpayment', api, 'admin', async (page) => {
-    await nav(page, 'Revenue & MoMo Hub');
+    await nav(page, 'Revenue and billing');
     await page.getByRole('button', { name: /Create Itemized Invoice/ }).click();
     await page.getByLabel('Add from your price list').selectOption({ label: 'Synthetic Consultation (1,234 XAF)' });
     await page.getByRole('button', { name: 'Add line', exact: true }).click();
@@ -161,7 +161,7 @@ test('inpatient_acute ON: admit to a server bed and discharge, both through the 
     },
   });
   await scenario('inpatient_admit_discharge', api, 'admin', async (page) => {
-    await nav(page, 'Inpatient Wards (IPD)');
+    await nav(page, 'Wards and admissions');
     await page.getByText('E2E-BED-1').click();
     const admit = page.waitForRequest((q) => q.method() === 'POST' && q.url().endsWith('/api/v1/inpatient-acute/admissions'));
     await page.getByText('Confirm Bed Assignment').click();
@@ -195,7 +195,7 @@ test('outpatient_clinical ON: triage recorded on the server, then the encounter'
       primaryDiagnosis: r.body.primaryDiagnosis, labTests: [], prescriptions: [], followUpRequired: false }, followUp: null, closedVisits: 1 } }),
   });
   await scenario('triage_then_encounter', api, 'clinician', async (page) => {
-    await nav(page, 'Triage & Pre-Consult');
+    await nav(page, 'Triage and vitals');
     await page.getByRole('button', { name: /Select →/i }).first().click();
     await page.getByPlaceholder('e.g. High fever, chest tightness, severe body pains, child coughing...').fill('Synthetic fever');
     const triage = page.waitForRequest((q) => q.method() === 'POST' && q.url().endsWith(`${OP}/preconsults`));
@@ -203,7 +203,7 @@ test('outpatient_clinical ON: triage recorded on the server, then the encounter'
     const t = await triage;
     assert.match(t.headers()['idempotency-key'] ?? '', /\S{8,}/);
 
-    await nav(page, 'Doctor Consultation');
+    await nav(page, 'Consultation');
     await page.getByText('Synthetic Triaged').first().click();
     await page.getByPlaceholder('e.g. Malaria (Uncomplicated)').fill('Synthetic Diagnosis');
     const enc = page.waitForRequest((q) => q.method() === 'POST' && q.url().endsWith(`${OP}/encounters`));
@@ -306,8 +306,8 @@ test('hospital_operations + revenue_cycle ON: pharmacy desk dispense shows the s
     'GET /api/v1/revenue-cycle/invoices': () => ({ status: 200, body: { items: [{ id: 'inv-1', invoiceNumber: 'INV-2026-900', patientId: 'p-syn-1', status: 'unpaid', subtotal: 0, tax: 0, discount: 0, totalAmount: 0, balanceDue: 0, version: 1,
       lines: [{ description: 'Dispensed: Synthetic amoxicillin', quantity: 4, unitPrice: 0, total: 0, category: 'pharmacy', unpriced: true }] }], nextCursor: null } }),
   });
-  await scenario('desk_pharmacy_cashier', api, 'clinician', async (page) => {
-    await nav(page, 'Pharmacy desk');
+  await scenario('desk_pharmacy_cashier', api, 'admin', async (page) => {
+    await openTab(page, 'desk-pharmacy'); // not in the admin menu; deep link (admin may open it)
     await page.getByText('Synthetic Desk Patient').first().waitFor();
     const sent = page.waitForRequest((q) => q.method() === 'POST' && q.url().endsWith('/worklist-items/wi-rx-1/dispense'));
     await page.getByRole('button', { name: /^Dispense/ }).click();

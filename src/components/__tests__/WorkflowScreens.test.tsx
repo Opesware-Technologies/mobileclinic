@@ -8,6 +8,7 @@ import { DeskQueue } from '../DeskQueue.tsx';
 import { CatalogueManager, parseCatalogueImport, previewImport } from '../CatalogueManager.tsx';
 import { configureApiRuntime } from '../../api/apiRuntime';
 import { DESKS, type Desk } from '../../api/workflowApi';
+import type { AppRole } from '../../types/index.ts';
 import { wfT, WF_FR_KEYS } from '../../i18n/workflowScreens';
 
 const BASE = 'https://api.test';
@@ -29,6 +30,8 @@ function install(flags: string[], handler: Handler) {
   return reqs;
 }
 afterEach(() => configureApiRuntime(null));
+// The server lets only a pharmacist dispense (WorkflowService.DISPENSE_ROLES); AppRole does not list it yet (area A).
+const PHARMACIST = 'pharmacist' as unknown as AppRole;
 
 const item = (desk: Desk, over: Record<string, unknown> = {}) => ({
   id: `wi-${desk}`, queue: desk, patientId: 'p-syn-1', patientName: 'Synthetic Patient', title: `Synthetic ${desk} item`, priority: 'urgent', status: 'open', version: 1,
@@ -56,7 +59,7 @@ describe.each(DESKS)('DeskQueue %s', (desk) => {
         lines: [{ description: 'Synthetic dressing', quantity: 1, unitPrice: 0, total: 0, category: 'procedure', unpriced: true }] }], nextCursor: null } };
       return undefined;
     }));
-    render(<DeskQueue desk={desk} role="admin" baseMs={600_000} />);
+    render(<DeskQueue desk={desk} role={desk === 'pharmacy' ? PHARMACIST : 'admin'} baseMs={600_000} />);
     await screen.findByText('Synthetic Patient');
     if (desk === 'pharmacy') {
       fireEvent.click(screen.getByRole('button', { name: /Dispense/ }));
@@ -108,6 +111,14 @@ describe.each(DESKS)('DeskQueue %s', (desk) => {
 });
 
 describe('DeskQueue flag OFF and action refusal', () => {
+  it('pharmacy desk: a clinician or admin cannot dispense (server rule), the button is replaced by a note', async () => {
+    install(['hospital_operations'], queueHandler('pharmacy'));
+    render(<DeskQueue desk="pharmacy" role="admin" baseMs={600_000} />);
+    await screen.findByText('Synthetic Patient');
+    expect(screen.queryByRole('button', { name: /Dispense/ })).toBeNull();
+    expect(screen.getByText('Only a pharmacist dispenses.')).toBeInTheDocument();
+  });
+
   it('flag OFF: no queue request is made and the existing screens are pointed to', async () => {
     const reqs = install([], () => undefined);
     render(<DeskQueue desk="pharmacy" role="admin" baseMs={600_000} />);
@@ -119,7 +130,7 @@ describe('DeskQueue flag OFF and action refusal', () => {
   it('dispense with no stock never claims success and an action 403 is readable', async () => {
     install(['hospital_operations'], queueHandler('pharmacy', (r) => r.path.endsWith('/dispense')
       ? { status: 200, body: { item: item('pharmacy'), requested: 10, deducted: 0, missing: 10, unpriced: false, replay: false } } : undefined));
-    render(<DeskQueue desk="pharmacy" role="clinician" baseMs={600_000} />);
+    render(<DeskQueue desk="pharmacy" role={PHARMACIST} baseMs={600_000} />);
     await screen.findByText('Synthetic Patient');
     fireEvent.click(screen.getByRole('button', { name: /Dispense/ }));
     const res = await screen.findByTestId('dispense-result');

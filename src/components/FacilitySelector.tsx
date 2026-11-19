@@ -40,7 +40,7 @@ export const FacilitySelector: React.FC<{ language?: AdminLanguage; enabled?: bo
   const ids = me?.facilityIds ?? [];
   const label = (id: string) => (id === '*' ? t('Whole tenant') : id);
   return (
-    <div className="px-4 py-2 border-b bg-white dark:bg-slate-900 text-xs flex flex-wrap items-center gap-3" lang={language} role="region" aria-label={t('Facility selector')}>
+    <div className="px-4 py-2 border-b bg-white text-xs flex flex-wrap items-center gap-3" lang={language} role="region" aria-label={t('Facility selector')}>
       {error && <span role="alert" className="text-rose-800">{t('Facility list not available')}: {error}</span>}
       {me && (
         <>

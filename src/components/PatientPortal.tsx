@@ -255,7 +255,7 @@ export const PatientPortal: React.FC<PatientPortalProps> = ({
         <div className="w-12 h-12 rounded-2xl bg-teal-600 text-white flex items-center justify-center mx-auto shadow-sm">
           <Heart className="w-6 h-6" />
         </div>
-        <h1 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-white">
+        <h1 className="text-2xl font-bold tracking-tight text-slate-900">
           {t.patientPortalTitle}
         </h1>
         <p className="text-sm text-slate-500 max-w-md mx-auto">
@@ -272,12 +272,12 @@ export const PatientPortal: React.FC<PatientPortalProps> = ({
           }}
           className={`p-5 rounded-2xl border text-left transition-all ${
             !showSelfIntake
-              ? 'border-teal-600 bg-teal-50/50 dark:bg-teal-950/20 shadow-xs'
-              : 'border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 hover:border-slate-300'
+              ? 'border-teal-600 bg-teal-50/50 shadow-xs'
+              : 'border-slate-200 bg-white hover:border-slate-300'
           }`}
         >
           <Search className="w-6 h-6 text-teal-600 mb-2" />
-          <div className="font-bold text-slate-900 dark:text-white text-base">
+          <div className="font-bold text-slate-900 text-base">
             Check My Medical Record
           </div>
           <div className="text-xs text-slate-500 mt-1">
@@ -292,12 +292,12 @@ export const PatientPortal: React.FC<PatientPortalProps> = ({
           }}
           className={`p-5 rounded-2xl border text-left transition-all ${
             showSelfIntake
-              ? 'border-teal-600 bg-teal-50/50 dark:bg-teal-950/20 shadow-xs'
-              : 'border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 hover:border-slate-300'
+              ? 'border-teal-600 bg-teal-50/50 shadow-xs'
+              : 'border-slate-200 bg-white hover:border-slate-300'
           }`}
         >
           <ClipboardCheck className="w-6 h-6 text-teal-600 mb-2" />
-          <div className="font-bold text-slate-900 dark:text-white text-base">
+          <div className="font-bold text-slate-900 text-base">
             {t.startSelfIntake}
           </div>
           <div className="text-xs text-slate-500 mt-1">
@@ -309,9 +309,9 @@ export const PatientPortal: React.FC<PatientPortalProps> = ({
       {!showSelfIntake ? (
         /* Path A: Lookup Records */
         <div className="space-y-6">
-          <div className="bg-white dark:bg-slate-900 rounded-2xl p-6 border border-slate-200 dark:border-slate-800 shadow-xs">
+          <div className="bg-white rounded-2xl p-6 border border-slate-200 shadow-xs">
             <form onSubmit={handleLookup} className="space-y-4">
-              <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
+              <label className="block text-xs font-semibold text-slate-700">
                 {t.enterClinicIdOrPhone}
               </label>
               <div className="flex gap-2">
@@ -321,7 +321,7 @@ export const PatientPortal: React.FC<PatientPortalProps> = ({
                   value={searchKey}
                   onChange={(e) => setSearchKey(e.target.value)}
                   placeholder="e.g. MC-2026-081 or phone number"
-                  className="flex-1 px-4 py-2.5 text-sm rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/50 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-teal-500"
+                  className="flex-1 px-4 py-2.5 text-sm rounded-xl border border-slate-200 bg-slate-50 text-slate-900 focus:outline-none focus:ring-2 focus:ring-teal-500"
                 />
                 <button
                   type="submit"
@@ -331,7 +331,7 @@ export const PatientPortal: React.FC<PatientPortalProps> = ({
                 </button>
               </div>
               <div className="pt-2 flex flex-wrap items-center gap-2">
-                <span className="text-[11px] font-semibold text-slate-400">
+                <span className="text-xs font-semibold text-slate-400">
                   Quick Kiosk Patient Profiles:
                 </span>
                 {allPatients.slice(0, 4).map((pat) => (
@@ -339,10 +339,10 @@ export const PatientPortal: React.FC<PatientPortalProps> = ({
                     key={pat.id}
                     type="button"
                     onClick={() => selectPatientProfile(pat)}
-                    className={`px-2.5 py-1 rounded-lg border text-[11px] font-semibold transition cursor-pointer ${
+                    className={`px-2.5 py-1 rounded-lg border text-xs font-semibold transition cursor-pointer ${
                       activePatient?.id === pat.id
-                        ? 'border-teal-600 bg-teal-50 dark:bg-teal-950/60 text-teal-800 dark:text-teal-300'
-                        : 'border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/60 text-slate-700 dark:text-slate-300 hover:border-teal-500'
+                        ? 'border-teal-600 bg-teal-50 text-teal-800'
+                        : 'border-slate-200 bg-slate-50 text-slate-700 hover:border-teal-500'
                     }`}
                   >
                     {pat.fullName} ({pat.clinicNumber})
@@ -354,20 +354,20 @@ export const PatientPortal: React.FC<PatientPortalProps> = ({
 
           {/* Results Card */}
           {searchPerformed && !activePatient && (
-            <div className="p-8 text-center bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 text-xs text-slate-500">
+            <div className="p-8 text-center bg-white rounded-2xl border border-slate-200 text-xs text-slate-500">
               No matching clinical record found. Please verify your clinic number (e.g. MC-2026-081) or speak with a field nurse.
             </div>
           )}
 
           {activePatient && (
-            <div className="bg-white dark:bg-slate-900 rounded-2xl p-6 border border-slate-200 dark:border-slate-800 shadow-xs space-y-6">
+            <div className="bg-white rounded-2xl p-6 border border-slate-200 shadow-xs space-y-6">
               {/* Patient Header */}
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-100 dark:border-slate-800 pb-4">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-100 pb-4">
                 <div>
-                  <h2 className="text-xl font-bold text-slate-900 dark:text-white">
+                  <h2 className="text-xl font-bold text-slate-900">
                     {activePatient.fullName}
                   </h2>
-                  <div className="text-xs text-slate-500 dark:text-slate-400 mt-1">
+                  <div className="text-xs text-slate-500 mt-1">
                     <span>Expediente: {activePatient.clinicNumber}</span>
                     <span className="mx-2">·</span>
                     <span>{activePatient.village}</span>
@@ -380,12 +380,12 @@ export const PatientPortal: React.FC<PatientPortalProps> = ({
                   <button
                     type="button"
                     onClick={() => setShowQRModal(true)}
-                    className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-teal-50 dark:bg-teal-950/60 border border-teal-200 dark:border-teal-800 text-teal-700 dark:text-teal-300 hover:bg-teal-100 dark:hover:bg-teal-900/60 text-xs font-semibold transition-colors shadow-2xs"
+                    className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-teal-50 border border-teal-200 text-teal-700 hover:bg-teal-100 text-xs font-semibold transition-colors shadow-2xs"
                   >
                     <QrCode className="w-3.5 h-3.5" />
                     <span>QR Health Pass</span>
                   </button>
-                  <div className="px-3 py-1.5 rounded-lg bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800 text-emerald-800 dark:text-emerald-300 text-xs font-semibold">
+                  <div className="px-3 py-1.5 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-semibold">
                     Active Care Profile
                   </div>
                 </div>
@@ -440,12 +440,12 @@ export const PatientPortal: React.FC<PatientPortalProps> = ({
 
                 if (!hasAlerts) {
                   return (
-                    <div className="p-3.5 rounded-xl bg-emerald-50/60 dark:bg-emerald-950/30 border border-emerald-100 dark:border-emerald-900/50 flex items-center justify-between text-xs">
-                      <div className="flex items-center gap-2 text-emerald-800 dark:text-emerald-300">
+                    <div className="p-3.5 rounded-xl bg-emerald-50/60 border border-emerald-100 flex items-center justify-between text-xs">
+                      <div className="flex items-center gap-2 text-emerald-800">
                         <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
                         <span>All appointments and prescriptions are up to date. No pending clinical alerts.</span>
                       </div>
-                      <span className="text-[11px] font-mono text-emerald-600 font-semibold">Active Care Normal</span>
+                      <span className="text-xs font-mono text-emerald-600 font-semibold">Active Care Normal</span>
                     </div>
                   );
                 }
@@ -454,7 +454,7 @@ export const PatientPortal: React.FC<PatientPortalProps> = ({
                   <div className="space-y-3">
                     <div className="flex items-center gap-2">
                       <Bell className="w-4 h-4 text-teal-600" />
-                      <h3 className="text-xs font-bold uppercase tracking-wider text-slate-900 dark:text-white">
+                      <h3 className="text-xs font-bold uppercase tracking-wider text-slate-900">
                         {t.alertsHeader}
                       </h3>
                     </div>
@@ -463,20 +463,20 @@ export const PatientPortal: React.FC<PatientPortalProps> = ({
                     {overdueFollowUps.map((fu) => (
                       <div
                         key={fu.id}
-                        className="p-4 rounded-xl border border-rose-200 dark:border-rose-900/60 bg-rose-50/70 dark:bg-rose-950/30 text-rose-950 dark:text-rose-200 text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-xs"
+                        className="p-4 rounded-xl border border-rose-200 bg-rose-50/70 text-rose-950 text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-xs"
                       >
                         <div className="flex items-start gap-2.5">
                           <AlertTriangle className="w-5 h-5 text-rose-600 shrink-0 mt-0.5" />
                           <div>
                             <div className="flex items-center gap-2">
-                              <span className="font-bold text-rose-700 dark:text-rose-300">
+                              <span className="font-bold text-rose-700">
                                 {t.overdueFollowUpTitle}
                               </span>
-                              <span className="text-[10px] uppercase font-bold tracking-wider px-1.5 py-0.5 rounded bg-rose-200 text-rose-900 dark:bg-rose-900 dark:text-rose-100 font-mono">
+                              <span className="text-xs uppercase font-bold tracking-wider px-1.5 py-0.5 rounded bg-rose-200 text-rose-900 font-mono">
                                 OVERDUE
                               </span>
                             </div>
-                            <p className="text-xs text-rose-800 dark:text-rose-300 mt-1">
+                            <p className="text-xs text-rose-800 mt-1">
                               {t.overdueFollowUpDesc} <strong>{fu.dueDate}</strong> ({fu.reason}).
                             </p>
                           </div>
@@ -496,20 +496,20 @@ export const PatientPortal: React.FC<PatientPortalProps> = ({
                     {refillAlerts.filter((r) => r.isOverdue).map((refill, idx) => (
                       <div
                         key={`refill-overdue-${idx}`}
-                        className="p-4 rounded-xl border border-amber-200 dark:border-amber-900/60 bg-amber-50/70 dark:bg-amber-950/30 text-amber-950 dark:text-amber-200 text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-xs"
+                        className="p-4 rounded-xl border border-amber-200 bg-amber-50/70 text-amber-950 text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-xs"
                       >
                         <div className="flex items-start gap-2.5">
                           <Pill className="w-5 h-5 text-amber-600 shrink-0 mt-0.5" />
                           <div>
                             <div className="flex items-center gap-2">
-                              <span className="font-bold text-amber-800 dark:text-amber-300">
+                              <span className="font-bold text-amber-800">
                                 {t.overdueRefillTitle}: {refill.medicationName} ({refill.dosage})
                               </span>
-                              <span className="text-[10px] uppercase font-bold tracking-wider px-1.5 py-0.5 rounded bg-amber-200 text-amber-900 dark:bg-amber-900 dark:text-amber-100 font-mono">
+                              <span className="text-xs uppercase font-bold tracking-wider px-1.5 py-0.5 rounded bg-amber-200 text-amber-900 font-mono">
                                 SUPPLY DEPLETED
                               </span>
                             </div>
-                            <p className="text-xs text-amber-800 dark:text-amber-300 mt-1">
+                            <p className="text-xs text-amber-800 mt-1">
                               {t.refillDueNow}
                             </p>
                           </div>
@@ -529,20 +529,20 @@ export const PatientPortal: React.FC<PatientPortalProps> = ({
                     {upcomingFollowUps.map((fu) => (
                       <div
                         key={fu.id}
-                        className="p-3.5 rounded-xl border border-blue-200 dark:border-blue-900/60 bg-blue-50/60 dark:bg-blue-950/30 text-blue-950 dark:text-blue-200 text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                        className="p-3.5 rounded-xl border border-blue-200 bg-blue-50/60 text-blue-950 text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3"
                       >
                         <div className="flex items-start gap-2.5">
                           <CalendarClock className="w-4 h-4 text-blue-600 shrink-0 mt-0.5" />
                           <div>
                             <div className="flex items-center gap-2">
-                              <span className="font-bold text-blue-800 dark:text-blue-300">
+                              <span className="font-bold text-blue-800">
                                 {t.upcomingFollowUpTitle}
                               </span>
-                              <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-blue-100 dark:bg-blue-900 text-blue-800 dark:text-blue-200 font-semibold">
+                              <span className="text-xs font-mono px-1.5 py-0.5 rounded bg-blue-100 text-blue-800 font-semibold">
                                 {fu.dueDate}
                               </span>
                             </div>
-                            <p className="text-xs text-blue-800 dark:text-blue-300 mt-0.5">
+                            <p className="text-xs text-blue-800 mt-0.5">
                               {t.upcomingFollowUpDesc} {fu.dueDate} — {fu.reason}.
                             </p>
                           </div>
@@ -562,15 +562,15 @@ export const PatientPortal: React.FC<PatientPortalProps> = ({
                     {refillAlerts.filter((r) => !r.isOverdue).map((refill, idx) => (
                       <div
                         key={`refill-upcoming-${idx}`}
-                        className="p-3.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/40 text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                        className="p-3.5 rounded-xl border border-slate-200 bg-slate-50/70 text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3"
                       >
                         <div className="flex items-start gap-2.5">
                           <Clock className="w-4 h-4 text-teal-600 shrink-0 mt-0.5" />
                           <div>
-                            <span className="font-bold text-slate-900 dark:text-white">
+                            <span className="font-bold text-slate-900">
                               {t.upcomingRefillTitle}: {refill.medicationName}
                             </span>
-                            <p className="text-xs text-slate-600 dark:text-slate-400 mt-0.5">
+                            <p className="text-xs text-slate-600 mt-0.5">
                               <strong>{refill.remainingDays}</strong> {t.refillDueIn} (Estimated runout: {refill.runoutDate}).
                             </p>
                           </div>
@@ -597,13 +597,13 @@ export const PatientPortal: React.FC<PatientPortalProps> = ({
               )}
 
               {/* Next Mobile Clinic Visit Date */}
-              <div className="bg-teal-50/70 dark:bg-teal-950/30 rounded-xl p-4 border border-teal-100 dark:border-teal-900/50 flex items-center gap-3">
+              <div className="bg-teal-50/70 rounded-xl p-4 border border-teal-100 flex items-center gap-3">
                 <MapPin className="w-5 h-5 text-teal-600 shrink-0" />
                 <div className="text-xs">
-                  <span className="font-semibold text-teal-900 dark:text-teal-200 block">
+                  <span className="font-semibold text-teal-900 block">
                     {t.nextVanVisit}
                   </span>
-                  <span className="text-teal-700 dark:text-teal-300">
+                  <span className="text-teal-700">
                     Community Center Pavilion, <strong>{activePatient.village}</strong> — Next Tuesday at 08:30 AM
                   </span>
                 </div>
@@ -611,13 +611,13 @@ export const PatientPortal: React.FC<PatientPortalProps> = ({
 
               {/* Prescriptions & Dosing Visual Instructions */}
               <div className="space-y-4">
-                <h3 className="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
+                <h3 className="text-base font-bold text-slate-900 flex items-center gap-2">
                   <Pill className="w-5 h-5 text-teal-600" />
                   <span>{t.myCarePlan}</span>
                 </h3>
 
                 {patientEncounters.length === 0 || patientEncounters[0].prescriptions.length === 0 ? (
-                  <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/40 text-xs text-slate-500 text-center">
+                  <div className="p-4 rounded-xl bg-slate-50 text-xs text-slate-500 text-center">
                     No active medications recorded for this patient.
                   </div>
                 ) : (
@@ -625,11 +625,11 @@ export const PatientPortal: React.FC<PatientPortalProps> = ({
                     {patientEncounters[0].prescriptions.map((p, idx) => (
                       <div
                         key={idx}
-                        className="p-4 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-800/40 space-y-3"
+                        className="p-4 rounded-xl border border-slate-200 bg-slate-50/50 space-y-3"
                       >
                         <div className="flex items-center justify-between">
                           <div>
-                            <span className="text-sm font-bold text-slate-900 dark:text-white">
+                            <span className="text-sm font-bold text-slate-900">
                               {p.medicationName}
                             </span>
                             <span className="text-xs text-slate-500 ml-2 font-mono">
@@ -642,39 +642,39 @@ export const PatientPortal: React.FC<PatientPortalProps> = ({
                         </div>
 
                         {/* Visual Dosing Icons */}
-                        <div className="grid grid-cols-3 gap-2 pt-2 border-t border-slate-200 dark:border-slate-700/60 text-center">
-                          <div className="p-2 rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700">
+                        <div className="grid grid-cols-3 gap-2 pt-2 border-t border-slate-200 text-center">
+                          <div className="p-2 rounded-lg bg-white border border-slate-200">
                             <Sun className="w-4 h-4 text-amber-500 mx-auto mb-1" />
-                            <span className="text-[11px] font-semibold text-slate-700 dark:text-slate-300 block">
+                            <span className="text-xs font-semibold text-slate-700 block">
                               Morning
                             </span>
-                            <span className="text-[10px] text-slate-500">
+                            <span className="text-xs text-slate-500">
                               {p.frequency.includes('OD') || p.frequency.includes('BD') || p.frequency.includes('3 times') || p.frequency.includes('fois') || p.frequency.includes('veces') ? '1 Dose' : '—'}
                             </span>
                           </div>
 
-                          <div className="p-2 rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700">
+                          <div className="p-2 rounded-lg bg-white border border-slate-200">
                             <Sunset className="w-4 h-4 text-orange-500 mx-auto mb-1" />
-                            <span className="text-[11px] font-semibold text-slate-700 dark:text-slate-300 block">
+                            <span className="text-xs font-semibold text-slate-700 block">
                               Midday
                             </span>
-                            <span className="text-[10px] text-slate-500">
+                            <span className="text-xs text-slate-500">
                               {p.frequency.includes('3 times') || p.frequency.includes('fois') || p.frequency.includes('veces') ? '1 Dose' : '—'}
                             </span>
                           </div>
 
-                          <div className="p-2 rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700">
+                          <div className="p-2 rounded-lg bg-white border border-slate-200">
                             <Moon className="w-4 h-4 text-indigo-400 mx-auto mb-1" />
-                            <span className="text-[11px] font-semibold text-slate-700 dark:text-slate-300 block">
+                            <span className="text-xs font-semibold text-slate-700 block">
                               Night
                             </span>
-                            <span className="text-[10px] text-slate-500">
+                            <span className="text-xs text-slate-500">
                               {p.frequency.includes('BD') || p.frequency.includes('3 times') || p.frequency.includes('fois') || p.frequency.includes('veces') ? '1 Dose' : '—'}
                             </span>
                           </div>
                         </div>
 
-                        <div className="text-xs text-slate-600 dark:text-slate-300 italic bg-white dark:bg-slate-800 p-2 rounded-md">
+                        <div className="text-xs text-slate-600 italic bg-white p-2 rounded-md">
                           Advice: {p.instructions}
                         </div>
                       </div>
@@ -694,14 +694,14 @@ export const PatientPortal: React.FC<PatientPortalProps> = ({
                   .filter((inv) => inv.patientId === activePatient.id);
 
                 return (
-                  <div className="pt-4 border-t border-slate-100 dark:border-slate-800 space-y-4">
+                  <div className="pt-4 border-t border-slate-100 space-y-4">
                     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                      <h3 className="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
+                      <h3 className="text-base font-bold text-slate-900 flex items-center gap-2">
                         <CreditCard className="w-5 h-5 text-teal-600" />
                         <span>Insurance Coverage & Hospital Statements</span>
                       </h3>
                       {policies.length > 0 ? (
-                        <div className="px-3 py-1 rounded-lg bg-teal-50 dark:bg-teal-950/50 border border-teal-200 dark:border-teal-800 text-teal-800 dark:text-teal-300 text-xs font-bold flex items-center gap-1.5">
+                        <div className="px-3 py-1 rounded-lg bg-teal-50 border border-teal-200 text-teal-800 text-xs font-bold flex items-center gap-1.5">
                           <ShieldCheck className="w-3.5 h-3.5 text-teal-600" />
                           <span>
                             {policies[0].provider} Policy #{policies[0].policyNumber} ({policies[0].coverageLevel} Tier)
@@ -715,7 +715,7 @@ export const PatientPortal: React.FC<PatientPortalProps> = ({
                     </div>
 
                     {invoices.length === 0 ? (
-                      <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/40 text-xs text-slate-500 text-center">
+                      <div className="p-4 rounded-xl bg-slate-50 text-xs text-slate-500 text-center">
                         No open or historical hospital invoices for this patient record.
                       </div>
                     ) : (
@@ -725,25 +725,25 @@ export const PatientPortal: React.FC<PatientPortalProps> = ({
                           return (
                             <div
                               key={inv.id}
-                              className="p-4 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-800/40 space-y-3"
+                              className="p-4 rounded-xl border border-slate-200 bg-slate-50/50 space-y-3"
                             >
                               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                                 <div>
                                   <div className="flex items-center gap-2">
-                                    <span className="text-xs font-mono font-bold text-slate-900 dark:text-white">
+                                    <span className="text-xs font-mono font-bold text-slate-900">
                                       Invoice #{inv.id.toUpperCase()}
                                     </span>
                                     <span
-                                      className={`text-[10px] font-bold uppercase px-2 py-0.5 rounded-md ${
+                                      className={`text-xs font-bold uppercase px-2 py-0.5 rounded-md ${
                                         balance === 0
-                                          ? 'bg-emerald-100 dark:bg-emerald-950 text-emerald-800 dark:text-emerald-300'
-                                          : 'bg-amber-100 dark:bg-amber-950 text-amber-800 dark:text-amber-300'
+                                          ? 'bg-emerald-100 text-emerald-800'
+                                          : 'bg-amber-100 text-amber-800'
                                       }`}
                                     >
                                       {balance === 0 ? 'PAID IN FULL' : `${balance.toLocaleString()} XAF DUE`}
                                     </span>
                                   </div>
-                                  <div className="text-[11px] text-slate-500 mt-0.5">
+                                  <div className="text-xs text-slate-500 mt-0.5">
                                     Subtotal: {inv.subtotal.toLocaleString()} XAF · Insurance Deduction:{' '}
                                     {inv.discount.toLocaleString()} XAF · Net Payable:{' '}
                                     {inv.totalAmount.toLocaleString()} XAF
@@ -754,7 +754,7 @@ export const PatientPortal: React.FC<PatientPortalProps> = ({
                                   <button
                                     type="button"
                                     onClick={() => setViewingReceiptInvoice(inv)}
-                                    className="px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300 text-xs font-semibold flex items-center gap-1 cursor-pointer"
+                                    className="px-3 py-1.5 rounded-lg border border-slate-200 hover:bg-slate-100 text-slate-700 text-xs font-semibold flex items-center gap-1 cursor-pointer"
                                   >
                                     <FileText className="w-3.5 h-3.5" />
                                     <span>Statement</span>
@@ -774,45 +774,45 @@ export const PatientPortal: React.FC<PatientPortalProps> = ({
                               </div>
 
                               {payingInvoiceId === inv.id && (
-                                <div className="p-3.5 rounded-xl bg-white dark:bg-slate-900 border border-teal-200 dark:border-teal-800 space-y-3 text-xs">
-                                  <div className="font-bold text-slate-900 dark:text-white">
+                                <div className="p-3.5 rounded-xl bg-white border border-teal-200 space-y-3 text-xs">
+                                  <div className="font-bold text-slate-900">
                                     Instant Mobile Money USSD Settlement ({balance.toLocaleString()} XAF)
                                   </div>
                                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                                     <div>
-                                      <label className="block text-[11px] font-semibold text-slate-500 mb-1">
+                                      <label className="block text-xs font-semibold text-slate-500 mb-1">
                                         Mobile Money Operator
                                       </label>
                                       <select
                                         value={momoProvider}
                                         onChange={(e) => setMomoProvider(e.target.value as MobileMoneyProvider)}
-                                        className="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white font-semibold"
+                                        className="w-full px-3 py-2 rounded-lg border border-slate-200 bg-slate-50 text-slate-900 font-semibold"
                                       >
                                         <option value="MTN MoMo">MTN Mobile Money (*126#)</option>
                                         <option value="Orange Money">Orange Money (*150#)</option>
                                       </select>
                                     </div>
                                     <div>
-                                      <label className="block text-[11px] font-semibold text-slate-500 mb-1">
+                                      <label className="block text-xs font-semibold text-slate-500 mb-1">
                                         Subscriber Phone Number
                                       </label>
                                       <input
                                         type="text"
                                         value={momoPhone}
                                         onChange={(e) => setMomoPhone(e.target.value)}
-                                        className="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white font-mono"
+                                        className="w-full px-3 py-2 rounded-lg border border-slate-200 bg-slate-50 text-slate-900 font-mono"
                                       />
                                     </div>
                                   </div>
                                   {rcApi && (
                                     <div className="space-y-2" aria-label={gt('Manual mobile-money entry')}>
-                                      <label className="block text-[11px] font-semibold text-slate-500 mb-1">
+                                      <label className="block text-xs font-semibold text-slate-500 mb-1">
                                         {gt('Transaction reference (from the SMS or receipt)')}
-                                        <input type="text" value={momoRef} onChange={(e) => setMomoRef(e.target.value)} className="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 font-mono" />
+                                        <input type="text" value={momoRef} onChange={(e) => setMomoRef(e.target.value)} className="w-full px-3 py-2 rounded-lg border border-slate-200 bg-slate-50 font-mono" />
                                       </label>
-                                      <label className="block text-[11px] font-semibold text-slate-500 mb-1">
+                                      <label className="block text-xs font-semibold text-slate-500 mb-1">
                                         {gt('Proof (SMS text or receipt number)')}
-                                        <input type="text" maxLength={500} value={momoProof} onChange={(e) => setMomoProof(e.target.value)} className="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 font-mono" />
+                                        <input type="text" maxLength={500} value={momoProof} onChange={(e) => setMomoProof(e.target.value)} className="w-full px-3 py-2 rounded-lg border border-slate-200 bg-slate-50 font-mono" />
                                       </label>
                                       {manualPayment && <div data-testid="reconciliation-state">{gt('Reconciliation')}: {gt('Pending reconciliation')} ({manualPayment.reference})</div>}
                                       {manualMsg && <div role={manualMsg.kind === 'err' ? 'alert' : 'status'} className={manualMsg.kind === 'err' ? 'text-rose-700' : 'text-emerald-700'}>{manualMsg.text}</div>}
@@ -822,7 +822,7 @@ export const PatientPortal: React.FC<PatientPortalProps> = ({
                                     <button
                                       type="button"
                                       onClick={() => setPayingInvoiceId(null)}
-                                      className="px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 font-semibold cursor-pointer"
+                                      className="px-3 py-1.5 rounded-lg border border-slate-200 text-slate-600 font-semibold cursor-pointer"
                                     >
                                       Cancel
                                     </button>
@@ -846,7 +846,7 @@ export const PatientPortal: React.FC<PatientPortalProps> = ({
               })()}
 
               {/* Historical Vitals Trend Line Chart */}
-              <div className="pt-2 border-t border-slate-100 dark:border-slate-800">
+              <div className="pt-2 border-t border-slate-100">
                 <VitalsTrendChart
                   patientId={activePatient.id}
                   patientName={activePatient.fullName}
@@ -858,16 +858,16 @@ export const PatientPortal: React.FC<PatientPortalProps> = ({
         </div>
       ) : (
         /* Path B: Self-Intake Pre-Consultation Form */
-        <div className="bg-white dark:bg-slate-900 rounded-2xl p-6 sm:p-8 border border-slate-200 dark:border-slate-800 shadow-xs space-y-6">
+        <div className="bg-white rounded-2xl p-6 sm:p-8 border border-slate-200 shadow-xs space-y-6">
           {intakeSuccess ? (
             <div className="py-12 text-center space-y-4">
               <div className="w-14 h-14 rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center mx-auto">
                 <CheckCircle2 className="w-8 h-8" />
               </div>
-              <h2 className="text-xl font-bold text-slate-900 dark:text-white">
+              <h2 className="text-xl font-bold text-slate-900">
                 Pre-Consultation Submitted!
               </h2>
-              <p className="text-xs text-slate-600 dark:text-slate-400 max-w-sm mx-auto">
+              <p className="text-xs text-slate-600 max-w-sm mx-auto">
                 Your intake number is <strong>{activePatient?.clinicNumber}</strong>. Please take a seat in the waiting tent. The triage nurse will call your name next.
               </p>
               <button
@@ -882,13 +882,13 @@ export const PatientPortal: React.FC<PatientPortalProps> = ({
             </div>
           ) : (
             <form onSubmit={handleSelfIntakeSubmit} className="space-y-5 text-xs">
-              <h2 className="text-lg font-bold text-slate-900 dark:text-white border-b border-slate-100 dark:border-slate-800 pb-3">
+              <h2 className="text-lg font-bold text-slate-900 border-b border-slate-100 pb-3">
                 Pre-Consultation Self-Intake Form
               </h2>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                  <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                  <label className="block font-semibold text-slate-700 mb-1">
                     Your Full Name *
                   </label>
                   <input
@@ -897,12 +897,12 @@ export const PatientPortal: React.FC<PatientPortalProps> = ({
                     value={intakeName}
                     onChange={(e) => setIntakeName(e.target.value)}
                     placeholder="e.g. Jean Baptiste"
-                    className="w-full px-3.5 py-2.5 rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/50 text-slate-900 dark:text-white text-sm"
+                    className="w-full px-3.5 py-2.5 rounded-lg border border-slate-200 bg-slate-50 text-slate-900 text-sm"
                   />
                 </div>
 
                 <div>
-                  <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                  <label className="block font-semibold text-slate-700 mb-1">
                     Your Village / Community *
                   </label>
                   <input
@@ -911,14 +911,14 @@ export const PatientPortal: React.FC<PatientPortalProps> = ({
                     value={intakeVillage}
                     onChange={(e) => setIntakeVillage(e.target.value)}
                     placeholder="e.g. Maya Valley"
-                    className="w-full px-3.5 py-2.5 rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/50 text-slate-900 dark:text-white text-sm"
+                    className="w-full px-3.5 py-2.5 rounded-lg border border-slate-200 bg-slate-50 text-slate-900 text-sm"
                   />
                 </div>
               </div>
 
               <div className="grid grid-cols-3 gap-3">
                 <div>
-                  <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                  <label className="block font-semibold text-slate-700 mb-1">
                     Age
                   </label>
                   <input
@@ -927,18 +927,18 @@ export const PatientPortal: React.FC<PatientPortalProps> = ({
                     max="110"
                     value={intakeAge}
                     onChange={(e) => setIntakeAge(parseInt(e.target.value, 10))}
-                    className="w-full px-3.5 py-2.5 rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/50 text-slate-900 dark:text-white text-sm font-mono"
+                    className="w-full px-3.5 py-2.5 rounded-lg border border-slate-200 bg-slate-50 text-slate-900 text-sm font-mono"
                   />
                 </div>
 
                 <div>
-                  <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                  <label className="block font-semibold text-slate-700 mb-1">
                     Gender
                   </label>
                   <select
                     value={intakeGender}
                     onChange={(e) => setIntakeGender(e.target.value as any)}
-                    className="w-full px-3.5 py-2.5 rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/50 text-slate-900 dark:text-white text-sm"
+                    className="w-full px-3.5 py-2.5 rounded-lg border border-slate-200 bg-slate-50 text-slate-900 text-sm"
                   >
                     <option value="female">Female</option>
                     <option value="male">Male</option>
@@ -947,7 +947,7 @@ export const PatientPortal: React.FC<PatientPortalProps> = ({
                 </div>
 
                 <div>
-                  <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                  <label className="block font-semibold text-slate-700 mb-1">
                     Phone Number
                   </label>
                   <input
@@ -955,14 +955,14 @@ export const PatientPortal: React.FC<PatientPortalProps> = ({
                     value={intakePhone}
                     onChange={(e) => setIntakePhone(e.target.value)}
                     placeholder="+1 555-..."
-                    className="w-full px-3.5 py-2.5 rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/50 text-slate-900 dark:text-white text-sm"
+                    className="w-full px-3.5 py-2.5 rounded-lg border border-slate-200 bg-slate-50 text-slate-900 text-sm"
                   />
                 </div>
               </div>
 
               {/* Reason for visit */}
               <div>
-                <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1 text-sm">
+                <label className="block font-semibold text-slate-700 mb-1 text-sm">
                   {t.qReasonForVisit} *
                 </label>
                 <textarea
@@ -971,14 +971,14 @@ export const PatientPortal: React.FC<PatientPortalProps> = ({
                   value={intakeReason}
                   onChange={(e) => setIntakeReason(e.target.value)}
                   placeholder={t.qReasonPlaceholder}
-                  className="w-full px-3.5 py-2.5 rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/50 text-slate-900 dark:text-white text-sm"
+                  className="w-full px-3.5 py-2.5 rounded-lg border border-slate-200 bg-slate-50 text-slate-900 text-sm"
                 />
               </div>
 
               {/* Duration */}
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                  <label className="block font-semibold text-slate-700 mb-1">
                     {t.qDuration}
                   </label>
                   <input
@@ -986,17 +986,17 @@ export const PatientPortal: React.FC<PatientPortalProps> = ({
                     min="1"
                     value={intakeDuration}
                     onChange={(e) => setIntakeDuration(parseInt(e.target.value, 10))}
-                    className="w-full px-3.5 py-2 rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/50 text-slate-900 dark:text-white text-sm font-mono"
+                    className="w-full px-3.5 py-2 rounded-lg border border-slate-200 bg-slate-50 text-slate-900 text-sm font-mono"
                   />
                 </div>
                 <div>
-                  <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                  <label className="block font-semibold text-slate-700 mb-1">
                     Unit
                   </label>
                   <select
                     value={intakeDurationUnit}
                     onChange={(e) => setIntakeDurationUnit(e.target.value as any)}
-                    className="w-full px-3.5 py-2 rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/50 text-slate-900 dark:text-white text-sm"
+                    className="w-full px-3.5 py-2 rounded-lg border border-slate-200 bg-slate-50 text-slate-900 text-sm"
                   >
                     <option value="hours">{t.durationHours}</option>
                     <option value="days">{t.durationDays}</option>
@@ -1006,8 +1006,8 @@ export const PatientPortal: React.FC<PatientPortalProps> = ({
               </div>
 
               {/* Prior Meds */}
-              <div className="space-y-2 pt-2 border-t border-slate-100 dark:border-slate-800">
-                <label className="block font-semibold text-slate-700 dark:text-slate-300">
+              <div className="space-y-2 pt-2 border-t border-slate-100">
+                <label className="block font-semibold text-slate-700">
                   {t.qPriorMeds}
                 </label>
                 <div className="flex gap-2">
@@ -1015,7 +1015,7 @@ export const PatientPortal: React.FC<PatientPortalProps> = ({
                     type="button"
                     onClick={() => setIntakePriorMeds(false)}
                     className={`px-4 py-2 rounded-lg font-medium border ${
-                      !intakePriorMeds ? 'bg-slate-900 text-white dark:bg-white dark:text-slate-900' : 'bg-slate-100 dark:bg-slate-800 text-slate-700'
+                      !intakePriorMeds ? 'bg-slate-900 text-white' : 'bg-slate-100 text-slate-700'
                     }`}
                   >
                     {t.no}
@@ -1024,7 +1024,7 @@ export const PatientPortal: React.FC<PatientPortalProps> = ({
                     type="button"
                     onClick={() => setIntakePriorMeds(true)}
                     className={`px-4 py-2 rounded-lg font-medium border ${
-                      intakePriorMeds ? 'bg-teal-600 text-white' : 'bg-slate-100 dark:bg-slate-800 text-slate-700'
+                      intakePriorMeds ? 'bg-teal-600 text-white' : 'bg-slate-100 text-slate-700'
                     }`}
                   >
                     {t.yes}
@@ -1036,7 +1036,7 @@ export const PatientPortal: React.FC<PatientPortalProps> = ({
                     value={intakeMedDetails}
                     onChange={(e) => setIntakeMedDetails(e.target.value)}
                     placeholder={t.qMedDetailsPlaceholder}
-                    className="w-full px-3.5 py-2 rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/50 text-slate-900 dark:text-white mt-1 text-sm"
+                    className="w-full px-3.5 py-2 rounded-lg border border-slate-200 bg-slate-50 text-slate-900 mt-1 text-sm"
                   />
                 )}
               </div>
@@ -1063,13 +1063,13 @@ export const PatientPortal: React.FC<PatientPortalProps> = ({
       {/* Printable Official Statement & MoMo Receipt Modal */}
       {viewingReceiptInvoice && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/70 p-4 backdrop-blur-xs overflow-y-auto">
-          <div className="bg-white dark:bg-slate-900 w-full max-w-xl rounded-2xl border border-slate-200 dark:border-slate-800 p-6 sm:p-7 shadow-xl space-y-4 my-6">
-            <div className="flex items-start justify-between border-b border-slate-200 dark:border-slate-800 pb-3">
+          <div className="bg-white w-full max-w-xl rounded-2xl border border-slate-200 p-6 sm:p-7 shadow-sm space-y-4 my-6">
+            <div className="flex items-start justify-between border-b border-slate-200 pb-3">
               <div>
-                <div className="text-[10px] font-bold text-teal-700 dark:text-teal-400 uppercase tracking-widest">
+                <div className="text-xs font-bold text-teal-700 uppercase tracking-widest">
                   MINSANTE Health Facility Statement
                 </div>
-                <h3 className="text-base font-black text-slate-900 dark:text-white uppercase tracking-tight">
+                <h3 className="text-base font-black text-slate-900 uppercase tracking-tight">
                   Official Patient Receipt & Invoice #{viewingReceiptInvoice.id.toUpperCase()}
                 </h3>
                 <p className="text-xs font-mono text-slate-500">
@@ -1079,43 +1079,43 @@ export const PatientPortal: React.FC<PatientPortalProps> = ({
               <button
                 type="button"
                 onClick={() => setViewingReceiptInvoice(null)}
-                className="p-1 rounded-lg border border-slate-200 dark:border-slate-700 text-slate-500 hover:text-slate-900 dark:hover:text-white cursor-pointer"
+                className="p-1 rounded-lg border border-slate-200 text-slate-500 hover:text-slate-900 cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
 
-            <div className="space-y-2 border border-slate-200 dark:border-slate-800 rounded-xl p-3 bg-slate-50/50 dark:bg-slate-800/30 text-xs">
-              <div className="font-bold text-slate-700 dark:text-slate-300 text-[11px] uppercase tracking-wider mb-1">
+            <div className="space-y-2 border border-slate-200 rounded-xl p-3 bg-slate-50/50 text-xs">
+              <div className="font-bold text-slate-700 text-xs uppercase tracking-wider mb-1">
                 Itemized Clinical Services
               </div>
               {viewingReceiptInvoice.lines.map((ln) => (
-                <div key={ln.id} className="flex justify-between items-center py-1 border-b border-slate-100 dark:border-slate-800/60 last:border-none">
+                <div key={ln.id} className="flex justify-between items-center py-1 border-b border-slate-100 last:border-none">
                   <div>
-                    <span className="font-semibold text-slate-900 dark:text-white">{ln.description}</span>
-                    <span className="text-[11px] text-slate-400 ml-1.5 font-mono">({ln.quantity}x @ {ln.unitPrice.toLocaleString()} XAF)</span>
+                    <span className="font-semibold text-slate-900">{ln.description}</span>
+                    <span className="text-xs text-slate-400 ml-1.5 font-mono">({ln.quantity}x @ {ln.unitPrice.toLocaleString()} XAF)</span>
                   </div>
-                  <span className="font-mono font-bold text-slate-900 dark:text-white">{ln.total.toLocaleString()} XAF</span>
+                  <span className="font-mono font-bold text-slate-900">{ln.total.toLocaleString()} XAF</span>
                 </div>
               ))}
             </div>
 
-            <div className="space-y-1.5 text-xs pt-1 border-t border-slate-100 dark:border-slate-800">
+            <div className="space-y-1.5 text-xs pt-1 border-t border-slate-100">
               <div className="flex justify-between text-slate-500">
                 <span>Gross Subtotal:</span>
                 <span className="font-mono font-semibold">{viewingReceiptInvoice.subtotal.toLocaleString()} XAF</span>
               </div>
               {viewingReceiptInvoice.discount > 0 && (
-                <div className="flex justify-between text-teal-700 dark:text-teal-400 font-semibold">
+                <div className="flex justify-between text-teal-700 font-semibold">
                   <span>Insurance Co-Pay Deduction:</span>
                   <span className="font-mono">-{viewingReceiptInvoice.discount.toLocaleString()} XAF</span>
                 </div>
               )}
-              <div className="flex justify-between text-sm font-bold text-slate-900 dark:text-white pt-1 border-t border-slate-200 dark:border-slate-800">
+              <div className="flex justify-between text-sm font-bold text-slate-900 pt-1 border-t border-slate-200">
                 <span>Net Amount:</span>
-                <span className="font-mono text-emerald-600 dark:text-emerald-400">{viewingReceiptInvoice.totalAmount.toLocaleString()} XAF</span>
+                <span className="font-mono text-emerald-600">{viewingReceiptInvoice.totalAmount.toLocaleString()} XAF</span>
               </div>
-              <div className="flex justify-between text-xs font-semibold text-slate-600 dark:text-slate-300">
+              <div className="flex justify-between text-xs font-semibold text-slate-600">
                 <span>Current Balance Due:</span>
                 <span className={`font-mono font-bold ${viewingReceiptInvoice.balanceDue === 0 ? 'text-emerald-600' : 'text-amber-600'}`}>
                   {viewingReceiptInvoice.balanceDue.toLocaleString()} XAF
@@ -1123,8 +1123,8 @@ export const PatientPortal: React.FC<PatientPortalProps> = ({
               </div>
             </div>
 
-            <div className="flex items-center justify-between pt-3 border-t border-slate-200 dark:border-slate-800">
-              <span className="text-[11px] font-mono text-slate-400">
+            <div className="flex items-center justify-between pt-3 border-t border-slate-200">
+              <span className="text-xs font-mono text-slate-400">
                 Status: {viewingReceiptInvoice.status.toUpperCase()}
               </span>
               <div className="flex gap-2">

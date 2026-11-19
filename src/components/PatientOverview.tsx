@@ -122,19 +122,19 @@ export const PatientOverview: React.FC<PatientOverviewProps> = ({
   }, [encounters, followups, triageRecords]);
 
   return (
-    <div className="bg-slate-50 dark:bg-slate-950 min-h-screen">
+    <div className="bg-slate-50 min-h-screen">
       {remote.loadError && (
         <div role="alert" className="mx-4 my-3 p-3 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-900">
           Server patient history unavailable ({remote.loadError}). Showing the offline copy on this device.
         </div>
       )}
       {/* Patient Header Card */}
-      <div className="bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 sticky top-0 z-30 px-4 sm:px-6 py-4 shadow-sm">
+      <div className="bg-white border-b border-slate-200 sticky top-0 z-30 px-4 sm:px-6 py-4 shadow-sm">
         <div className="max-w-7xl mx-auto flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div className="flex items-center gap-4">
             <button 
               onClick={onClose}
-              className="p-2 -ml-2 rounded-full hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-500 transition-colors"
+              className="p-2 -ml-2 rounded-full hover:bg-slate-100 text-slate-500 transition-colors"
             >
               <ArrowRight className="w-5 h-5 rotate-180" />
             </button>
@@ -143,10 +143,10 @@ export const PatientOverview: React.FC<PatientOverviewProps> = ({
             </div>
             <div>
               <div className="flex items-center gap-2">
-                <h1 className="text-xl font-black tracking-tight text-slate-900 dark:text-white uppercase">
+                <h1 className="text-xl font-black tracking-tight text-slate-900 uppercase">
                   {patient.fullName}
                 </h1>
-                <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-500">
+                <span className="text-xs font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-500">
                   {patient.clinicNumber}
                 </span>
               </div>
@@ -169,8 +169,8 @@ export const PatientOverview: React.FC<PatientOverviewProps> = ({
 
           <div className="flex items-center gap-2">
              <div className="hidden sm:flex flex-col items-end mr-4 text-right">
-                <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Last Visit</span>
-                <span className="text-xs font-bold text-teal-600 dark:text-teal-400">
+                <span className="text-xs font-bold text-slate-400 uppercase tracking-widest">Last Visit</span>
+                <span className="text-xs font-bold text-teal-600">
                    {encounters[0]?.date || 'No visits yet'}
                 </span>
              </div>
@@ -192,57 +192,57 @@ export const PatientOverview: React.FC<PatientOverviewProps> = ({
           
           {/* Quick Stats Grid */}
           <div className="grid grid-cols-2 gap-4">
-            <div className="bg-white dark:bg-slate-900 p-4 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm">
-              <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Total Encounters</span>
-              <span className="text-2xl font-black text-slate-900 dark:text-white mt-1 block tabular-nums">{encounters.length}</span>
+            <div className="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
+              <span className="text-xs font-bold text-slate-400 uppercase tracking-wider block">Total Encounters</span>
+              <span className="text-2xl font-black text-slate-900 mt-1 block tabular-nums">{encounters.length}</span>
             </div>
-            <div className="bg-white dark:bg-slate-900 p-4 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm">
-              <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Follow-ups</span>
-              <span className="text-2xl font-black text-blue-600 dark:text-blue-400 mt-1 block tabular-nums">
+            <div className="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
+              <span className="text-xs font-bold text-slate-400 uppercase tracking-wider block">Follow-ups</span>
+              <span className="text-2xl font-black text-blue-600 mt-1 block tabular-nums">
                 {followups.filter(f => f.status === 'pending').length}
               </span>
             </div>
           </div>
 
           {/* Current Health Status / Latest Vitals */}
-          <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 overflow-hidden shadow-sm">
-            <div className="px-5 py-4 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between">
-              <h2 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
+          <div className="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-sm">
+            <div className="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
+              <h2 className="text-sm font-bold text-slate-900 flex items-center gap-2">
                 <Activity className="w-4 h-4 text-teal-600" />
                 Latest Vital Signs
               </h2>
               {encounters[0] && (
-                <span className="text-[10px] font-mono text-slate-400">{encounters[0].date}</span>
+                <span className="text-xs font-mono text-slate-400">{encounters[0].date}</span>
               )}
             </div>
             <div className="p-5 grid grid-cols-2 gap-4">
               <div className="space-y-1">
-                <span className="text-[10px] text-slate-500 uppercase font-bold">BP (Systolic/Diastolic)</span>
-                <div className="text-lg font-black text-slate-900 dark:text-white">
-                  {latestVitals?.systolicBp || '--'}/{latestVitals?.diastolicBp || '--'} <small className="text-[10px] font-normal text-slate-400">mmHg</small>
+                <span className="text-xs text-slate-500 uppercase font-bold">BP (Systolic/Diastolic)</span>
+                <div className="text-lg font-black text-slate-900">
+                  {latestVitals?.systolicBp || '--'}/{latestVitals?.diastolicBp || '--'} <small className="text-xs font-normal text-slate-400">mmHg</small>
                 </div>
               </div>
               <div className="space-y-1">
-                <span className="text-[10px] text-slate-500 uppercase font-bold">Heart Rate</span>
-                <div className="text-lg font-black text-slate-900 dark:text-white">
-                  {latestVitals?.heartRate || '--'} <small className="text-[10px] font-normal text-slate-400">bpm</small>
+                <span className="text-xs text-slate-500 uppercase font-bold">Heart Rate</span>
+                <div className="text-lg font-black text-slate-900">
+                  {latestVitals?.heartRate || '--'} <small className="text-xs font-normal text-slate-400">bpm</small>
                 </div>
               </div>
               <div className="space-y-1">
-                <span className="text-[10px] text-slate-500 uppercase font-bold">Temperature</span>
-                <div className="text-lg font-black text-slate-900 dark:text-white">
-                  {latestVitals?.temperatureC || '--'} <small className="text-[10px] font-normal text-slate-400">°C</small>
+                <span className="text-xs text-slate-500 uppercase font-bold">Temperature</span>
+                <div className="text-lg font-black text-slate-900">
+                  {latestVitals?.temperatureC || '--'} <small className="text-xs font-normal text-slate-400">°C</small>
                 </div>
               </div>
               <div className="space-y-1">
-                <span className="text-[10px] text-slate-500 uppercase font-bold">SpO2</span>
-                <div className="text-lg font-black text-slate-900 dark:text-white">
-                  {latestVitals?.spO2Percent || '--'} <small className="text-[10px] font-normal text-slate-400">%</small>
+                <span className="text-xs text-slate-500 uppercase font-bold">SpO2</span>
+                <div className="text-lg font-black text-slate-900">
+                  {latestVitals?.spO2Percent || '--'} <small className="text-xs font-normal text-slate-400">%</small>
                 </div>
               </div>
             </div>
             {latestVitals && (
-               <div className="px-5 py-3 bg-slate-50 dark:bg-slate-800/50 border-t border-slate-100 dark:border-slate-800 text-[10px] font-medium text-slate-500 flex items-center gap-1.5">
+               <div className="px-5 py-3 bg-slate-50 border-t border-slate-100 text-xs font-medium text-slate-500 flex items-center gap-1.5">
                   <Clock className="w-3 h-3" />
                   Last updated from clinical encounter
                </div>
@@ -250,7 +250,7 @@ export const PatientOverview: React.FC<PatientOverviewProps> = ({
           </div>
 
           {/* Known Conditions & Allergies */}
-          <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 space-y-4 shadow-sm">
+          <div className="bg-white rounded-2xl border border-slate-200 p-5 space-y-4 shadow-sm">
             <div>
               <h3 className="text-xs font-bold text-slate-400 uppercase tracking-widest flex items-center gap-2 mb-2">
                 <ShieldAlert className="w-3.5 h-3.5 text-rose-500" />
@@ -259,7 +259,7 @@ export const PatientOverview: React.FC<PatientOverviewProps> = ({
               <div className="flex flex-wrap gap-1.5">
                 {patient.chronicConditions.length > 0 ? (
                   patient.chronicConditions.map((c, idx) => (
-                    <span key={idx} className="px-2.5 py-1 rounded-lg bg-rose-50 dark:bg-rose-950/40 text-rose-700 dark:text-rose-300 text-[10px] font-bold border border-rose-100 dark:border-rose-900/50 uppercase">
+                    <span key={idx} className="px-2.5 py-1 rounded-lg bg-rose-50 text-rose-700 text-xs font-bold border border-rose-100 uppercase">
                       {c}
                     </span>
                   ))
@@ -277,7 +277,7 @@ export const PatientOverview: React.FC<PatientOverviewProps> = ({
               <div className="flex flex-wrap gap-1.5">
                 {patient.knownAllergies.length > 0 ? (
                   patient.knownAllergies.map((a, idx) => (
-                    <span key={idx} className="px-2.5 py-1 rounded-lg bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300 text-[10px] font-bold border border-amber-100 dark:border-amber-900/50 uppercase">
+                    <span key={idx} className="px-2.5 py-1 rounded-lg bg-amber-50 text-amber-700 text-xs font-bold border border-amber-100 uppercase">
                       {a}
                     </span>
                   ))
@@ -289,28 +289,28 @@ export const PatientOverview: React.FC<PatientOverviewProps> = ({
           </div>
 
           {/* Active Medications */}
-          <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 overflow-hidden shadow-sm">
-            <div className="px-5 py-4 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between">
-              <h2 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
+          <div className="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-sm">
+            <div className="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
+              <h2 className="text-sm font-bold text-slate-900 flex items-center gap-2">
                 <Pill className="w-4 h-4 text-teal-600" />
                 Active Medications
               </h2>
-              <span className="text-[10px] font-bold text-teal-600 dark:text-teal-400 px-1.5 py-0.5 rounded bg-teal-50 dark:bg-teal-950">
+              <span className="text-xs font-bold text-teal-600 px-1.5 py-0.5 rounded bg-teal-50">
                 {activeMedications.length}
               </span>
             </div>
-            <div className="divide-y divide-slate-100 dark:divide-slate-800">
+            <div className="divide-y divide-slate-100">
               {activeMedications.length > 0 ? (
                 activeMedications.map((med, idx) => (
-                  <div key={idx} className="p-4 hover:bg-slate-50 dark:hover:bg-slate-800/40 transition-colors">
+                  <div key={idx} className="p-4 hover:bg-slate-50 transition-colors">
                     <div className="flex justify-between items-start">
-                      <strong className="text-xs font-bold text-slate-900 dark:text-white block uppercase">{med.medicationName}</strong>
-                      <span className="text-[10px] text-slate-400 font-mono">{med.lastPrescribed}</span>
+                      <strong className="text-xs font-bold text-slate-900 block uppercase">{med.medicationName}</strong>
+                      <span className="text-xs text-slate-400 font-mono">{med.lastPrescribed}</span>
                     </div>
-                    <p className="text-[11px] text-slate-500 mt-1">{med.dosage} · {med.frequency}</p>
+                    <p className="text-xs text-slate-500 mt-1">{med.dosage} · {med.frequency}</p>
                     <div className="flex items-center gap-1.5 mt-2">
-                       <span className="text-[9px] font-bold text-slate-400 uppercase tracking-tighter">Instructions:</span>
-                       <span className="text-[10px] text-slate-600 dark:text-slate-300 italic truncate">{med.instructions}</span>
+                       <span className="text-xs font-bold text-slate-400 uppercase tracking-tighter">Instructions:</span>
+                       <span className="text-xs text-slate-600 italic truncate">{med.instructions}</span>
                     </div>
                   </div>
                 ))
@@ -331,21 +331,21 @@ export const PatientOverview: React.FC<PatientOverviewProps> = ({
           <PatientVitalsTrend patientId={patient.id} language={language} />
 
           {/* Medical History Timeline */}
-          <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-6 shadow-sm">
+          <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm">
             <div className="flex items-center justify-between mb-8">
-              <h2 className="text-base font-black text-slate-900 dark:text-white flex items-center gap-2 uppercase tracking-tight">
+              <h2 className="text-base font-black text-slate-900 flex items-center gap-2 uppercase tracking-tight">
                 <History className="w-5 h-5 text-teal-600" />
                 Medical History Timeline
               </h2>
               <div className="flex items-center gap-2">
                  <span className="w-2 h-2 rounded-full bg-teal-500"></span>
-                 <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Field Outreach History</span>
+                 <span className="text-xs font-bold text-slate-400 uppercase tracking-widest">Field Outreach History</span>
               </div>
             </div>
 
             <div className="relative space-y-12">
               {/* Vertical line for the timeline */}
-              <div className="absolute left-[15px] top-2 bottom-0 w-0.5 bg-slate-100 dark:bg-slate-800"></div>
+              <div className="absolute left-[15px] top-2 bottom-0 w-0.5 bg-slate-100"></div>
 
               {timelineItems.length > 0 ? (
                 timelineItems.map((item, idx) => {
@@ -366,30 +366,30 @@ export const PatientOverview: React.FC<PatientOverviewProps> = ({
                   return (
                     <div key={idx} className="relative pl-12">
                       {/* Timeline dot/icon */}
-                      <div className={`absolute left-0 top-0 w-8 h-8 rounded-xl ${iconBg} flex items-center justify-center z-10 shadow-sm ring-4 ring-white dark:ring-slate-900`}>
+                      <div className={`absolute left-0 top-0 w-8 h-8 rounded-xl ${iconBg} flex items-center justify-center z-10 shadow-sm ring-4 ring-white`}>
                         <Icon className="w-4 h-4" />
                       </div>
 
                       <div className="group cursor-pointer" onClick={() => item.type === 'encounter' && onSelectEncounter(item.data as ClinicalEncounter)}>
                         <div className="flex flex-col sm:flex-row sm:items-baseline justify-between gap-1 mb-1">
-                          <h3 className="text-sm font-black text-slate-900 dark:text-white uppercase tracking-tight flex items-center gap-2">
+                          <h3 className="text-sm font-black text-slate-900 uppercase tracking-tight flex items-center gap-2">
                             {item.title}
                             {item.type === 'encounter' && <ArrowUpRight className="w-3.5 h-3.5 text-teal-600 opacity-0 group-hover:opacity-100 transition-opacity" />}
                           </h3>
-                          <time className="text-[11px] font-mono font-bold text-slate-400 shrink-0 uppercase">{item.date}</time>
+                          <time className="text-xs font-mono font-bold text-slate-400 shrink-0 uppercase">{item.date}</time>
                         </div>
                         <p className="text-xs text-slate-500 font-medium">{item.subtitle}</p>
                         
                         {/* Summary detail preview based on type */}
                         {item.type === 'encounter' && (
-                          <div className="mt-3 p-3 bg-slate-50 dark:bg-slate-800/40 rounded-xl border border-slate-100 dark:border-slate-800 text-xs text-slate-600 dark:text-slate-300 space-y-2">
+                          <div className="mt-3 p-3 bg-slate-50 rounded-xl border border-slate-100 text-xs text-slate-600 space-y-2">
                             <p className="line-clamp-2 italic leading-relaxed">"{ (item.data as ClinicalEncounter).examinationNotes }"</p>
                             <div className="flex items-center gap-3">
-                               <span className="flex items-center gap-1 text-[10px] font-bold text-teal-700 dark:text-teal-400 uppercase">
+                               <span className="flex items-center gap-1 text-xs font-bold text-teal-700 uppercase">
                                  <TestTube2 className="w-3 h-3" />
                                  { (item.data as ClinicalEncounter).labTests.length } Lab Tests
                                </span>
-                               <span className="flex items-center gap-1 text-[10px] font-bold text-blue-700 dark:text-blue-400 uppercase">
+                               <span className="flex items-center gap-1 text-xs font-bold text-blue-700 uppercase">
                                  <Pill className="w-3 h-3" />
                                  { (item.data as ClinicalEncounter).prescriptions.length } Meds
                                </span>
@@ -398,10 +398,10 @@ export const PatientOverview: React.FC<PatientOverviewProps> = ({
                         )}
 
                         {item.type === 'followup' && (
-                          <div className={`mt-2 inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-wider ${
+                          <div className={`mt-2 inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-black uppercase tracking-wider ${
                             (item.data as FollowUpRecord).status === 'pending' 
-                              ? 'bg-blue-50 dark:bg-blue-950/40 text-blue-700 dark:text-blue-300' 
-                              : 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300'
+                              ? 'bg-blue-50 text-blue-700' 
+                              : 'bg-emerald-50 text-emerald-700'
                           }`}>
                             <CheckCircle2 className="w-3 h-3" />
                             Status: {(item.data as FollowUpRecord).status}
@@ -413,7 +413,7 @@ export const PatientOverview: React.FC<PatientOverviewProps> = ({
                 })
               ) : (
                 <div className="py-20 text-center space-y-3">
-                   <div className="w-16 h-16 rounded-full bg-slate-100 dark:bg-slate-800 flex items-center justify-center mx-auto text-slate-400">
+                   <div className="w-16 h-16 rounded-full bg-slate-100 flex items-center justify-center mx-auto text-slate-400">
                       <FileText className="w-8 h-8" />
                    </div>
                    <p className="text-sm font-bold text-slate-500 uppercase tracking-widest">No clinical events recorded</p>
@@ -434,7 +434,7 @@ export const PatientOverview: React.FC<PatientOverviewProps> = ({
                 </div>
                 <div>
                    <h3 className="text-sm font-black uppercase tracking-tight">Generate Summary Report</h3>
-                   <p className="text-[11px] text-teal-100 mt-0.5">Export a full clinical history PDF for ministry reference or referral purposes.</p>
+                   <p className="text-xs text-teal-100 mt-0.5">Export a full clinical history PDF for ministry reference or referral purposes.</p>
                 </div>
              </div>
 
@@ -447,7 +447,7 @@ export const PatientOverview: React.FC<PatientOverviewProps> = ({
                 </div>
                 <div>
                    <h3 className="text-sm font-black uppercase tracking-tight">Schedule New Revisit</h3>
-                   <p className="text-[11px] text-blue-100 mt-0.5">Quickly book a follow-up appointment or field visit for monitoring.</p>
+                   <p className="text-xs text-blue-100 mt-0.5">Quickly book a follow-up appointment or field visit for monitoring.</p>
                 </div>
              </div>
           </div>

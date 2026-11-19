@@ -1,6 +1,61 @@
 @import "tailwindcss";
 
-@custom-variant dark (&:where(.dark, .dark *));
+/* Light mode only (owner rule). The dark variant matches nothing, so every legacy `dark:` class is inert. */
+@custom-variant dark (&:where(.medicabria-dark-disabled-never-set));
+
+/*
+ * Medicabria design tokens (single restrained light palette, WCAG AA on white).
+ * Neutral surfaces + 1px borders; colour only for status text/badges and the one primary action colour.
+ */
+@theme {
+  --color-surface: #ffffff;
+  --color-surface-muted: #f8fafc;
+  --color-border: #e2e8f0;
+  --color-border-strong: #cbd5e1;
+  --color-ink: #0f172a;
+  --color-ink-muted: #475569;
+  --color-primary: #0f766e;        /* teal-700: 5.5:1 on white */
+  --color-primary-hover: #115e59;
+  --color-focus: #0f766e;
+  --color-ok: #047857;
+  --color-warn: #b45309;
+  --color-danger: #b91c1c;
+  --color-info: #1d4ed8;
+
+  /* Type scale in px so the 14px root never shrinks text below 12px. */
+  --text-xs: 12px;
+  --text-xs--line-height: 16px;
+  --text-sm: 14px;
+  --text-sm--line-height: 20px;
+  --text-base: 15px;
+  --text-base--line-height: 22px;
+
+  /* Shadows: none or subtle neutral only. */
+  --shadow-2xs: none;
+  --shadow-xs: 0 1px 2px rgb(15 23 42 / 0.04);
+  --shadow-sm: 0 1px 2px rgb(15 23 42 / 0.05);
+  --shadow: 0 1px 2px rgb(15 23 42 / 0.05);
+  --shadow-md: 0 1px 3px rgb(15 23 42 / 0.06);
+  --shadow-lg: 0 2px 6px rgb(15 23 42 / 0.06);
+  --shadow-xl: 0 4px 12px rgb(15 23 42 / 0.08);
+  --shadow-2xl: 0 8px 24px rgb(15 23 42 / 0.10);
+  --shadow-inner: none;
+  --inset-shadow-xs: none;
+  --inset-shadow-sm: none;
+  --drop-shadow-sm: none;
+  --drop-shadow-md: none;
+  --drop-shadow-lg: none;
+  --drop-shadow-xl: none;
+  --drop-shadow-2xl: none;
+  --text-shadow-2xs: none;
+  --text-shadow-xs: none;
+  --text-shadow-sm: none;
+  --text-shadow-md: none;
+  --text-shadow-lg: none;
+
+  --radius-card: 0.75rem;
+  --radius-control: 0.5rem;
+}
 
 :root {
   --font-display: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
@@ -13,16 +68,13 @@ body {
   font-family: var(--font-body);
   font-size: 0.875rem; /* 14px base standard for clinical EMRs */
   line-height: 1.45;
-  color: #0f172a;
-  background-color: #f8fafc;
+  color: var(--color-ink);
+  background-color: var(--color-surface-muted);
+  color-scheme: light;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
 
-.dark body {
-  color: #f8fafc;
-  background-color: #020617;
-}
 
 h1, h2, h3, h4, h5, h6, .font-display {
   font-family: var(--font-display);
@@ -54,19 +106,6 @@ textarea {
   transition: border-color 0.15s ease-in-out;
 }
 
-.dark input[type="text"],
-.dark input[type="email"],
-.dark input[type="password"],
-.dark input[type="number"],
-.dark input[type="tel"],
-.dark input[type="date"],
-.dark input[type="search"],
-.dark select,
-.dark textarea {
-  background-color: #0f172a !important;
-  color: #f8fafc !important;
-  border-color: #334155 !important;
-}
 
 /* Crisp focus without glowing diffuse halo */
 input:focus,
@@ -74,16 +113,11 @@ select:focus,
 textarea:focus {
   border-color: #0f766e !important; /* solid teal-700 */
   outline: none !important;
-  box-shadow: none !important;
+  box-shadow: 0 0 0 1px #0f766e !important; /* crisp 2px total edge, zero blur */
   --tw-ring-shadow: 0 0 #0000 !important;
   --tw-ring-offset-shadow: 0 0 #0000 !important;
 }
 
-.dark input:focus,
-.dark select:focus,
-.dark textarea:focus {
-  border-color: #14b8a6 !important; /* solid teal-500 */
-}
 
 /* Glass White & Glass Green Specifications */
 .glass-white {
@@ -93,10 +127,6 @@ textarea:focus {
   border: 1px solid rgba(226, 232, 240, 0.95);
 }
 
-.dark .glass-white {
-  background-color: rgba(15, 23, 42, 0.94);
-  border-color: rgba(51, 65, 85, 0.85);
-}
 
 .glass-green {
   background-color: rgba(13, 148, 136, 0.92);
@@ -106,11 +136,38 @@ textarea:focus {
   color: #ffffff;
 }
 
-.dark .glass-green {
-  background-color: rgba(17, 94, 89, 0.94);
-  border-color: rgba(45, 212, 191, 0.35);
-  color: #ffffff;
+
+/* ---- Global guard rails (owner design rules) ---- */
+html, body { overflow-x: clip; }
+img, video, canvas, svg { max-width: 100%; }
+
+/* Nothing smaller than 12px: legacy arbitrary sizes are lifted. */
+.text-\[8px\], .text-\[9px\], .text-\[9\.5px\], .text-\[10px\], .text-\[11px\] { font-size: 12px !important; line-height: 16px; }
+
+/* No glow: coloured shadow colours, text shadows and decorative pulses are neutralised. */
+* { text-shadow: none !important; --tw-shadow-color: rgb(15 23 42 / 0.06) !important; }
+.animate-pulse, .animate-ping { animation: none !important; }
+
+/* No gradients: a legacy gradient renders as its solid start colour; gradient text renders as plain ink. */
+[class*="bg-gradient-"], [class*="bg-linear-"], [class*="bg-radial"] {
+  background-image: none !important;
+  background-color: var(--tw-gradient-from, transparent);
 }
+[class*="bg-clip-text"] { background: none !important; color: var(--color-ink) !important; -webkit-text-fill-color: currentColor; }
+
+/* Visible keyboard focus everywhere (2px solid ring, no halo). */
+:where(a, button, [role="button"], [role="tab"], summary, input, select, textarea, [tabindex]):focus-visible {
+  outline: 2px solid var(--color-focus) !important;
+  outline-offset: 2px;
+}
+
+/* Instant click feedback. */
+button, [role="button"] { touch-action: manipulation; }
+button:not(:disabled):active, [role="button"]:active { transform: translateY(1px); filter: brightness(0.96); }
+button[aria-busy="true"] { cursor: progress; }
+
+/* Wide tables scroll inside their own box, never the page. */
+.ui-table-wrap { max-width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; }
 
 /* Print styling for clinical encounter slips, patient history summaries, and prescription cards */
 @media print {
@@ -150,3 +207,6 @@ textarea:focus {
     page-break-inside: avoid;
   }
 }
+
+/* Chart labels (Recharts sets inline 10-11px sizes): lift to 12px. */
+.recharts-wrapper text, .recharts-wrapper tspan, .recharts-legend-item-text, .recharts-tooltip-wrapper { font-size: 12px !important; }

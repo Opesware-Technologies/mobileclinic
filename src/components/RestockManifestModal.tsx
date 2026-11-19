@@ -27,12 +27,12 @@ export const RestockManifestModal: React.FC<RestockManifestModalProps> = ({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs overflow-y-auto">
-      <div className="bg-white dark:bg-slate-900 rounded-2xl max-w-2xl w-full p-6 sm:p-8 shadow-2xl border border-slate-200 dark:border-slate-800 my-8 space-y-6 print-card">
+      <div className="bg-white rounded-2xl max-w-2xl w-full p-6 sm:p-8 shadow-sm border border-slate-200 my-8 space-y-6 print-card">
         {/* Top Controls */}
-        <div className="flex items-center justify-between pb-4 border-b border-slate-100 dark:border-slate-800 no-print">
+        <div className="flex items-center justify-between pb-4 border-b border-slate-100 no-print">
           <div className="flex items-center gap-2">
             <FileText className="w-5 h-5 text-teal-600" />
-            <h3 className="text-base font-bold text-slate-900 dark:text-white">
+            <h3 className="text-base font-bold text-slate-900">
               Mobile Van Pharmacy Restock Manifest
             </h3>
           </div>
@@ -54,9 +54,9 @@ export const RestockManifestModal: React.FC<RestockManifestModalProps> = ({
         </div>
 
         {/* Printable Manifest Header */}
-        <div className="border-b border-slate-200 dark:border-slate-800 pb-4 flex items-center justify-between">
+        <div className="border-b border-slate-200 pb-4 flex items-center justify-between">
           <div>
-            <h2 className="text-lg font-bold text-slate-900 dark:text-white">
+            <h2 className="text-lg font-bold text-slate-900">
               Opes Health Systems · Mobile Clinic Depot Reorder
             </h2>
             <div className="text-xs text-slate-500 mt-0.5">
@@ -65,20 +65,20 @@ export const RestockManifestModal: React.FC<RestockManifestModalProps> = ({
               <span>Generated: {new Date().toLocaleDateString()}</span>
             </div>
           </div>
-          <span className="text-xs font-mono font-bold px-2.5 py-1 rounded bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300">
+          <span className="text-xs font-mono font-bold px-2.5 py-1 rounded bg-slate-100 text-slate-700">
             DEPOT ORDER
           </span>
         </div>
 
         {/* Urgent Low-Stock Items Table */}
         <div className="space-y-2">
-          <div className="flex items-center gap-2 text-rose-600 dark:text-rose-400 text-xs font-bold uppercase tracking-wider">
+          <div className="flex items-center gap-2 text-rose-600 text-xs font-bold uppercase tracking-wider">
             <AlertTriangle className="w-4 h-4" />
             <span>Priority Reorder Items (Below Minimum Threshold)</span>
           </div>
 
-          <table className="w-full text-left text-xs border border-rose-200 dark:border-rose-950 rounded-xl overflow-hidden">
-            <thead className="bg-rose-50 dark:bg-rose-950/40 text-rose-900 dark:text-rose-200 font-semibold border-b border-rose-200">
+          <table className="w-full text-left text-xs border border-rose-200 rounded-xl overflow-hidden">
+            <thead className="bg-rose-50 text-rose-900 font-semibold border-b border-rose-200">
               <tr>
                 <th className="p-2.5">Medication Name</th>
                 <th className="p-2.5">Category</th>
@@ -87,7 +87,7 @@ export const RestockManifestModal: React.FC<RestockManifestModalProps> = ({
                 <th className="p-2.5 text-right">Recommended Order</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-rose-100 dark:divide-rose-950">
+            <tbody className="divide-y divide-rose-100">
               {lowStockItems.length === 0 ? (
                 <tr>
                   <td colSpan={5} className="p-4 text-center text-slate-500">
@@ -96,8 +96,8 @@ export const RestockManifestModal: React.FC<RestockManifestModalProps> = ({
                 </tr>
               ) : (
                 lowStockItems.map((item) => (
-                  <tr key={item.id} className="bg-white dark:bg-slate-900">
-                    <td className="p-2.5 font-bold text-slate-900 dark:text-white">
+                  <tr key={item.id} className="bg-white">
+                    <td className="p-2.5 font-bold text-slate-900">
                       {item.name} ({item.form})
                     </td>
                     <td className="p-2.5 capitalize text-slate-500">{item.category}</td>
@@ -119,11 +119,11 @@ export const RestockManifestModal: React.FC<RestockManifestModalProps> = ({
 
         {/* Full Formulary Status Table */}
         <div className="space-y-2 text-xs">
-          <span className="font-bold text-slate-900 dark:text-white block uppercase tracking-wider text-[11px]">
+          <span className="font-bold text-slate-900 block uppercase tracking-wider text-xs">
             Complete Mobile Van Formulary Status
           </span>
-          <table className="w-full text-left text-xs border border-slate-200 dark:border-slate-800 rounded-xl overflow-hidden">
-            <thead className="bg-slate-50 dark:bg-slate-800 text-slate-600 dark:text-slate-300 font-semibold border-b border-slate-200">
+          <table className="w-full text-left text-xs border border-slate-200 rounded-xl overflow-hidden">
+            <thead className="bg-slate-50 text-slate-600 font-semibold border-b border-slate-200">
               <tr>
                 <th className="p-2.5">Item Name</th>
                 <th className="p-2.5">Batch #</th>
@@ -131,15 +131,15 @@ export const RestockManifestModal: React.FC<RestockManifestModalProps> = ({
                 <th className="p-2.5 text-right">Current Qty</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+            <tbody className="divide-y divide-slate-100">
               {regularItems.map((item) => (
-                <tr key={item.id} className="bg-white dark:bg-slate-900">
-                  <td className="p-2.5 font-medium text-slate-900 dark:text-white">
+                <tr key={item.id} className="bg-white">
+                  <td className="p-2.5 font-medium text-slate-900">
                     {item.name}
                   </td>
                   <td className="p-2.5 font-mono text-slate-500">{item.batchNumber}</td>
                   <td className="p-2.5 font-mono text-slate-500">{item.expiryDate}</td>
-                  <td className="p-2.5 text-right font-mono text-slate-900 dark:text-white">
+                  <td className="p-2.5 text-right font-mono text-slate-900">
                     {item.stockQuantity} {item.unit}
                   </td>
                 </tr>
@@ -149,9 +149,9 @@ export const RestockManifestModal: React.FC<RestockManifestModalProps> = ({
         </div>
 
         {/* Procurement Sign-off Block */}
-        <div className="pt-6 border-t border-slate-200 dark:border-slate-800 grid grid-cols-2 gap-8 text-xs text-slate-500">
+        <div className="pt-6 border-t border-slate-200 grid grid-cols-2 gap-8 text-xs text-slate-500">
           <div>
-            <span className="font-semibold block text-slate-800 dark:text-slate-200">
+            <span className="font-semibold block text-slate-800">
               Requested by Mobile Clinic Pharmacist:
             </span>
             <div className="mt-3 pt-1 border-t border-dashed border-slate-400 w-44 font-mono">
@@ -159,7 +159,7 @@ export const RestockManifestModal: React.FC<RestockManifestModalProps> = ({
             </div>
           </div>
           <div>
-            <span className="font-semibold block text-slate-800 dark:text-slate-200">
+            <span className="font-semibold block text-slate-800">
               Central Depot Supply Approval:
             </span>
             <div className="mt-3 pt-1 border-t border-dashed border-slate-400 w-44 font-mono">

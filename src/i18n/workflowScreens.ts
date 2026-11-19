@@ -76,6 +76,7 @@ const FR: Record<string, string> = {
   'Patient': 'Patient', 'Item': 'Élément', 'Priority': 'Priorité', 'Waiting since': 'En attente depuis', 'Actions': 'Actions',
   'routine': 'routine', 'urgent': 'urgent', 'stat': 'immédiat',
   'Nobody is waiting at this desk.': 'Personne n’attend à ce poste.',
+  'Working…': 'En cours…', 'Only a pharmacist dispenses.': 'Seul un pharmacien dispense.',
   'Dispense': 'Dispenser', 'Mark done': 'Marquer terminé', 'Mark admitted': 'Marquer admis',
   'Record treatment / service': 'Enregistrer un soin / service', 'Request admission': 'Demander une admission',
   'Only the first 200 entries are shown.': 'Seules les 200 premières entrées sont affichées.',
