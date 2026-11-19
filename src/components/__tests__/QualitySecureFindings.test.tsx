@@ -71,6 +71,7 @@ describe('QualityIncidentsPanel review fixes', () => {
     render(<QualityIncidentsPanel />);
     await screen.findByText(/Incident a/);
     fireEvent.change(screen.getByLabelText('Incident facility'), { target: { value: 'f1' } });
+    fireEvent.change(screen.getByLabelText('Incident occurred at'), { target: { value: '2026-01-05T08:30' } });
     fireEvent.change(screen.getByLabelText('Incident description'), { target: { value: 'Spill' } });
     fireEvent.click(screen.getByText('Report incident'));
     await screen.findByText(/Incident not saved/);
