@@ -207,3 +207,6 @@ button[aria-busy="true"] { cursor: progress; }
     page-break-inside: avoid;
   }
 }
+
+/* Chart labels (Recharts sets inline 10-11px sizes): lift to 12px. */
+.recharts-wrapper text, .recharts-wrapper tspan, .recharts-legend-item-text, .recharts-tooltip-wrapper { font-size: 12px !important; }

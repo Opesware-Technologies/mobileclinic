@@ -206,19 +206,20 @@ export const TopBar: React.FC<TopBarProps> = ({
           </div>
 
           {/* Zone 2: Global Command & Patient Search Trigger */}
-          <div className="flex-1 flex justify-center max-w-xs">
+          <div className="flex-1 min-w-10 flex justify-center max-w-xs">
             {role !== 'patient' && (
               <button
                 type="button"
                 onClick={() => setShowCommandModal(true)}
                 title="Open Global Patient & Module Command Palette (Ctrl+K / Cmd+K)"
+                aria-label="Search patients and modules"
                 className="w-full flex items-center justify-between gap-2 px-3 py-1.5 rounded-xl border border-slate-200 bg-slate-50 hover:border-teal-600 text-slate-500 text-xs transition-colors cursor-pointer"
               >
                 <span className="flex items-center gap-2 truncate">
                   <Search className="w-3.5 h-3.5 text-teal-600 shrink-0" />
-                  <span className="truncate">Search patients, modules...</span>
+                  <span className="truncate hidden lg:inline">Search patients, modules...</span>
                 </span>
-                <kbd className="hidden sm:inline-block px-1.5 py-0.5 rounded bg-white border border-slate-200 text-xs font-mono font-bold text-slate-500 shrink-0">
+                <kbd className="hidden lg:inline-block px-1.5 py-0.5 rounded bg-white border border-slate-200 text-xs font-mono font-bold text-slate-500 shrink-0">
                   ⌘K
                 </kbd>
               </button>
@@ -226,7 +227,7 @@ export const TopBar: React.FC<TopBarProps> = ({
           </div>
 
           {/* Zone 3: Controls & Primary Actions */}
-          <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
+          <div className="flex items-center gap-1.5 sm:gap-2.5 min-w-0 shrink overflow-x-auto [scrollbar-width:none]">
             {bioFeedback && (
               <span className="hidden md:inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-teal-50 border border-teal-200 text-teal-800 text-xs font-medium">
                 <CheckCircle2 className="w-3.5 h-3.5" />

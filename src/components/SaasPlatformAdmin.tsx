@@ -683,7 +683,7 @@ export const SaasPlatformAdmin: React.FC<SaasPlatformAdminProps> = ({
 
         <button
           onClick={() => onSelectTab('pharmacy-data-engine')}
-          className="px-3.5 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-2 cursor-pointer bg-gradient-to-r from-teal-800 to-emerald-800 text-white shadow-xs hover:from-teal-900 hover:to-emerald-900"
+          className="px-3.5 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-2 cursor-pointer bg-teal-700 text-white hover:bg-teal-800"
         >
           <Pill className="w-4 h-4 text-teal-300" />
           <span>Pharmacy Data Engine &amp; Ingestion</span>
