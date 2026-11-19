@@ -133,7 +133,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
         email: fbUser.email || '',
         fullName: fbUser.displayName || fbUser.email || 'Google Authenticated User',
         role: resolvedRole,
-        facilityName: 'MobileEMR Federated Hub',
+        facilityName: 'Medicabria Federated Hub',
         facilityLevel: 'District Hospital',
         region: 'Centre',
         healthDistrict: 'Yaoundé Central District',
@@ -197,7 +197,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
       const roles = ses.roles;
       const uiRoles = mapServerRoles(roles);
       const role: AppRole = primaryRole(uiRoles);
-      setCurrentUser({ id: `kc:${ses.subject}`, email: ses.email, fullName: ses.name || ses.email, role, roles: uiRoles.length ? uiRoles : [role], facilityName: 'MobileEMR', facilityLevel: 'District Hospital', region: '', healthDistrict: '' });
+      setCurrentUser({ id: `kc:${ses.subject}`, email: ses.email, fullName: ses.name || ses.email, role, roles: uiRoles.length ? uiRoles : [role], facilityName: 'Medicabria', facilityLevel: 'District Hospital', region: '', healthDistrict: '' });
     };
     const unsub = kc.subscribe(apply);
     void (async () => {

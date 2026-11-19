@@ -96,6 +96,7 @@ import {
   NurseDashboard, PharmacistDashboard, LabDashboard, CashierDashboard, AccountantDashboard, HrDashboard, ClinicianDashboard, AdminDashboard,
 } from './components/dashboards';
 import { Users, FileText, Network, Bed, Wallet, MessageSquare, TestTube2, Settings, BellRing, Video, LayoutGrid } from 'lucide-react';
+import { BRAND_NAME } from './brand';
 
 export default function App() {
   const { currentUser, isAuthenticated, role, roles, logout, switchRole } = useAuth();
@@ -191,7 +192,7 @@ export default function App() {
         <Database className="w-3.5 h-3.5 text-teal-200" />
         <span>{t.offlineStatus}</span>
         <span className="text-teal-200">·</span>
-        <span>MobileEMR Cameroon · 100% field operational without internet</span>
+        <span>Medicabria · 100% field operational without internet</span>
         {role !== 'patient' && pendingSyncCount > 0 && canSeeTab(roles, 'sync') && (
           <>
             <span className="text-teal-200">·</span>
@@ -600,7 +601,7 @@ export default function App() {
       <footer className="no-print mt-auto py-6 border-t border-slate-200 dark:border-slate-800 text-center text-xs text-slate-500 dark:text-slate-400">
         <div className="max-w-7xl mx-auto px-4 flex flex-col sm:flex-row items-center justify-between gap-2">
           <span>
-            Mobileclinic Field Health Platform · Developed by <strong>Opes Health Systems</strong>
+            {BRAND_NAME} · Developed by <strong>Opes Health Systems</strong>
           </span>
           <span className="font-mono text-[11px] text-slate-400">
             Offline SQLite Wasm Engine · PostgreSQL Relational Model
