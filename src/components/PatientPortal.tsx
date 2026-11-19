@@ -240,6 +240,7 @@ export const PatientPortal: React.FC<PatientPortalProps> = ({
   const fieldCls = `${controlCls} min-h-11 text-base`;
   const doseText = (on: boolean) => (on ? tr('1 dose', '1 dose') : '—');
   const money = (n: number) => `${n.toLocaleString()} XAF`;
+  const sentenceCase = (s: unknown) => { const v = String(s ?? '').replace(/_/g, ' ').toLowerCase(); return v ? v[0].toUpperCase() + v.slice(1) : '—'; };
 
   return (
     <Page narrow>
@@ -465,6 +466,7 @@ export const PatientPortal: React.FC<PatientPortalProps> = ({
                           <p className="text-base font-semibold text-slate-900">
                             {p.medicationName} <span className="font-normal text-slate-600">({p.dosage})</span>
                           </p>
+                          {p.quantityDispensed ? <p className="text-sm text-slate-600 tabular-nums">{tr(`${p.quantityDispensed} given to you`, `${p.quantityDispensed} remis`)}</p> : null}
                           <dl className="grid grid-cols-3 gap-3 text-center">
                             {[
                               { label: tr('Morning', 'Matin'), on: morning },
@@ -725,7 +727,7 @@ export const PatientPortal: React.FC<PatientPortalProps> = ({
             <div className="flex items-start justify-between gap-3">
               <div className="min-w-0">
                 <h2 className="text-base font-semibold text-slate-900">{tr('Bill', 'Facture')} {viewingReceiptInvoice.id.toUpperCase()}</h2>
-                <p className="text-sm text-slate-600 break-words">{viewingReceiptInvoice.patientName}</p>
+                <p className="text-sm text-slate-600 break-words">{viewingReceiptInvoice.patientName} · {tr('Status', 'Statut')}: {sentenceCase(viewingReceiptInvoice.status)}</p>
               </div>
               <Badge tone={viewingReceiptInvoice.balanceDue === 0 ? 'ok' : 'warn'}>
                 {viewingReceiptInvoice.balanceDue === 0 ? tr('Paid', 'Payée') : tr('To pay', 'À payer')}

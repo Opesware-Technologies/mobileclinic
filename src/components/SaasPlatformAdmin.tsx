@@ -134,6 +134,7 @@ export const SaasPlatformAdmin: React.FC<SaasPlatformAdminProps> = ({
   const [onboardingStep, setOnboardingStep] = useState(1);
   const [editingTenant, setEditingTenant] = useState<TenantHospital | null>(null);
   const [deletingTenant, setDeletingTenant] = useState<TenantHospital | null>(null);
+  const [inspectingLog, setInspectingLog] = useState<PlatformGlobalAuditEntry | null>(null);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const [lastRefreshedAt, setLastRefreshedAt] = useState<string>(
     new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' })
@@ -397,8 +398,7 @@ export const SaasPlatformAdmin: React.FC<SaasPlatformAdminProps> = ({
   const pgUsage = usePagination(usageRows, { pageSize: 20, resetKey: `${usageQ}|${selectedFacilityScope}` });
   const pgAudit = usePagination(auditRows, { pageSize: 20, resetKey: `${auditQ}|${auditActionFilter}|${selectedFacilityScope}` });
 
-  const dialogOpen = !!impersonating || !!deletingTenant || isOnboardingWizardOpen;
-  const cpAlert = cpError ? <Notice tone="danger" role="alert">{cpError}</Notice> : null;
+  const dialogOpen = !!impersonating || !!deletingTenant || isOnboardingWizardOpen;  const cpAlert = cpError ? <Notice tone="danger" role="alert">{cpError}</Notice> : null;
   const head = ({
     overview: { title: L('Overview', 'Vue d’ensemble'), subtitle: L('Revenue, hospitals and what needs attention across the platform.', 'Revenus, hôpitaux et points à traiter sur la plateforme.') },
     registry: { title: L('Hospitals', 'Hôpitaux'), subtitle: L('Every hospital on the platform, with its plan and status.', 'Tous les hôpitaux de la plateforme, avec leur formule et leur statut.') },
@@ -592,6 +592,7 @@ export const SaasPlatformAdmin: React.FC<SaasPlatformAdminProps> = ({
               {['Centre', 'Littoral', 'West', 'North', 'Far North', 'Adamawa', 'South'].map((r) => <option key={r} value={r}>{r}</option>)}
             </select>
           </Toolbar>
+          <p className="text-sm text-slate-600 mb-3 tabular-nums">{filteredTenants.length} {L('of', 'sur')} {tenants.length} {L('hospitals', 'hôpitaux')}</p>
           {filteredTenants.length === 0 ? (
             <EmptyState
               title={L('No hospital matches these filters.', 'Aucun hôpital ne correspond à ces filtres.')}
@@ -630,6 +631,8 @@ export const SaasPlatformAdmin: React.FC<SaasPlatformAdminProps> = ({
                         ) : (
                           <Button size="sm" tone="plain" onClick={() => handleToggleStatus(tenant, 'active')} aria-label={`${L('Activate', 'Activer')} ${tenant.name}`}>{L('Activate', 'Activer')}</Button>
                         )}
+                        <Button size="sm" tone="plain" onClick={() => setEditingTenant(tenant)} aria-label={`${L('Details', 'Détails')} ${tenant.name}`}>{L('Details', 'Détails')}</Button>
+                        <Button size="sm" tone="danger" onClick={() => setDeletingTenant(tenant)} aria-label={`${L('Remove', 'Retirer')} ${tenant.name}`}>{L('Remove', 'Retirer')}</Button>
                       </div>
                     </td>
                   </tr>
@@ -652,6 +655,9 @@ export const SaasPlatformAdmin: React.FC<SaasPlatformAdminProps> = ({
                 {['active', 'suspended', 'pending', 'trial', 'past_due'].map((s) => <option key={s} value={s}>{statusLabel(s)}</option>)}
               </select>
             </Toolbar>
+            <p className="text-sm text-slate-600 mb-3">
+              {L('Monthly recurring revenue, all hospitals', 'Revenu mensuel récurrent, tous les hôpitaux')}: <strong className="text-slate-900 tabular-nums">{xaf(metrics.totalMrrXaf)}</strong>
+            </p>
             {subRows.length === 0 ? (
               <EmptyState
                 title={L('No subscription matches these filters.', 'Aucun abonnement ne correspond à ces filtres.')}
@@ -721,7 +727,10 @@ export const SaasPlatformAdmin: React.FC<SaasPlatformAdminProps> = ({
                 <tbody>
                   {pgUsage.pageItems.map((t) => (
                     <tr key={t.id} className="h-11">
-                      <td><Two a={t.name} b={t.code} /></td>
+                      <td>
+                        <button type="button" onClick={() => setSelectedFacilityScope(t.id)} title={L('Show only this hospital', 'Afficher seulement cet hôpital')} className="font-medium text-slate-900 text-left hover:underline cursor-pointer">{t.name}</button>
+                        {t.code ? <div className="text-xs text-slate-500">{t.code}</div> : null}
+                      </td>
                       <td>
                         <div className="flex items-center gap-3">
                           <div className="flex-1 min-w-16 h-2 rounded-full bg-slate-200 overflow-hidden" aria-hidden="true">
@@ -786,6 +795,7 @@ export const SaasPlatformAdmin: React.FC<SaasPlatformAdminProps> = ({
                   <th scope="col">{L('User', 'Utilisateur')}</th>
                   <th scope="col">{L('Hospital', 'Hôpital')}</th>
                   <th scope="col">{L('Details', 'Détails')}</th>
+                  <th scope="col" className="text-right"><span className="sr-only">{L('Actions', 'Actions')}</span></th>
                 </tr>
               </thead>
               <tbody>
@@ -796,6 +806,7 @@ export const SaasPlatformAdmin: React.FC<SaasPlatformAdminProps> = ({
                     <td><Two a={log.actorName} b={log.actorRole} /></td>
                     <td className="text-slate-700">{log.facilityName || L('Platform', 'Plateforme')}</td>
                     <td className="max-w-md text-slate-700">{log.details}</td>
+                    <td className="text-right"><Button size="sm" tone="plain" onClick={() => setInspectingLog(log)}>{L('View', 'Voir')}</Button></td>
                   </tr>
                 ))}
               </tbody>
@@ -844,7 +855,13 @@ export const SaasPlatformAdmin: React.FC<SaasPlatformAdminProps> = ({
           footer={
             <>
               <Button tone="danger" onClick={() => { setDeletingTenant(editingTenant); setEditingTenant(null); }}>{L('Remove hospital', 'Retirer l’hôpital')}</Button>
+              {editingTenant.subscriptionStatus === 'active' ? (
+                <Button tone="plain" onClick={() => { handleToggleStatus(editingTenant, 'suspended'); setEditingTenant(null); }}>{L('Suspend hospital', 'Suspendre l’hôpital')}</Button>
+              ) : (
+                <Button tone="plain" onClick={() => { handleToggleStatus(editingTenant, 'active'); setEditingTenant(null); }}>{L('Activate hospital', 'Activer l’hôpital')}</Button>
+              )}
               <Button tone="plain" onClick={() => setEditingTenant(null)}>{L('Close', 'Fermer')}</Button>
+              <Button onClick={() => { const t = editingTenant; setEditingTenant(null); handleImpersonateTenant(t); }}>{L('Open hospital', 'Ouvrir l’hôpital')}</Button>
             </>
           }
         >
@@ -861,6 +878,22 @@ export const SaasPlatformAdmin: React.FC<SaasPlatformAdminProps> = ({
           {editingTenant.activeModules?.length > 0 && (
             <p className="text-sm text-slate-700"><span className="text-slate-500">{L('Services', 'Services')}:</span> {editingTenant.activeModules.join(', ')}</p>
           )}
+        </Modal>
+      )}
+
+      {inspectingLog && (
+        <Modal
+          title={eventLabel(inspectingLog.actionType)}
+          footer={<Button tone="plain" onClick={() => setInspectingLog(null)}>{L('Close', 'Fermer')}</Button>}
+        >
+          <dl className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-4">
+            <Fact label={L('Time', 'Heure')} value={inspectingLog.timestamp.replace('T', ' ').slice(0, 19)} />
+            <Fact label={L('User', 'Utilisateur')} value={inspectingLog.actorName} hint={inspectingLog.actorRole} />
+            <Fact label={L('Hospital', 'Hôpital')} value={inspectingLog.facilityName || L('Platform', 'Plateforme')} />
+            <Fact label={L('IP address', 'Adresse IP')} value={inspectingLog.ipAddress || '—'} />
+            <div className="sm:col-span-2"><Fact label={L('Details', 'Détails')} value={inspectingLog.details} /></div>
+            <div className="sm:col-span-2"><Fact label={L('Integrity hash', 'Empreinte d’intégrité')} value={<span className="font-mono text-xs break-all">{inspectingLog.securityHash || '—'}</span>} /></div>
+          </dl>
         </Modal>
       )}
 
