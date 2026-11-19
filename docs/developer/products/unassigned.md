@@ -1,6 +1,6 @@
 # Unassigned operations (generic resources)
 
-Product slug: `unassigned`. 29 operations.
+Product slug: `unassigned`. 34 operations.
 
 These operations are generic module resources that are not assigned to an API product yet.
 
@@ -33,6 +33,11 @@ These operations are generic module resources that are not assigned to an API pr
 | PUT | `/api/v1/patient-access/consent-records/{id}` | updateConsentRecord |
 | POST | `/api/v1/patient-access/consent-records/{id}/advance` | advanceConsentRecord |
 | POST | `/api/v1/patient-access/consent-records/{id}/withdraw` | withdrawConsentRecord |
+| GET | `/api/v1/platform/my-notifications` | listMyNotifications |
+| POST | `/api/v1/platform/my-notifications/{id}/read` | markMyNotificationRead |
+| GET | `/api/v1/platform/push-devices` | listMyPushDevices |
+| PUT | `/api/v1/platform/push-devices/{deviceId}` | registerPushDevice |
+| DELETE | `/api/v1/platform/push-devices/{deviceId}` | removePushDevice |
 | GET | `/api/v1/sync/pull` | syncPull |
 | POST | `/api/v1/sync/push` | syncPush |
 
@@ -634,6 +639,110 @@ Request body: `ConsentRecordWithdrawRequest`
 | 404 | RFC 9457 problem details | ProblemDetail |
 | 409 | RFC 9457 problem details | ProblemDetail |
 | 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/platform/my-notifications`
+
+Operation: `listMyNotifications`  
+Tag: mobile_practitioner
+
+Flag api.mobile_practitioner (default OFF => 404). The role check runs before any header, path or body validation. Every staff login role (admin, clinician, triage_nurse, pharmacist, cashier, lab_technician, radiographer, hr_payroll, accountant, research_officer, saas_admin, platform_admin); only the caller's OWN feed. Newest first.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `unread` | query | no | boolean |
+| `cursor` | query | no | string |
+| `limit` | query | no | integer |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Feed | StaffNotificationPage |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/platform/my-notifications/{id}/read`
+
+Operation: `markMyNotificationRead`  
+Tag: mobile_practitioner
+
+Flag api.mobile_practitioner (default OFF => 404). The role check runs before any header, path or body validation. Every staff login role (admin, clinician, triage_nurse, pharmacist, cashier, lab_technician, radiographer, hr_payroll, accountant, research_officer, saas_admin, platform_admin); only the caller's OWN feed. Idempotent; If-Match optional (412 on mismatch).
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+| `If-Match` | header | no | integer (int64) |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Read | StaffNotification |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/platform/push-devices`
+
+Operation: `listMyPushDevices`  
+Tag: mobile_practitioner
+
+Flag api.mobile_practitioner (default OFF => 404). The role check runs before any header, path or body validation. admin|clinician|triage_nurse|pharmacist|lab_technician; only the caller's OWN devices (actor from the token). Tokens are masked.
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Devices | PushDeviceList |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `PUT /api/v1/platform/push-devices/{deviceId}`
+
+Operation: `registerPushDevice`  
+Tag: mobile_practitioner
+
+Flag api.mobile_practitioner (default OFF => 404). The role check runs before any header, path or body validation. admin|clinician|triage_nurse|pharmacist|lab_technician; only the caller's OWN devices (actor from the token). Upsert by device id (naturally idempotent): 201 when created, 200 when replaced. If-Match optional; when sent it must equal the current version (412). Sending is a stub port until a provider is chosen (owner decision).
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `deviceId` | path | yes | string |
+| `If-Match` | header | no | integer (int64) |
+
+Request body: `PushDeviceRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `appVersion` | string or null | no |
+| `platform` | string (ios, android) | yes |
+| `pushToken` | string | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Replaced | PushDevice |
+| 201 | Registered | PushDevice |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `DELETE /api/v1/platform/push-devices/{deviceId}`
+
+Operation: `removePushDevice`  
+Tag: mobile_practitioner
+
+Flag api.mobile_practitioner (default OFF => 404). The role check runs before any header, path or body validation. admin|clinician|triage_nurse|pharmacist|lab_technician; only the caller's OWN devices (actor from the token). 
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `deviceId` | path | yes | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 204 | Removed |  |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
 | default | RFC 9457 problem details | ProblemDetail |
 
 ### `GET /api/v1/sync/pull`

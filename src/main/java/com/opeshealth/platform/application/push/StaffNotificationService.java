@@ -1,0 +1,84 @@
+package com.opeshealth.platform.application.push;
+
+import com.opeshealth.platform.application.TenantScopedTransactions;
+import com.opeshealth.platform.application.forms.FormRegister.Failure;
+import com.opeshealth.platform.application.forms.FormRegister.Failure.Kind;
+import com.opeshealth.platform.domain.TenantContext;
+import java.time.Clock;
+import java.time.Instant;
+import java.time.temporal.ChronoUnit;
+import java.util.List;
+import java.util.Optional;
+import java.util.Set;
+import java.util.UUID;
+
+/**
+ * Per-user staff notification feed (flag api.mobile_practitioner, checked by the controller). Each user reads and marks read ONLY their own entries (actor from
+ * the verified token). Entries carry a generic message key and record ids, never patient names or clinical text. {@link #publish} is the internal producer
+ * (no endpoint): it stores the entry and hands the key to the push sender port (a stub by default). The patient-engagement notification endpoints (messages
+ * to patients) are unchanged. Roles: every staff login role (placeholders, D37); patient and fhir_partner are refused.
+ */
+public class StaffNotificationService {
+    public static final Set<String> ROLES = Set.of("admin", "clinician", "triage_nurse", "pharmacist", "cashier", "lab_technician", "radiographer", "hr_payroll", "accountant",
+            "research_officer", "saas_admin", "platform_admin");
+    public static final Set<String> CATEGORIES = Set.of("result", "medication", "task", "queue", "system");
+
+    public record Entry(String id, String recipientActor, String facilityId, String category, String messageKey, String refType, String refId, Instant createdAt, Instant readAt, long version) {}
+    public record Page(List<Entry> items, String nextCursor, long unread) {}
+
+    public interface Repository {
+        void insert(String tenantId, Entry e);
+        Optional<Entry> find(String tenantId, String actor, String id);
+        boolean markRead(String tenantId, String actor, String id, Instant at, long expectedVersion);
+        Page page(String tenantId, String actor, boolean unreadOnly, String cursor, int limit);
+    }
+
+    private final TenantScopedTransactions tx;
+    private final Repository repo;
+    private final PushDeviceRepository devices;
+    private final PushNotificationSender sender;
+    private final Clock clock;
+
+    public StaffNotificationService(TenantScopedTransactions tx, Repository repo, PushDeviceRepository devices, PushNotificationSender sender, Clock clock) {
+        this.tx = tx; this.repo = repo; this.devices = devices; this.sender = sender; this.clock = clock;
+    }
+
+    public void authorize(TenantContext ctx) {
+        if (ctx.roles().stream().noneMatch(ROLES::contains)) throw new Failure(Kind.FORBIDDEN, "role not permitted");
+    }
+
+    public Page mine(TenantContext ctx, boolean unreadOnly, String cursor, int limit) {
+        authorize(ctx);
+        return tx.execute(ctx, () -> repo.page(ctx.tenantId(), ctx.actorId(), unreadOnly, cursor, Math.max(1, Math.min(limit, 100))));
+    }
+
+    /** Idempotent: marking an already-read entry returns it unchanged. If-Match optional; when sent it must equal the current version. */
+    public Entry markRead(TenantContext ctx, String id, Long ifMatch) {
+        authorize(ctx);
+        if (id == null || id.isBlank() || id.length() > 120) throw new Failure(Kind.NOT_FOUND, "notification not found");
+        return tx.execute(ctx, () -> {
+            Entry e = repo.find(ctx.tenantId(), ctx.actorId(), id).orElseThrow(() -> new Failure(Kind.NOT_FOUND, "notification not found"));
+            if (ifMatch != null && ifMatch != e.version()) throw new Failure(Kind.VERSION_CONFLICT, "If-Match does not match the current version " + e.version());
+            if (e.readAt() != null) return e;
+            Instant now = now();
+            if (!repo.markRead(ctx.tenantId(), ctx.actorId(), id, now, e.version())) throw new Failure(Kind.VERSION_CONFLICT, "notification changed concurrently");
+            return new Entry(e.id(), e.recipientActor(), e.facilityId(), e.category(), e.messageKey(), e.refType(), e.refId(), e.createdAt(), now, e.version() + 1);
+        });
+    }
+
+    /** Internal producer: stores the entry for {@code recipient} in the caller's tenant and pushes the generic key to the recipient's devices. */
+    public Entry publish(TenantContext ctx, String recipient, String facilityId, String category, String messageKey, String refType, String refId) {
+        if (recipient == null || recipient.isBlank()) throw new Failure(Kind.INVALID, "recipient is required");
+        if (!CATEGORIES.contains(category)) throw new Failure(Kind.INVALID, "unknown category");
+        if (messageKey == null || !messageKey.matches("^[a-z][a-z0-9_.]{0,79}$")) throw new Failure(Kind.INVALID, "messageKey must be a generic key");
+        Entry e = new Entry(UUID.randomUUID().toString(), recipient, facilityId, category, messageKey, refType, refId, now(), null, 1);
+        List<String> tokens = tx.execute(ctx, () -> {
+            repo.insert(ctx.tenantId(), e);
+            return devices.list(ctx.tenantId(), recipient).stream().map(PushDeviceRepository.Device::pushToken).toList();
+        });
+        if (!tokens.isEmpty()) sender.send(ctx.tenantId(), tokens, messageKey);
+        return e;
+    }
+
+    private Instant now() { return Instant.now(clock).truncatedTo(ChronoUnit.MICROS); }
+}

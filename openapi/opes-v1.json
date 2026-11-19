@@ -251,6 +251,9 @@
       "name": "export_jobs"
     },
     {
+      "name": "mobile_practitioner"
+    },
+    {
       "name": "platform"
     }
   ],
@@ -82968,6 +82971,630 @@
         "summary": "evaluateBloodCompatibility"
       }
     },
+    "/api/v1/outpatient-clinical/practitioner-dashboard": {
+      "get": {
+        "tags": [
+          "mobile_practitioner"
+        ],
+        "x-opes-product": "clinical-records",
+        "operationId": "getPractitionerDashboard",
+        "description": "Flag api.mobile_practitioner (default OFF => 404). The role check runs before any header, path or body validation. admin|clinician|triage_nurse|pharmacist|lab_technician. Counts only, one tile set per role the caller holds (admin: all). eMAR due = scheduled within the clinic's administration window either side of now, overdue = scheduled before now minus that window; without a configured window both are not_configured. early_warning_alerts is not_available (NEWS2 evaluations are not stored). Facility-scoped; facilityId narrows to one allowed facility.",
+        "parameters": [
+          {
+            "name": "facilityId",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "maxLength": 64
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Dashboard",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PractitionerDashboard"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "getPractitionerDashboard"
+      }
+    },
+    "/api/v1/outpatient-clinical/lab-results/{labOrderId}/acknowledgements": {
+      "post": {
+        "tags": [
+          "mobile_practitioner"
+        ],
+        "x-opes-product": "clinical-records",
+        "operationId": "acknowledgeLabResult",
+        "description": "Flag api.mobile_practitioner (default OFF => 404). The role check runs before any header, path or body validation. clinician only. Acknowledges a COMPLETED lab result at the reviewed version; append-only, once per (version, clinician): 409 when already acknowledged or not completed. Idempotency-Key required.",
+        "parameters": [
+          {
+            "name": "labOrderId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "maxLength": 120
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            },
+            "description": "The lab order version the clinician reviewed (412 when the result changed since)"
+          },
+          {
+            "$ref": "#/components/parameters/IdempotencyKeyRequired"
+          }
+        ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ResultAcknowledgementRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Acknowledged",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultAcknowledgement"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "412": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "acknowledgeLabResult"
+      },
+      "get": {
+        "tags": [
+          "mobile_practitioner"
+        ],
+        "x-opes-product": "clinical-records",
+        "operationId": "listLabResultAcknowledgements",
+        "description": "Flag api.mobile_practitioner (default OFF => 404). The role check runs before any header, path or body validation. admin|clinician. Newest first (max 200).",
+        "parameters": [
+          {
+            "name": "labOrderId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "maxLength": 120
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Acknowledgements",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultAcknowledgementList"
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "listLabResultAcknowledgements"
+      }
+    },
+    "/api/v1/patient-access/patients/{id}/banner": {
+      "get": {
+        "tags": [
+          "mobile_practitioner"
+        ],
+        "x-opes-product": "patient-health-id",
+        "operationId": "getPatientBanner",
+        "description": "Flag api.mobile_practitioner (default OFF => 404). The role check runs before any header, path or body validation. admin|clinician|triage_nurse|pharmacist|lab_technician. Name, age, sex, MRN, allergies and isolation status in one call. Facility-scoped.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "maxLength": 120
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Banner",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PatientBanner"
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "getPatientBanner"
+      }
+    },
+    "/api/v1/patient-access/patients/{id}/wristbands": {
+      "post": {
+        "tags": [
+          "mobile_practitioner"
+        ],
+        "x-opes-product": "patient-health-id",
+        "operationId": "issuePatientWristband",
+        "description": "Flag api.mobile_practitioner (default OFF => 404). The role check runs before any header, path or body validation. admin|clinician|triage_nurse. Issues a new random QR code (not PHI) and revokes the patient's previous one. Idempotency-Key required.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "maxLength": 120
+            }
+          },
+          {
+            "$ref": "#/components/parameters/IdempotencyKeyRequired"
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Issued",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PatientWristband"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "issuePatientWristband"
+      }
+    },
+    "/api/v1/patient-access/wristbands/{code}": {
+      "get": {
+        "tags": [
+          "mobile_practitioner"
+        ],
+        "x-opes-product": "patient-health-id",
+        "operationId": "lookupPatientWristband",
+        "description": "Flag api.mobile_practitioner (default OFF => 404). The role check runs before any header, path or body validation. admin|clinician|triage_nurse|pharmacist|lab_technician. Resolves a scanned wristband code to the patient banner. 409 for a revoked code (a newer wristband exists). Facility-scoped.",
+        "parameters": [
+          {
+            "name": "code",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "maxLength": 40
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Patient",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PatientWristbandLookup"
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "lookupPatientWristband"
+      }
+    },
+    "/api/v1/platform/push-devices": {
+      "get": {
+        "tags": [
+          "mobile_practitioner"
+        ],
+        "operationId": "listMyPushDevices",
+        "description": "Flag api.mobile_practitioner (default OFF => 404). The role check runs before any header, path or body validation. admin|clinician|triage_nurse|pharmacist|lab_technician; only the caller's OWN devices (actor from the token). Tokens are masked.",
+        "responses": {
+          "200": {
+            "description": "Devices",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PushDeviceList"
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "listMyPushDevices"
+      }
+    },
+    "/api/v1/platform/push-devices/{deviceId}": {
+      "put": {
+        "tags": [
+          "mobile_practitioner"
+        ],
+        "operationId": "registerPushDevice",
+        "description": "Flag api.mobile_practitioner (default OFF => 404). The role check runs before any header, path or body validation. admin|clinician|triage_nurse|pharmacist|lab_technician; only the caller's OWN devices (actor from the token). Upsert by device id (naturally idempotent): 201 when created, 200 when replaced. If-Match optional; when sent it must equal the current version (412). Sending is a stub port until a provider is chosen (owner decision).",
+        "parameters": [
+          {
+            "name": "deviceId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9._:-]{1,128}$"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PushDeviceRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Replaced",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PushDevice"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "Registered",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PushDevice"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "412": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "registerPushDevice"
+      },
+      "delete": {
+        "tags": [
+          "mobile_practitioner"
+        ],
+        "operationId": "removePushDevice",
+        "description": "Flag api.mobile_practitioner (default OFF => 404). The role check runs before any header, path or body validation. admin|clinician|triage_nurse|pharmacist|lab_technician; only the caller's OWN devices (actor from the token). ",
+        "parameters": [
+          {
+            "name": "deviceId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9._:-]{1,128}$"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Removed"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "removePushDevice"
+      }
+    },
+    "/api/v1/patient-access/patient-lookup": {
+      "get": {
+        "tags": [
+          "mobile_practitioner"
+        ],
+        "x-opes-product": "patient-health-id",
+        "operationId": "lookupPatients",
+        "description": "Flag api.mobile_practitioner (default OFF => 404). The role check runs before any header, path or body validation. admin|clinician|triage_nurse|pharmacist|lab_technician|radiographer. Minimum-necessary patient search for floor and desk roles: identity fields only (no phone, address or clinical data), unarchived, facility-scoped, newest registered first. q is required (2-100 characters).",
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 2,
+              "maxLength": 100
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 50,
+              "default": 25
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Page",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PatientLookupPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "lookupPatients"
+      }
+    },
+    "/api/v1/platform/my-notifications": {
+      "get": {
+        "tags": [
+          "mobile_practitioner"
+        ],
+        "operationId": "listMyNotifications",
+        "description": "Flag api.mobile_practitioner (default OFF => 404). The role check runs before any header, path or body validation. Every staff login role (admin, clinician, triage_nurse, pharmacist, cashier, lab_technician, radiographer, hr_payroll, accountant, research_officer, saas_admin, platform_admin); only the caller's OWN feed. Newest first.",
+        "parameters": [
+          {
+            "name": "unread",
+            "in": "query",
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 50
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Feed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StaffNotificationPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "listMyNotifications"
+      }
+    },
+    "/api/v1/platform/my-notifications/{id}/read": {
+      "post": {
+        "tags": [
+          "mobile_practitioner"
+        ],
+        "operationId": "markMyNotificationRead",
+        "description": "Flag api.mobile_practitioner (default OFF => 404). The role check runs before any header, path or body validation. Every staff login role (admin, clinician, triage_nurse, pharmacist, cashier, lab_technician, radiographer, hr_payroll, accountant, research_officer, saas_admin, platform_admin); only the caller's OWN feed. Idempotent; If-Match optional (412 on mismatch).",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "maxLength": 120
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Read",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StaffNotification"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "412": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "markMyNotificationRead"
+      }
+    },
     "/api/v1/sync/push": {
       "post": {
         "tags": [
@@ -137454,6 +138081,540 @@
         "type": "object",
         "additionalProperties": true,
         "description": "ABO/Rh decision for a red cell or plasma unit (AABB tables), reasons, the cited standard and the clinician review notice. Nothing is stored."
+      },
+      "PractitionerDashboardTile": {
+        "type": "object",
+        "required": [
+          "key",
+          "role",
+          "status"
+        ],
+        "properties": {
+          "key": {
+            "type": "string",
+            "enum": [
+              "queue_waiting",
+              "worklist_triage_open",
+              "emar_doses_due",
+              "emar_doses_overdue",
+              "early_warning_alerts",
+              "worklist_doctor_open",
+              "critical_results_unacknowledged",
+              "inbox_unsigned_mine",
+              "worklist_pharmacy_open",
+              "worklist_pharmacy_urgent",
+              "lab_orders_pending",
+              "lab_orders_in_progress",
+              "lab_orders_stat_open",
+              "worklist_lab_open"
+            ]
+          },
+          "role": {
+            "type": "string",
+            "enum": [
+              "triage_nurse",
+              "clinician",
+              "pharmacist",
+              "lab_technician"
+            ]
+          },
+          "count": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64",
+            "description": "null when status is not ok"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "ok",
+              "not_configured",
+              "not_available"
+            ]
+          },
+          "note": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "PractitionerDashboard": {
+        "type": "object",
+        "required": [
+          "generatedAt",
+          "roles",
+          "tiles"
+        ],
+        "properties": {
+          "generatedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "facilityId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "roles": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "triage_nurse",
+                "clinician",
+                "pharmacist",
+                "lab_technician"
+              ]
+            }
+          },
+          "emarWindowMinutes": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "The clinic's eMAR administration window; null when not configured"
+          },
+          "tiles": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PractitionerDashboardTile"
+            }
+          }
+        }
+      },
+      "ResultAcknowledgementRequest": {
+        "type": "object",
+        "properties": {
+          "note": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 1000
+          }
+        }
+      },
+      "ResultAcknowledgement": {
+        "type": "object",
+        "required": [
+          "id",
+          "labOrderId",
+          "orderVersion",
+          "patientId",
+          "acknowledgedBy",
+          "acknowledgedAt"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "labOrderId": {
+            "type": "string"
+          },
+          "orderVersion": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "facilityId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "patientId": {
+            "type": "string"
+          },
+          "acknowledgedBy": {
+            "type": "string",
+            "description": "Verified actor from the token"
+          },
+          "acknowledgedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "note": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "ResultAcknowledgementList": {
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ResultAcknowledgement"
+            }
+          }
+        }
+      },
+      "PatientBanner": {
+        "type": "object",
+        "required": [
+          "patientId",
+          "fullName",
+          "ageYears",
+          "sex",
+          "mrn",
+          "allergies",
+          "allergiesRecorded",
+          "isolation",
+          "version"
+        ],
+        "properties": {
+          "patientId": {
+            "type": "string"
+          },
+          "facilityId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "fullName": {
+            "type": "string"
+          },
+          "ageYears": {
+            "type": "integer"
+          },
+          "sex": {
+            "type": "string",
+            "enum": [
+              "male",
+              "female",
+              "other"
+            ]
+          },
+          "mrn": {
+            "type": "string",
+            "description": "The clinic number"
+          },
+          "nationalHealthId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "allergies": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "allergiesRecorded": {
+            "type": "boolean",
+            "description": "false means none recorded, NOT 'no known allergies'"
+          },
+          "isolation": {
+            "type": "string",
+            "enum": [
+              "not_recorded"
+            ],
+            "description": "No isolation register exists yet; never guessed"
+          },
+          "version": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "PatientWristband": {
+        "type": "object",
+        "required": [
+          "code",
+          "patientId",
+          "issuedBy",
+          "issuedAt",
+          "active"
+        ],
+        "properties": {
+          "code": {
+            "type": "string",
+            "pattern": "^WB-[A-Z2-7]{26}$"
+          },
+          "patientId": {
+            "type": "string"
+          },
+          "facilityId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "issuedBy": {
+            "type": "string"
+          },
+          "issuedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "active": {
+            "type": "boolean"
+          },
+          "revokedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          }
+        }
+      },
+      "PatientWristbandLookup": {
+        "type": "object",
+        "required": [
+          "wristband",
+          "banner"
+        ],
+        "properties": {
+          "wristband": {
+            "$ref": "#/components/schemas/PatientWristband"
+          },
+          "banner": {
+            "$ref": "#/components/schemas/PatientBanner"
+          }
+        }
+      },
+      "PushDeviceRequest": {
+        "type": "object",
+        "required": [
+          "platform",
+          "pushToken"
+        ],
+        "properties": {
+          "platform": {
+            "type": "string",
+            "enum": [
+              "ios",
+              "android"
+            ]
+          },
+          "pushToken": {
+            "type": "string",
+            "pattern": "^Expo(nent)?PushToken\\[[A-Za-z0-9_-]{10,200}\\]$"
+          },
+          "appVersion": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 40
+          }
+        }
+      },
+      "PushDevice": {
+        "type": "object",
+        "required": [
+          "deviceId",
+          "platform",
+          "pushTokenMasked",
+          "registeredAt",
+          "updatedAt",
+          "version"
+        ],
+        "properties": {
+          "deviceId": {
+            "type": "string"
+          },
+          "platform": {
+            "type": "string",
+            "enum": [
+              "ios",
+              "android"
+            ]
+          },
+          "pushTokenMasked": {
+            "type": "string"
+          },
+          "appVersion": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "registeredAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "version": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "PushDeviceList": {
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PushDevice"
+            }
+          }
+        }
+      },
+      "PatientLookupRow": {
+        "type": "object",
+        "required": [
+          "patientId",
+          "fullName",
+          "ageYears",
+          "sex",
+          "mrn"
+        ],
+        "properties": {
+          "patientId": {
+            "type": "string"
+          },
+          "facilityId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "fullName": {
+            "type": "string"
+          },
+          "ageYears": {
+            "type": "integer"
+          },
+          "sex": {
+            "type": "string",
+            "enum": [
+              "male",
+              "female",
+              "other"
+            ]
+          },
+          "mrn": {
+            "type": "string"
+          }
+        }
+      },
+      "PatientLookupPage": {
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PatientLookupRow"
+            }
+          },
+          "nextCursor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "StaffNotification": {
+        "type": "object",
+        "required": [
+          "id",
+          "category",
+          "messageKey",
+          "createdAt",
+          "version"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "facilityId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "category": {
+            "type": "string",
+            "enum": [
+              "result",
+              "medication",
+              "task",
+              "queue",
+              "system"
+            ]
+          },
+          "messageKey": {
+            "type": "string",
+            "description": "Generic key; the app renders the text and fetches details after sign-in. Never PHI."
+          },
+          "refType": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "refId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "readAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "version": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "StaffNotificationPage": {
+        "type": "object",
+        "required": [
+          "items",
+          "unread"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StaffNotification"
+            }
+          },
+          "nextCursor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "unread": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
       },
       "SyncChange": {
         "type": "object",

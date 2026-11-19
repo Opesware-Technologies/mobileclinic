@@ -1,0 +1,275 @@
+package com.opeshealth.mobile;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import com.opeshealth.outpatient_clinical.api.mobile.PractitionerController;
+import com.opeshealth.outpatient_clinical.application.mobile.PractitionerService;
+import com.opeshealth.outpatient_clinical.application.mobile.PractitionerService.TileStatus;
+import com.opeshealth.outpatient_clinical.infrastructure.OutboxOutpatientEvents;
+import com.opeshealth.outpatient_clinical.infrastructure.mobile.JdbcPractitionerReadModel;
+import com.opeshealth.patient_access.api.MobilePatientController;
+import com.opeshealth.patient_access.application.ClinicNumberFormat;
+import com.opeshealth.patient_access.application.PatientService;
+import com.opeshealth.patient_access.application.mobile.PatientBannerService;
+import com.opeshealth.patient_access.domain.Patient;
+import com.opeshealth.patient_access.infrastructure.JdbcPatientRepository;
+import com.opeshealth.patient_access.infrastructure.OutboxPatientEvents;
+import com.opeshealth.patient_access.infrastructure.mobile.JdbcWristbandRepository;
+import com.opeshealth.platform.api.FormRegisterProblemAdvice;
+import com.opeshealth.platform.api.MyNotificationsController;
+import com.opeshealth.platform.api.PushDevicesController;
+import com.opeshealth.platform.application.AuditRecorder;
+import com.opeshealth.platform.application.TenantContextHolder;
+import com.opeshealth.platform.application.forms.FormRegister.Failure;
+import com.opeshealth.platform.application.forms.FormRegister.Failure.Kind;
+import com.opeshealth.platform.application.push.PushDeviceService;
+import com.opeshealth.platform.application.push.PushNotificationSender;
+import com.opeshealth.platform.application.push.StaffNotificationService;
+import com.opeshealth.platform.domain.TenantContext;
+import com.opeshealth.platform.infrastructure.persistence.JdbcIdempotencyKeys;
+import com.opeshealth.platform.infrastructure.persistence.JdbcTenantFeatureFlags;
+import com.opeshealth.platform.infrastructure.persistence.RlsTenantScopedTransactions;
+import com.opeshealth.platform.infrastructure.push.JdbcPushDeviceRepository;
+import com.opeshealth.platform.infrastructure.push.JdbcStaffNotificationRepository;
+import com.opeshealth.platform.infrastructure.push.PushConfig;
+import io.zonky.test.db.postgres.embedded.EmbeddedPostgres;
+import java.sql.Connection;
+import java.sql.Statement;
+import java.time.Clock;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Set;
+import java.util.concurrent.CopyOnWriteArrayList;
+import org.flywaydb.core.Flyway;
+import org.junit.jupiter.api.AfterAll;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Test;
+import org.springframework.http.MediaType;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.jdbc.datasource.DataSourceTransactionManager;
+import org.springframework.jdbc.datasource.DriverManagerDataSource;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.setup.MockMvcBuilders;
+
+/**
+ * Mobile practitioner gaps (flag api.mobile_practitioner) on real PostgreSQL as the NOBYPASSRLS app role: banner, wristband, patient lookup, dashboard,
+ * result acknowledgement, push devices, staff notification feed. Roles, facility scope, tenant isolation, idempotency, If-Match, outbox, audit. Synthetic data only.
+ */
+class MobilePractitionerGapsTest {
+    private static EmbeddedPostgres pg;
+    private static JdbcTemplate app, owner;
+    private static RlsTenantScopedTransactions tx;
+    private static PatientService patients;
+    private static PatientBannerService banner;
+    private static PractitionerService practitioner;
+    private static PushDeviceService push;
+    private static StaffNotificationService feed;
+    private static final List<String> AUDIT = new CopyOnWriteArrayList<>();
+    private static final List<String> SENT = new CopyOnWriteArrayList<>();
+    private static MockMvc mvc;
+    private static final Clock CLOCK = Clock.systemUTC();
+    private static final String TOKEN = "ExponentPushToken[SyntheticTok3n_abcdef]";
+
+    @BeforeAll
+    static void start() throws Exception {
+        pg = EmbeddedPostgres.builder().start();
+        List<String> locations = new ArrayList<>();
+        java.io.File root = new java.io.File(MobilePractitionerGapsTest.class.getResource("/db/migration").toURI());
+        for (java.io.File d : java.util.Objects.requireNonNull(root.listFiles(java.io.File::isDirectory))) locations.add("classpath:db/migration/" + d.getName());
+        Flyway.configure().dataSource(pg.getPostgresDatabase()).locations(locations.toArray(new String[0])).load().migrate();
+        try (Connection c = pg.getPostgresDatabase().getConnection(); Statement s = c.createStatement()) {
+            s.execute("CREATE ROLE mp_login LOGIN PASSWORD 'x' IN ROLE opes_app NOSUPERUSER NOBYPASSRLS");
+            s.execute("INSERT INTO platform.tenants (tenant_id, display_name) VALUES ('ten_mp1','M1'),('ten_mp2','M2'),('ten_mp3','M3')");
+            s.execute("INSERT INTO platform.tenant_feature_flags (tenant_id, flag, enabled) VALUES ('ten_mp1','api.mobile_practitioner',true),('ten_mp2','api.mobile_practitioner',true)");
+        }
+        owner = new JdbcTemplate(pg.getPostgresDatabase());
+        DriverManagerDataSource ds = new DriverManagerDataSource(pg.getJdbcUrl("mp_login", "postgres"), "mp_login", "x");
+        app = new JdbcTemplate(ds);
+        tx = new RlsTenantScopedTransactions(new DataSourceTransactionManager(ds), app);
+        var flags = new JdbcTenantFeatureFlags(tx, app);
+        var repo = new JdbcPatientRepository(app);
+        patients = new PatientService(tx, repo, new OutboxPatientEvents(app), ClinicNumberFormat.legacy(CLOCK), CLOCK);
+        var idem = new JdbcIdempotencyKeys(app);
+        AuditRecorder audit = (ctx, f, action, id, details) -> AUDIT.add(action + "|" + id + "|" + ctx.actorId());
+        banner = new PatientBannerService(tx, repo, new JdbcWristbandRepository(app), new OutboxPatientEvents(app), idem, audit, CLOCK);
+        practitioner = new PractitionerService(tx, new JdbcPractitionerReadModel(app), new OutboxOutpatientEvents(app), idem, audit, CLOCK);
+        PushNotificationSender sender = (t, tokens, key) -> { SENT.add(t + "|" + tokens.size() + "|" + key); return PushNotificationSender.Result.NOT_CONFIGURED; };
+        push = new PushDeviceService(tx, new JdbcPushDeviceRepository(app), PushConfig.outbox(app), audit, sender, CLOCK);
+        feed = new StaffNotificationService(tx, new JdbcStaffNotificationRepository(app), new JdbcPushDeviceRepository(app), sender, CLOCK);
+        mvc = MockMvcBuilders.standaloneSetup(new MobilePatientController(banner, flags), new PractitionerController(practitioner, flags), new PushDevicesController(push, flags),
+                new MyNotificationsController(feed, flags)).setControllerAdvice(new FormRegisterProblemAdvice()).build();
+    }
+
+    @AfterAll
+    static void stop() throws Exception { pg.close(); }
+
+    @AfterEach
+    void clear() { TenantContextHolder.clear(); }
+
+    private static TenantContext ctx(String tenant, String role, String... fac) { return new TenantContext(tenant, Set.of(fac), "u-" + role + "-" + tenant, Set.of(role), false); }
+
+    private static Patient patient(String tenant, String fac, List<String> allergies) {
+        return patients.register(ctx(tenant, "admin", fac), fac, new Patient(null, null, null, null, "Synthetic Mobile Patient", 52, Patient.Gender.FEMALE, "+237600000099", "V", null, null, null, null,
+                allergies, List.of(), null, null, 0));
+    }
+
+    private static Kind fail(Runnable r) {
+        try { r.run(); } catch (Failure f) { return f.kind(); }
+        throw new AssertionError("expected a failure");
+    }
+
+    private static void labOrder(String tenant, String id, String fac, String patientId, String status, boolean critical, String urgency) {
+        boolean done = status.equals("completed");
+        owner.update("INSERT INTO diagnostics.lab_order (tenant_id,id,facility_id,accession_number,patient_id,patient_name,clinic_number,test_category,test_name,specimen_type,specimen_status,urgency,"
+                + "requested_by,requested_by_actor,requested_at,completed_at,status,verified_by_actor,has_critical) VALUES (?,?,?,?,?,'n','c','hematology','FBC','blood',?,?,'d','u',now(),?,?,?,?)",
+                tenant, id, fac, "A-" + id, patientId, done ? "completed" : "pending_collection", urgency, done ? new java.sql.Timestamp(System.currentTimeMillis()) : null, status, done ? "v" : null, critical);
+    }
+
+    @Test
+    void bannerWristbandAndLookup() {
+        var p = patient("ten_mp1", "f1", List.of("Synthetic allergen"));
+        var nurse = ctx("ten_mp1", "triage_nurse", "f1");
+        var b = banner.banner(nurse, p.id());
+        assertThat(b.allergies()).containsExactly("Synthetic allergen");
+        assertThat(b.allergiesRecorded()).isTrue();
+        assertThat(b.isolation()).isEqualTo("not_recorded");
+        assertThat(b.mrn()).isEqualTo(p.clinicNumber());
+        assertThat(fail(() -> banner.banner(ctx("ten_mp1", "cashier", "f1"), p.id()))).isEqualTo(Kind.FORBIDDEN);
+        assertThat(fail(() -> banner.banner(ctx("ten_mp1", "triage_nurse", "f2"), p.id()))).isEqualTo(Kind.FACILITY_FORBIDDEN);
+        assertThat(fail(() -> banner.banner(ctx("ten_mp2", "admin", "*"), p.id()))).isEqualTo(Kind.NOT_FOUND);
+
+        var w1 = banner.issue(nurse, p.id(), "mp-wb-1");
+        assertThat(w1.code()).matches("^WB-[A-Z2-7]{26}$");
+        assertThat(banner.issue(nurse, p.id(), "mp-wb-1").code()).isEqualTo(w1.code());   // replay
+        assertThat(fail(() -> banner.issue(ctx("ten_mp1", "pharmacist", "f1"), p.id(), "mp-wb-x"))).isEqualTo(Kind.FORBIDDEN);
+        var lab = ctx("ten_mp1", "lab_technician", "f1");
+        assertThat(banner.lookup(lab, w1.code()).banner().patientId()).isEqualTo(p.id());
+        var w2 = banner.issue(nurse, p.id(), "mp-wb-2");
+        assertThat(fail(() -> banner.lookup(lab, w1.code()))).isEqualTo(Kind.STATE_CONFLICT);   // revoked by the new one
+        assertThat(banner.lookup(lab, w2.code()).wristband().active()).isTrue();
+        assertThat(fail(() -> banner.lookup(ctx("ten_mp2", "admin", "*"), w2.code()))).isEqualTo(Kind.NOT_FOUND);
+        assertThat(fail(() -> banner.lookup(lab, "garbage"))).isEqualTo(Kind.NOT_FOUND);
+        // forced RLS: another tenant's transaction sees no wristband rows at all
+        assertThat(tx.execute(ctx("ten_mp2", "admin", "*"), () -> app.queryForObject("select count(*) from patient_access.patient_wristband", Long.class))).isZero();
+        assertThat(AUDIT).anyMatch(a -> a.startsWith("UPDATE_PATIENT|" + p.id()));
+        assertThat(tx.execute(nurse, () -> app.queryForObject("select count(*) from platform.outbox_events where aggregate_id = ? and event_type = 'patient_access.wristband.issued'", Long.class, p.id())))
+                .isEqualTo(2);
+
+        var found = banner.search(nurse, "Synthetic Mobile", null, 25);
+        assertThat(found.items()).extracting(PatientBannerService.LookupRow::patientId).contains(p.id());
+        assertThat(banner.search(ctx("ten_mp1", "radiographer", "f2"), "Synthetic Mobile", null, 25).items()).extracting(PatientBannerService.LookupRow::patientId).doesNotContain(p.id());
+        assertThat(fail(() -> banner.search(nurse, "S", null, 25))).isEqualTo(Kind.INVALID);
+        assertThat(fail(() -> banner.search(nurse, "Synthetic", "%%bad", 25))).isEqualTo(Kind.INVALID);
+        assertThat(fail(() -> banner.search(ctx("ten_mp1", "cashier", "f1"), "Synthetic", null, 25))).isEqualTo(Kind.FORBIDDEN);
+    }
+
+    @Test
+    void dashboardAndResultAcknowledgement() {
+        var p = patient("ten_mp1", "f1", List.of());
+        labOrder("ten_mp1", "mp-lo-crit", "f1", p.id(), "completed", true, "routine");
+        labOrder("ten_mp1", "mp-lo-pend", "f1", p.id(), "pending", false, "stat_emergency");
+        labOrder("ten_mp2", "mp-lo-other", "f9", "x", "completed", true, "routine");
+        owner.update("INSERT INTO hospital_operations.worklist_item (tenant_id,id,facility_id,queue,dedupe_key,patient_id,ref_type,ref_id,title,priority,created_at,updated_at) "
+                + "VALUES ('ten_mp1','mp-wl-1','f1','pharmacy','d1',?,'rx','r1','Synthetic dispense','stat',now(),now())", p.id());
+
+        var nurse = ctx("ten_mp1", "triage_nurse", "f1");
+        var d = practitioner.dashboard(nurse, null);
+        assertThat(d.roles()).containsExactly("triage_nurse");
+        assertThat(d.tiles()).anyMatch(t -> t.key().equals("emar_doses_due") && t.status() == TileStatus.NOT_CONFIGURED && t.count() == null);
+        assertThat(d.tiles()).anyMatch(t -> t.key().equals("early_warning_alerts") && t.status() == TileStatus.NOT_AVAILABLE);
+        owner.update("INSERT INTO orders_medication.emar_config (tenant_id, version, window_minutes, time_critical_window_minutes, updated_by, updated_at) VALUES ('ten_mp1',1,30,15,'synthetic',now())");
+        d = practitioner.dashboard(nurse, null);
+        assertThat(d.emarWindowMinutes()).isEqualTo(30);
+        assertThat(d.tiles()).anyMatch(t -> t.key().equals("emar_doses_overdue") && t.status() == TileStatus.OK && t.count() == 0);
+
+        var pharm = practitioner.dashboard(ctx("ten_mp1", "pharmacist", "f1"), "f1");
+        assertThat(pharm.tiles()).anyMatch(t -> t.key().equals("worklist_pharmacy_urgent") && t.count() == 1);
+        assertThat(practitioner.dashboard(ctx("ten_mp1", "lab_technician", "f1"), null).tiles()).anyMatch(t -> t.key().equals("lab_orders_stat_open") && t.count() == 1);
+        assertThat(fail(() -> practitioner.dashboard(nurse, "f2"))).isEqualTo(Kind.FACILITY_FORBIDDEN);
+        assertThat(fail(() -> practitioner.dashboard(ctx("ten_mp1", "cashier", "f1"), null))).isEqualTo(Kind.FORBIDDEN);
+        assertThat(practitioner.dashboard(ctx("ten_mp1", "admin", "*"), null).roles()).containsExactly("triage_nurse", "clinician", "pharmacist", "lab_technician");
+
+        var doc = ctx("ten_mp1", "clinician", "f1");
+        assertThat(critical(doc)).isEqualTo(1);   // tenant 2's critical result is never counted
+        assertThat(fail(() -> practitioner.acknowledge(doc, "mp-lo-pend", "1", "mp-ack-0", null))).isEqualTo(Kind.STATE_CONFLICT);
+        assertThat(fail(() -> practitioner.acknowledge(doc, "mp-lo-crit", "7", "mp-ack-1", null))).isEqualTo(Kind.VERSION_CONFLICT);
+        assertThat(fail(() -> practitioner.acknowledge(doc, "mp-lo-crit", null, "mp-ack-1", null))).isEqualTo(Kind.INVALID);
+        assertThat(fail(() -> practitioner.acknowledge(ctx("ten_mp1", "admin", "*"), "mp-lo-crit", "1", "mp-ack-1", null))).isEqualTo(Kind.FORBIDDEN);
+        assertThat(fail(() -> practitioner.acknowledge(ctx("ten_mp2", "clinician", "*"), "mp-lo-crit", "1", "mp-ack-x", null))).isEqualTo(Kind.NOT_FOUND);
+        var a = practitioner.acknowledge(doc, "mp-lo-crit", "1", "mp-ack-1", "Seen");
+        assertThat(a.acknowledgedBy()).isEqualTo("u-clinician-ten_mp1");
+        assertThat(practitioner.acknowledge(doc, "mp-lo-crit", "1", "mp-ack-1", "Seen").id()).isEqualTo(a.id());
+        assertThat(fail(() -> practitioner.acknowledge(doc, "mp-lo-crit", "1", "mp-ack-1", "Other"))).isEqualTo(Kind.IDEMPOTENCY_CONFLICT);
+        assertThat(fail(() -> practitioner.acknowledge(doc, "mp-lo-crit", "1", "mp-ack-2", null))).isEqualTo(Kind.STATE_CONFLICT);
+        assertThat(critical(doc)).isZero();
+        assertThat(practitioner.acknowledgements(ctx("ten_mp1", "admin", "*"), "mp-lo-crit")).hasSize(1);
+        assertThat(fail(() -> practitioner.acknowledgements(nurse, "mp-lo-crit"))).isEqualTo(Kind.FORBIDDEN);
+        assertThat(AUDIT).anyMatch(x -> x.startsWith("UPDATE_LAB_ORDER|mp-lo-crit"));
+        assertThat(tx.execute(doc, () -> app.queryForObject("select count(*) from platform.outbox_events where aggregate_id = ? and event_type = 'outpatient_clinical.result_acknowledgement.recorded'",
+                Long.class, a.id()))).isEqualTo(1);
+        assertThat(tx.execute(ctx("ten_mp2", "admin", "*"), () -> app.queryForObject("select count(*) from outpatient_clinical.result_acknowledgement", Long.class))).isZero();
+    }
+
+    private static long critical(TenantContext c) {
+        return practitioner.dashboard(c, null).tiles().stream().filter(t -> t.key().equals("critical_results_unacknowledged")).findFirst().orElseThrow().count();
+    }
+
+    @Test
+    void pushDevicesAndNotificationFeedAreOwnOnly() {
+        var nurse = ctx("ten_mp1", "triage_nurse", "f1");
+        var r = new PushDeviceService.Registration("android", TOKEN, "1.0.0");
+        var s1 = push.register(nurse, "dev-1", r, null);
+        assertThat(s1.created()).isTrue();
+        var s2 = push.register(nurse, "dev-1", r, null);
+        assertThat(s2.created()).isFalse();
+        assertThat(s2.device().version()).isEqualTo(2);
+        assertThat(fail(() -> push.register(nurse, "dev-1", r, 1L))).isEqualTo(Kind.VERSION_CONFLICT);
+        assertThat(fail(() -> push.register(nurse, "dev-1", new PushDeviceService.Registration("android", "not-a-token", null), null))).isEqualTo(Kind.INVALID);
+        assertThat(fail(() -> push.register(ctx("ten_mp1", "patient", "f1"), "dev-1", r, null))).isEqualTo(Kind.FORBIDDEN);
+        assertThat(push.mine(ctx("ten_mp1", "clinician", "f1"))).extracting(d -> d.deviceId()).doesNotContain("dev-1");   // another user never sees it
+        assertThat(PushDeviceService.mask(TOKEN)).doesNotContain("SyntheticTok3n");
+
+        var e = feed.publish(nurse, nurse.actorId(), "f1", "result", "result.critical_available", "lab_order", "mp-lo-x");
+        assertThat(SENT).anyMatch(x -> x.equals("ten_mp1|1|result.critical_available"));
+        var page = feed.mine(nurse, true, null, 50);
+        assertThat(page.unread()).isEqualTo(1);
+        assertThat(fail(() -> feed.markRead(ctx("ten_mp1", "clinician", "f1"), e.id(), null))).isEqualTo(Kind.NOT_FOUND);
+        assertThat(fail(() -> feed.markRead(ctx("ten_mp2", "triage_nurse", "f1"), e.id(), null))).isEqualTo(Kind.NOT_FOUND);
+        assertThat(fail(() -> feed.mine(ctx("ten_mp1", "patient", "f1"), false, null, 50))).isEqualTo(Kind.FORBIDDEN);
+        var read = feed.markRead(nurse, e.id(), 1L);
+        assertThat(read.readAt()).isNotNull();
+        assertThat(feed.markRead(nurse, e.id(), null).version()).isEqualTo(2);   // idempotent
+        assertThat(feed.mine(nurse, true, null, 50).unread()).isZero();
+        assertThat(feed.mine(ctx("ten_mp1", "cashier", "f1"), false, null, 50).items()).isEmpty();
+        push.remove(nurse, "dev-1");
+        assertThat(fail(() -> push.remove(nurse, "dev-1"))).isEqualTo(Kind.NOT_FOUND);
+        assertThat(tx.execute(ctx("ten_mp2", "admin", "*"), () -> app.queryForObject("select count(*) from platform.staff_notification", Long.class))).isZero();
+    }
+
+    @Test
+    void httpFlagGateAndRoleBeforeValidation() throws Exception {
+        TenantContextHolder.set(ctx("ten_mp3", "clinician", "f1"));
+        mvc.perform(get("/api/v1/outpatient-clinical/practitioner-dashboard")).andExpect(status().isNotFound());
+        mvc.perform(get("/api/v1/platform/my-notifications")).andExpect(status().isNotFound());
+        TenantContextHolder.set(ctx("ten_mp1", "triage_nurse", "f1"));
+        // refused role: 403 before the missing If-Match / Idempotency-Key and the bad body are looked at
+        mvc.perform(post("/api/v1/outpatient-clinical/lab-results/nope/acknowledgements").contentType(MediaType.APPLICATION_JSON).content("{bad")).andExpect(status().isForbidden());
+        TenantContextHolder.set(ctx("ten_mp1", "cashier", "f1"));
+        mvc.perform(put("/api/v1/platform/push-devices/bad id!").header("If-Match", "x").contentType(MediaType.APPLICATION_JSON).content("{bad")).andExpect(status().isForbidden());
+        mvc.perform(post("/api/v1/patient-access/patients/nope/wristbands")).andExpect(status().isForbidden());
+        mvc.perform(get("/api/v1/patient-access/patient-lookup")).andExpect(status().isForbidden());
+        TenantContextHolder.set(ctx("ten_mp1", "clinician", "f1"));
+        mvc.perform(post("/api/v1/outpatient-clinical/lab-results/nope/acknowledgements").contentType(MediaType.APPLICATION_JSON).content("{bad")).andExpect(status().isBadRequest());
+        mvc.perform(get("/api/v1/patient-access/patient-lookup").param("q", "x")).andExpect(status().isBadRequest());
+        mvc.perform(put("/api/v1/platform/push-devices/dev-http").contentType(MediaType.APPLICATION_JSON).content("{\"platform\":\"ios\",\"pushToken\":\"" + TOKEN.replace("[", "\\u005b") + "\"}"))
+                .andExpect(status().isCreated()).andExpect(jsonPath("$.pushTokenMasked").value(PushDeviceService.mask(TOKEN)));
+        mvc.perform(get("/api/v1/outpatient-clinical/practitioner-dashboard")).andExpect(status().isOk()).andExpect(jsonPath("$.roles[0]").value("clinician"));
+        mvc.perform(get("/api/v1/platform/my-notifications").param("unread", "maybe")).andExpect(status().isBadRequest());
+    }
+}

@@ -1,6 +1,6 @@
 # Patient and Health ID
 
-Product slug: `patient-health-id`. 28 operations.
+Product slug: `patient-health-id`. 32 operations.
 
 | Method | Path | Operation |
 |---|---|---|
@@ -20,18 +20,22 @@ Product slug: `patient-health-id`. 28 operations.
 | POST | `/api/v1/patient-access/migrations` | runPatientAccessMigration |
 | GET | `/api/v1/patient-access/numbering/{id}` | getPatientNumbering |
 | PUT | `/api/v1/patient-access/numbering/{id}` | updatePatientNumbering |
+| GET | `/api/v1/patient-access/patient-lookup` | lookupPatients |
 | GET | `/api/v1/patient-access/patients` | listPatients |
 | POST | `/api/v1/patient-access/patients` | registerPatient |
 | GET | `/api/v1/patient-access/patients/age-bracket-stats` | getPatientAgeBracketStats |
 | GET | `/api/v1/patient-access/patients/{id}` | getPatient |
 | PUT | `/api/v1/patient-access/patients/{id}` | updatePatient |
 | POST | `/api/v1/patient-access/patients/{id}/archive` | archivePatient |
+| GET | `/api/v1/patient-access/patients/{id}/banner` | getPatientBanner |
 | PUT | `/api/v1/patient-access/patients/{id}/clinic-number` | changePatientClinicNumber |
+| POST | `/api/v1/patient-access/patients/{id}/wristbands` | issuePatientWristband |
 | GET | `/api/v1/patient-access/portal-links` | listPortalLinks |
 | POST | `/api/v1/patient-access/portal-links` | linkPortalAccount |
 | POST | `/api/v1/patient-access/portal-links/{id}/revoke` | revokePortalLink |
 | GET | `/api/v1/patient-access/portal/patients` | listMyPortalPatients |
 | GET | `/api/v1/patient-access/portal/patients/{id}` | getMyPortalPatient |
+| GET | `/api/v1/patient-access/wristbands/{code}` | lookupPatientWristband |
 
 ### `GET /api/v1/patient-access/duplicate-candidates`
 
@@ -375,6 +379,27 @@ Request body: `NumberingRequest`
 | 403 | RFC 9457 problem details | ProblemDetail |
 | default | RFC 9457 problem details | ProblemDetail |
 
+### `GET /api/v1/patient-access/patient-lookup`
+
+Operation: `lookupPatients`  
+Tag: mobile_practitioner
+
+Flag api.mobile_practitioner (default OFF => 404). The role check runs before any header, path or body validation. admin|clinician|triage_nurse|pharmacist|lab_technician|radiographer. Minimum-necessary patient search for floor and desk roles: identity fields only (no phone, address or clinical data), unarchived, facility-scoped, newest registered first. q is required (2-100 characters).
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `q` | query | yes | string |
+| `cursor` | query | no | string |
+| `limit` | query | no | integer |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Page | PatientLookupPage |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
 ### `GET /api/v1/patient-access/patients`
 
 Operation: `listPatients`  
@@ -516,6 +541,24 @@ Request body: `ArchiveRequest`
 | 204 | Archived |  |
 | default | RFC 9457 problem details | ProblemDetail |
 
+### `GET /api/v1/patient-access/patients/{id}/banner`
+
+Operation: `getPatientBanner`  
+Tag: mobile_practitioner
+
+Flag api.mobile_practitioner (default OFF => 404). The role check runs before any header, path or body validation. admin|clinician|triage_nurse|pharmacist|lab_technician. Name, age, sex, MRN, allergies and isolation status in one call. Facility-scoped.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Banner | PatientBanner |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
 ### `PUT /api/v1/patient-access/patients/{id}/clinic-number`
 
 Operation: `changePatientClinicNumber`  
@@ -540,6 +583,27 @@ Request body: `ClinicNumberRequest`
 | 200 | Updated | Patient |
 | 403 | RFC 9457 problem details | ProblemDetail |
 | 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/patient-access/patients/{id}/wristbands`
+
+Operation: `issuePatientWristband`  
+Tag: mobile_practitioner
+
+Flag api.mobile_practitioner (default OFF => 404). The role check runs before any header, path or body validation. admin|clinician|triage_nurse. Issues a new random QR code (not PHI) and revokes the patient's previous one. Idempotency-Key required.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+| `Idempotency-Key` | header | yes | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 201 | Issued | PatientWristband |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
 | default | RFC 9457 problem details | ProblemDetail |
 
 ### `GET /api/v1/patient-access/portal-links`
@@ -635,6 +699,25 @@ Role patient only. A patient that is not linked to the caller answers 404, the s
 | Response | Meaning | Schema |
 |---|---|---|
 | 200 | OK | PortalPatient |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/patient-access/wristbands/{code}`
+
+Operation: `lookupPatientWristband`  
+Tag: mobile_practitioner
+
+Flag api.mobile_practitioner (default OFF => 404). The role check runs before any header, path or body validation. admin|clinician|triage_nurse|pharmacist|lab_technician. Resolves a scanned wristband code to the patient banner. 409 for a revoked code (a newer wristband exists). Facility-scoped.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `code` | path | yes | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Patient | PatientWristbandLookup |
 | 403 | RFC 9457 problem details | ProblemDetail |
 | 404 | RFC 9457 problem details | ProblemDetail |
 | 409 | RFC 9457 problem details | ProblemDetail |
