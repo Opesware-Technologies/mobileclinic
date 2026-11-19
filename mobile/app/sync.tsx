@@ -10,6 +10,7 @@ import { ResolveSheet } from '../src/offline/ResolveSheet';
 import { Badge, Button, Card, Empty, Row, Screen, T } from '../src/ui/components';
 import { colors, space } from '../src/ui/theme';
 
+// TODO(W9 merge): use formatDate(ms, lang, 'dateTime') from src/ui/format.ts once it lands on this base.
 const time = (ms?: number) => (ms ? new Date(ms).toLocaleString() : '');
 
 /**
