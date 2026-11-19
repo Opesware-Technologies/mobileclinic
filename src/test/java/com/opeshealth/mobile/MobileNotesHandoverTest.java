@@ -144,7 +144,7 @@ class MobileNotesHandoverTest {
         // final record (trigger), audit and outbox (ids only)
         assertThat(fail2(() -> owner.update("update outpatient_clinical.shift_handover set situation = 'x' where id = ?", h.id()))).contains("final");
         assertThat(AUDIT).anyMatch(a -> a.contains("u-out|Shift handover (SBAR) written")).anyMatch(a -> a.contains("u-in|Shift handover (SBAR) acknowledged"));
-        assertThat(owner.queryForList("select payload::text from platform.outbox_events where event_type like 'outpatient_clinical.handover.%' and tenant_id = 'ten_mn1'", String.class))
+        assertThat(owner.queryForList("select payload::text from platform.outbox_events where event_type like 'outpatient_clinical.handover.%' and aggregate_id = ?", String.class, h.id()))
                 .hasSize(2).noneMatch(x -> x.contains("Synthetic"));
 
         // tenant isolation (forced RLS)
