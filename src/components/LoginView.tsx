@@ -28,6 +28,7 @@ import { Language, AppRole, UserAccount } from '../types/index.ts';
 import { offlineDb, INITIAL_USERS } from '../db/offlineSqlEngine.ts';
 import { getApiAuthMode } from '../api/idTokenProvider';
 import { keycloakConfigFromEnv } from '../api/keycloakAuth';
+import { firebaseEnabled } from '../lib/firebaseConfig.ts';
 import { translations } from '../i18n/translations.ts';
 import { useAuth } from '../context/AuthContext.tsx';
 
@@ -44,6 +45,7 @@ export const LoginView: React.FC<LoginViewProps> = ({
 }) => {
   const { loginWithBiometrics, loginWithGoogle, loginWithKeycloak, keycloakError, isBiometricAvailable } = useAuth();
   const kcOn = getApiAuthMode() === 'keycloak' && !!keycloakConfigFromEnv();
+  const googleOn = firebaseEnabled();
   const kcT = translations[language === 'fr' ? 'fr' : 'en'];
   const [selectedRole, setSelectedRole] = useState<AppRole>('clinician');
   const [isGoogleLoading, setIsGoogleLoading] = useState(false);
@@ -498,16 +500,18 @@ export const LoginView: React.FC<LoginViewProps> = ({
                 </>
               )}
 
-              <button
-                type="button"
-                data-testid="google-signin-btn"
-                onClick={handleGoogleLogin}
-                disabled={isGoogleLoading || isSubmitting}
-                className="w-full py-2.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-900 font-semibold text-xs transition cursor-pointer flex items-center justify-center gap-2 disabled:opacity-50"
-              >
-                <ShieldCheck className="w-4 h-4 text-teal-700" />
-                <span>{isGoogleLoading ? 'Connecting Google Account...' : 'Sign in with Google (Firebase Auth)'}</span>
-              </button>
+              {googleOn && (
+                <button
+                  type="button"
+                  data-testid="google-signin-btn"
+                  onClick={handleGoogleLogin}
+                  disabled={isGoogleLoading || isSubmitting}
+                  className="w-full py-2.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-900 font-semibold text-xs transition cursor-pointer flex items-center justify-center gap-2 disabled:opacity-50"
+                >
+                  <ShieldCheck className="w-4 h-4 text-teal-700" />
+                  <span>{isGoogleLoading ? 'Connecting Google Account...' : 'Sign in with Google (Firebase Auth)'}</span>
+                </button>
+              )}
 
               {isBiometricAvailable && (
                 <div className="space-y-4">

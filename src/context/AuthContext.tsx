@@ -6,13 +6,12 @@
  */
 
 import React, { createContext, useContext, useState, useEffect, ReactNode } from 'react';
-import { signInWithPopup, signOut as firebaseSignOut, onAuthStateChanged } from 'firebase/auth';
-import { doc, getDoc, setDoc, serverTimestamp } from 'firebase/firestore';
 import { AppRole, UserAccount } from '../types/index.ts';
 import { offlineDb, INITIAL_USERS } from '../db/offlineSqlEngine.ts';
 import { apiIdToken, getApiAuthMode, setIdTokenSource } from '../api/idTokenProvider';
 import { biometricService } from '../services/biometricService.ts';
-import { auth, db, googleAuthProvider, testFirestoreConnection } from '../lib/firebase.ts';
+// Firebase is optional (self-hosted deployments use Keycloak). The SDK is loaded on demand, only when firebaseEnabled().
+import { loadFirebase, firebaseIdTokenOrNull } from '../lib/firebaseConfig.ts';
 import { configureApiRuntime, apiBaseUrlFromEnv } from '../api/apiRuntime';
 import { createKeycloakClient, keycloakConfigFromEnv, type KeycloakClient, type KeycloakSession } from '../api/keycloakAuth';
 import { reportAuthProblem } from '../api/authState';
@@ -73,20 +72,16 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
 
   // Verify Firestore connection and subscribe to Firebase Auth state changes (memory-only ID token)
   useEffect(() => {
-    void testFirestoreConnection();
-    const unsub = onAuthStateChanged(auth, async (fbUser) => {
-      if (fbUser) {
-        try {
-          const idToken = await fbUser.getIdToken();
-          setFirebaseIdToken(idToken);
-        } catch {
-          setFirebaseIdToken(null);
-        }
-      } else {
-        setFirebaseIdToken(null);
-      }
-    });
-    return () => unsub();
+    const fb = loadFirebase();
+    if (!fb) return;
+    let unsub: (() => void) | null = null;
+    let cancelled = false;
+    void fb.then((m) => {
+      if (cancelled) return;
+      void m.checkConnection();
+      unsub = m.watchIdToken(setFirebaseIdToken);
+    }).catch(() => setFirebaseIdToken(null));
+    return () => { cancelled = true; unsub?.(); };
   }, []);
 
   const login = (email: string, password: string, rememberMe: boolean = false) => {
@@ -99,34 +94,12 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
   };
 
   const loginWithGoogle = async () => {
+    const fb = loadFirebase();
+    if (!fb) return { success: false, error: 'Google sign-in is not available in this deployment. Use Keycloak sign-in.' };
     try {
-      const cred = await signInWithPopup(auth, googleAuthProvider);
-      const fbUser = cred.user;
-      const idToken = await fbUser.getIdToken();
-      setFirebaseIdToken(idToken);
-
-      let resolvedRole: AppRole = 'clinician';
-      try {
-        const userRef = doc(db, 'users', fbUser.uid);
-        const snap = await getDoc(userRef);
-        if (snap.exists() && snap.data()?.role) {
-          resolvedRole = snap.data().role as AppRole;
-        } else {
-          await setDoc(
-            userRef,
-            {
-              uid: fbUser.uid,
-              email: fbUser.email || '',
-              fullName: fbUser.displayName || fbUser.email || 'Google Authenticated User',
-              role: 'clinician',
-              updatedAt: serverTimestamp(),
-            },
-            { merge: true }
-          );
-        }
-      } catch {
-        // Gracefully handle offline / non-admin initial lookup
-      }
+      const fbUser = await (await fb).signInWithGoogle();
+      setFirebaseIdToken(fbUser.idToken);
+      const resolvedRole: AppRole = (fbUser.storedRole as AppRole | null) ?? 'clinician';
 
       const mappedUser: UserAccount = {
         id: fbUser.uid,
@@ -149,8 +122,8 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
   };
 
   const getFirebaseIdToken = async (): Promise<string | null> => {
-    if (auth.currentUser) {
-      const fresh = await auth.currentUser.getIdToken();
+    const fresh = await firebaseIdTokenOrNull().catch(() => null);
+    if (fresh) {
       setFirebaseIdToken(fresh);
       return fresh;
     }
@@ -172,12 +145,12 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
   useEffect(() => {
     const kc = kcRef.current;
     if (getApiAuthMode() === 'keycloak' && kc) setIdTokenSource(() => kc.getAccessToken());
-    else setIdTokenSource(() => (auth.currentUser ? auth.currentUser.getIdToken() : Promise.resolve(null)));
+    else setIdTokenSource(() => firebaseIdTokenOrNull());
     const baseUrl = apiBaseUrlFromEnv();
     if (baseUrl && identityBridgeModeFromEnv() === 'exchange' && getApiAuthMode() === 'firebase') {
       const bridge = createIdentityBridge({
         baseUrl,
-        getFirebaseToken: async (forceRefresh) => (auth.currentUser ? auth.currentUser.getIdToken(forceRefresh === true) : null),
+        getFirebaseToken: (forceRefresh) => firebaseIdTokenOrNull(forceRefresh === true),
       });
       bridgeRef.current = bridge;
       configureApiRuntime({ baseUrl, getToken: bridge.getToken, fetchImpl: bridge.fetch });
@@ -221,7 +194,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
   const logout = () => {
     void kcRef.current?.logout();
     offlineDb.logout();
-    void firebaseSignOut(auth).catch(() => {});
+    void loadFirebase()?.then((m) => m.signOutFirebase()).catch(() => {});
     bridgeRef.current?.reset();
     setFirebaseIdToken(null);
     setCurrentUser(null);
