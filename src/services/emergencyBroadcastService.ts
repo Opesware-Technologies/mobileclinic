@@ -12,12 +12,51 @@ const BROADCAST_CHANNEL_NAME = 'mobileemr_emergency_network_bus_v1';
 const ACTIVE_BROADCAST_KEY = 'mobileemr_active_emergency_broadcast';
 const BROADCAST_HISTORY_KEY = 'mobileemr_emergency_broadcast_history';
 
+/**
+ * Server mirror (api.hospital_operations ON). The local broadcast still fires first (alarm, BroadcastChannel, localStorage) so a code
+ * works with no network; the server record (EmergencyBroadcastsController) is then the authoritative, audited, tenant-wide copy and its
+ * returned state (acks, checklist, status, resolution) replaces the local one. Errors leave the local copy untouched (offline by design).
+ */
+export interface EmergencyServerSync {
+  trigger(local: EmergencyBroadcast): Promise<Partial<EmergencyBroadcast> & { id: string }>;
+  acknowledge(serverId: string, responderName: string, role: string): Promise<Partial<EmergencyBroadcast>>;
+  toggle(serverId: string, itemId: string, responderName: string): Promise<Partial<EmergencyBroadcast>>;
+  standDown(serverId: string, resolverName: string): Promise<Partial<EmergencyBroadcast>>;
+}
+
 type BroadcastListener = (broadcast: EmergencyBroadcast | null) => void;
 
 class EmergencyBroadcastService {
   private channel: BroadcastChannel | null = null;
   private listeners: Set<BroadcastListener> = new Set();
   private activeBroadcast: EmergencyBroadcast | null = null;
+  private serverSync: EmergencyServerSync | null = null;
+  /** local broadcast id -> server broadcast id (pending trigger promise until the server answers). */
+  private serverIds = new Map<string, Promise<string | null>>();
+
+  /** Set by the UI when api.hospital_operations is ON for the tenant; null switches back to local-only. */
+  public setServerSync(sync: EmergencyServerSync | null) {
+    this.serverSync = sync;
+  }
+
+  private adoptServer(localId: string, patch: Partial<EmergencyBroadcast> | null) {
+    if (!patch || !this.activeBroadcast || this.activeBroadcast.id !== localId) return;
+    const { id: _serverId, ...rest } = patch as Partial<EmergencyBroadcast> & { id?: string };
+    this.activeBroadcast = { ...this.activeBroadcast, ...rest, id: localId };
+    try { localStorage.setItem(ACTIVE_BROADCAST_KEY, JSON.stringify(this.activeBroadcast)); } catch { /* ignore */ }
+    if (this.channel) this.channel.postMessage({ type: 'EMERGENCY_UPDATE', payload: this.activeBroadcast });
+    this.notifyListeners();
+  }
+
+  private mirror(localId: string, call: (serverId: string, sync: EmergencyServerSync) => Promise<Partial<EmergencyBroadcast>>) {
+    const sync = this.serverSync;
+    const pending = this.serverIds.get(localId);
+    if (!sync || !pending) return;
+    void pending
+      .then((sid) => (sid ? call(sid, sync) : null))
+      .then((patch) => this.adoptServer(localId, patch))
+      .catch((e) => console.warn('Emergency broadcast server mirror failed; local copy kept', e));
+  }
 
   constructor() {
     this.initNetworkBus();
@@ -216,6 +255,15 @@ class EmergencyBroadcastService {
     }
 
     this.notifyListeners();
+
+    const sync = this.serverSync;
+    if (sync) {
+      const pending = sync.trigger(broadcast).then(
+        (srv) => { this.adoptServer(broadcast.id, srv); return srv.id; },
+        (e) => { console.warn('Emergency broadcast not recorded on server; local copy kept', e); return null; },
+      );
+      this.serverIds.set(broadcast.id, pending);
+    }
     return broadcast;
   }
 
@@ -238,6 +286,7 @@ class EmergencyBroadcastService {
       }
 
       audioAlarmService.playAcknowledgmentChime();
+      this.mirror(this.activeBroadcast.id, (sid, sync) => sync.acknowledge(sid, responderName, role));
 
       if (this.channel) {
         this.channel.postMessage({
@@ -265,6 +314,7 @@ class EmergencyBroadcastService {
       }
       return item;
     });
+    this.mirror(this.activeBroadcast.id, (sid, sync) => sync.toggle(sid, checklistId, responderName));
 
     try {
       localStorage.setItem(ACTIVE_BROADCAST_KEY, JSON.stringify(this.activeBroadcast));
@@ -293,6 +343,13 @@ class EmergencyBroadcastService {
     };
 
     this.saveToHistory(resolvedBroadcast);
+    const sync = this.serverSync;
+    const pending = this.serverIds.get(resolvedBroadcast.id);
+    if (sync && pending) {
+      void pending.then((sid) => (sid ? sync.standDown(sid, resolverName) : null))
+        .catch((e) => console.warn('Emergency stand-down not recorded on server', e));
+      this.serverIds.delete(resolvedBroadcast.id);
+    }
     this.activeBroadcast = null;
 
     try {
