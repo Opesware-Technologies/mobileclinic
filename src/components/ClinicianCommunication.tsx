@@ -1,7 +1,7 @@
 /**
  * @license
  * SPDX-License-Identifier: Apache-2.0
- * MobileEMR Clinician Communication Hub (Messaging, Tele-Consult, SMS)
+ * Medicabria Clinician Communication Hub (Messaging, Tele-Consult, SMS)
  * Developed by Opes Health Systems
  */
 
@@ -64,7 +64,7 @@ export const ClinicianCommunication: React.FC<ClinicianCommunicationProps> = ({ 
   const [smsPhone, setSmsPhone] = useState('+237 677-412-890');
   const [smsType, setSmsType] = useState<'appointment_reminder' | 'lab_ready' | 'medication_alert'>('appointment_reminder');
   const [smsMessage, setSmsMessage] = useState(
-    'Bonjour! Reminder from Opes Health Mobile Clinic: Your follow-up consultation is scheduled for Tuesday at 08:30 AM.'
+    'Bonjour! Reminder from Medicabria: Your follow-up consultation is scheduled for Tuesday at 08:30 AM.'
   );
   const [statusNotice, setStatusNotice] = useState<string | null>(null);
 

@@ -1,7 +1,7 @@
 /**
  * @license
  * SPDX-License-Identifier: Apache-2.0
- * Mobileclinic Camera Barcode & QR Scanner Modal
+ * Medicabria Camera Barcode & QR Scanner Modal
  * Opes Health Systems
  */
 

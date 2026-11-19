@@ -1,7 +1,7 @@
 /**
  * @license
  * SPDX-License-Identifier: Apache-2.0
- * MobileEMR Sync Health Monitor & Merge Conflict Diagnostics
+ * Medicabria Sync Health Monitor & Merge Conflict Diagnostics
  * Developed for Cameroon National Health Architecture & Opes Health Systems
  */
 

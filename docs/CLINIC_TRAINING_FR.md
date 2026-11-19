@@ -1,4 +1,4 @@
-# MobileEMR : aide-mémoire pour le personnel des cliniques
+# Medicabria : aide-mémoire pour le personnel des cliniques
 
 Ce guide décrit ce que font les écrans **aujourd'hui**. Il ne contient aucune règle clinique : scores de triage, doses, prix et diagnostics relèvent des protocoles de votre clinique et des responsables nommés dans `docs/LAUNCH_BLOCKERS.md`. Les captures d'écran de `docs/img/` ont été produites avec des données de test **fictives**.
 

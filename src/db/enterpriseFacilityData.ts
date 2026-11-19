@@ -2,7 +2,7 @@
  * @license
  * SPDX-License-Identifier: Apache-2.0
  * Enterprise Facility Profile, Staff Lifecycle, Tariff Pricing & General Ledger Data
- * Mobileclinic EMR — Opes Health Systems
+ * Medicabria — Opes Health Systems
  */
 
 import {

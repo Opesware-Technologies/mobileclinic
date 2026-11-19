@@ -1,7 +1,7 @@
 /**
  * @license
  * SPDX-License-Identifier: Apache-2.0
- * MobileEMR Health Ministry Data Export & Archival Hub
+ * Medicabria Health Ministry Data Export & Archival Hub
  * Standardized for Cameroon MINSANTE Data Portability & Surveillance
  * Developed by Opes Health Systems
  */

@@ -1,7 +1,7 @@
 /**
  * @license
  * SPDX-License-Identifier: Apache-2.0
- * Mobileclinic Top Bar Navigation
+ * Medicabria Top Bar Navigation
  * Opes Health Systems
  */
 
@@ -518,7 +518,7 @@ export const TopBar: React.FC<TopBarProps> = ({
             {onLogout && (
               <button
                 onClick={onLogout}
-                title="Log out of MobileEMR session"
+                title="Log out of Medicabria session"
                 className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-slate-200 hover:border-rose-300 text-slate-600 hover:text-rose-600 text-xs font-medium transition-colors cursor-pointer"
               >
                 <LogOut className="w-3.5 h-3.5" />
@@ -728,7 +728,7 @@ export const TopBar: React.FC<TopBarProps> = ({
 
             <div className="py-4 space-y-4">
               <p className="text-xs text-slate-600 leading-relaxed">
-                Mobileclinic stores all clinical data directly in your browser’s local SQL engine. You can operate completely offline with no network connection.
+                Medicabria stores all clinical data directly in your browser’s local SQL engine. You can operate completely offline with no network connection.
               </p>
 
               <div className="grid grid-cols-2 gap-3">

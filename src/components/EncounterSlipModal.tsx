@@ -1,7 +1,7 @@
 /**
  * @license
  * SPDX-License-Identifier: Apache-2.0
- * Mobileclinic Printable Clinical Discharge Slip
+ * Medicabria Printable Clinical Discharge Slip
  * Opes Health Systems
  */
 

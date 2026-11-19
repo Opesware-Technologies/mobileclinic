@@ -1,7 +1,7 @@
 /**
  * @license
  * SPDX-License-Identifier: Apache-2.0
- * Production-Hardened Express API & Vite Server for Opes MobileEMR Data Engine
+ * Production-Hardened Express API & Vite Server for Medicabria Data Engine
  * Runs server-side HMAC-SHA256 de-identification, Step-Up MFA gating, k-anonymity gating,
  * Gemini Hybrid NER, FHIR R4 Bundle idempotent ingestion + Dead-Letter Queue, Async Export Jobs,
  * and Firebase Firestore hydration/persistence.
@@ -1024,7 +1024,7 @@ async function startServer() {
   }
 
   app.listen(PORT, '0.0.0.0', () => {
-    console.log(`Opes MobileEMR server listening on http://0.0.0.0:${PORT}`);
+    console.log(`Medicabria server listening on http://0.0.0.0:${PORT}`);
   });
 }
 

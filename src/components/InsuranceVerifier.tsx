@@ -1,7 +1,7 @@
 /**
  * @license
  * SPDX-License-Identifier: Apache-2.0
- * MobileEMR Insurance & Mutual Health Coverage Verifier
+ * Medicabria Insurance & Mutual Health Coverage Verifier
  * Supports CNPS, Community Mutuelles & Private Insurers with Offline Override,
  * Policy Enrollment & Interactive Co-Pay Estimator
  * Developed by Opes Health Systems

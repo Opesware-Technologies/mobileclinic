@@ -2,7 +2,7 @@
  * @license
  * SPDX-License-Identifier: Apache-2.0
  * Offline Clinical Decision Support & MEWS / ETAT Scoring Tests
- * Mobileclinic EMR - Opes Health Systems
+ * Medicabria - Opes Health Systems
  */
 
 import { describe, it, expect, beforeEach } from 'vitest';

@@ -1,6 +1,6 @@
 {
-  "name": "Mobileclinic",
-  "description": "Lightweight, field-resilient mobile clinic platform developed by Opes Health Systems with trilingual support, offline SQL storage, triage pre-consultation, and doctor-nurse follow-ups.",
+  "name": "Medicabria",
+  "description": "Medicabria (medicabria.com): field-resilient health platform developed by Opes Health Systems with trilingual support, offline SQL storage, triage pre-consultation, and doctor-nurse follow-ups.",
   "requestFramePermissions": [],
   "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
 }

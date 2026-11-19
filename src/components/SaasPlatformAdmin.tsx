@@ -2391,7 +2391,7 @@ export const SaasPlatformAdmin: React.FC<SaasPlatformAdminProps> = ({
                   DATA USE &amp; VALUE EXCHANGE MASTER AGREEMENT (DUA/BAA)
                 </h5>
                 <p className="text-xs text-slate-500 mt-0.5">
-                  BETWEEN OPES HEALTH PLATFORM &bull; AND {currentAgreement.facilityName.toUpperCase()} ({currentAgreement.facilityCode})
+                  BETWEEN MEDICABRIA (OPES HEALTH SYSTEMS) &bull; AND {currentAgreement.facilityName.toUpperCase()} ({currentAgreement.facilityCode})
                 </p>
               </div>
 

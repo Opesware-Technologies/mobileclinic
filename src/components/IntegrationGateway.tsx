@@ -1,7 +1,7 @@
 /**
  * @license
  * SPDX-License-Identifier: Apache-2.0
- * MobileEMR Integration Gateway & External Master Patient Index (MPI) Hub
+ * Medicabria Integration Gateway & External Master Patient Index (MPI) Hub
  * Interoperability Engine: HL7 FHIR R4, DHIS2, Cameroon National Health ID (INS)
  * Disaster Recovery & Load-Balancing Architecture
  * Developed by Opes Health Systems
@@ -551,7 +551,7 @@ export const IntegrationGateway: React.FC<IntegrationGatewayProps> = ({
                 <span>HL7 FHIR R4 Transaction Bundle Generator</span>
               </h2>
               <p className="text-xs text-slate-500">
-                Translates local MobileEMR SQLite records into standard HL7 FHIR R4 resources with LOINC and ICD-10 coding
+                Translates local Medicabria SQLite records into standard HL7 FHIR R4 resources with LOINC and ICD-10 coding
               </p>
             </div>
 

@@ -1,7 +1,7 @@
 /**
  * @license
  * SPDX-License-Identifier: Apache-2.0
- * Mobileclinic Follow-Up Suite (Queue & Route Calendar)
+ * Medicabria Follow-Up Suite (Queue & Route Calendar)
  * Opes Health Systems
  */
 
@@ -76,8 +76,8 @@ export const FollowUpTracker: React.FC<FollowUpTrackerProps> = ({
     }
     const msg =
       language === 'fr'
-        ? `Bonjour ${record.patientName}, rappel Clinique Mobile Opes Health: suivi prévu le ${record.dueDate} (${record.reason}).`
-        : `Hello ${record.patientName}, Opes Health Mobile Clinic reminder: follow-up due ${record.dueDate} (${record.reason}).`;
+        ? `Bonjour ${record.patientName}, rappel Medicabria : suivi prévu le ${record.dueDate} (${record.reason}).`
+        : `Hello ${record.patientName}, Medicabria reminder: follow-up due ${record.dueDate} (${record.reason}).`;
 
     offlineDb.logSms({
       patientId: record.patientId,

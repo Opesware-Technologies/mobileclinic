@@ -1,7 +1,7 @@
 /**
  * @license
  * SPDX-License-Identifier: Apache-2.0
- * Mobileclinic Doctor Consultation Workstation Unit Tests
+ * Medicabria Doctor Consultation Workstation Unit Tests
  * React Testing Library & Vitest
  */
 

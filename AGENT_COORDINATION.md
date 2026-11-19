@@ -1,6 +1,6 @@
 # Agent Coordination & Handover Protocol: Google AI Studio & Antigravity
 
-**Project:** OPES Health Platform / MobileEMR  
+**Project:** Medicabria (formerly OPES Health Platform / MobileEMR)  
 **Repository:** `exerateanalytical/mobileclinic`  
 **Purpose:** Ensure seamless, conflict-free collaboration between Google AI Studio and Antigravity agents working concurrently on the same codebase.
 

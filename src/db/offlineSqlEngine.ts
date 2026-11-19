@@ -1,7 +1,7 @@
 /**
  * @license
  * SPDX-License-Identifier: Apache-2.0
- * Mobileclinic Offline SQL Engine & Relational Store
+ * Medicabria Offline SQL Engine & Relational Store
  * Opes Health Systems
  */
 
@@ -320,7 +320,7 @@ export const INITIAL_USERS: UserAccount[] = [
   },
 ];
 
-// Pre-seeded initial dataset for Cameroon MobileEMR operations
+// Pre-seeded initial dataset for Cameroon Medicabria operations
 const INITIAL_PATIENTS: Patient[] = [
   {
     id: 'p-101',
@@ -2604,7 +2604,7 @@ class OfflineSqlEngine {
 
     const timestamp = new Date().toISOString();
     let sql = `-- =========================================================================\n`;
-    sql += `-- Mobileclinic Air-Gapped PostgreSQL Sync Manifest\n`;
+    sql += `-- Medicabria Air-Gapped PostgreSQL Sync Manifest\n`;
     sql += `-- Opes Health Systems — Remote Field Outreach Sync Batch\n`;
     sql += `-- Generated: ${timestamp}\n`;
     sql += `-- Records Count: ${targetItems.length}\n`;
@@ -2619,7 +2619,7 @@ class OfflineSqlEngine {
     }
 
     sql += `COMMIT;\n`;
-    sql += `-- End of Mobileclinic Sync Manifest\n`;
+    sql += `-- End of Medicabria Sync Manifest\n`;
     return sql;
   }
 
@@ -2627,7 +2627,7 @@ class OfflineSqlEngine {
   public exportSqlDump(): string {
     const timestamp = new Date().toISOString();
     let sql = `-- =========================================================================\n`;
-    sql += `-- Mobileclinic Offline Relational SQL Database Dump\n`;
+    sql += `-- Medicabria Offline Relational SQL Database Dump\n`;
     sql += `-- Developed by Opes Health Systems\n`;
     sql += `-- Dump Created: ${timestamp}\n`;
     sql += `-- Compatible with SQLite 3 & PostgreSQL 14+\n`;
@@ -2768,7 +2768,7 @@ class OfflineSqlEngine {
       sql += `VALUES ('${this.esc(fu.id)}', '${this.esc(fu.patientId)}', '${this.esc(fu.encounterId)}', '${this.esc(fu.dueDate)}', '${this.esc(fu.reason)}', '${this.esc(fu.assignedStaff)}', '${this.esc(fu.status)}', '${this.esc(JSON.stringify(fu.contactNotes))}', '${this.esc(fu.lastContactedAt || '')}');\n`;
     }
 
-    sql += `\n-- End of Mobileclinic Offline SQL Dump\n`;
+    sql += `\n-- End of Medicabria Offline SQL Dump\n`;
     this.logActivity('EXPORT_DATA', 'Generated full relational SQL database dump');
     return sql;
   }
@@ -3146,7 +3146,7 @@ class OfflineSqlEngine {
           status: 'success',
           latencyMs: 14,
           httpStatus: 200,
-          payloadSummary: 'Central cloud simulated blackout. MobileEMR successfully transitioned to Satellite DR edge node with zero dropped transactions.',
+          payloadSummary: 'Central cloud simulated blackout. Medicabria successfully transitioned to Satellite DR edge node with zero dropped transactions.',
           timestamp: ts,
           responsePayload: {
             drModeActive: true,
