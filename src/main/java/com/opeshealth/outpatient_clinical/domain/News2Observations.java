@@ -18,8 +18,7 @@ public record News2Observations(String consciousness, Boolean onSupplementalO2, 
         if (o2Device != null && !O2_DEVICES.contains(o2Device)) throw new ClinicalValidationException("o2Device must be one of " + O2_DEVICES);
         if (o2FlowLPerMin != null && (o2FlowLPerMin.isNaN() || o2FlowLPerMin.isInfinite() || o2FlowLPerMin < 0 || o2FlowLPerMin > 100))
             throw new ClinicalValidationException("o2FlowLPerMin must be between 0 and 100");
-        if (!Boolean.TRUE.equals(onSupplementalO2) && (o2Device != null || o2FlowLPerMin != null))
-            throw new ClinicalValidationException("o2Device and o2FlowLPerMin are recorded only when onSupplementalO2 is true");
+        if (!Boolean.TRUE.equals(onSupplementalO2)) { o2Device = null; o2FlowLPerMin = null; }   // device and flow describe oxygen therapy only; not stored on room air
         if (spo2Scale != null && !SPO2_SCALES.contains(spo2Scale)) throw new ClinicalValidationException("spo2Scale must be SCALE_1 or SCALE_2");
         if (pregnancyStatus != null && !PREGNANCY.contains(pregnancyStatus)) throw new ClinicalValidationException("pregnancyStatus must be PREGNANT or NOT_PREGNANT");
     }

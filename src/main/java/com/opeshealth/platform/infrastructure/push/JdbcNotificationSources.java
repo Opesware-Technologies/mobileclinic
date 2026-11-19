@@ -70,7 +70,7 @@ public class JdbcNotificationSources implements NotificationSources, StaffNotifi
             case "payroll" -> outbox(t, List.of("workforce.payslip.submitted"), afterAt, afterId, limit, this::payroll);
             case "referral" -> referrals(t, afterAt, afterId, limit);
             case "emar_overdue" -> emarOverdue(t, afterAt, afterId, limit, now);
-            case "news2_escalation" -> outbox(t, List.of("outpatient_clinical.news2.escalation_required"), afterAt, afterId, limit, this::news2Escalation);
+            case "early_warning" -> outbox(t, List.of("outpatient_clinical.news2.escalation_required"), afterAt, afterId, limit, this::news2Escalation);
             default -> List.of();
         };
     }

@@ -187,7 +187,7 @@ class TriageNews2Test {
     @Test
     void observationsAreValidated() {
         assertThatThrownBy(() -> new News2Observations("X", false, null, null, "SCALE_1", "NOT_PREGNANT")).isInstanceOf(ClinicalValidationException.class);
-        assertThatThrownBy(() -> new News2Observations("A", false, "venturi_mask", null, "SCALE_1", "NOT_PREGNANT")).isInstanceOf(ClinicalValidationException.class);
+        assertThat(new News2Observations("A", false, "venturi_mask", 4.0, "SCALE_1", "NOT_PREGNANT").o2Device()).isNull();   // room air: device/flow not stored
         assertThatThrownBy(() -> new News2Observations("A", true, null, -1.0, "SCALE_1", "NOT_PREGNANT")).isInstanceOf(ClinicalValidationException.class);
         assertThatThrownBy(() -> new News2Observations("A", true, null, null, "SCALE_3", "NOT_PREGNANT")).isInstanceOf(ClinicalValidationException.class);
         assertThatThrownBy(() -> record(ctx(T, "cashier"), "p", RED_RR, OBS)).isInstanceOf(OutpatientException.class);   // role first
