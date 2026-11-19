@@ -214,6 +214,7 @@ export function Row({ title, subtitle, right, onPress, accessibilityLabel, leadi
   /** 3 pt left edge bar: critical red / urgent amber (also announced). */
   priority?: 'critical' | 'urgent';
 }) {
+  const { t } = useI18n();
   const body = (
     <View style={[styles.row, last && { borderBottomWidth: 0 }]}>
       {priority ? <View style={{ position: 'absolute', left: -space.l, top: 8, bottom: 8, width: 3, borderRadius: radius.pill, backgroundColor: priority === 'critical' ? colors.danger : colors.urgent }} /> : null}
@@ -227,7 +228,7 @@ export function Row({ title, subtitle, right, onPress, accessibilityLabel, leadi
     </View>
   );
   return onPress
-    ? <Pressable accessibilityRole="button" accessibilityLabel={accessibilityLabel ?? `${priority ? `${priority}, ` : ''}${title}${subtitle ? `, ${subtitle}` : ''}`} onPress={onPress}
+    ? <Pressable accessibilityRole="button" accessibilityLabel={accessibilityLabel ?? `${priority ? `${t(priority)}, ` : ''}${title}${subtitle ? `, ${subtitle}` : ''}`} onPress={onPress}
         style={({ pressed }) => [pressed && { backgroundColor: colors.bg }]}>{body}</Pressable>
     : body;
 }
