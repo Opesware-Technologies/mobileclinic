@@ -5,7 +5,12 @@ import { useI18n } from '../i18n';
 import { T } from './components';
 import { colors, MIN_TOUCH, radius, space } from './theme';
 
-type BannerPatient = Pick<Patient, 'fullName' | 'age' | 'gender' | 'clinicNumber' | 'knownAllergies'> & { isolation?: string | null };
+type BannerPatient = Pick<Patient, 'fullName' | 'age' | 'gender' | 'clinicNumber' | 'knownAllergies'> & { isolation?: string | null; allergiesRecorded?: boolean };
+
+/** Server banner (GET /patient-access/patients/{id}/banner) -> banner props. */
+export function bannerFrom(b: { fullName: string; ageYears: number; sex: string; mrn: string; allergies: string[]; allergiesRecorded: boolean; isolation: string | null }): BannerPatient {
+  return { fullName: b.fullName, age: b.ageYears, gender: b.sex as Patient['gender'], clinicNumber: b.mrn, knownAllergies: b.allergies, isolation: b.isolation, allergiesRecorded: b.allergiesRecorded };
+}
 
 /**
  * Navy patient banner pinned on clinical screens: initials, name, age/sex, MRN, allergies chip (red on white), isolation chip,
@@ -14,11 +19,12 @@ type BannerPatient = Pick<Patient, 'fullName' | 'age' | 'gender' | 'clinicNumber
 export function PatientBanner<V extends string>({ p, tabs, tab, onTab }: { p: BannerPatient; tabs?: { value: V; label: string }[]; tab?: V; onTab?: (v: V) => void }) {
   const { t } = useI18n();
   const allergies = p.knownAllergies ?? [];
+  const noAllergyText = p.allergiesRecorded === false ? t('allergiesNotRecorded') : t('noKnownAllergies');
   const initials = p.fullName.split(/\s+/).filter(Boolean).slice(0, 2).map((s) => s[0]!.toUpperCase()).join('');
   return (
     <View style={{ backgroundColor: colors.navy, borderRadius: radius.l, paddingTop: space.l, paddingHorizontal: space.l, overflow: 'hidden', paddingBottom: tabs ? 0 : space.l }}>
       <View accessible accessibilityRole="summary"
-        accessibilityLabel={`${p.fullName}, ${p.age}, ${p.gender}, ${t('clinicNumber')} ${p.clinicNumber}. ${allergies.length ? `${t('allergyLabel')}: ${allergies.join(', ')}` : t('noKnownAllergies')}${p.isolation ? `. ${t('isolation')}: ${p.isolation}` : ''}`}>
+        accessibilityLabel={`${p.fullName}, ${p.age}, ${p.gender}, ${t('clinicNumber')} ${p.clinicNumber}. ${allergies.length ? `${t('allergyLabel')}: ${allergies.join(', ')}` : noAllergyText}${p.isolation ? `. ${t('isolation')}: ${p.isolation}` : ''}`}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.m }}>
           <View style={{ width: 48, height: 48, borderRadius: 24, backgroundColor: 'rgba(255,255,255,0.16)', alignItems: 'center', justifyContent: 'center' }}>
             <T variant="heading" style={{ color: colors.white }}>{initials}</T>
@@ -30,9 +36,9 @@ export function PatientBanner<V extends string>({ p, tabs, tab, onTab }: { p: Ba
         </View>
         <View style={{ flexDirection: 'row', gap: space.s, marginTop: space.m, flexWrap: 'wrap' }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: colors.white, borderRadius: 999, paddingHorizontal: space.s, paddingVertical: 4 }}>
-            <Ionicons name={allergies.length ? 'alert-circle' : 'checkmark-circle-outline'} size={16} color={allergies.length ? colors.danger : colors.textMuted} />
+            <Ionicons name={allergies.length ? 'alert-circle' : p.allergiesRecorded === false ? 'help-circle-outline' : 'checkmark-circle-outline'} size={16} color={allergies.length ? colors.danger : p.allergiesRecorded === false ? colors.warning : colors.textMuted} />
             <T variant="small" style={{ color: allergies.length ? colors.danger : colors.textMuted, fontWeight: '700' }}>
-              {allergies.length ? `${t('allergyLabel')}: ${allergies.join(', ')}` : t('noKnownAllergies')}
+              {allergies.length ? `${t('allergyLabel')}: ${allergies.join(', ')}` : noAllergyText}
             </T>
           </View>
           {p.isolation ? (

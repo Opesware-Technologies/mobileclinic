@@ -4,5 +4,5 @@ import { PatientDetail } from '../../../src/ui/PatientDetail';
 
 export default function PatientScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  return <RequireScreen id="patientDetail"><PatientDetail id={String(id)} page /></RequireScreen>;
+  return <RequireScreen id={['patientDetail', 'patientBanner']}><PatientDetail id={String(id)} page /></RequireScreen>;
 }

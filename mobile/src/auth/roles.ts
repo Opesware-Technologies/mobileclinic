@@ -62,7 +62,8 @@ export function primaryRole(roles: readonly AppRole[]): AppRole | null {
 
 export type ScreenId =
   | 'dashboard' | 'patients' | 'patientRegister' | 'patientDetail' | 'queue' | 'triage' | 'encounter' | 'emar'
-  | 'labWorklist' | 'pharmacyQueue' | 'worklist' | 'inbox' | 'notifications' | 'verifyDocument';
+  | 'labWorklist' | 'pharmacyQueue' | 'worklist' | 'inbox' | 'notifications' | 'verifyDocument'
+  | 'patientLookup' | 'patientBanner' | 'wristbandIssue' | 'wristbandScan' | 'resultAck' | 'roleDashboard' | 'myNotifications' | 'pushDevices' | 'billing';
 
 /** Roles allowed per practitioner screen (server role sets of the endpoints each screen calls). */
 export const SCREEN_ROLES: Record<ScreenId, AppRole[]> = {
@@ -93,6 +94,24 @@ export const SCREEN_ROLES: Record<ScreenId, AppRole[]> = {
   notifications: ['admin'],
   // POST /document-verification/verifications
   verifyDocument: ['admin', 'clinician', 'triage_nurse', 'pharmacist', 'cashier', 'lab_technician', 'radiographer'],
+  // mobile practitioner backend (api.mobile_practitioner)
+  // GET /patient-access/patient-lookup
+  patientLookup: ['admin', 'clinician', 'triage_nurse', 'pharmacist', 'lab_technician', 'radiographer'],
+  // GET /patient-access/patients/{id}/banner and GET /wristbands/{code}
+  patientBanner: ['admin', 'clinician', 'triage_nurse', 'pharmacist', 'lab_technician'],
+  wristbandScan: ['admin', 'clinician', 'triage_nurse', 'pharmacist', 'lab_technician'],
+  // POST /patient-access/patients/{id}/wristbands
+  wristbandIssue: ['admin', 'clinician', 'triage_nurse'],
+  // POST /outpatient-clinical/lab-results/{id}/acknowledgements
+  resultAck: ['clinician'],
+  // GET /outpatient-clinical/practitioner-dashboard
+  roleDashboard: ['admin', 'clinician', 'triage_nurse', 'pharmacist', 'lab_technician'],
+  // GET /platform/my-notifications
+  myNotifications: ['admin', 'clinician', 'triage_nurse', 'pharmacist', 'cashier', 'lab_technician', 'radiographer'],
+  // PUT /platform/push-devices/{id}
+  pushDevices: ['admin', 'clinician', 'triage_nurse', 'pharmacist', 'lab_technician'],
+  // GET /revenue-cycle/invoices
+  billing: ['saas_admin', 'admin', 'clinician', 'cashier', 'accountant'],
 };
 
 export function canOpen(roles: readonly AppRole[], screen: ScreenId): boolean {
@@ -120,9 +139,9 @@ export function workQueuesFor(roles: readonly AppRole[]): WorkQueue[] {
 export type StaffTab = 'home' | 'patients' | 'tasks' | 'inbox' | 'more';
 export function staffTabsFor(roles: readonly AppRole[]): StaffTab[] {
   const tabs: StaffTab[] = ['home'];
-  if (canOpen(roles, 'patients')) tabs.push('patients');
+  if (canOpen(roles, 'patients') || canOpen(roles, 'patientLookup')) tabs.push('patients');
   if (canOpen(roles, 'queue') || canOpen(roles, 'emar') || canOpen(roles, 'labWorklist') || canOpen(roles, 'pharmacyQueue') || canOpen(roles, 'worklist')) tabs.push('tasks');
-  if (canOpen(roles, 'inbox')) tabs.push('inbox');
+  if (canOpen(roles, 'inbox') || canOpen(roles, 'myNotifications')) tabs.push('inbox');
   tabs.push('more');
   return tabs;
 }

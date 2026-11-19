@@ -10,7 +10,7 @@ import { PersistQueryClientProvider } from '@tanstack/react-query-persist-client
 import { getRandomBytes } from 'expo-crypto';
 import { getLocales } from 'expo-localization';
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
-import { AppState, View } from 'react-native';
+import { AppState, View , Platform } from 'react-native';
 import { createApiClient, type ApiClient } from './api/client';
 import { endpoints, type Endpoints } from './api/endpoints';
 import { toProblemInfo } from './api/problem';
@@ -22,6 +22,9 @@ import { DEMO, demoFetch, demoRole, demoTokens } from './demo/demo';
 import { I18nProvider, translate, type Lang } from './i18n';
 import { createEncryptedStorage } from './offline/encryptedStorage';
 import { createWriteQueue, type WriteQueue } from './offline/queue';
+import { expoPushToken, registerPush, unregisterPush } from './push';
+import * as Application from 'expo-application';
+import { newIdempotencyKey } from './api/client';
 
 const fetchImpl: typeof fetch = DEMO ? demoFetch : (...a) => fetch(...a);
 
@@ -122,6 +125,13 @@ export function AppProvider({ children }: { children: ReactNode }) {
     queryClient.invalidateQueries();
   }, [api]);
 
+  // push registration once per sign-in (staff roles only; skipped without an EAS project id or permission)
+  useEffect(() => {
+    if (status !== 'signedIn' || !user || DEMO) return;
+    registerPush({ ep, store: secureStore, random: newIdempotencyKey, getToken: expoPushToken, platform: Platform.OS, appVersion: Application.nativeApplicationVersion }, user.roles)
+      .catch(() => undefined);
+  }, [status, user?.subject]); // eslint-disable-line react-hooks/exhaustive-deps
+
   // replay when back online / signed in
   useEffect(() => { if (online && status === 'signedIn') syncNow(); }, [online, status, syncNow]);
 
@@ -140,13 +150,14 @@ export function AppProvider({ children }: { children: ReactNode }) {
   }, [touch]);
 
   const signOut = useCallback(async () => {
+    if (session.getStatus() === 'signedIn') await unregisterPush({ ep, store: secureStore }); // needs the token: before revoke
     await session.logout();
     queryClient.clear();
     await persister.removeClient();
     await writeQueue.setOwner(null);
     await encrypted.wipe(); // destroys the data key and every cached / queued entry on this device
     setFacilityId(null);
-  }, []);
+  }, [ep]);
 
   const value: AppCtx = {
     session, user, api, ep, queue: writeQueue, online, lang, facilityId, setFacilityId, signOut, syncNow, touch,

@@ -18,6 +18,7 @@ const config: ExpoConfig = {
     icon: './assets/icon.png',
     requireFullScreen: false,
     infoPlist: {
+      NSCameraUsageDescription: 'Medicabria uses the camera to scan patient wristbands and document QR codes.',
       NSFaceIDUsageDescription: 'Medicabria uses Face ID to unlock your signed-in session on this device.',
       ITSAppUsesNonExemptEncryption: false,
     },
@@ -40,11 +41,16 @@ const config: ExpoConfig = {
     'expo-secure-store',
     'expo-localization',
     'expo-web-browser',
+    ['expo-notifications', { color: '#10345F' }],
+    ['expo-camera', { cameraPermission: 'Medicabria uses the camera to scan patient wristbands and document QR codes.', recordAudioAndroid: false }],
     ['expo-local-authentication', { faceIDPermission: 'Medicabria uses Face ID to unlock your signed-in session on this device.' }],
     ['expo-splash-screen', { image: './assets/splash-icon.png', imageWidth: 180, resizeMode: 'contain', backgroundColor: '#FFFFFF' }],
   ],
   experiments: { typedRoutes: false },
-  extra: { apiBaseUrl: API_BASE_URL, keycloakIssuer: ISSUER, keycloakClientId: CLIENT_ID },
+  extra: {
+    apiBaseUrl: API_BASE_URL, keycloakIssuer: ISSUER, keycloakClientId: CLIENT_ID,
+    ...(process.env.EAS_PROJECT_ID ? { eas: { projectId: process.env.EAS_PROJECT_ID } } : {}),
+  },
 };
 
 export default config;

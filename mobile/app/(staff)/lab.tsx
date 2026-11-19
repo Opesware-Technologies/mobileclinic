@@ -3,8 +3,9 @@ import { useState } from 'react';
 import { View } from 'react-native';
 import { useApp } from '../../src/AppProvider';
 import { useI18n } from '../../src/i18n';
-import { Avatar, Badge, Empty, QueryView, Row, Screen, Section, T } from '../../src/ui/components';
+import { Avatar, Badge, Empty, KeyValue, QueryView, Row, Screen, Section, T } from '../../src/ui/components';
 import { RequireScreen } from '../../src/ui/nav';
+import { ResultAck } from '../../src/ui/ResultAck';
 import { space } from '../../src/ui/theme';
 
 export default function Lab() {
@@ -24,8 +25,11 @@ export default function Lab() {
               {open === o.id ? (
                 <View style={{ padding: space.m, gap: space.xs }}>
                   <T variant="label">{t('results')}</T>
-                  <T>{o.results ? (typeof o.results === 'string' ? o.results : JSON.stringify(o.results)) : '—'}</T>
+                  {Array.isArray(o.results) && o.results.length ? o.results.map((r, i) => (
+                    <KeyValue key={i} k={`${r.parameter}${r.referenceRange ? ` (${r.referenceRange})` : ''}`} v={`${r.value}${r.unit ? ` ${r.unit}` : ''}${r.flag && r.flag !== 'normal' ? ` · ${String(r.flag).toUpperCase()}` : ''}`} num last={i === o.results!.length - 1} />
+                  )) : <T>{typeof o.results === 'string' ? o.results : '—'}</T>}
                   {o.interpretation ? <T muted>{String(o.interpretation)}</T> : null}
+                  <ResultAck order={o} />
                 </View>
               ) : null}
             </View>

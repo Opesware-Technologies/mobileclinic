@@ -46,9 +46,10 @@ export function icon(name: keyof typeof Ionicons.glyphMap) {
 }
 
 /** Client-side mirror of the server role check: renders the "not authorised" state instead of calling the endpoint. */
-export function RequireScreen({ id, children }: { id: ScreenId; children: ReactNode }) {
+export function RequireScreen({ id, children }: { id: ScreenId | ScreenId[]; children: ReactNode }) {
   const { user } = useApp();
-  if (!user || !canOpen(user.roles, id)) {
+  const ids = Array.isArray(id) ? id : [id];
+  if (!user || !ids.some((s) => canOpen(user.roles, s))) {
     return <Screen><ProblemView error={new ApiProblem(403, { status: 403, title: 'Forbidden' })} /></Screen>;
   }
   return <>{children}</>;

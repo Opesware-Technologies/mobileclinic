@@ -37,7 +37,33 @@ export const paths = {
   invoices: '/api/v1/revenue-cycle/invoices',
   portalPatients: '/api/v1/patient-access/portal/patients',
   portalPatient: (id: string) => `/api/v1/patient-access/portal/patients/${e(id)}`,
+  // mobile practitioner backend (flag api.mobile_practitioner)
+  practitionerDashboard: '/api/v1/outpatient-clinical/practitioner-dashboard',
+  banner: (id: string) => `/api/v1/patient-access/patients/${e(id)}/banner`,
+  patientLookup: '/api/v1/patient-access/patient-lookup',
+  wristbands: (patientId: string) => `/api/v1/patient-access/patients/${e(patientId)}/wristbands`,
+  wristband: (code: string) => `/api/v1/patient-access/wristbands/${e(code)}`,
+  resultAcks: (labOrderId: string) => `/api/v1/outpatient-clinical/lab-results/${e(labOrderId)}/acknowledgements`,
+  pushDevice: (deviceId: string) => `/api/v1/platform/push-devices/${e(deviceId)}`,
+  myNotifications: '/api/v1/platform/my-notifications',
+  myNotificationRead: (id: string) => `/api/v1/platform/my-notifications/${e(id)}/read`,
 } as const;
+
+/** DTOs of the mobile practitioner backend (controllers on feat/mobile-backend-gaps). */
+export type TileStatus = 'ok' | 'not_configured' | 'not_available';
+export interface DashboardTile { key: string; role: string; count: number | null; status: TileStatus; note: string | null }
+export interface PractitionerDashboard { generatedAt: string; facilityId: string | null; roles: string[]; emarWindowMinutes: number | null; tiles: DashboardTile[] }
+export interface Banner {
+  patientId: string; facilityId: string; fullName: string; ageYears: number; sex: string; mrn: string; nationalHealthId: string | null;
+  allergies: string[]; allergiesRecorded: boolean; isolation: string | null; version: number;
+}
+export interface LookupRow { patientId: string; facilityId: string; fullName: string; ageYears: number; sex: string; mrn: string }
+export interface Wristband { code: string; patientId: string; facilityId: string; issuedBy: string; issuedAt: string; active: boolean; revokedAt: string | null }
+export interface WristbandLookup { wristband: Wristband; banner: Banner }
+export interface ResultAck { id: string; labOrderId: string; orderVersion: number; facilityId: string; patientId: string; acknowledgedBy: string; acknowledgedAt: string; note: string | null }
+export interface PushDevice { deviceId: string; platform: string; pushTokenMasked: string; appVersion: string | null; registeredAt: string; updatedAt: string; version: number }
+export interface StaffNotification { id: string; facilityId: string | null; category: string; messageKey: string; refType: string | null; refId: string | null; createdAt: string; readAt: string | null; version: number }
+export interface FeedPage { items: StaffNotification[]; nextCursor: string | null; unread: number }
 
 export interface VitalsHistoryPoint { recordedAt?: string; source?: string; vitals: Record<string, number | string | null | undefined>; [k: string]: unknown }
 
@@ -74,6 +100,19 @@ export function endpoints(c: ApiClient) {
     inboxSummary: () => c.get<ClinicianInboxSummary>(paths.inboxSummary),
     notifications: () => c.get<Page<Record<string, unknown>>>(paths.notifications, { limit: 50 }),
     invoices: (status?: string) => c.get<Page<Invoice>>(paths.invoices, { status, limit: 50 }),
+
+    practitionerDashboard: (facilityId?: string) => c.get<PractitionerDashboard>(paths.practitionerDashboard, { facilityId }),
+    banner: (id: string) => c.get<Banner>(paths.banner(id)),
+    lookupPatients: (q: string, cursor?: string) => c.get<{ items: LookupRow[]; nextCursor: string | null }>(paths.patientLookup, { q, cursor, limit: 25 }),
+    issueWristband: (patientId: string, key: string) => c.request<Wristband>('POST', paths.wristbands(patientId), { idempotencyKey: key }),
+    scanWristband: (code: string) => c.get<WristbandLookup>(paths.wristband(code)),
+    resultAcks: (labOrderId: string) => c.get<{ items: ResultAck[] }>(paths.resultAcks(labOrderId)),
+    acknowledgeResult: (labOrderId: string, orderVersion: number, key: string, note?: string) =>
+      c.request<ResultAck>('POST', paths.resultAcks(labOrderId), { body: { note: note ?? null }, ifMatch: orderVersion, idempotencyKey: key }),
+    registerPushDevice: (deviceId: string, body: { platform: 'ios' | 'android'; pushToken: string; appVersion: string | null }) => c.put<PushDevice>(paths.pushDevice(deviceId), body),
+    removePushDevice: (deviceId: string) => c.request<void>('DELETE', paths.pushDevice(deviceId)),
+    myNotifications: (unread?: boolean) => c.get<FeedPage>(paths.myNotifications, { unread: unread ? 'true' : undefined, limit: 50 }),
+    markNotificationRead: (id: string, version: number) => c.post<StaffNotification>(paths.myNotificationRead(id), undefined, { ifMatch: version }),
 
     portalPatients: () => c.get<PortalPatientList>(paths.portalPatients),
     portalPatient: (id: string) => c.get<PortalPatient>(paths.portalPatient(id)),

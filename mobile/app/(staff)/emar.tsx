@@ -10,6 +10,9 @@ import { useI18n } from '../../src/i18n';
 import { submitOrQueue } from '../../src/offline/submit';
 import { Avatar, Badge, Button, Empty, Field, ProblemView, QueryView, Row, Screen, Section, Segmented, T, Toast } from '../../src/ui/components';
 import { RequireScreen } from '../../src/ui/nav';
+import { awaitScan } from '../../src/ui/scanBus';
+import { canOpen } from '../../src/auth/roles';
+import { router } from 'expo-router';
 import { SyncBanner } from '../../src/ui/SyncBanner';
 import { space } from '../../src/ui/theme';
 
@@ -17,7 +20,7 @@ const REASONS: EmarNotGivenRequest['reasonCode'][] = ['patient_refused', 'clinic
 
 function Administer({ task, onDone }: { task: EmarTask; onDone: (msg: string) => void }) {
   const { t } = useI18n();
-  const { ep, api, queue, online } = useApp();
+  const { ep, api, queue, online, user } = useApp();
   const order = useQuery({ queryKey: ['emarOrder', task.orderId], queryFn: () => ep.emarOrder(task.orderId) });
   const [scanned, setScanned] = useState('');
   const [checker, setChecker] = useState('');
@@ -53,8 +56,12 @@ function Administer({ task, onDone }: { task: EmarTask; onDone: (msg: string) =>
           <Segmented label={t('status')} value={mode} onChange={setMode} options={[{ value: 'give', label: t('administer') }, { value: 'not', label: t('notGiven') }]} />
           {mode === 'give' ? (
             <>
+              {canOpen(user?.roles ?? [], 'wristbandScan') ? (
+                <Button kind="secondary" compact icon="scan-outline" title={t('scanWristband')} style={{ alignSelf: 'flex-start', marginBottom: space.m }}
+                  onPress={() => { awaitScan(setScanned); router.push({ pathname: '/(staff)/scan', params: { return: '1' } }); }} />
+              ) : null}
               <Field label={t('scanConfirm')} value={scanned} onChangeText={setScanned} autoCapitalize="none" autoCorrect={false}
-                error={scanned.trim() && !patientMatches ? (t('patientId') + ' ≠') : null} />
+                error={scanned.trim() && !patientMatches ? (t('patientId') + ' ≠') : null} forceError={!!scanned.trim() && !patientMatches} />
               <Field label={t('secondChecker')} value={checker} onChangeText={setChecker} autoCapitalize="none" hint={t('highAlert')} />
               {task.withinWindow === false ? <Field label={t('lateReason')} value={late} onChangeText={setLate} /> : null}
               {err ? <ProblemView error={err} /> : null}

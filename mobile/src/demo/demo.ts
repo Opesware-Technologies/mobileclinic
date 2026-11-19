@@ -41,7 +41,29 @@ const patients = [
   { id: 'p2', clinicNumber: 'DEMO-0002', fullName: 'Jean Exemple', age: 61, gender: 'male', phone: '+000 000 0002', village: 'Fictown', knownAllergies: [], chronicConditions: ['Hypertension'], registeredAt: iso(50000), version: 3, facilityId: 'FAC-DEMO-1' },
   { id: 'p3', clinicNumber: 'DEMO-0003', fullName: 'Grace Placeholder', age: 7, gender: 'female', phone: '+000 000 0003', village: 'Mockford', knownAllergies: [], chronicConditions: [], registeredAt: iso(9000), version: 1, facilityId: 'FAC-DEMO-1' },
 ];
+const TILES: Record<string, [string, number | null, string?, string?][]> = {
+  triage_nurse: [['queue_waiting', 3], ['emar_doses_due', 2], ['emar_doses_overdue', 1], ['worklist_triage_open', 2], ['early_warning_alerts', null, 'not_available', 'NEWS2 is computed on request and no evaluation is stored, so there is no alert count']],
+  clinician: [['queue_waiting', 3], ['critical_results_unacknowledged', 1], ['inbox_unsigned_mine', 3], ['worklist_doctor_open', 2]],
+  pharmacist: [['worklist_pharmacy_open', 2], ['worklist_pharmacy_urgent', 1]],
+  lab_technician: [['lab_orders_pending', 1], ['lab_orders_in_progress', 1], ['lab_orders_stat_open', 0], ['worklist_lab_open', 2]],
+};
+const banner = (id: string) => {
+  const p = patients.find((x) => x.id === id) ?? patients[0]!;
+  return { patientId: p.id, facilityId: 'FAC-DEMO-1', fullName: p.fullName, ageYears: p.age, sex: p.gender, mrn: p.clinicNumber, nationalHealthId: null,
+    allergies: p.knownAllergies, allergiesRecorded: p.id !== 'p3', isolation: p.id === 'p2' ? 'Contact precautions (demo)' : null, version: p.version };
+};
 const routes: [RegExp, () => unknown][] = [
+  [/practitioner-dashboard$/, () => ({ generatedAt: iso(0), facilityId: null, roles: [demoRole()], emarWindowMinutes: 60,
+    tiles: (TILES[demoRole()] ?? []).map(([key, count, status, note]) => ({ key, role: demoRole(), count, status: status ?? 'ok', note: note ?? null })) })],
+  [/patients\/(p\d)\/banner$/, () => banner(lastPath.split('/').slice(-2)[0]!)],
+  [/patient-lookup$/, () => ({ items: patients.map((p) => ({ patientId: p.id, facilityId: 'FAC-DEMO-1', fullName: p.fullName, ageYears: p.age, sex: p.gender, mrn: p.clinicNumber })), nextCursor: null })],
+  [/wristbands\/[^/]+$/, () => ({ wristband: { code: 'WB-DEMO-1', patientId: 'p1', facilityId: 'FAC-DEMO-1', issuedBy: 'demo', issuedAt: iso(500), active: true, revokedAt: null }, banner: banner('p1') })],
+  [/lab-results\/[^/]+\/acknowledgements$/, () => ({ items: [] })],
+  [/my-notifications/, () => ({ items: [
+    { id: 'n1', facilityId: 'FAC-DEMO-1', category: 'result', messageKey: 'lab.result.critical', refType: 'lab_order', refId: 'l2', createdAt: iso(12), readAt: null, version: 1 },
+    { id: 'n2', facilityId: 'FAC-DEMO-1', category: 'medication', messageKey: 'emar.dose.overdue', refType: 'emar_task', refId: 'm2', createdAt: iso(40), readAt: null, version: 1 },
+    { id: 'n3', facilityId: 'FAC-DEMO-1', category: 'alert', messageKey: 'queue.target.exceeded', refType: null, refId: null, createdAt: iso(300), readAt: iso(200), version: 2 },
+  ], nextCursor: null, unread: 2 })],
   [/identity\/me$/, () => ({ tenantId: 'demo-tenant', actorId: 'demo-user', roles: [demoRole()], facilityIds: ['FAC-DEMO-1'], mfaVerified: true, permissions: [] })],
   [/patient-access\/patients\/p\d$/, () => patients[0]],
   [/patient-access\/patients/, () => ({ items: patients, nextCursor: null })],
@@ -60,7 +82,7 @@ const routes: [RegExp, () => unknown][] = [
   ]],
   [/lab-orders/, () => ({ items: [
     { id: 'l1', accessionNumber: 'ACC-DEMO-1', patientName: 'Jean Exemple', testName: 'Full blood count', urgency: 'routine', status: 'received', specimenStatus: 'received', hasCriticalResult: false, requestedAt: iso(120) },
-    { id: 'l2', accessionNumber: 'ACC-DEMO-2', patientName: 'Amina Test', testName: 'Malaria RDT', urgency: 'urgent', status: 'completed', specimenStatus: 'received', hasCriticalResult: true, requestedAt: iso(60), results: 'Synthetic result' },
+    { id: 'l2', accessionNumber: 'ACC-DEMO-2', patientName: 'Amina Test', testName: 'Malaria RDT', urgency: 'urgent', status: 'completed', specimenStatus: 'received', hasCriticalResult: true, requestedAt: iso(60), version: 3, results: [{ parameter: 'P. falciparum antigen', value: 'Positive', unit: '', referenceRange: 'Negative', flag: 'critical' }] },
   ], nextCursor: null })],
   [/queues\//, () => ({ items: [
     { id: 'w1', queue: 'pharmacy', patientName: 'Jean Exemple', title: 'Amoxicillin (demo) 500 mg', priority: 'routine', quantity: 21, status: 'open', createdAt: iso(25), version: 1 },
@@ -79,11 +101,19 @@ const routes: [RegExp, () => unknown][] = [
   [/notifications/, () => ({ items: [], nextCursor: null })],
 ];
 
+let lastPath = '';
 export const demoFetch: typeof fetch = async (input, init) => {
   const url = typeof input === 'string' ? input : input instanceof URL ? input.href : (input as Request).url;
   const path = url.split('?')[0]!;
+  lastPath = path;
   await new Promise((r) => setTimeout(r, 150));
-  if (init?.method && init.method !== 'GET') return new Response(JSON.stringify({ id: 'demo', status: 'ok' }), { status: 201, headers: { 'Content-Type': 'application/json' } });
+  if (init?.method === 'DELETE') return new Response(null, { status: 204 });
+  if (init?.method && init.method !== 'GET') {
+    const body = /\/wristbands$/.test(path) ? { code: 'WB-DEMO-2', patientId: 'p1', facilityId: 'FAC-DEMO-1', issuedBy: 'demo', issuedAt: iso(0), active: true, revokedAt: null }
+      : /acknowledgements$/.test(path) ? { id: 'ack1', labOrderId: 'l2', orderVersion: 3, facilityId: 'FAC-DEMO-1', patientId: 'p1', acknowledgedBy: 'demo-user', acknowledgedAt: iso(0), note: null }
+      : { id: 'demo', status: 'ok' };
+    return new Response(JSON.stringify(body), { status: 201, headers: { 'Content-Type': 'application/json' } });
+  }
   const hit = routes.find(([re]) => re.test(path));
   if (!hit) return new Response(JSON.stringify({ title: 'Not Found', status: 404 }), { status: 404, headers: { 'Content-Type': 'application/problem+json' } });
   return new Response(JSON.stringify(hit[1]()), { status: 200, headers: { 'Content-Type': 'application/json' } });
