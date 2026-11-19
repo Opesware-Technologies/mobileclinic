@@ -41,6 +41,7 @@ export function ResultsList() {
           const n = abnormal(r);
           return (
             <Row key={r.id} title={r.testName} subtitle={`${t('releasedOn')} ${date(r.releasedAt, lang)}`} onPress={() => open(r.id)} last={i === items.length - 1}
+              priority={r.hasCriticalResult || r.observations.some((o) => ['HH', 'LL'].includes(flagOf(o))) ? 'critical' : undefined}
               leading={<Avatar icon="flask-outline" tone="teal" />}
               right={<View style={{ alignItems: 'flex-end', gap: 4 }}>
                 {r.seen === false ? <Badge text={t('newBadge')} tone="info" /> : null}

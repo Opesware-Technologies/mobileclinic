@@ -1,6 +1,25 @@
 import { Stack } from 'expo-router';
+import { PatientSelectionProvider } from '../../src/patient/hooks';
+import { usePT } from '../../src/patient/strings';
 import { stackOptions } from '../../src/ui/nav';
 
 export default function PatientLayout() {
-  return <Stack screenOptions={stackOptions}><Stack.Screen name="(tabs)" options={{ headerShown: false }} /></Stack>;
+  const { t } = usePT();
+  return (
+    <PatientSelectionProvider>
+      <Stack screenOptions={stackOptions}>
+        <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+        <Stack.Screen name="appointment/[id]" options={{ title: t('appointment') }} />
+        <Stack.Screen name="appointment/request" options={{ title: t('requestTitle'), presentation: 'modal' }} />
+        <Stack.Screen name="result/[id]" options={{ title: t('results') }} />
+        <Stack.Screen name="document/[id]" options={{ title: t('documents') }} />
+        <Stack.Screen name="bill/[id]" options={{ title: t('invoice') }} />
+        <Stack.Screen name="receipt/[id]" options={{ title: t('receipt') }} />
+        <Stack.Screen name="inbox" options={{ title: t('inbox') }} />
+        <Stack.Screen name="message/[id]" options={{ title: t('message') }} />
+        <Stack.Screen name="compose" options={{ title: t('compose'), presentation: 'modal' }} />
+        <Stack.Screen name="settings" options={{ title: t('settings') }} />
+      </Stack>
+    </PatientSelectionProvider>
+  );
 }

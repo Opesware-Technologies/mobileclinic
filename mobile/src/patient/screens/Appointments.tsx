@@ -1,7 +1,7 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
-import { Button, Card, Field, KeyValue, NotAvailable, ProblemView, Screen, Section, Segmented, Row, Skeleton, T, Toast, useWide } from '../../ui/components';
+import { Button, Card, Field, KeyValue, NotAvailable, ProblemView, Screen, Section, Segmented, Row, Skeleton, T, Toast, useWide, FormSection } from '../../ui/components';
 import { space } from '../../ui/theme';
 import { dateTime, dayParts, isFutureDate } from '../format';
 import { useAppointments, useCancelAppointment, useItem, useRequestAppointment, useRescheduleAppointment } from '../hooks';
@@ -117,17 +117,19 @@ export function RequestAppointmentScreen() {
   return (
     <Screen actionBar={<Button title={t('sendRequest')} disabled={!valid} onPress={() => setConfirm(true)} />}>
       <T variant="secondary" muted>{t('requestIntro')}</T>
-      <Card title={t('visitType')}>
+      <FormSection title={t('visitType')}>
         {TYPES.map((k, i) => <Row key={k} title={t(k)} onPress={() => setType(k)} last={i === TYPES.length - 1}
           accessibilityLabel={`${t(k)}${type === k ? ', ✓' : ''}`} right={type === k ? <T style={{ color: '#00706E', fontWeight: '700' }}>✓</T> : undefined} />)}
-      </Card>
-      <Card>
+      </FormSection>
+      <FormSection title={t('when')}>
         <Field label={t('preferredDate')} hint={t('preferredDateHint')} value={date} onChangeText={setDate} error={isFutureDate(date) ? null : t('dateInvalid')} keyboardType="numbers-and-punctuation" autoCorrect={false} />
         <T variant="label" style={{ marginBottom: space.s }}>{t('period')}</T>
         <Segmented label={t('period')} value={period} onChange={setPeriod} options={[{ value: 'morning', label: t('morning') }, { value: 'afternoon', label: t('afternoon') }, { value: 'any', label: t('any') }]} />
         <View style={{ height: space.l }} />
+      </FormSection>
+      <FormSection title={t('reasonForVisit')}>
         <Field label={t('reasonForVisit')} value={reason} onChangeText={setReason} multiline error={reason.trim().length >= 3 ? null : t('reasonRequired')} style={{ minHeight: 88, textAlignVertical: 'top', paddingTop: space.m }} />
-      </Card>
+      </FormSection>
       <Sheet visible={confirm} onClose={() => setConfirm(false)} title={t('requestTitle')} body={`${t(type)} · ${date} · ${t(period)}`}>
         {m.error ? (isUnavailable(m.error) ? <NotAvailable /> : <ProblemView error={m.error} />) : null}
         <Button title={t('sendRequest')} haptic busy={m.isPending} onPress={() => m.mutate({ preferredDate: date, period, visitType: type, reason: reason.trim() }, { onSuccess: () => setConfirm(false) })} />

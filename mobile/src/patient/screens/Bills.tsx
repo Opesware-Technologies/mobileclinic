@@ -1,7 +1,7 @@
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, View } from 'react-native';
-import { Avatar, Button, Card, Field, KeyValue, NotAvailable, ProblemView, Row, Screen, Section, Segmented, Skeleton, Stat, T, Toast, useWide } from '../../ui/components';
+import { Avatar, Button, Card, Field, KeyValue, NotAvailable, ProblemView, Row, Screen, Section, Segmented, Skeleton, Stat, Stepper, T, Toast, useWide } from '../../ui/components';
 import { colors, space } from '../../ui/theme';
 import { date, money, normaliseMsisdn } from '../format';
 import { useInvoices, useItem, usePay } from '../hooks';
@@ -120,6 +120,7 @@ export function PaySheet({ visible, inv, onClose, onDone }: { visible: boolean; 
   return (
     <Sheet visible={visible} onClose={close} title={step === 'confirm' ? t('payConfirmTitle') : t('payTitle')}
       body={step === 'confirm' ? t('payConfirmBody', { phone: msisdn ?? '' }) : undefined}>
+      {step !== 'failed' ? <Stepper steps={[t('payerPhone'), t('confirm'), t('payPending').replace('…', '')]} current={step === 'form' ? 0 : step === 'confirm' ? 1 : 2} /> : null}
       {step === 'form' ? (
         <>
           <T variant="label">{t('provider')}</T>

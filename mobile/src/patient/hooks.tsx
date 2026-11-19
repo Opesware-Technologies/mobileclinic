@@ -8,7 +8,7 @@ import { useApp } from '../AppProvider';
 import { usePortalPatients } from '../ui/portal';
 import type { PortalPatient } from '../api/types';
 import { createPatientApi, type PatientApi } from './api';
-import type { Contact, MoMoProvider } from './types';
+import type { Appointment, Contact, Invoice, LabResult, Message, MoMoProvider, PortalDocument, Prescription } from './types';
 
 export function usePatientApi(): PatientApi {
   const { api } = useApp();
@@ -33,22 +33,17 @@ export function useSelection(): Sel {
 }
 export const usePid = () => useSelection().patient?.id ?? null;
 
-type ListKey = 'appointments' | 'labResults' | 'prescriptions' | 'invoices' | 'documents' | 'messages';
-function useList<K extends ListKey>(k: K) {
+function useList<T>(k: string, fn: (api: PatientApi, pid: string) => Promise<{ items: T[] }>) {
   const pid = usePid();
   const papi = usePatientApi();
-  return useQuery({
-    queryKey: ['portal', pid, k],
-    queryFn: () => papi[k](pid!) as ReturnType<PatientApi[K]>,
-    enabled: !!pid,
-  });
+  return useQuery({ queryKey: ['portal', pid, k], queryFn: () => fn(papi, pid!), enabled: !!pid });
 }
-export const useAppointments = () => useList('appointments');
-export const useResults = () => useList('labResults');
-export const usePrescriptions = () => useList('prescriptions');
-export const useInvoices = () => useList('invoices');
-export const useDocuments = () => useList('documents');
-export const useMessages = () => useList('messages');
+export const useAppointments = () => useList<Appointment>('appointments', (a, p) => a.appointments(p));
+export const useResults = () => useList<LabResult>('labResults', (a, p) => a.labResults(p));
+export const usePrescriptions = () => useList<Prescription>('prescriptions', (a, p) => a.prescriptions(p));
+export const useInvoices = () => useList<Invoice>('invoices', (a, p) => a.invoices(p));
+export const useDocuments = () => useList<PortalDocument>('documents', (a, p) => a.documents(p));
+export const useMessages = () => useList<Message>('messages', (a, p) => a.messages(p));
 
 /** A list query narrowed to one item; `missing` when the list loaded but the id is not in it. */
 export function useItem<T extends { id: string }>(q: { data?: { items: T[] }; error: unknown; isPending: boolean; refetch: () => unknown; fetchStatus?: string }, id: string | undefined) {

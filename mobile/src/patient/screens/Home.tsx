@@ -1,7 +1,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router } from 'expo-router';
 import { Pressable, View } from 'react-native';
-import { Avatar, Card, Grid, ProblemView, Screen, Segmented, Skeleton, Stat, T } from '../../ui/components';
+import { Avatar, Card, Grid, Hero, HeroPill, ProblemView, Screen, Segmented, Skeleton, Stat, T } from '../../ui/components';
 import { colors, radius, shadow, space } from '../../ui/theme';
 import { dateTime, dayParts, money } from '../format';
 import { useAppointments, useInvoices, useMessages, useResults, useSelection } from '../hooks';
@@ -37,7 +37,7 @@ export function HomeScreen() {
 
   if (!p) {
     return (
-      <Screen title={t(greeting())}>
+      <Screen hero={<Hero title={t(greeting())} />}>
         {sel.q.error ? <ProblemView error={sel.q.error} onRetry={() => sel.q.refetch()} /> : sel.q.isPending ? <Card><Skeleton rows={4} /></Card> : <Card><T muted>{t('noUpcoming')}</T></Card>}
       </Screen>
     );
@@ -49,7 +49,8 @@ export function HomeScreen() {
   const unread = msgs.data?.items.filter((m) => !m.read).length;
 
   return (
-    <Screen title={`${t(greeting())}${first ? `, ${first}` : ''}`} subtitle={`${t('clinicNumber')} ${p.clinicNumber}`} onRefresh={refresh} refreshing={appts.isRefetching} footer>
+    <Screen hero={<Hero title={`${t(greeting())}${first ? `, ${first}` : ''}`} subtitle={`${p.fullName} · ${t('clinicNumber')} ${p.clinicNumber}`}
+      right={unread ? <HeroPill icon="mail-unread-outline" text={`${unread} ${t('unread')}`} /> : undefined} />} onRefresh={refresh} refreshing={appts.isRefetching} footer>
       {sel.patients.length > 1 ? <Segmented label={t('patientFor')} value={p.id} onChange={sel.select} options={sel.patients.map((x) => ({ value: x.id, label: x.fullName.split(' ')[0]! }))} /> : null}
 
       <Card title={t('nextVisit')} right={<T variant="label" style={{ color: colors.tealText }} onPress={() => router.push('/(patient)/(tabs)/appointments')} accessibilityRole="link">{t('viewAll')}</T>}>
