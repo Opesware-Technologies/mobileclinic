@@ -2243,6 +2243,9 @@
  "GET /api/v1/patient-access/portal-links": [
   "admin"
  ],
+ "GET /api/v1/patient-access/portal-policy": [
+  "admin"
+ ],
  "GET /api/v1/patient-access/portal/patients": [
   "patient"
  ],
@@ -2250,6 +2253,9 @@
   "patient"
  ],
  "GET /api/v1/patient-access/portal/patients/{id}/contact": [
+  "patient"
+ ],
+ "GET /api/v1/patient-access/portal/patients/{id}/links": [
   "patient"
  ],
  "GET /api/v1/patient-access/wristbands/{code}": [
@@ -5323,6 +5329,9 @@
  "POST /api/v1/patient-access/portal-links/{id}/revoke": [
   "admin"
  ],
+ "POST /api/v1/patient-access/portal/patients/{id}/links/{linkId}/revoke": [
+  "patient"
+ ],
  "POST /api/v1/patient-engagement/contact-opt-outs": [
   "admin",
   "clinician"
@@ -6556,6 +6565,9 @@
   "clinician"
  ],
  "PUT /api/v1/patient-access/patients/{id}/clinic-number": [
+  "admin"
+ ],
+ "PUT /api/v1/patient-access/portal-policy": [
   "admin"
  ],
  "PUT /api/v1/patient-access/portal/patients/{id}/contact": [
