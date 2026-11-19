@@ -6,7 +6,7 @@ Creating operations take the header `Idempotency-Key` (maximum 128 characters). 
 - Where the header is required and missing, the server answers `400`.
 - Webhook subscription creation follows the same rule; a replayed creation does not show the signing secret again (it is shown once).
 
-## Operations that require the header (310)
+## Operations that require the header (314)
 
 - `POST /api/v1/adr-reporting/adr-reports`
 - `POST /api/v1/ambulance-fleet/catalogue`
@@ -182,6 +182,7 @@ Creating operations take the header `Idempotency-Key` (maximum 128 characters). 
 - `POST /api/v1/outpatient-clinical/nursing/preconsults`
 - `POST /api/v1/outpatient-clinical/patient-queue/service-points`
 - `POST /api/v1/outpatient-clinical/patient-queue/tickets`
+- `POST /api/v1/outpatient-clinical/portal/patients/{patientId}/appointments`
 - `POST /api/v1/outpatient-clinical/preconsults`
 - `POST /api/v1/outpatient-clinical/referral-directory`
 - `POST /api/v1/outpatient-clinical/referrals`
@@ -203,6 +204,8 @@ Creating operations take the header `Idempotency-Key` (maximum 128 characters). 
 - `POST /api/v1/patient-engagement/notification-templates`
 - `POST /api/v1/patient-engagement/notifications`
 - `POST /api/v1/patient-engagement/notifications/{id}/receipt`
+- `POST /api/v1/patient-engagement/portal-messages/{id}/replies`
+- `POST /api/v1/patient-engagement/portal/patients/{patientId}/messages`
 - `POST /api/v1/patient-engagement/secure-comms/escalations`
 - `POST /api/v1/patient-engagement/secure-comms/on-call`
 - `POST /api/v1/patient-engagement/secure-comms/threads`
@@ -254,6 +257,7 @@ Creating operations take the header `Idempotency-Key` (maximum 128 characters). 
 - `POST /api/v1/revenue-cycle/payment-collections`
 - `POST /api/v1/revenue-cycle/payment-gateways`
 - `POST /api/v1/revenue-cycle/payments/{id}/reconciliation`
+- `POST /api/v1/revenue-cycle/portal/patients/{patientId}/invoices/{invoiceId}/mobile-money-payments`
 - `POST /api/v1/revenue-cycle/refunds`
 - `POST /api/v1/revenue-cycle/refunds/{id}/decision`
 - `POST /api/v1/revenue-cycle/tariff-prices`

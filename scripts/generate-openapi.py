@@ -673,6 +673,108 @@ def typed_clinical_remainders(paths, schemas):
         "responses": {**jok("200", "OK", ref("PortalPatient")), **forb, **nf, **err}}}
 
 
+def patient_portal_backend(paths, schemas):
+    """Patient portal backend (Medicabria mobile app): role patient ONLY, every path scoped to one of the caller's linked patients (patient_access portal link,
+    D421) and forced RLS. Another patient's id answers 404 like an unknown one. Each path is gated by its module flag (default OFF)."""
+    s_ = lambda t, **k: {"type": t, **k}
+    nul = lambda t, **k: {"type": [t, "null"], **k}
+    arr = lambda items: {"type": "array", "items": items}
+    obj = lambda req, props, desc=None: {"type": "object", "required": req, "properties": props, **({"description": desc} if desc else {})}
+    page = lambda name, item: schemas.__setitem__(name, {"type": "object", "required": ["items"], "properties": {"items": arr(ref(item)), "nextCursor": nul("string")}})
+    dt = lambda: s_("string", format="date-time")
+    ndt = lambda: nul("string", format="date-time")
+    P = {"$ref": "#/components/responses/Problem"}
+    pp = {"name": "patientId", "in": "path", "required": True, "schema": s_("string")}
+    idp = {"name": "id", "in": "path", "required": True, "schema": s_("string")}
+    cl = [{"$ref": "#/components/parameters/Cursor"}, {"$ref": "#/components/parameters/Limit"}]
+    ikey = {"$ref": "#/components/parameters/IdempotencyKeyRequired"}
+    ifm = {"name": "If-Match", "in": "header", "required": True, "schema": s_("string"), "description": "Record version (optimistic concurrency)"}
+    pr = "Role patient only (checked before any header or body); the patient must be linked to the caller's account, otherwise 404. "
+
+    def op(method, path, oid, tag, prod, desc, params, out, code="200", body=None, errs=("400", "403", "404")):
+        o = {"tags": [tag], "operationId": oid, "x-opes-product": prod, "description": desc, "parameters": params,
+             "responses": {**jok(code, "OK", ref(out)), **{e: P for e in errs}, "default": P}}
+        if body: o["requestBody"] = jbody(body)
+        paths.setdefault(path, {})[method] = o
+
+    # outpatient_clinical: appointments
+    schemas["PortalAppointmentRequest"] = obj(["facilityId", "visitTypeCode", "startsAt", "endsAt"], {"facilityId": s_("string"), "visitTypeCode": s_("string"), "startsAt": dt(), "endsAt": dt()})
+    schemas["PortalAppointmentCancel"] = obj(["reason"], {"reason": s_("string", minLength=1, maxLength=300)})
+    schemas["PortalAppointmentReschedule"] = obj(["startsAt", "endsAt"], {"startsAt": dt(), "endsAt": dt(), "reason": nul("string", maxLength=300)})
+    page("PortalAppointmentPage", "Appointment")
+    b, t, pr_ = "/api/v1/outpatient-clinical/portal/patients/{patientId}/appointments", "outpatient_clinical", "clinical-records"
+    op("get", b, "listMyPortalAppointments", t, pr_, pr + "Keyset page, newest start first. Flag api.outpatient_clinical.", [pp] + cl, "PortalAppointmentPage")
+    op("post", b, "requestMyPortalAppointment", t, pr_, pr + "Asks for a visit: status requested, channel portal; the clinic confirms. Idempotent on the key.", [pp, ikey], "Appointment", code="201", body="PortalAppointmentRequest", errs=("400", "403", "404", "409"))
+    op("get", b + "/{id}", "getMyPortalAppointment", t, pr_, pr + "One of the patient's own appointments.", [pp, idp], "Appointment")
+    op("post", b + "/{id}/cancel", "cancelMyPortalAppointment", t, pr_, pr + "Cancels a requested or confirmed visit; reason required; audited.", [pp, idp, ifm], "Appointment", body="PortalAppointmentCancel", errs=("400", "403", "404", "409", "412"))
+    op("post", b + "/{id}/reschedule", "rescheduleMyPortalAppointment", t, pr_, pr + "The old visit becomes rescheduled and a NEW requested visit is returned; audited.", [pp, idp, ifm], "Appointment", body="PortalAppointmentReschedule", errs=("400", "403", "404", "409", "412"))
+
+    # diagnostics: released results only
+    schemas["PortalLabResult"] = obj(["id", "accessionNumber", "testName", "versionNo", "kind", "results", "releasedAt"], {"id": s_("string"), "accessionNumber": s_("string"), "testName": s_("string"), "testCategory": s_("string"),
+        "requestedAt": dt(), "versionNo": s_("integer"), "kind": s_("string", enum=["original", "correction", "addendum"]), "results": {"description": "The released (signed) result set of the latest version"},
+        "interpretation": nul("string"), "hasCritical": s_("boolean"), "releasedAt": dt()}, "A RELEASED lab result (a signed result version exists); unreleased results are never returned")
+    schemas["PortalImagingResult"] = obj(["id", "studyNumber", "studyType", "signedAt"], {"id": s_("string"), "studyNumber": s_("string"), "studyType": s_("string"), "bodyPart": s_("string"), "orderedAt": dt(),
+        "findings": nul("string"), "interpretation": nul("string"), "signedAt": dt()}, "A completed imaging study with a signed final report")
+    page("PortalLabResultPage", "PortalLabResult"); page("PortalImagingResultPage", "PortalImagingResult")
+    b, t, pr_ = "/api/v1/diagnostics/portal/patients/{patientId}", "diagnostics", "lab-imaging-results"
+    op("get", b + "/lab-results", "listMyPortalLabResults", t, pr_, pr + "RELEASED lab results only (latest signed version). Flag api.diagnostics.", [pp] + cl, "PortalLabResultPage")
+    op("get", b + "/imaging-results", "listMyPortalImagingResults", t, pr_, pr + "Signed final imaging reports only. Flag api.diagnostics.", [pp] + cl, "PortalImagingResultPage")
+
+    # orders_medication: active prescriptions
+    schemas["PortalPrescriptionLine"] = obj(["lineNo", "medicationName"], {"lineNo": s_("integer"), "medicationName": s_("string"), "dosage": s_("string"), "frequency": s_("string"), "durationDays": s_("integer"),
+        "quantityOrdered": s_("integer"), "quantityDispensed": s_("integer"), "instructions": s_("string")})
+    schemas["PortalPrescription"] = obj(["id", "state", "createdAt", "lines"], {"id": s_("string"), "facilityId": nul("string"), "encounterId": s_("string"), "state": s_("string", enum=["ordered", "pharmacist_verified", "partially_dispensed"]),
+        "createdAt": dt(), "verifiedAt": ndt(), "lines": arr(ref("PortalPrescriptionLine"))})
+    page("PortalPrescriptionPage", "PortalPrescription")
+    op("get", "/api/v1/orders-medication/portal/patients/{patientId}/prescriptions", "listMyPortalPrescriptions", "orders_medication", "e-prescribing-pharmacy", pr + "ACTIVE prescriptions only. Flag api.orders_medication.", [pp] + cl, "PortalPrescriptionPage")
+
+    # revenue_cycle: invoices, payments, mobile money
+    schemas["PortalInvoice"] = obj(["id", "invoiceNumber", "status", "totalAmount", "balanceDue"], {"id": s_("string"), "facilityId": nul("string"), "invoiceNumber": s_("string"), "issuedAt": dt(), "dueDate": s_("string", format="date"),
+        "status": s_("string", enum=["unpaid", "partial", "paid", "void"]), "subtotal": s_("integer"), "tax": s_("integer"), "discount": s_("integer"), "totalAmount": s_("integer"), "balanceDue": s_("integer")}, "Amounts in minor units")
+    schemas["PortalPayment"] = obj(["id", "invoiceId", "amount", "method", "paidAt"], {"id": s_("string"), "invoiceId": s_("string"), "invoiceNumber": s_("string"), "paymentNumber": s_("string"), "amount": s_("integer"),
+        "method": s_("string"), "provider": nul("string"), "paidAt": dt()})
+    schemas["PortalMobileMoneyRequest"] = obj(["amount", "provider", "payerPhone"], {"amount": s_("integer", minimum=1), "provider": s_("string"), "payerPhone": s_("string", pattern="^\\+?[0-9]{8,15}$")})
+    schemas["PortalMobileMoneyCollection"] = obj(["id", "invoiceId", "status"], {"id": s_("string"), "facilityId": nul("string"), "invoiceId": s_("string"), "provider": s_("string"), "amount": s_("integer"), "currency": s_("string"),
+        "payerMasked": s_("string"), "status": s_("string"), "providerTransactionId": nul("string"), "failureReason": nul("string"), "paymentId": nul("string"), "paymentUrl": nul("string"),
+        "requestedBy": s_("string"), "requestedAt": s_("string"), "updatedAt": s_("string")})
+    page("PortalInvoicePage", "PortalInvoice"); page("PortalPaymentPage", "PortalPayment")
+    b, t, pr_ = "/api/v1/revenue-cycle/portal/patients/{patientId}", "revenue_cycle", "billing-payments"
+    op("get", b + "/invoices", "listMyPortalInvoices", t, pr_, pr + "Issued invoices (drafts hidden). Flag api.revenue_cycle.", [pp] + cl, "PortalInvoicePage")
+    op("get", b + "/payments", "listMyPortalPayments", t, pr_, pr + "Payments recorded against the patient's invoices. Flag api.revenue_cycle.", [pp] + cl, "PortalPaymentPage")
+    op("post", b + "/invoices/{invoiceId}/mobile-money-payments", "payMyPortalInvoiceByMobileMoney", t, pr_, pr + "Starts a mobile-money collection through the payment-provider port; 202 pending until the provider confirms. Needs flags api.revenue_cycle and api.provider_adapters. Idempotent on the key.",
+       [pp, {"name": "invoiceId", "in": "path", "required": True, "schema": s_("string")}, ikey], "PortalMobileMoneyCollection", code="202", body="PortalMobileMoneyRequest", errs=("400", "403", "404", "409", "503"))
+
+    # governance: documents
+    schemas["PortalDocument"] = obj(["id", "templateType", "title", "verificationCode"], {"id": s_("string"), "templateType": s_("string"), "title": s_("string"), "issuedDate": s_("string"), "facilityName": s_("string"),
+        "clinicianName": s_("string"), "verificationCode": s_("string"), "createdAt": dt()})
+    page("PortalDocumentPage", "PortalDocument")
+    op("get", "/api/v1/governance/portal/patients/{patientId}/documents", "listMyPortalDocuments", "governance", "platform-governance", pr + "Non-voided generated documents with their verification code. Flag api.governance.", [pp] + cl, "PortalDocumentPage")
+
+    # patient_access: contact details
+    schemas["PortalContact"] = obj(["patientId", "phone", "version"], {"patientId": s_("string"), "phone": s_("string"), "village": nul("string"), "region": nul("string"), "emergencyContact": nul("string"),
+        "preferredLanguage": nul("string"), "version": s_("integer")})
+    schemas["PortalContactChange"] = obj(["phone"], {"phone": s_("string", minLength=1, maxLength=60), "village": nul("string", maxLength=200), "region": nul("string", maxLength=200), "emergencyContact": nul("string", maxLength=300),
+        "preferredLanguage": nul("string", enum=["en", "fr", "es", "pidgin", "fulfulde", None])})
+    b, t, pr_ = "/api/v1/patient-access/portal/patients/{id}/contact", "patient_access", "patient-health-id"
+    op("get", b, "getMyPortalContact", t, pr_, pr + "Own contact details with version. Flag api.patient_access.", [idp], "PortalContact")
+    op("put", b, "updateMyPortalContact", t, pr_, pr + "Updates own contact details only (identity and clinical fields never change here); If-Match; audited; outbox event.", [idp, ifm], "PortalContact", body="PortalContactChange", errs=("400", "403", "404", "409", "412"))
+
+    # patient_engagement: inbox
+    schemas["PortalNotification"] = obj(["id", "type", "channel", "message", "status", "createdAt"], {"id": s_("string"), "type": s_("string"), "channel": s_("string"), "message": s_("string"), "status": s_("string"), "createdAt": dt()},
+        "A notification sent to the patient; the destination number is never returned")
+    schemas["PortalMessage"] = obj(["id", "patientId", "direction", "subject", "body", "sentAt"], {"id": s_("string"), "patientId": s_("string"), "direction": s_("string", enum=["patient_to_clinic", "clinic_to_patient"]),
+        "subject": s_("string"), "body": s_("string"), "inReplyTo": nul("string"), "sentAt": dt(), "readAt": ndt()})
+    schemas["PortalMessageRequest"] = obj(["subject", "body"], {"subject": s_("string", minLength=1, maxLength=200), "body": s_("string", minLength=1, maxLength=4000)})
+    page("PortalNotificationPage", "PortalNotification"); page("PortalMessagePage", "PortalMessage")
+    b, t, pr_ = "/api/v1/patient-engagement", "patient_engagement", "patient-messaging"
+    op("get", b + "/portal/patients/{patientId}/notifications", "listMyPortalNotifications", t, pr_, pr + "Flag api.patient_engagement.", [pp] + cl, "PortalNotificationPage")
+    op("get", b + "/portal/patients/{patientId}/messages", "listMyPortalMessages", t, pr_, pr + "Both directions, newest first.", [pp] + cl, "PortalMessagePage")
+    op("post", b + "/portal/patients/{patientId}/messages", "sendMyPortalMessage", t, pr_, pr + "Sends a secure message to the clinic; idempotent; audited; outbox event.", [pp, ikey], "PortalMessage", code="201", body="PortalMessageRequest", errs=("400", "403", "404", "409"))
+    op("post", b + "/portal/patients/{patientId}/messages/{id}/read", "markMyPortalMessageRead", t, pr_, pr + "Marks a clinic message as read.", [pp, idp], "PortalMessage", errs=("403", "404", "409"))
+    op("get", b + "/portal-messages", "listClinicPortalMessages", t, pr_, "Admin or clinician: messages patients sent through the portal, newest first. Flag api.patient_engagement.", cl, "PortalMessagePage", errs=("400", "403"))
+    op("post", b + "/portal-messages/{id}/replies", "replyToPortalMessage", t, pr_, "Admin or clinician: replies to a patient's portal message; idempotent; audited; outbox event.", [idp, ikey], "PortalMessage", code="201", body="PortalMessageRequest", errs=("400", "403", "404", "409"))
+
+
 def typed_care_workflow(paths, schemas):
     """Care workflow automation (D370-D389): role worklists, dispense/administration actions (flag api.hospital_operations) and the clinic catalogues (flag api.revenue_cycle). All flags default OFF."""
     s_ = lambda t, **k: {"type": t, **k}
@@ -7424,6 +7526,7 @@ def build():
     typed_diagnostics(paths, schemas)
     typed_inpatient_acute(paths, schemas)
     typed_clinical_remainders(paths, schemas)
+    patient_portal_backend(paths, schemas)
     typed_revenue_cycle(paths, schemas)
     typed_cash(paths, schemas)
     typed_tariff_ledger(paths, schemas)
@@ -7649,6 +7752,7 @@ def build():
     events["modules"]["hospital_operations"] += [{"eventType": e, "aggregateType": a, "schemaVersion": 1} for e, a in [("hospital_operations.worklist.completed", "worklist_item"), ("hospital_operations.worklist.dispensed", "worklist_item"), ("hospital_operations.administration.recorded", "administration")]]
     events["modules"]["inpatient_acute"] += [{"eventType": "inpatient_acute.icu_flowsheet.recorded", "aggregateType": "icu_flowsheet", "schemaVersion": 1}]
     events["modules"]["patient_access"] += [{"eventType": e, "aggregateType": "portal_link", "schemaVersion": 1} for e in ["patient_access.portal_link.created", "patient_access.portal_link.revoked"]]
+    events["modules"]["patient_engagement"] += [{"eventType": e, "aggregateType": "portal_message", "schemaVersion": 1} for e in ["patient_engagement.portal_message.received", "patient_engagement.portal_message.replied"]]
     events["modules"]["revenue_cycle"] += [{"eventType": "revenue_cycle.charge.posted", "aggregateType": "invoice", "schemaVersion": 1}]
     events["modules"]["revenue_cycle"] += [{"eventType": "revenue_cycle.line.priced", "aggregateType": "invoice", "schemaVersion": 1}]   # D764
     for m, n in [("outpatient_clinical", "outpatient_clinical"), ("orders_medication", "orders_medication"), ("revenue_cycle", "revenue_cycle"), ("diagnostics", "diagnostics"), ("inpatient_acute", "inpatient_acute"), ("specialties", "specialties"), ("public_health", "public_health")]:

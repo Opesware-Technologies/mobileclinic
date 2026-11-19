@@ -1,6 +1,6 @@
 # Clinical records
 
-Product slug: `clinical-records`. 372 operations.
+Product slug: `clinical-records`. 377 operations.
 
 | Method | Path | Operation |
 |---|---|---|
@@ -194,6 +194,11 @@ Product slug: `clinical-records`. 372 operations.
 | GET | `/api/v1/outpatient-clinical/patient-queue/tickets/{id}` | getQueueTicket |
 | POST | `/api/v1/outpatient-clinical/patient-queue/tickets/{id}/transitions` | transitionQueueTicket |
 | GET | `/api/v1/outpatient-clinical/patients/{patientId}/vitals-history` | listPatientVitalsHistory |
+| GET | `/api/v1/outpatient-clinical/portal/patients/{patientId}/appointments` | listMyPortalAppointments |
+| POST | `/api/v1/outpatient-clinical/portal/patients/{patientId}/appointments` | requestMyPortalAppointment |
+| GET | `/api/v1/outpatient-clinical/portal/patients/{patientId}/appointments/{id}` | getMyPortalAppointment |
+| POST | `/api/v1/outpatient-clinical/portal/patients/{patientId}/appointments/{id}/cancel` | cancelMyPortalAppointment |
+| POST | `/api/v1/outpatient-clinical/portal/patients/{patientId}/appointments/{id}/reschedule` | rescheduleMyPortalAppointment |
 | GET | `/api/v1/outpatient-clinical/preconsults` | listWaitingPreconsults |
 | POST | `/api/v1/outpatient-clinical/preconsults` | recordTriage |
 | GET | `/api/v1/outpatient-clinical/record-access-log` | listRecordAccessLog |
@@ -4698,6 +4703,137 @@ Read-only (D1570). Triage and encounter vitals of one patient as recorded, newes
 | 200 | Newest first | VitalsHistoryPage |
 | 403 | RFC 9457 problem details | ProblemDetail |
 | 404 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/outpatient-clinical/portal/patients/{patientId}/appointments`
+
+Operation: `listMyPortalAppointments`  
+Tag: outpatient_clinical
+
+Role patient only (checked before any header or body); the patient must be linked to the caller's account, otherwise 404. Keyset page, newest start first. Flag api.outpatient_clinical.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `patientId` | path | yes | string |
+| `cursor` | query | no | string |
+| `limit` | query | no | integer |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | PortalAppointmentPage |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/outpatient-clinical/portal/patients/{patientId}/appointments`
+
+Operation: `requestMyPortalAppointment`  
+Tag: outpatient_clinical
+
+Role patient only (checked before any header or body); the patient must be linked to the caller's account, otherwise 404. Asks for a visit: status requested, channel portal; the clinic confirms. Idempotent on the key.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `patientId` | path | yes | string |
+| `Idempotency-Key` | header | yes | string |
+
+Request body: `PortalAppointmentRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `endsAt` | string (date-time) | yes |
+| `facilityId` | string | yes |
+| `startsAt` | string (date-time) | yes |
+| `visitTypeCode` | string | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 201 | OK | Appointment |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/outpatient-clinical/portal/patients/{patientId}/appointments/{id}`
+
+Operation: `getMyPortalAppointment`  
+Tag: outpatient_clinical
+
+Role patient only (checked before any header or body); the patient must be linked to the caller's account, otherwise 404. One of the patient's own appointments.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `patientId` | path | yes | string |
+| `id` | path | yes | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | Appointment |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/outpatient-clinical/portal/patients/{patientId}/appointments/{id}/cancel`
+
+Operation: `cancelMyPortalAppointment`  
+Tag: outpatient_clinical
+
+Role patient only (checked before any header or body); the patient must be linked to the caller's account, otherwise 404. Cancels a requested or confirmed visit; reason required; audited.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `patientId` | path | yes | string |
+| `id` | path | yes | string |
+| `If-Match` | header | yes | string |
+
+Request body: `PortalAppointmentCancel`
+
+| Field | Type | Required |
+|---|---|---|
+| `reason` | string | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | Appointment |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/outpatient-clinical/portal/patients/{patientId}/appointments/{id}/reschedule`
+
+Operation: `rescheduleMyPortalAppointment`  
+Tag: outpatient_clinical
+
+Role patient only (checked before any header or body); the patient must be linked to the caller's account, otherwise 404. The old visit becomes rescheduled and a NEW requested visit is returned; audited.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `patientId` | path | yes | string |
+| `id` | path | yes | string |
+| `If-Match` | header | yes | string |
+
+Request body: `PortalAppointmentReschedule`
+
+| Field | Type | Required |
+|---|---|---|
+| `endsAt` | string (date-time) | yes |
+| `reason` | string or null | no |
+| `startsAt` | string (date-time) | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | Appointment |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
 | default | RFC 9457 problem details | ProblemDetail |
 
 ### `GET /api/v1/outpatient-clinical/preconsults`

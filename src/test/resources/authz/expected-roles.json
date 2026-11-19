@@ -590,6 +590,12 @@
   "admin",
   "clinician"
  ],
+ "GET /api/v1/diagnostics/portal/patients/{patientId}/imaging-results": [
+  "patient"
+ ],
+ "GET /api/v1/diagnostics/portal/patients/{patientId}/lab-results": [
+  "patient"
+ ],
  "GET /api/v1/diagnostics/procedure-records": [
   "admin",
   "clinician"
@@ -901,6 +907,9 @@
  ],
  "GET /api/v1/governance/platform-audit-entries/{id}": [
   "saas_admin"
+ ],
+ "GET /api/v1/governance/portal/patients/{patientId}/documents": [
+  "patient"
  ],
  "GET /api/v1/governance/quality-incidents": [
   "admin"
@@ -1803,6 +1812,9 @@
   "admin",
   "clinician"
  ],
+ "GET /api/v1/orders-medication/portal/patients/{patientId}/prescriptions": [
+  "patient"
+ ],
  "GET /api/v1/orders-medication/prescription-orders": [
   "saas_admin",
   "admin",
@@ -2003,6 +2015,12 @@
   "admin",
   "clinician"
  ],
+ "GET /api/v1/outpatient-clinical/portal/patients/{patientId}/appointments": [
+  "patient"
+ ],
+ "GET /api/v1/outpatient-clinical/portal/patients/{patientId}/appointments/{id}": [
+  "patient"
+ ],
  "GET /api/v1/outpatient-clinical/preconsults": [
   "saas_admin",
   "admin",
@@ -2188,6 +2206,9 @@
  "GET /api/v1/patient-access/portal/patients/{id}": [
   "patient"
  ],
+ "GET /api/v1/patient-access/portal/patients/{id}/contact": [
+  "patient"
+ ],
  "GET /api/v1/patient-engagement/contact-opt-outs": [
   "admin",
   "clinician"
@@ -2216,6 +2237,16 @@
  ],
  "GET /api/v1/patient-engagement/notifications/{id}/delivery": [
   "admin"
+ ],
+ "GET /api/v1/patient-engagement/portal-messages": [
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/patient-engagement/portal/patients/{patientId}/messages": [
+  "patient"
+ ],
+ "GET /api/v1/patient-engagement/portal/patients/{patientId}/notifications": [
+  "patient"
  ],
  "GET /api/v1/patient-engagement/secure-comms/escalations": [
   "admin",
@@ -2912,6 +2943,12 @@
   "clinician",
   "cashier",
   "accountant"
+ ],
+ "GET /api/v1/revenue-cycle/portal/patients/{patientId}/invoices": [
+  "patient"
+ ],
+ "GET /api/v1/revenue-cycle/portal/patients/{patientId}/payments": [
+  "patient"
  ],
  "GET /api/v1/revenue-cycle/pricing/export": [
   "saas_admin",
@@ -5016,6 +5053,15 @@
   "clinician",
   "triage_nurse"
  ],
+ "POST /api/v1/outpatient-clinical/portal/patients/{patientId}/appointments": [
+  "patient"
+ ],
+ "POST /api/v1/outpatient-clinical/portal/patients/{patientId}/appointments/{id}/cancel": [
+  "patient"
+ ],
+ "POST /api/v1/outpatient-clinical/portal/patients/{patientId}/appointments/{id}/reschedule": [
+  "patient"
+ ],
  "POST /api/v1/outpatient-clinical/preconsults": [
   "clinician"
  ],
@@ -5185,6 +5231,16 @@
  ],
  "POST /api/v1/patient-engagement/notifications/{id}/receipt": [
   "admin"
+ ],
+ "POST /api/v1/patient-engagement/portal-messages/{id}/replies": [
+  "admin",
+  "clinician"
+ ],
+ "POST /api/v1/patient-engagement/portal/patients/{patientId}/messages": [
+  "patient"
+ ],
+ "POST /api/v1/patient-engagement/portal/patients/{patientId}/messages/{id}/read": [
+  "patient"
  ],
  "POST /api/v1/patient-engagement/secure-comms/escalations": [
   "admin",
@@ -5616,6 +5672,9 @@
  ],
  "POST /api/v1/revenue-cycle/payments/{id}/reconciliation": [
   "admin"
+ ],
+ "POST /api/v1/revenue-cycle/portal/patients/{patientId}/invoices/{invoiceId}/mobile-money-payments": [
+  "patient"
  ],
  "POST /api/v1/revenue-cycle/pricing/import": [
   "admin"
@@ -6337,6 +6396,9 @@
  ],
  "PUT /api/v1/patient-access/patients/{id}/clinic-number": [
   "admin"
+ ],
+ "PUT /api/v1/patient-access/portal/patients/{id}/contact": [
+  "patient"
  ],
  "PUT /api/v1/patient-transport/catalogue/{id}": [
   "admin"

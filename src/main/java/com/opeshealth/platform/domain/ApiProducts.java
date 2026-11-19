@@ -40,6 +40,8 @@ public final class ApiProducts {
         PREFIXES.put(api + "outpatient-clinical", "clinical-records");
         for (String r : new String[] {"stock-lots", "stock-shortfalls", "stock-summaries", "migrations", "stock-dispenses", "stock-item-thresholds", "stock-counts", "medication-safety"}) PREFIXES.put(api + "orders-medication/" + r, "e-prescribing-pharmacy");
         PREFIXES.put(api + "orders-medication/emar", "e-prescribing-pharmacy");
+        PREFIXES.put(api + "orders-medication/portal", "e-prescribing-pharmacy");   // patient portal: own active prescriptions
+        PREFIXES.put(api + "governance/portal", "platform-governance");          // patient portal: own generated documents
         for (String r : new String[] {"stock-lots", "stock-shortfalls", "stock-summaries", "migrations", "stock-dispenses", "stock-item-thresholds", "stock-counts"}) PREFIXES.put(api + "orders-medication/" + r, "e-prescribing-pharmacy");
         PREFIXES.put(api + "diagnostics", "lab-imaging-results");
         PREFIXES.put(api + "inpatient-acute", "inpatient-ward-management");

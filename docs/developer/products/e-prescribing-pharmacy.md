@@ -1,6 +1,6 @@
 # e-Prescribing and pharmacy
 
-Product slug: `e-prescribing-pharmacy`. 37 operations.
+Product slug: `e-prescribing-pharmacy`. 38 operations.
 
 | Method | Path | Operation |
 |---|---|---|
@@ -22,6 +22,7 @@ Product slug: `e-prescribing-pharmacy`. 37 operations.
 | GET | `/api/v1/orders-medication/medication-safety/datasets/active` | getActiveMedicationSafetyDataset |
 | POST | `/api/v1/orders-medication/migrations` | runStockMigration |
 | POST | `/api/v1/orders-medication/migrations/prescription-orders` | runPrescriptionOrderMigration |
+| GET | `/api/v1/orders-medication/portal/patients/{patientId}/prescriptions` | listMyPortalPrescriptions |
 | GET | `/api/v1/orders-medication/stock-counts` | listStockCounts |
 | POST | `/api/v1/orders-medication/stock-counts` | createStockCount |
 | GET | `/api/v1/orders-medication/stock-counts/{id}` | getStockCount |
@@ -440,6 +441,27 @@ Request body: `PrescriptionMigrationRequest`
 |---|---|---|
 | 200 | Reconciliation report | ReconciliationReport |
 | 403 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/orders-medication/portal/patients/{patientId}/prescriptions`
+
+Operation: `listMyPortalPrescriptions`  
+Tag: orders_medication
+
+Role patient only (checked before any header or body); the patient must be linked to the caller's account, otherwise 404. ACTIVE prescriptions only. Flag api.orders_medication.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `patientId` | path | yes | string |
+| `cursor` | query | no | string |
+| `limit` | query | no | integer |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | PortalPrescriptionPage |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
 | default | RFC 9457 problem details | ProblemDetail |
 
 ### `GET /api/v1/orders-medication/stock-counts`

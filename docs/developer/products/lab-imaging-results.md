@@ -1,6 +1,6 @@
 # Lab and imaging results
 
-Product slug: `lab-imaging-results`. 80 operations.
+Product slug: `lab-imaging-results`. 82 operations.
 
 | Method | Path | Operation |
 |---|---|---|
@@ -57,6 +57,8 @@ Product slug: `lab-imaging-results`. 80 operations.
 | GET | `/api/v1/diagnostics/pathology-records/{id}` | getPathologyRecord |
 | PUT | `/api/v1/diagnostics/pathology-records/{id}` | updatePathologyRecord |
 | POST | `/api/v1/diagnostics/pathology-records/{id}/advance` | advancePathologyRecord |
+| GET | `/api/v1/diagnostics/portal/patients/{patientId}/imaging-results` | listMyPortalImagingResults |
+| GET | `/api/v1/diagnostics/portal/patients/{patientId}/lab-results` | listMyPortalLabResults |
 | GET | `/api/v1/diagnostics/procedure-records` | listProcedureRecords |
 | POST | `/api/v1/diagnostics/procedure-records` | createProcedureRecord |
 | GET | `/api/v1/diagnostics/procedure-records/summary` | summarizeProcedureRecord |
@@ -1324,6 +1326,48 @@ Request body: `PathologyRecordAdvanceRequest`
 | 404 | RFC 9457 problem details | ProblemDetail |
 | 409 | RFC 9457 problem details | ProblemDetail |
 | 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/diagnostics/portal/patients/{patientId}/imaging-results`
+
+Operation: `listMyPortalImagingResults`  
+Tag: diagnostics
+
+Role patient only (checked before any header or body); the patient must be linked to the caller's account, otherwise 404. Signed final imaging reports only. Flag api.diagnostics.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `patientId` | path | yes | string |
+| `cursor` | query | no | string |
+| `limit` | query | no | integer |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | PortalImagingResultPage |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/diagnostics/portal/patients/{patientId}/lab-results`
+
+Operation: `listMyPortalLabResults`  
+Tag: diagnostics
+
+Role patient only (checked before any header or body); the patient must be linked to the caller's account, otherwise 404. RELEASED lab results only (latest signed version). Flag api.diagnostics.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `patientId` | path | yes | string |
+| `cursor` | query | no | string |
+| `limit` | query | no | integer |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | PortalLabResultPage |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
 | default | RFC 9457 problem details | ProblemDetail |
 
 ### `GET /api/v1/diagnostics/procedure-records`
