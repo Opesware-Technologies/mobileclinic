@@ -103,7 +103,7 @@ export const ScrubbingLogPanel: React.FC<ScrubbingLogPanelProps> = ({
     <section
       id="scrubbing-log-section"
       data-testid="scrubbing-log-section"
-      className="bg-white rounded-xl border border-slate-200 p-6 shadow-xs space-y-5"
+      className="bg-white rounded-xl border border-slate-200 p-6 space-y-5"
     >
       {/* Header Row */}
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-b border-slate-200 pb-4">
@@ -146,44 +146,44 @@ export const ScrubbingLogPanel: React.FC<ScrubbingLogPanelProps> = ({
 
       {/* 4-Column Operational Summary Strip */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
-        <div className="p-3 rounded-lg bg-slate-50 border border-slate-200">
+        <div className="p-3 rounded-lg bg-white/60 border border-slate-200">
           <div className="text-xs font-medium text-slate-500">
             Logged Export Operations
           </div>
           <div
             data-testid="scrubbing-log-total-count"
-            className="text-lg font-bold font-mono text-slate-900 tabular-nums mt-0.5"
+            className="text-lg font-bold tabular-nums text-slate-900 tabular-nums mt-0.5"
           >
             {summaryStats.totalOperations}
           </div>
           <div className="text-xs text-slate-500 mt-0.5">Non-sensitive audit entries</div>
         </div>
 
-        <div className="p-3 rounded-lg bg-slate-50 border border-slate-200">
+        <div className="p-3 rounded-lg bg-white/60 border border-slate-200">
           <div className="text-xs font-medium text-slate-500">
             Cumulative Records Exported
           </div>
-          <div className="text-lg font-bold font-mono text-slate-900 tabular-nums mt-0.5">
+          <div className="text-lg font-bold tabular-nums text-slate-900 tabular-nums mt-0.5">
             {summaryStats.totalRecordsExported.toLocaleString()}
           </div>
           <div className="text-xs text-slate-500 mt-0.5">Across all export formats</div>
         </div>
 
-        <div className="p-3 rounded-lg bg-slate-50 border border-slate-200">
+        <div className="p-3 rounded-lg bg-white/60 border border-slate-200">
           <div className="text-xs font-medium text-slate-500">
             Cumulative PII Transformations
           </div>
-          <div className="text-lg font-bold font-mono text-emerald-700 tabular-nums mt-0.5">
+          <div className="text-lg font-bold tabular-nums text-emerald-700 tabular-nums mt-0.5">
             {summaryStats.totalPiiScrubbed.toLocaleString()}
           </div>
           <div className="text-xs text-slate-500 mt-0.5">Identifiers purged or hashed</div>
         </div>
 
-        <div className="p-3 rounded-lg bg-slate-50 border border-slate-200">
+        <div className="p-3 rounded-lg bg-white/60 border border-slate-200">
           <div className="text-xs font-medium text-slate-500">
             Zero-PHI Attestation Coverage
           </div>
-          <div className="text-lg font-bold font-mono text-teal-700 tabular-nums mt-0.5">
+          <div className="text-lg font-bold tabular-nums text-teal-700 tabular-nums mt-0.5">
             {summaryStats.zeroPhiCount} / {summaryStats.totalOperations}
           </div>
           <div className="text-xs text-slate-500 mt-0.5">No PII values stored in log</div>
@@ -209,7 +209,7 @@ export const ScrubbingLogPanel: React.FC<ScrubbingLogPanelProps> = ({
               onClick={() => setCategoryFilter(item.key)}
               className={`px-2.5 py-1.5 rounded-md cursor-pointer whitespace-nowrap shrink-0 transition-colors ${
                 categoryFilter === item.key
-                  ? 'bg-white text-slate-900 shadow-xs'
+                  ? 'bg-white text-slate-900'
                   : 'text-slate-600 hover:text-slate-900'
               }`}
             >
@@ -264,7 +264,7 @@ export const ScrubbingLogPanel: React.FC<ScrubbingLogPanelProps> = ({
             className="w-full text-left border-collapse text-xs"
           >
             <thead>
-              <tr className="border-b border-slate-200 bg-slate-50 text-slate-500 font-mono text-xs">
+              <tr className="border-b border-slate-200 bg-slate-50 text-slate-500 tabular-nums text-xs">
                 <th className="py-2.5 px-3 font-semibold">Timestamp (UTC) &amp; Log ID</th>
                 <th className="py-2.5 px-3 font-semibold">Selected Category &amp; Operation</th>
                 <th className="py-2.5 px-3 font-semibold text-right">Format &amp; Volume</th>
@@ -284,7 +284,7 @@ export const ScrubbingLogPanel: React.FC<ScrubbingLogPanelProps> = ({
                     data-testid={`scrubbing-log-row-${entry.logId}`}
                     className="align-top hover:bg-slate-50/70 transition-colors"
                   >
-                    <td className="py-3 px-3 font-mono whitespace-nowrap tabular-nums">
+                    <td className="py-3 px-3 tabular-nums whitespace-nowrap tabular-nums">
                       <div className="font-bold text-slate-900">
                         {formatUtcTimestamp(entry.timestamp)}
                       </div>
@@ -302,7 +302,7 @@ export const ScrubbingLogPanel: React.FC<ScrubbingLogPanelProps> = ({
                       </div>
                     </td>
 
-                    <td className="py-3 px-3 font-mono text-right whitespace-nowrap tabular-nums">
+                    <td className="py-3 px-3 tabular-nums text-right whitespace-nowrap tabular-nums">
                       <div className="font-bold text-slate-900">
                         {entry.outputFormat.toUpperCase()} &middot; {entry.recordCount} recs
                       </div>
@@ -312,7 +312,7 @@ export const ScrubbingLogPanel: React.FC<ScrubbingLogPanelProps> = ({
                     </td>
 
                     <td className="py-3 px-3 min-w-[260px]">
-                      <ul className="space-y-1 text-xs text-slate-700 font-mono">
+                      <ul className="space-y-1 text-xs text-slate-700 tabular-nums">
                         {visibleRules.map((ruleText, idx) => (
                           <li key={`${entry.logId}-r-${idx}`} className="leading-snug">
                             &bull; {ruleText}
@@ -341,7 +341,7 @@ export const ScrubbingLogPanel: React.FC<ScrubbingLogPanelProps> = ({
                       )}
                     </td>
 
-                    <td className="py-3 px-3 font-mono whitespace-nowrap tabular-nums">
+                    <td className="py-3 px-3 tabular-nums whitespace-nowrap tabular-nums">
                       <div
                         className={`text-xs font-bold ${
                           entry.zeroPhiAttested
