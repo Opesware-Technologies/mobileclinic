@@ -93,6 +93,16 @@ import {
 import { Users, FileText, Network, Bed, Wallet, MessageSquare, TestTube2, Settings, BellRing, Video, LayoutGrid } from 'lucide-react';
 import { BRAND_NAME } from './brand';
 
+/** Platform console pages: one route per area, all rendered by the console component. */
+const PLATFORM_VIEWS: Record<string, 'overview' | 'registry' | 'subscriptions' | 'analytics' | 'audit' | 'flags'> = {
+  'platform-admin': 'overview',
+  'platform-hospitals': 'registry',
+  'platform-subscriptions': 'subscriptions',
+  'platform-activity': 'analytics',
+  'platform-audit': 'audit',
+  'platform-features': 'flags',
+};
+
 export default function App() {
   const { currentUser, isAuthenticated, role, roles, logout, switchRole } = useAuth();
   const [language, setLanguage] = useState<Language>('en');
@@ -460,9 +470,10 @@ export default function App() {
             {currentTab === 'user-memberships' && <UserMembershipsAdmin key={`user-memberships-${dataVersion}`} language={language === 'fr' ? 'fr' : 'en'} />}
             {currentTab === 'sync-review' && <SyncReviewQueue key={`sync-review-${dataVersion}`} language={language === 'fr' ? 'fr' : 'en'} />}
 
-            {currentTab === 'platform-admin' && (
+            {PLATFORM_VIEWS[currentTab] && (
               <SaasPlatformAdmin
-                key={`platform-admin-${dataVersion}-${language}`}
+                key={`${currentTab}-${dataVersion}-${language}`}
+                view={PLATFORM_VIEWS[currentTab]}
                 language={language}
                 onSelectTab={setCurrentTab}
                 onDataMutated={handleDataMutated}

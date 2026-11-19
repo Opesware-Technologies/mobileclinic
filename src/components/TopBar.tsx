@@ -229,7 +229,7 @@ export const TopBar: React.FC<TopBarProps> = ({
               >
                 <span className="flex items-center gap-2 min-w-0">
                   <Search className="w-4 h-4 shrink-0" />
-                  <span className="truncate">{language === 'fr' ? 'Rechercher un patient ou un écran' : 'Search patients or screens'}</span>
+                  <span className="truncate">{canSearchPatients ? (fr ? 'Rechercher un patient ou un écran' : 'Search patients or screens') : (fr ? 'Rechercher un écran' : 'Search screens')}</span>
                 </span>
                 <kbd className="hidden md:inline-block px-1.5 py-0.5 rounded border border-slate-200 text-xs text-slate-500 shrink-0">Ctrl K</kbd>
               </button>

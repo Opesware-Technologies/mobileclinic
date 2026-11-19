@@ -9,7 +9,8 @@ import { canSeeTab } from './permissions';
 import { TAB_BY_ID, type TabDef } from './tabs';
 
 export type SectionKey =
-  | 'today' | 'care' | 'diagnostics' | 'pharmacy' | 'finance' | 'people' | 'clinical' | 'records' | 'platform' | 'other';
+  | 'today' | 'care' | 'diagnostics' | 'pharmacy' | 'finance' | 'people' | 'clinical' | 'records' | 'platform' | 'other'
+  | 'customers' | 'revenue' | 'operations';
 
 export const SECTION_LABELS: Record<SectionKey, { en: string; fr: string }> = {
   today: { en: 'Today', fr: 'Aujourd’hui' },
@@ -21,6 +22,9 @@ export const SECTION_LABELS: Record<SectionKey, { en: string; fr: string }> = {
   clinical: { en: 'Clinical administration', fr: 'Administration clinique' },
   records: { en: 'Records and reports', fr: 'Dossiers et rapports' },
   platform: { en: 'Settings and setup', fr: 'Paramètres et mise en service' },
+  customers: { en: 'Customers', fr: 'Clients' },
+  revenue: { en: 'Revenue', fr: 'Revenus' },
+  operations: { en: 'Operations', fr: 'Exploitation' },
   other: { en: 'Other screens', fr: 'Autres écrans' },
 };
 
@@ -95,13 +99,18 @@ export const ROLE_MENUS: Record<AppRole, MenuSection[]> = {
     { section: 'people', tabs: ['hr-management', 'payroll-approval', 'user-memberships'] },
     { section: 'platform', tabs: ['facility-settings', 'data-import', 'api-access', 'go-live'] },
   ],
+  // The platform console: its own structure (customers, revenue, operations), not the hospital menu.
   saas_admin: [
-    { section: 'today', tabs: ['platform-admin', 'tenant-onboarding', 'platform-pricing', 'approvals'] },
-    { section: 'platform', tabs: ['gateway', 'rule-policies'] },
+    { section: 'today', tabs: ['platform-admin'] },
+    { section: 'customers', tabs: ['platform-hospitals', 'tenant-onboarding'] },
+    { section: 'revenue', tabs: ['platform-subscriptions', 'platform-pricing'] },
+    { section: 'operations', tabs: ['platform-features', 'platform-activity', 'platform-audit', 'gateway', 'rule-policies', 'approvals'] },
   ],
   platform_admin: [
-    { section: 'today', tabs: ['platform-admin', 'tenant-onboarding', 'platform-pricing', 'go-live'] },
-    { section: 'platform', tabs: ['rule-policies'] },
+    { section: 'today', tabs: ['platform-admin'] },
+    { section: 'customers', tabs: ['platform-hospitals', 'tenant-onboarding'] },
+    { section: 'revenue', tabs: ['platform-subscriptions', 'platform-pricing'] },
+    { section: 'operations', tabs: ['platform-features', 'platform-activity', 'platform-audit', 'rule-policies', 'go-live'] },
   ],
 };
 

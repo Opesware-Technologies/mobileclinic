@@ -103,6 +103,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
   if (clinicalItems.length) sections.push({ title: clinT(regLang)('Clinical modules'), items: unique(clinicalItems), collapsible: true });
   if (moreItems.length) sections.push({ title: regT(regLang)('More modules'), items: unique(moreItems), collapsible: true });
 
+  // The platform operator works in a console with its own look, so it is never mistaken for a hospital workspace.
+  const consoleMode = role === 'saas_admin' || role === 'platform_admin';
   const active = canonicalTab(currentTab);
   const [openGroups, setOpenGroups] = useState<Record<string, boolean>>({});
   const handleSelect = (id: string) => {
@@ -175,7 +177,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
   return (
     <>
-      <aside className="no-print hidden lg:flex flex-col w-64 glass-bar border-r h-[calc(100vh-4rem)] sticky top-16 overflow-y-auto shrink-0">
+      <aside className={`no-print hidden lg:flex flex-col w-64 border-r h-[calc(100vh-4rem)] sticky top-16 overflow-y-auto shrink-0 ${consoleMode ? 'console-nav' : 'glass-bar'}`}>
+        {consoleMode && <p className="px-6 pt-5 text-xs font-medium console-nav-label">{fr ? 'Console de la plateforme' : 'Platform console'}</p>}
         {renderNavContent()}
       </aside>
 

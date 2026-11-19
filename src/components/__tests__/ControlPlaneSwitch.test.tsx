@@ -36,8 +36,7 @@ const cpHandler = (writes: (r: Req) => { status: number; body: unknown }) => (r:
   if (r.path.startsWith(`${CP}/metrics`)) return { status: 200, body: metrics };
   if (r.path.startsWith(`${CP}/plans`)) return { status: 200, body: [] };
 };
-const view = () => render(<SaasPlatformAdmin language="en" onSelectTab={() => {}} onDataMutated={() => {}} />);
-const openRegistry = () => fireEvent.click(screen.getByRole('tab', { name: /^Hospitals/ }));
+const view = (v: 'registry' | 'subscriptions' = 'registry') => render(<SaasPlatformAdmin language="en" view={v} onSelectTab={() => {}} onDataMutated={() => {}} />);
 
 beforeEach(() => { window.localStorage.clear(); setDemoSeedOverride(true); offlineDb.resetToDefault(); });
 afterEach(() => { setDemoSeedOverride(null); configureApiRuntime(null); vi.restoreAllMocks(); });
@@ -48,7 +47,6 @@ describe('SaasPlatformAdmin -> control plane', () => {
     const spy = vi.spyOn(offlineDb, 'toggleFacilityStatus');
     view();
     await waitFor(() => expect(reqs.length).toBeGreaterThan(0));
-    openRegistry();
     fireEvent.click(screen.getAllByRole('button', { name: /^Suspend / })[0]);
     expect(spy).toHaveBeenCalledTimes(1);
     expect(reqs.filter((r) => r.path.startsWith(CP))).toHaveLength(0);
@@ -56,8 +54,7 @@ describe('SaasPlatformAdmin -> control plane', () => {
 
   it('ON: exactly one Subscription payments panel on the platform admin screen', async () => {
     installApi(['platform_admin'], cpHandler(() => ({ status: 200, body: {} })));
-    view();
-    fireEvent.click(screen.getByRole('tab', { name: 'Subscriptions' }));
+    view('subscriptions');
     await waitFor(() => expect(screen.getAllByTestId('subscription-payments-panel')).toHaveLength(1));
   });
 
@@ -70,7 +67,6 @@ describe('SaasPlatformAdmin -> control plane', () => {
     const spy = vi.spyOn(offlineDb, 'toggleFacilityStatus');
     const imp = vi.spyOn(offlineDb, 'impersonateTenant');
     view();
-    openRegistry();
     expect((await screen.findAllByText('Server Tenant Clinic')).length).toBeGreaterThan(0);
     fireEvent.click(screen.getByRole('button', { name: 'Suspend Server Tenant Clinic' }));
     await waitFor(() => expect(reqs.some((r) => r.method === 'PUT' && r.path === `${CP}/tenants/srv-tenant/subscription`)).toBe(true));
@@ -94,7 +90,6 @@ describe('SaasPlatformAdmin -> control plane', () => {
     installApi(['platform_admin'], cpHandler(() => ({ status: 409, body: { title: 'Conflict', status: 409, detail: 'tenant is deprovisioned' } })));
     const spy = vi.spyOn(offlineDb, 'toggleFacilityStatus');
     view();
-    openRegistry();
     await screen.findAllByText('Server Tenant Clinic');
     fireEvent.click(screen.getByRole('button', { name: 'Suspend Server Tenant Clinic' }));
     expect(await screen.findByText(/Status not changed/)).toBeInTheDocument();

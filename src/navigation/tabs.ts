@@ -9,7 +9,7 @@
  */
 import type { LucideIcon } from 'lucide-react';
 import {
-  Stamp,
+  Stamp, Activity,
   LayoutDashboard, LayoutGrid, ClipboardList, HeartPulse, Stethoscope, Users, CalendarCheck, Video, Bed, HeartHandshake,
   TestTube2, Microscope, ScanLine, ScanSearch, Package, Pill, MessageSquare, FileText, FileBarChart2, BellRing, BadgeCheck,
   CalendarRange, Wallet, Banknote, Building2, Settings2, KeyRound, Network, RefreshCw, ScrollText,
@@ -101,9 +101,14 @@ export const TABS: TabDef[] = [
   { id: 'rule-policies', en: 'Rule policies', fr: 'Politiques de règles', icon: BookOpen, roles: ['admin', 'clinician', 'saas_admin', 'platform_admin'], endpoints: ['platform/rule-policies'] },
 
   // Platform and integration.
-  { id: 'platform-admin', en: 'Platform overview', fr: 'Vue d’ensemble de la plateforme', icon: Globe2, roles: ['saas_admin', 'platform_admin'], endpoints: ['platform/control-plane', 'governance/platform-audit-entries'] },
+  { id: 'platform-admin', en: 'Overview', fr: 'Vue d’ensemble', icon: LayoutDashboard, roles: ['saas_admin', 'platform_admin'], endpoints: ['platform/control-plane', 'governance/platform-audit-entries'] },
+  { id: 'platform-hospitals', en: 'Hospitals', fr: 'Hôpitaux', icon: Building2, roles: ['saas_admin', 'platform_admin'], endpoints: ['platform/control-plane', 'governance/platform-audit-entries'] },
+  { id: 'platform-subscriptions', en: 'Subscriptions', fr: 'Abonnements', icon: Wallet, roles: ['saas_admin', 'platform_admin'], endpoints: ['platform/control-plane', 'governance/platform-audit-entries'] },
+  { id: 'platform-features', en: 'Features', fr: 'Fonctionnalités', icon: Puzzle, roles: ['saas_admin', 'platform_admin'], endpoints: ['platform/control-plane', 'governance/platform-audit-entries'] },
+  { id: 'platform-activity', en: 'Activity', fr: 'Activité', icon: Activity, roles: ['saas_admin', 'platform_admin'], endpoints: ['platform/control-plane', 'governance/platform-audit-entries'] },
+  { id: 'platform-audit', en: 'Audit log', fr: 'Journal d’audit', icon: ScrollText, roles: ['saas_admin', 'platform_admin'], endpoints: ['platform/control-plane', 'governance/platform-audit-entries'] },
   { id: 'tenant-onboarding', en: 'Tenant onboarding', fr: 'Intégration des locataires', icon: Rocket, roles: ['saas_admin', 'platform_admin'], endpoints: ['platform/control-plane', 'governance/platform-audit-entries'] },
-  { id: 'platform-pricing', en: 'Platform pricing', fr: 'Tarification de la plateforme', icon: Coins, roles: ['saas_admin', 'platform_admin'], endpoints: ['platform/control-plane', 'governance/platform-audit-entries'] },
+  { id: 'platform-pricing', en: 'Plans and pricing', fr: 'Offres et tarifs', icon: Coins, roles: ['saas_admin', 'platform_admin'], endpoints: ['platform/control-plane', 'governance/platform-audit-entries'] },
   { id: 'deid-exports', en: 'De-identified research exports', fr: 'Exports de recherche anonymisés', icon: FlaskConical, roles: ['admin', 'clinician', 'saas_admin', 'research_officer'], endpoints: ['research-ctms/deid-exports'] },
   { id: 'gateway', en: 'Interoperability gateway', fr: 'Passerelle d’interopérabilité', icon: Network, roles: ['admin', 'saas_admin', 'fhir_partner'], endpoints: ['research-ctms/fhir'] },
   { id: 'api-access', en: 'API keys and webhooks', fr: 'Clés API et webhooks', icon: Webhook, roles: ['admin'], endpoints: ['platform/api-clients'] },
