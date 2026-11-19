@@ -54,11 +54,15 @@ SELECT platform.enable_tenant_rls('outpatient_clinical.progress_note');
 GRANT SELECT, INSERT, UPDATE ON outpatient_clinical.progress_note TO opes_app;
 
 -- final records: an acknowledged handover and a signed note can never change again
-CREATE FUNCTION outpatient_clinical.mobile_note_final() RETURNS trigger LANGUAGE plpgsql AS $$
+CREATE FUNCTION outpatient_clinical.shift_handover_final() RETURNS trigger LANGUAGE plpgsql AS $$
 BEGIN
-    IF TG_TABLE_NAME = 'shift_handover' AND OLD.acknowledged_at IS NOT NULL THEN RAISE EXCEPTION 'acknowledged handover is final'; END IF;
-    IF TG_TABLE_NAME = 'progress_note' AND OLD.status = 'signed' THEN RAISE EXCEPTION 'signed progress note is final'; END IF;
+    IF OLD.acknowledged_at IS NOT NULL THEN RAISE EXCEPTION 'acknowledged handover is final'; END IF;
     RETURN NEW;
 END $$;
-CREATE TRIGGER shift_handover_final BEFORE UPDATE ON outpatient_clinical.shift_handover FOR EACH ROW EXECUTE FUNCTION outpatient_clinical.mobile_note_final();
-CREATE TRIGGER progress_note_final BEFORE UPDATE ON outpatient_clinical.progress_note FOR EACH ROW EXECUTE FUNCTION outpatient_clinical.mobile_note_final();
+CREATE FUNCTION outpatient_clinical.progress_note_final() RETURNS trigger LANGUAGE plpgsql AS $$
+BEGIN
+    IF OLD.status = 'signed' THEN RAISE EXCEPTION 'signed progress note is final'; END IF;
+    RETURN NEW;
+END $$;
+CREATE TRIGGER shift_handover_final BEFORE UPDATE ON outpatient_clinical.shift_handover FOR EACH ROW EXECUTE FUNCTION outpatient_clinical.shift_handover_final();
+CREATE TRIGGER progress_note_final BEFORE UPDATE ON outpatient_clinical.progress_note FOR EACH ROW EXECUTE FUNCTION outpatient_clinical.progress_note_final();
