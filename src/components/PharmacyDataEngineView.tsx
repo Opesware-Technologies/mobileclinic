@@ -55,8 +55,6 @@ import {
   Upload,
 } from 'lucide-react';
 import { offlineDb } from '../db/offlineSqlEngine.ts';
-import { useModuleApi } from '../api/moduleSource';
-import { createResearchOpsApi } from '../api/researchOpsApi';
 import { problemMessage } from '../api/moduleSource';
 import { auth } from '../lib/firebase.ts';
 import {
