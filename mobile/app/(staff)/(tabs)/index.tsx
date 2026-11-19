@@ -3,7 +3,7 @@ import { router } from 'expo-router';
 import { useApp } from '../../../src/AppProvider';
 import { canOpen, ROLE_LABELS, primaryRole, workQueuesFor } from '../../../src/auth/roles';
 import { useI18n } from '../../../src/i18n';
-import { Avatar, Grid, Row, Screen, Section, Stat } from '../../../src/ui/components';
+import { Avatar, Grid, Hero, HeroPill, Row, Screen, Section, Stat } from '../../../src/ui/components';
 import { SyncBanner } from '../../../src/ui/SyncBanner';
 
 const count = (n: number | undefined, more?: boolean) => (n === undefined ? '–' : `${n}${more ? '+' : ''}`);
@@ -11,7 +11,8 @@ const count = (n: number | undefined, more?: boolean) => (n === undefined ? '–
 /** Role home: the web dashboard widgets that have an endpoint for this role, then the role's next actions. */
 export default function Dashboard() {
   const { t, lang } = useI18n();
-  const { user, ep } = useApp();
+  const { user, ep, online, queue: wq } = useApp();
+  const waiting = wq.pendingCount();
   const roles = user?.roles ?? [];
   const role = primaryRole(roles);
   const in4h = new Date(Date.now() + 4 * 3600_000).toISOString();
@@ -32,7 +33,10 @@ export default function Dashboard() {
   const critical = lab.data?.items.filter((o) => o.hasCriticalResult).length ?? 0;
 
   return (
-    <Screen title={`${t('hello')}, ${user?.name?.split(' ')[0] ?? ''}`} subtitle={role ? ROLE_LABELS[role][lang] : undefined} onRefresh={refetchAll} refreshing={false} footer>
+    <Screen
+      hero={<Hero title={`${t('hello')}, ${user?.name ?? ''}`} subtitle={[role ? ROLE_LABELS[role][lang] : null, user?.facilityIds[0] && user.facilityIds[0] !== '*' ? user.facilityIds[0] : null].filter(Boolean).join(' · ')}
+        right={<HeroPill icon={online ? (waiting ? 'cloud-upload-outline' : 'cloud-done-outline') : 'cloud-offline-outline'} text={online ? (waiting ? `${waiting} ${t('syncPending')}` : t('online')) : t('offline')} />} />}
+      onRefresh={refetchAll} refreshing={false} footer>
       <SyncBanner />
       <Grid>
         {canOpen(roles, 'emar') ? <Stat icon="medkit-outline" label={t('emarDueNext')} value={count(emar.data?.length)} tone={overdue ? 'warning' : 'neutral'} chip={overdue ? `${overdue} ${t('overdue')}` : undefined} onPress={() => router.push('/(staff)/emar')} /> : null}

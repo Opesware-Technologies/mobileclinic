@@ -3,7 +3,7 @@ import { useLocalSearchParams } from 'expo-router';
 import { View } from 'react-native';
 import { useApp } from '../../../src/AppProvider';
 import { useI18n } from '../../../src/i18n';
-import { Card, QueryView, Screen, T, useWide } from '../../../src/ui/components';
+import { Card, KeyValue, QueryView, Screen, Section, T, useWide } from '../../../src/ui/components';
 import { RequireScreen } from '../../../src/ui/nav';
 import { space } from '../../../src/ui/theme';
 
@@ -31,11 +31,13 @@ export default function EncounterScreen() {
               <Field label={t('followUp')} value={e.followUpRequired ? [e.followUpDate, e.followUpReason].filter(Boolean).join(' · ') : null} />
               <Field label={t('notes')} value={e.encounterNotes} />
             </Card>
-            <Card title={t('vitals')} style={{ flex: 1, width: '100%' }}>
-              {Object.entries((e.vitals ?? {}) as Record<string, unknown>).filter(([, v]) => v != null).map(([k, v]) => (
-                <T key={k}>{t(`v_${k}` as never) || k}: {String(v)}</T>
-              ))}
-            </Card>
+            <View style={{ flex: 1, width: '100%' }}>
+              <Section title={t('vitals')}>
+                {Object.entries((e.vitals ?? {}) as Record<string, unknown>).filter(([, v]) => v != null).map(([k, v], i, a) => (
+                  <KeyValue key={k} k={t(`v_${k}` as never) || k} v={String(v)} num last={i === a.length - 1} />
+                ))}
+              </Section>
+            </View>
           </View>
         )}</QueryView>
       </Screen>

@@ -5,7 +5,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { BlurView } from 'expo-blur';
 import * as Haptics from 'expo-haptics';
-import { useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import {
   ActivityIndicator, Platform, Pressable, RefreshControl, ScrollView, StyleSheet, Text, TextInput, useWindowDimensions, View,
   type StyleProp, type TextInputProps, type TextProps, type TextStyle, type ViewStyle,
@@ -27,17 +27,22 @@ export function T({ variant = 'body', muted, num, style, ...rest }: TextProps & 
   );
 }
 
-export function Screen({ children, onRefresh, refreshing, footer, title, subtitle, actionBar }: {
+export function Screen({ children, onRefresh, refreshing, footer, title, subtitle, actionBar, hero, stickyHeader }: {
   children: ReactNode; onRefresh?: () => void; refreshing?: boolean; scroll?: boolean; footer?: boolean;
   /** Large title at the top of tab roots (34 pt). */
   title?: string; subtitle?: string;
   /** Sticky bottom action bar (one primary action, thumb zone). */
   actionBar?: ReactNode;
+  /** Full-bleed navy hero band at the top of home pages; the first children overlap its bottom edge. */
+  hero?: ReactNode;
+  /** Pinned above the scroll area (patient banner + section tabs). */
+  stickyHeader?: ReactNode;
 }) {
   const insets = useSafeAreaInsets();
   const wide = useWide();
   return (
     <View style={styles.screen}>
+      {stickyHeader ? <View style={[wide && styles.innerWide, { width: '100%', alignSelf: 'center', paddingHorizontal: wide ? space.xl : space.l, paddingTop: space.m }]}>{stickyHeader}</View> : null}
       <ScrollView
         style={styles.screen}
         contentInsetAdjustmentBehavior="automatic"
@@ -45,7 +50,8 @@ export function Screen({ children, onRefresh, refreshing, footer, title, subtitl
         keyboardShouldPersistTaps="handled"
         refreshControl={onRefresh ? <RefreshControl refreshing={!!refreshing} onRefresh={onRefresh} tintColor={colors.navy} /> : undefined}
       >
-        <View style={[styles.inner, wide && styles.innerWide]}>
+        {hero}
+        <View style={[styles.inner, wide && styles.innerWide, hero ? { marginTop: -56 } : null]}>
           {title ? (
             <View style={{ marginTop: space.l, marginBottom: space.xs }}>
               <T variant="largeTitle" accessibilityRole="header">{title}</T>
@@ -93,7 +99,7 @@ export function Section({ title, children, right }: { title?: string; children: 
     <View style={{ gap: space.s }}>
       {title ? (
         <View style={{ flexDirection: 'row', alignItems: 'flex-end', paddingHorizontal: space.xs }}>
-          <T variant="label" muted style={{ flex: 1 }} accessibilityRole="header">{title}</T>
+          <T variant="small" muted style={styles.overline} accessibilityRole="header">{title.toUpperCase()}</T>
           {right}
         </View>
       ) : null}
@@ -114,7 +120,8 @@ export function Button({ title, onPress, kind = 'primary', disabled, busy, hapti
   haptic?: boolean; style?: StyleProp<ViewStyle>; accessibilityHint?: string; compact?: boolean; icon?: IconName;
 }) {
   const k = kind === 'ghost' ? 'tertiary' : kind;
-  const bg = k === 'primary' ? colors.navy : k === 'danger' ? colors.danger : k === 'secondary' ? colors.navyTint : 'transparent';
+  const off = !!disabled && (k === 'primary' || k === 'danger');
+  const bg = off ? (k === 'danger' ? 'rgba(180,35,24,0.4)' : 'rgba(16,52,95,0.4)') : k === 'primary' ? colors.navy : k === 'danger' ? colors.danger : k === 'secondary' ? colors.navyTint : 'transparent';
   const fg = k === 'primary' || k === 'danger' ? colors.white : colors.navy;
   return (
     <Pressable
@@ -123,15 +130,17 @@ export function Button({ title, onPress, kind = 'primary', disabled, busy, hapti
       accessibilityState={{ disabled: !!disabled || !!busy, busy: !!busy }}
       accessibilityHint={accessibilityHint}
       disabled={disabled || busy}
+      hitSlop={compact ? 4 : undefined}
       onPress={() => { if (haptic) Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => undefined); onPress(); }}
       style={({ pressed }) => [
-        styles.button, { minHeight: compact ? MIN_TOUCH : BUTTON_HEIGHT, backgroundColor: bg, opacity: disabled ? 0.4 : pressed ? 0.85 : 1 },
+        styles.button, { minHeight: compact ? 36 : BUTTON_HEIGHT, backgroundColor: bg, opacity: disabled && !off ? 0.4 : pressed ? 0.85 : 1 },
+        compact && { flexGrow: 0, paddingHorizontal: space.l, borderRadius: 10 },
         k === 'tertiary' && { paddingHorizontal: space.s }, style,
       ]}
     >
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.s, opacity: busy ? 0 : 1 }}>
         {icon ? <Ionicons name={icon} size={20} color={fg} /> : null}
-        <T variant="heading" style={{ color: fg }} numberOfLines={1}>{title}</T>
+        <T variant={compact ? 'label' : 'heading'} style={{ color: fg }} numberOfLines={1}>{title}</T>
       </View>
       {busy ? <ActivityIndicator color={fg} style={StyleSheet.absoluteFill} /> : null}
     </Pressable>
@@ -182,22 +191,25 @@ export function Avatar({ name, icon, size = 40, tone = 'navy' }: { name?: string
 }
 
 /** 56–72 pt list row: leading avatar/icon, title + subtitle, trailing chip + chevron. */
-export function Row({ title, subtitle, right, onPress, accessibilityLabel, leading, last }: {
+export function Row({ title, subtitle, right, onPress, accessibilityLabel, leading, last, priority }: {
   title: string; subtitle?: string; right?: ReactNode; onPress?: () => void; accessibilityLabel?: string; leading?: ReactNode; last?: boolean;
+  /** 3 pt left edge bar: critical red / urgent amber (also announced). */
+  priority?: 'critical' | 'urgent';
 }) {
   const body = (
     <View style={[styles.row, last && { borderBottomWidth: 0 }]}>
+      {priority ? <View style={{ position: 'absolute', left: -space.l, top: 8, bottom: 8, width: 3, borderRadius: 2, backgroundColor: priority === 'critical' ? colors.danger : '#DC6803' }} /> : null}
       {leading ? <View style={{ marginRight: space.m }}>{leading}</View> : null}
       <View style={{ flex: 1, paddingVertical: space.m }}>
-        <T variant="body" style={{ fontWeight: '500' }} numberOfLines={2}>{title}</T>
-        {subtitle ? <T variant="secondary" muted numberOfLines={2}>{subtitle}</T> : null}
+        <T variant="body" style={{ fontWeight: '600' }} numberOfLines={2}>{title}</T>
+        {subtitle ? <T variant="secondary" muted numberOfLines={2} style={{ marginTop: 2 }}>{subtitle}</T> : null}
       </View>
       {right ? <View style={{ marginLeft: space.s }}>{right}</View> : null}
       {onPress ? <Ionicons name="chevron-forward" size={18} color={colors.textMuted} style={{ marginLeft: space.s }} /> : null}
     </View>
   );
   return onPress
-    ? <Pressable accessibilityRole="button" accessibilityLabel={accessibilityLabel ?? (subtitle ? `${title}, ${subtitle}` : title)} onPress={onPress}
+    ? <Pressable accessibilityRole="button" accessibilityLabel={accessibilityLabel ?? `${priority ? `${priority}, ` : ''}${title}${subtitle ? `, ${subtitle}` : ''}`} onPress={onPress}
         style={({ pressed }) => [pressed && { backgroundColor: colors.bg }]}>{body}</Pressable>
     : body;
 }
@@ -266,10 +278,12 @@ export function TabStrip<V extends string>({ value, options, onChange, label }: 
 }
 
 /** Instructive empty state. */
-export function Empty({ text, icon = 'file-tray-outline' }: { text: string; icon?: IconName }) {
+export function Empty({ text, title, icon = 'file-tray-outline' }: { text: string; title?: string; icon?: IconName }) {
+  const { t } = useI18n();
   return (
-    <View style={{ alignItems: 'center', padding: space.xl, gap: space.s }}>
-      <Ionicons name={icon} size={28} color={colors.textMuted} />
+    <View style={{ alignItems: 'center', paddingVertical: space.xxl, paddingHorizontal: space.l, gap: space.s }}>
+      <Ionicons name={icon} size={48} color="#98A2B3" />
+      <T variant="heading" style={{ textAlign: 'center' }}>{title ?? t('emptyTitle')}</T>
       <T variant="secondary" muted style={{ textAlign: 'center' }}>{text}</T>
     </View>
   );
@@ -361,16 +375,18 @@ export function Toast({ text, tone = 'success' }: { text: string; tone?: Tone })
 }
 
 /** Home metric tile: big tabular number, label, optional status chip. */
-export function Stat({ label, value, tone = 'neutral', onPress, icon, chip }: { label: string; value: string; tone?: Tone; onPress?: () => void; icon?: IconName; chip?: string }) {
+export function Stat({ label, value, tone = 'neutral', onPress, icon, chip, okText }: { label: string; value: string; tone?: Tone; onPress?: () => void; icon?: IconName; chip?: string; okText?: string }) {
+  const { t } = useI18n();
+  const statusOk = okText ?? t('onTrack');
   return (
     <Pressable accessibilityRole={onPress ? 'button' : 'summary'} accessibilityLabel={`${label}: ${value}${chip ? `, ${chip}` : ''}`} onPress={onPress} disabled={!onPress}
       style={({ pressed }) => [styles.card, styles.stat, pressed && { opacity: 0.85 }]}>
-      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-        {icon ? <Avatar icon={icon} size={32} tone="teal" /> : <View />}
-        {chip ? <Badge text={chip} tone={tone} /> : null}
+      <T variant="small" muted style={styles.overline} numberOfLines={2}>{label.toUpperCase()}</T>
+      <T variant="largeTitle" num style={{ marginTop: space.xs, color: colors.navy }}>{value}</T>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.xs, marginTop: space.xs, minHeight: 20 }}>
+        <Ionicons name={chip ? TONE[tone].icon : icon ?? 'checkmark-circle-outline'} size={16} color={chip ? TONE[tone].fg : colors.textMuted} />
+        <T variant="small" style={{ color: chip ? TONE[tone].fg : colors.textMuted, fontWeight: chip ? '600' : '400' }} numberOfLines={1}>{chip ?? statusOk}</T>
       </View>
-      <T variant="title" num style={{ fontSize: 30, lineHeight: 36, marginTop: space.s }}>{value}</T>
-      <T variant="secondary" muted>{label}</T>
     </Pressable>
   );
 }
@@ -391,12 +407,13 @@ export const styles = StyleSheet.create({
   cardHead: { flexDirection: 'row', alignItems: 'center', marginBottom: space.s },
   button: { borderRadius: radius.m, paddingHorizontal: space.xl, alignItems: 'center', justifyContent: 'center', flexGrow: 1 },
   inputWrap: {
-    minHeight: BUTTON_HEIGHT, flexDirection: 'row', alignItems: 'center', borderWidth: 1, borderColor: colors.hairline,
+    minHeight: 52, flexDirection: 'row', alignItems: 'center', borderWidth: 1, borderColor: '#D0D5DD',
     borderRadius: radius.m, backgroundColor: colors.surfaceSolid,
   },
-  input: { flex: 1, minHeight: BUTTON_HEIGHT - 2, paddingHorizontal: space.m, color: colors.text, fontSize: 17 },
+  input: { flex: 1, minHeight: 50, paddingHorizontal: space.m, color: colors.text, fontSize: 17 },
   errorRow: { flexDirection: 'row', alignItems: 'center', gap: space.xs, marginTop: space.s },
-  row: { flexDirection: 'row', alignItems: 'center', minHeight: 56, borderBottomColor: colors.hairline, borderBottomWidth: StyleSheet.hairlineWidth },
+  overline: { fontSize: 13, letterSpacing: 0.8, fontWeight: '600' },
+  row: { flexDirection: 'row', alignItems: 'center', minHeight: 64, borderBottomColor: colors.hairline, borderBottomWidth: StyleSheet.hairlineWidth },
   kv: { flexDirection: 'row', alignItems: 'center', minHeight: 48, paddingVertical: space.s, borderBottomColor: colors.hairline, borderBottomWidth: StyleSheet.hairlineWidth },
   badge: { borderRadius: 999, paddingHorizontal: space.s, paddingVertical: 3, alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', gap: 4 },
   segment: { flexDirection: 'row', borderRadius: radius.m, padding: 3, backgroundColor: '#EEF1F4' },
@@ -412,3 +429,59 @@ export const styles = StyleSheet.create({
     borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.hairline, overflow: 'hidden',
   },
 });
+
+/** Navy hero band for home pages: greeting, context line, live clock and sync state in white. */
+export function Hero({ title, subtitle, right }: { title: string; subtitle?: string; right?: ReactNode }) {
+  const insets = useSafeAreaInsets();
+  const wide = useWide();
+  const [now, setNow] = useState(() => new Date());
+  useEffect(() => { const h = setInterval(() => setNow(new Date()), 30_000); return () => clearInterval(h); }, []);
+  return (
+    <View style={{ backgroundColor: colors.navy, paddingTop: insets.top + space.xl, paddingBottom: 56 + space.xl }}>
+      <View style={[{ paddingHorizontal: space.l, width: '100%', alignSelf: 'center' }, wide && styles.innerWide]}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+          <T variant="small" style={[styles.overline, { color: 'rgba(255,255,255,0.8)' }]} num accessibilityLabel={now.toLocaleString()}>
+            {now.toLocaleDateString([], { weekday: 'long', day: 'numeric', month: 'long' }).toUpperCase()} · {now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+          </T>
+          {right}
+        </View>
+        <T variant="largeTitle" style={{ color: colors.white, marginTop: space.s }} accessibilityRole="header">{title}</T>
+        {subtitle ? <T variant="secondary" style={{ color: 'rgba(255,255,255,0.85)' }}>{subtitle}</T> : null}
+      </View>
+    </View>
+  );
+}
+
+/** White pill on the hero: connection / sync state. */
+export function HeroPill({ text, icon }: { text: string; icon: IconName }) {
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: space.s, paddingVertical: 4, borderRadius: 999, backgroundColor: 'rgba(255,255,255,0.14)' }}
+      accessible accessibilityLabel={text}>
+      <Ionicons name={icon} size={14} color={colors.white} />
+      <T variant="small" style={{ color: colors.white, fontWeight: '600' }}>{text}</T>
+    </View>
+  );
+}
+
+/** Titled group of fields inside a card, rows separated by 1px dividers. */
+export function FormSection({ title, children, footer }: { title: string; children: ReactNode; footer?: string }) {
+  return (
+    <View style={{ gap: space.s }}>
+      <T variant="small" muted style={[styles.overline, { paddingHorizontal: space.xs }]} accessibilityRole="header">{title.toUpperCase()}</T>
+      <View style={[styles.card, { paddingBottom: space.xs }]}>{children}</View>
+      {footer ? <T variant="small" muted style={{ paddingHorizontal: space.xs }}>{footer}</T> : null}
+    </View>
+  );
+}
+
+/** Step progress for multi-step forms. */
+export function Stepper({ steps, current }: { steps: string[]; current: number }) {
+  return (
+    <View accessibilityRole="progressbar" accessibilityLabel={`${current + 1} / ${steps.length}: ${steps[current]}`} style={{ gap: space.s }}>
+      <View style={{ flexDirection: 'row', gap: space.xs }}>
+        {steps.map((s, i) => <View key={s} style={{ flex: 1, height: 4, borderRadius: 2, backgroundColor: i <= current ? colors.teal : colors.hairline }} />)}
+      </View>
+      <T variant="small" muted style={styles.overline}>{`${current + 1} / ${steps.length} · ${steps[current]!.toUpperCase()}`}</T>
+    </View>
+  );
+}

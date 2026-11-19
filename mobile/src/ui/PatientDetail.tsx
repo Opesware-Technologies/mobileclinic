@@ -5,14 +5,15 @@ import { View } from 'react-native';
 import { useApp } from '../AppProvider';
 import { canOpen } from '../auth/roles';
 import { useI18n } from '../i18n';
-import { Avatar, Badge, Empty, KeyValue, NotAvailable, QueryView, Row, Section, Skeleton, TabStrip, T } from './components';
+import { Avatar, Badge, Empty, KeyValue, NotAvailable, QueryView, Row, Screen, Section, Skeleton } from './components';
 import { PatientBanner } from './PatientBanner';
 import { space } from './theme';
 
 type Tab = 'summary' | 'vitals' | 'notes' | 'orders' | 'results' | 'meds' | 'billing';
 
 /** Patient chart: pinned banner + section tabs Summary · Vitals · Notes · Orders · Results · Meds · Billing. */
-export function PatientDetail({ id }: { id: string }) {
+/** `page` = its own screen with the banner + tabs pinned above the scroll; `inline` = inside the iPad split view. */
+export function PatientDetail({ id, page }: { id: string; page?: boolean }) {
   const { t } = useI18n();
   const { ep, user } = useApp();
   const roles = user?.roles ?? [];
@@ -30,10 +31,10 @@ export function PatientDetail({ id }: { id: string }) {
   ];
   const latest = vit.data?.items[0];
 
-  return (
+  const banner = p.data ? <PatientBanner p={p.data} tabs={tabs} tab={tab} onTab={setTab} /> : p.isPending ? <Skeleton rows={1} /> : <QueryView q={p}>{() => null}</QueryView>;
+  const body = (
     <View style={{ gap: space.l }}>
-      {p.data ? <PatientBanner p={p.data} /> : p.isPending ? <Skeleton rows={1} /> : <QueryView q={p}>{() => null}</QueryView>}
-      <TabStrip label={t('summary')} value={tab} onChange={setTab} options={tabs} />
+      {page ? null : banner}
 
       {tab === 'summary' && p.data ? (
         <>
@@ -98,7 +99,7 @@ export function PatientDetail({ id }: { id: string }) {
           ))}</>}</QueryView>
         </Section>
       ) : null}
-      {tab === 'summary' && !p.data ? <T muted> </T> : null}
     </View>
   );
+  return page ? <Screen stickyHeader={banner}>{body}</Screen> : body;
 }
