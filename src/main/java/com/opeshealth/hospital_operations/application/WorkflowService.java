@@ -143,6 +143,15 @@ public class WorkflowService {
             if (before.status() != Status.OPEN) throw new OperationsException(Kind.INVALID, "the item is " + before.status().db());
             String med = before.detail().get("medicationId");
             if (med == null || before.quantity() == null) throw new OperationsException(Kind.INVALID, "the item has no medication to dispense");
+            // C-14: when the pharmacist already supplied everything on the prescription order's confirm sheet (verification, scan, lot, price), the item is closed here
+            // without a second deduction or charge.
+            Integer left = pharmacy.remaining(ctx, before.detail().get("encounterId"), med);
+            if (left != null && left == 0) {
+                WorkItem after = valid(() -> before.completed(now(), ctx.actorId()));
+                if (!repo.save(ctx.tenantId(), before, after)) throw new OperationsException(Kind.VERSION_CONFLICT, "item changed concurrently");
+                events.publish(ctx, after.facilityId(), id, "worklist_item", "hospital_operations.worklist.completed", "{\"itemId\":\"" + id + "\",\"queue\":\"pharmacy\",\"via\":\"prescription_order\"}");
+                return new DispenseOutcome(repo.find(ctx.tenantId(), id, false).orElseThrow(), before.quantity(), 0, 0, false, false);
+            }
             PharmacyPort.Dispensed d = pharmacy.dispenseVerified(ctx, before.facilityId(), before.detail().get("encounterId"), med, before.quantity(), "rx:" + id, "dispense:" + id);
             boolean unpriced = false;
             if (d.deducted() > 0 || d.replay()) {

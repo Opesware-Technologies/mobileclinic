@@ -11,4 +11,10 @@ public interface PharmacyPort {
      * posts for the supplied quantity (recorded on the dispensing so the same quantity cannot be billed twice).
      */
     Dispensed dispenseVerified(TenantContext ctx, String facilityId, String encounterId, String medicationRef, int quantity, String sourceKey, String billingRef);
+
+    /**
+     * C-14: what is still to supply for this medication through the verified prescription orders of the consultation (dispensed on the pharmacist's confirm sheet); null when no such order exists.
+     * A pharmacy worklist item is closed by hand only when this is 0.
+     */
+    default Integer remaining(TenantContext ctx, String encounterId, String medicationRef) { return null; }
 }

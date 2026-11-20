@@ -165,8 +165,11 @@ Creating operations take the header `Idempotency-Key` (maximum 128 characters). 
 - `POST /api/v1/orders-medication/medication-safety/datasets`
 - `POST /api/v1/orders-medication/order-sets`
 - `POST /api/v1/orders-medication/prescription-orders`
+- `POST /api/v1/orders-medication/prescription-orders/{id}/confirmed-dispensings`
 - `POST /api/v1/orders-medication/prescription-orders/{id}/dispensings`
+- `POST /api/v1/orders-medication/prescription-orders/{id}/dispensings/{dispensingId}/void`
 - `POST /api/v1/orders-medication/prescription-orders/{id}/returns`
+- `POST /api/v1/orders-medication/product-identifiers`
 - `POST /api/v1/orders-medication/refill-requests`
 - `POST /api/v1/orders-medication/stock-counts`
 - `POST /api/v1/orders-medication/stock-dispenses`

@@ -2677,6 +2677,51 @@ def typed_w1_rx(paths, schemas):
     paths[base + "/{id}/returns"] = {"post": {"tags": tag, "operationId": "returnPrescriptionDispensing", "x-opes-product": prod,
         "description": "Only a pharmacist, with a reason per item. The ONLY way dispensed stock is reversed: an append-only return movement on the stock ledger plus a return record, audited. Billing is not reversed here.",
         "parameters": [pid, ifm, idp], "requestBody": jbody("PrescriptionReturnRequest"), "responses": {**jok("200", "Returned", ref("PrescriptionDispenseOutcome")), **bad, **forb, **nf, **conf, **pre, **err}}}
+    # C-14 (mobile wave W5): pharmacist dispense review, verification overrides, confirmed (scanned) dispensing, undo window, product identifiers
+    paths[base + "/{id}/verification"]["post"]["description"] += " C-14: optional body {overrides:[{alertKey, reason}]}: every medication-safety alert of the dispense review that needs a reason must have one (422 OVERRIDE_REQUIRED); each override is stored and audited."
+    paths[base + "/{id}/verification"]["post"]["requestBody"] = {"required": False, "content": {"application/json": {"schema": {"type": "object", "properties": {"overrides": arr({"type": "object", "required": ["alertKey", "reason"],
+        "properties": {"alertKey": s_("string"), "reason": s_("string", minLength=1, maxLength=500)}})}}}}}
+    paths[base + "/{id}/verification"]["post"]["responses"]["422"] = P
+    schemas["PrescriptionDispensing"]["properties"]["kind"] = s_("string", enum=["dispense", "return", "void"])
+    obj = lambda props: {"type": "object", "properties": props}
+    schemas["DispenseReviewAlert"] = {"type": "object", "required": ["key", "type", "severity", "message", "overrideRequired"], "properties": {"key": s_("string"), "type": s_("string"), "severity": s_("string", description="From the clinic's dataset; never invented"),
+        "message": s_("string"), "overrideRequired": s_("boolean")}}
+    schemas["PrescriptionDispenseReview"] = {"type": "object", "required": ["order", "activeMedications", "safety", "lines", "voidWindowMinutes", "overrides", "voidable"], "properties": {
+        "order": ref("PrescriptionOrder"),
+        "patient": {"type": ["object", "null"], "properties": {"patientId": s_("string"), "fullName": s_("string"), "ageYears": nul("integer"), "sex": s_("string"), "mrn": s_("string"), "allergies": arr(s_("string")),
+                    "allergiesRecorded": s_("boolean"), "weightKg": nul("number", description="null: no weight on the platform record (never estimated)")}},
+        "activeMedications": arr(obj({"orderId": s_("string"), "state": s_("string"), "medicationName": s_("string"), "dosage": s_("string"), "frequency": s_("string"), "orderedAt": s_("string", format="date-time")})),
+        "safety": {"type": "object", "properties": {"status": s_("string", enum=["checked", "not_configured", "not_enabled", "not_permitted"]), "datasetId": nul("string"), "datasetVersion": nul("integer"),
+                   "alerts": arr(ref("DispenseReviewAlert")), "notChecked": arr(s_("string")), "review": s_("string")}},
+        "lines": arr(obj({"lineNo": s_("integer"), "itemName": nul("string"), "unit": nul("string"), "remaining": s_("integer"),
+                          "suggestedLot": {"type": ["object", "null"], "properties": {"lotId": s_("string"), "batchNumber": s_("string"), "expiryDate": s_("string", format="date"), "onHand": s_("integer")}},
+                          "usableLots": s_("integer"), "unitPriceXaf": nul("integer", format="int64", description="Clinic tariff; null = unpriced"), "barcodes": arr(s_("string")), "drugCodes": arr(s_("string"))})),
+        "voidWindowMinutes": s_("integer", format="int64"),
+        "overrides": arr(obj({"alertKey": s_("string"), "alertType": s_("string"), "severity": s_("string"), "message": s_("string"), "reason": s_("string"), "actor": s_("string"), "occurredAt": s_("string", format="date-time")})),
+        "voidable": arr(ref("PrescriptionDispensing"))}}
+    paths[base + "/{id}/dispense-review"] = {"get": {"tags": tag, "operationId": "getPrescriptionDispenseReview", "x-opes-product": prod,
+        "description": "C-14. Pharmacist, admin or clinician. Patient banner (age, allergies as recorded), all active medications, medication-safety alerts from the clinic dataset with severity and whether an override reason is required, what was NOT checked, FEFO lot suggestion, tariff price and registered barcodes per line, dispensings still inside the undo window.",
+        "parameters": [pid], "responses": {**jok("200", "Review", ref("PrescriptionDispenseReview")), **forb, **nf, "422": P, **err}}}
+    schemas["PrescriptionConfirmedDispenseRequest"] = {"type": "object", "required": ["items"], "properties": {"items": {"type": "array", "minItems": 1, "maxItems": 50, "items": {"type": "object", "required": ["lineNo", "quantity"],
+        "properties": {"lineNo": s_("integer", minimum=0), "quantity": s_("integer", minimum=1, description="At most what is left on the line (partial allowed)"), "barcode": nul("string", description="Scanned product barcode; must name the line's product (422 WRONG_PRODUCT)"),
+                       "scanSkippedReason": nul("string", maxLength=500, description="Required when no barcode is given"), "lotId": nul("string", description="A lot other than the FEFO suggestion"), "lotOverrideReason": nul("string", maxLength=500)}}}}}
+    paths[base + "/{id}/confirmed-dispensings"] = {"post": {"tags": tag, "operationId": "dispensePrescriptionOrderConfirmed", "x-opes-product": prod,
+        "description": "C-14 CLINICAL-RISK. Only a pharmacist. As dispensePrescriptionOrder, from the confirm sheet: each line needs the scanned product barcode (checked against the clinic's barcode register) or the reason the scan was skipped; an optional non-FEFO lot needs a reason (blocked lots refused). Idempotent.",
+        "parameters": [pid, ifm, idp], "requestBody": jbody("PrescriptionConfirmedDispenseRequest"), "responses": {**jok("200", "Dispensed", ref("PrescriptionDispenseOutcome")), **bad, **forb, **nf, **conf, **pre, "422": P, **err}}}
+    paths[base + "/{id}/dispensings/{dispensingId}/void"] = {"post": {"tags": tag, "operationId": "voidPrescriptionDispensing", "x-opes-product": prod,
+        "description": "C-14. Only a pharmacist, with a reason, within the clinic's undo window (opes.pharmacy.void-window-minutes, default 10). In ONE transaction: stock goes back to the very lots it came from, the invoice line is reversed (refused when the invoice can no longer change: use a credit note), a void record points at the dispensing, the order state is recomputed. Audited, idempotent.",
+        "parameters": [pid, {"name": "dispensingId", "in": "path", "required": True, "schema": s_("string")}, ifm, idp], "requestBody": jbody("PrescriptionOrderReasonRequest"),
+        "responses": {**jok("200", "Undone", ref("PrescriptionDispenseOutcome")), **bad, **forb, **nf, **conf, **pre, **err}}}
+    schemas["ProductIdentifier"] = {"type": "object", "required": ["id", "facilityId", "itemName", "kind", "value"], "properties": {"id": s_("string"), "facilityId": s_("string"), "itemName": s_("string"),
+        "kind": s_("string", enum=["barcode", "atc", "snomed"]), "value": s_("string"), "createdBy": s_("string"), "createdAt": s_("string", format="date-time")}}
+    schemas["ProductIdentifierRequest"] = {"type": "object", "required": ["facilityId", "itemName", "kind", "value"], "properties": {"facilityId": s_("string"), "itemName": s_("string", maxLength=200),
+        "kind": s_("string", enum=["barcode", "atc", "snomed"]), "value": s_("string", maxLength=64)}}
+    paths["/api/v1/orders-medication/product-identifiers"] = {"post": {"tags": tag, "operationId": "registerProductIdentifier", "x-opes-product": prod,
+        "description": "C-14. Admin or pharmacist. Links a product barcode or a drug code (ATC / SNOMED CT) to a stock item, entered by the clinic (nothing seeded). Idempotent; audited.",
+        "parameters": [idp], "requestBody": jbody("ProductIdentifierRequest"), "responses": {**jok("201", "Registered", ref("ProductIdentifier")), **bad, **forb, "409": P, **err}}}
+    paths["/api/v1/orders-medication/product-identifiers/barcodes/{code}"] = {"get": {"tags": tag, "operationId": "getProductByBarcode", "x-opes-product": prod,
+        "description": "C-14. Admin, clinician, triage_nurse or pharmacist. The product a scanned barcode names, within the caller's facilities.",
+        "parameters": [{"name": "code", "in": "path", "required": True, "schema": s_("string")}], "responses": {**jok("200", "Product", ref("ProductIdentifier")), **bad, **forb, **nf, **err}}}
     schemas["PrescriptionMigrationRequest"] = {"type": "object", "properties": {"dryRun": s_("boolean", default=False, description="Validate and report only; writes nothing")}}
     paths["/api/v1/orders-medication/migrations/prescription-orders"] = {"post": {"tags": tag, "operationId": "runPrescriptionOrderMigration", "x-opes-product": "e-prescribing-pharmacy",
         "description": "Admin only. Maps the two old generic prescription tables (prescriptions, medication_orders) into order records with provenance (origin, legacy id). An unmappable record is rejected with the reason, never guessed. Imported orders are closed history: they cannot be dispensed or returned and move no stock. Idempotent.",

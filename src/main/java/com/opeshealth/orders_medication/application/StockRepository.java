@@ -42,6 +42,9 @@ public interface StockRepository {
     /** True when a dispense movement for this lot and reference already exists (the replay guard of {@code StockService.dispense}). */
     boolean dispensed(String tenantId, String lotId, String reference);
 
+    /** C-14: the dispense movements recorded under one reference (FEFO may spill over several lots): lot id -> units deducted (positive). */
+    default java.util.Map<String, Integer> deductions(String tenantId, String reference) { return java.util.Map.of(); }
+
     Page<StockLot> search(String tenantId, String text, StockLot.Category category, boolean fefo, boolean lowOnly, Set<String> facilityScope, String cursor, int limit);
     Summary summary(String tenantId, Set<String> facilityScope);
     Page<StockMovement> movements(String tenantId, String lotId, String cursor, int limit);
