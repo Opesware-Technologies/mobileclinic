@@ -54,10 +54,12 @@ const config: ExpoConfig = {
     ['expo-local-authentication', { faceIDPermission: 'Medicabria uses Face ID to unlock your signed-in session on this device.' }],
     ['expo-splash-screen', { image: './assets/splash-icon.png', imageWidth: 180, resizeMode: 'contain', backgroundColor: '#FFFFFF' }],
   ],
+  owner: 'opesware',
   experiments: { typedRoutes: false },
   extra: {
     apiBaseUrl: API_BASE_URL, keycloakIssuer: ISSUER, keycloakClientId: CLIENT_ID,
-    ...(process.env.EAS_PROJECT_ID ? { eas: { projectId: process.env.EAS_PROJECT_ID } } : {}),
+    // Expo project @opesware/medicabria (not a secret); EAS_PROJECT_ID overrides for other accounts.
+    eas: { projectId: process.env.EAS_PROJECT_ID ?? '4a2c1465-7ca7-4316-b589-3906dae8156e' },
   },
 };
 
