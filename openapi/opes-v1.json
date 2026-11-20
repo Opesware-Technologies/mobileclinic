@@ -88362,7 +88362,7 @@
         ],
         "x-opes-product": "clinical-records",
         "operationId": "getPractitionerDashboard",
-        "description": "Flag api.mobile_practitioner (default OFF => 404). The role check runs before any header, path or body validation. admin|clinician|triage_nurse|pharmacist|lab_technician. Counts only, one tile set per role the caller holds (admin: all). eMAR due = scheduled within the clinic's administration window either side of now, overdue = scheduled before now minus that window; without a configured window both are not_configured. early_warning_alerts is not_available (NEWS2 evaluations are not stored). Facility-scoped; facilityId narrows to one allowed facility.",
+        "description": "Flag api.mobile_practitioner (default OFF => 404). The role check runs before any header, path or body validation. admin|clinician|triage_nurse|pharmacist|lab_technician|radiographer|cashier. Counts only, one tile set per role the caller holds (admin: all), sorted by clinical order with a severity per tile. eMAR due/overdue use the clinic's eMAR window (else not_configured). early_warning_alerts / early_warning_obs_due are live only with the clinic's NEWS2 alert window and escalation levels (else not_configured). Radiographer: urgent/STAT imaging, today's studies, studies awaiting report. Cashier: payment counts only, no clinical field. alerts: the caller's open emergency/urgent items (ids only). 'today' is since 00:00 UTC. Facility-scoped; facilityId narrows to one allowed facility.",
         "parameters": [
           {
             "name": "facilityId",
@@ -90337,6 +90337,593 @@
           }
         },
         "summary": "signProgressNote"
+      }
+    },
+    "/api/v1/outpatient-clinical/news2-alert-settings": {
+      "get": {
+        "tags": [
+          "mobile_practitioner"
+        ],
+        "x-opes-product": "clinical-records",
+        "operationId": "getNews2AlertSetting",
+        "description": "Flag api.mobile_practitioner (default OFF => 404). The role check runs before any header, path or body validation. admin|clinician|triage_nurse. The thresholds are the NEWS2 escalation levels configured in inpatient-acute.",
+        "responses": {
+          "200": {
+            "description": "Setting",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/News2AlertSetting"
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "getNews2AlertSetting"
+      },
+      "put": {
+        "tags": [
+          "mobile_practitioner"
+        ],
+        "x-opes-product": "clinical-records",
+        "operationId": "putNews2AlertSetting",
+        "description": "Flag api.mobile_practitioner (default OFF => 404). The role check runs before any header, path or body validation. admin only. Create without If-Match (or 0); change with If-Match = current version. Audited.",
+        "parameters": [
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/News2AlertSettingRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Saved",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/News2AlertSetting"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "412": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "putNews2AlertSetting"
+      }
+    },
+    "/api/v1/platform/push-alert-settings": {
+      "get": {
+        "tags": [
+          "mobile_practitioner"
+        ],
+        "operationId": "getPushAlertSetting",
+        "description": "Flag api.mobile_practitioner (default OFF => 404). The role check runs before any header, path or body validation. admin only. Includes the Android channel list the app must register.",
+        "responses": {
+          "200": {
+            "description": "Setting",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PushAlertSetting"
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "getPushAlertSetting"
+      },
+      "put": {
+        "tags": [
+          "mobile_practitioner"
+        ],
+        "operationId": "putPushAlertSetting",
+        "description": "Flag api.mobile_practitioner (default OFF => 404). The role check runs before any header, path or body validation. admin only. Create without If-Match (or 0); change with If-Match = current version. Audited.",
+        "parameters": [
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PushAlertSettingRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Saved",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PushAlertSetting"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "412": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "putPushAlertSetting"
+      }
+    },
+    "/api/v1/hospital-operations/emergency-codes": {
+      "get": {
+        "tags": [
+          "hospital_operations"
+        ],
+        "x-opes-product": "resource-scheduling",
+        "operationId": "listEmergencyCodes",
+        "description": "Flag api.hospital_operations (default OFF => 404). The role check runs before any header or body validation. admin|clinician|triage_nurse|pharmacist|lab_technician|radiographer|cashier. The tenant catalogue (nothing is seeded), ordered by code.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Cursor"
+          },
+          {
+            "$ref": "#/components/parameters/Limit"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Page",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmergencyCodePage"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "listEmergencyCodes"
+      },
+      "post": {
+        "tags": [
+          "hospital_operations"
+        ],
+        "x-opes-product": "resource-scheduling",
+        "operationId": "createEmergencyCode",
+        "description": "Flag api.hospital_operations (default OFF => 404). The role check runs before any header or body validation. admin only. Idempotency-Key required; codes are unique per tenant (409). Audited.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdempotencyKeyRequired"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EmergencyCodeRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmergencyCode"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "createEmergencyCode"
+      }
+    },
+    "/api/v1/hospital-operations/emergency-codes/{id}": {
+      "get": {
+        "tags": [
+          "hospital_operations"
+        ],
+        "x-opes-product": "resource-scheduling",
+        "operationId": "getEmergencyCode",
+        "description": "Flag api.hospital_operations (default OFF => 404). The role check runs before any header or body validation. admin|clinician|triage_nurse|pharmacist|lab_technician|radiographer|cashier. ",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "maxLength": 120
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmergencyCode"
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "getEmergencyCode"
+      },
+      "put": {
+        "tags": [
+          "hospital_operations"
+        ],
+        "x-opes-product": "resource-scheduling",
+        "operationId": "replaceEmergencyCode",
+        "description": "Flag api.hospital_operations (default OFF => 404). The role check runs before any header or body validation. admin only. Full replacement; If-Match required (409 on mismatch). Disable to retire a code. Audited.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "maxLength": 120
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EmergencyCodeRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Replaced",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmergencyCode"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "replaceEmergencyCode"
+      }
+    },
+    "/api/v1/hospital-operations/emergency-codes/{id}/broadcasts": {
+      "post": {
+        "tags": [
+          "hospital_operations"
+        ],
+        "x-opes-product": "resource-scheduling",
+        "operationId": "broadcastEmergencyCode",
+        "description": "Flag api.hospital_operations (default OFF => 404). The role check runs before any header or body validation. admin|clinician|triage_nurse|pharmacist|lab_technician|radiographer|cashier. Only the code's trigger roles (403) and only an enabled code (409). Pushes severity emergency (generic key emergency.code_called) to the code's audience roles at the facility. Idempotency-Key required. Audited.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "maxLength": 120
+            }
+          },
+          {
+            "$ref": "#/components/parameters/IdempotencyKeyRequired"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EmergencyCodeBroadcastRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Broadcast",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmergencyCodeBroadcast"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "broadcastEmergencyCode"
+      }
+    },
+    "/api/v1/hospital-operations/emergency-codes/broadcasts/active": {
+      "get": {
+        "tags": [
+          "hospital_operations"
+        ],
+        "x-opes-product": "resource-scheduling",
+        "operationId": "listActiveEmergencyCodeBroadcasts",
+        "description": "Flag api.hospital_operations (default OFF => 404). The role check runs before any header or body validation. admin|clinician|triage_nurse|pharmacist|lab_technician|radiographer|cashier. Active broadcasts in the caller's facilities whose audience includes the caller's role (admin: all); newest first, at most 100.",
+        "parameters": [
+          {
+            "name": "facilityId",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "maxLength": 64
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Active",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmergencyCodeBroadcastList"
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "listActiveEmergencyCodeBroadcasts"
+      }
+    },
+    "/api/v1/hospital-operations/emergency-codes/broadcasts/{broadcastId}/acknowledgements": {
+      "post": {
+        "tags": [
+          "hospital_operations"
+        ],
+        "x-opes-product": "resource-scheduling",
+        "operationId": "acknowledgeEmergencyCodeBroadcast",
+        "description": "Flag api.hospital_operations (default OFF => 404). The role check runs before any header or body validation. admin|clinician|triage_nurse|pharmacist|lab_technician|radiographer|cashier. Audience members only (403); naturally idempotent (a repeat changes nothing). Audited once.",
+        "parameters": [
+          {
+            "name": "broadcastId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "maxLength": 120
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Acknowledged",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmergencyCodeBroadcast"
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "acknowledgeEmergencyCodeBroadcast"
+      }
+    },
+    "/api/v1/hospital-operations/emergency-codes/broadcasts/{broadcastId}/end": {
+      "post": {
+        "tags": [
+          "hospital_operations"
+        ],
+        "x-opes-product": "resource-scheduling",
+        "operationId": "endEmergencyCodeBroadcast",
+        "description": "Flag api.hospital_operations (default OFF => 404). The role check runs before any header or body validation. admin|clinician|triage_nurse|pharmacist|lab_technician|radiographer|cashier. The raiser, a trigger role of the code or an admin; If-Match required. Audited.",
+        "parameters": [
+          {
+            "name": "broadcastId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "maxLength": 120
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Ended",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmergencyCodeBroadcast"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "endEmergencyCodeBroadcast"
       }
     },
     "/api/v1/sync/push": {
@@ -148693,7 +149280,9 @@
         "required": [
           "key",
           "role",
-          "status"
+          "status",
+          "order",
+          "severity"
         ],
         "properties": {
           "key": {
@@ -148712,7 +149301,17 @@
               "lab_orders_pending",
               "lab_orders_in_progress",
               "lab_orders_stat_open",
-              "worklist_lab_open"
+              "worklist_lab_open",
+              "early_warning_obs_due",
+              "worklist_imaging_urgent",
+              "imaging_studies_today",
+              "imaging_reports_pending",
+              "worklist_imaging_open",
+              "payment_collections_pending",
+              "payment_collections_failed_today",
+              "worklist_cashier_open",
+              "payments_today_count",
+              "payments_today_amount"
             ]
           },
           "role": {
@@ -148721,7 +149320,9 @@
               "triage_nurse",
               "clinician",
               "pharmacist",
-              "lab_technician"
+              "lab_technician",
+              "radiographer",
+              "cashier"
             ]
           },
           "count": {
@@ -148745,6 +149346,19 @@
               "string",
               "null"
             ]
+          },
+          "order": {
+            "type": "integer",
+            "description": "Clinical sort position, lower first"
+          },
+          "severity": {
+            "type": "string",
+            "enum": [
+              "emergency",
+              "urgent",
+              "important",
+              "routine"
+            ]
           }
         }
       },
@@ -148753,7 +149367,8 @@
         "required": [
           "generatedAt",
           "roles",
-          "tiles"
+          "tiles",
+          "alerts"
         ],
         "properties": {
           "generatedAt": {
@@ -148774,7 +149389,9 @@
                 "triage_nurse",
                 "clinician",
                 "pharmacist",
-                "lab_technician"
+                "lab_technician",
+                "radiographer",
+                "cashier"
               ]
             }
           },
@@ -148789,6 +149406,12 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/PractitionerDashboardTile"
+            }
+          },
+          "alerts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PractitionerAlert"
             }
           }
         }
@@ -149172,7 +149795,8 @@
                   "acknowledged",
                   "escalated",
                   "pending",
-                  "not_configured"
+                  "not_configured",
+                  "owner_realerted"
                 ]
               },
               "dueAt": {
@@ -149203,8 +149827,11 @@
                   "type": "integer",
                   "enum": [
                     0,
-                    1
-                  ]
+                    1,
+                    2,
+                    3
+                  ],
+                  "description": "0 cover routing, 1 next level, 2 charge person, 3 owner re-alert"
                 },
                 "recipient": {
                   "type": "string"
@@ -149222,7 +149849,6 @@
         "type": "object",
         "required": [
           "criticalAckMinutes",
-          "escalateToActor",
           "active"
         ],
         "properties": {
@@ -149233,11 +149859,54 @@
             "description": "Clinic policy (verification required); no default is shipped"
           },
           "escalateToActor": {
-            "type": "string",
-            "maxLength": 120
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 120,
+            "description": "Next-level recipient; required unless escalateToRole is set"
           },
           "active": {
             "type": "boolean"
+          },
+          "escalateToRole": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "clinician",
+              "triage_nurse",
+              "admin",
+              null
+            ],
+            "description": "On-call holders of this role at the result's facility"
+          },
+          "nextLevelDelayMinutes": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 0,
+            "maximum": 10080,
+            "description": "Minutes after the owner re-alert before the next level; null = 0 (verification required)"
+          },
+          "chargeActor": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 120,
+            "description": "Optional last level"
+          },
+          "chargeDelayMinutes": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 1,
+            "maximum": 10080,
+            "description": "Minutes after criticalAckMinutes; required with chargeActor, > nextLevelDelayMinutes"
           }
         }
       },
@@ -149292,6 +149961,30 @@
               "null"
             ],
             "format": "int64"
+          },
+          "escalateToRole": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "nextLevelDelayMinutes": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "chargeActor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "chargeDelayMinutes": {
+            "type": [
+              "integer",
+              "null"
+            ]
           }
         }
       },
@@ -149782,6 +150475,16 @@
           "version": {
             "type": "integer",
             "format": "int64"
+          },
+          "severity": {
+            "type": "string",
+            "enum": [
+              "emergency",
+              "urgent",
+              "important",
+              "routine"
+            ],
+            "description": "Alerting-standard severity of the message key"
           }
         }
       },
@@ -150469,6 +151172,575 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/ProgressNote"
+            }
+          }
+        }
+      },
+      "PractitionerAlert": {
+        "type": "object",
+        "required": [
+          "kind",
+          "severity",
+          "refType",
+          "refId"
+        ],
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "emergency_code",
+              "critical_result_unacknowledged",
+              "news2_escalation"
+            ]
+          },
+          "severity": {
+            "type": "string",
+            "enum": [
+              "emergency",
+              "urgent",
+              "important",
+              "routine"
+            ]
+          },
+          "refType": {
+            "type": "string"
+          },
+          "refId": {
+            "type": "string"
+          },
+          "facilityId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          }
+        }
+      },
+      "News2AlertSettingRequest": {
+        "type": "object",
+        "required": [
+          "alertWindowMinutes"
+        ],
+        "properties": {
+          "alertWindowMinutes": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 10080,
+            "description": "How long a NEWS2 escalation stays open (clinic policy, verification required; no default)"
+          },
+          "observationIntervalMinutes": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 1,
+            "maximum": 10080,
+            "description": "Observation due interval (clinic policy); null = obs-due tile not configured"
+          }
+        }
+      },
+      "News2AlertSetting": {
+        "type": "object",
+        "required": [
+          "status",
+          "escalationTriggers"
+        ],
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "not_configured",
+              "configured"
+            ]
+          },
+          "alertWindowMinutes": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "observationIntervalMinutes": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "updatedBy": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "updatedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "version": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64"
+          },
+          "escalationTriggers": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "LOW",
+                "RED_SINGLE_PARAMETER",
+                "MEDIUM",
+                "HIGH"
+              ]
+            }
+          }
+        }
+      },
+      "PushAlertChannel": {
+        "type": "object",
+        "required": [
+          "id",
+          "severity",
+          "importance",
+          "bypassDnd",
+          "nameEn",
+          "nameFr"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "severity": {
+            "type": "string",
+            "enum": [
+              "emergency",
+              "urgent",
+              "important",
+              "routine"
+            ]
+          },
+          "importance": {
+            "type": "string",
+            "enum": [
+              "MAX",
+              "HIGH",
+              "DEFAULT"
+            ]
+          },
+          "sound": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "bypassDnd": {
+            "type": "boolean"
+          },
+          "nameEn": {
+            "type": "string"
+          },
+          "nameFr": {
+            "type": "string"
+          }
+        }
+      },
+      "PushAlertSettingRequest": {
+        "type": "object",
+        "required": [
+          "iosCriticalAlerts"
+        ],
+        "properties": {
+          "iosCriticalAlerts": {
+            "type": "boolean"
+          }
+        }
+      },
+      "PushAlertSetting": {
+        "type": "object",
+        "required": [
+          "status",
+          "androidChannels"
+        ],
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "not_configured",
+              "configured"
+            ]
+          },
+          "iosCriticalAlerts": {
+            "type": [
+              "boolean",
+              "null"
+            ],
+            "description": "EMERGENCY pushes use the iOS critical level only when true AND the build has the critical-alerts entitlement"
+          },
+          "updatedBy": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "updatedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "version": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64"
+          },
+          "androidChannels": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PushAlertChannel"
+            }
+          }
+        }
+      },
+      "EmergencyCodeRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "code",
+          "labelEn",
+          "labelFr",
+          "colourToken",
+          "severity",
+          "audienceRoles"
+        ],
+        "properties": {
+          "code": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{1,40}$"
+          },
+          "labelEn": {
+            "type": "string",
+            "maxLength": 120
+          },
+          "labelFr": {
+            "type": "string",
+            "maxLength": 120
+          },
+          "colourToken": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_.-]{0,39}$"
+          },
+          "severity": {
+            "type": "string",
+            "enum": [
+              "emergency",
+              "urgent",
+              "important",
+              "routine"
+            ]
+          },
+          "audienceRoles": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "admin",
+                "clinician",
+                "triage_nurse",
+                "pharmacist",
+                "lab_technician",
+                "radiographer",
+                "cashier"
+              ]
+            }
+          },
+          "triggerRoles": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "type": "string",
+              "enum": [
+                "admin",
+                "clinician",
+                "triage_nurse",
+                "pharmacist",
+                "lab_technician",
+                "radiographer",
+                "cashier"
+              ]
+            },
+            "description": "Default admin, clinician, triage_nurse"
+          },
+          "responseEn": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 1000
+          },
+          "responseFr": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 1000
+          },
+          "enabled": {
+            "type": [
+              "boolean",
+              "null"
+            ],
+            "description": "Default false"
+          }
+        }
+      },
+      "EmergencyCode": {
+        "type": "object",
+        "required": [
+          "id",
+          "code",
+          "labelEn",
+          "labelFr",
+          "colourToken",
+          "severity",
+          "audienceRoles",
+          "triggerRoles",
+          "enabled",
+          "version"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "code": {
+            "type": "string"
+          },
+          "labelEn": {
+            "type": "string"
+          },
+          "labelFr": {
+            "type": "string"
+          },
+          "colourToken": {
+            "type": "string"
+          },
+          "severity": {
+            "type": "string",
+            "enum": [
+              "emergency",
+              "urgent",
+              "important",
+              "routine"
+            ]
+          },
+          "audienceRoles": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "triggerRoles": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "responseEn": {
+            "type": "string"
+          },
+          "responseFr": {
+            "type": "string"
+          },
+          "enabled": {
+            "type": "boolean"
+          },
+          "createdBy": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updatedBy": {
+            "type": "string"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "version": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "EmergencyCodePage": {
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/EmergencyCode"
+            }
+          },
+          "nextCursor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "EmergencyCodeBroadcastRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "facilityId",
+          "locationText"
+        ],
+        "properties": {
+          "facilityId": {
+            "type": "string",
+            "maxLength": 64
+          },
+          "locationText": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200,
+            "description": "A place only; never patient details. Any other field is refused (400)."
+          }
+        }
+      },
+      "EmergencyCodeBroadcast": {
+        "type": "object",
+        "required": [
+          "id",
+          "codeId",
+          "code",
+          "labelEn",
+          "labelFr",
+          "colourToken",
+          "severity",
+          "facilityId",
+          "locationText",
+          "raisedBy",
+          "raisedAt",
+          "recipients",
+          "status",
+          "acknowledgements",
+          "acknowledgedByMe",
+          "version"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "codeId": {
+            "type": "string"
+          },
+          "code": {
+            "type": "string"
+          },
+          "labelEn": {
+            "type": "string"
+          },
+          "labelFr": {
+            "type": "string"
+          },
+          "colourToken": {
+            "type": "string"
+          },
+          "severity": {
+            "type": "string",
+            "enum": [
+              "emergency",
+              "urgent",
+              "important",
+              "routine"
+            ]
+          },
+          "responseEn": {
+            "type": "string"
+          },
+          "responseFr": {
+            "type": "string"
+          },
+          "facilityId": {
+            "type": "string"
+          },
+          "locationText": {
+            "type": "string"
+          },
+          "raisedBy": {
+            "type": "string"
+          },
+          "raisedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "recipients": {
+            "type": "integer"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "active",
+              "ended"
+            ]
+          },
+          "endedBy": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "endedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "acknowledgements": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "acknowledgedByMe": {
+            "type": "boolean"
+          },
+          "version": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "EmergencyCodeBroadcastList": {
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/EmergencyCodeBroadcast"
             }
           }
         }

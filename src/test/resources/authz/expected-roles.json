@@ -1042,6 +1042,33 @@
   "admin",
   "clinician"
  ],
+ "GET /api/v1/hospital-operations/emergency-codes": [
+  "admin",
+  "cashier",
+  "clinician",
+  "lab_technician",
+  "pharmacist",
+  "radiographer",
+  "triage_nurse"
+ ],
+ "GET /api/v1/hospital-operations/emergency-codes/broadcasts/active": [
+  "admin",
+  "cashier",
+  "clinician",
+  "lab_technician",
+  "pharmacist",
+  "radiographer",
+  "triage_nurse"
+ ],
+ "GET /api/v1/hospital-operations/emergency-codes/{id}": [
+  "admin",
+  "cashier",
+  "clinician",
+  "lab_technician",
+  "pharmacist",
+  "radiographer",
+  "triage_nurse"
+ ],
  "GET /api/v1/hospital-operations/facility-account": [
   "saas_admin",
   "admin",
@@ -2039,6 +2066,11 @@
   "admin",
   "clinician"
  ],
+ "GET /api/v1/outpatient-clinical/news2-alert-settings": [
+  "admin",
+  "clinician",
+  "triage_nurse"
+ ],
  "GET /api/v1/outpatient-clinical/patient-queue/board": [
   "admin",
   "clinician",
@@ -2089,9 +2121,11 @@
  ],
  "GET /api/v1/outpatient-clinical/practitioner-dashboard": [
   "admin",
+  "cashier",
   "clinician",
   "lab_technician",
   "pharmacist",
+  "radiographer",
   "triage_nurse"
  ],
  "GET /api/v1/outpatient-clinical/preconsults": [
@@ -2623,6 +2657,9 @@
   "patient"
  ],
  "GET /api/v1/platform/my-subscription": [
+  "admin"
+ ],
+ "GET /api/v1/platform/push-alert-settings": [
   "admin"
  ],
  "GET /api/v1/platform/push-devices": [
@@ -4839,6 +4876,36 @@
   "admin",
   "clinician"
  ],
+ "POST /api/v1/hospital-operations/emergency-codes": [
+  "admin"
+ ],
+ "POST /api/v1/hospital-operations/emergency-codes/broadcasts/{broadcastId}/acknowledgements": [
+  "admin",
+  "cashier",
+  "clinician",
+  "lab_technician",
+  "pharmacist",
+  "radiographer",
+  "triage_nurse"
+ ],
+ "POST /api/v1/hospital-operations/emergency-codes/broadcasts/{broadcastId}/end": [
+  "admin",
+  "cashier",
+  "clinician",
+  "lab_technician",
+  "pharmacist",
+  "radiographer",
+  "triage_nurse"
+ ],
+ "POST /api/v1/hospital-operations/emergency-codes/{id}/broadcasts": [
+  "admin",
+  "cashier",
+  "clinician",
+  "lab_technician",
+  "pharmacist",
+  "radiographer",
+  "triage_nurse"
+ ],
  "POST /api/v1/hospital-operations/inventory-items": [
   "admin",
   "clinician"
@@ -6850,6 +6917,9 @@
  "PUT /api/v1/governance/quality-severity-levels/{code}": [
   "admin"
  ],
+ "PUT /api/v1/hospital-operations/emergency-codes/{id}": [
+  "admin"
+ ],
  "PUT /api/v1/hospital-operations/facility-account": [
   "admin"
  ],
@@ -6993,6 +7063,9 @@
  "PUT /api/v1/outpatient-clinical/external-physicians/{id}": [
   "admin"
  ],
+ "PUT /api/v1/outpatient-clinical/news2-alert-settings": [
+  "admin"
+ ],
  "PUT /api/v1/outpatient-clinical/patient-queue/service-points/{code}": [
   "admin"
  ],
@@ -7083,6 +7156,9 @@
  ],
  "PUT /api/v1/platform/control-plane/tenants/{id}/subscription": [
   "platform_admin"
+ ],
+ "PUT /api/v1/platform/push-alert-settings": [
+  "admin"
  ],
  "PUT /api/v1/platform/push-devices/{deviceId}": [
   "admin",
