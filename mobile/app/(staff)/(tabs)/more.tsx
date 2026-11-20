@@ -1,6 +1,8 @@
 import { router } from 'expo-router';
 import { useApp } from '../../../src/AppProvider';
-import { canOpen, ROLE_LABELS, primaryRole } from '../../../src/auth/roles';
+import { canSee, ROLE_LABELS, primaryRole, type ScreenId } from '../../../src/auth/roles';
+import { useWorkspace } from '../../../src/workspace/hooks';
+import { quickActionInWorkspace } from '../../../src/workspace/logic';
 import { useI18n } from '../../../src/i18n';
 import { flowText } from '../../../src/flows/strings';
 import { useNt } from '../../../src/notifications/strings';
@@ -28,6 +30,8 @@ export default function More() {
   const fac = headerFacility(facilityId, user?.facilityIds ?? [], names.data);
   const roles = user?.roles ?? [];
   const role = primaryRole(roles);
+  const { ws } = useWorkspace();
+  const canOpen = (r: typeof roles, x: ScreenId) => canSee(r, x, ws);
   return (
     <Screen title={t('me')} footer>
       <Section>
@@ -36,13 +40,13 @@ export default function More() {
       </Section>
       <Group title={n('grpMyWork')} items={[
         { key: 'shifts', icon: 'calendar-outline', title: shiftText(lang, 'myShifts'), to: '/(staff)/shifts' },
-        { key: 'handovers', icon: 'swap-horizontal-outline', title: flowText(lang, 'handovers'), to: '/(staff)/handovers', show: canOpen(roles, 'handover') },
+        { key: 'handovers', icon: 'swap-horizontal-outline', title: flowText(lang, 'handovers'), to: '/(staff)/handovers', show: canOpen(roles, 'handover') && quickActionInWorkspace(ws, 'qa_handovers') },
         { key: 'sync', icon: 'sync-outline', title: t('sync'), to: '/sync' },
       ]} />
       <Group title={n('grpClinical')} items={[
-        { key: 'register', icon: 'person-add-outline', title: t('registerPatient'), to: '/(staff)/register', show: canOpen(roles, 'patientRegister') },
-        { key: 'scan', icon: 'scan-outline', title: t('scanWristband'), to: '/(staff)/scan', show: canOpen(roles, 'wristbandScan') },
-        { key: 'verify', icon: 'qr-code-outline', title: t('verifyDocument'), to: '/verify', show: canOpen(roles, 'verifyDocument') },
+        { key: 'register', icon: 'person-add-outline', title: t('registerPatient'), to: '/(staff)/register', show: canOpen(roles, 'patientRegister') && quickActionInWorkspace(ws, 'qa_register') },
+        { key: 'scan', icon: 'scan-outline', title: t('scanWristband'), to: '/(staff)/scan', show: canOpen(roles, 'wristbandScan') && quickActionInWorkspace(ws, 'qa_scan') },
+        { key: 'verify', icon: 'qr-code-outline', title: t('verifyDocument'), to: '/verify', show: canOpen(roles, 'verifyDocument') && quickActionInWorkspace(ws, 'qa_verify') },
       ]} />
       <Group title={n('grpAccount')} items={[
         { key: 'profile', icon: 'id-card-outline', title: staffText(lang, 'sp_myProfile'), to: '/(staff)/profile' },

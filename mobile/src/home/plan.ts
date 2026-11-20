@@ -8,7 +8,7 @@ import type { HomeKey } from './strings';
 export type Severity = 'emergency' | 'urgent' | 'normal';
 export interface Tile { key: string; count: number | null; status: string; order?: number | null; severity?: Severity | null }
 export interface ServerAlert { id: string; severity: Severity; messageKey?: string | null; title?: string | null; refType?: string | null; refId?: string | null; notificationId?: string | null; version?: number | null; createdAt?: string | null }
-export type HomeRole = 'clinician' | 'triage_nurse' | 'pharmacist' | 'lab_technician' | 'radiographer' | 'cashier' | 'admin';
+export type HomeRole = 'clinician' | 'triage_nurse' | 'pharmacist' | 'pharmacy_assistant' | 'lab_technician' | 'radiographer' | 'cashier' | 'admin';
 export interface SectionDef { id: HomeKey; tile?: string; legacy?: LegacyKey; route: string; icon: string; severity?: Severity }
 export type LegacyKey = 'queue' | 'breaches' | 'dosesDue' | 'dosesOverdue' | 'labOpen' | 'labCritical' | 'work' | 'invoices' | 'handovers';
 
@@ -35,6 +35,11 @@ export const PLAN: Record<HomeRole, SectionDef[]> = {
     S('s_verifyStat', '/(staff)/pharmacy', 'flash-outline', { tile: 'worklist_pharmacy_urgent', severity: 'urgent' }),
     S('s_dispense', '/(staff)/pharmacy', 'bandage-outline', { tile: 'worklist_pharmacy_open', legacy: 'work' }),
   ],
+  // counter work under a pharmacist's supervision: no STAT verification
+  pharmacy_assistant: [
+    S('s_dispense', '/(staff)/pharmacy', 'bandage-outline', { tile: 'worklist_pharmacy_open', legacy: 'work' }),
+    S('s_counterSales', '/(staff)/worklist/pharmacy', 'cart-outline', { legacy: 'work' }),
+  ],
   lab_technician: [
     S('s_criticalToPhone', '/(staff)/lab', 'call-outline', { legacy: 'labCritical', severity: 'emergency' }),
     S('s_statSamples', '/(staff)/lab', 'flash-outline', { tile: 'lab_orders_stat_open', severity: 'urgent' }),
@@ -52,7 +57,7 @@ export const PLAN: Record<HomeRole, SectionDef[]> = {
 };
 
 export function homeRole(roles: readonly AppRole[]): HomeRole | null {
-  for (const r of ['clinician', 'triage_nurse', 'pharmacist', 'lab_technician', 'radiographer', 'cashier', 'admin'] as const) if (roles.includes(r)) return r;
+  for (const r of ['clinician', 'triage_nurse', 'pharmacist', 'pharmacy_assistant', 'lab_technician', 'radiographer', 'cashier', 'admin'] as const) if (roles.includes(r)) return r;
   return null;
 }
 

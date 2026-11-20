@@ -7,6 +7,8 @@
  */
 import { useSyncExternalStore } from 'react';
 import type { AppRole } from '../auth/roles';
+import { resolveWorkspace } from '../workspace/catalogue';
+import type { FacilityType } from '../workspace/types';
 import type { TokenEndpoint, TokenSet } from '../auth/session';
 
 export const DEMO = process.env.EXPO_PUBLIC_DEMO === '1';
@@ -18,10 +20,22 @@ export const DEMO_ROLES: { role: AppRole; en: string; fr: string }[] = [
   { role: 'pharmacist', en: 'Pharmacist', fr: 'Pharmacien(ne)' },
   { role: 'lab_technician', en: 'Lab technician', fr: 'Technicien(ne) de laboratoire' },
   { role: 'radiographer', en: 'Radiographer', fr: 'Manipulateur(trice) radio' },
+  { role: 'pharmacy_assistant', en: 'Pharmacy assistant', fr: 'Aide en pharmacie' },
   { role: 'cashier', en: 'Cashier', fr: 'Caissier(ère)' },
   { role: 'admin', en: 'Administrator', fr: 'Administrateur(trice)' },
   { role: 'patient', en: 'Patient', fr: 'Patient(e)' },
 ];
+
+/** Facility types offered beside the role picker: the demo workspace follows the type (what is shown, never what is allowed). */
+export const DEMO_FACILITY_TYPES: { type: FacilityType; en: string; fr: string }[] = [
+  { type: 'hospital', en: 'Hospital', fr: 'Hôpital' },
+  { type: 'clinic', en: 'Clinic', fr: 'Clinique' },
+  { type: 'pharmacy', en: 'Pharmacy', fr: 'Pharmacie' },
+  { type: 'diagnostic_centre', en: 'Diagnostic centre', fr: 'Centre de diagnostic' },
+];
+let demoType: FacilityType = 'hospital';
+/** Facility type of the running demo (default hospital = everything). */
+export const demoFacilityType = (): FacilityType => demoType;
 
 let runtimeRole: string | null = null;
 const demoListeners = new Set<() => void>();
@@ -29,9 +43,9 @@ const emitDemo = () => demoListeners.forEach((l) => l());
 /** True in a build-time demo build or while a runtime demo session is active. */
 export const isDemo = (): boolean => DEMO || runtimeRole !== null;
 /** Starts an on-device demo as `role` (from DEMO_ROLES). The caller then hands demoTokens() to the session. */
-export function startDemo(role: string) { runtimeRole = role; emitDemo(); }
+export function startDemo(role: string, type: FacilityType = 'hospital') { runtimeRole = role; demoType = type; emitDemo(); }
 /** Ends a runtime demo (sign-out). */
-export function endDemo() { if (runtimeRole !== null) { runtimeRole = null; emitDemo(); } }
+export function endDemo() { demoType = 'hospital'; if (runtimeRole !== null) { runtimeRole = null; emitDemo(); } }
 export function subscribeDemo(fn: () => void) { demoListeners.add(fn); return () => { demoListeners.delete(fn); }; }
 export function useDemoActive(): boolean { return useSyncExternalStore(subscribeDemo, isDemo, isDemo); }
 /** Demo refresh tokens are recognisable and are never sent to a real server. */
@@ -69,7 +83,7 @@ function readDemoRole(): string {
 export function demoTokens(): TokenSet {
   const role = demoRole();
   const payload = {
-    sub: 'demo-user', name: ({ patient: 'Demo Patient', clinician: 'Dr Demo', triage_nurse: 'Demo Nurse', pharmacist: 'Demo Pharmacist', lab_technician: 'Demo Lab Tech', radiographer: 'Demo Radiographer', cashier: 'Demo Cashier', admin: 'Demo Administrator' } as Record<string, string>)[role] ?? 'Demo User', preferred_username: 'demo',
+    sub: 'demo-user', name: ({ patient: 'Demo Patient', clinician: 'Dr Demo', triage_nurse: 'Demo Nurse', pharmacist: 'Demo Pharmacist', lab_technician: 'Demo Lab Tech', radiographer: 'Demo Radiographer', pharmacy_assistant: 'Demo Pharmacy Assistant', cashier: 'Demo Cashier', admin: 'Demo Administrator' } as Record<string, string>)[role] ?? 'Demo User', preferred_username: 'demo',
     realm_access: { roles: role.split(',') }, tenant_id: 'demo-tenant', allowed_facility_ids: ['FAC-DEMO-1'], amr: ['pwd', 'otp'], demo: true, iss: 'demo://on-device',
   };
   return { accessToken: `demo.${b64url(JSON.stringify(payload))}.demo`, refreshToken: `${DEMO_REFRESH_PREFIX}-${role}`, idToken: null, expiresAt: Date.now() + 3600_000 };
@@ -187,6 +201,7 @@ const routes: [RegExp, () => unknown][] = [
   // app shell (W8): public config, policy already accepted, facility names, no privacy requests
   [/app-config\/mobile$/, () => ({ minVersion: '1.0.0', latestVersion: '1.0.0', maintenance: false, maintenanceMessage: { en: '', fr: '' }, storeUrlIos: null, storeUrlAndroid: null })],
   [/my-policy-acceptance$/, () => ({ audience: 'staff', currentVersion: '2026-11-01', policyUrl: null, acceptedVersion: '2026-11-01', acceptedAt: iso(3000), accepted: true })],
+  [/platform\/workspace$/, () => resolveWorkspace('FAC-DEMO-1', demoType, demoRole().split(','))],
   [/my-facilities$/, () => ({ items: [{ facilityId: 'FAC-DEMO-1', name: 'Demo District Hospital' }, { facilityId: 'FAC-DEMO-2', name: 'Demo Health Centre' }] })],
   [/my-privacy-requests$/, () => ({ items: [] })],
   // pharmacy dispense review for queue item w1 (synthetic order, no real drug data beyond names)

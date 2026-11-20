@@ -39,8 +39,8 @@ export const fetchImpl: typeof fetch = demoAwareFetch((...a) => fetch(...a));
 export const nativeAuth = createNativeAuthApi(API_BASE_URL, fetchImpl);
 
 /** Starts an on-device demo session as `role` (login screen "Try a demo"). Never contacts the server. */
-export async function startDemoSession(role: string) {
-  startDemo(role);
+export async function startDemoSession(role: string, type?: Parameters<typeof startDemo>[1]) {
+  startDemo(role, type);
   await session.completeLogin(demoTokens());
 }
 

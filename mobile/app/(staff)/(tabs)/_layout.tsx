@@ -3,6 +3,7 @@ import { router } from 'expo-router';
 import { Tabs } from 'expo-router/js-tabs';
 import { useApp } from '../../../src/AppProvider';
 import { canOpen, staffTabsFor } from '../../../src/auth/roles';
+import { useWorkspace } from '../../../src/workspace/hooks';
 import { useI18n } from '../../../src/i18n';
 import { HeaderAccessory, NotificationBell } from '../../../src/notifications/Bell';
 import { icon, useTabOptions } from '../../../src/ui/nav';
@@ -19,8 +20,9 @@ export default function StaffTabs() {
   const { t } = useI18n();
   const { user } = useApp();
   const tabOptions = useTabOptions();
+  const { ws } = useWorkspace();
   if (!user) return null; // roles decide which tabs exist; wait for them so deep links resolve
-  const allowed = staffTabsFor(user.roles);
+  const allowed = staffTabsFor(user.roles, ws);   // role tabs, narrowed by the facility's services
   const hide = (k: Parameters<typeof allowed.includes>[0]) => (allowed.includes(k) ? {} : { href: null });
   const bell = canOpen(user.roles, 'myNotifications') || canOpen(user.roles, 'notifications');
   return (
