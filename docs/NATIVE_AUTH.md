@@ -14,13 +14,14 @@ Before starting, the app generates `codeVerifier` (43-128 chars, `[A-Za-z0-9-._~
 1. `POST /start` `{identifier, codeChallenge, codeChallengeMethod:"S256"}`
    - `identifier`: email, phone (any format; `6XXXXXXXX` / `237...` / `00237...` normalised to E.164, default country +237) or staff ID.
    - 200 ALWAYS the same shape (anti-enumeration; does not reveal whether the account exists):
-     `{flowId, methods:["password","passkey"], expiresIn:300}`
+     `{flowId, methods:["password"], expiresIn:300}` (passkey sign-in is switched off, see below)
    - 400 `code=invalid_request` only for a missing/oversized field or bad challenge. 429 `code=rate_limited` + `Retry-After` header (seconds).
 2. `POST /password` `{flowId, password}` → 200 one of:
    - `{next:"code", code, expiresIn:60}` — done, go to step 4
    - `{next:"otp", flowId}` — ask the 6-digit authenticator code, go to step 3
-   - `{next:"otp_enroll", flowId, enrollment:{secret, otpauthUri, digits:6, period:30, algorithm:"SHA1"}}` — staff without 2FA must enrol now:
-     show QR of `otpauthUri` (and the `secret` for manual entry), then step 3 with the first code from the authenticator.
+   - (`otp_enroll` is no longer sent.) 403 `code=second_factor_required` — a staff account (any role other than patient) without a Keycloak OTP:
+     it must set up two-step verification through the web sign-in first; the app never enrols a staff authenticator with the password alone.
+     403 `code=not_permitted` — saas_admin / admin accounts never sign in through the app.
    - 401 `code=invalid_credentials` (same body for unknown account, wrong password, disabled account; Keycloak-OTP accounts too: the password is checked before `otp` is asked). 429 `code=rate_limited` / `code=locked` + `Retry-After`.
    - 400 `code=flow_invalid` (expired after 5 min, already used, unknown) → restart at /start.
 3. `POST /otp` `{flowId, code}` (6 digits) → 200 `{next:"code", code, expiresIn:60}`; 401 `code=invalid_otp` (flow stays usable until attempts run out:
@@ -34,8 +35,9 @@ Before starting, the app generates `codeVerifier` (43-128 chars, `[A-Za-z0-9-._~
    `{flowId, expiresIn:300, publicKey:{challenge, rpId, timeout, userVerification:"required", allowCredentials:[]}}` (WebAuthn `PublicKeyCredentialRequestOptions`, binary fields base64url).
    Pass `publicKey` to the platform API (Android Credential Manager `GetPublicKeyCredentialOption(requestJson)` / iOS `ASAuthorizationPlatformPublicKeyCredentialProvider`).
 2. `POST /passkey/verify` `{flowId, credential:{id, rawId, type:"public-key", response:{clientDataJSON, authenticatorData, signature, userHandle}}}`
-   (all base64url; this is exactly the JSON Credential Manager returns) → 200 `{next:"code", code, expiresIn:60}` → `/token` as above.
-   401 `code=invalid_credentials` (unknown/revoked credential, bad signature, counter regression). Passkey = 2FA satisfied (user verification required).
+   (all base64url; this is exactly the JSON Credential Manager returns) → currently ALWAYS 403 `code=method_unavailable` after the assertion is
+   verified: issuing tokens needed broker impersonation, removed in the PR #342 security review. 401 `code=invalid_credentials` (unknown/revoked
+   credential, bad signature, counter regression). Registering and revoking passkeys still works.
 
 ## Refresh / logout
 Tokens are issued to the server-side confidential client `medicabria-native-broker`, so refresh/logout go through the broker (no secret in the app):
