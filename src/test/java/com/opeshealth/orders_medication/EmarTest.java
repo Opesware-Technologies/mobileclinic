@@ -207,7 +207,7 @@ class EmarTest {
         assertThat(svc.safety(nurse, t.id()).highAlert()).isTrue();
         assertThat(fail(() -> svc.witness(nurse, t.id(), "ghost", "111222")).getMessage()).contains("not a user");
         STAFF.put("cashier1", new Staff("cashier1", true, Set.of("cashier"), Set.of("*")));
-        assertThat(fail(() -> svc.witness(nurse, t.id(), "cashier1", "111222")).getMessage()).contains("role");
+        assertThat(fail(() -> svc.witness(nurse, t.id(), "cashier1", "111222")).getMessage()).contains("doctor or nurse");
         STAFF.put("gone", new Staff("gone", false, Set.of("triage_nurse"), Set.of("*")));
         assertThat(fail(() -> svc.witness(nurse, t.id(), "gone", "111222")).getMessage()).contains("not active");
         STAFF.put("elsewhere", new Staff("elsewhere", true, Set.of("clinician"), Set.of("f9")));
