@@ -19,3 +19,36 @@ user attributes that the profile does not declare, so `tenant_id` and `allowed_f
 would refuse every user. `ADMIN_EDIT` lets administrators set them; users can neither see nor change them. On a realm imported before
 this change, apply it by hand: `kcadm.sh get users/profile -r opes`, add `"unmanagedAttributePolicy":"ADMIN_EDIT"`, `kcadm.sh update users/profile -r opes -f -`.
 Set attributes with a full JSON body (`kcadm.sh update users/<id> -r opes -f -`); the `-s attributes.x=[...]` shorthand did not persist them.
+
+## Native in-app sign-in (clients `medicabria-native-broker`, `medicabria-native-verify`)
+
+The mobile app signs users in without a browser (owner requirement). The app never calls the token endpoint with a password (OAuth 2.1: no
+password grant for public clients; `medicabria-mobile` keeps `directAccessGrantsEnabled=false`). It calls the backend broker
+(`/api/v1/auth/native/*`, contract `docs/NATIVE_AUTH.md`), which uses two CONFIDENTIAL clients that exist only on the server:
+
+- `medicabria-native-broker`: direct grant (realm `directGrantFlow` = `opes-native-direct-grant`: username, password, then OTP when the user
+  has an OTP credential, with the `opes-otp-amr` reference), service account, default scope `opes-tenant` (audience `opes-api`, tenant claims),
+  same role scope mapping as `medicabria-mobile`, same session lifetimes. Refresh tokens rotate (realm setting) and are refreshed through the broker.
+- `medicabria-native-verify`: direct grant with flow `opes-native-password-check` (username + password ONLY), no scopes, no roles, 60 s lifetimes.
+  The broker uses it only to check a password before asking a Keycloak OTP, and logs that session out at once.
+
+Owner steps after import (secrets are never in this file; `KeycloakRealmImportTest` refuses `"secret"`):
+
+1. Secrets: `kcadm.sh update clients/<broker-id> -r opes -s secret="$OPES_NATIVE_BROKER_SECRET"` and the same for `medicabria-native-verify`
+   with `$OPES_NATIVE_VERIFY_SECRET` (or regenerate them in the console and put the values in the backend environment).
+2. Password-check flow binding (bindings take flow ids, so they cannot be imported by alias):
+   `FLOW=$(kcadm.sh get authentication/flows -r opes --fields id,alias | jq -r '.[]|select(.alias=="opes-native-password-check").id')`,
+   then `kcadm.sh update clients/<verify-id> -r opes -s "authenticationFlowBindingOverrides.direct_grant=$FLOW"`.
+3. Service account roles of the broker: `kcadm.sh add-roles -r opes --uusername service-account-medicabria-native-broker --cclientid realm-management
+   --rolename view-users --rolename query-users` (identifier lookup by email / attribute `phoneNumber` / attribute `staffId`).
+4. Passkey sign-in mints tokens by token exchange with `requested_subject` (impersonation by the broker): start Keycloak with
+   `--features=token-exchange,admin-fine-grained-authz:v1`, enable "Permissions" on Users, and add the broker client to the `impersonate`
+   permission policy (client policy with `medicabria-native-broker` only). Without this, passkey sign-in answers 401 and password sign-in still works.
+5. Users: attributes `phoneNumber` (E.164, e.g. `+2376XXXXXXXX`) and `staffId` (`PREFIX-000123`, written by the staff-ID feature) are
+   unmanaged `ADMIN_EDIT` attributes like `tenant_id`.
+
+Backend environment: `OPES_NATIVE_AUTH_ENABLED=true` (`opes.native-auth.enabled`), `opes.native-auth.keycloak.base-url` (e.g. `https://auth.medicabria.com`),
+`OPES_NATIVE_BROKER_SECRET`, `OPES_NATIVE_VERIFY_SECRET`, `OPES_NATIVE_TOTP_KEY` (base64 of 32 random bytes: `openssl rand -base64 32`),
+`opes.native-auth.webauthn.rp-id` (default `medicabria.com`), `opes.native-auth.webauthn.android-apk-key-hashes` (base64url SHA-256 of each
+release signing certificate). Known gap: tokens from the app-TOTP or passkey paths carry no `amr=otp` (Keycloak did not run the OTP step), so
+routes that demand step-up MFA from the token still need the step-up flow.

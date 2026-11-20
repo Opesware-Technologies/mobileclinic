@@ -185,6 +185,25 @@ if os.path.isfile(guard) and os.path.isfile(chain):
         fail("SecurityConfig: the permitAll() rules changed (expected exactly: the legacy non-keycloak branch, health x2, the option-B token-exchange route, provider-callbacks x2 (signature-verified webhooks), GET public document verification x2 (no PHI, rate limited), GET mobile app config x2 at /api/v1/platform/app-config/mobile (versions and maintenance notice only), POST native sign-in broker x1 (keycloak chain; NativeAuthController.PUBLIC_PATHS)); review before deploying")
     else:
         ok("SecurityConfig: anyRequest().permitAll() exists only inside the non-keycloak branch")
+    # Native in-app sign-in (POST, keycloak chain only): every public route pinned with its justification; a new one fails here until reviewed.
+    native_expected = {
+        "/start": "identifier -> flow id; same answer for every identifier (anti-enumeration), per-address + per-identifier rate limit",
+        "/password": "password step of a flow; generic 401, progressive delay, lockout after 5 failures (realm failureFactor 5)",
+        "/otp": "second-factor step of a flow; 5 attempts per flow, counts towards the same lockout",
+        "/token": "one-time code + PKCE verifier -> tokens; single use, 60 s",
+        "/refresh": "rotating refresh token through the confidential broker (the app holds no client secret)",
+        "/logout": "ends the session of the presented refresh token; always 204",
+        "/passkey/options": "WebAuthn challenge for a discoverable passkey; no account data",
+        "/passkey/verify": "signed WebAuthn assertion -> one-time code; single-use challenge, counter check",
+    }
+    nac = os.path.join(root, "src/main/java/com/opeshealth/platform/api/NativeAuthController.java")
+    src = open(nac, encoding="utf-8").read() if os.path.isfile(nac) else ""
+    pm = re.search(r"PUBLIC_PATHS\s*=\s*\{([^}]*)\}", src)
+    found = set(re.findall(r'BASE \+ "([^"]+)"', pm.group(1))) if pm else set()
+    if 'BASE = "/api/v1/auth/native"' not in src or found != set(native_expected):
+        fail("NativeAuthController.PUBLIC_PATHS changed (expected exactly POST /api/v1/auth/native" + ", ".join(sorted(native_expected)) + "); review before deploying")
+    else:
+        ok("native sign-in public routes pinned: " + "; ".join(f"{k} ({v})" for k, v in sorted(native_expected.items())))
 else:
     warn("Java sources not found under --root: the startup-guard check was skipped (run preflight from a source checkout)")
 # (iii) the identity bridge is completely configured for the chosen mode.
