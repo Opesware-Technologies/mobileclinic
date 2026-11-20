@@ -17,6 +17,7 @@ import { BUTTON_HEIGHT, colors, COMPACT_BREAKPOINT, MAX_FONT_SCALE, MIN_TOUCH, r
 import { BRAND_FOOTER } from '../config';
 import { formatDate, formatTime } from './format';
 import { FreshnessNote } from '../offline/FreshnessNote';
+import { useHeaderAccessory } from './headerAccessory';
 
 export const useWide = () => useWindowDimensions().width >= WIDE_BREAKPOINT;
 /** < 360 compact · 360–767 phone · >= 768 tablet. */
@@ -49,6 +50,7 @@ export function Screen({ children, onRefresh, refreshing, footer, title, subtitl
   const bp = useBreakpoint();
   const wide = bp === 'tablet';
   const pad = bp === 'compact' ? space.m : wide ? space.xl : space.l;
+  const accessory = useHeaderAccessory();
   return (
     <View style={styles.screen}>
       {stickyHeader ? <View style={[wide && styles.innerWide, { width: '100%', alignSelf: 'center', paddingHorizontal: pad, paddingTop: space.m }]}>{stickyHeader}</View> : null}
@@ -62,9 +64,12 @@ export function Screen({ children, onRefresh, refreshing, footer, title, subtitl
         {hero}
         <View style={[styles.inner, wide && styles.innerWide, { paddingHorizontal: pad }, hero ? { marginTop: -56 } : null]}>
           {title ? (
-            <View style={{ marginTop: space.l, marginBottom: space.xs }}>
-              <T variant="largeTitle" accessibilityRole="header">{title}</T>
-              {subtitle ? <T variant="secondary" muted>{subtitle}</T> : null}
+            <View style={{ marginTop: space.l, marginBottom: space.xs, flexDirection: 'row', alignItems: 'flex-start', gap: space.s }}>
+              <View style={{ flex: 1 }}>
+                <T variant="largeTitle" accessibilityRole="header">{title}</T>
+                {subtitle ? <T variant="secondary" muted>{subtitle}</T> : null}
+              </View>
+              {accessory && !hero ? accessory(false) : null}
             </View>
           ) : null}
           {children}
@@ -465,6 +470,7 @@ export function Hero({ title, subtitle, right }: { title: string; subtitle?: str
   const insets = useSafeAreaInsets();
   const wide = useWide();
   const { lang } = useI18n();
+  const accessory = useHeaderAccessory();
   const [now, setNow] = useState(() => new Date());
   useEffect(() => { const h = setInterval(() => setNow(new Date()), 30_000); return () => clearInterval(h); }, []);
   return (
@@ -475,7 +481,10 @@ export function Hero({ title, subtitle, right }: { title: string; subtitle?: str
           <T variant="secondary" style={{ color: colors.onNavy, fontWeight: '600' }} num>
             {formatDate(now, lang, 'long')} · {formatTime(now, lang)}
           </T>
-          {right}
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.s, flexWrap: 'wrap', marginLeft: 'auto' }}>
+            {right}
+            {accessory ? accessory(true) : null}
+          </View>
         </View>
         <T variant="largeTitle" style={{ color: colors.white, marginTop: space.s }} accessibilityRole="header">{title}</T>
         {subtitle ? <T variant="secondary" style={{ color: colors.onNavy }}>{subtitle}</T> : null}

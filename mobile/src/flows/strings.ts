@@ -27,7 +27,7 @@ export const flowEn = {
   priority: 'Priority', status: 'Status', type: 'Type', created: 'Created', patient: 'Patient', summaryLabel: 'Summary',
   attempts: 'Attempts', lastError: 'Last error', queuedAt: 'Queued', kind: 'Kind', notFound: 'This item is no longer here.',
   kind_triage: 'Triage vitals', kind_emar_administer: 'Medication given',
-  cat_result: 'Result', cat_medication: 'Medication', cat_task: 'Task', cat_queue: 'Queue', cat_system: 'System',
+  cat_result: 'Result', cat_medication: 'Medication', cat_task: 'Task', cat_queue: 'Queue', cat_system: 'System', cat_shift: 'Shift', cat_workforce: 'Roster',
   task_result_sign_off: 'Result sign-off', task_resident_cosign: 'Co-signature', task_verbal_order: 'Verbal order', task_shift_handoff: 'Shift handoff',
   prio_critical: 'Critical', prio_high: 'High', prio_routine: 'Routine',
   // handover (SBAR)
@@ -81,7 +81,7 @@ export const flowFr: Record<FlowKey, string> = {
   priority: 'Priorité', status: 'Statut', type: 'Type', created: 'Créée', patient: 'Patient', summaryLabel: 'Résumé',
   attempts: 'Tentatives', lastError: 'Dernière erreur', queuedAt: 'En file depuis', kind: 'Nature', notFound: 'Cet élément n’est plus ici.',
   kind_triage: 'Constantes de tri', kind_emar_administer: 'Médicament administré',
-  cat_result: 'Résultat', cat_medication: 'Médicament', cat_task: 'Tâche', cat_queue: 'File d’attente', cat_system: 'Système',
+  cat_result: 'Résultat', cat_medication: 'Médicament', cat_task: 'Tâche', cat_queue: 'File d’attente', cat_system: 'Système', cat_shift: 'Garde', cat_workforce: 'Planning',
   task_result_sign_off: 'Validation de résultat', task_resident_cosign: 'Contre-signature', task_verbal_order: 'Prescription orale', task_shift_handoff: 'Relève',
   prio_critical: 'Critique', prio_high: 'Haute', prio_routine: 'Routine',
   handover: 'Relève d’équipe', handovers: 'Relèves d’équipe', writeHandover: 'Rédiger la relève', newHandover: 'Nouvelle relève',
