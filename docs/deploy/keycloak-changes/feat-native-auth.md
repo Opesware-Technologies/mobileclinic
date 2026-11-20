@@ -49,7 +49,6 @@ kcadm.sh update clients/$VERIFY -r $R -s "authenticationFlowBindingOverrides.dir
 
 # 3. Role scope of the broker = the medicabria-mobile scope mapping (all app roles; never fhir_partner, offline_access, platform_admin)
 for role in saas_admin research_officer admin clinician patient triage_nurse pharmacist cashier lab_technician radiographer hr_payroll accountant; do
-  kcadm.sh add-roles -r $R --cid $BROKER --rolename $role --target-client-scope 2>/dev/null || \
   kcadm.sh create clients/$BROKER/scope-mappings/realm -r $R -b "[$(kcadm.sh get roles/$role -r $R)]"
 done
 
