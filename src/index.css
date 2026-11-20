@@ -12,23 +12,39 @@
   --color-surface-muted: #f8fafc;
   --color-border: #e2e8f0;
   --color-border-strong: #cbd5e1;
-  --color-ink: #0f172a;
+  --color-ink: #1e293b;
   --color-ink-muted: #475569;
-  --color-primary: #0f766e;        /* teal-700: 5.5:1 on white */
-  --color-primary-hover: #115e59;
-  --color-focus: #0f766e;
+  --color-primary: #1d4f91;        /* brand 700: 8.2:1 on white */
+  --color-primary-hover: #183f75;
+  --color-focus: #1d4f91;
+
+  /*
+   * Brand scale. The codebase's accent utilities are `teal-*`; the scale is remapped here to one calm clinical blue so every
+   * screen changes together (primary action, active item, focus, links). Do not introduce another accent hue.
+   */
+  --color-teal-50: #f1f6fc;
+  --color-teal-100: #e1ecf8;
+  --color-teal-200: #c5d9f1;
+  --color-teal-300: #9bbde6;
+  --color-teal-400: #6a9ad6;
+  --color-teal-500: #457bc4;
+  --color-teal-600: #2f62ac;
+  --color-teal-700: #1d4f91;
+  --color-teal-800: #183f75;
+  --color-teal-900: #17355f;
+  --color-teal-950: #0f2340;
   --color-ok: #047857;
   --color-warn: #b45309;
   --color-danger: #b91c1c;
   --color-info: #1d4ed8;
 
   /* Type scale in px so the 14px root never shrinks text below 12px. */
-  --text-xs: 12px;
-  --text-xs--line-height: 16px;
+  --text-xs: 13px;
+  --text-xs--line-height: 18px;
   --text-sm: 14px;
   --text-sm--line-height: 20px;
-  --text-base: 15px;
-  --text-base--line-height: 22px;
+  --text-base: 16px;
+  --text-base--line-height: 24px;
 
   /* Shadows: none or subtle neutral only. */
   --shadow-2xs: none;
@@ -57,34 +73,100 @@
   --radius-control: 0.5rem;
 }
 
+/*
+ * Typography: ONE typeface (Inter) for everything. Body 14px, secondary 13px, nothing smaller. Numbers use tabular figures of the
+ * same face: monospace is for code only, and labels are sentence case (legacy `font-mono` / `uppercase` / wide tracking are neutralised).
+ */
 :root {
-  --font-display: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-  --font-body: 'DM Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-  --font-mono: 'JetBrains Mono', monospace;
+  --font-ui: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  --font-display: var(--font-ui);
+  --font-body: var(--font-ui);
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   font-size: 14px;
 }
 
 body {
   font-family: var(--font-body);
-  font-size: 0.875rem; /* 14px base standard for clinical EMRs */
-  line-height: 1.45;
+  font-size: 14px;
+  line-height: 1.5;
   color: var(--color-ink);
-  background-color: var(--color-surface-muted);
+  background-color: #eef2f6;
   color-scheme: light;
+  font-feature-settings: 'cv11', 'ss01';
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
 
-
 h1, h2, h3, h4, h5, h6, .font-display {
   font-family: var(--font-display);
-  letter-spacing: -0.015em;
+  letter-spacing: -0.011em;
   font-weight: 600;
 }
 
 .font-mono, .tabular-nums {
-  font-family: var(--font-mono);
+  font-family: inherit;
   font-variant-numeric: tabular-nums;
+}
+code, pre, kbd, samp { font-family: var(--font-mono); }
+
+.uppercase { text-transform: none !important; }
+.uppercase, [class*="tracking-wide"], [class*="tracking-wider"], [class*="tracking-widest"] { letter-spacing: normal !important; }
+.font-black, .font-extrabold { font-weight: 600 !important; }
+
+/*
+ * Glass surfaces. The app sits on a soft tinted backdrop; panels are frosted, translucent white with a hairline edge and a
+ * soft neutral lift. No glow, no coloured shadows. `.glass` = cards, `.glass-bar` = top bar / sidebar / bottom bar.
+ */
+.app-bg {
+  background-color: #edf1f6;
+  background-image:
+    radial-gradient(1100px 620px at 0% 0%, rgb(29 79 145 / 0.11), transparent 62%),
+    radial-gradient(1000px 640px at 100% 0%, rgb(69 123 196 / 0.10), transparent 60%),
+    radial-gradient(1000px 720px at 55% 100%, rgb(100 116 139 / 0.08), transparent 62%);
+  background-attachment: fixed;
+}
+/* Softer ink: near-black body text on bright white tires the eye; headings keep the darkest tone. */
+.text-slate-900 { color: #1e293b; }
+h1.text-slate-900, h2.text-slate-900, h3.text-slate-900 { color: #0f172a; }
+/* Legacy accent hues that are not status colours fold into the brand or neutral scale. */
+[class*="bg-indigo-"], [class*="bg-purple-"], [class*="bg-violet-"], [class*="bg-fuchsia-"], [class*="bg-pink-"], [class*="bg-sky-"], [class*="bg-cyan-"] {
+  background-color: var(--color-teal-50) !important;
+  color: var(--color-teal-800) !important;
+  border-color: var(--color-teal-200) !important;
+}
+[class*="text-indigo-"], [class*="text-purple-"], [class*="text-violet-"], [class*="text-fuchsia-"], [class*="text-pink-"], [class*="text-sky-"], [class*="text-cyan-"] {
+  color: var(--color-teal-700) !important;
+}
+[class*="border-indigo-"], [class*="border-purple-"], [class*="border-violet-"], [class*="border-sky-"], [class*="border-cyan-"] { border-color: var(--color-teal-200) !important; }
+/* Rose is used as a second red: fold it into the one danger red. Orange into amber. */
+[class*="bg-rose-50"], [class*="bg-rose-100"] { background-color: #fef2f2 !important; }
+[class*="text-rose-"] { color: #b91c1c !important; }
+[class*="border-rose-"] { border-color: #fecaca !important; }
+[class*="bg-orange-50"], [class*="bg-orange-100"] { background-color: #fffbeb !important; }
+[class*="text-orange-"] { color: #b45309 !important; }
+[class*="border-orange-"] { border-color: #fde68a !important; }
+.glass {
+  background-color: rgb(255 255 255 / 0.72);
+  backdrop-filter: blur(18px) saturate(1.5);
+  -webkit-backdrop-filter: blur(18px) saturate(1.5);
+  border: 1px solid rgb(255 255 255 / 0.8);
+  box-shadow: 0 1px 2px rgb(15 23 42 / 0.04), 0 12px 32px -16px rgb(15 23 42 / 0.16);
+}
+.glass-bar {
+  background-color: rgb(255 255 255 / 0.66);
+  backdrop-filter: blur(22px) saturate(1.6);
+  -webkit-backdrop-filter: blur(22px) saturate(1.6);
+  border-color: rgb(148 163 184 / 0.28) !important;
+}
+/* Existing screens: their white cards and grey wells become translucent on the backdrop (no blur, so long pages stay fast). */
+.app-main .bg-white { background-color: rgb(255 255 255 / 0.84); }
+.app-main .bg-slate-50 { background-color: rgb(248 250 252 / 0.62); }
+.app-main .bg-slate-100 { background-color: rgb(241 245 249 / 0.7); }
+/* Dialogs and anything over a dark scrim stay solid for contrast. */
+.app-main .fixed .bg-white, .app-main [role="dialog"] .bg-white, .app-main [role="dialog"].bg-white { background-color: #ffffff; }
+.app-main .fixed .bg-slate-50, .app-main [role="dialog"] .bg-slate-50 { background-color: #f8fafc; }
+@media (prefers-reduced-transparency: reduce) {
+  .glass, .glass-bar { background-color: #ffffff; backdrop-filter: none; -webkit-backdrop-filter: none; }
 }
 
 /* Zero-Glow Form Field Discipline: Pure White Background, No Faint Color, Crisp 1px Border */
@@ -98,7 +180,7 @@ input[type="search"],
 select,
 textarea {
   background-color: #ffffff !important;
-  color: #0f172a !important;
+  color: #1e293b !important;
   border-width: 1px !important;
   border-color: #cbd5e1 !important;
   box-shadow: none !important;
@@ -106,14 +188,42 @@ textarea {
   transition: border-color 0.15s ease-in-out;
 }
 
+/* One form-control shape everywhere: 40px high, 8px radius, 14px text (legacy screens used many sizes). */
+input[type="text"],
+input[type="email"],
+input[type="password"],
+input[type="number"],
+input[type="tel"],
+input[type="date"],
+input[type="time"],
+input[type="datetime-local"],
+input[type="search"],
+select {
+  min-height: 40px;
+  border-radius: 8px !important;
+  font-size: 14px !important;
+  line-height: 20px;
+  font-family: inherit !important;
+}
+textarea {
+  border-radius: 8px !important;
+  font-size: 14px !important;
+  line-height: 22px;
+  font-family: inherit !important;
+  min-height: 88px;
+}
+select { padding-right: 2rem; }
+::placeholder { color: #94a3b8 !important; opacity: 1; }
+input[type="checkbox"], input[type="radio"] { width: 18px; height: 18px; accent-color: var(--color-primary); }
+label { color: #334155; }
 
 /* Crisp focus without glowing diffuse halo */
 input:focus,
 select:focus,
 textarea:focus {
-  border-color: #0f766e !important; /* solid teal-700 */
+  border-color: var(--color-primary) !important;
   outline: none !important;
-  box-shadow: 0 0 0 1px #0f766e !important; /* crisp 2px total edge, zero blur */
+  box-shadow: 0 0 0 1px var(--color-primary) !important; /* crisp 2px total edge, zero blur */
   --tw-ring-shadow: 0 0 #0000 !important;
   --tw-ring-offset-shadow: 0 0 #0000 !important;
 }
@@ -210,3 +320,42 @@ button[aria-busy="true"] { cursor: progress; }
 
 /* Chart labels (Recharts sets inline 10-11px sizes): lift to 12px. */
 .recharts-wrapper text, .recharts-wrapper tspan, .recharts-legend-item-text, .recharts-tooltip-wrapper { font-size: 12px !important; }
+
+/*
+ * App navigation: one dark blue rail for every role (design decision: blue sidebar, light header). The header stays light so
+ * search and the emergency action keep their contrast. The platform console is told apart by its label and its own menu.
+ */
+.app-nav { background-color: #0f2340; border-color: #0f2340 !important; color: #c5d9f1; }
+.app-nav .app-nav-label { color: #ffffff; font-size: 14px; font-weight: 500; }
+.app-nav .app-nav-head { background-color: #0f2340; border-bottom: 1px solid rgb(255 255 255 / 0.12); }
+.app-nav .app-nav-close { color: #c5d9f1; }
+.app-nav .app-nav-close:hover { background-color: rgb(255 255 255 / 0.1); color: #ffffff; }
+.app-nav h3, .app-nav [data-nav-toggle] { color: #8fb0dd !important; }
+.app-nav [data-nav-toggle]:hover { background-color: rgb(255 255 255 / 0.08) !important; color: #ffffff !important; }
+.app-nav button[data-tab] { color: #d5e3f5 !important; }
+.app-nav button[data-tab]:hover { background-color: rgb(255 255 255 / 0.08) !important; color: #ffffff !important; }
+.app-nav button[data-tab][aria-current="page"] { background-color: #2f62ac !important; color: #ffffff !important; }
+.app-nav button[data-tab] span[class*="bg-"] { background-color: rgb(255 255 255 / 0.16) !important; color: #ffffff !important; }
+.app-nav :focus-visible { outline-color: #ffffff !important; }
+.app-nav::-webkit-scrollbar-thumb { background: rgb(255 255 255 / 0.2); }
+.app-nav[data-console] [data-testid="nav-section"]:first-of-type > h3 { display: none; }
+.app-nav { scrollbar-width: thin; scrollbar-color: rgb(255 255 255 / 0.22) transparent; }
+
+/*
+ * Header: a solid white bar framed by a thin brand line above and below. The lower line is the same blue as the navigation rail,
+ * so the rail meets it and the two read as one frame. Total height stays 4rem (the rail is positioned from it).
+ */
+.app-header {
+  box-sizing: border-box;
+  height: 4rem;
+  background-color: #ffffff;
+  border-top: 3px solid #0f2340;
+  border-bottom: 3px solid #0f2340;
+}
+.app-header > div { height: 100%; }
+
+/* App shell: the window never scrolls; only the content area does, so the header and the navigation rail stay put and joined. */
+@media print {
+  .app-shell { height: auto !important; overflow: visible !important; }
+  .app-shell .app-main, .app-shell > div { overflow: visible !important; }
+}

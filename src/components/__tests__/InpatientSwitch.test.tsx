@@ -58,7 +58,7 @@ describe('InpatientWardManager DataSource switch', () => {
     render(<InpatientWardManager language="en" />);
     expect(await screen.findByText('API-BED-1')).toBeInTheDocument();
     fireEvent.click(screen.getByText('API-BED-1'));
-    fireEvent.click(await screen.findByText('Confirm Bed Assignment'));
+    fireEvent.click(await screen.findByText('Confirm bed assignment'));
     await waitFor(() => expect(reqs.some((r) => r.method === 'POST')).toBe(true));
     const post = reqs.find((r) => r.method === 'POST')!;
     expect(post.path).toBe('/api/v1/inpatient-acute/admissions');
@@ -85,9 +85,9 @@ describe('InpatientWardManager DataSource switch', () => {
     const spy = vi.spyOn(offlineDb, 'admitPatient');
     render(<InpatientWardManager language="en" />);
     fireEvent.click(await screen.findByText('API-BED-1'));
-    fireEvent.click(await screen.findByText('Confirm Bed Assignment'));
+    fireEvent.click(await screen.findByText('Confirm bed assignment'));
     expect(await screen.findByRole('alert')).toHaveTextContent('bed already occupied');
-    fireEvent.click(screen.getByText('Confirm Bed Assignment'));
+    fireEvent.click(screen.getByText('Confirm bed assignment'));
     await waitFor(() => expect(reqs.filter((r) => r.method === 'POST')).toHaveLength(2));
     const keys = reqs.filter((r) => r.method === 'POST').map((r) => r.headers['Idempotency-Key']);
     expect(keys[0]).toBe(keys[1]);
@@ -103,11 +103,11 @@ describe('InpatientWardManager DataSource switch', () => {
     const inv = vi.spyOn(offlineDb, 'createInvoice');
     render(<InpatientWardManager language="en" />);
     fireEvent.click(await screen.findByText('Discharge'));
-    expect(screen.getByText(/Not available in API mode/)).toBeInTheDocument();
-    fireEvent.click(await screen.findByText('Confirm Discharge'));
+    expect(screen.getByText(/No invoice is created on discharge/)).toBeInTheDocument();
+    fireEvent.click(await screen.findByText('Confirm discharge'));
     expect(await screen.findByRole('alert')).toHaveTextContent('discharge failed upstream');
     fail = false;
-    fireEvent.click(screen.getByText('Confirm Discharge'));
+    fireEvent.click(screen.getByText('Confirm discharge'));
     await waitFor(() => expect(screen.getByText(/No invoice was generated/)).toBeInTheDocument());
     expect(spy).not.toHaveBeenCalled();
     expect(inv).not.toHaveBeenCalled();
@@ -123,7 +123,7 @@ describe('InpatientWardManager DataSource switch', () => {
     fireEvent.click(await screen.findByText('Rounds'));
     const obs = await screen.findByPlaceholderText(/consciousness/i);
     fireEvent.change(obs, { target: { value: 'Patient stable' } });
-    fireEvent.click(screen.getByText('Save Bedside Nursing Round'));
+    fireEvent.click(screen.getByText('Save nursing round'));
     await waitFor(() => expect(reqs.some((r) => r.method === 'POST' && r.path.endsWith('/nursing-notes'))).toBe(true));
     const post = reqs.find((r) => r.method === 'POST' && r.path.endsWith('/nursing-notes'))!;
     expect(post.body.observation).toBe('Patient stable');

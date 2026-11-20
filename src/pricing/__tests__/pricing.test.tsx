@@ -184,19 +184,19 @@ describe('demo seed gate and the offline Prices and setup screen', () => {
     setDemoSeedOverride(false);
     offlineDb.resetToDefault();
     render(<HospitalRevenueHub language="en" />);
-    fireEvent.click(screen.getByRole('button', { name: /Create Itemized Invoice/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'New invoice' }));
     expect(screen.getAllByTestId('unpriced-notice').length).toBeGreaterThan(0);
-    expect(screen.getByRole('button', { name: /Issue Itemized Invoice/ })).toBeDisabled();
+    expect(screen.getByRole('button', { name: /Issue invoice/ })).toBeDisabled();
     fireEvent.click(screen.getByRole('button', { name: 'Add a blank line' }));
     expect(screen.getByRole('alert')).toHaveTextContent(/no price/);
-    expect(screen.getByRole('button', { name: /Issue Itemized Invoice/ })).toBeDisabled();
+    expect(screen.getByRole('button', { name: /Issue invoice/ })).toBeDisabled();
   });
 
   it('SaaS tab: no plan price is shown unless the platform administrator configured one', () => {
     setDemoSeedOverride(false);
     offlineDb.resetToDefault();
     render(<HospitalRevenueHub language="en" />);
-    fireEvent.click(screen.getByRole('button', { name: /SaaS|Platform/i }));
+    fireEvent.click(screen.getByRole('tab', { name: 'Platform subscriptions' }));
     expect(screen.getAllByTestId('plan-price-unset').length).toBe(3);
   });
 });

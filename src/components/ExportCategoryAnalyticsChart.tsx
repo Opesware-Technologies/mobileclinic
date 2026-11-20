@@ -5,6 +5,7 @@
  * Uses Recharts to provide immediate visual feedback on scrubbing granularity parameters
  */
 import React, { useMemo, useState } from 'react';
+import { Table } from './ui';
 import {
   ResponsiveContainer,
   ComposedChart,
@@ -718,18 +719,18 @@ export const ExportCategoryAnalyticsChart: React.FC<ExportCategoryAnalyticsChart
   return (
     <div
       data-testid="export-category-analytics-chart"
-      className="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs space-y-4"
+      className="bg-white rounded-2xl border border-slate-200 p-5 space-y-4"
     >
       {/* Header Row */}
       <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-3 border-b border-slate-200 pb-3">
         <div className="space-y-1">
           <div className="flex items-center gap-2 text-xs text-slate-500 font-medium">
             <CategoryIcon className="w-4 h-4 text-teal-600 shrink-0" />
-            <span className="font-bold text-slate-900 uppercase tracking-wider">
+            <span className="font-bold text-slate-900">
               Drug Usage &amp; Efficacy Telemetry
             </span>
             <span aria-hidden="true">&middot;</span>
-            <span className="font-mono text-teal-700 font-semibold">
+            <span className="tabular-nums text-teal-700 font-semibold">
               {scrubbingParameters.categoryName}
             </span>
           </div>
@@ -750,14 +751,14 @@ export const ExportCategoryAnalyticsChart: React.FC<ExportCategoryAnalyticsChart
         </div>
 
         {/* Segmented Chart Switcher */}
-        <div className="flex flex-wrap items-center gap-1 p-1 bg-slate-100 rounded-lg text-xs font-semibold shrink-0 self-start xl:self-center">
+        <div className="inline-flex flex-wrap max-w-full overflow-x-auto rounded-xl border border-slate-200/80 bg-white/60 p-1 gap-1 shrink-0 self-start xl:self-center">
           <button
             type="button"
             data-testid="chart-mode-usage-btn"
             onClick={() => setChartView('usage_efficacy')}
-            className={`px-3 py-1.5 rounded-md transition-colors cursor-pointer whitespace-nowrap shrink-0 flex items-center gap-1.5 ${
+            className={`min-h-9 px-3 rounded-lg text-sm transition-colors cursor-pointer whitespace-nowrap shrink-0 flex items-center gap-1.5 ${
               chartView === 'usage_efficacy'
-                ? 'bg-white text-teal-800 shadow-xs'
+                ? 'bg-teal-700 text-white font-semibold'
                 : 'text-slate-600 hover:text-slate-900'
             }`}
           >
@@ -768,9 +769,9 @@ export const ExportCategoryAnalyticsChart: React.FC<ExportCategoryAnalyticsChart
             type="button"
             data-testid="chart-mode-comparison-btn"
             onClick={() => setChartView('side_by_side_comparison')}
-            className={`px-3 py-1.5 rounded-md transition-colors cursor-pointer whitespace-nowrap shrink-0 flex items-center gap-1.5 ${
+            className={`min-h-9 px-3 rounded-lg text-sm transition-colors cursor-pointer whitespace-nowrap shrink-0 flex items-center gap-1.5 ${
               chartView === 'side_by_side_comparison'
-                ? 'bg-white text-teal-800 shadow-xs'
+                ? 'bg-teal-700 text-white font-semibold'
                 : 'text-slate-600 hover:text-slate-900'
             }`}
           >
@@ -781,9 +782,9 @@ export const ExportCategoryAnalyticsChart: React.FC<ExportCategoryAnalyticsChart
             type="button"
             data-testid="chart-mode-granularity-btn"
             onClick={() => setChartView('granularity_impact')}
-            className={`px-3 py-1.5 rounded-md transition-colors cursor-pointer whitespace-nowrap shrink-0 flex items-center gap-1.5 ${
+            className={`min-h-9 px-3 rounded-lg text-sm transition-colors cursor-pointer whitespace-nowrap shrink-0 flex items-center gap-1.5 ${
               chartView === 'granularity_impact'
-                ? 'bg-white text-indigo-800 shadow-xs'
+                ? 'bg-teal-700 text-white font-semibold'
                 : 'text-slate-600 hover:text-slate-900'
             }`}
           >
@@ -799,7 +800,7 @@ export const ExportCategoryAnalyticsChart: React.FC<ExportCategoryAnalyticsChart
       {chartView === 'side_by_side_comparison' ? (
         <div data-testid="comparison-view-panel" className="space-y-4">
           {/* Comparison Axis & Cohort Selectors */}
-          <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+          <div className="p-3.5 rounded-xl bg-white/60 border border-slate-200 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
             {/* Dimension Switch: Time Periods vs Demographic Subsets */}
             <div className="flex items-center gap-2">
               <span className="text-xs font-semibold text-slate-600 whitespace-nowrap">
@@ -810,7 +811,7 @@ export const ExportCategoryAnalyticsChart: React.FC<ExportCategoryAnalyticsChart
                   type="button"
                   data-testid="compare-dim-demo"
                   onClick={() => handleSwitchComparisonDimension('demographic_subsets')}
-                  className={`px-2.5 py-1 rounded-md transition-colors cursor-pointer whitespace-nowrap shrink-0 flex items-center gap-1.5 ${
+                  className={`min-h-9 px-3 rounded-lg text-sm transition-colors cursor-pointer whitespace-nowrap shrink-0 flex items-center gap-1.5 ${
                     comparisonDimension === 'demographic_subsets'
                       ? 'bg-teal-700 text-white'
                       : 'text-slate-600 hover:text-slate-900'
@@ -823,7 +824,7 @@ export const ExportCategoryAnalyticsChart: React.FC<ExportCategoryAnalyticsChart
                   type="button"
                   data-testid="compare-dim-time"
                   onClick={() => handleSwitchComparisonDimension('time_periods')}
-                  className={`px-2.5 py-1 rounded-md transition-colors cursor-pointer whitespace-nowrap shrink-0 flex items-center gap-1.5 ${
+                  className={`min-h-9 px-3 rounded-lg text-sm transition-colors cursor-pointer whitespace-nowrap shrink-0 flex items-center gap-1.5 ${
                     comparisonDimension === 'time_periods'
                       ? 'bg-teal-700 text-white'
                       : 'text-slate-600 hover:text-slate-900'
@@ -872,7 +873,7 @@ export const ExportCategoryAnalyticsChart: React.FC<ExportCategoryAnalyticsChart
               <div className="flex items-center gap-1.5">
                 <label
                   htmlFor="cohortBSelect"
-                  className="text-xs font-bold text-indigo-700 whitespace-nowrap"
+                  className="text-xs font-bold text-teal-700 whitespace-nowrap"
                 >
                   Cohort B:
                 </label>
@@ -881,7 +882,7 @@ export const ExportCategoryAnalyticsChart: React.FC<ExportCategoryAnalyticsChart
                   data-testid="cohort-b-select"
                   value={cohortBOption.id}
                   onChange={(e) => setCohortBId(e.target.value)}
-                  className="px-2.5 py-1.5 rounded-lg text-xs font-semibold border border-slate-300 bg-white text-slate-900 outline-none focus:ring-2 focus:ring-indigo-500 cursor-pointer"
+                  className="px-2.5 py-1.5 rounded-lg text-xs font-semibold border border-slate-300 bg-white text-slate-900 outline-none focus:ring-2 focus:ring-teal-500 cursor-pointer"
                 >
                   {activeCohortOptions.map((opt) => (
                     <option key={opt.id} value={opt.id}>
@@ -930,10 +931,10 @@ export const ExportCategoryAnalyticsChart: React.FC<ExportCategoryAnalyticsChart
                 Cohort A: {cohortAOption.shortLabel}
               </div>
               <div className="mt-0.5 flex items-baseline justify-between">
-                <span className="font-mono font-bold text-base text-teal-700 tabular-nums">
+                <span className="tabular-nums font-bold text-base text-teal-700 tabular-nums">
                   {comparisonStats.cohortAMeanEfficacy}% Mean Efficacy
                 </span>
-                <span className="font-mono text-xs text-slate-500 tabular-nums">
+                <span className="tabular-nums text-xs text-slate-500 tabular-nums">
                   n = {comparisonStats.cohortATotalUsage}
                 </span>
               </div>
@@ -944,10 +945,10 @@ export const ExportCategoryAnalyticsChart: React.FC<ExportCategoryAnalyticsChart
                 Cohort B: {cohortBOption.shortLabel}
               </div>
               <div className="mt-0.5 flex items-baseline justify-between">
-                <span className="font-mono font-bold text-base text-indigo-700 tabular-nums">
+                <span className="tabular-nums font-bold text-base text-teal-700 tabular-nums">
                   {comparisonStats.cohortBMeanEfficacy}% Mean Efficacy
                 </span>
-                <span className="font-mono text-xs text-slate-500 tabular-nums">
+                <span className="tabular-nums text-xs text-slate-500 tabular-nums">
                   n = {comparisonStats.cohortBTotalUsage}
                 </span>
               </div>
@@ -959,7 +960,7 @@ export const ExportCategoryAnalyticsChart: React.FC<ExportCategoryAnalyticsChart
               </div>
               <div
                 data-testid="comparison-net-delta"
-                className={`mt-0.5 font-mono font-bold text-base tabular-nums ${
+                className={`mt-0.5 tabular-nums font-bold text-base tabular-nums ${
                   comparisonStats.overallDeltaPp > 0
                     ? 'text-emerald-700'
                     : comparisonStats.overallDeltaPp < 0
@@ -979,7 +980,7 @@ export const ExportCategoryAnalyticsChart: React.FC<ExportCategoryAnalyticsChart
               <div className="text-xs font-medium text-slate-500">
                 Scrubbing Compliance
               </div>
-              <div className="mt-0.5 font-mono font-bold text-sm text-slate-900">
+              <div className="mt-0.5 tabular-nums font-bold text-sm text-slate-900">
                 Safe Harbor Verified &middot; Zero-PHI
               </div>
             </div>
@@ -1002,7 +1003,7 @@ export const ExportCategoryAnalyticsChart: React.FC<ExportCategoryAnalyticsChart
                       {cohortAOption.description}
                     </div>
                   </div>
-                  <span className="text-xs font-mono font-bold text-slate-700 tabular-nums shrink-0">
+                  <span className="text-xs tabular-nums font-bold text-slate-700 tabular-nums shrink-0">
                     n = {comparisonStats.cohortATotalUsage}
                   </span>
                 </div>
@@ -1015,13 +1016,13 @@ export const ExportCategoryAnalyticsChart: React.FC<ExportCategoryAnalyticsChart
                       <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" vertical={false} />
                       <XAxis
                         dataKey="drugClass"
-                        tick={{ fontSize: 10, fill: '#64748b' }}
+                        tick={{ fontSize: 12, fill: '#64748b' }}
                         axisLine={{ stroke: '#cbd5e1' }}
                         tickLine={false}
                       />
                       <YAxis
                         domain={[0, 100]}
-                        tick={{ fontSize: 10, fill: '#0f766e' }}
+                        tick={{ fontSize: 12, fill: '#0f766e' }}
                         axisLine={false}
                         tickLine={false}
                         unit="%"
@@ -1063,14 +1064,14 @@ export const ExportCategoryAnalyticsChart: React.FC<ExportCategoryAnalyticsChart
               >
                 <div className="flex items-center justify-between gap-2">
                   <div>
-                    <div className="text-xs font-bold text-indigo-800">
+                    <div className="text-xs font-bold text-teal-800">
                       Cohort B &middot; {cohortBOption.shortLabel}
                     </div>
                     <div className="text-xs text-slate-500">
                       {cohortBOption.description}
                     </div>
                   </div>
-                  <span className="text-xs font-mono font-bold text-slate-700 tabular-nums shrink-0">
+                  <span className="text-xs tabular-nums font-bold text-slate-700 tabular-nums shrink-0">
                     n = {comparisonStats.cohortBTotalUsage}
                   </span>
                 </div>
@@ -1083,13 +1084,13 @@ export const ExportCategoryAnalyticsChart: React.FC<ExportCategoryAnalyticsChart
                       <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" vertical={false} />
                       <XAxis
                         dataKey="drugClass"
-                        tick={{ fontSize: 10, fill: '#64748b' }}
+                        tick={{ fontSize: 12, fill: '#64748b' }}
                         axisLine={{ stroke: '#cbd5e1' }}
                         tickLine={false}
                       />
                       <YAxis
                         domain={[0, 100]}
-                        tick={{ fontSize: 10, fill: '#4f46e5' }}
+                        tick={{ fontSize: 12, fill: '#64748b' }}
                         axisLine={false}
                         tickLine={false}
                         unit="%"
@@ -1107,7 +1108,7 @@ export const ExportCategoryAnalyticsChart: React.FC<ExportCategoryAnalyticsChart
                       <Bar
                         dataKey="cohortBEfficacy"
                         name={`${cohortBOption.shortLabel} Efficacy (%)`}
-                        fill="#4f46e5"
+                        fill="#64748b"
                         radius={[6, 6, 0, 0]}
                         barSize={24}
                       />
@@ -1139,13 +1140,13 @@ export const ExportCategoryAnalyticsChart: React.FC<ExportCategoryAnalyticsChart
                     <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" vertical={false} />
                     <XAxis
                       dataKey="drugClass"
-                      tick={{ fontSize: 11, fill: '#64748b' }}
+                      tick={{ fontSize: 12, fill: '#64748b' }}
                       axisLine={{ stroke: '#cbd5e1' }}
                       tickLine={false}
                     />
                     <YAxis
                       domain={[0, 100]}
-                      tick={{ fontSize: 11, fill: '#64748b' }}
+                      tick={{ fontSize: 12, fill: '#64748b' }}
                       axisLine={false}
                       tickLine={false}
                       unit="%"
@@ -1170,7 +1171,7 @@ export const ExportCategoryAnalyticsChart: React.FC<ExportCategoryAnalyticsChart
                     <Bar
                       dataKey="cohortBEfficacy"
                       name={`Cohort B: ${cohortBOption.shortLabel} (%)`}
-                      fill="#4f46e5"
+                      fill="#64748b"
                       radius={[6, 6, 0, 0]}
                       barSize={22}
                     />
@@ -1186,12 +1187,12 @@ export const ExportCategoryAnalyticsChart: React.FC<ExportCategoryAnalyticsChart
               <span className="font-bold text-slate-900">
                 Therapeutic Class Efficacy Comparison Breakdown
               </span>
-              <span className="text-xs font-mono text-slate-500">
+              <span className="text-xs tabular-nums text-slate-500">
                 {comparisonDimension === 'time_periods' ? 'Longitudinal Window Comparison' : 'Demographic Stratum Comparison'}
               </span>
             </div>
             <div className="overflow-x-auto">
-              <table data-testid="comparison-delta-table" className="w-full text-left text-xs">
+              <Table data-testid="comparison-delta-table" className="">
                 <thead className="border-b border-slate-200 text-slate-500 bg-white text-xs">
                   <tr>
                     <th className="py-2 px-3 font-semibold">Therapeutic Drug Class</th>
@@ -1207,14 +1208,14 @@ export const ExportCategoryAnalyticsChart: React.FC<ExportCategoryAnalyticsChart
                       <td className="py-2 px-3 font-semibold text-slate-900">
                         {row.drugClass}
                       </td>
-                      <td className="py-2 px-3 text-right font-mono font-bold text-teal-700 tabular-nums">
+                      <td className="py-2 px-3 text-right tabular-nums font-bold text-teal-700 tabular-nums">
                         {row.cohortAUsage > 0 ? `${row.cohortAEfficacy}%` : 'No obs.'}
                       </td>
-                      <td className="py-2 px-3 text-right font-mono font-bold text-indigo-700 tabular-nums">
+                      <td className="py-2 px-3 text-right tabular-nums font-bold text-teal-700 tabular-nums">
                         {row.cohortBUsage > 0 ? `${row.cohortBEfficacy}%` : 'No obs.'}
                       </td>
                       <td
-                        className={`py-2 px-3 text-right font-mono font-bold tabular-nums ${
+                        className={`py-2 px-3 text-right tabular-nums font-bold tabular-nums ${
                           row.cohortAUsage === 0 || row.cohortBUsage === 0
                             ? 'text-slate-400'
                             : row.efficacyDeltaPp > 0
@@ -1228,13 +1229,13 @@ export const ExportCategoryAnalyticsChart: React.FC<ExportCategoryAnalyticsChart
                           ? 'Unpaired'
                           : `${row.efficacyDeltaPp > 0 ? '+' : ''}${row.efficacyDeltaPp} pp`}
                       </td>
-                      <td className="py-2 px-3 text-right font-mono text-slate-600 tabular-nums">
+                      <td className="py-2 px-3 text-right tabular-nums text-slate-600 tabular-nums">
                         n={row.cohortAUsage} / n={row.cohortBUsage}
                       </td>
                     </tr>
                   ))}
                 </tbody>
-              </table>
+              </Table>
             </div>
           </div>
         </div>
@@ -1248,7 +1249,7 @@ export const ExportCategoryAnalyticsChart: React.FC<ExportCategoryAnalyticsChart
                 className="px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between"
               >
                 <span className="text-xs font-medium text-slate-500">{m.label}</span>
-                <span className="font-mono font-bold text-slate-900 tabular-nums">
+                <span className="tabular-nums font-bold text-slate-900 tabular-nums">
                   {m.value}
                 </span>
               </div>
@@ -1263,34 +1264,34 @@ export const ExportCategoryAnalyticsChart: React.FC<ExportCategoryAnalyticsChart
                   <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" vertical={false} />
                   <XAxis
                     dataKey="label"
-                    tick={{ fontSize: 11, fill: '#64748b' }}
+                    tick={{ fontSize: 12, fill: '#64748b' }}
                     axisLine={{ stroke: '#cbd5e1' }}
                     tickLine={false}
                   />
                   <YAxis
                     yAxisId="left"
-                    tick={{ fontSize: 11, fill: '#64748b' }}
+                    tick={{ fontSize: 12, fill: '#64748b' }}
                     axisLine={false}
                     tickLine={false}
                     label={{
                       value: 'Volume / Usage',
                       angle: -90,
                       position: 'insideLeft',
-                      style: { fontSize: 10, fill: '#64748b' },
+                      style: { fontSize: 12, fill: '#64748b' },
                     }}
                   />
                   <YAxis
                     yAxisId="right"
                     orientation="right"
                     domain={[0, 100]}
-                    tick={{ fontSize: 11, fill: '#0d9488' }}
+                    tick={{ fontSize: 12, fill: '#0d9488' }}
                     axisLine={false}
                     tickLine={false}
                     label={{
                       value: 'Efficacy (%)',
                       angle: 90,
                       position: 'insideRight',
-                      style: { fontSize: 10, fill: '#0d9488' },
+                      style: { fontSize: 12, fill: '#0d9488' },
                     }}
                   />
                   <Tooltip
@@ -1309,7 +1310,7 @@ export const ExportCategoryAnalyticsChart: React.FC<ExportCategoryAnalyticsChart
                     name={primarySeriesLabel}
                     fill={
                       selectedCategory === 'ai_machine_learning_training'
-                        ? '#4f46e5'
+                        ? '#64748b'
                         : selectedCategory === 'drug_betterment_pharmacology'
                         ? '#d97706'
                         : '#0f766e'
@@ -1333,13 +1334,13 @@ export const ExportCategoryAnalyticsChart: React.FC<ExportCategoryAnalyticsChart
                   <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" vertical={false} />
                   <XAxis
                     dataKey="dimension"
-                    tick={{ fontSize: 11, fill: '#64748b' }}
+                    tick={{ fontSize: 12, fill: '#64748b' }}
                     axisLine={{ stroke: '#cbd5e1' }}
                     tickLine={false}
                   />
                   <YAxis
                     domain={[0, 100]}
-                    tick={{ fontSize: 11, fill: '#64748b' }}
+                    tick={{ fontSize: 12, fill: '#64748b' }}
                     axisLine={false}
                     tickLine={false}
                   />
@@ -1379,12 +1380,12 @@ export const ExportCategoryAnalyticsChart: React.FC<ExportCategoryAnalyticsChart
       {/* Footer note linking scrubbing parameters to visual output */}
       <div className="pt-2 border-t border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs text-slate-500">
         <div className="flex items-center gap-1.5">
-          <ShieldCheck className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+          <ShieldCheck className="w-3.5 h-3.5 text-slate-500 shrink-0" />
           <span>
             Active Scrubbing Applied: <strong className="text-slate-700">{scrubbingParameters.ageGranularity.split('[')[0].trim()}</strong>
           </span>
         </div>
-        <div className="font-mono text-slate-400">
+        <div className="tabular-nums text-slate-400">
           {scrubbingParameters.temporalResolution.split('(')[0].trim()} &middot; {scrubbingParameters.reidentificationRisk}
         </div>
       </div>

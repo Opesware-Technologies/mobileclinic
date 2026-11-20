@@ -86,7 +86,7 @@ export const VitalsTrendChart: React.FC<VitalsTrendChartProps> = ({
               </span>
             </h3>
             <span className="text-xs text-slate-500">
-              Longitudinal tracking of Heart Rate, Blood Pressure & Weight from local SQLite database
+              Heart rate, blood pressure and weight over previous visits
             </span>
           </div>
         </div>
@@ -379,10 +379,9 @@ export const VitalsTrendChart: React.FC<VitalsTrendChartProps> = ({
       {/* Clinical Interpretation Card */}
       <div className="bg-slate-50 p-3 rounded-xl border border-slate-100 text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-2">
         <span className="text-slate-600">
-          Showing <strong>{data.length} recorded checkpoints</strong> from field encounters stored in SQLite.
+          Showing <strong>{data.length} recorded checkpoints</strong> from previous visits.
         </span>
         <span className="text-xs font-semibold text-teal-600 font-mono">
-          SQLite Table: triage_vitals_records
         </span>
       </div>
     </div>

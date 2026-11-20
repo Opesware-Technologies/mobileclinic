@@ -376,23 +376,23 @@ export const PrivacyExposureMap: React.FC<PrivacyExposureMapProps> = ({
       case 'CRITICAL':
         return 'bg-red-100 text-red-900 dark:bg-red-950/70 dark:text-red-300 border-red-300 dark:border-red-800';
       case 'HIGH':
-        return 'bg-amber-100 text-amber-900 dark:bg-amber-950/70 dark:text-amber-300 border-amber-300 dark:border-amber-800';
+        return 'bg-slate-50 text-slate-800 dark:bg-slate-800/40 dark:text-amber-300 border-slate-200 dark:border-slate-800';
       case 'MODERATE':
-        return 'bg-sky-100 text-sky-900 dark:bg-sky-950/70 dark:text-sky-300 border-sky-300 dark:border-sky-800';
+        return 'bg-slate-100 text-teal-900 dark:bg-slate-800/40 dark:text-teal-300 border-slate-200 dark:border-slate-800';
       default:
-        return 'bg-emerald-100 text-emerald-900 dark:bg-emerald-950/70 dark:text-emerald-300 border-emerald-300 dark:border-emerald-800';
+        return 'bg-slate-50 text-slate-800 dark:bg-slate-800/40 dark:text-emerald-300 border-slate-200 dark:border-slate-800';
     }
   };
 
   const getHeatSurfaceStyle = (sev: ExposureSeverity, prioritized: boolean) => {
     if (prioritized) {
-      return 'bg-emerald-50/70 dark:bg-emerald-950/30 border-emerald-400 dark:border-emerald-700';
+      return 'bg-slate-50 dark:bg-slate-800/40 border-slate-200 dark:border-slate-800';
     }
     switch (sev) {
       case 'CRITICAL':
         return 'bg-red-50/70 dark:bg-red-950/30 border-red-300 dark:border-red-800/80';
       case 'HIGH':
-        return 'bg-amber-50/60 dark:bg-amber-950/25 border-amber-300 dark:border-amber-800/70';
+        return 'bg-slate-50 dark:bg-slate-800/40 border-slate-200 dark:border-slate-800';
       case 'MODERATE':
         return 'bg-slate-50 dark:bg-slate-800/50 border-slate-300 dark:border-slate-700';
       default:
@@ -416,7 +416,7 @@ export const PrivacyExposureMap: React.FC<PrivacyExposureMapProps> = ({
   return (
     <div
       data-testid="privacy-exposure-map"
-      className="bg-white rounded-xl border border-slate-200 p-5 shadow-xs space-y-5"
+      className="bg-white rounded-xl border border-slate-200 p-5 space-y-5"
     >
       {/* Header Row */}
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 border-b border-slate-200 pb-3">
@@ -426,7 +426,7 @@ export const PrivacyExposureMap: React.FC<PrivacyExposureMapProps> = ({
             <span>Visual Privacy Exposure Map &middot; Column PII Density Profiler</span>
           </div>
           <h3 className="text-base font-bold text-slate-900">
-            Dataset PII Density Heatmap &amp; Aggressive Scrubbing Prioritization
+            Dataset PII density heatmap &amp; aggressive scrubbing prioritization
           </h3>
           <p className="text-xs text-slate-600 max-w-3xl">
             Highlights raw clinical and pharmacy columns carrying the highest concentration of personally identifiable data so administrators can prioritize aggressive suppression or cryptographic hashing before export.
@@ -435,14 +435,14 @@ export const PrivacyExposureMap: React.FC<PrivacyExposureMapProps> = ({
 
         {/* Severity Filter Controls */}
         <div className="flex flex-wrap items-center gap-2 shrink-0">
-          <div className="flex items-center gap-1 p-1 bg-slate-100 rounded-lg text-xs font-semibold">
+          <div className="inline-flex flex-wrap max-w-full overflow-x-auto rounded-xl border border-slate-200/80 bg-white/60 p-1 gap-1">
             <button
               type="button"
               data-testid="exposure-filter-all"
               onClick={() => setSeverityFilter('all')}
-              className={`px-2.5 py-1 rounded-md cursor-pointer whitespace-nowrap shrink-0 transition-colors ${
+              className={`min-h-9 px-3 rounded-lg text-sm cursor-pointer whitespace-nowrap shrink-0 transition-colors ${
                 severityFilter === 'all'
-                  ? 'bg-white text-slate-900 shadow-xs'
+                  ? 'bg-teal-700 text-white font-semibold'
                   : 'text-slate-600'
               }`}
             >
@@ -452,9 +452,9 @@ export const PrivacyExposureMap: React.FC<PrivacyExposureMapProps> = ({
               type="button"
               data-testid="exposure-filter-high"
               onClick={() => setSeverityFilter('critical_high')}
-              className={`px-2.5 py-1 rounded-md cursor-pointer whitespace-nowrap shrink-0 transition-colors flex items-center gap-1 ${
+              className={`min-h-9 px-3 rounded-lg text-sm cursor-pointer whitespace-nowrap shrink-0 transition-colors flex items-center gap-1 ${
                 severityFilter === 'critical_high'
-                  ? 'bg-white text-red-700 shadow-xs'
+                  ? 'bg-red-700 text-white font-semibold'
                   : 'text-slate-600'
               }`}
             >
@@ -467,7 +467,7 @@ export const PrivacyExposureMap: React.FC<PrivacyExposureMapProps> = ({
             <button
               type="button"
               onClick={onOpenCustomPipeline}
-              className="px-3 py-1.5 rounded-lg text-xs font-bold border border-slate-300 bg-white text-slate-800 hover:bg-slate-50 cursor-pointer whitespace-nowrap shrink-0 flex items-center gap-1.5"
+              className="px-3 min-h-10 py-2.5 rounded-lg text-xs font-bold border border-slate-300 bg-white text-slate-800 hover:bg-slate-50 cursor-pointer whitespace-nowrap shrink-0 flex items-center gap-1.5"
             >
               <Layers className="w-3.5 h-3.5 text-teal-600" />
               <span>Open Batch Pipeline Studio</span>
@@ -478,31 +478,31 @@ export const PrivacyExposureMap: React.FC<PrivacyExposureMapProps> = ({
 
       {/* 4-Column Exposure Summary Metrics Strip */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
-        <div className="p-3 rounded-xl bg-slate-50 border border-slate-200">
+        <div className="p-3 rounded-xl bg-white/60 border border-slate-200">
           <div className="text-xs font-medium text-slate-500">
             Critical PII Columns
           </div>
-          <div className="text-lg font-bold font-mono text-red-700 tabular-nums mt-0.5">
+          <div className="text-lg font-bold tabular-nums text-red-700 tabular-nums mt-0.5">
             {profile.criticalCount} Direct Identifiers
           </div>
           <div className="text-xs text-slate-500 mt-0.5">Require immediate purge or hash</div>
         </div>
 
-        <div className="p-3 rounded-xl bg-slate-50 border border-slate-200">
+        <div className="p-3 rounded-xl bg-white/60 border border-slate-200">
           <div className="text-xs font-medium text-slate-500">
             High-Risk Quasi-Identifiers
           </div>
-          <div className="text-lg font-bold font-mono text-amber-700 tabular-nums mt-0.5">
+          <div className="text-lg font-bold tabular-nums text-amber-700 tabular-nums mt-0.5">
             {profile.highCount} Fields Flagged
           </div>
           <div className="text-xs text-slate-500 mt-0.5">DOB, notes, sub-state geo, timestamps</div>
         </div>
 
-        <div className="p-3 rounded-xl bg-slate-50 border border-slate-200">
+        <div className="p-3 rounded-xl bg-white/60 border border-slate-200">
           <div className="text-xs font-medium text-slate-500">
             Raw High-Risk PII Hits Scanned
           </div>
-          <div className="text-lg font-bold font-mono text-slate-900 tabular-nums mt-0.5">
+          <div className="text-lg font-bold tabular-nums text-slate-900 tabular-nums mt-0.5">
             {profile.totalRawPiiInstances.toLocaleString()} Values
           </div>
           <div className="text-xs text-slate-500 mt-0.5">
@@ -510,11 +510,11 @@ export const PrivacyExposureMap: React.FC<PrivacyExposureMapProps> = ({
           </div>
         </div>
 
-        <div className="p-3 rounded-xl bg-slate-50 border border-slate-200">
+        <div className="p-3 rounded-xl bg-white/60 border border-slate-200">
           <div className="text-xs font-medium text-slate-500">
             Post-Scrub Residual Exposure
           </div>
-          <div className="text-lg font-bold font-mono text-emerald-700 tabular-nums mt-0.5">
+          <div className="text-lg font-bold tabular-nums text-emerald-700 tabular-nums mt-0.5">
             {profile.meanResidualExposurePct}% Residual Risk
           </div>
           <div className="text-xs text-emerald-700 mt-0.5 font-medium">
@@ -528,13 +528,13 @@ export const PrivacyExposureMap: React.FC<PrivacyExposureMapProps> = ({
         {/* Left: Recharts Density Profile Chart */}
         <div
           data-testid="privacy-exposure-recharts"
-          className="lg:col-span-5 p-4 rounded-xl border border-slate-200 bg-slate-50/40 space-y-3"
+          className="lg:col-span-5 p-4 rounded-xl border border-slate-200 bg-white/60 space-y-3"
         >
           <div className="flex items-center justify-between text-xs">
             <span className="font-bold text-slate-900">
               Raw PII Density vs. Post-Scrub Exposure (%)
             </span>
-            <span className="text-xs font-mono text-slate-500">Ranked Highest &rarr; Lowest</span>
+            <span className="text-xs tabular-nums text-slate-500">Ranked Highest &rarr; Lowest</span>
           </div>
           <div className="w-full h-72">
             <ResponsiveContainer width="100%" height="100%">
@@ -547,14 +547,14 @@ export const PrivacyExposureMap: React.FC<PrivacyExposureMapProps> = ({
                 <XAxis
                   type="number"
                   domain={[0, 100]}
-                  tick={{ fontSize: 10, fill: '#64748b' }}
+                  tick={{ fontSize: 12, fill: '#64748b' }}
                   unit="%"
                 />
                 <YAxis
                   type="category"
                   dataKey="fieldKey"
                   width={108}
-                  tick={{ fontSize: 10, fill: '#475569' }}
+                  tick={{ fontSize: 12, fill: '#475569' }}
                 />
                 <Tooltip
                   contentStyle={{
@@ -608,7 +608,7 @@ export const PrivacyExposureMap: React.FC<PrivacyExposureMapProps> = ({
                 >
                   <div className="flex items-start justify-between gap-2">
                     <div className="min-w-0">
-                      <div className="font-mono font-bold text-xs text-slate-900 truncate">
+                      <div className="tabular-nums font-bold text-xs text-slate-900 truncate">
                         {field.columnLabel}
                       </div>
                       <div className="text-xs text-slate-500 truncate">
@@ -616,7 +616,7 @@ export const PrivacyExposureMap: React.FC<PrivacyExposureMapProps> = ({
                       </div>
                     </div>
                     <span
-                      className={`px-1.5 py-0.5 rounded text-xs font-mono font-bold border shrink-0 ${getSeverityBadgeStyle(
+                      className={`px-1.5 py-0.5 rounded text-xs tabular-nums font-bold border shrink-0 ${getSeverityBadgeStyle(
                         field.severity
                       )}`}
                     >
@@ -629,11 +629,11 @@ export const PrivacyExposureMap: React.FC<PrivacyExposureMapProps> = ({
                     <div
                       className={`h-full rounded-full ${
                         field.isAggressivelyPrioritized
-                          ? 'bg-emerald-600'
+                          ? 'bg-teal-700'
                           : field.severity === 'CRITICAL'
                           ? 'bg-red-600'
                           : field.severity === 'HIGH'
-                          ? 'bg-amber-500'
+                          ? 'bg-teal-700'
                           : 'bg-teal-600'
                       }`}
                       style={{ width: `${field.rawPiiDensityPct}%` }}
@@ -641,7 +641,7 @@ export const PrivacyExposureMap: React.FC<PrivacyExposureMapProps> = ({
                   </div>
 
                   <div className="flex items-center justify-between gap-2 pt-0.5 text-xs">
-                    <span className="font-mono text-slate-600 tabular-nums">
+                    <span className="tabular-nums text-slate-600 tabular-nums">
                       {field.recordsWithPiiCount}/{field.totalRecordsEvaluated} hits &middot; Residual{' '}
                       <strong>{field.postScrubResidualPct}%</strong>
                     </span>
@@ -657,7 +657,7 @@ export const PrivacyExposureMap: React.FC<PrivacyExposureMapProps> = ({
                         disabled={field.isAggressivelyPrioritized}
                         className={`px-2 py-1 rounded-md font-bold text-xs flex items-center gap-1 cursor-pointer whitespace-nowrap shrink-0 ${
                           field.isAggressivelyPrioritized
-                            ? 'bg-emerald-700 text-white cursor-default'
+                            ? 'bg-teal-700 text-white cursor-default'
                             : 'bg-slate-900 hover:bg-slate-800 text-white'
                         }`}
                       >
@@ -684,23 +684,23 @@ export const PrivacyExposureMap: React.FC<PrivacyExposureMapProps> = ({
           {activeField && (
             <div
               data-testid="exposure-selected-detail"
-              className="p-3 rounded-xl border border-slate-200 bg-slate-50 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs"
+              className="p-3 rounded-xl border border-slate-200 bg-white/60 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs"
             >
               <div className="flex items-center gap-2 min-w-0">
                 <Lock className="w-4 h-4 text-teal-700 shrink-0" />
                 <div className="min-w-0">
-                  <span className="font-bold text-slate-900 font-mono">
+                  <span className="font-bold text-slate-900 tabular-nums">
                     {activeField.columnLabel}
                   </span>{' '}
                   <span className="text-slate-500">
                     ({activeField.datasetSource}) &rarr; Output:{' '}
                   </span>
-                  <span className="font-mono font-semibold text-emerald-700">
+                  <span className="tabular-nums font-semibold text-emerald-700">
                     {activeField.sampleMaskedPattern}
                   </span>
                 </div>
               </div>
-              <span className="text-xs font-mono font-bold text-slate-600 shrink-0 tabular-nums">
+              <span className="text-xs tabular-nums font-bold text-slate-600 shrink-0 tabular-nums">
                 Action: {activeField.recommendedAction}
               </span>
             </div>
@@ -711,12 +711,12 @@ export const PrivacyExposureMap: React.FC<PrivacyExposureMapProps> = ({
       {/* Footer Note */}
       <div className="pt-2 border-t border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs text-slate-500">
         <div className="flex items-center gap-1.5">
-          <ShieldCheck className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+          <ShieldCheck className="w-3.5 h-3.5 text-slate-500 shrink-0" />
           <span>
-            Prioritizing high-density fields appends custom <strong className="font-mono">field_suppress</strong> directives directly into the active Batch De-identification Pipeline.
+            Prioritizing high-density fields appends custom <strong className="tabular-nums">field_suppress</strong> directives directly into the active Batch De-identification Pipeline.
           </span>
         </div>
-        <span className="font-mono text-slate-400">HIPAA Safe Harbor § 164.514(b)(2)</span>
+        <span className="tabular-nums text-slate-400">HIPAA Safe Harbor § 164.514(b)(2)</span>
       </div>
     </div>
   );

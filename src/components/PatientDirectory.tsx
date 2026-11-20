@@ -1,46 +1,12 @@
 /**
  * @license
  * SPDX-License-Identifier: Apache-2.0
- * Medicabria Patient Directory & Registry
+ * Medicabria patient directory: the patient list with search, filters, registration and bulk follow-up.
  * Opes Health Systems
  */
 
-import React, { useState, useMemo } from 'react';
-import {
-  Users,
-  Search,
-  Filter,
-  X,
-  Stethoscope,
-  CalendarPlus,
-  History,
-  QrCode,
-  UserPlus,
-  HeartPulse,
-  AlertTriangle,
-  Phone,
-  MapPin,
-  Calendar,
-  CheckCircle,
-  Clock,
-  Printer,
-  ChevronRight,
-  Eye,
-  ShieldAlert,
-  ArrowUpDown,
-  FileText,
-  Pill,
-  TestTube2,
-  Camera,
-  ScanLine,
-  Trash2,
-  CheckSquare,
-  Square,
-  Layers,
-  Flame,
-  Activity,
-  BellRing,
-} from 'lucide-react';
+import React, { useState, useMemo, useId } from 'react';
+import { Users, X, CalendarPlus, History, UserPlus, AlertTriangle, Clock, Printer, ScanLine } from 'lucide-react';
 import {
   Language,
   Patient,
@@ -60,6 +26,9 @@ import { toProblemInfo } from '../api/apiCommon';
 import { useUnsavedChanges, useSubmitGuard, savingLabel, useFieldErrors, requiredMsg } from '../hooks';
 import { ClinicNumberSettings } from './ClinicNumberSettings.tsx';
 import { PatientDuplicatesPanel } from './PatientDuplicatesPanel.tsx';
+import { useDebouncedValue, usePagination, Pagination, SearchInput } from './ui/list.tsx';
+import { PageHeader, Button, Badge, Table, EmptyState } from './ui/index.tsx';
+import { Page, Panel, StatGrid, StatTile, Toolbar } from './ui/page.tsx';
 
 interface PatientDirectoryProps {
   language: Language;
@@ -77,8 +46,9 @@ export const PatientDirectory: React.FC<PatientDirectoryProps> = ({
   onNavigateToTemplates,
 }) => {
   const t = translations[language];
+  /** Screen copy: English, with French when the interface is in French. */
+  const L = (en: string, fr: string) => (language === 'fr' ? fr : en);
 
-  // Raw data from SQLite engine
   // DataSource switch: offline engine unless api.patient_access is ON for the tenant (default OFF).
   const dataSource = usePatientDirectorySource();
   const outpatientApi = useOutpatientApi();
@@ -89,6 +59,8 @@ export const PatientDirectory: React.FC<PatientDirectoryProps> = ({
 
   // Search & Filter state
   const [searchQuery, setSearchQuery] = useState('');
+  // Filtering uses the debounced copy so results update as the person types.
+  const debouncedSearch = useDebouncedValue(searchQuery);
   const [selectedVillage, setSelectedVillage] = useState<string>('all');
   const [selectedGender, setSelectedGender] = useState<string>('all');
   const [selectedCondition, setSelectedCondition] = useState<string>('all');
@@ -105,6 +77,8 @@ export const PatientDirectory: React.FC<PatientDirectoryProps> = ({
   const [showNewPatientModal, setShowNewPatientModal] = useState(false);
   const [showCameraScanner, setShowCameraScanner] = useState(false);
   const [scannedHighlightedId, setScannedHighlightedId] = useState<string | null>(null);
+  // Row detail: the patient whose secondary actions ("More") are open.
+  const [actionsPatient, setActionsPatient] = useState<Patient | null>(null);
 
   // New Patient Form state
   const [newName, setNewName] = useState('');
@@ -145,7 +119,7 @@ export const PatientDirectory: React.FC<PatientDirectoryProps> = ({
     setSelectedCondition('all');
     setSelectedGender('all');
     setScannedHighlightedId(patient.id);
-    setNotification(`Barcode scanned! Found record for ${patient.fullName} (${patient.clinicNumber})`);
+    setNotification(L(`Card scanned: ${patient.fullName} (${patient.clinicNumber})`, `Carte scannée : ${patient.fullName} (${patient.clinicNumber})`));
     setTimeout(() => {
       setScannedHighlightedId(null);
     }, 8000);
@@ -195,7 +169,7 @@ export const PatientDirectory: React.FC<PatientDirectoryProps> = ({
     if (dataSource.mode === 'api') {
       // Patients live on the server now; removal is replaced by archiving (not in this slice). Never touch the offline copy.
       setShowBulkDeleteModal(false);
-      setApiWriteError('Deleting patients is not available while the server patient API is on. Records are archived with a reason instead (coming in a later release).');
+      setApiWriteError(L('Deleting patients is not available. Records are archived with a reason instead.', "La suppression de patients n'est pas disponible. Les dossiers sont archivés avec un motif."));
       return;
     }
     const ids = Array.from(selectedPatientIds);
@@ -203,9 +177,7 @@ export const PatientDirectory: React.FC<PatientDirectoryProps> = ({
     setSelectedPatientIds(new Set());
     setShowBulkDeleteModal(false);
     onDataMutated();
-    setNotification(
-      `Bulk delete complete: Successfully removed ${res.deletedCount} patient records from local SQLite database.`
-    );
+    setNotification(L(`${res.deletedCount} patient records deleted.`, `${res.deletedCount} dossiers patients supprimés.`));
     setTimeout(() => {
       setNotification(null);
     }, 4500);
@@ -232,13 +204,13 @@ export const PatientDirectory: React.FC<PatientDirectoryProps> = ({
         setTimeout(() => setNotification(null), 4500);
       } catch (err) {
         setShowBulkFollowUpModal(false);
-        setApiWriteError(`Follow-up campaign was not saved: ${toProblemInfo(err).message}`);
+        setApiWriteError(`${L('Follow-up campaign was not saved', "La campagne de suivi n'a pas été enregistrée")}: ${toProblemInfo(err).message}`);
       }
       return;
     }
     if (dataSource.mode === 'api') {
       setShowBulkFollowUpModal(false);
-      setApiWriteError('Follow-up campaigns are not yet connected to the server API; nothing was saved.');
+      setApiWriteError(L('Group follow-ups are not available yet. Nothing was saved.', "Les suivis de groupe ne sont pas encore disponibles. Rien n'a été enregistré."));
       return;
     }
     const ids = Array.from(selectedPatientIds);
@@ -298,12 +270,12 @@ export const PatientDirectory: React.FC<PatientDirectoryProps> = ({
         title: string;
         detail: string;
         severity: 'critical' | 'warning';
-        badgeStyle: string;
-        iconType: 'pulse' | 'flame' | 'activity' | 'clock' | 'calendar' | 'warning';
+
+
       }> = [];
       const todayStr = '2026-11-10';
 
-      // 1. Vitals Check (From active triage queue or recent SQLite records)
+      // 1. Vitals check (from the active triage queue or the latest recorded vitals)
       const queuedPreconsult = preconsultQueue.find((q) => q.patientId === patient.id);
       const vitalsRecord = queuedPreconsult?.vitals;
       const historical = offlineDb.getPatientHistoricalVitals(patient.id);
@@ -323,9 +295,8 @@ export const PatientDirectory: React.FC<PatientDirectoryProps> = ({
             title: t.alertSevereHtn,
             detail: `${currentVitals.systolicBp}/${currentVitals.diastolicBp} mmHg`,
             severity: 'critical',
-            badgeStyle:
-              'bg-rose-100 text-rose-800 border-rose-300',
-            iconType: 'pulse',
+
+
           });
         } else if (
           (currentVitals.systolicBp && currentVitals.systolicBp >= 140) ||
@@ -335,12 +306,11 @@ export const PatientDirectory: React.FC<PatientDirectoryProps> = ({
             id: `alt-htn-mod-${patient.id}`,
             category: 'vitals-severe-htn',
             type: 'vitals',
-            title: 'Elevated BP',
+            title: L('Elevated BP', 'TA élevée'),
             detail: `${currentVitals.systolicBp}/${currentVitals.diastolicBp} mmHg`,
             severity: 'warning',
-            badgeStyle:
-              'bg-amber-100 text-amber-800 border-amber-300',
-            iconType: 'pulse',
+
+
           });
         }
 
@@ -353,9 +323,8 @@ export const PatientDirectory: React.FC<PatientDirectoryProps> = ({
             title: t.alertHighFever,
             detail: `${currentVitals.temperatureC}°C`,
             severity: 'critical',
-            badgeStyle:
-              'bg-rose-100 text-rose-800 border-rose-300',
-            iconType: 'flame',
+
+
           });
         }
 
@@ -368,9 +337,8 @@ export const PatientDirectory: React.FC<PatientDirectoryProps> = ({
             title: t.alertTachycardia,
             detail: `${currentVitals.heartRate} bpm`,
             severity: 'critical',
-            badgeStyle:
-              'bg-rose-100 text-rose-800 border-rose-300',
-            iconType: 'activity',
+
+
           });
         }
 
@@ -383,9 +351,8 @@ export const PatientDirectory: React.FC<PatientDirectoryProps> = ({
             title: t.alertHypoxia,
             detail: `${currentVitals.spO2Percent}%`,
             severity: 'critical',
-            badgeStyle:
-              'bg-rose-100 text-rose-800 border-rose-300',
-            iconType: 'warning',
+
+
           });
         }
 
@@ -398,9 +365,8 @@ export const PatientDirectory: React.FC<PatientDirectoryProps> = ({
             title: t.alertHighGlucose,
             detail: `${currentVitals.bloodGlucoseMgDl} mg/dL`,
             severity: 'warning',
-            badgeStyle:
-              'bg-amber-100 text-amber-800 border-amber-300',
-            iconType: 'warning',
+
+
           });
         }
       }
@@ -418,9 +384,8 @@ export const PatientDirectory: React.FC<PatientDirectoryProps> = ({
             title: t.alertOverdue,
             detail: t.alertOverdueBadge.replace('{days}', String(days)),
             severity: 'critical',
-            badgeStyle:
-              'bg-rose-100 text-rose-800 border-rose-300',
-            iconType: 'clock',
+
+
           });
         } else if (fu.dueDate === todayStr) {
           alerts.push({
@@ -428,11 +393,10 @@ export const PatientDirectory: React.FC<PatientDirectoryProps> = ({
             category: 'followup-due-today',
             type: 'followup',
             title: t.alertDueToday,
-            detail: 'Due today',
+            detail: L('Due today', "Aujourd'hui"),
             severity: 'warning',
-            badgeStyle:
-              'bg-amber-100 text-amber-800 border-amber-300',
-            iconType: 'calendar',
+
+
           });
         }
       }
@@ -457,7 +421,7 @@ export const PatientDirectory: React.FC<PatientDirectoryProps> = ({
     return { totalPatientsWithAlerts, criticalVitalsCount, overdueCount };
   }, [patients, getPatientClinicalAlerts]);
 
-  // Age Bracket Segmentation Statistics from SQLite
+  // Age bracket counts
   const ageBracketStats = useMemo(() => {
     return offlineDb.getAgeBracketStats();
   }, [patients]);
@@ -466,8 +430,8 @@ export const PatientDirectory: React.FC<PatientDirectoryProps> = ({
   const filteredPatients = useMemo(() => {
     let result = patients.filter((p) => {
       // Query filter
-      if (searchQuery.trim()) {
-        const q = searchQuery.toLowerCase().trim();
+      if (debouncedSearch.trim()) {
+        const q = debouncedSearch.toLowerCase().trim();
         const matchesName = p.fullName.toLowerCase().includes(q);
         const matchesNumber = p.clinicNumber.toLowerCase().includes(q);
         const matchesIns = p.nationalHealthId ? p.nationalHealthId.toLowerCase().includes(q) : false;
@@ -521,7 +485,36 @@ export const PatientDirectory: React.FC<PatientDirectoryProps> = ({
       if (sortBy === 'recent') return new Date(b.registeredAt).getTime() - new Date(a.registeredAt).getTime();
       return 0;
     });
-  }, [patients, searchQuery, selectedVillage, selectedGender, selectedCondition, sortBy, alertsFilter, getPatientClinicalAlerts]);
+  }, [patients, debouncedSearch, selectedVillage, selectedGender, selectedCondition, sortBy, alertsFilter, selectedAgeBracket, getPatientClinicalAlerts]);
+
+  // One page of the directory at a time; any search / filter / sort change returns to page 1.
+  const patientsPg = usePagination(filteredPatients, {
+    pageSize: 20,
+    resetKey: [debouncedSearch, selectedVillage, selectedGender, selectedCondition, sortBy, alertsFilter, selectedAgeBracket].join('|'),
+  });
+
+  // Encounter history modal: search + pagination over the open patient's encounters.
+  const [historySearch, setHistorySearch] = useState('');
+  const debouncedHistorySearch = useDebouncedValue(historySearch);
+  const historyPatientId = historyModalPatient?.id ?? null;
+  const historyEncounters = historyPatientId ? encounters.filter((e) => e.patientId === historyPatientId) : [];
+  const historyQ = debouncedHistorySearch.toLowerCase().trim();
+  const filteredHistoryEncounters = historyQ
+    ? historyEncounters.filter((e) =>
+        [e.primaryDiagnosis, e.secondaryDiagnosis, e.date, e.clinicianName, e.chiefComplaint]
+          .some((v) => (v ? String(v).toLowerCase().includes(historyQ) : false)))
+    : historyEncounters;
+  const historyPg = usePagination(filteredHistoryEncounters, {
+    pageSize: 10,
+    resetKey: `${historyPatientId}|${debouncedHistorySearch}`,
+  });
+  React.useEffect(() => { setHistorySearch(''); }, [historyPatientId]);
+
+  // Bulk modals: the selected cohort, one page at a time (the action still applies to every selected patient).
+  const selectedPg = usePagination(selectedPatientsList, {
+    pageSize: 10,
+    resetKey: `${showBulkFollowUpModal}|${showBulkDeleteModal}`,
+  });
 
 
   const allFilteredSelected =
@@ -662,1356 +655,710 @@ export const PatientDirectory: React.FC<PatientDirectoryProps> = ({
     );
   }
 
+  const filtersActive =
+    !!searchQuery || selectedVillage !== 'all' || selectedCondition !== 'all' || selectedGender !== 'all' ||
+    alertsFilter !== 'all' || selectedAgeBracket !== 'all';
+  const clearFilters = () => {
+    setSearchQuery('');
+    setSelectedVillage('all');
+    setSelectedCondition('all');
+    setSelectedGender('all');
+    setAlertsFilter('all');
+    setSelectedAgeBracket('all');
+  };
+  const genderLabel = (g: string) =>
+    g === 'female' ? L('Female', 'Femme') : g === 'male' ? L('Male', 'Homme') : L('Other', 'Autre');
+  const pendingFollowUpCount = followups.filter((f) => f.status === 'pending').length;
+  const scannedPatient = scannedHighlightedId ? patients.find((pt) => pt.id === scannedHighlightedId) : undefined;
+  const closeLabel = L('Close', 'Fermer');
+  const cancelLabel = L('Cancel', 'Annuler');
+  const staffOptions = (
+    <>
+      <option value="Dr. Michael Chen">Dr. Michael Chen</option>
+      <option value="Nurse Beatrice">Nurse Beatrice</option>
+      <option value="Community Health Officer">Community Health Officer</option>
+    </>
+  );
+  /** Runs one of the secondary row actions from the "More" dialog. */
+  const runRowAction = (action: (p: Patient) => void) => {
+    const p = actionsPatient;
+    setActionsPatient(null);
+    if (p) action(p);
+  };
+
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 py-6 space-y-6">
+    <Page>
       {/* D220: api.patient_access ON only (renders nothing when OFF) */}
       <PatientDuplicatesPanel language={language} />
-      {/* Header Banner */}
-      <div className="border-b border-slate-200 pb-5 flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div>
-          <div className="flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-lg bg-white border border-slate-200 text-slate-700 flex items-center justify-center">
-              <Users className="w-5 h-5" />
-            </div>
-            <h1 className="text-2xl font-bold tracking-tight text-slate-900">
-              {t.directoryTitle}
-            </h1>
-          </div>
-          <p className="text-sm text-slate-500 mt-1">
-            {t.directorySubtitle}
-          </p>
-        </div>
 
-        {/* Top Header Actions */}
-        <div className="flex flex-wrap items-center gap-2.5">
-          {selectedCount > 0 && (
-            <div className="flex items-center gap-1.5 p-1 rounded-xl bg-teal-50 border border-teal-300 animate-fade-in">
-              <span className="text-xs font-bold text-teal-800 px-2 flex items-center gap-1">
-                <Layers className="w-3.5 h-3.5 text-teal-600" />
-                <span>{selectedCount} selected</span>
-              </span>
-              <button
-                type="button"
-                onClick={() => setShowBulkFollowUpModal(true)}
-                className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-teal-600 hover:bg-teal-700 text-white text-xs font-semibold shadow-xs transition cursor-pointer"
-                title="Assign selected patients to a common follow-up campaign"
-              >
-                <CalendarPlus className="w-3.5 h-3.5" />
-                <span className="hidden sm:inline">{t.bulkAssignFollowUp}</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => setShowBulkDeleteModal(true)}
-                className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold shadow-xs transition cursor-pointer"
-                title="Bulk delete selected patients"
-              >
-                <Trash2 className="w-3.5 h-3.5" />
-                <span className="hidden sm:inline">{t.bulkDelete}</span>
-              </button>
-            </div>
-          )}
+      <PageHeader
+        title={L('Patient directory', 'Répertoire des patients')}
+        actions={
+          <>
+            <Button tone="plain" onClick={() => setShowCameraScanner(true)}>
+              <ScanLine className="w-4 h-4" aria-hidden="true" />
+              {L('Scan card', 'Scanner la carte')}
+            </Button>
+            <Button onClick={() => { setApiWriteError(null); setShowNewPatientModal(true); }}>
+              <UserPlus className="w-4 h-4" aria-hidden="true" />
+              {L('Register patient', 'Enregistrer un patient')}
+            </Button>
+          </>
+        }
+      />
 
-          <button
-            type="button"
-            onClick={() => setShowCameraScanner(true)}
-            className="flex items-center gap-2 px-3.5 py-2 rounded-xl bg-teal-50 hover:bg-teal-100 border border-teal-300 text-teal-800 text-xs font-semibold shadow-xs transition-colors cursor-pointer"
-            title="Scan patient barcode or QR pass using camera"
-          >
-            <Camera className="w-4 h-4 text-teal-600" />
-            <span>{t.scanBarcodeWithCamera}</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => { setApiWriteError(null); setShowNewPatientModal(true); }}
-            className="flex items-center gap-2 px-4 py-2 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-xs font-semibold shadow-xs transition-colors cursor-pointer"
-          >
-            <UserPlus className="w-4 h-4" />
-            <span>{t.newPatientButton}</span>
-          </button>
-        </div>
-      </div>
-
-      {/* Notification Strip */}
       {notification && (
-        <div className="p-3.5 rounded-xl bg-teal-50 border border-teal-200 text-teal-800 flex items-center gap-2 text-xs">
-          <CheckCircle className="w-4 h-4 text-teal-600 shrink-0" />
-          <span>{notification}</span>
+        <div role="status" className="rounded-xl border border-emerald-200 bg-emerald-50 text-emerald-800 px-4 py-3 text-sm">
+          {notification}
         </div>
       )}
 
       {apiWriteError && !showNewPatientModal && (
-        <div role="alert" className="p-3.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-xs flex items-start justify-between gap-3">
-          <span>{apiWriteError}</span>
-          <button type="button" onClick={() => setApiWriteError(null)} className="font-semibold underline">Dismiss</button>
+        <div role="alert" className="rounded-xl border border-red-200 bg-red-50 text-red-800 px-4 py-3 text-sm flex flex-wrap items-center justify-between gap-3">
+          <span className="min-w-0">{apiWriteError}</span>
+          <Button tone="plain" size="sm" onClick={() => setApiWriteError(null)}>{L('Dismiss', 'Fermer')}</Button>
         </div>
       )}
       {dataSource.mode === 'api' && dataSource.loadError && (
-        <div role="alert" className="p-3.5 rounded-xl bg-amber-50 border border-amber-300 text-amber-900 text-xs">
-          Could not load patients from the server ({dataSource.loadError}). Showing the offline copy on this device.
+        <div role="alert" className="rounded-xl border border-amber-200 bg-amber-50 text-amber-800 px-4 py-3 text-sm">
+          {L(
+            `Could not load patients from the server (${dataSource.loadError}). Showing the copy saved on this device.`,
+            `Impossible de charger les patients depuis le serveur (${dataSource.loadError}). Affichage de la copie enregistrée sur cet appareil.`,
+          )}
         </div>
       )}
       {dataSource.mode === 'api' && dataSource.api && offlineDb.getCurrentUser().role === 'admin' && (
         <ClinicNumberSettings api={dataSource.api} />
       )}
 
-      {/* Metrics Stat Strip */}
-      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
-        <div className="bg-white rounded-xl p-4 border border-slate-200 shadow-xs">
-          <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider block">
-            {t.totalRegisteredPatients}
-          </span>
-          <div className="flex items-baseline gap-2 mt-1">
-            <span className="text-2xl font-bold text-slate-900 font-mono">
-              {patients.length}
-            </span>
-            <span className="text-xs text-teal-600 font-medium">in SQLite store</span>
-          </div>
-        </div>
-
-        <div className="bg-white rounded-xl p-4 border border-slate-200 shadow-xs">
-          <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider block">
-            Total Clinical Encounters
-          </span>
-          <div className="flex items-baseline gap-2 mt-1">
-            <span className="text-2xl font-bold text-teal-700 font-mono">
-              {encounters.length}
-            </span>
-            <span className="text-xs text-slate-500">recorded visits</span>
-          </div>
-        </div>
-
-        <div className="bg-white rounded-xl p-4 border border-slate-200 shadow-xs">
-          <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider block">
-            Active in Triage Queue
-          </span>
-          <div className="flex items-baseline gap-2 mt-1">
-            <span className="text-2xl font-bold text-amber-600 font-mono">
-              {preconsultQueue.length}
-            </span>
-            <span className="text-xs text-slate-500">waiting consultation</span>
-          </div>
-        </div>
-
-        <div className="bg-white rounded-xl p-4 border border-slate-200 shadow-xs">
-          <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider block">
-            Scheduled Follow-Ups
-          </span>
-          <div className="flex items-baseline gap-2 mt-1">
-            <span className="text-2xl font-bold text-blue-600 font-mono">
-              {followups.filter((f) => f.status === 'pending').length}
-            </span>
-            <span className="text-xs text-slate-500">pending contact</span>
-          </div>
-        </div>
-
-        {/* 5. Alerts Summary Card */}
-        <div
+      <StatGrid>
+        <StatTile label={L('Registered patients', 'Patients enregistrés')} value={patients.length} icon={Users} />
+        <StatTile label={L('Visits recorded', 'Visites enregistrées')} value={encounters.length} icon={History} />
+        <StatTile
+          label={L('Waiting in triage', 'En attente au triage')}
+          value={preconsultQueue.length}
+          icon={Clock}
+          tone={preconsultQueue.length > 0 ? 'warn' : 'neutral'}
+        />
+        <StatTile label={L('Follow-ups pending', 'Suivis en attente')} value={pendingFollowUpCount} icon={CalendarPlus} />
+        <StatTile
+          label={L('Patients with alerts', 'Patients avec alertes')}
+          value={alertStats.totalPatientsWithAlerts}
+          hint={L(
+            `${alertStats.criticalVitalsCount} vitals · ${alertStats.overdueCount} follow-up`,
+            `${alertStats.criticalVitalsCount} constantes · ${alertStats.overdueCount} suivi`,
+          )}
+          icon={AlertTriangle}
+          tone={alertStats.totalPatientsWithAlerts > 0 ? 'danger' : 'neutral'}
           onClick={() => setAlertsFilter(alertsFilter === 'flagged' ? 'all' : 'flagged')}
-          className={`rounded-xl p-4 border shadow-xs cursor-pointer transition select-none ${
-            alertsFilter !== 'all'
-              ? 'bg-rose-50/90 border-rose-300 ring-2 ring-slate-200'
-              : 'bg-white border-rose-200 hover:bg-rose-50/40'
-          }`}
-          title="Click to toggle filter for patients with active clinical risk or overdue revisits"
-        >
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-bold text-rose-600 uppercase tracking-wider block">
-              {t.flaggedAlertsMetric}
-            </span>
-            <BellRing className="w-3.5 h-3.5 text-rose-500" />
-          </div>
-          <div className="flex items-baseline gap-2 mt-1">
-            <span className="text-2xl font-bold text-rose-700 font-mono">
-              {alertStats.totalPatientsWithAlerts}
-            </span>
-            <span className="text-xs text-rose-600 font-medium">flagged</span>
-          </div>
-          <div className="text-xs text-slate-500 mt-1 flex items-center gap-1 font-mono">
-            <span>{alertStats.criticalVitalsCount} vitals</span>
-            <span>·</span>
-            <span>{alertStats.overdueCount} overdue</span>
-          </div>
-        </div>
-      </div>
+        />
+      </StatGrid>
 
-      {/* Search and Filters Bar */}
-      <div className="bg-white rounded-2xl p-4 border border-slate-200 shadow-xs space-y-3">
-        {/* Alerts System Quick Filter Strip */}
-        <div className="flex flex-wrap items-center gap-1.5 pb-2 border-b border-slate-100">
-          <span className="text-xs font-bold text-slate-500 uppercase tracking-wider mr-1 flex items-center gap-1">
-            <BellRing className="w-3.5 h-3.5 text-rose-500 shrink-0" />
-            <span>Alerts Filter:</span>
-          </span>
-
-          <button
-            type="button"
-            onClick={() => setAlertsFilter('all')}
-            className={`px-2.5 py-1 rounded-lg text-xs font-semibold transition cursor-pointer ${
-              alertsFilter === 'all'
-                ? 'bg-slate-900 text-white shadow-xs'
-                : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
-            }`}
+      <Panel>
+        <Toolbar>
+          <SearchInput
+            value={searchQuery}
+            onChange={setSearchQuery}
+            label={L('Search patients', 'Rechercher un patient')}
+            placeholder={L('Name, clinic number, phone or village', 'Nom, n° de dossier, téléphone ou village')}
+          />
+          <Button
+            tone="ghost"
+            onClick={() => setShowCameraScanner(true)}
+            aria-label={L('Scan a patient card into the search', 'Scanner une carte patient dans la recherche')}
+            title={L('Scan card', 'Scanner la carte')}
           >
-            All Patients ({patients.length})
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setAlertsFilter(alertsFilter === 'flagged' ? 'all' : 'flagged')}
-            className={`flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-semibold transition cursor-pointer border ${
-              alertsFilter === 'flagged'
-                ? 'bg-rose-600 text-white border-rose-600 shadow-xs'
-                : 'bg-rose-50 text-rose-700 border-rose-200 hover:bg-rose-100'
-            }`}
+            <ScanLine className="w-4 h-4" aria-hidden="true" />
+          </Button>
+          <select
+            value={alertsFilter}
+            onChange={(e) => setAlertsFilter(e.target.value as typeof alertsFilter)}
+            aria-label={L('Alerts', 'Alertes')}
+            className={selectCls}
           >
-            <AlertTriangle className="w-3 h-3" />
-            <span>All Flagged Alerts ({alertStats.totalPatientsWithAlerts})</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setAlertsFilter(alertsFilter === 'vitals' ? 'all' : 'vitals')}
-            className={`flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-semibold transition cursor-pointer border ${
-              alertsFilter === 'vitals'
-                ? 'bg-rose-600 text-white border-rose-600 shadow-xs'
-                : 'bg-amber-50 text-amber-700 border-amber-200 hover:bg-amber-100'
-            }`}
+            <option value="all">{L(`All patients (${patients.length})`, `Tous les patients (${patients.length})`)}</option>
+            <option value="flagged">{L(`With alerts (${alertStats.totalPatientsWithAlerts})`, `Avec alertes (${alertStats.totalPatientsWithAlerts})`)}</option>
+            <option value="vitals">{L(`Abnormal vitals (${alertStats.criticalVitalsCount})`, `Constantes anormales (${alertStats.criticalVitalsCount})`)}</option>
+            <option value="overdue">{L(`Follow-up due (${alertStats.overdueCount})`, `Suivi à faire (${alertStats.overdueCount})`)}</option>
+          </select>
+          <select
+            value={selectedAgeBracket}
+            onChange={(e) => setSelectedAgeBracket(e.target.value as AgeBracket)}
+            aria-label={L('Age group', "Tranche d'âge")}
+            className={selectCls}
           >
-            <HeartPulse className="w-3 h-3" />
-            <span>Critical Vitals ({alertStats.criticalVitalsCount})</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setAlertsFilter(alertsFilter === 'overdue' ? 'all' : 'overdue')}
-            className={`flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-semibold transition cursor-pointer border ${
-              alertsFilter === 'overdue'
-                ? 'bg-rose-600 text-white border-rose-600 shadow-xs'
-                : 'bg-blue-50 text-blue-700 border-blue-200 hover:bg-blue-100'
-            }`}
+            <option value="all">{L(`All ages (${ageBracketStats.total})`, `Tous les âges (${ageBracketStats.total})`)}</option>
+            <option value="pediatric">{L(`Under 15 (${ageBracketStats.pediatric})`, `Moins de 15 ans (${ageBracketStats.pediatric})`)}</option>
+            <option value="adult">{L(`15 to 64 (${ageBracketStats.adult})`, `15 à 64 ans (${ageBracketStats.adult})`)}</option>
+            <option value="geriatric">{L(`65 and over (${ageBracketStats.geriatric})`, `65 ans et plus (${ageBracketStats.geriatric})`)}</option>
+          </select>
+          <select
+            value={selectedVillage}
+            onChange={(e) => setSelectedVillage(e.target.value)}
+            aria-label={L('Community', 'Communauté')}
+            className={selectCls}
           >
-            <Clock className="w-3 h-3" />
-            <span>Overdue Follow-Ups ({alertStats.overdueCount})</span>
-          </button>
-
-          {alertsFilter !== 'all' && (
-            <button
-              type="button"
-              onClick={() => setAlertsFilter('all')}
-              className="text-xs text-rose-600 hover:underline font-medium ml-1 cursor-pointer"
-            >
-              Clear Alert Filter
-            </button>
+            <option value="all">{L('All communities', 'Toutes les communautés')}</option>
+            {uniqueVillages.map((v) => (
+              <option key={v} value={v}>{v}</option>
+            ))}
+          </select>
+          <select
+            value={selectedCondition}
+            onChange={(e) => setSelectedCondition(e.target.value)}
+            aria-label={L('Condition', 'Pathologie')}
+            className={selectCls}
+          >
+            <option value="all">{L('All conditions', 'Toutes les pathologies')}</option>
+            {uniqueConditions.map((c) => (
+              <option key={c} value={c}>{c}</option>
+            ))}
+          </select>
+          <select
+            value={selectedGender}
+            onChange={(e) => setSelectedGender(e.target.value)}
+            aria-label={L('Gender', 'Genre')}
+            className={selectCls}
+          >
+            <option value="all">{L('All genders', 'Tous les genres')}</option>
+            <option value="female">{genderLabel('female')}</option>
+            <option value="male">{genderLabel('male')}</option>
+            <option value="other">{genderLabel('other')}</option>
+          </select>
+          <select
+            value={sortBy}
+            onChange={(e) => setSortBy(e.target.value as typeof sortBy)}
+            aria-label={L('Sort by', 'Trier par')}
+            className={selectCls}
+          >
+            <option value="name">{L('Sort: name', 'Tri : nom')}</option>
+            <option value="clinicNumber">{L('Sort: clinic number', 'Tri : n° de dossier')}</option>
+            <option value="age">{L('Sort: age', 'Tri : âge')}</option>
+            <option value="recent">{L('Sort: newest first', 'Tri : plus récents')}</option>
+          </select>
+          {filtersActive && (
+            <Button tone="ghost" onClick={clearFilters}>{L('Clear filters', 'Effacer les filtres')}</Button>
           )}
-        </div>
+        </Toolbar>
 
-        {/* Filterable Age Bracket View Strip */}
-        <div className="flex flex-wrap items-center gap-1.5 pb-2 border-b border-slate-100">
-          <span className="text-xs font-bold text-slate-500 uppercase tracking-wider mr-1 flex items-center gap-1">
-            <Users className="w-3.5 h-3.5 text-teal-600 shrink-0" />
-            <span>Age Bracket View:</span>
-          </span>
-
-          <button
-            type="button"
-            onClick={() => setSelectedAgeBracket('all')}
-            className={`px-2.5 py-1 rounded-lg text-xs font-semibold transition cursor-pointer ${
-              selectedAgeBracket === 'all'
-                ? 'bg-teal-700 text-white shadow-xs font-bold'
-                : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
-            }`}
-          >
-            All Demographics ({ageBracketStats.total})
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setSelectedAgeBracket('pediatric')}
-            className={`flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-semibold transition cursor-pointer border ${
-              selectedAgeBracket === 'pediatric'
-                ? 'bg-purple-700 text-white border-purple-700 shadow-xs font-bold'
-                : 'bg-purple-50 text-purple-700 border-purple-200 hover:bg-purple-100'
-            }`}
-          >
-            <span>Pediatric (&lt;15 yrs)</span>
-            <span className="font-mono text-xs font-bold">({ageBracketStats.pediatric})</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setSelectedAgeBracket('adult')}
-            className={`flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-semibold transition cursor-pointer border ${
-              selectedAgeBracket === 'adult'
-                ? 'bg-blue-700 text-white border-blue-700 shadow-xs font-bold'
-                : 'bg-blue-50 text-blue-700 border-blue-200 hover:bg-blue-100'
-            }`}
-          >
-            <span>Adult (15–64 yrs)</span>
-            <span className="font-mono text-xs font-bold">({ageBracketStats.adult})</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setSelectedAgeBracket('geriatric')}
-            className={`flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-semibold transition cursor-pointer border ${
-              selectedAgeBracket === 'geriatric'
-                ? 'bg-amber-700 text-white border-amber-700 shadow-xs font-bold'
-                : 'bg-amber-50 text-amber-800 border-amber-200 hover:bg-amber-100'
-            }`}
-          >
-            <span>Geriatric (≥65 yrs)</span>
-            <span className="font-mono text-xs font-bold">({ageBracketStats.geriatric})</span>
-          </button>
-
-          {selectedAgeBracket !== 'all' && (
-            <button
-              type="button"
-              onClick={() => setSelectedAgeBracket('all')}
-              className="text-xs text-teal-700 hover:underline font-medium ml-1 cursor-pointer"
-            >
-              Reset Age Filter
-            </button>
-          )}
-        </div>
-
-        <div className="flex flex-col md:flex-row gap-3">
-          {/* Search Input */}
-          <div className="relative flex-1 flex items-center">
-            <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
-            <input
-              type="text"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder={t.searchDirectoryPlaceholder}
-              className="w-full pl-10 pr-24 py-2.5 text-xs sm:text-sm bg-slate-50 border border-slate-200 rounded-xl text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-teal-500"
-            />
-            <div className="absolute right-2 top-1/2 -translate-y-1/2 flex items-center gap-1">
-              {searchQuery && (
-                <button
-                  type="button"
-                  onClick={() => setSearchQuery('')}
-                  className="text-slate-400 hover:text-slate-600 p-1"
-                  title="Clear search"
-                >
-                  <X className="w-3.5 h-3.5" />
-                </button>
-              )}
-              <button
-                type="button"
-                onClick={() => setShowCameraScanner(true)}
-                className="flex items-center gap-1 px-2 py-1 rounded-lg bg-teal-50 text-teal-700 hover:bg-teal-100 text-xs font-semibold border border-teal-200 transition cursor-pointer"
-                title="Open camera to scan barcode"
-              >
-                <ScanLine className="w-3 h-3 text-teal-600" />
-                <span className="hidden sm:inline">{t.scanCameraShortcut}</span>
-              </button>
-            </div>
-          </div>
-
-          {/* Filter Dropdowns */}
-          <div className="flex flex-wrap items-center gap-2">
-            {/* Village Filter */}
-            <select
-              value={selectedVillage}
-              onChange={(e) => setSelectedVillage(e.target.value)}
-              className="px-3 py-2 text-xs rounded-xl border border-slate-200 bg-slate-50 text-slate-900 focus:outline-none focus:ring-2 focus:ring-teal-500"
-            >
-              <option value="all">{t.allCommunities}</option>
-              {uniqueVillages.map((v) => (
-                <option key={v} value={v}>
-                  {v}
-                </option>
-              ))}
-            </select>
-
-            {/* Condition Filter */}
-            <select
-              value={selectedCondition}
-              onChange={(e) => setSelectedCondition(e.target.value)}
-              className="px-3 py-2 text-xs rounded-xl border border-slate-200 bg-slate-50 text-slate-900 focus:outline-none focus:ring-2 focus:ring-teal-500"
-            >
-              <option value="all">{t.allConditions}</option>
-              {uniqueConditions.map((c) => (
-                <option key={c} value={c}>
-                  {c}
-                </option>
-              ))}
-            </select>
-
-            {/* Gender Filter */}
-            <select
-              value={selectedGender}
-              onChange={(e) => setSelectedGender(e.target.value)}
-              className="px-3 py-2 text-xs rounded-xl border border-slate-200 bg-slate-50 text-slate-900 focus:outline-none focus:ring-2 focus:ring-teal-500"
-            >
-              <option value="all">{t.allGenders}</option>
-              <option value="female">Female</option>
-              <option value="male">Male</option>
-              <option value="other">Other</option>
-            </select>
-
-            {/* Sort Dropdown */}
-            <select
-              value={sortBy}
-              onChange={(e) => setSortBy(e.target.value as any)}
-              className="px-3 py-2 text-xs rounded-xl border border-slate-200 bg-slate-50 text-slate-900 focus:outline-none focus:ring-2 focus:ring-teal-500 font-medium"
-            >
-              <option value="name">Sort: Full Name</option>
-              <option value="clinicNumber">Sort: Clinic #</option>
-              <option value="age">Sort: Age</option>
-              <option value="recent">Sort: Recently Registered</option>
-            </select>
-
-            {/* Reset Filters */}
-            {(searchQuery || selectedVillage !== 'all' || selectedCondition !== 'all' || selectedGender !== 'all') && (
-              <button
-                type="button"
+        {scannedHighlightedId && (
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200/70 bg-white/60 px-3 py-2">
+            <span className="text-sm text-slate-800 min-w-0">
+              {L('Card scanned', 'Carte scannée')}
+              {scannedPatient ? `: ${scannedPatient.fullName} (${scannedPatient.clinicNumber})` : ''}
+            </span>
+            <div className="flex flex-wrap items-center gap-2">
+              <Button size="sm" onClick={() => onSelectPatientForConsult(scannedHighlightedId)}>{L('Consult', 'Consulter')}</Button>
+              <Button
+                size="sm"
+                tone="plain"
                 onClick={() => {
-                  setSearchQuery('');
-                  setSelectedVillage('all');
-                  setSelectedCondition('all');
-                  setSelectedGender('all');
+                  const p = patients.find((pt) => pt.id === scannedHighlightedId);
+                  if (p) setHistoryModalPatient(p);
                 }}
-                className="px-2.5 py-2 text-xs text-rose-600 hover:bg-rose-50 rounded-xl transition cursor-pointer font-medium"
               >
-                Reset Filters
-              </button>
-            )}
-          </div>
-        </div>
-
-        {/* Filter Summary */}
-        <div className="flex items-center justify-between text-xs text-slate-500 pt-1 border-t border-slate-100">
-          <span>
-            Showing <strong>{filteredPatients.length}</strong> of {patients.length} registered patients
-          </span>
-          <span className="font-mono text-xs text-teal-600">
-            SQLite Table: patients
-          </span>
-        </div>
-      </div>
-
-      {/* Scanned Barcode Quick Action Card */}
-      {scannedHighlightedId && (
-        <div className="bg-teal-700 text-white rounded-2xl p-4 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div className="flex items-center gap-3">
-            <div className="w-9 h-9 rounded-xl bg-white/20 flex items-center justify-center shrink-0">
-              <ScanLine className="w-5 h-5 text-white" />
-            </div>
-            <div>
-              <div className="flex items-center gap-2">
-                <span className="font-bold text-sm">
-                  Barcode Scanned Successfully!
-                </span>
-                <span className="text-xs font-bold uppercase tracking-wider bg-white/20 px-2 py-0.5 rounded-lg">
-                  Instant Match
-                </span>
-              </div>
-              <p className="text-xs text-teal-100 mt-0.5">
-                Matched patient record from camera scan. Ready for quick outreach actions:
-              </p>
-            </div>
-          </div>
-
-          <div className="flex items-center gap-2 shrink-0">
-            <button
-              type="button"
-              onClick={() => onSelectPatientForConsult(scannedHighlightedId)}
-              className="px-3.5 py-1.5 rounded-xl bg-white text-teal-800 font-bold text-xs shadow-xs hover:bg-teal-50 transition cursor-pointer"
-            >
-              Consult Patient
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                const p = patients.find((pt) => pt.id === scannedHighlightedId);
-                if (p) setHistoryModalPatient(p);
-              }}
-              className="px-3 py-1.5 rounded-xl bg-white/20 hover:bg-white/30 text-white font-semibold text-xs transition cursor-pointer"
-            >
-              View History
-            </button>
-            <button
-              type="button"
-              onClick={() => setScannedHighlightedId(null)}
-              className="p-1 text-teal-200 hover:text-white cursor-pointer"
-            >
-              <X className="w-4 h-4" />
-            </button>
-          </div>
-        </div>
-      )}
-
-      {/* Patients Table / List */}
-      <div className="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
-        {/* Bulk Actions In-Table Toolbar Strip */}
-        {selectedCount > 0 && (
-          <div className="bg-teal-50/90 border-b border-teal-200 px-4 py-2.5 flex flex-wrap items-center justify-between gap-3 animate-fade-in">
-            <div className="flex items-center gap-2.5">
-              <span className="w-6 h-6 rounded-md bg-teal-600 text-white flex items-center justify-center text-xs font-bold font-mono">
-                {selectedCount}
-              </span>
-              <span className="text-xs font-bold text-teal-900">
-                {t.bulkSelectedCount.replace('{count}', String(selectedCount))}
-              </span>
-              <span className="text-xs text-teal-500">·</span>
-              <button
-                type="button"
-                onClick={handleToggleSelectAll}
-                className="text-xs text-teal-700 hover:underline font-semibold cursor-pointer"
-              >
-                {allFilteredSelected ? t.deselectAll : t.selectAll}
-              </button>
-              <button
-                type="button"
-                onClick={handleClearSelection}
-                className="text-xs text-slate-500 hover:text-slate-700 hover:underline cursor-pointer"
-              >
-                {t.bulkClearSelection}
-              </button>
-            </div>
-
-            <div className="flex items-center gap-2">
-              <button
-                type="button"
-                onClick={() => setShowBulkFollowUpModal(true)}
-                className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-teal-600 hover:bg-teal-700 text-white text-xs font-semibold shadow-xs transition cursor-pointer"
-              >
-                <CalendarPlus className="w-3.5 h-3.5" />
-                <span>{t.bulkAssignFollowUp}</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => setShowBulkDeleteModal(true)}
-                className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold shadow-xs transition cursor-pointer"
-              >
-                <Trash2 className="w-3.5 h-3.5" />
-                <span>{t.bulkDelete}</span>
-              </button>
+                {L('Visit history', 'Historique')}
+              </Button>
+              <Button size="sm" tone="ghost" onClick={() => setScannedHighlightedId(null)}>{L('Dismiss', 'Fermer')}</Button>
             </div>
           </div>
         )}
+
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 min-h-10">
+          {selectedCount > 0 ? (
+            <>
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
+                <span className="font-medium text-slate-900">
+                  {t.bulkSelectedCount.replace('{count}', String(selectedCount))}
+                </span>
+                <button type="button" onClick={handleToggleSelectAll} className="text-slate-700 underline cursor-pointer">
+                  {allFilteredSelected ? L('Deselect all', 'Tout désélectionner') : L('Select all', 'Tout sélectionner')}
+                </button>
+                <button type="button" onClick={handleClearSelection} className="text-slate-700 underline cursor-pointer">
+                  {L('Clear selection', 'Effacer la sélection')}
+                </button>
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                <Button onClick={() => setShowBulkFollowUpModal(true)}>{L('Assign follow-up', 'Programmer un suivi')}</Button>
+                <Button tone="danger" title="Bulk delete selected patients" onClick={() => setShowBulkDeleteModal(true)}>
+                  {L('Delete selected', 'Supprimer la sélection')}
+                </Button>
+              </div>
+            </>
+          ) : (
+            <span className="text-sm text-slate-600 tabular-nums">
+              {L(
+                `${filteredPatients.length} of ${patients.length} patients`,
+                `${filteredPatients.length} sur ${patients.length} patients`,
+              )}
+            </span>
+          )}
+        </div>
 
         {filteredPatients.length === 0 ? (
-          <div className="p-12 text-center space-y-3">
-            <Users className="w-10 h-10 text-slate-300 mx-auto" />
-            <h3 className="text-sm font-semibold text-slate-800">
-              {t.noPatientsFound}
-            </h3>
-            <p className="text-xs text-slate-500 max-w-sm mx-auto">
-              Try adjusting your search query, clearing filters, or register a new patient using the button above.
-            </p>
-          </div>
+          <EmptyState
+            title={L('No patients match this search.', 'Aucun patient ne correspond à cette recherche.')}
+            action={filtersActive ? <Button tone="plain" onClick={clearFilters}>{L('Clear filters', 'Effacer les filtres')}</Button> : undefined}
+          />
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs border-collapse">
-              <thead>
-                <tr className="bg-slate-50 border-b border-slate-200 text-xs font-bold uppercase tracking-wider text-slate-500">
-                  <th className="py-3.5 px-3 w-10 text-center">
-                    <input
-                      type="checkbox"
-                      checked={allFilteredSelected}
-                      ref={(el) => {
-                        if (el) el.indeterminate = someFilteredSelected;
-                      }}
-                      onChange={handleToggleSelectAll}
-                      title={allFilteredSelected ? t.deselectAll : t.selectAll}
-                      className="w-4 h-4 rounded text-teal-600 focus:ring-teal-500 border-slate-300 bg-white cursor-pointer"
-                      aria-label="Select all patients"
-                    />
-                  </th>
-                  <th className="py-3.5 px-4">Patient & Clinic ID</th>
-                  <th className="py-3.5 px-4">Age / Gender</th>
-                  <th className="py-3.5 px-4">Community & Phone</th>
-                  <th className="py-3.5 px-4">Clinical Profile</th>
-                  <th className="py-3.5 px-4">Visits & Status</th>
-                  <th className="py-3.5 px-4 text-right">Quick Actions</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100">
-                {filteredPatients.map((patient) => {
-                  const patientEncounters = encounters.filter((e) => e.patientId === patient.id);
-                  const patientFollowUps = followups.filter((f) => f.patientId === patient.id);
-                  const queued = preconsultQueue.find((q) => q.patientId === patient.id);
-                  const pendingFollowUp = patientFollowUps.find((f) => f.status === 'pending');
-                  const isScannedHighlight = patient.id === scannedHighlightedId;
-                  const isSelected = selectedPatientIds.has(patient.id);
-
-                  // Evaluate Clinical Risk & Overdue Alerts for this patient
-                  const pAlerts = getPatientClinicalAlerts(patient);
-                  const hasCriticalAlert = pAlerts.some((a) => a.severity === 'critical');
-                  const hasWarningAlert = pAlerts.some((a) => a.severity === 'warning');
-
-                  // Initials
-                  const initials = patient.fullName
-                    .split(' ')
-                    .map((n) => n[0])
-                    .join('')
-                    .slice(0, 2)
-                    .toUpperCase();
-
-                  return (
-                    <tr
-                      key={patient.id}
-                      className={`hover:bg-slate-50/70 transition-colors ${
-                        isSelected
-                          ? 'bg-teal-50/70 ring-1 ring-inset ring-slate-200'
-                          : isScannedHighlight
-                          ? 'bg-teal-50 ring-2 ring-teal-500 font-medium'
-                          : hasCriticalAlert
-                          ? 'bg-rose-50/35 border-l-4 border-l-rose-500'
-                          : hasWarningAlert
-                          ? 'bg-amber-50/35 border-l-4 border-l-amber-500'
-                          : ''
-                      }`}
-                    >
-                      {/* 0. Row Checkbox */}
-                      <td className="py-3.5 px-3 text-center" onClick={(e) => e.stopPropagation()}>
-                        <input
-                          type="checkbox"
-                          checked={isSelected}
-                          onChange={(e) => handleToggleSelectPatient(patient.id, e as any)}
-                          className="w-4 h-4 rounded text-teal-600 focus:ring-teal-500 border-slate-300 bg-white cursor-pointer"
-                          aria-label={`Select ${patient.fullName}`}
-                        />
-                      </td>
-
-                      {/* 1. Patient & Clinic ID */}
-                      <td className="py-3.5 px-4">
-                        <div className="flex items-start gap-3">
-                          <div className="w-9 h-9 rounded-full bg-white border border-slate-200 text-slate-700 font-bold flex items-center justify-center shrink-0 text-xs shadow-xs mt-0.5">
-                            {initials}
-                          </div>
-                          <div className="min-w-0">
-                            <div className="font-bold text-slate-900 text-sm">
-                              {patient.fullName}
-                            </div>
-                            <div className="flex flex-wrap items-center gap-1.5 mt-0.5">
-                              <span className="font-mono text-xs font-semibold px-1.5 py-0.2 rounded bg-slate-100 text-slate-700">
-                                {patient.clinicNumber}
-                              </span>
-                              {patient.nationalHealthId && (
-                                <span className="font-mono text-xs px-1.5 py-0.2 rounded bg-teal-50 text-teal-800 border border-teal-200 font-semibold" title="Identifiant National de Santé (INS)">
-                                  INS: {patient.nationalHealthId}
-                                </span>
-                              )}
-                              <span className="text-xs text-slate-400 font-mono">
-                                {patient.id}
-                              </span>
-                            </div>
-
-                            {/* Color-Coded Clinical & Overdue Alerts Badges */}
-                            {pAlerts.length > 0 && (
-                              <div className="flex flex-wrap items-center gap-1.5 mt-2">
-                                {pAlerts.map((alt) => (
-                                  <span
-                                    key={alt.id}
-                                    className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-xs font-bold border shadow-2xs ${alt.badgeStyle}`}
-                                    title={`${alt.title}: ${alt.detail}`}
-                                  >
-                                    {alt.iconType === 'pulse' && <HeartPulse className="w-3 h-3 shrink-0" />}
-                                    {alt.iconType === 'flame' && <Flame className="w-3 h-3 shrink-0" />}
-                                    {alt.iconType === 'activity' && <Activity className="w-3 h-3 shrink-0" />}
-                                    {alt.iconType === 'clock' && <Clock className="w-3 h-3 shrink-0" />}
-                                    {alt.iconType === 'calendar' && <Calendar className="w-3 h-3 shrink-0" />}
-                                    {alt.iconType === 'warning' && <AlertTriangle className="w-3 h-3 shrink-0" />}
-                                    <span>{alt.title}</span>
-                                    <span className="opacity-80 font-mono font-medium">({alt.detail})</span>
-                                  </span>
-                                ))}
-                              </div>
-                            )}
-                          </div>
-                        </div>
-                      </td>
-
-                      {/* 2. Age / Gender & Age Bracket Badge */}
-                      <td className="py-3.5 px-4 whitespace-nowrap text-slate-700">
-                        <div className="flex items-center gap-1">
-                          <span className="font-bold text-slate-900">{patient.age}y</span>
-                          <span className="text-slate-400 mx-1">·</span>
-                          <span className="capitalize">{patient.gender}</span>
-                        </div>
-                        <div className="mt-1">
-                          <span className={`inline-block text-xs font-mono px-1.5 py-0.2 rounded font-semibold ${
-                            patient.age < 15
-                              ? 'bg-purple-100 text-purple-800 border border-purple-200'
-                              : patient.age >= 65
-                              ? 'bg-amber-100 text-amber-800 border border-amber-200'
-                              : 'bg-blue-100 text-blue-800 border border-blue-200'
-                          }`}>
-                            {patient.age < 15 ? 'Pediatric (<15)' : patient.age >= 65 ? 'Geriatric (≥65)' : 'Adult (15–64)'}
-                          </span>
-                        </div>
-                      </td>
-
-                      {/* 3. Community & Phone */}
-                      <td className="py-3.5 px-4 text-slate-700">
-                        <div className="flex items-center gap-1.5 font-medium">
-                          <MapPin className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-                          <span>{patient.village}</span>
-                        </div>
-                        <div className="flex items-center gap-1.5 text-xs text-slate-500 mt-0.5 font-mono">
-                          <Phone className="w-3 h-3 text-slate-400 shrink-0" />
-                          <span>{patient.phone}</span>
-                        </div>
-                      </td>
-
-                      {/* 4. Clinical Profile (Allergies & Conditions) */}
-                      <td className="py-3.5 px-4">
-                        <div className="space-y-1 max-w-xs">
-                          {patient.chronicConditions && patient.chronicConditions.length > 0 ? (
-                            <div className="flex flex-wrap gap-1">
-                              {patient.chronicConditions.map((cond) => (
-                                <span
-                                  key={cond}
-                                  className="px-1.5 py-0.5 rounded text-xs font-semibold bg-blue-50 text-blue-700 border border-blue-200"
-                                >
-                                  {cond}
-                                </span>
-                              ))}
-                            </div>
-                          ) : (
-                            <span className="text-xs text-slate-400 italic">No chronic illness</span>
-                          )}
-
-                          {patient.knownAllergies && patient.knownAllergies.length > 0 && (
-                            <div className="flex items-center gap-1 text-xs text-rose-600 font-medium">
-                              <ShieldAlert className="w-3 h-3 shrink-0" />
-                              <span>Allergy: {patient.knownAllergies.join(', ')}</span>
-                            </div>
-                          )}
-                        </div>
-                      </td>
-
-                      {/* 5. Visits & Status */}
-                      <td className="py-3.5 px-4 whitespace-nowrap">
-                        <div className="space-y-1">
-                          <div className="flex items-center gap-1.5">
-                            <span className="font-semibold text-slate-900">
-                              {patientEncounters.length}
-                            </span>
-                            <span className="text-slate-500">
-                              {patientEncounters.length === 1 ? 'visit' : 'visits'}
-                            </span>
-                            {patientEncounters.length > 0 && (
-                              <span className="text-xs text-slate-400">
-                                ({patientEncounters[0].date})
-                              </span>
-                            )}
-                          </div>
-
-                          {/* Acuity / Triage Badge if queued */}
-                          {queued && (
-                            <div>
-                              <span
-                                className={`text-xs font-bold uppercase tracking-wider px-2 py-0.5 rounded-full ${
-                                  queued.triageAcuity === 'emergency'
-                                    ? 'bg-rose-100 text-rose-800'
-                                    : queued.triageAcuity === 'urgent'
-                                    ? 'bg-amber-100 text-amber-800'
-                                    : 'bg-emerald-100 text-emerald-800'
-                                }`}
-                              >
-                                In Triage ({queued.triageAcuity})
-                              </span>
-                            </div>
-                          )}
-
-                          {/* Pending Follow-Up badge */}
-                          {pendingFollowUp && !queued && (
-                            <div className="text-xs text-blue-600 flex items-center gap-1 font-medium">
-                              <Clock className="w-3 h-3" />
-                              <span>Revisit: {pendingFollowUp.dueDate}</span>
-                            </div>
-                          )}
-                        </div>
-                      </td>
-
-                      {/* 6. Quick Actions Column */}
-                      <td className="py-3.5 px-4 text-right whitespace-nowrap">
-                        <div className="flex items-center justify-end gap-1.5">
-                          {/* Patient Overview Hub */}
-                          <button
-                            type="button"
-                            onClick={() => setSelectedOverviewPatient(patient)}
-                            title="Open Patient Overview & Medical History Hub"
-                            className="p-1.5 rounded-lg border border-slate-200 text-slate-700 hover:bg-slate-100 transition cursor-pointer"
-                          >
-                            <Eye className="w-3.5 h-3.5" />
-                          </button>
-
-                          {/* Consult Patient Button */}
-                          <button
-                            type="button"
-                            onClick={() => onSelectPatientForConsult(patient.id)}
-                            title="Open patient in Doctor Consultation workstation"
-                            className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-teal-600 hover:bg-teal-700 text-white font-semibold text-xs transition cursor-pointer shadow-xs"
-                          >
-                            <Stethoscope className="w-3.5 h-3.5" />
-                            <span>{t.consultPatient}</span>
-                          </button>
-
-                          {/* View Encounter History */}
-                          <button
-                            type="button"
-                            onClick={() => setHistoryModalPatient(patient)}
-                            title="View patient's clinical encounter history and past notes"
-                            className="p-1.5 rounded-lg border border-slate-200 text-slate-700 hover:bg-slate-100 transition cursor-pointer"
-                          >
-                            <History className="w-3.5 h-3.5" />
-                          </button>
-
-                          {/* Print Full Encounter History PDF Summary */}
-                          <button
-                            type="button"
-                            onClick={() => setPdfModalPatient(patient)}
-                            title={t.pdfSummaryTooltip || 'Print formatted PDF summary of entire encounter history'}
-                            className="p-1.5 rounded-lg border border-slate-200 text-slate-700 hover:text-teal-600 hover:border-teal-500 transition cursor-pointer"
-                          >
-                            <Printer className="w-3.5 h-3.5" />
-                          </button>
-
-                          {/* Issue Official MINSANTE Document Template */}
-                          {onNavigateToTemplates && (
-                            <button
-                              type="button"
-                              onClick={() => onNavigateToTemplates(patient.id)}
-                              title="Issue Official MINSANTE Certificate / Lab Slip"
-                              className="p-1.5 rounded-lg border border-slate-200 text-slate-700 hover:text-teal-600 hover:border-teal-500 transition cursor-pointer"
-                            >
-                              <FileText className="w-3.5 h-3.5" />
-                            </button>
-                          )}
-
-                          {/* Schedule Follow-up */}
-                          <button
-                            type="button"
-                            onClick={() => setScheduleFollowUpPatient(patient)}
-                            title="Schedule follow-up phone check or field revisit"
-                            className="p-1.5 rounded-lg border border-slate-200 text-slate-700 hover:bg-slate-100 transition cursor-pointer"
-                          >
-                            <CalendarPlus className="w-3.5 h-3.5" />
-                          </button>
-
-                          {/* View QR Health Pass */}
-                          <button
-                            type="button"
-                            onClick={() => setQrModalPatient(patient)}
-                            title="View / Print Patient QR Health Card"
-                            className="p-1.5 rounded-lg border border-slate-200 text-slate-700 hover:bg-slate-100 transition cursor-pointer"
-                          >
-                            <QrCode className="w-3.5 h-3.5" />
-                          </button>
-                        </div>
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
-        )}
-      </div>
-
-      {/* MODAL 1: Encounter History Modal */}
-      {historyModalPatient && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs">
-          <div className="bg-white rounded-2xl max-w-3xl w-full p-6 shadow-sm border border-slate-200 max-h-[90vh] flex flex-col">
-            {/* Header */}
-            <div className="flex items-center justify-between pb-4 border-b border-slate-100">
-              <div className="flex items-center gap-2.5">
-                <div className="w-8 h-8 rounded-lg bg-white border border-slate-200 text-slate-700 flex items-center justify-center">
-                  <History className="w-4 h-4" />
-                </div>
-                <div>
-                  <h3 className="text-base font-bold text-slate-900">
-                    {t.encounterHistoryTitle} — {historyModalPatient.fullName}
-                  </h3>
-                  <div className="text-xs text-slate-500 font-mono mt-0.5">
-                    {historyModalPatient.clinicNumber} · {historyModalPatient.village} · {historyModalPatient.phone}
-                  </div>
-                </div>
-              </div>
-              <div className="flex items-center gap-2">
-                <button
-                  type="button"
-                  onClick={() => setPdfModalPatient(historyModalPatient)}
-                  className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-teal-600 hover:bg-teal-700 text-white text-xs font-semibold shadow-xs transition cursor-pointer"
-                  title={t.pdfSummaryTooltip || 'Print formatted PDF summary of entire encounter history'}
-                >
-                  <Printer className="w-3.5 h-3.5" />
-                  <span>{t.printPdfSummary || 'Print History (PDF)'}</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setHistoryModalPatient(null)}
-                  className="p-1 text-slate-400 hover:text-slate-600 cursor-pointer"
-                >
-                  <X className="w-5 h-5" />
-                </button>
-              </div>
-            </div>
-
-            {/* Content List */}
-            <div className="flex-1 overflow-y-auto py-4 space-y-4">
-              {encounters.filter((e) => e.patientId === historyModalPatient.id).length > 0 && (
-                <div className="p-3 bg-teal-50 rounded-xl border border-teal-200 flex items-center justify-between flex-wrap gap-2 text-xs">
-                  <div className="flex items-center gap-2">
-                    <FileText className="w-4 h-4 text-teal-600 shrink-0" />
-                    <span className="text-teal-950 font-medium">
-                      Complete longitudinal record with <strong>{encounters.filter((e) => e.patientId === historyModalPatient.id).length} encounter(s)</strong> available for printing or PDF export.
-                    </span>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => setPdfModalPatient(historyModalPatient)}
-                    className="flex items-center gap-1.5 px-3 py-1 rounded-lg bg-teal-600 hover:bg-teal-700 text-white text-xs font-semibold transition cursor-pointer shadow-2xs"
-                  >
-                    <Printer className="w-3.5 h-3.5" />
-                    <span>Print PDF Summary</span>
-                  </button>
-                </div>
-              )}
-
-              {encounters.filter((e) => e.patientId === historyModalPatient.id).length === 0 ? (
-                <div className="text-center py-10 space-y-3">
-                  <FileText className="w-8 h-8 text-slate-300 mx-auto" />
-                  <p className="text-xs text-slate-500">
-                    {t.noEncountersYet}
-                  </p>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setHistoryModalPatient(null);
-                      onSelectPatientForConsult(historyModalPatient.id);
+          <Table label={L('Patients', 'Patients')} className="min-w-[60rem] [&_td]:py-2.5 [&_td]:align-top">
+            <thead>
+              <tr>
+                <th className="w-10">
+                  <input
+                    type="checkbox"
+                    checked={allFilteredSelected}
+                    ref={(el) => {
+                      if (el) el.indeterminate = someFilteredSelected;
                     }}
-                    className="px-4 py-2 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-xs font-semibold cursor-pointer"
-                  >
-                    Start First Clinical Encounter
-                  </button>
-                </div>
-              ) : (
-                encounters
-                  .filter((e) => e.patientId === historyModalPatient.id)
-                  .map((enc) => (
-                    <div
-                      key={enc.id}
-                      className="p-4 rounded-xl border border-slate-200 bg-slate-50/50 space-y-3"
-                    >
-                      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-200 pb-2.5">
-                        <div>
-                          <div className="flex items-center gap-2">
-                            <span className="font-bold text-sm text-slate-900">
-                              {enc.primaryDiagnosis}
-                            </span>
-                            {enc.secondaryDiagnosis && (
-                              <span className="text-xs text-slate-500">
-                                ({enc.secondaryDiagnosis})
-                              </span>
-                            )}
-                          </div>
-                          <div className="text-xs text-slate-500 mt-0.5">
-                            <span>Date: {enc.date}</span>
-                            <span className="mx-1.5">·</span>
-                            <span>Clinician: {enc.clinicianName} ({enc.clinicianRole})</span>
-                          </div>
-                        </div>
+                    onChange={handleToggleSelectAll}
+                    className="w-4 h-4 accent-teal-700 cursor-pointer align-middle"
+                    aria-label="Select all patients"
+                  />
+                </th>
+                <th>{L('Patient', 'Patient')}</th>
+                <th>{L('Age and gender', 'Âge et genre')}</th>
+                <th>{L('Community', 'Communauté')}</th>
+                <th>{L('Conditions', 'Pathologies')}</th>
+                <th>{L('Status', 'Statut')}</th>
+                <th>{L('Visits', 'Visites')}</th>
+                <th className="text-right">{L('Actions', 'Actions')}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {patientsPg.pageItems.map((patient) => {
+                const patientEncounters = encounters.filter((e) => e.patientId === patient.id);
+                const patientFollowUps = followups.filter((f) => f.patientId === patient.id);
+                const queued = preconsultQueue.find((q) => q.patientId === patient.id);
+                const pendingFollowUp = patientFollowUps.find((f) => f.status === 'pending');
+                const isSelected = selectedPatientIds.has(patient.id);
+                const pAlerts = getPatientClinicalAlerts(patient);
+                const hasConditions = !!patient.chronicConditions && patient.chronicConditions.length > 0;
+                const hasAllergies = !!patient.knownAllergies && patient.knownAllergies.length > 0;
+                const visitsLine = pendingFollowUp && !queued
+                  ? `${L('Follow-up', 'Suivi')} ${pendingFollowUp.dueDate}`
+                  : patientEncounters.length > 0
+                  ? `${L('Last', 'Dernière')} ${patientEncounters[0].date}`
+                  : '';
 
-                        <button
-                          type="button"
-                          onClick={() => onOpenEncounterSlip(enc)}
-                          className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white border border-slate-200 text-slate-700 hover:bg-slate-100 text-xs font-medium cursor-pointer transition"
-                        >
-                          <Printer className="w-3.5 h-3.5 text-teal-600" />
-                          <span>{t.printDischargeSlip}</span>
-                        </button>
+                const isScannedHighlight = patient.id === scannedHighlightedId;
+                const hasCriticalAlert = pAlerts.some((a) => a.severity === 'critical');
+                const hasWarningAlert = pAlerts.some((a) => a.severity === 'warning');
+                const rowCls = isSelected
+                  ? 'bg-teal-50/70'
+                  : isScannedHighlight
+                  ? 'bg-teal-50 outline outline-2 -outline-offset-2 outline-teal-500'
+                  : hasCriticalAlert
+                  ? 'shadow-[inset_3px_0_0_0_theme(colors.red.500)]'
+                  : hasWarningAlert
+                  ? 'shadow-[inset_3px_0_0_0_theme(colors.amber.500)]'
+                  : '';
+
+                return (
+                  <tr key={patient.id} className={rowCls} aria-current={isScannedHighlight ? 'true' : undefined}>
+                    <td>
+                      <input
+                        type="checkbox"
+                        checked={isSelected}
+                        onChange={() => handleToggleSelectPatient(patient.id)}
+                        className="w-4 h-4 accent-teal-700 cursor-pointer align-middle"
+                        aria-label={`Select ${patient.fullName}`}
+                      />
+                    </td>
+
+                    <td>
+                      <button
+                        type="button"
+                        onClick={() => setSelectedOverviewPatient(patient)}
+                        className="text-left font-medium text-slate-900 hover:underline cursor-pointer"
+                      >
+                        {patient.fullName}
+                      </button>
+                      <div className="text-xs text-slate-500 tabular-nums">
+                        {patient.clinicNumber}
+                        {patient.nationalHealthId ? ` · INS ${patient.nationalHealthId}` : ''}
                       </div>
+                    </td>
 
-                      {/* Chief Complaint & Exam Notes */}
-                      <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
-                        <div>
-                          <span className="font-semibold text-slate-500 block mb-0.5">Chief Complaint:</span>
-                          <span className="text-slate-800">{enc.chiefComplaint}</span>
-                        </div>
-                        <div>
-                          <span className="font-semibold text-slate-500 block mb-0.5">Examination Findings:</span>
-                          <span className="text-slate-800">{enc.examinationNotes}</span>
-                        </div>
+                    <td className="whitespace-nowrap text-slate-700 tabular-nums">
+                      <div>{patient.age} {L('y', 'ans')} · {genderLabel(patient.gender)}</div>
+                      <div className="text-xs text-slate-500">
+                        {patient.age < 15 ? L('Child (<15)', 'Enfant (<15)') : patient.age >= 65 ? L('Older adult (65+)', 'Senior (65+)') : L('Adult (15–64)', 'Adulte (15–64)')}
                       </div>
+                    </td>
 
-                      {/* Recorded Vitals Ribbon */}
-                      {enc.vitals && (
-                        <div className="pt-2 border-t border-slate-200 flex flex-wrap gap-3 text-xs font-mono text-slate-600">
-                          {enc.vitals.systolicBp && enc.vitals.diastolicBp && (
-                            <span className="bg-slate-100 px-2 py-0.5 rounded">
-                              BP: {enc.vitals.systolicBp}/{enc.vitals.diastolicBp} mmHg
-                            </span>
-                          )}
-                          {enc.vitals.heartRate && (
-                            <span className="bg-slate-100 px-2 py-0.5 rounded">
-                              HR: {enc.vitals.heartRate} bpm
-                            </span>
-                          )}
-                          {enc.vitals.temperatureC && (
-                            <span className="bg-slate-100 px-2 py-0.5 rounded">
-                              Temp: {enc.vitals.temperatureC}°C
-                            </span>
-                          )}
-                          {enc.vitals.bloodGlucoseMgDl && (
-                            <span className="bg-slate-100 px-2 py-0.5 rounded">
-                              Glucose: {enc.vitals.bloodGlucoseMgDl} mg/dL
-                            </span>
-                          )}
-                          {enc.vitals.weightKg && (
-                            <span className="bg-slate-100 px-2 py-0.5 rounded">
-                              Weight: {enc.vitals.weightKg} kg
-                            </span>
-                          )}
+                    <td className="text-slate-700">
+                      <div>{patient.village}</div>
+                      <div className="text-xs text-slate-500 tabular-nums whitespace-nowrap">{patient.phone}</div>
+                    </td>
+
+                    <td className="max-w-xs text-slate-700">
+                      <div>{hasConditions ? patient.chronicConditions!.join(', ') : <span className="text-slate-400">—</span>}</div>
+                      {hasAllergies && (
+                        <div className="text-xs text-red-700">
+                          {L('Allergy', 'Allergie')}: {patient.knownAllergies!.join(', ')}
                         </div>
                       )}
+                    </td>
 
-                      {/* Prescriptions & Lab tests */}
-                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1 text-xs">
-                        {/* Prescriptions */}
-                        {enc.prescriptions && enc.prescriptions.length > 0 && (
-                          <div className="p-2.5 bg-white rounded-lg border border-slate-200 space-y-1">
-                            <span className="font-semibold text-teal-700 flex items-center gap-1">
-                              <Pill className="w-3.5 h-3.5" />
-                              <span>Prescriptions Dispensed ({enc.prescriptions.length})</span>
-                            </span>
-                            {enc.prescriptions.map((rx, idx) => (
-                              <div key={idx} className="text-xs text-slate-600">
-                                • {rx.medicationName} ({rx.dosage}, {rx.frequency}) — Qty: {rx.quantityDispensed}
-                              </div>
-                            ))}
-                          </div>
-                        )}
+                    <td>
+                      {pAlerts.length === 0 && !queued ? (
+                        <span className="text-slate-400">—</span>
+                      ) : (
+                        <div className="flex flex-wrap gap-1">
+                          {queued && (
+                            <Badge tone={queued.triageAcuity === 'emergency' ? 'danger' : queued.triageAcuity === 'urgent' ? 'warn' : 'info'}>
+                              {L('In triage', 'Au triage')}
+                            </Badge>
+                          )}
+                          {pAlerts.map((alt) => (
+                            <Badge key={alt.id} tone={alt.severity === 'critical' ? 'danger' : 'warn'}>
+                              {alt.type === 'vitals' ? `${alt.title} ${alt.detail}` : alt.category === 'followup-overdue' ? alt.detail : alt.title}
+                            </Badge>
+                          ))}
+                        </div>
+                      )}
+                    </td>
 
-                        {/* Lab Tests */}
-                        {enc.labTests && enc.labTests.length > 0 && (
-                          <div className="p-2.5 bg-white rounded-lg border border-slate-200 space-y-1">
-                            <span className="font-semibold text-teal-700 flex items-center gap-1">
-                              <TestTube2 className="w-3.5 h-3.5" />
-                              <span>Lab Tests Conducted ({enc.labTests.length})</span>
-                            </span>
-                            {enc.labTests.map((lt) => (
-                              <div key={lt.id} className="text-xs text-slate-600">
-                                • {lt.testName}: <strong>{lt.result}</strong>
-                              </div>
-                            ))}
-                          </div>
-                        )}
+                    <td className="whitespace-nowrap text-slate-700 tabular-nums">
+                      <div>
+                        {patientEncounters.length}{' '}
+                        {patientEncounters.length === 1 ? L('visit', 'visite') : L('visits', 'visites')}
                       </div>
-                    </div>
-                  ))
-              )}
-            </div>
+                      {visitsLine && <div className="text-xs text-slate-500">{visitsLine}</div>}
+                    </td>
 
-            {/* Footer */}
-            <div className="pt-3 border-t border-slate-100 flex justify-between items-center">
-              <div className="flex items-center gap-2">
-                <button
-                  type="button"
-                  onClick={() => {
-                    const pId = historyModalPatient.id;
-                    setHistoryModalPatient(null);
-                    onSelectPatientForConsult(pId);
-                  }}
-                  className="px-4 py-2 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-xs font-semibold cursor-pointer"
-                >
-                  {t.consultPatient}
-                </button>
+                    <td>
+                      <div className="flex items-center justify-end gap-2 whitespace-nowrap">
+                        <Button size="sm" onClick={() => onSelectPatientForConsult(patient.id)}>
+                          {L('Consult', 'Consulter')}
+                        </Button>
+                        <Button
+                          size="sm"
+                          tone="plain"
+                          onClick={() => setActionsPatient(patient)}
+                          aria-label={L(`More actions for ${patient.fullName}`, `Plus d'actions pour ${patient.fullName}`)}
+                        >
+                          {L('More', 'Plus')}
+                        </Button>
+                      </div>
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </Table>
+        )}
+        {filteredPatients.length > 0 && <Pagination {...patientsPg.bar} language={language} />}
+      </Panel>
 
-                <button
-                  type="button"
-                  onClick={() => setPdfModalPatient(historyModalPatient)}
-                  className="flex items-center gap-1.5 px-4 py-2 rounded-xl border border-teal-600 text-teal-600 hover:bg-teal-50 text-xs font-semibold cursor-pointer transition-colors"
-                >
-                  <Printer className="w-3.5 h-3.5" />
-                  <span>{t.printFullPdfSummary || 'Print Formatted PDF Summary'}</span>
-                </button>
-              </div>
-
-              <button
-                type="button"
-                onClick={() => setHistoryModalPatient(null)}
-                className="px-4 py-2 rounded-xl border border-slate-200 text-slate-700 text-xs font-semibold cursor-pointer"
-              >
-                Close
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* MODAL 2: Schedule Follow-Up Modal */}
-      {scheduleFollowUpPatient && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs">
-          <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-sm border border-slate-200 space-y-4">
-            <div className="flex items-center justify-between pb-3 border-b border-slate-100">
-              <div className="flex items-center gap-2">
-                <CalendarPlus className="w-5 h-5 text-teal-600" />
-                <h3 className="text-base font-bold text-slate-900">
-                  Schedule Follow-Up Revisit
-                </h3>
-              </div>
-              <button
-                type="button"
-                onClick={() => setScheduleFollowUpPatient(null)}
-                className="p-1 text-slate-400 hover:text-slate-600"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-
-            <div className="text-xs text-slate-600 bg-slate-50 p-3 rounded-xl border border-slate-200">
-              <span className="font-semibold text-slate-900 block">
-                {scheduleFollowUpPatient.fullName}
-              </span>
-              <span className="text-xs text-slate-500 font-mono">
-                {scheduleFollowUpPatient.clinicNumber} · {scheduleFollowUpPatient.phone} · {scheduleFollowUpPatient.village}
-              </span>
-            </div>
-
-            <form onSubmit={handleCreateFollowUp} className="space-y-4 text-xs">
-              <div>
-                <label className="block font-semibold text-slate-700 mb-1">
-                  Due Revisit Date *
-                </label>
-                <input
-                  type="date"
-                  required
-                  value={followUpDate}
-                  onChange={(e) => setFollowUpDate(e.target.value)}
-                  className="w-full px-3 py-2 rounded-lg border border-slate-200 bg-slate-50 text-slate-900 font-mono"
-                />
-              </div>
-
-              <div>
-                <label className="block font-semibold text-slate-700 mb-1">
-                  Reason for Follow-Up / Clinical Goals *
-                </label>
-                <textarea
-                  rows={3}
-                  required
-                  value={followUpReason}
-                  onChange={(e) => setFollowUpReason(e.target.value)}
-                  placeholder="e.g. Check blood pressure stability, review medication tolerance, wound inspection..."
-                  className="w-full px-3 py-2 rounded-lg border border-slate-200 bg-slate-50 text-slate-900"
-                />
-              </div>
-
-              <div>
-                <label className="block font-semibold text-slate-700 mb-1">
-                  Assigned Healthcare Worker
-                </label>
-                <select
-                  value={followUpStaff}
-                  onChange={(e) => setFollowUpStaff(e.target.value)}
-                  className="w-full px-3 py-2 rounded-lg border border-slate-200 bg-slate-50 text-slate-900"
-                >
-                  <option value="Dr. Michael Chen">Dr. Michael Chen</option>
-                  <option value="Nurse Beatrice">Nurse Beatrice</option>
-                  <option value="Community Health Officer">Community Health Officer</option>
-                </select>
-              </div>
-
-              <div className="pt-2 flex justify-end gap-2">
-                <button
-                  type="button"
-                  onClick={() => setScheduleFollowUpPatient(null)}
-                  className="px-4 py-2 rounded-lg border border-slate-200 text-slate-700 font-semibold"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  className="px-4 py-2 rounded-lg bg-teal-600 hover:bg-teal-700 text-white font-semibold shadow-xs"
-                >
-                  Save to Follow-Up Queue
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
-
-      {/* MODAL 3: Quick Patient Registration Modal */}
-      {showNewPatientModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs">
-          <div className="bg-white rounded-2xl max-w-lg w-full p-6 shadow-sm border border-slate-200 space-y-4 max-h-[92vh] overflow-y-auto">
-            <div className="flex items-center justify-between pb-3 border-b border-slate-100">
-              <div className="flex items-center gap-2">
-                <UserPlus className="w-5 h-5 text-teal-600" />
-                <h3 className="text-base font-bold text-slate-900">
-                  Register New Outreach Patient
-                </h3>
-              </div>
-              <button
-                type="button"
-                onClick={closeRegistration}
-                className="p-1 text-slate-400 hover:text-slate-600"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-
-            {apiWriteError && (
-              <div role="alert" className="p-3 rounded-lg bg-rose-50 border border-rose-200 text-rose-800 text-xs">
-                {apiWriteError}
-              </div>
+      {/* Row detail: the secondary actions of one patient */}
+      {actionsPatient && (
+        <Dialog
+          title={actionsPatient.fullName}
+          subtitle={`${actionsPatient.clinicNumber} · ${actionsPatient.village}`}
+          onClose={() => setActionsPatient(null)}
+          closeLabel={closeLabel}
+          size="sm"
+        >
+          <div className="flex flex-col gap-2">
+            <Button tone="plain" className="justify-start" onClick={() => runRowAction(setSelectedOverviewPatient)}>
+              {L('Open patient record', 'Ouvrir le dossier du patient')}
+            </Button>
+            <Button tone="plain" className="justify-start" onClick={() => runRowAction(setHistoryModalPatient)}>
+              {L('Visit history', 'Historique des visites')}
+            </Button>
+            <Button tone="plain" className="justify-start" onClick={() => runRowAction(setPdfModalPatient)}>
+              {L('Print visit history', "Imprimer l'historique")}
+            </Button>
+            <Button tone="plain" className="justify-start" onClick={() => runRowAction(setScheduleFollowUpPatient)}>
+              {L('Schedule follow-up', 'Programmer un suivi')}
+            </Button>
+            <Button tone="plain" className="justify-start" onClick={() => runRowAction(setQrModalPatient)}>
+              {L('Patient card (QR code)', 'Carte du patient (code QR)')}
+            </Button>
+            {onNavigateToTemplates && (
+              <Button tone="plain" className="justify-start" onClick={() => runRowAction((p) => onNavigateToTemplates(p.id))}>
+                {L('Issue certificate or lab slip', 'Délivrer un certificat ou un bon de laboratoire')}
+              </Button>
             )}
+          </div>
+          <DialogActions>
+            <Button tone="plain" onClick={() => setActionsPatient(null)}>{closeLabel}</Button>
+          </DialogActions>
+        </Dialog>
+      )}
 
-            <form noValidate onSubmit={handleRegisterNewPatient} className="space-y-4 text-xs">
-              <div>
-                <label className="block font-semibold text-slate-700 mb-1">
-                  Full Legal Name *
-                </label>
+      {/* Visit history */}
+      {historyModalPatient && (
+        <Dialog
+          title={L('Visit history', 'Historique des visites')}
+          subtitle={`${historyModalPatient.fullName} · ${historyModalPatient.clinicNumber}`}
+          onClose={() => setHistoryModalPatient(null)}
+          closeLabel={closeLabel}
+          size="lg"
+        >
+          {historyEncounters.length === 0 ? (
+            <p className="py-6 text-center text-sm text-slate-600">
+              {L('No visits recorded for this patient yet.', 'Aucune visite enregistrée pour ce patient.')}
+            </p>
+          ) : (
+            <>
+              <SearchInput
+                value={historySearch}
+                onChange={setHistorySearch}
+                label={language === 'fr' ? 'Rechercher dans les consultations' : 'Search encounters'}
+                placeholder={language === 'fr' ? 'Diagnostic, date, clinicien…' : 'Diagnosis, date, clinician…'}
+              />
+              {filteredHistoryEncounters.length === 0 && (
+                <p className="py-6 text-center text-sm text-slate-600">
+                  {language === 'fr' ? 'Aucune consultation ne correspond à cette recherche.' : 'No encounters match this search.'}
+                </p>
+              )}
+              <ul className="mt-2 divide-y divide-slate-200/70">
+                {historyPg.pageItems.map((enc) => {
+                  const v = enc.vitals;
+                  const vitalsLine = v
+                    ? [
+                        v.systolicBp && v.diastolicBp ? `${L('BP', 'TA')} ${v.systolicBp}/${v.diastolicBp} mmHg` : '',
+                        v.heartRate ? `${L('HR', 'FC')} ${v.heartRate} bpm` : '',
+                        v.temperatureC ? `${L('Temp', 'Temp.')} ${v.temperatureC}°C` : '',
+                        v.bloodGlucoseMgDl ? `${L('Glucose', 'Glycémie')} ${v.bloodGlucoseMgDl} mg/dL` : '',
+                        v.weightKg ? `${L('Weight', 'Poids')} ${v.weightKg} kg` : '',
+                      ].filter(Boolean).join(' · ')
+                    : '';
+                  return (
+                    <li key={enc.id} className="py-4 space-y-2">
+                      <div className="flex flex-wrap items-start justify-between gap-3">
+                        <div className="min-w-0">
+                          <div className="text-sm font-semibold text-slate-900">
+                            {enc.primaryDiagnosis}
+                            {enc.secondaryDiagnosis && (
+                              <span className="font-normal text-slate-600"> ({enc.secondaryDiagnosis})</span>
+                            )}
+                          </div>
+                          <div className="text-xs text-slate-500">
+                            {enc.date} · {enc.clinicianName} ({enc.clinicianRole})
+                          </div>
+                        </div>
+                        <Button size="sm" tone="plain" onClick={() => onOpenEncounterSlip(enc)}>
+                          {L('Print slip', 'Imprimer la fiche')}
+                        </Button>
+                      </div>
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm text-slate-800">
+                        <div>
+                          <span className="block text-xs text-slate-500">{L('Complaint', 'Motif')}</span>
+                          {enc.chiefComplaint}
+                        </div>
+                        <div>
+                          <span className="block text-xs text-slate-500">{L('Examination', 'Examen')}</span>
+                          {enc.examinationNotes}
+                        </div>
+                      </div>
+                      {vitalsLine && <div className="text-xs text-slate-600 tabular-nums">{vitalsLine}</div>}
+                      {enc.prescriptions && enc.prescriptions.length > 0 && (
+                        <div className="text-sm text-slate-800">
+                          <span className="block text-xs text-slate-500">
+                            {L('Prescriptions', 'Prescriptions')} ({enc.prescriptions.length})
+                          </span>
+                          {enc.prescriptions.map((rx, idx) => (
+                            <div key={idx}>
+                              {rx.medicationName} ({rx.dosage}, {rx.frequency}), {L('qty', 'qté')} {rx.quantityDispensed}
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                      {enc.labTests && enc.labTests.length > 0 && (
+                        <div className="text-sm text-slate-800">
+                          <span className="block text-xs text-slate-500">
+                            {L('Lab tests', 'Analyses')} ({enc.labTests.length})
+                          </span>
+                          {enc.labTests.map((lt) => (
+                            <div key={lt.id}>
+                              {lt.testName}: <span className="font-medium">{lt.result}</span>
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                    </li>
+                  );
+                })}
+              </ul>
+              <Pagination {...historyPg.bar} language={language} />
+            </>
+          )}
+          <DialogActions>
+            <Button tone="plain" onClick={() => setHistoryModalPatient(null)}>{closeLabel}</Button>
+            <Button tone="plain" onClick={() => setPdfModalPatient(historyModalPatient)}>
+              <Printer className="w-4 h-4" aria-hidden="true" />
+              {L('Print history', "Imprimer l'historique")}
+            </Button>
+            <Button
+              onClick={() => {
+                const pId = historyModalPatient.id;
+                setHistoryModalPatient(null);
+                onSelectPatientForConsult(pId);
+              }}
+            >
+              {L('Consult', 'Consulter')}
+            </Button>
+          </DialogActions>
+        </Dialog>
+      )}
+
+      {/* Schedule follow-up */}
+      {scheduleFollowUpPatient && (
+        <Dialog
+          title={L('Schedule follow-up', 'Programmer un suivi')}
+          subtitle={`${scheduleFollowUpPatient.fullName} · ${scheduleFollowUpPatient.clinicNumber}`}
+          onClose={() => setScheduleFollowUpPatient(null)}
+          closeLabel={closeLabel}
+          size="sm"
+        >
+          <form onSubmit={handleCreateFollowUp} className="space-y-4">
+            <Field label={`${L('Due date', 'Date prévue')} *`}>
+              <input
+                type="date"
+                required
+                value={followUpDate}
+                onChange={(e) => setFollowUpDate(e.target.value)}
+                className={inputCls}
+              />
+            </Field>
+            <Field label={`${L('Reason', 'Motif')} *`}>
+              <textarea
+                rows={3}
+                required
+                value={followUpReason}
+                onChange={(e) => setFollowUpReason(e.target.value)}
+                placeholder={L('e.g. Check blood pressure, review medication', 'ex. Contrôler la tension, revoir le traitement')}
+                className={textareaCls}
+              />
+            </Field>
+            <Field label={L('Assigned to', 'Assigné à')}>
+              <select value={followUpStaff} onChange={(e) => setFollowUpStaff(e.target.value)} className={inputCls}>
+                {staffOptions}
+              </select>
+            </Field>
+            <DialogActions>
+              <Button tone="plain" onClick={() => setScheduleFollowUpPatient(null)}>{cancelLabel}</Button>
+              <Button type="submit">{L('Save follow-up', 'Enregistrer le suivi')}</Button>
+            </DialogActions>
+          </form>
+        </Dialog>
+      )}
+
+      {/* New patient */}
+      {showNewPatientModal && (
+        <Dialog title={L('New patient', 'Nouveau patient')} onClose={closeRegistration} closeLabel={closeLabel} size="md">
+          {apiWriteError && (
+            <div role="alert" className="mb-4 rounded-xl border border-red-200 bg-red-50 text-red-800 px-4 py-3 text-sm">
+              {apiWriteError}
+            </div>
+          )}
+
+          <form noValidate onSubmit={handleRegisterNewPatient} className="space-y-4">
+            <Field label={`${L('Full name', 'Nom complet')} *`} error={<regFe.ErrorFor name="newName" />}>
+              <input
+                type="text"
+                required
+                aria-label={L('Full name', 'Nom complet')}
+                {...regFe.fieldProps('newName')}
+                value={newName}
+                onChange={(e) => { setNewName(e.target.value); regFe.clearField('newName'); }}
+                placeholder="e.g. Fatima Diallo"
+                className={inputCls}
+              />
+            </Field>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <Field label={`${L('Age (years)', 'Âge (ans)')} *`} error={<regFe.ErrorFor name="newAge" />}>
+                <input
+                  type="number"
+                  min="0"
+                  max="125"
+                  required
+                  aria-label={L('Age (years)', 'Âge (ans)')}
+                  {...regFe.fieldProps('newAge')}
+                  value={Number.isNaN(newAge) ? '' : newAge}
+                  onChange={(e) => setNewAge(parseInt(e.target.value, 10))}
+                  className={inputCls}
+                />
+              </Field>
+              <Field label={`${L('Gender', 'Genre')} *`}>
+                <select value={newGender} onChange={(e) => setNewGender(e.target.value as any)} className={inputCls}>
+                  <option value="female">{genderLabel('female')}</option>
+                  <option value="male">{genderLabel('male')}</option>
+                  <option value="other">{genderLabel('other')}</option>
+                </select>
+              </Field>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <Field label={L('Phone number', 'Téléphone')}>
+                <input
+                  type="text"
+                  value={newPhone}
+                  onChange={(e) => setNewPhone(e.target.value)}
+                  placeholder="+1 555-..."
+                  className={inputCls}
+                />
+              </Field>
+              <Field label={`${L('Village or community', 'Village ou communauté')} *`} error={<regFe.ErrorFor name="newVillage" />}>
                 <input
                   type="text"
                   required
-                  aria-label="Full Legal Name"
-                  {...regFe.fieldProps('newName')}
-                  value={newName}
-                  onChange={(e) => { setNewName(e.target.value); regFe.clearField('newName'); }}
-                  placeholder="e.g. Fatima Diallo"
-                  className="w-full px-3 py-2 rounded-lg border border-slate-200 bg-slate-50 text-slate-900"
+                  aria-label={L('Village or community', 'Village ou communauté')}
+                  {...regFe.fieldProps('newVillage')}
+                  value={newVillage}
+                  onChange={(e) => { setNewVillage(e.target.value); regFe.clearField('newVillage'); }}
+                  placeholder="e.g. Riverside Village"
+                  className={inputCls}
                 />
-                <regFe.ErrorFor name="newName" />
-              </div>
+              </Field>
+            </div>
 
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block font-semibold text-slate-700 mb-1">
-                    Age (Years) *
-                  </label>
-                  <input
-                    type="number"
-                    min="0"
-                    max="125"
-                    required
-                    aria-label="Age (Years)"
-                    {...regFe.fieldProps('newAge')}
-                    value={Number.isNaN(newAge) ? '' : newAge}
-                    onChange={(e) => setNewAge(parseInt(e.target.value, 10))}
-                    className="w-full px-3 py-2 rounded-lg border border-slate-200 bg-slate-50 text-slate-900 font-mono"
-                  />
-                  <regFe.ErrorFor name="newAge" />
-                </div>
+            <Field label={L('Emergency contact', "Contact d'urgence")}>
+              <input
+                type="text"
+                value={newEmergencyContact}
+                onChange={(e) => setNewEmergencyContact(e.target.value)}
+                placeholder={L('Name and phone', 'Nom et téléphone')}
+                className={inputCls}
+              />
+            </Field>
 
-                <div>
-                  <label className="block font-semibold text-slate-700 mb-1">
-                    Gender *
-                  </label>
-                  <select
-                    value={newGender}
-                    onChange={(e) => setNewGender(e.target.value as any)}
-                    className="w-full px-3 py-2 rounded-lg border border-slate-200 bg-slate-50 text-slate-900"
-                  >
-                    <option value="female">Female</option>
-                    <option value="male">Male</option>
-                    <option value="other">Other</option>
-                  </select>
-                </div>
-              </div>
+            <Field label={L('Chronic conditions', 'Pathologies chroniques')}>
+              <input
+                type="text"
+                value={newConditions}
+                onChange={(e) => setNewConditions(e.target.value)}
+                placeholder={L('Separate with commas', 'Séparer par des virgules')}
+                className={inputCls}
+              />
+            </Field>
 
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block font-semibold text-slate-700 mb-1">
-                    Phone Number
-                  </label>
-                  <input
-                    type="text"
-                    value={newPhone}
-                    onChange={(e) => setNewPhone(e.target.value)}
-                    placeholder="+1 555-..."
-                    className="w-full px-3 py-2 rounded-lg border border-slate-200 bg-slate-50 text-slate-900 font-mono"
-                  />
-                </div>
+            <Field label={L('Drug allergies', 'Allergies médicamenteuses')}>
+              <input
+                type="text"
+                value={newAllergies}
+                onChange={(e) => setNewAllergies(e.target.value)}
+                placeholder={L('Separate with commas', 'Séparer par des virgules')}
+                className={inputCls}
+              />
+            </Field>
 
-                <div>
-                  <label className="block font-semibold text-slate-700 mb-1">
-                    Village / Community *
-                  </label>
-                  <input
-                    type="text"
-                    required
-                    aria-label="Village / Community"
-                    {...regFe.fieldProps('newVillage')}
-                    value={newVillage}
-                    onChange={(e) => { setNewVillage(e.target.value); regFe.clearField('newVillage'); }}
-                    placeholder="e.g. Riverside Village"
-                    className="w-full px-3 py-2 rounded-lg border border-slate-200 bg-slate-50 text-slate-900"
-                  />
-                  <regFe.ErrorFor name="newVillage" />
-                </div>
-              </div>
-
-              <div>
-                <label className="block font-semibold text-slate-700 mb-1">
-                  Emergency Contact (Name & Phone)
-                </label>
-                <input
-                  type="text"
-                  value={newEmergencyContact}
-                  onChange={(e) => setNewEmergencyContact(e.target.value)}
-                  placeholder="e.g. Brother: Ali Diallo (+1 555-987-6543)"
-                  className="w-full px-3 py-2 rounded-lg border border-slate-200 bg-slate-50 text-slate-900"
-                />
-              </div>
-
-              <div>
-                <label className="block font-semibold text-slate-700 mb-1">
-                  Chronic Conditions (comma separated)
-                </label>
-                <input
-                  type="text"
-                  value={newConditions}
-                  onChange={(e) => setNewConditions(e.target.value)}
-                  placeholder="e.g. Hypertension, Diabetes, Asthma"
-                  className="w-full px-3 py-2 rounded-lg border border-slate-200 bg-slate-50 text-slate-900"
-                />
-              </div>
-
-              <div>
-                <label className="block font-semibold text-slate-700 mb-1">
-                  Known Drug Allergies (comma separated)
-                </label>
-                <input
-                  type="text"
-                  value={newAllergies}
-                  onChange={(e) => setNewAllergies(e.target.value)}
-                  placeholder="e.g. Penicillin, Sulfa drugs"
-                  className="w-full px-3 py-2 rounded-lg border border-slate-200 bg-slate-50 text-slate-900"
-                />
-              </div>
-
-              <div className="pt-2 flex justify-end gap-2 border-t border-slate-100">
-                <button
-                  type="button"
-                  onClick={closeRegistration}
-                  className="px-4 py-2 rounded-lg border border-slate-200 text-slate-700 font-semibold"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  disabled={regSubmit.busy}
-                  aria-busy={regSubmit.busy}
-                  className="px-4 py-2 rounded-lg bg-teal-600 hover:bg-teal-700 disabled:opacity-60 text-white font-semibold shadow-xs"
-                >
-                  {regSubmit.busy ? savingLabel(language) : 'Save to SQLite Registry'}
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
+            <DialogActions>
+              <Button tone="plain" onClick={closeRegistration}>{cancelLabel}</Button>
+              <Button type="submit" busy={regSubmit.busy}>
+                {regSubmit.busy ? savingLabel(language) : L('Save patient', 'Enregistrer le patient')}
+              </Button>
+            </DialogActions>
+          </form>
+        </Dialog>
       )}
 
-      {/* MODAL 4: QR Health Pass */}
+      {/* Patient card (QR) */}
       {qrModalPatient && (
         <PatientQRCodeModal
           patient={qrModalPatient}
@@ -2020,7 +1367,7 @@ export const PatientDirectory: React.FC<PatientDirectoryProps> = ({
         />
       )}
 
-      {/* MODAL 5: Camera Barcode Scanner Modal */}
+      {/* Card scanner */}
       {showCameraScanner && (
         <CameraBarcodeScannerModal
           language={language}
@@ -2029,323 +1376,133 @@ export const PatientDirectory: React.FC<PatientDirectoryProps> = ({
         />
       )}
 
-      {/* MODAL 6: Bulk Follow-Up Assignment Modal */}
+      {/* Group follow-up */}
       {showBulkFollowUpModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs">
-          <div className="bg-white rounded-2xl max-w-xl w-full p-6 shadow-sm border border-slate-200 space-y-4 max-h-[92vh] overflow-y-auto">
-            {/* Modal Header */}
-            <div className="flex items-center justify-between pb-3 border-b border-slate-100">
-              <div className="flex items-center gap-2.5">
-                <div className="w-8 h-8 rounded-lg bg-white border border-slate-200 text-slate-700 flex items-center justify-center">
-                  <CalendarPlus className="w-4 h-4" />
-                </div>
-                <div>
-                  <h3 className="text-base font-bold text-slate-900">
-                    {t.bulkFollowUpModalTitle}
-                  </h3>
-                  <p className="text-xs text-slate-500">
-                    {t.bulkFollowUpModalSubtitle.replace('{count}', String(selectedCount))}
-                  </p>
-                </div>
-              </div>
-              <button
-                type="button"
-                onClick={() => setShowBulkFollowUpModal(false)}
-                className="p-1 text-slate-400 hover:text-slate-600 cursor-pointer"
-              >
-                <X className="w-5 h-5" />
-              </button>
-            </div>
+        <Dialog
+          title={L('Assign follow-up', 'Programmer un suivi')}
+          subtitle={t.bulkSelectedCount.replace('{count}', String(selectedCount))}
+          onClose={() => setShowBulkFollowUpModal(false)}
+          closeLabel={closeLabel}
+          size="md"
+        >
+          <p className="text-sm text-slate-700">
+            {selectedPg.pageItems.map((p) => `${p.fullName} (${p.clinicNumber})`).join(', ')}
+          </p>
+          <Pagination {...selectedPg.bar} language={language} />
 
-            {/* Selected Patients Summary Chips */}
-            <div className="p-3 bg-slate-50 rounded-xl border border-slate-200 space-y-2">
-              <div className="flex items-center justify-between text-xs font-semibold text-slate-600">
-                <span>Selected Patient Cohort ({selectedPatientsList.length})</span>
-                <span className="font-mono text-xs text-teal-600">SQLite Target: follow_up_records</span>
-              </div>
-              <div className="flex flex-wrap gap-1.5 max-h-24 overflow-y-auto pr-1">
-                {selectedPatientsList.map((p) => (
-                  <span
-                    key={p.id}
-                    className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium bg-white border border-slate-200 text-slate-800"
-                  >
-                    <span>{p.fullName}</span>
-                    <span className="text-slate-400 font-mono">({p.clinicNumber})</span>
-                  </span>
+          <form onSubmit={handleExecuteBulkFollowUp} className="mt-4 space-y-4">
+            <Field label={L('Template', 'Modèle')}>
+              <select
+                value=""
+                onChange={(e) => {
+                  const preset = CAMPAIGN_PRESETS[Number(e.target.value)];
+                  if (preset) applyCampaignPreset(preset.name, preset.reason, preset.days);
+                }}
+                className={inputCls}
+              >
+                <option value="">{L('Choose a template', 'Choisir un modèle')}</option>
+                {CAMPAIGN_PRESETS.map((preset, idx) => (
+                  <option key={preset.label} value={idx}>{preset.label}</option>
                 ))}
-              </div>
-            </div>
+              </select>
+            </Field>
 
-            {/* Quick Campaign Presets */}
-            <div className="space-y-1.5">
-              <label className="block text-xs font-bold text-slate-500 uppercase tracking-wider">
-                Outreach Campaign Presets
-              </label>
-              <div className="flex flex-wrap gap-1.5">
-                <button
-                  type="button"
-                  onClick={() =>
-                    applyCampaignPreset(
-                      'Hypertension Cohort Recheck',
-                      'Check blood pressure stability, review medication tolerance, and re-assess lifestyle changes.',
-                      7
-                    )
-                  }
-                  className="px-2.5 py-1 rounded-lg text-xs bg-slate-100 hover:bg-teal-50 text-slate-700 hover:text-teal-700 border border-slate-200 transition cursor-pointer"
-                >
-                  Hypertension Cohort
-                </button>
-                <button
-                  type="button"
-                  onClick={() =>
-                    applyCampaignPreset(
-                      'Pediatric Fever & Malnutrition',
-                      'Review fever resolution, weight progression, and finish oral antibiotic/antimalarial course.',
-                      5
-                    )
-                  }
-                  className="px-2.5 py-1 rounded-lg text-xs bg-slate-100 hover:bg-teal-50 text-slate-700 hover:text-teal-700 border border-slate-200 transition cursor-pointer"
-                >
-                  Pediatric Follow-Up
-                </button>
-                <button
-                  type="button"
-                  onClick={() =>
-                    applyCampaignPreset(
-                      'Diabetes Glucose Monitoring',
-                      'Fasting blood glucose verification, test foot sensation, and dispense next monthly refill batch.',
-                      14
-                    )
-                  }
-                  className="px-2.5 py-1 rounded-lg text-xs bg-slate-100 hover:bg-teal-50 text-slate-700 hover:text-teal-700 border border-slate-200 transition cursor-pointer"
-                >
-                  Diabetes Group
-                </button>
-                <button
-                  type="button"
-                  onClick={() =>
-                    applyCampaignPreset(
-                      'Post-Malaria Resolution',
-                      'Verify full recovery, test hemoglobin, and assess potential household mosquito net coverage.',
-                      7
-                    )
-                  }
-                  className="px-2.5 py-1 rounded-lg text-xs bg-slate-100 hover:bg-teal-50 text-slate-700 hover:text-teal-700 border border-slate-200 transition cursor-pointer"
-                >
-                  Malaria Recovery
-                </button>
-              </div>
-            </div>
-
-            {/* Follow-Up Form */}
-            <form onSubmit={handleExecuteBulkFollowUp} className="space-y-3.5 text-xs">
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div>
-                  <label className="block font-semibold text-slate-700 mb-1">
-                    {t.bulkGroupNameLabel}
-                  </label>
-                  <input
-                    type="text"
-                    value={bulkGroupName}
-                    onChange={(e) => setBulkGroupName(e.target.value)}
-                    placeholder={t.bulkGroupNamePlaceholder}
-                    className="w-full px-3 py-2 rounded-lg border border-slate-200 bg-slate-50 text-slate-900"
-                  />
-                </div>
-
-                <div>
-                  <label className="block font-semibold text-slate-700 mb-1">
-                    {t.bulkDueDateLabel}
-                  </label>
-                  <input
-                    type="date"
-                    required
-                    value={bulkFollowUpDate}
-                    onChange={(e) => setBulkFollowUpDate(e.target.value)}
-                    className="w-full px-3 py-2 rounded-lg border border-slate-200 bg-slate-50 text-slate-900 font-mono"
-                  />
-                </div>
-              </div>
-
-              <div>
-                <label className="block font-semibold text-slate-700 mb-1">
-                  {t.bulkReasonLabel}
-                </label>
-                <textarea
-                  rows={2}
-                  required
-                  value={bulkFollowUpReason}
-                  onChange={(e) => setBulkFollowUpReason(e.target.value)}
-                  className="w-full px-3 py-2 rounded-lg border border-slate-200 bg-slate-50 text-slate-900"
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <Field label={L('Group name', 'Nom du groupe')}>
+                <input
+                  type="text"
+                  value={bulkGroupName}
+                  onChange={(e) => setBulkGroupName(e.target.value)}
+                  placeholder={t.bulkGroupNamePlaceholder}
+                  className={inputCls}
                 />
-              </div>
+              </Field>
+              <Field label={`${L('Due date', 'Date prévue')} *`}>
+                <input
+                  type="date"
+                  required
+                  value={bulkFollowUpDate}
+                  onChange={(e) => setBulkFollowUpDate(e.target.value)}
+                  className={inputCls}
+                />
+              </Field>
+            </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div>
-                  <label className="block font-semibold text-slate-700 mb-1">
-                    {t.bulkStaffLabel}
-                  </label>
-                  <select
-                    value={bulkFollowUpStaff}
-                    onChange={(e) => setBulkFollowUpStaff(e.target.value)}
-                    className="w-full px-3 py-2 rounded-lg border border-slate-200 bg-slate-50 text-slate-900"
-                  >
-                    <option value="Dr. Michael Chen">Dr. Michael Chen</option>
-                    <option value="Nurse Beatrice">Nurse Beatrice</option>
-                    <option value="Community Health Officer">Community Health Officer</option>
-                  </select>
-                </div>
+            <Field label={`${L('Reason', 'Motif')} *`}>
+              <textarea
+                rows={2}
+                required
+                value={bulkFollowUpReason}
+                onChange={(e) => setBulkFollowUpReason(e.target.value)}
+                className={textareaCls}
+              />
+            </Field>
 
-                <div>
-                  <label className="block font-semibold text-slate-700 mb-1">
-                    {t.bulkInitialNoteLabel}
-                  </label>
-                  <input
-                    type="text"
-                    value={bulkFollowUpNote}
-                    onChange={(e) => setBulkFollowUpNote(e.target.value)}
-                    className="w-full px-3 py-2 rounded-lg border border-slate-200 bg-slate-50 text-slate-900"
-                  />
-                </div>
-              </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <Field label={L('Assigned to', 'Assigné à')}>
+                <select value={bulkFollowUpStaff} onChange={(e) => setBulkFollowUpStaff(e.target.value)} className={inputCls}>
+                  {staffOptions}
+                </select>
+              </Field>
+              <Field label={L('Note', 'Note')}>
+                <input
+                  type="text"
+                  value={bulkFollowUpNote}
+                  onChange={(e) => setBulkFollowUpNote(e.target.value)}
+                  className={inputCls}
+                />
+              </Field>
+            </div>
 
-              {/* Action Buttons */}
-              <div className="pt-3 flex justify-end gap-2 border-t border-slate-100">
-                <button
-                  type="button"
-                  onClick={() => setShowBulkFollowUpModal(false)}
-                  className="px-4 py-2 rounded-lg border border-slate-200 text-slate-700 font-semibold cursor-pointer"
-                >
-                  {t.bulkCancel}
-                </button>
-                <button
-                  type="submit"
-                  className="flex items-center gap-1.5 px-4 py-2 rounded-lg bg-teal-600 hover:bg-teal-700 text-white font-semibold shadow-xs cursor-pointer"
-                >
-                  <CalendarPlus className="w-4 h-4" />
-                  <span>{t.bulkConfirmFollowUpBtn.replace('{count}', String(selectedCount))}</span>
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
+            <DialogActions>
+              <Button tone="plain" onClick={() => setShowBulkFollowUpModal(false)}>{cancelLabel}</Button>
+              <Button type="submit">
+                {selectedCount === 1
+                  ? L('Assign to 1 patient', 'Assigner à 1 patient')
+                  : L(`Assign to ${selectedCount} patients`, `Assigner à ${selectedCount} patients`)}
+              </Button>
+            </DialogActions>
+          </form>
+        </Dialog>
       )}
 
-      {/* MODAL 7: Bulk Delete Confirmation Modal */}
+      {/* Delete selected patients */}
       {showBulkDeleteModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs">
-          <div className="bg-white rounded-2xl max-w-lg w-full p-6 shadow-sm border border-rose-200 space-y-4">
-            {/* Modal Header */}
-            <div className="flex items-center gap-3 pb-3 border-b border-rose-100">
-              <div className="w-10 h-10 rounded-xl bg-white border border-slate-200 text-slate-700 flex items-center justify-center shrink-0">
-                <AlertTriangle className="w-5 h-5" />
-              </div>
-              <div className="flex-1">
-                <h3 className="text-base font-bold text-slate-900">
-                  {t.bulkDeleteModalTitle}
-                </h3>
-                <span className="text-xs text-rose-600 font-semibold">
-                  Irreversible Local SQLite Operation
-                </span>
-              </div>
-              <button
-                type="button"
-                onClick={() => setShowBulkDeleteModal(false)}
-                className="p-1 text-slate-400 hover:text-slate-600 cursor-pointer"
-              >
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-
-            {/* Warning Message */}
-            <p className="text-xs text-slate-600 leading-relaxed">
-              {t.bulkDeleteWarning.replace('{count}', String(selectedCount))}
-            </p>
-
-            {/* List of Patients to be Deleted */}
-            <div className="bg-rose-50/50 border border-rose-200 rounded-xl p-3 max-h-36 overflow-y-auto space-y-1.5">
-              <span className="text-xs font-bold text-rose-700 block mb-1">
-                Patients to be deleted ({selectedPatientsList.length}):
-              </span>
-              {selectedPatientsList.map((p) => (
-                <div key={p.id} className="flex items-center justify-between text-xs text-slate-800">
-                  <span className="font-semibold">{p.fullName}</span>
-                  <span className="font-mono text-xs text-slate-500">{p.clinicNumber} · {p.village}</span>
-                </div>
-              ))}
-            </div>
-
-            {/* Audit notice */}
-            <div className="text-xs text-slate-500 bg-slate-50 p-2.5 rounded-lg border border-slate-200 font-mono">
-              PostgreSQL Sync Action: <span className="text-rose-600">DELETE FROM patients WHERE id IN (...)</span>
-            </div>
-
-            {/* Action Buttons */}
-            <div className="pt-2 flex justify-end gap-2 border-t border-slate-100">
-              <button
-                type="button"
-                onClick={() => setShowBulkDeleteModal(false)}
-                className="px-4 py-2 rounded-lg border border-slate-200 text-slate-700 text-xs font-semibold cursor-pointer"
-              >
-                {t.bulkCancel}
-              </button>
-              <button
-                type="button"
-                onClick={handleExecuteBulkDelete}
-                className="flex items-center gap-1.5 px-4 py-2 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold shadow-xs cursor-pointer"
-              >
-                <Trash2 className="w-4 h-4" />
-                <span>{t.bulkDeleteConfirmBtn.replace('{count}', String(selectedCount))}</span>
-              </button>
-            </div>
-          </div>
-        </div>
+        <Dialog
+          title={L('Delete patients', 'Supprimer des patients')}
+          onClose={() => setShowBulkDeleteModal(false)}
+          closeLabel={closeLabel}
+          size="md"
+        >
+          <p className="text-sm text-slate-700">
+            {selectedCount === 1
+              ? L('1 patient record will be permanently deleted. This cannot be undone.', '1 dossier patient sera définitivement supprimé. Cette action est irréversible.')
+              : L(
+                  `${selectedCount} patient records will be permanently deleted. This cannot be undone.`,
+                  `${selectedCount} dossiers patients seront définitivement supprimés. Cette action est irréversible.`,
+                )}
+          </p>
+          <ul className="mt-3 divide-y divide-slate-200/70">
+            {selectedPg.pageItems.map((p) => (
+              <li key={p.id} className="py-2 flex flex-wrap items-center justify-between gap-x-3 text-sm">
+                <span className="text-slate-900">{p.fullName}</span>
+                <span className="text-xs text-slate-500">{p.clinicNumber} · {p.village}</span>
+              </li>
+            ))}
+          </ul>
+          <Pagination {...selectedPg.bar} language={language} />
+          <DialogActions>
+            <Button tone="plain" onClick={() => setShowBulkDeleteModal(false)}>{cancelLabel}</Button>
+            <Button tone="danger" onClick={handleExecuteBulkDelete}>
+              {selectedCount === 1
+                ? L('Delete 1 patient', 'Supprimer 1 patient')
+                : L(`Delete ${selectedCount} patients`, `Supprimer ${selectedCount} patients`)}
+            </Button>
+          </DialogActions>
+        </Dialog>
       )}
 
-      {/* Floating Sticky Bulk Actions Dock when records selected */}
-      {selectedCount > 0 && (
-        <div className="fixed bottom-6 left-1/2 -translate-x-1/2 z-40 bg-slate-900/95 text-white backdrop-blur-md px-4 sm:px-5 py-3 rounded-2xl shadow-sm border border-slate-700/80 flex items-center gap-3 sm:gap-4 max-w-xl w-[92%] sm:w-auto animate-fade-in">
-          <div className="flex items-center gap-2 pr-2 border-r border-slate-700">
-            <span className="w-6 h-6 rounded-md bg-teal-500 text-white flex items-center justify-center text-xs font-bold font-mono shrink-0">
-              {selectedCount}
-            </span>
-            <span className="text-xs font-semibold whitespace-nowrap hidden sm:inline">
-              {t.bulkSelectedCount.replace('{count}', String(selectedCount))}
-            </span>
-          </div>
-
-          <div className="flex items-center gap-2 flex-1 sm:flex-initial justify-end">
-            <button
-              type="button"
-              onClick={() => setShowBulkFollowUpModal(true)}
-              className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-teal-600 hover:bg-teal-500 text-white text-xs font-semibold shadow-xs transition cursor-pointer whitespace-nowrap"
-            >
-              <CalendarPlus className="w-3.5 h-3.5 shrink-0" />
-              <span>{t.bulkAssignFollowUp}</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setShowBulkDeleteModal(true)}
-              className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-semibold shadow-xs transition cursor-pointer whitespace-nowrap"
-            >
-              <Trash2 className="w-3.5 h-3.5 shrink-0" />
-              <span>{t.bulkDelete}</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={handleClearSelection}
-              className="p-1.5 text-slate-400 hover:text-white rounded-lg hover:bg-slate-800 transition cursor-pointer shrink-0"
-              title={t.bulkClearSelection}
-            >
-              <X className="w-4 h-4" />
-            </button>
-          </div>
-        </div>
-      )}
-
-      {/* MODAL 8: Patient History PDF Summary Modal */}
+      {/* Printable visit history */}
       {pdfModalPatient && (
         <PatientHistoryPdfModal
           patient={pdfModalPatient}
@@ -2355,6 +1512,89 @@ export const PatientDirectory: React.FC<PatientDirectoryProps> = ({
           onClose={() => setPdfModalPatient(null)}
         />
       )}
+    </Page>
+  );
+};
+
+const selectCls = 'max-w-full border border-slate-300 bg-white text-slate-800 cursor-pointer';
+const inputCls = 'w-full min-w-0 h-10 px-3 rounded-lg border border-slate-300 bg-white text-sm text-slate-900';
+const textareaCls = 'w-full min-w-0 px-3 py-2 rounded-lg border border-slate-300 bg-white text-sm text-slate-900';
+
+/** Templates that pre-fill the group follow-up form. */
+const CAMPAIGN_PRESETS: ReadonlyArray<{ label: string; name: string; reason: string; days: number }> = [
+  {
+    label: 'Hypertension recheck',
+    name: 'Hypertension Cohort Recheck',
+    reason: 'Check blood pressure stability, review medication tolerance, and re-assess lifestyle changes.',
+    days: 7,
+  },
+  {
+    label: 'Pediatric follow-up',
+    name: 'Pediatric Fever & Malnutrition',
+    reason: 'Review fever resolution, weight progression, and finish oral antibiotic/antimalarial course.',
+    days: 5,
+  },
+  {
+    label: 'Diabetes monitoring',
+    name: 'Diabetes Glucose Monitoring',
+    reason: 'Fasting blood glucose verification, test foot sensation, and dispense next monthly refill batch.',
+    days: 14,
+  },
+  {
+    label: 'Malaria recovery',
+    name: 'Post-Malaria Resolution',
+    reason: 'Verify full recovery, test hemoglobin, and assess potential household mosquito net coverage.',
+    days: 7,
+  },
+];
+
+const DIALOG_WIDTH = { sm: 'max-w-md', md: 'max-w-xl', lg: 'max-w-3xl' } as const;
+
+/** Dialog shell: solid white on a scrim, one title, close button; long content scrolls with the dialog. */
+const Dialog: React.FC<{
+  title: string; subtitle?: string; onClose: () => void; closeLabel: string; size?: keyof typeof DIALOG_WIDTH; children: React.ReactNode;
+}> = ({ title, subtitle, onClose, closeLabel, size = 'md', children }) => {
+  const id = useId();
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50">
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby={id}
+        className={`bg-white rounded-2xl w-full ${DIALOG_WIDTH[size]} max-h-[90vh] overflow-y-auto p-5 sm:p-6`}
+      >
+        <div className="flex items-start justify-between gap-3 mb-4">
+          <div className="min-w-0">
+            <h2 id={id} className="text-base font-semibold text-slate-900 break-words">{title}</h2>
+            {subtitle && <p className="text-sm text-slate-600 mt-0.5 break-words">{subtitle}</p>}
+          </div>
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label={closeLabel}
+            className="w-10 h-10 -mt-2 -mr-2 shrink-0 inline-flex items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100 cursor-pointer"
+          >
+            <X className="w-5 h-5" aria-hidden="true" />
+          </button>
+        </div>
+        {children}
+      </div>
     </div>
   );
 };
+
+/** Dialog footer: actions bottom right, secondary left of primary. */
+const DialogActions: React.FC<{ children: React.ReactNode }> = ({ children }) => (
+  <div className="mt-5 pt-4 border-t border-slate-200/70 flex flex-wrap justify-end gap-2">{children}</div>
+);
+
+/** Label above one control; the validation message sits under it. */
+const Field: React.FC<{ label: string; error?: React.ReactNode; children: React.ReactNode }> = ({ label, error, children }) => (
+  <div className="min-w-0">
+    <label className="block">
+      <span className="block text-sm font-medium text-slate-800 mb-1">{label}</span>
+      {children}
+    </label>
+    {error}
+  </div>
+);

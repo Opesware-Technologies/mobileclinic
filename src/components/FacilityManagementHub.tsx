@@ -1,36 +1,15 @@
 /**
  * @license
  * SPDX-License-Identifier: Apache-2.0
- * Facility Management Hub — Comprehensive Admin Panel, Facility Settings,
- * Onboarding Wizard, HR Lifecycle Manager, Pricing/Accounting Ledger, and RBAC Matrix
- * Developed by Opes Health Systems for MINSANTE Cameroon National Health Architecture
+ * Hospital administration: staff, payroll, prices and ledger, roles and permissions, hospital details and first setup.
+ * Opened from several menu entries; `initialTab` chooses the starting view. Built on the UI kit (docs/UI_STYLE_GUIDE.md).
  */
 
-import React, { useState, useMemo } from 'react';
-import {
-  Building2,
-  ShieldCheck,
-  Users,
-  BadgeDollarSign,
-  Lock,
-  Plus,
-  CheckCircle2,
-  AlertTriangle,
-  RefreshCw,
-  Phone,
-  Clock,
-  MapPin,
-  Save,
-  Check,
-  Calendar,
-  CreditCard,
-  UserCheck,
-  Briefcase,
-  Sliders,
-  DollarSign,
-  Receipt,
-  FileSpreadsheet,
-} from 'lucide-react';
+import React, { useState, useMemo, useId } from 'react';
+import { Plus, Check } from 'lucide-react';
+import { Badge, Button, EmptyState, FormField, PageHeader, Table, controlCls, type BadgeTone } from './ui';
+import { Page, Panel, Segmented, StatGrid, StatTile, Toolbar } from './ui/page';
+import { Pagination, SearchInput, useDebouncedValue, usePagination } from './ui/list';
 import {
   Language,
   FacilityAccountProfile,
@@ -49,6 +28,57 @@ import { createWorkforceApi } from '../api/workforceApi';
 import { collectAll } from '../api/apiCommon';
 import { createRoleCatalogueApi, type RolePermissionEvent } from '../api/roleCatalogueApi';
 
+// ---- Presentation helpers (no data access) ----
+const inputCls = `${controlCls} min-h-10`;
+const selCls = 'border border-slate-300 bg-white text-slate-900 max-w-full';
+const sentence = (s: unknown): string => {
+  const t = String(s ?? '').replace(/_/g, ' ').trim().toLowerCase();
+  return t ? t.charAt(0).toUpperCase() + t.slice(1) : '—';
+};
+const has = (q: string, ...parts: unknown[]): boolean => {
+  const needle = q.trim().toLowerCase();
+  return !needle || parts.filter(Boolean).join(' ').toLowerCase().includes(needle);
+};
+const staffTone = (s: string): BadgeTone => (s === 'active' ? 'ok' : s === 'appraisal' ? 'warn' : s === 'onboarding' ? 'info' : 'neutral');
+
+/** Table cell: one primary line and at most one secondary line. */
+const Two: React.FC<{ a: React.ReactNode; b?: React.ReactNode }> = ({ a, b }) => (
+  <>
+    <div className="font-medium text-slate-900">{a}</div>
+    {b ? <div className="text-xs text-slate-500">{b}</div> : null}
+  </>
+);
+const Fact: React.FC<{ label: string; value: React.ReactNode; hint?: React.ReactNode }> = ({ label, value, hint }) => (
+  <div className="min-w-0">
+    <dt className="text-xs text-slate-500">{label}</dt>
+    <dd className="text-sm font-medium text-slate-900 break-words tabular-nums">{value}</dd>
+    {hint ? <dd className="text-xs text-slate-500 break-words">{hint}</dd> : null}
+  </div>
+);
+const noticeCls = { warn: 'bg-amber-50 border-amber-200 text-amber-900', danger: 'bg-red-50 border-red-200 text-red-900', ok: 'bg-emerald-50 border-emerald-200 text-emerald-900' };
+const Notice: React.FC<{ tone: keyof typeof noticeCls; role: 'alert' | 'status'; children: React.ReactNode }> = ({ tone, role, children }) => (
+  <div role={role} className={`p-3 rounded-xl border text-sm ${noticeCls[tone]}`}>{children}</div>
+);
+/** Dialog: solid white, one title, actions bottom right. Renders a form when onSubmit is given. */
+const Modal: React.FC<{ title: string; footer: React.ReactNode; wide?: boolean; onSubmit?: (e: React.FormEvent) => void; children: React.ReactNode }> = ({ title, footer, wide, onSubmit, children }) => {
+  const id = useId();
+  const cls = `bg-white rounded-2xl border border-slate-200 w-full ${wide ? 'max-w-2xl' : 'max-w-lg'} max-h-[90vh] overflow-y-auto p-5 sm:p-6 space-y-4`;
+  const body = (
+    <>
+      <h2 id={id} className="text-base font-semibold text-slate-900 break-words">{title}</h2>
+      {children}
+      <div className="flex flex-wrap justify-end gap-2 pt-2">{footer}</div>
+    </>
+  );
+  return (
+    <div className="fixed inset-0 z-50 bg-slate-900/50 flex items-center justify-center p-4">
+      {onSubmit
+        ? <form role="dialog" aria-modal="true" aria-labelledby={id} onSubmit={onSubmit} className={cls}>{body}</form>
+        : <div role="dialog" aria-modal="true" aria-labelledby={id} className={cls}>{body}</div>}
+    </div>
+  );
+};
+
 interface FacilityManagementHubProps {
   language: Language;
   onDataMutated?: () => void;
@@ -56,6 +86,7 @@ interface FacilityManagementHubProps {
 }
 
 export const FacilityManagementHub: React.FC<FacilityManagementHubProps> = ({
+  language,
   initialTab = 'settings',
   onDataMutated,
 }) => {
@@ -89,7 +120,7 @@ export const FacilityManagementHub: React.FC<FacilityManagementHubProps> = ({
   const [isStaffModalOpen, setIsStaffModalOpen] = useState(false);
   const [editingStaff, setEditingStaff] = useState<StaffEmployee | null>(null);
 
-  // Wave 1: Cameroon CNPS Payroll & Payslips (Module 71 & Form 2.35)
+  // Payroll and payslips
   const [offlinePayrollSlips, setPayrollSlips] = useState<PayrollSlipRecord[]>(() =>
     offlineDb.getPayrollSlips()
   );
@@ -164,7 +195,7 @@ export const FacilityManagementHub: React.FC<FacilityManagementHubProps> = ({
     e.preventDefault();
     const updated = offlineDb.updateFacilityAccount(facilityProfile);
     setFacilityProfile(updated);
-    setSaveSuccessMsg('Facility profile and operational parameters saved to SQLite successfully');
+    setSaveSuccessMsg(language === 'fr' ? 'Fiche de l’hôpital enregistrée' : 'Hospital details saved');
     setTimeout(() => setSaveSuccessMsg(null), 4000);
     if (onDataMutated) onDataMutated();
   };
@@ -181,7 +212,7 @@ export const FacilityManagementHub: React.FC<FacilityManagementHubProps> = ({
   const handleToggleRbac = (roleKey: string, permCode: string) => {
     if (roleApi) {
       // Explicit target value; the server refuses escalation (shown as-is). Never falls back to the offline matrix.
-      if (remoteRoles.loadError) { setRbacError('Role catalogue could not be loaded from the server; changes are disabled until it reloads.'); return; }
+      if (remoteRoles.loadError) { setRbacError('Roles could not be loaded from the server; changes are disabled until they reload.'); return; }
       const current = rbacMatrix.find((r) => r.roleKey === roleKey)?.permissions.find((p) => p.code === permCode)?.allowed ?? false;
       setRbacError(null);
       setRbacBusy(true);
@@ -318,1486 +349,206 @@ export const FacilityManagementHub: React.FC<FacilityManagementHubProps> = ({
     if (onDataMutated) onDataMutated();
   };
 
+
+  // ---- Presentation only below: labels, list filters and pagination. Counts and totals always come from the full lists. ----
+  const L = (en: string, fr: string) => (language === 'fr' ? fr : en);
+  const barLang = language === 'fr' ? 'fr' : 'en';
+  const num = (n: number) => (n || 0).toLocaleString();
+  const xaf = (n: number) => `${num(n)} XAF`;
+  const staffStatusLabel = (s: string) => ({
+    active: L('Active', 'Actif'), onboarding: L('Starting', 'En intégration'), leave: L('On leave', 'En congé'),
+    appraisal: L('Appraisal due', 'Évaluation à faire'), offboarded: L('Left', 'Parti'),
+  } as Record<string, string>)[s] ?? sentence(s);
+  const STAFF_STATUSES = ['active', 'onboarding', 'leave', 'appraisal', 'offboarded'];
+  const DEPARTMENTS = ['Clinical OPD', 'Inpatient IPD', 'Pharmacy', 'Laboratory', 'Revenue & Administration', 'Outreach Van'];
+
+  const [staffQuery, setStaffQuery] = useState('');
+  const [slipQuery, setSlipQuery] = useState('');
+  const [tariffQuery, setTariffQuery] = useState('');
+  const [tariffCategory, setTariffCategory] = useState('all');
+  const [journalQuery, setJournalQuery] = useState('');
+  const [permQuery, setPermQuery] = useState('');
+  const staffQ = useDebouncedValue(staffQuery);
+  const slipQ = useDebouncedValue(slipQuery);
+  const tariffQ = useDebouncedValue(tariffQuery);
+  const journalQ = useDebouncedValue(journalQuery);
+  const permQ = useDebouncedValue(permQuery);
+
+  const staffRows = useMemo(
+    () => filteredStaff.filter((s) => has(staffQ, s.fullName, s.employeeNumber, s.phone, s.role, s.department)),
+    [filteredStaff, staffQ],
+  );
+  const slipRows = useMemo(
+    () => payrollSlips.filter((s) => has(slipQ, s.employeeName, s.cnpsMatricule, s.role, s.periodMonth)),
+    [payrollSlips, slipQ],
+  );
+  const tariffCategories = useMemo(() => Array.from(new Set(tariffs.map((t) => t.category))).sort(), [tariffs]);
+  const tariffRows = useMemo(
+    () => tariffs.filter((t) => (tariffCategory === 'all' || t.category === tariffCategory) && has(tariffQ, t.name, t.minsanteTariffCode, t.category)),
+    [tariffs, tariffQ, tariffCategory],
+  );
+  const journalRows = useMemo(
+    () => journal.filter((j) => has(journalQ, j.voucherNumber, j.description, j.accountDebitName, j.accountCreditName, j.recordedBy)),
+    [journal, journalQ],
+  );
+  const permRows = useMemo(
+    () => (rbacMatrix[0]?.permissions ?? []).filter((p) => has(permQ, p.label)),
+    [rbacMatrix, permQ],
+  );
+
+  const pgStaff = usePagination(staffRows, { pageSize: 20, resetKey: `${staffQ}|${staffFilter}|${staffDepartmentFilter}` });
+  const pgSlips = usePagination(slipRows, { pageSize: 20, resetKey: slipQ });
+  const pgTariffs = usePagination(tariffRows, { pageSize: 20, resetKey: `${tariffQ}|${tariffCategory}` });
+  const pgJournal = usePagination(journalRows, { pageSize: 20, resetKey: journalQ });
+  const pgHistory = usePagination(rbacHistory, { pageSize: 20 });
+
+  const slipTaxes = (p: PayrollSlipRecord) => p.irppTaxXaf + p.cacSurtaxXaf + p.creditFoncierEmployeeXaf + p.ravTaxXaf + p.tdlTaxXaf;
+  const totalGross = payrollSlips.reduce((s, p) => s + p.grossSalaryXaf, 0);
+  const totalCnps = payrollSlips.reduce((s, p) => s + p.cnpsPvidEmployeeXaf + p.totalEmployerCnpsXaf, 0);
+  const totalTaxes = payrollSlips.reduce((s, p) => s + slipTaxes(p), 0);
+  const totalNet = payrollSlips.reduce((s, p) => s + p.netPayableXaf, 0);
+
+  const openNewStaff = () => {
+    setEditingStaff({
+      id: '',
+      employeeNumber: '',
+      fullName: '',
+      role: 'Senior Clinician',
+      systemAppRole: 'clinician',
+      department: 'Clinical OPD',
+      contractType: 'Permanent (CDI)',
+      onmcLicenseNumber: 'ONMC-2026-',
+      licenseExpiryDate: '2027-12-31',
+      hireDate: new Date().toISOString().split('T')[0],
+      phone: '+237 6',
+      email: '',
+      status: 'onboarding',
+      emergencyContact: '',
+      annualLeaveDaysRemaining: 24,
+      lastAppraisalScore: 85,
+    });
+    setIsStaffModalOpen(true);
+  };
+
+  const viewOptions: Array<{ value: typeof activeTab; label: string; count?: number }> = [
+    { value: 'hr', label: L('Staff', 'Personnel'), count: staffList.length },
+    { value: 'payroll', label: L('Payroll', 'Paie') },
+    { value: 'pricing', label: L('Prices', 'Tarifs') },
+    { value: 'rbac', label: L('Roles and permissions', 'Rôles et droits') },
+    { value: 'settings', label: L('Hospital details', 'Fiche de l’hôpital') },
+    { value: 'onboarding', label: L('Setup', 'Mise en route') },
+  ];
+  const setupSteps = [L('Registration', 'Enregistrement'), L('Departments', 'Services'), L('Prices', 'Tarifs'), L('Director and contacts', 'Direction et contacts'), L('Finish', 'Terminer')];
+  const text = (value: string, set: (v: string) => void, extra: React.InputHTMLAttributes<HTMLInputElement> = {}) =>
+    (p: Record<string, unknown>) => <input type="text" {...p} {...extra} value={value} onChange={(e) => set(e.target.value)} className={inputCls} />;
+  const profile = (patch: Partial<FacilityAccountProfile>) => setFacilityProfile({ ...facilityProfile, ...patch });
+  const setup = (patch: Partial<typeof onboardingForm>) => setOnboardingForm({ ...onboardingForm, ...patch });
+  const slip = selectedPayslipForPrint;
+
   return (
-    <div className="p-4 md:p-6 space-y-6 max-w-7xl mx-auto">
-      {/* Header Banner — Pure White / Dark Slate with Crisp Borders */}
-      <div className="glass-white p-5 rounded-xl flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div>
-          <div className="flex items-center gap-2">
-            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-teal-50 text-teal-800 border border-teal-200">
-              <ShieldCheck className="w-3.5 h-3.5" /> MINSANTE Accredited Operations Hub
-            </span>
-            <span className="text-xs text-slate-500 font-mono">
-              Code: {facilityProfile.minSanteCode}
-            </span>
-          </div>
-          <h1 className="text-2xl font-bold tracking-tight text-slate-900 mt-1">
-            Admin & Facility Operations Command Center
-          </h1>
-          <p className="text-sm text-slate-600">
-            {facilityProfile.facilityName} &bull; {facilityProfile.healthDistrict} District (
-            {facilityProfile.region} Region) &bull; Edge Engine Online
-          </p>
-        </div>
+    <Page lang={barLang}>
+      <PageHeader
+        title={L('Hospital administration', 'Administration de l’hôpital')}
+        subtitle={[facilityProfile.facilityName, [facilityProfile.healthDistrict, facilityProfile.region].filter(Boolean).join(', ')].filter(Boolean).join(' · ')}
+        actions={
+          activeTab === 'hr' ? (
+            <Button onClick={openNewStaff}><Plus className="w-4 h-4" aria-hidden="true" /> {L('Add staff member', 'Ajouter un agent')}</Button>
+          ) : activeTab === 'payroll' ? (
+            <Button tone={isGeneratePayslipOpen ? 'plain' : 'primary'} onClick={() => { setPayrollError(null); setIsGeneratePayslipOpen(!isGeneratePayslipOpen); }}>
+              {isGeneratePayslipOpen ? L('Cancel', 'Annuler') : <><Plus className="w-4 h-4" aria-hidden="true" /> {L('New payslip', 'Nouveau bulletin')}</>}
+            </Button>
+          ) : undefined
+        }
+      />
 
-        {/* Global Tab Switcher */}
-        <div className="flex flex-wrap items-center gap-1.5 bg-slate-100 p-1.5 rounded-lg border border-slate-200">
-          <button
-            onClick={() => setActiveTab('settings')}
-            className={`px-3 py-1.5 text-xs font-medium rounded-md transition-all flex items-center gap-1.5 ${
-              activeTab === 'settings'
-                ? 'bg-white text-teal-800 shadow-xs border border-slate-200 font-semibold'
-                : 'text-slate-600 hover:text-slate-900'
-            }`}
-          >
-            <Building2 className="w-3.5 h-3.5" /> Facility Settings
-          </button>
-          <button
-            onClick={() => setActiveTab('onboarding')}
-            className={`px-3 py-1.5 text-xs font-medium rounded-md transition-all flex items-center gap-1.5 ${
-              activeTab === 'onboarding'
-                ? 'bg-white text-teal-800 shadow-xs border border-slate-200 font-semibold'
-                : 'text-slate-600 hover:text-slate-900'
-            }`}
-          >
-            <Sliders className="w-3.5 h-3.5" /> Onboarding Wizard
-          </button>
-          <button
-            onClick={() => setActiveTab('hr')}
-            className={`px-3 py-1.5 text-xs font-medium rounded-md transition-all flex items-center gap-1.5 ${
-              activeTab === 'hr'
-                ? 'bg-white text-teal-800 shadow-xs border border-slate-200 font-semibold'
-                : 'text-slate-600 hover:text-slate-900'
-            }`}
-          >
-            <Users className="w-3.5 h-3.5" /> HR & Staff ({staffList.length})
-          </button>
-          <button
-            onClick={() => setActiveTab('payroll')}
-            className={`px-3 py-1.5 text-xs font-medium rounded-md transition-all flex items-center gap-1.5 ${
-              activeTab === 'payroll'
-                ? 'bg-white text-teal-800 shadow-xs border border-slate-200 font-semibold'
-                : 'text-slate-600 hover:text-slate-900'
-            }`}
-          >
-            <FileSpreadsheet className="w-3.5 h-3.5" /> CNPS Payroll & DIPE (#71)
-          </button>
-          <button
-            onClick={() => setActiveTab('pricing')}
-            className={`px-3 py-1.5 text-xs font-medium rounded-md transition-all flex items-center gap-1.5 ${
-              activeTab === 'pricing'
-                ? 'bg-white text-teal-800 shadow-xs border border-slate-200 font-semibold'
-                : 'text-slate-600 hover:text-slate-900'
-            }`}
-          >
-            <BadgeDollarSign className="w-3.5 h-3.5" /> Tariffs & Accounting
-          </button>
-          <button
-            onClick={() => setActiveTab('rbac')}
-            className={`px-3 py-1.5 text-xs font-medium rounded-md transition-all flex items-center gap-1.5 ${
-              activeTab === 'rbac'
-                ? 'bg-white text-teal-800 shadow-xs border border-slate-200 font-semibold'
-                : 'text-slate-600 hover:text-slate-900'
-            }`}
-          >
-            <Lock className="w-3.5 h-3.5" /> RBAC Matrix
-          </button>
-        </div>
-      </div>
+      <StatGrid className="xl:grid-cols-4">
+        <StatTile label={L('Staff', 'Personnel')} value={staffList.length} />
+        <StatTile label={L('Beds', 'Lits')} value={facilityProfile.totalBedCapacity} />
+        <StatTile label={L('Payslips issued', 'Bulletins émis')} value={payrollSlips.length} />
+        <StatTile label={L('Net pay', 'Net à payer')} value={num(totalNet)} hint="XAF" />
+      </StatGrid>
 
-      {/* TAB 1: FACILITY SETTINGS & ACCOUNT SETUP */}
-      {activeTab === 'settings' && (
-        <form onSubmit={handleSaveFacilityProfile} className="space-y-6">
-          {saveSuccessMsg && (
-            <div className="p-3.5 rounded-lg bg-emerald-50 border border-emerald-300 text-emerald-800 text-sm flex items-center gap-2">
-              <CheckCircle2 className="w-4 h-4 shrink-0" />
-              <span>{saveSuccessMsg}</span>
-            </div>
-          )}
+      <Segmented value={activeTab} onChange={setActiveTab} options={viewOptions} label={L('Administration views', 'Vues d’administration')} />
 
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-            {/* Column 1 & 2: Main Facility Information */}
-            <div className="lg:col-span-2 space-y-6">
-              <div className="bg-white p-5 rounded-xl border border-slate-200 shadow-xs space-y-4">
-                <div className="border-b border-slate-200 pb-3 flex items-center justify-between">
-                  <h2 className="text-base font-semibold text-slate-900 flex items-center gap-2">
-                    <Building2 className="w-4 h-4 text-teal-700" />
-                    Facility Legal Identity & MINSANTE Accreditation
-                  </h2>
-                  <span className="text-xs bg-slate-100 px-2 py-0.5 rounded text-slate-600 font-mono">
-                    ID: {facilityProfile.id}
-                  </span>
-                </div>
-
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  <div>
-                    <label className="block text-xs font-semibold text-slate-700 mb-1">
-                      Operating Clinic Name
-                    </label>
-                    <input
-                      type="text"
-                      value={facilityProfile.facilityName}
-                      onChange={(e) =>
-                        setFacilityProfile({ ...facilityProfile, facilityName: e.target.value })
-                      }
-                      className="w-full px-3 py-2 text-sm rounded-lg"
-                      required
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-xs font-semibold text-slate-700 mb-1">
-                      Legal Registered Entity Name
-                    </label>
-                    <input
-                      type="text"
-                      value={facilityProfile.legalEntityName}
-                      onChange={(e) =>
-                        setFacilityProfile({ ...facilityProfile, legalEntityName: e.target.value })
-                      }
-                      className="w-full px-3 py-2 text-sm rounded-lg"
-                      required
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-xs font-semibold text-slate-700 mb-1">
-                      MINSANTE National Health Code
-                    </label>
-                    <input
-                      type="text"
-                      value={facilityProfile.minSanteCode}
-                      onChange={(e) =>
-                        setFacilityProfile({ ...facilityProfile, minSanteCode: e.target.value })
-                      }
-                      className="w-full px-3 py-2 text-sm rounded-lg font-mono"
-                      required
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-xs font-semibold text-slate-700 mb-1">
-                      Facility Category / Level
-                    </label>
-                    <select
-                      value={facilityProfile.facilityCategory}
-                      onChange={(e) =>
-                        setFacilityProfile({
-                          ...facilityProfile,
-                          facilityCategory: e.target.value as FacilityAccountProfile['facilityCategory'],
-                        })
-                      }
-                      className="w-full px-3 py-2 text-sm rounded-lg"
-                    >
-                      <option value="District Hospital">District Hospital (Hôpital de District)</option>
-                      <option value="Sub-Divisional Hospital (CMA)">
-                        Sub-Divisional Hospital (CMA)
-                      </option>
-                      <option value="Integrated Health Centre (CSI)">
-                        Integrated Health Centre (CSI)
-                      </option>
-                      <option value="Mobile Outreach Van">
-                        Mobile Outreach Van (Unité Médicale Mobile)
-                      </option>
-                    </select>
-                  </div>
-                  <div>
-                    <label className="block text-xs font-semibold text-slate-700 mb-1">
-                      Health District Delegation
-                    </label>
-                    <input
-                      type="text"
-                      value={facilityProfile.healthDistrict}
-                      onChange={(e) =>
-                        setFacilityProfile({ ...facilityProfile, healthDistrict: e.target.value })
-                      }
-                      className="w-full px-3 py-2 text-sm rounded-lg"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-xs font-semibold text-slate-700 mb-1">
-                      Administrative Region
-                    </label>
-                    <input
-                      type="text"
-                      value={facilityProfile.region}
-                      onChange={(e) =>
-                        setFacilityProfile({ ...facilityProfile, region: e.target.value })
-                      }
-                      className="w-full px-3 py-2 text-sm rounded-lg"
-                    />
-                  </div>
-                  <div className="sm:col-span-2">
-                    <label className="block text-xs font-semibold text-slate-700 mb-1">
-                      Physical Street Address & Catchment Area
-                    </label>
-                    <input
-                      type="text"
-                      value={facilityProfile.physicalAddress}
-                      onChange={(e) =>
-                        setFacilityProfile({ ...facilityProfile, physicalAddress: e.target.value })
-                      }
-                      className="w-full px-3 py-2 text-sm rounded-lg"
-                    />
-                  </div>
-                </div>
-              </div>
-
-              {/* Operational & Clinical Parameters */}
-              <div className="bg-white p-5 rounded-xl border border-slate-200 shadow-xs space-y-4">
-                <h2 className="text-base font-semibold text-slate-900 flex items-center gap-2 border-b border-slate-200 pb-3">
-                  <Clock className="w-4 h-4 text-teal-700" />
-                  Clinical Capacity & Emergency Contacts
-                </h2>
-
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                  <div>
-                    <label className="block text-xs font-semibold text-slate-700 mb-1">
-                      Operating Hours
-                    </label>
-                    <input
-                      type="text"
-                      value={facilityProfile.operatingHours}
-                      onChange={(e) =>
-                        setFacilityProfile({ ...facilityProfile, operatingHours: e.target.value })
-                      }
-                      className="w-full px-3 py-2 text-sm rounded-lg"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-xs font-semibold text-slate-700 mb-1">
-                      Emergency Hotline (24/7)
-                    </label>
-                    <input
-                      type="text"
-                      value={facilityProfile.emergencyHotline}
-                      onChange={(e) =>
-                        setFacilityProfile({ ...facilityProfile, emergencyHotline: e.target.value })
-                      }
-                      className="w-full px-3 py-2 text-sm rounded-lg"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-xs font-semibold text-slate-700 mb-1">
-                      Total Inpatient Beds
-                    </label>
-                    <input
-                      type="number"
-                      value={facilityProfile.totalBedCapacity}
-                      onChange={(e) =>
-                        setFacilityProfile({
-                          ...facilityProfile,
-                          totalBedCapacity: parseInt(e.target.value, 10) || 0,
-                        })
-                      }
-                      className="w-full px-3 py-2 text-sm rounded-lg tabular-nums"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-xs font-semibold text-slate-700 mb-1">
-                      Medical Director
-                    </label>
-                    <input
-                      type="text"
-                      value={facilityProfile.directorName}
-                      onChange={(e) =>
-                        setFacilityProfile({ ...facilityProfile, directorName: e.target.value })
-                      }
-                      className="w-full px-3 py-2 text-sm rounded-lg"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-xs font-semibold text-slate-700 mb-1">
-                      Director Phone
-                    </label>
-                    <input
-                      type="text"
-                      value={facilityProfile.directorPhone}
-                      onChange={(e) =>
-                        setFacilityProfile({ ...facilityProfile, directorPhone: e.target.value })
-                      }
-                      className="w-full px-3 py-2 text-sm rounded-lg"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-xs font-semibold text-slate-700 mb-1">
-                      Active Ambulances
-                    </label>
-                    <input
-                      type="number"
-                      value={facilityProfile.activeAmbulances}
-                      onChange={(e) =>
-                        setFacilityProfile({
-                          ...facilityProfile,
-                          activeAmbulances: parseInt(e.target.value, 10) || 0,
-                        })
-                      }
-                      className="w-full px-3 py-2 text-sm rounded-lg tabular-nums"
-                    />
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            {/* Column 3: Edge Vault, Accreditation, and Action Button */}
-            <div className="space-y-6">
-              <div className="glass-green p-5 rounded-xl shadow-xs space-y-4">
-                <div className="flex items-center gap-2">
-                  <ShieldCheck className="w-5 h-5 text-teal-100" />
-                  <h3 className="font-semibold text-sm">MINSANTE Edge Vault</h3>
-                </div>
-                <div className="text-xs space-y-2 opacity-95 text-teal-50">
-                  <p>
-                    <strong>License:</strong> {facilityProfile.licenseNumber}
-                  </p>
-                  <p>
-                    <strong>Valid Until:</strong> {facilityProfile.licenseValidUntil}
-                  </p>
-                  <p>
-                    <strong>DHIS2 Org Unit:</strong>{' '}
-                    <span className="font-mono">{facilityProfile.dhis2OrgUnitCode}</span>
-                  </p>
-                  <p>
-                    <strong>Sync Frequency:</strong> Every {facilityProfile.syncIntervalMinutes} min
-                  </p>
-                  <p>
-                    <strong>Currency:</strong> {facilityProfile.currency} (Central African CFA Franc)
-                  </p>
-                </div>
-                <div className="pt-2 border-t border-teal-700/50">
-                  <span className="inline-block px-2.5 py-1 text-xs font-semibold bg-emerald-600 rounded text-white">
-                    Operational Status: Active & Compliant
-                  </span>
-                </div>
-              </div>
-
-              <div className="bg-white p-5 rounded-xl border border-slate-200 shadow-xs space-y-4">
-                <h3 className="text-sm font-semibold text-slate-900">Save Changes</h3>
-                <p className="text-xs text-slate-600">
-                  Updates are saved immediately to local SQLite edge storage and queued for central
-                  MINSANTE server synchronization.
-                </p>
-                <button
-                  type="submit"
-                  className="w-full py-2.5 px-4 bg-teal-800 hover:bg-teal-900 text-white rounded-lg text-sm font-semibold flex items-center justify-center gap-2 transition-colors"
-                >
-                  <Save className="w-4 h-4" /> Save Facility Profile
-                </button>
-              </div>
-            </div>
-          </div>
-        </form>
+      {/* Staff */}
+      {activeTab === 'hr' && staffReadError && (
+        <Notice tone="warn" role="alert">
+          {L('Could not load staff from the server', 'Impossible de charger le personnel depuis le serveur')}: {staffReadError}. {L('Showing the copy saved on this device.', 'Affichage de la copie enregistrée sur cet appareil.')}
+        </Notice>
       )}
-
-      {/* TAB 2: FACILITY ONBOARDING FLOW & WIZARD */}
-      {activeTab === 'onboarding' && (
-        <div className="bg-white rounded-xl border border-slate-200 shadow-xs p-6 space-y-6">
-          <div className="border-b border-slate-200 pb-4">
-            <h2 className="text-lg font-bold text-slate-900">
-              Health Facility Onboarding Wizard
-            </h2>
-            <p className="text-xs text-slate-600 mt-0.5">
-              5-step guided enrollment workflow for new sub-divisional hospitals, health centres, or mobile clinic outreach vans.
-            </p>
-          </div>
-
-          {/* Stepper Header */}
-          <div className="grid grid-cols-5 gap-2 text-center text-xs">
-            {[
-              '1. Accreditation',
-              '2. Departments',
-              '3. Tariffs & Fees',
-              '4. Staff Setup',
-              '5. Edge Activation',
-            ].map((stepLabel, idx) => {
-              const stepNum = idx + 1;
-              const isDone = onboardingStep > stepNum;
-              const isCurrent = onboardingStep === stepNum;
-              return (
-                <div
-                  key={idx}
-                  className={`p-2.5 rounded-lg border text-xs font-medium transition-all ${
-                    isDone
-                      ? 'bg-teal-50 border-teal-300 text-teal-800'
-                      : isCurrent
-                      ? 'bg-white border-teal-700 text-teal-800 font-semibold'
-                      : 'bg-slate-50 border-slate-200 text-slate-400'
-                  }`}
-                >
-                  {isDone ? <Check className="w-3.5 h-3.5 mx-auto mb-1 text-teal-700" /> : null}
-                  {stepLabel}
-                </div>
-              );
-            })}
-          </div>
-
-          {onboardingCompleted ? (
-            <div className="p-8 text-center space-y-4 max-w-lg mx-auto">
-              <div className="w-14 h-14 bg-emerald-100 text-emerald-700 rounded-full flex items-center justify-center mx-auto border border-emerald-300">
-                <CheckCircle2 className="w-8 h-8" />
-              </div>
-              <h3 className="text-lg font-bold text-slate-900">
-                Facility Successfully Onboarded!
-              </h3>
-              <p className="text-sm text-slate-600">
-                {onboardingForm.facilityName} is now fully provisioned on the Medicabria
-                edge network. MINSANTE DHIS2 unit code registered.
-              </p>
-              <button
-                onClick={() => {
-                  setOnboardingCompleted(false);
-                  setOnboardingStep(1);
-                  setActiveTab('settings');
-                }}
-                className="px-5 py-2 bg-teal-800 hover:bg-teal-900 text-white rounded-lg text-sm font-semibold"
-              >
-                Go to Facility Dashboard
-              </button>
-            </div>
-          ) : (
-            <div className="space-y-6">
-              {/* Step 1 */}
-              {onboardingStep === 1 && (
-                <div className="space-y-4 max-w-2xl">
-                  <h3 className="text-sm font-semibold text-slate-900">
-                    Step 1: Facility Registration & Official Accreditation
-                  </h3>
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    <div>
-                      <label className="block text-xs font-semibold text-slate-700 mb-1">
-                        Facility Name *
-                      </label>
-                      <input
-                        type="text"
-                        placeholder="e.g. CMA d'Akwa Outreach Unit"
-                        value={onboardingForm.facilityName}
-                        onChange={(e) =>
-                          setOnboardingForm({ ...onboardingForm, facilityName: e.target.value })
-                        }
-                        className="w-full px-3 py-2 text-sm rounded-lg"
-                      />
-                    </div>
-                    <div>
-                      <label className="block text-xs font-semibold text-slate-700 mb-1">
-                        MINSANTE Hospital Code *
-                      </label>
-                      <input
-                        type="text"
-                        placeholder="e.g. MIN-LT-2026-402"
-                        value={onboardingForm.minSanteCode}
-                        onChange={(e) =>
-                          setOnboardingForm({ ...onboardingForm, minSanteCode: e.target.value })
-                        }
-                        className="w-full px-3 py-2 text-sm rounded-lg font-mono"
-                      />
-                    </div>
-                    <div>
-                      <label className="block text-xs font-semibold text-slate-700 mb-1">
-                        Administrative Region
-                      </label>
-                      <select
-                        value={onboardingForm.region}
-                        onChange={(e) =>
-                          setOnboardingForm({ ...onboardingForm, region: e.target.value })
-                        }
-                        className="w-full px-3 py-2 text-sm rounded-lg"
-                      >
-                        <option value="Centre">Centre (Yaoundé)</option>
-                        <option value="Littoral">Littoral (Douala)</option>
-                        <option value="West">West (Bafoussam)</option>
-                        <option value="North West">North West (Bamenda)</option>
-                        <option value="South West">South West (Buea)</option>
-                        <option value="North">North (Garoua)</option>
-                        <option value="Far North">Far North (Maroua)</option>
-                        <option value="Adamawa">Adamawa (Ngaoundéré)</option>
-                        <option value="East">East (Bertoua)</option>
-                        <option value="South">South (Ebolowa)</option>
-                      </select>
-                    </div>
-                    <div>
-                      <label className="block text-xs font-semibold text-slate-700 mb-1">
-                        Health District
-                      </label>
-                      <input
-                        type="text"
-                        placeholder="e.g. Deido Health District"
-                        value={onboardingForm.healthDistrict}
-                        onChange={(e) =>
-                          setOnboardingForm({ ...onboardingForm, healthDistrict: e.target.value })
-                        }
-                        className="w-full px-3 py-2 text-sm rounded-lg"
-                      />
-                    </div>
-                  </div>
-                </div>
-              )}
-
-              {/* Step 2 */}
-              {onboardingStep === 2 && (
-                <div className="space-y-4 max-w-2xl">
-                  <h3 className="text-sm font-semibold text-slate-900">
-                    Step 2: Clinical Departments & Wards
-                  </h3>
-                  <p className="text-xs text-slate-500">
-                    Select the active departments running in this facility.
-                  </p>
-                  <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
-                    {[
-                      'General OPD',
-                      'Triage & Emergency',
-                      'Maternity & Labor Ward',
-                      'Pediatric Ward',
-                      'Clinical Laboratory',
-                      'Pharmacy Store',
-                      'Minor Surgery Theatre',
-                      'Immunization & EPI',
-                      'Mobile Outreach Van',
-                    ].map((dept) => {
-                      const isSelected = onboardingForm.departments.includes(dept);
-                      return (
-                        <button
-                          key={dept}
-                          type="button"
-                          onClick={() => {
-                            if (isSelected) {
-                              setOnboardingForm({
-                                ...onboardingForm,
-                                departments: onboardingForm.departments.filter((d) => d !== dept),
-                              });
-                            } else {
-                              setOnboardingForm({
-                                ...onboardingForm,
-                                departments: [...onboardingForm.departments, dept],
-                              });
-                            }
-                          }}
-                          className={`p-3 text-left text-xs rounded-lg border flex items-center justify-between ${
-                            isSelected
-                              ? 'bg-teal-50 border-teal-600 text-teal-800 font-semibold'
-                              : 'bg-white border-slate-200 text-slate-700'
-                          }`}
-                        >
-                          <span>{dept}</span>
-                          {isSelected ? <Check className="w-3.5 h-3.5 text-teal-700" /> : null}
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
-              )}
-
-              {/* Step 3 */}
-              {onboardingStep === 3 && (
-                <div className="space-y-4 max-w-2xl">
-                  <h3 className="text-sm font-semibold text-slate-900">
-                    Step 3: Initial Tariffs & Accounting Integration
-                  </h3>
-                  <div className="p-4 bg-slate-50 rounded-lg border border-slate-200 text-xs space-y-2">
-                    <p className="font-semibold text-slate-800">
-                      No prices are pre-configured: the clinic sets its own in Prices and setup.
-                    </p>
-                    <ul className="list-disc pl-5 space-y-1 text-slate-600">
-                      <li>CNPS Universal Co-Pay standard: 80% coverage on registered insured patients</li>
-                    </ul>
-                    <p className="text-slate-500 italic">
-                      Tariffs will link automatically to the General Ledger Journal upon onboarding.
-                    </p>
-                  </div>
-                </div>
-              )}
-
-              {/* Step 4 */}
-              {onboardingStep === 4 && (
-                <div className="space-y-4 max-w-2xl">
-                  <h3 className="text-sm font-semibold text-slate-900">
-                    Step 4: Medical Director & Administrative Access
-                  </h3>
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    <div>
-                      <label className="block text-xs font-semibold text-slate-700 mb-1">
-                        Medical Director Full Name *
-                      </label>
-                      <input
-                        type="text"
-                        placeholder="Dr. Jean Paul Mbarga"
-                        value={onboardingForm.directorName}
-                        onChange={(e) =>
-                          setOnboardingForm({ ...onboardingForm, directorName: e.target.value })
-                        }
-                        className="w-full px-3 py-2 text-sm rounded-lg"
-                      />
-                    </div>
-                    <div>
-                      <label className="block text-xs font-semibold text-slate-700 mb-1">
-                        Director Contact Phone *
-                      </label>
-                      <input
-                        type="text"
-                        placeholder="+237 677 000 000"
-                        value={onboardingForm.directorPhone}
-                        onChange={(e) =>
-                          setOnboardingForm({ ...onboardingForm, directorPhone: e.target.value })
-                        }
-                        className="w-full px-3 py-2 text-sm rounded-lg"
-                      />
-                    </div>
-                    <div>
-                      <label className="block text-xs font-semibold text-slate-700 mb-1">
-                        24/7 Emergency Line
-                      </label>
-                      <input
-                        type="text"
-                        placeholder="+237 222 000 112"
-                        value={onboardingForm.emergencyHotline}
-                        onChange={(e) =>
-                          setOnboardingForm({ ...onboardingForm, emergencyHotline: e.target.value })
-                        }
-                        className="w-full px-3 py-2 text-sm rounded-lg"
-                      />
-                    </div>
-                    <div>
-                      <label className="block text-xs font-semibold text-slate-700 mb-1">
-                        Inpatient Bed Capacity
-                      </label>
-                      <input
-                        type="number"
-                        value={onboardingForm.bedCount}
-                        onChange={(e) =>
-                          setOnboardingForm({
-                            ...onboardingForm,
-                            bedCount: parseInt(e.target.value, 10) || 0,
-                          })
-                        }
-                        className="w-full px-3 py-2 text-sm rounded-lg"
-                      />
-                    </div>
-                  </div>
-                </div>
-              )}
-
-              {/* Step 5 */}
-              {onboardingStep === 5 && (
-                <div className="space-y-4 max-w-2xl">
-                  <h3 className="text-sm font-semibold text-slate-900">
-                    Step 5: Edge Encryption & Network Activation
-                  </h3>
-                  <div className="p-4 bg-teal-50 rounded-lg border border-teal-200 text-xs space-y-2 text-teal-900">
-                    <p className="font-semibold flex items-center gap-1.5">
-                      <ShieldCheck className="w-4 h-4 text-teal-700" />
-                      Offline First SQLite Database Provisioning Ready
-                    </p>
-                    <p>
-                      Clicking <strong>Complete Onboarding</strong> creates the facility encryption key, seeds the clinical registers, and marks this facility as operational under the MINSANTE national registry.
-                    </p>
-                  </div>
-                </div>
-              )}
-
-              {/* Nav buttons */}
-              <div className="flex items-center justify-between pt-4 border-t border-slate-200">
-                <button
-                  type="button"
-                  disabled={onboardingStep === 1}
-                  onClick={() => setOnboardingStep((s) => s - 1)}
-                  className="px-4 py-2 text-xs font-medium rounded-lg border border-slate-300 disabled:opacity-40"
-                >
-                  Previous
-                </button>
-                {onboardingStep < 5 ? (
-                  <button
-                    type="button"
-                    onClick={() => setOnboardingStep((s) => s + 1)}
-                    className="px-4 py-2 text-xs font-semibold rounded-lg bg-teal-800 text-white hover:bg-teal-900"
-                  >
-                    Next Step
-                  </button>
-                ) : (
-                  <button
-                    type="button"
-                    onClick={handleCompleteOnboarding}
-                    className="px-5 py-2 text-xs font-semibold rounded-lg bg-emerald-700 text-white hover:bg-emerald-800 flex items-center gap-1.5"
-                  >
-                    <CheckCircle2 className="w-4 h-4" /> Complete Onboarding & Activate
-                  </button>
-                )}
-              </div>
-            </div>
-          )}
-        </div>
-      )}
-
-      {/* TAB 3: HR & STAFF LIFECYCLE MANAGEMENT */}
       {activeTab === 'hr' && (
-        <div className="space-y-6">
-          {staffReadError && (
-            <div role="alert" className="p-3 rounded-xl border border-amber-300 bg-amber-50 text-amber-900 text-xs font-bold">
-              Could not load staff from the server: {staffReadError}. Showing the offline copy.
-            </div>
-          )}
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white p-5 rounded-xl border border-slate-200 shadow-xs">
-            <div>
-              <h2 className="text-base font-bold text-slate-900 flex items-center gap-2">
-                <Users className="w-4 h-4 text-teal-700" />
-                Staff Directory & Employee Lifecycle Manager
-              </h2>
-              <p className="text-xs text-slate-500">
-                Manage recruitment, ONMC licensing, active contracts, appraisal ratings, and offboarding.
-              </p>
-            </div>
-            <button
-              onClick={() => {
-                setEditingStaff({
-                  id: '',
-                  employeeNumber: '',
-                  fullName: '',
-                  role: 'Senior Clinician',
-                  systemAppRole: 'clinician',
-                  department: 'Clinical OPD',
-                  contractType: 'Permanent (CDI)',
-                  onmcLicenseNumber: 'ONMC-2026-',
-                  licenseExpiryDate: '2027-12-31',
-                  hireDate: new Date().toISOString().split('T')[0],
-                  phone: '+237 6',
-                  email: '',
-                  status: 'onboarding',
-                  emergencyContact: '',
-                  annualLeaveDaysRemaining: 24,
-                  lastAppraisalScore: 85,
-                });
-                setIsStaffModalOpen(true);
-              }}
-              className="py-2 px-3.5 bg-teal-800 hover:bg-teal-900 text-white rounded-lg text-xs font-semibold flex items-center gap-1.5 self-start"
-            >
-              <Plus className="w-3.5 h-3.5" /> Onboard New Employee
-            </button>
-          </div>
-
-          {/* Filter Bar */}
-          <div className="flex flex-wrap items-center gap-3">
-            <div className="flex items-center gap-1.5 text-xs font-medium text-slate-600">
-              <span>Lifecycle Status:</span>
-              <select
-                value={staffFilter}
-                onChange={(e) => setStaffFilter(e.target.value as any)}
-                className="px-2.5 py-1.5 text-xs rounded-lg"
-              >
-                <option value="all">All Stages ({staffList.length})</option>
-                <option value="active">Active Duty</option>
-                <option value="onboarding">Onboarding</option>
-                <option value="leave">On Leave</option>
-                <option value="appraisal">Appraisal Due</option>
-                <option value="offboarded">Offboarded</option>
-              </select>
-            </div>
-            <div className="flex items-center gap-1.5 text-xs font-medium text-slate-600">
-              <span>Department:</span>
-              <select
-                value={staffDepartmentFilter}
-                onChange={(e) => setStaffDepartmentFilter(e.target.value)}
-                className="px-2.5 py-1.5 text-xs rounded-lg"
-              >
-                <option value="all">All Departments</option>
-                <option value="Clinical OPD">Clinical OPD</option>
-                <option value="Inpatient IPD">Inpatient IPD</option>
-                <option value="Pharmacy">Pharmacy</option>
-                <option value="Laboratory">Laboratory</option>
-                <option value="Revenue & Administration">Revenue & Administration</option>
-                <option value="Outreach Van">Outreach Van</option>
-              </select>
-            </div>
-          </div>
-
-          {/* Staff Table */}
-          <div className="bg-white rounded-xl border border-slate-200 shadow-xs overflow-hidden">
-            <div className="overflow-x-auto">
-              <table className="w-full text-left text-xs">
-                <thead className="bg-slate-50 border-b border-slate-200 text-slate-600 font-semibold">
-                  <tr>
-                    <th className="py-3 px-4">Employee</th>
-                    <th className="py-3 px-4">Role & Dept</th>
-                    <th className="py-3 px-4">Contract</th>
-                    <th className="py-3 px-4">ONMC License</th>
-                    <th className="py-3 px-4">Appraisal</th>
-                    <th className="py-3 px-4">Leave Days</th>
-                    <th className="py-3 px-4">Status</th>
-                    <th className="py-3 px-4 text-right">Actions</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-100">
-                  {filteredStaff.map((emp) => (
-                    <tr key={emp.id} className="hover:bg-slate-50/60">
-                      <td className="py-3 px-4">
-                        <div className="font-semibold text-slate-900">
-                          {emp.fullName}
-                        </div>
-                        <div className="text-xs text-slate-500 font-mono">
-                          {emp.employeeNumber} &bull; {emp.phone}
-                        </div>
-                      </td>
-                      <td className="py-3 px-4">
-                        <div className="font-medium text-slate-800">{emp.role}</div>
-                        <div className="text-xs text-slate-500">{emp.department}</div>
-                      </td>
-                      <td className="py-3 px-4">
-                        <span className="inline-block px-2 py-0.5 rounded bg-slate-100 text-slate-700 font-medium text-xs">
-                          {emp.contractType}
-                        </span>
-                      </td>
-                      <td className="py-3 px-4">
-                        <div className="font-mono text-slate-700 font-medium">
-                          {emp.onmcLicenseNumber}
-                        </div>
-                        <div className="text-xs text-slate-400">
-                          Exp: {emp.licenseExpiryDate}
-                        </div>
-                      </td>
-                      <td className="py-3 px-4">
-                        {emp.lastAppraisalScore ? (
-                          <div className="flex items-center gap-1.5">
-                            <span
-                              className={`font-semibold tabular-nums ${
-                                emp.lastAppraisalScore >= 80
-                                  ? 'text-emerald-700'
-                                  : emp.lastAppraisalScore >= 65
-                                  ? 'text-amber-600'
-                                  : 'text-rose-600'
-                              }`}
-                            >
-                              {emp.lastAppraisalScore}%
-                            </span>
-                          </div>
-                        ) : (
-                          <span className="text-slate-400 italic">Pending</span>
-                        )}
-                      </td>
-                      <td className="py-3 px-4 font-mono tabular-nums">
-                        {emp.annualLeaveDaysRemaining} days
-                      </td>
-                      <td className="py-3 px-4">
-                        <span
-                          className={`inline-block px-2 py-0.5 rounded-full text-xs font-semibold ${
-                            emp.status === 'active'
-                              ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
-                              : emp.status === 'onboarding'
-                              ? 'bg-teal-50 text-teal-700 border border-teal-200'
-                              : emp.status === 'leave'
-                              ? 'bg-blue-50 text-blue-700 border border-blue-200'
-                              : emp.status === 'appraisal'
-                              ? 'bg-amber-50 text-amber-700 border border-amber-200'
-                              : 'bg-slate-100 text-slate-500'
-                          }`}
-                        >
-                          {emp.status}
-                        </span>
-                      </td>
-                      <td className="py-3 px-4 text-right">
-                        <button
-                          onClick={() => {
-                            setEditingStaff(emp);
-                            setIsStaffModalOpen(true);
-                          }}
-                          className="px-2.5 py-1 text-xs font-semibold text-teal-800 hover:underline"
-                        >
-                          Edit Profile
-                        </button>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* TAB 4: PRICING TARIFFS & GENERAL LEDGER ACCOUNTING */}
-      {activeTab === 'pricing' && (
-        <div className="space-y-6">
-          <div className="bg-white p-5 rounded-xl border border-slate-200 shadow-xs space-y-4">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-200 pb-3">
-              <div>
-                <h2 className="text-base font-bold text-slate-900 flex items-center gap-2">
-                  <BadgeDollarSign className="w-4 h-4 text-teal-700" />
-                  Dynamic Tariff Pricing & Financial Ledger Integration
-                </h2>
-                <p className="text-xs text-slate-500">
-                  Every price revision automatically records double-entry journal vouchers to hospital general ledger accounts.
-                </p>
-              </div>
-              <span className="text-xs px-2.5 py-1 rounded bg-teal-50 text-teal-800 font-semibold border border-teal-200">
-                OHADA / MINSANTE Standard
-              </span>
-            </div>
-
-            {/* Tariffs Table */}
-            <div className="overflow-x-auto">
-              <table className="w-full text-left text-xs">
-                <thead className="bg-slate-50 border-b border-slate-200 text-slate-600 font-semibold">
-                  <tr>
-                    <th className="py-3 px-4">MINSANTE Code</th>
-                    <th className="py-3 px-4">Clinical Service Item</th>
-                    <th className="py-3 px-4">Category</th>
-                    <th className="py-3 px-4">Standard Price</th>
-                    <th className="py-3 px-4">CNPS Co-Pay</th>
-                    <th className="py-3 px-4">Subsidized Price</th>
-                    <th className="py-3 px-4">GL Account</th>
-                    <th className="py-3 px-4 text-right">Actions</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-100">
-                  {tariffs.map((tariff) => (
-                    <tr key={tariff.id} className="hover:bg-slate-50/60">
-                      <td className="py-3 px-4 font-mono font-medium text-slate-700">
-                        {tariff.minsanteTariffCode}
-                      </td>
-                      <td className="py-3 px-4 font-semibold text-slate-900">
-                        {tariff.name}
-                      </td>
-                      <td className="py-3 px-4 capitalize text-slate-600">
-                        {tariff.category}
-                      </td>
-                      <td className="py-3 px-4 font-mono font-bold text-slate-900 tabular-nums">
-                        {tariff.standardPriceXaf.toLocaleString()} XAF
-                      </td>
-                      <td className="py-3 px-4 font-mono text-emerald-700 tabular-nums">
-                        {tariff.cnpsCoPayPercentage}%
-                      </td>
-                      <td className="py-3 px-4 font-mono text-slate-600 tabular-nums">
-                        {tariff.subsidizedPriceXaf.toLocaleString()} XAF
-                      </td>
-                      <td className="py-3 px-4">
-                        <span className="font-mono text-xs text-teal-800 font-semibold">
-                          {tariff.ledgerAccountCode}
-                        </span>
-                        <div className="text-xs text-slate-500">{tariff.ledgerAccountName}</div>
-                      </td>
-                      <td className="py-3 px-4 text-right">
-                        <button
-                          onClick={() => {
-                            setEditingTariff(tariff);
-                            setNewTariffPrice(tariff.standardPriceXaf);
-                          }}
-                          className="px-2.5 py-1 text-xs font-semibold text-teal-800 hover:underline"
-                        >
-                          Revise Price
-                        </button>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </div>
-
-          {/* Real-time General Ledger Journal View */}
-          <div className="bg-white p-5 rounded-xl border border-slate-200 shadow-xs space-y-4">
-            <div className="flex items-center justify-between border-b border-slate-200 pb-3">
-              <h3 className="text-sm font-bold text-slate-900 flex items-center gap-2">
-                <FileSpreadsheet className="w-4 h-4 text-teal-700" />
-                Live General Ledger Journal (Double-Entry Accounting)
-              </h3>
-              <span className="text-xs text-slate-500">
-                {journal.length} Vouchers Recorded
-              </span>
-            </div>
-
-            <div className="overflow-x-auto">
-              <table className="w-full text-left text-xs">
-                <thead className="bg-slate-50 border-b border-slate-200 text-slate-600 font-semibold">
-                  <tr>
-                    <th className="py-2.5 px-3">Voucher #</th>
-                    <th className="py-2.5 px-3">Date</th>
-                    <th className="py-2.5 px-3">Description</th>
-                    <th className="py-2.5 px-3">Debit Account</th>
-                    <th className="py-2.5 px-3">Credit Account</th>
-                    <th className="py-2.5 px-3 text-right">Amount (XAF)</th>
-                    <th className="py-2.5 px-3">Recorded By</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-100 font-mono text-xs">
-                  {journal.slice(0, 8).map((jrn) => (
-                    <tr key={jrn.id} className="hover:bg-slate-50/60">
-                      <td className="py-2 px-3 font-semibold text-teal-800">
-                        {jrn.voucherNumber}
-                      </td>
-                      <td className="py-2 px-3 text-slate-600">
-                        {jrn.entryDate.split('T')[0]}
-                      </td>
-                      <td className="py-2 px-3 font-sans text-slate-800 max-w-xs truncate">
-                        {jrn.description}
-                      </td>
-                      <td className="py-2 px-3 text-slate-700">
-                        {jrn.accountDebitCode} ({jrn.accountDebitName})
-                      </td>
-                      <td className="py-2 px-3 text-slate-700">
-                        {jrn.accountCreditCode} ({jrn.accountCreditName})
-                      </td>
-                      <td className="py-2 px-3 text-right font-bold text-slate-900 tabular-nums">
-                        {jrn.amountXaf.toLocaleString()}
-                      </td>
-                      <td className="py-2 px-3 font-sans text-slate-500">
-                        {jrn.recordedBy}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* TAB 5: RBAC (ROLE-BASED ACCESS CONTROL MATRIX) */}
-      {activeTab === 'rbac' && (
-        <div className="bg-white p-5 rounded-xl border border-slate-200 shadow-xs space-y-4">
-          <div className="border-b border-slate-200 pb-3">
-            <h2 className="text-base font-bold text-slate-900 flex items-center gap-2">
-              <Lock className="w-4 h-4 text-teal-700" />
-              Role-Based Access Control (RBAC Matrix)
-            </h2>
-            <p className="text-xs text-slate-500">
-              Interactive permission matrix across clinical and operational staff tiers. Click any permission cell to toggle active access.
-            </p>
-          </div>
-          {remoteRoles.loadError && (
-            <div role="alert" className="p-3 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-900">
-              Server role catalogue unavailable ({remoteRoles.loadError}). Showing the offline copy on this device (read-only).
-            </div>
-          )}
-          {rbacError && (
-            <div role="alert" className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-xs text-rose-900">{rbacError}</div>
-          )}
-
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs border border-slate-200">
-              <thead className="bg-slate-50 text-slate-700">
+        <Panel title={L('Staff', 'Personnel')}>
+          <Toolbar>
+            <SearchInput value={staffQuery} onChange={setStaffQuery} label={L('Search staff', 'Rechercher un agent')} />
+            <select aria-label={L('Status', 'Statut')} value={staffFilter} onChange={(e) => setStaffFilter(e.target.value as any)} className={selCls}>
+              <option value="all">{L('All statuses', 'Tous les statuts')}</option>
+              {STAFF_STATUSES.map((s) => <option key={s} value={s}>{staffStatusLabel(s)}</option>)}
+            </select>
+            <select aria-label={L('Department', 'Service')} value={staffDepartmentFilter} onChange={(e) => setStaffDepartmentFilter(e.target.value)} className={selCls}>
+              <option value="all">{L('All departments', 'Tous les services')}</option>
+              {DEPARTMENTS.map((d) => <option key={d} value={d}>{d}</option>)}
+            </select>
+          </Toolbar>
+          {staffRows.length === 0 ? (
+            <EmptyState
+              title={L('No staff member matches these filters.', 'Aucun agent ne correspond à ces filtres.')}
+              action={<Button tone="plain" onClick={() => { setStaffQuery(''); setStaffFilter('all'); setStaffDepartmentFilter('all'); }}>{L('Clear filters', 'Effacer les filtres')}</Button>}
+            />
+          ) : (
+            <Table label={L('Staff', 'Personnel')}>
+              <thead>
                 <tr>
-                  <th className="py-3 px-4 border-r border-slate-200 font-bold">
-                    Permission Scope
-                  </th>
-                  {rbacMatrix.map((role) => (
-                    <th
-                      key={role.roleKey}
-                      className="py-3 px-3 text-center border-r border-slate-200"
-                    >
-                      <div className="font-bold text-slate-900">{role.name}</div>
-                      <div className="text-xs text-slate-500 font-normal">{role.description}</div>
-                    </th>
-                  ))}
+                  <th scope="col">{L('Employee', 'Agent')}</th>
+                  <th scope="col">{L('Role', 'Fonction')}</th>
+                  <th scope="col">{L('Contract', 'Contrat')}</th>
+                  <th scope="col">{L('Licence', 'Licence')}</th>
+                  <th scope="col" className="text-right">{L('Appraisal', 'Évaluation')}</th>
+                  <th scope="col" className="text-right">{L('Leave left', 'Congés restants')}</th>
+                  <th scope="col">{L('Status', 'Statut')}</th>
+                  <th scope="col" className="text-right">{L('Actions', 'Actions')}</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-200">
-                {rbacMatrix[0]?.permissions.map((perm) => (
-                  <tr key={perm.code} className="hover:bg-slate-50/50">
-                    <td className="py-2.5 px-4 border-r border-slate-200 font-medium text-slate-800">
-                      <div>{perm.label}</div>
-                      <div className="text-xs font-mono text-slate-400">{perm.code}</div>
+              <tbody>
+                {pgStaff.pageItems.map((emp) => (
+                  <tr key={emp.id} className="h-11">
+                    <td><Two a={emp.fullName} b={[emp.employeeNumber, emp.phone].filter(Boolean).join(' · ')} /></td>
+                    <td><Two a={emp.role} b={emp.department} /></td>
+                    <td className="text-slate-700 whitespace-nowrap">{emp.contractType}</td>
+                    <td><Two a={emp.onmcLicenseNumber || '—'} b={emp.licenseExpiryDate ? `${L('Expires', 'Expire le')} ${emp.licenseExpiryDate}` : undefined} /></td>
+                    <td className="text-right tabular-nums">
+                      {emp.lastAppraisalScore
+                        ? <span className={emp.lastAppraisalScore >= 80 ? 'text-emerald-700' : emp.lastAppraisalScore >= 65 ? 'text-amber-700' : 'text-red-700'}>{emp.lastAppraisalScore}%</span>
+                        : <span className="text-slate-500">—</span>}
                     </td>
-                    {rbacMatrix.map((role) => {
-                      const rolePerm = role.permissions.find((p) => p.code === perm.code);
-                      const isAllowed = rolePerm?.allowed ?? false;
-                      return (
-                        <td
-                          key={role.roleKey}
-                          className="py-2 px-3 text-center border-r border-slate-200"
-                        >
-                          <button
-                            type="button"
-                            onClick={() => handleToggleRbac(role.roleKey, perm.code)}
-                            disabled={rbacBusy}
-                            className={`w-7 h-7 rounded-md inline-flex items-center justify-center transition-all ${
-                              isAllowed
-                                ? 'bg-teal-700 text-white shadow-xs'
-                                : 'bg-slate-100 text-slate-300 hover:text-slate-500'
-                            }`}
-                            title={`Toggle ${perm.label} for ${role.name}`}
-                          >
-                            <Check className={`w-4 h-4 ${isAllowed ? 'opacity-100' : 'opacity-0'}`} />
-                          </button>
-                        </td>
-                      );
-                    })}
+                    <td className="text-right tabular-nums whitespace-nowrap">{emp.annualLeaveDaysRemaining} {L('days', 'jours')}</td>
+                    <td><Badge tone={staffTone(emp.status)}>{staffStatusLabel(emp.status)}</Badge></td>
+                    <td className="text-right">
+                      <Button size="sm" tone="plain" aria-label={`${L('Edit', 'Modifier')} ${emp.fullName}`} onClick={() => { setEditingStaff(emp); setIsStaffModalOpen(true); }}>{L('Edit', 'Modifier')}</Button>
+                    </td>
                   </tr>
                 ))}
               </tbody>
-            </table>
-          </div>
-          {roleApi && (
-            <div className="border-t border-slate-200 pt-3">
-              <h3 className="text-xs font-bold text-slate-800 mb-2">Permission change history (server, append-only)</h3>
-              {rbacHistory.length === 0 ? (
-                <p className="text-xs text-slate-500">No permission changes recorded.</p>
-              ) : (
-                <ul className="text-xs space-y-1" data-testid="rbac-history">
-                  {rbacHistory.map((ev) => (
-                    <li key={ev.eventId} className="font-mono text-slate-600">
-                      {ev.occurredAt} · {ev.roleKey} · {ev.permissionCode} → {ev.allowed ? 'allowed' : 'denied'} · {ev.actorId}{ev.reason ? ` · ${ev.reason}` : ''}
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </div>
+            </Table>
           )}
-        </div>
+          <Pagination {...pgStaff.bar} language={barLang} />
+        </Panel>
       )}
 
-      {/* Price Revision Modal */}
-      {editingTariff && (
-        <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-xl border border-slate-300 p-6 max-w-md w-full shadow-sm space-y-4">
-            <h3 className="text-base font-bold text-slate-900">
-              Revise Official Tariff Price
-            </h3>
-            <p className="text-xs text-slate-600">
-              {editingTariff.name} ({editingTariff.minsanteTariffCode})
-            </p>
-            <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1">
-                New Standard Price (XAF)
-              </label>
-              <input
-                type="number"
-                value={newTariffPrice}
-                onChange={(e) => setNewTariffPrice(parseInt(e.target.value, 10) || 0)}
-                className="w-full px-3 py-2 text-sm rounded-lg font-mono font-bold tabular-nums"
-              />
-            </div>
-            <div className="p-3 bg-slate-50 rounded-lg text-xs space-y-1 text-slate-600">
-              <p>
-                <strong>Accounting Impact:</strong> Price difference will immediately be logged to General Ledger Account{' '}
-                <span className="font-mono text-teal-800 font-semibold">
-                  {editingTariff.ledgerAccountCode}
-                </span>{' '}
-                ({editingTariff.ledgerAccountName}).
-              </p>
-            </div>
-            <div className="flex items-center justify-end gap-2 pt-2">
-              <button
-                type="button"
-                onClick={() => setEditingTariff(null)}
-                className="px-3 py-2 text-xs font-medium rounded-lg border border-slate-300"
-              >
-                Cancel
-              </button>
-              <button
-                type="button"
-                onClick={handleUpdateTariff}
-                className="px-4 py-2 text-xs font-semibold rounded-lg bg-teal-800 text-white hover:bg-teal-900"
-              >
-                Post Revision to Ledger
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* Staff Edit / Onboard Modal */}
-      {isStaffModalOpen && editingStaff && (
-        <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4">
-          <form
-            onSubmit={handleSaveStaff}
-            className="bg-white rounded-xl border border-slate-300 p-6 max-w-xl w-full shadow-sm space-y-4 max-h-[90vh] overflow-y-auto"
-          >
-            {staffWriteError && (
-              <div role="alert" className="p-3 rounded-xl border border-rose-300 bg-rose-50 text-rose-900 text-xs font-bold">{staffWriteError}</div>
-            )}
-            <h3 className="text-base font-bold text-slate-900">
-              {editingStaff.id ? 'Edit Employee Profile' : 'Onboard New Staff Member'}
-            </h3>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
-              <div className="sm:col-span-2">
-                <label className="block font-semibold mb-1">Full Legal Name *</label>
-                <input
-                  type="text"
-                  required
-                  value={editingStaff.fullName}
-                  onChange={(e) => setEditingStaff({ ...editingStaff, fullName: e.target.value })}
-                  className="w-full px-3 py-2 rounded-lg"
-                />
-              </div>
-              <div>
-                <label className="block font-semibold mb-1">Clinical / Admin Role</label>
-                <select
-                  value={editingStaff.role}
-                  onChange={(e) =>
-                    setEditingStaff({ ...editingStaff, role: e.target.value as any })
-                  }
-                  className="w-full px-3 py-2 rounded-lg"
-                >
-                  <option value="Medical Director">Medical Director</option>
-                  <option value="Senior Clinician">Senior Clinician</option>
-                  <option value="Triage Nurse">Triage Nurse</option>
-                  <option value="Head Pharmacist">Head Pharmacist</option>
-                  <option value="Lab Scientist">Lab Scientist</option>
-                  <option value="Billing & Cashier">Billing & Cashier</option>
-                  <option value="Ward Matron">Ward Matron</option>
-                  <option value="Community Agent">Community Agent</option>
-                </select>
-              </div>
-              <div>
-                <label className="block font-semibold mb-1">Department</label>
-                <select
-                  value={editingStaff.department}
-                  onChange={(e) =>
-                    setEditingStaff({ ...editingStaff, department: e.target.value as any })
-                  }
-                  className="w-full px-3 py-2 rounded-lg"
-                >
-                  <option value="Clinical OPD">Clinical OPD</option>
-                  <option value="Inpatient IPD">Inpatient IPD</option>
-                  <option value="Pharmacy">Pharmacy</option>
-                  <option value="Laboratory">Laboratory</option>
-                  <option value="Revenue & Administration">Revenue & Administration</option>
-                  <option value="Outreach Van">Outreach Van</option>
-                </select>
-              </div>
-              <div>
-                <label className="block font-semibold mb-1">Contract Type</label>
-                <select
-                  value={editingStaff.contractType}
-                  onChange={(e) =>
-                    setEditingStaff({ ...editingStaff, contractType: e.target.value as any })
-                  }
-                  className="w-full px-3 py-2 rounded-lg"
-                >
-                  <option value="Permanent (CDI)">Permanent (CDI)</option>
-                  <option value="Fixed-Term (CDD)">Fixed-Term (CDD)</option>
-                  <option value="Ministry Civil Servant">Ministry Civil Servant</option>
-                  <option value="Community Volunteer">Community Volunteer</option>
-                </select>
-              </div>
-              <div>
-                <label className="block font-semibold mb-1">Lifecycle Status</label>
-                <select
-                  value={editingStaff.status}
-                  onChange={(e) =>
-                    setEditingStaff({ ...editingStaff, status: e.target.value as any })
-                  }
-                  className="w-full px-3 py-2 rounded-lg"
-                >
-                  <option value="active">Active Duty</option>
-                  <option value="onboarding">Onboarding</option>
-                  <option value="leave">On Leave</option>
-                  <option value="appraisal">Appraisal Scheduled</option>
-                  <option value="offboarded">Offboarded</option>
-                </select>
-              </div>
-              <div>
-                <label className="block font-semibold mb-1">ONMC Medical License #</label>
-                <input
-                  type="text"
-                  value={editingStaff.onmcLicenseNumber}
-                  onChange={(e) =>
-                    setEditingStaff({ ...editingStaff, onmcLicenseNumber: e.target.value })
-                  }
-                  className="w-full px-3 py-2 rounded-lg font-mono"
-                />
-              </div>
-              <div>
-                <label className="block font-semibold mb-1">License Expiry Date</label>
-                <input
-                  type="date"
-                  value={editingStaff.licenseExpiryDate}
-                  onChange={(e) =>
-                    setEditingStaff({ ...editingStaff, licenseExpiryDate: e.target.value })
-                  }
-                  className="w-full px-3 py-2 rounded-lg font-mono"
-                />
-              </div>
-              <div>
-                <label className="block font-semibold mb-1">Phone Number</label>
-                <input
-                  type="tel"
-                  value={editingStaff.phone}
-                  onChange={(e) => setEditingStaff({ ...editingStaff, phone: e.target.value })}
-                  className="w-full px-3 py-2 rounded-lg"
-                />
-              </div>
-              <div>
-                <label className="block font-semibold mb-1">Email Address</label>
-                <input
-                  type="email"
-                  value={editingStaff.email}
-                  onChange={(e) => setEditingStaff({ ...editingStaff, email: e.target.value })}
-                  className="w-full px-3 py-2 rounded-lg"
-                />
-              </div>
-              <div>
-                <label className="block font-semibold mb-1">Performance Appraisal (%)</label>
-                <input
-                  type="number"
-                  min="0"
-                  max="100"
-                  value={editingStaff.lastAppraisalScore || 85}
-                  onChange={(e) =>
-                    setEditingStaff({
-                      ...editingStaff,
-                      lastAppraisalScore: parseInt(e.target.value, 10) || 0,
-                    })
-                  }
-                  className="w-full px-3 py-2 rounded-lg tabular-nums font-mono"
-                />
-              </div>
-              <div>
-                <label className="block font-semibold mb-1">Leave Balance (Days)</label>
-                <input
-                  type="number"
-                  value={editingStaff.annualLeaveDaysRemaining}
-                  onChange={(e) =>
-                    setEditingStaff({
-                      ...editingStaff,
-                      annualLeaveDaysRemaining: parseInt(e.target.value, 10) || 0,
-                    })
-                  }
-                  className="w-full px-3 py-2 rounded-lg tabular-nums font-mono"
-                />
-              </div>
-            </div>
-            <div className="flex items-center justify-end gap-2 pt-3 border-t border-slate-200">
-              <button
-                type="button"
-                onClick={() => setIsStaffModalOpen(false)}
-                className="px-3 py-2 text-xs font-medium rounded-lg border border-slate-300"
-              >
-                Cancel
-              </button>
-              <button
-                type="submit"
-                className="px-4 py-2 text-xs font-semibold rounded-lg bg-teal-800 text-white hover:bg-teal-900"
-              >
-                Save Staff Record
-              </button>
-            </div>
-          </form>
-        </div>
-      )}
-
-      {/* TAB 6: WAVE 1 — CAMEROON CNPS PAYROLL, DIPE DECLARATIONS & OFFICIAL PAYSLIPS (MODULE 71 & FORM 2.35) */}
+      {/* Payroll */}
       {activeTab === 'payroll' && payrollApi && payroll.loadError && (
-        <div role="alert" className="p-3.5 rounded-xl bg-amber-50 border border-amber-300 text-xs font-semibold text-amber-900">
-          Could not load payroll from the server ({payroll.loadError}). Showing the offline copy, which may be out of date.
-        </div>
+        <Notice tone="warn" role="alert">
+          {L('Could not load payroll from the server', 'Impossible de charger la paie depuis le serveur')} ({payroll.loadError}). {L('Showing the copy saved on this device, which may be out of date.', 'Affichage de la copie enregistrée sur cet appareil, peut-être périmée.')}
+        </Notice>
       )}
-      {activeTab === 'payroll' && (
-        <div className="space-y-6">
-          <div className="glass-white p-5 rounded-xl flex flex-col md:flex-row md:items-center justify-between gap-4">
-            <div>
-              <div className="flex items-center gap-2">
-                <span className="px-2 py-0.5 rounded bg-teal-50 text-teal-800 border border-teal-200 text-xs font-bold uppercase">
-                  Module 71 · Form 2.35 · Report 3.4
-                </span>
-                <span className="text-xs font-mono text-slate-500">
-                  CNPS PVID Cap: 750,000 XAF/month
-                </span>
-              </div>
-              <h2 className="text-lg font-bold text-slate-900 mt-1">
-                Cameroon Statutory Payroll, CNPS Social Security & DIPE Declarations
-              </h2>
-              <p className="text-xs text-slate-500">
-                Employee PVID (4.2%) · Employer CNPS (7.0% Family + 4.2% PVID + 1.75% AT/MP) · IRPP, CAC (10%), CFC (1%), RAV & TDL
-              </p>
-            </div>
-            <button
-              onClick={() => { setPayrollError(null); setIsGeneratePayslipOpen(!isGeneratePayslipOpen); }}
-              className="px-4 py-2.5 rounded-lg bg-teal-800 hover:bg-teal-900 text-white text-xs font-bold flex items-center gap-2 cursor-pointer"
-            >
-              <Plus className="w-4 h-4" />
-              <span>
-                {isGeneratePayslipOpen
-                  ? 'Cancel Payslip Generation'
-                  : 'Generate Monthly Payslip (Bulletin de Paie)'}
-              </span>
-            </button>
-          </div>
-
-          {/* DIPE Statutory Summary Cards */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-            <div className="glass-white p-4 rounded-xl">
-              <div className="text-xs font-bold uppercase text-slate-500">
-                Total Gross Payroll (Salaire Brut)
-              </div>
-              <div className="text-xl font-bold font-mono text-slate-900 mt-1">
-                {payrollSlips
-                  .reduce((s, p) => s + p.grossSalaryXaf, 0)
-                  .toLocaleString()}{' '}
-                XAF
-              </div>
-              <div className="text-xs text-slate-500 mt-1">
-                {payrollSlips.length} issued bulletins de paie
-              </div>
-            </div>
-            <div className="glass-white p-4 rounded-xl">
-              <div className="text-xs font-bold uppercase text-slate-500">
-                CNPS Combined (Employee + Employer)
-              </div>
-              <div className="text-xl font-bold font-mono text-teal-700 mt-1">
-                {payrollSlips
-                  .reduce(
-                    (s, p) =>
-                      s + p.cnpsPvidEmployeeXaf + p.totalEmployerCnpsXaf,
-                    0
-                  )
-                  .toLocaleString()}{' '}
-                XAF
-              </div>
-              <div className="text-xs text-slate-500 mt-1">
-                4.2% Employee PVID + 12.95% Employer CNPS
-              </div>
-            </div>
-            <div className="glass-white p-4 rounded-xl">
-              <div className="text-xs font-bold uppercase text-slate-500">
-                DGI Taxes (IRPP + CAC + CFC + RAV + TDL)
-              </div>
-              <div className="text-xl font-bold font-mono text-amber-700 mt-1">
-                {payrollSlips
-                  .reduce(
-                    (s, p) =>
-                      s +
-                      p.irppTaxXaf +
-                      p.cacSurtaxXaf +
-                      p.creditFoncierEmployeeXaf +
-                      p.ravTaxXaf +
-                      p.tdlTaxXaf,
-                    0
-                  )
-                  .toLocaleString()}{' '}
-                XAF
-              </div>
-              <div className="text-xs text-slate-500 mt-1">
-                Monthly DIPE Electronic Declaration Ready
-              </div>
-            </div>
-            <div className="glass-white p-4 rounded-xl">
-              <div className="text-xs font-bold uppercase text-slate-500">
-                Net Payable to Staff (Net à Payer)
-              </div>
-              <div className="text-xl font-bold font-mono text-emerald-700 mt-1">
-                {payrollSlips
-                  .reduce((s, p) => s + p.netPayableXaf, 0)
-                  .toLocaleString()}{' '}
-                XAF
-              </div>
-              <div className="text-xs text-slate-500 mt-1">
-                Disbursed via Bank Wire & Mobile Money
-              </div>
-            </div>
-          </div>
-
-          {isGeneratePayslipOpen && (
-            <form
-              onSubmit={handleGeneratePayslip}
-              className="glass-white p-5 rounded-xl border-teal-300 space-y-4 text-xs"
-            >
-              <div className="font-bold text-sm text-slate-900">
-                Compute & Issue Official Cameroon Payslip (Auto-Calculates CNPS & IRPP/CAC/CFC/RAV/TDL)
-              </div>
-              {payrollError && (
-                <div role="alert" className="p-2.5 rounded-lg bg-red-50 border border-red-300 text-red-900 font-bold">{payrollError}</div>
-              )}
-              {payrollApi && (
-                <div className="text-xs text-slate-500">API mode: deductions are computed by the server and the CNPS matricule is taken from the staff record.</div>
-              )}
-              <div className="grid grid-cols-1 md:grid-cols-4 gap-3">
-                <div>
-                  <label className="block font-semibold mb-1">Staff Member</label>
+      {activeTab === 'payroll' && isGeneratePayslipOpen && (
+        <Panel title={L('Payslip details', 'Détails du bulletin')}>
+          <form onSubmit={handleGeneratePayslip} className="grid gap-4">
+            {payrollError && <Notice tone="danger" role="alert">{payrollError}</Notice>}
+            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+              <FormField label={L('Staff member', 'Agent')}>
+                {(p) => (
                   <select
+                    {...p}
                     value={newPayslipForm.employeeId}
                     onChange={(e) => {
                       const cfg = salaryFor(e.target.value);
@@ -1810,326 +561,553 @@ export const FacilityManagementHub: React.FC<FacilityManagementHubProps> = ({
                         housingTransportAllowanceXaf: cfg?.transportHousingAllowanceXaf ?? 0,
                       });
                     }}
-                    className="w-full px-3 py-2 rounded-lg"
+                    className={inputCls}
                   >
                     {(payrollApi && !payroll.loadError ? (payroll.snapshot?.staff ?? []) : staffList).map((s) => (
-                      <option key={s.id} value={s.id}>
-                        {s.fullName} ({s.role})
-                      </option>
+                      <option key={s.id} value={s.id}>{s.fullName} ({s.role})</option>
                     ))}
                   </select>
-                </div>
-                <div>
-                  <label className="block font-semibold mb-1">Payroll Period</label>
-                  <input
-                    type="month"
-                    value={newPayslipForm.periodMonth}
-                    onChange={(e) =>
-                      setNewPayslipForm({
-                        ...newPayslipForm,
-                        periodMonth: e.target.value,
-                      })
-                    }
-                    className="w-full px-3 py-2 rounded-lg font-mono"
-                  />
-                </div>
-                <div>
-                  <label className="block font-semibold mb-1">CNPS Matricule</label>
-                  <input
-                    type="text"
-                    value={newPayslipForm.cnpsMatricule}
-                    disabled={payrollApi}
-                    onChange={(e) =>
-                      setNewPayslipForm({
-                        ...newPayslipForm,
-                        cnpsMatricule: e.target.value,
-                      })
-                    }
-                    className="w-full px-3 py-2 rounded-lg font-mono"
-                  />
-                </div>
-                <div>
-                  <label className="block font-semibold mb-1">Base Salary (XAF)</label>
-                  <input
-                    type="number"
-                    aria-label="Base salary"
-                    value={newPayslipForm.baseSalaryXaf}
-                    onChange={(e) =>
-                      setNewPayslipForm({
-                        ...newPayslipForm,
-                        baseSalaryXaf: Number(e.target.value),
-                      })
-                    }
-                    className="w-full px-3 py-2 rounded-lg font-mono"
-                  />
-                </div>
-              </div>
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-                <div>
-                  <label className="block font-semibold mb-1">
-                    On-Call / Guard Duty Allowance (Prime de Garde XAF)
-                  </label>
-                  <input
-                    type="number"
-                    value={newPayslipForm.onCallAllowanceXaf}
-                    onChange={(e) =>
-                      setNewPayslipForm({
-                        ...newPayslipForm,
-                        onCallAllowanceXaf: Number(e.target.value),
-                      })
-                    }
-                    className="w-full px-3 py-2 rounded-lg font-mono"
-                  />
-                </div>
-                <div>
-                  <label className="block font-semibold mb-1">
-                    Clinical Hazard Allowance (Prime de Risque XAF)
-                  </label>
-                  <input
-                    type="number"
-                    value={newPayslipForm.hazardAllowanceXaf}
-                    onChange={(e) =>
-                      setNewPayslipForm({
-                        ...newPayslipForm,
-                        hazardAllowanceXaf: Number(e.target.value),
-                      })
-                    }
-                    className="w-full px-3 py-2 rounded-lg font-mono"
-                  />
-                </div>
-                <div>
-                  <label className="block font-semibold mb-1">
-                    Housing & Transport (Logement / Transport XAF)
-                  </label>
-                  <input
-                    type="number"
-                    value={newPayslipForm.housingTransportAllowanceXaf}
-                    onChange={(e) =>
-                      setNewPayslipForm({
-                        ...newPayslipForm,
-                        housingTransportAllowanceXaf: Number(e.target.value),
-                      })
-                    }
-                    className="w-full px-3 py-2 rounded-lg font-mono"
-                  />
-                </div>
-              </div>
-              <div className="flex justify-end gap-2">
-                <button
-                  type="submit"
-                  className="px-4 py-2 rounded-lg bg-teal-800 hover:bg-teal-900 text-white font-bold cursor-pointer"
-                >
-                  Compute Statutory Deductions & Issue Payslip
-                </button>
-              </div>
-            </form>
-          )}
-
-          {/* Payroll Slips Register Table */}
-          <div className="glass-white rounded-xl overflow-hidden">
-            <div className="p-4 border-b border-slate-200 flex items-center justify-between">
-              <div className="text-sm font-bold text-slate-900">
-                Monthly DIPE & Payslip Register (Bulletins de Paie)
-              </div>
-              <span className="text-xs font-mono text-slate-500">
-                DIPE Ref: {payrollSlips[0]?.payslipNumber || 'DIPE-CM-2026'}
-              </span>
+                )}
+              </FormField>
+              <FormField label={L('Month', 'Mois')}>
+                {(p) => <input {...p} type="month" value={newPayslipForm.periodMonth} onChange={(e) => setNewPayslipForm({ ...newPayslipForm, periodMonth: e.target.value })} className={inputCls} />}
+              </FormField>
+              <FormField label={L('CNPS number', 'Matricule CNPS')} hint={payrollApi ? L('Taken from the staff record.', 'Repris de la fiche de l’agent.') : undefined}>
+                {(p) => <input {...p} type="text" value={newPayslipForm.cnpsMatricule} disabled={payrollApi} onChange={(e) => setNewPayslipForm({ ...newPayslipForm, cnpsMatricule: e.target.value })} className={inputCls} />}
+              </FormField>
+              <FormField label={L('Base salary (XAF)', 'Salaire de base (XAF)')}>
+                {(p) => <input {...p} type="number" aria-label="Base salary" value={newPayslipForm.baseSalaryXaf} onChange={(e) => setNewPayslipForm({ ...newPayslipForm, baseSalaryXaf: Number(e.target.value) })} className={`${inputCls} tabular-nums`} />}
+              </FormField>
+              <FormField label={L('On-call allowance (XAF)', 'Prime de garde (XAF)')}>
+                {(p) => <input {...p} type="number" value={newPayslipForm.onCallAllowanceXaf} onChange={(e) => setNewPayslipForm({ ...newPayslipForm, onCallAllowanceXaf: Number(e.target.value) })} className={`${inputCls} tabular-nums`} />}
+              </FormField>
+              <FormField label={L('Risk allowance (XAF)', 'Prime de risque (XAF)')}>
+                {(p) => <input {...p} type="number" value={newPayslipForm.hazardAllowanceXaf} onChange={(e) => setNewPayslipForm({ ...newPayslipForm, hazardAllowanceXaf: Number(e.target.value) })} className={`${inputCls} tabular-nums`} />}
+              </FormField>
+              <FormField label={L('Housing and transport (XAF)', 'Logement et transport (XAF)')}>
+                {(p) => <input {...p} type="number" value={newPayslipForm.housingTransportAllowanceXaf} onChange={(e) => setNewPayslipForm({ ...newPayslipForm, housingTransportAllowanceXaf: Number(e.target.value) })} className={`${inputCls} tabular-nums`} />}
+              </FormField>
             </div>
-            <div className="overflow-x-auto">
-              <table className="w-full text-left border-collapse text-xs">
+            <div className="flex justify-end"><Button type="submit">{L('Create payslip', 'Créer le bulletin')}</Button></div>
+          </form>
+        </Panel>
+      )}
+      {activeTab === 'payroll' && (
+        <Panel title={L('Payslips', 'Bulletins de paie')}>
+          <dl className="grid grid-cols-2 lg:grid-cols-4 gap-x-6 gap-y-4 pb-4 mb-4 border-b border-slate-200/70">
+            <Fact label={L('Gross pay', 'Salaire brut')} value={xaf(totalGross)} />
+            <Fact label={L('CNPS, employee and employer', 'CNPS, salarié et employeur')} value={xaf(totalCnps)} />
+            <Fact label={L('Taxes', 'Impôts')} value={xaf(totalTaxes)} />
+            <Fact label={L('Net pay', 'Net à payer')} value={xaf(totalNet)} />
+          </dl>
+          <Toolbar>
+            <SearchInput value={slipQuery} onChange={setSlipQuery} label={L('Search payslips', 'Rechercher un bulletin')} />
+          </Toolbar>
+          {slipRows.length === 0 ? (
+            <EmptyState
+              title={payrollSlips.length === 0 ? L('No payslips yet.', 'Aucun bulletin pour le moment.') : L('No payslip matches this search.', 'Aucun bulletin ne correspond à cette recherche.')}
+              action={payrollSlips.length === 0 ? undefined : <Button tone="plain" onClick={() => setSlipQuery('')}>{L('Clear search', 'Effacer la recherche')}</Button>}
+            />
+          ) : (
+            <Table label={L('Payslips', 'Bulletins de paie')}>
+              <thead>
+                <tr>
+                  <th scope="col">{L('Employee', 'Agent')}</th>
+                  <th scope="col">{L('Month', 'Mois')}</th>
+                  <th scope="col" className="text-right">{L('Gross', 'Brut')}</th>
+                  <th scope="col" className="text-right">{L('CNPS, employee', 'CNPS salarié')}</th>
+                  <th scope="col" className="text-right">{L('Taxes', 'Impôts')}</th>
+                  <th scope="col" className="text-right">{L('CNPS, employer', 'CNPS employeur')}</th>
+                  <th scope="col" className="text-right">{L('Net pay', 'Net à payer')}</th>
+                  <th scope="col" className="text-right">{L('Actions', 'Actions')}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {pgSlips.pageItems.map((s) => (
+                  <tr key={s.id} className="h-11">
+                    <td><Two a={s.employeeName} b={[s.cnpsMatricule, s.role].filter(Boolean).join(' · ')} /></td>
+                    <td className="tabular-nums whitespace-nowrap text-slate-700">{s.periodMonth}</td>
+                    <td className="text-right tabular-nums">{s.grossSalaryXaf.toLocaleString()}</td>
+                    <td className="text-right tabular-nums text-slate-700">-{s.cnpsPvidEmployeeXaf.toLocaleString()}</td>
+                    <td className="text-right tabular-nums text-slate-700">-{slipTaxes(s).toLocaleString()}</td>
+                    <td className="text-right tabular-nums text-slate-700">{s.totalEmployerCnpsXaf.toLocaleString()}</td>
+                    <td className="text-right tabular-nums font-semibold text-slate-900 whitespace-nowrap">{s.netPayableXaf.toLocaleString()} XAF</td>
+                    <td className="text-right">
+                      <Button size="sm" tone="plain" aria-label={`${L('View payslip of', 'Voir le bulletin de')} ${s.employeeName}`} onClick={() => setSelectedPayslipForPrint(s)}>{L('View', 'Voir')}</Button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </Table>
+          )}
+          <Pagination {...pgSlips.bar} language={barLang} />
+        </Panel>
+      )}
+
+      {/* Prices */}
+      {activeTab === 'pricing' && (
+        <>
+          <Panel title={L('Prices', 'Tarifs')}>
+            <Toolbar>
+              <SearchInput value={tariffQuery} onChange={setTariffQuery} label={L('Search prices', 'Rechercher un tarif')} />
+              <select aria-label={L('Category', 'Catégorie')} value={tariffCategory} onChange={(e) => setTariffCategory(e.target.value)} className={selCls}>
+                <option value="all">{L('All categories', 'Toutes les catégories')}</option>
+                {tariffCategories.map((c) => <option key={c} value={c}>{sentence(c)}</option>)}
+              </select>
+            </Toolbar>
+            {tariffRows.length === 0 ? (
+              <EmptyState
+                title={tariffs.length === 0 ? L('No prices set yet.', 'Aucun tarif défini.') : L('No price matches these filters.', 'Aucun tarif ne correspond à ces filtres.')}
+                action={tariffs.length === 0 ? undefined : <Button tone="plain" onClick={() => { setTariffQuery(''); setTariffCategory('all'); }}>{L('Clear filters', 'Effacer les filtres')}</Button>}
+              />
+            ) : (
+              <Table label={L('Prices', 'Tarifs')}>
                 <thead>
-                  <tr className="bg-slate-50 border-b border-slate-200 text-xs font-bold uppercase text-slate-500">
-                    <th className="py-3 px-4">Employee & CNPS</th>
-                    <th className="py-3 px-3">Period</th>
-                    <th className="py-3 px-3 text-right">Gross (Brut)</th>
-                    <th className="py-3 px-3 text-right">CNPS Emp (4.2%)</th>
-                    <th className="py-3 px-3 text-right">IRPP+CAC+CFC+RAV+TDL</th>
-                    <th className="py-3 px-3 text-right">CNPS Patronal (12.95%)</th>
-                    <th className="py-3 px-3 text-right">Net Payable</th>
-                    <th className="py-3 px-4 text-right">Bulletin</th>
+                  <tr>
+                    <th scope="col">{L('Service', 'Prestation')}</th>
+                    <th scope="col">{L('Category', 'Catégorie')}</th>
+                    <th scope="col" className="text-right">{L('Price', 'Prix')}</th>
+                    <th scope="col" className="text-right">{L('CNPS share', 'Part CNPS')}</th>
+                    <th scope="col" className="text-right">{L('Subsidised price', 'Prix subventionné')}</th>
+                    <th scope="col">{L('Ledger account', 'Compte comptable')}</th>
+                    <th scope="col" className="text-right">{L('Actions', 'Actions')}</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-200">
-                  {payrollSlips.map((slip) => {
-                    const taxes =
-                      slip.irppTaxXaf +
-                      slip.cacSurtaxXaf +
-                      slip.creditFoncierEmployeeXaf +
-                      slip.ravTaxXaf +
-                      slip.tdlTaxXaf;
-                    return (
-                      <tr
-                        key={slip.id}
-                        className="hover:bg-slate-50/80"
-                      >
-                        <td className="py-3 px-4">
-                          <div className="font-bold text-slate-900">
-                            {slip.employeeName}
-                          </div>
-                          <div className="text-xs text-slate-500 font-mono">
-                            {slip.cnpsMatricule} · {slip.role}
-                          </div>
-                        </td>
-                        <td className="py-3 px-3 font-mono">{slip.periodMonth}</td>
-                        <td className="py-3 px-3 text-right font-mono font-semibold">
-                          {slip.grossSalaryXaf.toLocaleString()}
-                        </td>
-                        <td className="py-3 px-3 text-right font-mono text-rose-600">
-                          -{slip.cnpsPvidEmployeeXaf.toLocaleString()}
-                        </td>
-                        <td className="py-3 px-3 text-right font-mono text-amber-700">
-                          -{taxes.toLocaleString()}
-                        </td>
-                        <td className="py-3 px-3 text-right font-mono text-slate-600">
-                          {slip.totalEmployerCnpsXaf.toLocaleString()}
-                        </td>
-                        <td className="py-3 px-3 text-right font-mono font-bold text-emerald-700">
-                          {slip.netPayableXaf.toLocaleString()} XAF
-                        </td>
-                        <td className="py-3 px-4 text-right">
+                <tbody>
+                  {pgTariffs.pageItems.map((tariff) => (
+                    <tr key={tariff.id} className="h-11">
+                      <td><Two a={tariff.name} b={tariff.minsanteTariffCode} /></td>
+                      <td className="text-slate-700">{sentence(tariff.category)}</td>
+                      <td className="text-right tabular-nums font-semibold text-slate-900 whitespace-nowrap">{xaf(tariff.standardPriceXaf)}</td>
+                      <td className="text-right tabular-nums text-slate-700">{tariff.cnpsCoPayPercentage}%</td>
+                      <td className="text-right tabular-nums text-slate-700 whitespace-nowrap">{xaf(tariff.subsidizedPriceXaf)}</td>
+                      <td><Two a={tariff.ledgerAccountName} b={tariff.ledgerAccountCode} /></td>
+                      <td className="text-right">
+                        <Button size="sm" tone="plain" aria-label={`${L('Change price of', 'Modifier le prix de')} ${tariff.name}`} onClick={() => { setEditingTariff(tariff); setNewTariffPrice(tariff.standardPriceXaf); }}>{L('Change price', 'Modifier le prix')}</Button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </Table>
+            )}
+            <Pagination {...pgTariffs.bar} language={barLang} />
+          </Panel>
+
+          <Panel title={L('Ledger entries', 'Écritures comptables')}>
+            <Toolbar>
+              <SearchInput value={journalQuery} onChange={setJournalQuery} label={L('Search ledger entries', 'Rechercher une écriture')} />
+            </Toolbar>
+            {journalRows.length === 0 ? (
+              <EmptyState
+                title={journal.length === 0 ? L('No ledger entries yet.', 'Aucune écriture pour le moment.') : L('No entry matches this search.', 'Aucune écriture ne correspond à cette recherche.')}
+                action={journal.length === 0 ? undefined : <Button tone="plain" onClick={() => setJournalQuery('')}>{L('Clear search', 'Effacer la recherche')}</Button>}
+              />
+            ) : (
+              <Table label={L('Ledger entries', 'Écritures comptables')}>
+                <thead>
+                  <tr>
+                    <th scope="col">{L('Entry', 'Écriture')}</th>
+                    <th scope="col">{L('Description', 'Libellé')}</th>
+                    <th scope="col">{L('Debit', 'Débit')}</th>
+                    <th scope="col">{L('Credit', 'Crédit')}</th>
+                    <th scope="col" className="text-right">{L('Amount', 'Montant')}</th>
+                    <th scope="col">{L('Recorded by', 'Saisi par')}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {pgJournal.pageItems.map((jrn) => (
+                    <tr key={jrn.id} className="h-11">
+                      <td><Two a={jrn.voucherNumber} b={jrn.entryDate.split('T')[0]} /></td>
+                      <td className="max-w-xs"><div className="truncate text-slate-700">{jrn.description}</div></td>
+                      <td><Two a={jrn.accountDebitName} b={jrn.accountDebitCode} /></td>
+                      <td><Two a={jrn.accountCreditName} b={jrn.accountCreditCode} /></td>
+                      <td className="text-right tabular-nums font-semibold text-slate-900 whitespace-nowrap">{xaf(jrn.amountXaf)}</td>
+                      <td className="text-slate-700">{jrn.recordedBy}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </Table>
+            )}
+            <Pagination {...pgJournal.bar} language={barLang} />
+          </Panel>
+        </>
+      )}
+
+      {/* Roles and permissions */}
+      {activeTab === 'rbac' && (
+        <Panel title={L('Roles and permissions', 'Rôles et droits')}>
+          <div className="grid gap-3 empty:hidden mb-4">
+            {remoteRoles.loadError && (
+              <Notice tone="warn" role="alert">
+                {L('Roles could not be loaded from the server', 'Impossible de charger les rôles depuis le serveur')} ({remoteRoles.loadError}). {L('Showing the copy saved on this device; it cannot be changed.', 'Affichage de la copie enregistrée sur cet appareil ; elle ne peut pas être modifiée.')}
+              </Notice>
+            )}
+            {rbacError && <Notice tone="danger" role="alert">{rbacError}</Notice>}
+          </div>
+          <Toolbar>
+            <SearchInput value={permQuery} onChange={setPermQuery} label={L('Search permissions', 'Rechercher un droit')} />
+          </Toolbar>
+          {permRows.length === 0 ? (
+            <EmptyState
+              title={L('No permission matches this search.', 'Aucun droit ne correspond à cette recherche.')}
+              action={<Button tone="plain" onClick={() => setPermQuery('')}>{L('Clear search', 'Effacer la recherche')}</Button>}
+            />
+          ) : (
+            <Table label={L('Roles and permissions', 'Rôles et droits')}>
+              <thead>
+                <tr>
+                  <th scope="col">{L('Permission', 'Droit')}</th>
+                  {rbacMatrix.map((role) => (
+                    <th key={role.roleKey} scope="col" className="text-center align-top min-w-28">
+                      <div>{role.name}</div>
+                      <div className="text-xs text-slate-500 font-normal">{role.description}</div>
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {permRows.map((perm) => (
+                  <tr key={perm.code}>
+                    <td><Two a={perm.label} b={perm.code} /></td>
+                    {rbacMatrix.map((role) => {
+                      const isAllowed = role.permissions.find((p) => p.code === perm.code)?.allowed ?? false;
+                      return (
+                        <td key={role.roleKey} className="text-center">
                           <button
-                            onClick={() => setSelectedPayslipForPrint(slip)}
-                            className="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-teal-50 text-teal-800 font-semibold border border-slate-200 cursor-pointer"
+                            type="button"
+                            onClick={() => handleToggleRbac(role.roleKey, perm.code)}
+                            disabled={rbacBusy}
+                            aria-pressed={isAllowed}
+                            title={`Toggle ${perm.label} for ${role.name}`}
+                            className={`w-10 h-10 rounded-lg inline-flex items-center justify-center border transition-colors cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed ${
+                              isAllowed ? 'bg-teal-700 border-teal-700 text-white' : 'bg-white border-slate-300 text-transparent hover:border-slate-400'
+                            }`}
                           >
-                            Bulletin de Paie
+                            <Check className="w-4 h-4" aria-hidden="true" />
                           </button>
                         </td>
+                      );
+                    })}
+                  </tr>
+                ))}
+              </tbody>
+            </Table>
+          )}
+          {roleApi && (
+            <div className="mt-4 pt-4 border-t border-slate-200/70">
+              <h3 className="text-sm font-semibold text-slate-900 mb-3">{L('Change history', 'Historique des modifications')}</h3>
+              {rbacHistory.length === 0 ? (
+                <p className="text-sm text-slate-500">{L('No permission changes recorded.', 'Aucune modification de droit enregistrée.')}</p>
+              ) : (
+                <div data-testid="rbac-history">
+                  <Table label={L('Change history', 'Historique des modifications')}>
+                    <thead>
+                      <tr>
+                        <th scope="col">{L('When', 'Quand')}</th>
+                        <th scope="col">{L('Role', 'Rôle')}</th>
+                        <th scope="col">{L('Permission', 'Droit')}</th>
+                        <th scope="col">{L('Change', 'Modification')}</th>
+                        <th scope="col">{L('Changed by', 'Modifié par')}</th>
                       </tr>
+                    </thead>
+                    <tbody>
+                      {pgHistory.pageItems.map((ev) => (
+                        <tr key={ev.eventId} className="h-11">
+                          <td className="tabular-nums whitespace-nowrap text-slate-700">{String(ev.occurredAt).replace('T', ' ').slice(0, 16)}</td>
+                          <td className="text-slate-900">{ev.roleKey}</td>
+                          <td className="text-slate-700">{ev.permissionCode}</td>
+                          <td><Badge tone={ev.allowed ? 'ok' : 'neutral'}>{ev.allowed ? L('Allowed', 'Autorisé') : L('Denied', 'Refusé')}</Badge></td>
+                          <td><Two a={ev.actorId} b={ev.reason || undefined} /></td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </Table>
+                  <Pagination {...pgHistory.bar} language={barLang} />
+                </div>
+              )}
+            </div>
+          )}
+        </Panel>
+      )}
+
+      {/* Hospital details */}
+      {activeTab === 'settings' && (
+        <Panel title={L('Hospital details', 'Fiche de l’hôpital')}>
+          <form onSubmit={handleSaveFacilityProfile} className="grid gap-4">
+            {saveSuccessMsg && <Notice tone="ok" role="status">{saveSuccessMsg}</Notice>}
+            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              <FormField label={L('Hospital name', 'Nom de l’hôpital')} required>{text(facilityProfile.facilityName, (v) => profile({ facilityName: v }), { required: true })}</FormField>
+              <FormField label={L('Legal entity', 'Entité juridique')} required>{text(facilityProfile.legalEntityName, (v) => profile({ legalEntityName: v }), { required: true })}</FormField>
+              <FormField label={L('Ministry code', 'Code du ministère')} required>{text(facilityProfile.minSanteCode, (v) => profile({ minSanteCode: v }), { required: true })}</FormField>
+              <FormField label={L('Category', 'Catégorie')}>
+                {(p) => (
+                  <select {...p} value={facilityProfile.facilityCategory} onChange={(e) => profile({ facilityCategory: e.target.value as FacilityAccountProfile['facilityCategory'] })} className={inputCls}>
+                    <option value="District Hospital">{L('District hospital', 'Hôpital de district')}</option>
+                    <option value="Sub-Divisional Hospital (CMA)">{L('Sub-divisional hospital (CMA)', 'Centre médical d’arrondissement (CMA)')}</option>
+                    <option value="Integrated Health Centre (CSI)">{L('Integrated health centre (CSI)', 'Centre de santé intégré (CSI)')}</option>
+                    <option value="Mobile Outreach Van">{L('Mobile clinic', 'Unité médicale mobile')}</option>
+                  </select>
+                )}
+              </FormField>
+              <FormField label={L('Health district', 'District de santé')}>{text(facilityProfile.healthDistrict, (v) => profile({ healthDistrict: v }))}</FormField>
+              <FormField label={L('Region', 'Région')}>{text(facilityProfile.region, (v) => profile({ region: v }))}</FormField>
+              <div className="sm:col-span-2 lg:col-span-3">
+                <FormField label={L('Address', 'Adresse')}>{text(facilityProfile.physicalAddress, (v) => profile({ physicalAddress: v }))}</FormField>
+              </div>
+            </div>
+            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 pt-4 border-t border-slate-200/70">
+              <FormField label={L('Opening hours', 'Horaires d’ouverture')}>{text(facilityProfile.operatingHours, (v) => profile({ operatingHours: v }))}</FormField>
+              <FormField label={L('Emergency phone', 'Téléphone d’urgence')}>{text(facilityProfile.emergencyHotline, (v) => profile({ emergencyHotline: v }))}</FormField>
+              <FormField label={L('Beds', 'Lits')}>
+                {(p) => <input {...p} type="number" value={facilityProfile.totalBedCapacity} onChange={(e) => profile({ totalBedCapacity: parseInt(e.target.value, 10) || 0 })} className={`${inputCls} tabular-nums`} />}
+              </FormField>
+              <FormField label={L('Medical director', 'Médecin directeur')}>{text(facilityProfile.directorName, (v) => profile({ directorName: v }))}</FormField>
+              <FormField label={L('Director phone', 'Téléphone du directeur')}>{text(facilityProfile.directorPhone, (v) => profile({ directorPhone: v }))}</FormField>
+              <FormField label={L('Ambulances', 'Ambulances')}>
+                {(p) => <input {...p} type="number" value={facilityProfile.activeAmbulances} onChange={(e) => profile({ activeAmbulances: parseInt(e.target.value, 10) || 0 })} className={`${inputCls} tabular-nums`} />}
+              </FormField>
+            </div>
+            <dl className="grid grid-cols-2 lg:grid-cols-4 gap-x-6 gap-y-4 pt-4 border-t border-slate-200/70">
+              <Fact label={L('Operating licence', 'Licence d’exploitation')} value={facilityProfile.licenseNumber || '—'} />
+              <Fact label={L('Licence valid until', 'Licence valable jusqu’au')} value={facilityProfile.licenseValidUntil || '—'} />
+              <Fact label={L('DHIS2 unit', 'Unité DHIS2')} value={facilityProfile.dhis2OrgUnitCode || '—'} />
+              <Fact label={L('Currency', 'Devise')} value={facilityProfile.currency} />
+              <Fact label={L('Sync interval', 'Intervalle de synchronisation')} value={facilityProfile.syncIntervalMinutes ? `${facilityProfile.syncIntervalMinutes} min` : '—'} />
+              <Fact label={L('Record ID', 'Identifiant')} value={facilityProfile.id || '—'} />
+            </dl>
+            <div className="flex justify-end"><Button type="submit">{L('Save changes', 'Enregistrer')}</Button></div>
+          </form>
+        </Panel>
+      )}
+
+      {/* Setup */}
+      {activeTab === 'onboarding' && (
+        <Panel title={L('Setup', 'Mise en route')}>
+          {onboardingCompleted ? (
+            <EmptyState
+              title={L('Setup complete', 'Mise en route terminée')}
+              body={`${onboardingForm.facilityName} ${L('is ready to use.', 'est prêt à être utilisé.')}`}
+              action={<Button onClick={() => { setOnboardingCompleted(false); setOnboardingStep(1); setActiveTab('settings'); }}>{L('Go to hospital details', 'Voir la fiche de l’hôpital')}</Button>}
+            />
+          ) : (
+            <div className="grid gap-4 max-w-3xl">
+              <div>
+                <p className="text-sm text-slate-600">{L('Step', 'Étape')} {onboardingStep} {L('of', 'sur')} 5 · {setupSteps[onboardingStep - 1]}</p>
+                <ol className="mt-2 grid grid-cols-2 sm:grid-cols-5 gap-2">
+                  {setupSteps.map((label, i) => {
+                    const n = i + 1;
+                    const state = onboardingStep > n ? 'done' : onboardingStep === n ? 'current' : 'todo';
+                    return (
+                      <li key={label} aria-current={state === 'current' ? 'step' : undefined}
+                        className={`flex items-center gap-1.5 rounded-lg border px-2 py-1.5 text-xs ${state === 'done' ? 'border-teal-200 bg-teal-50 text-teal-800' : state === 'current' ? 'border-teal-700 bg-white text-slate-900 font-semibold' : 'border-slate-200 bg-white text-slate-500'}`}>
+                        {state === 'done' ? <Check className="w-3.5 h-3.5 shrink-0" aria-hidden="true" /> : <span className="tabular-nums">{n}.</span>}
+                        <span className="truncate">{label}</span>
+                      </li>
                     );
                   })}
-                </tbody>
-              </table>
-            </div>
-          </div>
+                </ol>
+              </div>
 
-          {/* Printable Official Payslip Modal (Form 2.35 — Bulletin de Paie) */}
-          {selectedPayslipForPrint && (
-            <div className="fixed inset-0 z-50 bg-slate-950/60 flex items-center justify-center p-4">
-              <div className="bg-white border border-slate-200 rounded-xl max-w-2xl w-full p-6 space-y-4 shadow-sm text-xs">
-                <div className="flex items-start justify-between border-b border-slate-200 pb-3">
-                  <div>
-                    <div className="text-xs font-bold uppercase tracking-wider text-teal-700">
-                      République du Cameroun · Form 2.35 · Official Bulletin de Paie
-                    </div>
-                    <h3 className="text-base font-bold text-slate-900 mt-0.5">
-                      {facilityProfile.facilityName} — Bulletin de Paie ({selectedPayslipForPrint.periodMonth})
-                    </h3>
-                    <p className="text-xs text-slate-500 font-mono">
-                      Slip #: {selectedPayslipForPrint.payslipNumber} · CNPS Matricule: {selectedPayslipForPrint.cnpsMatricule}
-                    </p>
-                  </div>
-                  <button
-                    onClick={() => setSelectedPayslipForPrint(null)}
-                    className="px-2.5 py-1 rounded border border-slate-200 text-slate-500 hover:text-slate-900"
-                  >
-                    Close
-                  </button>
+              {onboardingStep === 1 && (
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <FormField label={L('Hospital name', 'Nom de l’hôpital')} required>{text(onboardingForm.facilityName, (v) => setup({ facilityName: v }))}</FormField>
+                  <FormField label={L('Ministry code', 'Code du ministère')} required>{text(onboardingForm.minSanteCode, (v) => setup({ minSanteCode: v }), { placeholder: 'MIN-LT-2026-402' })}</FormField>
+                  <FormField label={L('Region', 'Région')}>
+                    {(p) => (
+                      <select {...p} value={onboardingForm.region} onChange={(e) => setup({ region: e.target.value })} className={inputCls}>
+                        {['Centre', 'Littoral', 'West', 'North West', 'South West', 'North', 'Far North', 'Adamawa', 'East', 'South'].map((r) => <option key={r} value={r}>{r}</option>)}
+                      </select>
+                    )}
+                  </FormField>
+                  <FormField label={L('Health district', 'District de santé')}>{text(onboardingForm.healthDistrict, (v) => setup({ healthDistrict: v }))}</FormField>
                 </div>
+              )}
 
-                <div className="grid grid-cols-2 gap-3 p-3 rounded-lg bg-slate-50 border border-slate-200">
-                  <div>
-                    <span className="text-slate-500 block">Salarié / Employee:</span>
-                    <strong className="text-slate-900 text-sm">
-                      {selectedPayslipForPrint.employeeName}
-                    </strong>
-                    <span className="block text-xs text-slate-500">
-                      {selectedPayslipForPrint.role} · {selectedPayslipForPrint.department}
-                    </span>
-                  </div>
-                  <div className="text-right font-mono">
-                    <span className="text-slate-500 block">Slip ID: {selectedPayslipForPrint.id}</span>
-                    <span className="text-emerald-700 font-bold uppercase">
-                      Status: {selectedPayslipForPrint.status}
-                    </span>
-                  </div>
+              {onboardingStep === 2 && (
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
+                  {['General OPD', 'Triage & Emergency', 'Maternity & Labor Ward', 'Pediatric Ward', 'Clinical Laboratory', 'Pharmacy Store', 'Minor Surgery Theatre', 'Immunization & EPI', 'Mobile Outreach Van'].map((dept) => {
+                    const isSelected = onboardingForm.departments.includes(dept);
+                    return (
+                      <button
+                        key={dept}
+                        type="button"
+                        aria-pressed={isSelected}
+                        onClick={() => setup({ departments: isSelected ? onboardingForm.departments.filter((d) => d !== dept) : [...onboardingForm.departments, dept] })}
+                        className={`min-h-10 px-3 text-left text-sm rounded-lg border bg-white flex items-center justify-between gap-2 cursor-pointer ${
+                          isSelected ? 'border-teal-700 text-slate-900 font-medium' : 'border-slate-300 text-slate-700 hover:bg-slate-50'
+                        }`}
+                      >
+                        <span>{dept}</span>
+                        {isSelected ? <Check className="w-4 h-4 text-teal-700 shrink-0" aria-hidden="true" /> : null}
+                      </button>
+                    );
+                  })}
                 </div>
+              )}
 
-                <table className="w-full border-collapse text-xs">
-                  <thead>
-                    <tr className="border-b border-slate-200 text-slate-500 uppercase text-xs">
-                      <th className="py-2 text-left">Rubrique / Line Item</th>
-                      <th className="py-2 text-right">Gains (Earnings XAF)</th>
-                      <th className="py-2 text-right">Retenues Salarié (XAF)</th>
-                      <th className="py-2 text-right">Charges Patronales (XAF)</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-slate-200 font-mono">
-                    <tr>
-                      <td className="py-2 font-sans">Salaire de Base (Base Salary)</td>
-                      <td className="py-2 text-right">{selectedPayslipForPrint.baseSalaryXaf.toLocaleString()}</td>
-                      <td className="py-2 text-right">—</td>
-                      <td className="py-2 text-right">—</td>
-                    </tr>
-                    <tr>
-                      <td className="py-2 font-sans">Prime de Garde (On-Call Allowance)</td>
-                      <td className="py-2 text-right">{selectedPayslipForPrint.onCallAllowanceXaf.toLocaleString()}</td>
-                      <td className="py-2 text-right">—</td>
-                      <td className="py-2 text-right">—</td>
-                    </tr>
-                    <tr>
-                      <td className="py-2 font-sans">Prime de Risque Clinique (Hazard Allowance)</td>
-                      <td className="py-2 text-right">{selectedPayslipForPrint.clinicalRiskAllowanceXaf.toLocaleString()}</td>
-                      <td className="py-2 text-right">—</td>
-                      <td className="py-2 text-right">—</td>
-                    </tr>
-                    <tr>
-                      <td className="py-2 font-sans">Indemnité Logement & Transport</td>
-                      <td className="py-2 text-right">{selectedPayslipForPrint.transportHousingAllowanceXaf.toLocaleString()}</td>
-                      <td className="py-2 text-right">—</td>
-                      <td className="py-2 text-right">—</td>
-                    </tr>
-                    <tr className="bg-slate-50 font-bold">
-                      <td className="py-2 font-sans">TOTAL BRUT (Gross Salary)</td>
-                      <td className="py-2 text-right">{selectedPayslipForPrint.grossSalaryXaf.toLocaleString()}</td>
-                      <td className="py-2 text-right">—</td>
-                      <td className="py-2 text-right">—</td>
-                    </tr>
-                    <tr>
-                      <td className="py-2 font-sans">CNPS PVID Pension (4.2% Salarié / 4.2% Employeur, Plafond 750k)</td>
-                      <td className="py-2 text-right">—</td>
-                      <td className="py-2 text-right text-rose-600">-{selectedPayslipForPrint.cnpsPvidEmployeeXaf.toLocaleString()}</td>
-                      <td className="py-2 text-right">{selectedPayslipForPrint.cnpsPvidEmployerXaf.toLocaleString()}</td>
-                    </tr>
-                    <tr>
-                      <td className="py-2 font-sans">CNPS Prestations Familiales (7.0%) & Accidents du Travail (1.75%)</td>
-                      <td className="py-2 text-right">—</td>
-                      <td className="py-2 text-right">—</td>
-                      <td className="py-2 text-right">
-                        {(selectedPayslipForPrint.cnpsFamilyAllowanceEmployerXaf + selectedPayslipForPrint.cnpsWorkInjuryEmployerXaf).toLocaleString()}
-                      </td>
-                    </tr>
-                    <tr>
-                      <td className="py-2 font-sans">IRPP (Impôt sur le Revenu) + CAC (10% Centimes Additionnels)</td>
-                      <td className="py-2 text-right">—</td>
-                      <td className="py-2 text-right text-rose-600">
-                        -{(selectedPayslipForPrint.irppTaxXaf + selectedPayslipForPrint.cacSurtaxXaf).toLocaleString()}
-                      </td>
-                      <td className="py-2 text-right">—</td>
-                    </tr>
-                    <tr>
-                      <td className="py-2 font-sans">Crédit Foncier (CFC 1%) + Redevance Audio-Visuelle (RAV) + TDL</td>
-                      <td className="py-2 text-right">—</td>
-                      <td className="py-2 text-right text-rose-600">
-                        -{(selectedPayslipForPrint.creditFoncierEmployeeXaf + selectedPayslipForPrint.ravTaxXaf + selectedPayslipForPrint.tdlTaxXaf).toLocaleString()}
-                      </td>
-                      <td className="py-2 text-right">—</td>
-                    </tr>
-                  </tbody>
-                </table>
+              {onboardingStep === 3 && (
+                <p className="text-sm text-slate-700">
+                  {L('No prices are set yet. Set them under Prices once setup is finished.', 'Aucun tarif n’est encore défini. Définissez-les dans Tarifs une fois la mise en route terminée.')}
+                </p>
+              )}
 
-                <div className="p-3.5 rounded-xl bg-emerald-50 border border-emerald-300 flex items-center justify-between">
-                  <span className="font-bold text-emerald-900 uppercase">
-                    NET À PAYER (Net Salary Disbursed)
-                  </span>
-                  <span className="text-lg font-bold font-mono text-emerald-800">
-                    {selectedPayslipForPrint.netPayableXaf.toLocaleString()} FCFA (XAF)
-                  </span>
+              {onboardingStep === 4 && (
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <FormField label={L('Medical director', 'Médecin directeur')} required>{text(onboardingForm.directorName, (v) => setup({ directorName: v }))}</FormField>
+                  <FormField label={L('Director phone', 'Téléphone du directeur')} required>{text(onboardingForm.directorPhone, (v) => setup({ directorPhone: v }), { placeholder: '+237 677 000 000' })}</FormField>
+                  <FormField label={L('Emergency phone', 'Téléphone d’urgence')}>{text(onboardingForm.emergencyHotline, (v) => setup({ emergencyHotline: v }), { placeholder: '+237 222 000 112' })}</FormField>
+                  <FormField label={L('Beds', 'Lits')}>
+                    {(p) => <input {...p} type="number" value={onboardingForm.bedCount} onChange={(e) => setup({ bedCount: parseInt(e.target.value, 10) || 0 })} className={`${inputCls} tabular-nums`} />}
+                  </FormField>
                 </div>
+              )}
+
+              {onboardingStep === 5 && (
+                <p className="text-sm text-slate-700">
+                  {L('Finishing saves these details and marks the hospital as ready to use.', 'Terminer enregistre ces informations et marque l’hôpital comme prêt à être utilisé.')}
+                </p>
+              )}
+
+              <div className="flex flex-wrap justify-end gap-2 pt-4 border-t border-slate-200/70">
+                <Button tone="plain" disabled={onboardingStep === 1} onClick={() => setOnboardingStep((s) => s - 1)}>{L('Back', 'Retour')}</Button>
+                {onboardingStep < 5
+                  ? <Button onClick={() => setOnboardingStep((s) => s + 1)}>{L('Next', 'Suivant')}</Button>
+                  : <Button onClick={handleCompleteOnboarding}>{L('Finish setup', 'Terminer la mise en route')}</Button>}
               </div>
             </div>
           )}
-        </div>
+        </Panel>
       )}
-    </div>
+
+      {/* ---- Dialogs ---- */}
+      {editingTariff && (
+        <Modal
+          title={L('Change price', 'Modifier le prix')}
+          footer={
+            <>
+              <Button tone="plain" onClick={() => setEditingTariff(null)}>{L('Cancel', 'Annuler')}</Button>
+              <Button onClick={handleUpdateTariff}>{L('Save price', 'Enregistrer le prix')}</Button>
+            </>
+          }
+        >
+          <p className="text-sm text-slate-700">{editingTariff.name} ({editingTariff.minsanteTariffCode})</p>
+          <FormField
+            label={L('New price (XAF)', 'Nouveau prix (XAF)')}
+            hint={`${L('The change is recorded in the ledger account', 'La modification est inscrite au compte')} ${editingTariff.ledgerAccountCode} (${editingTariff.ledgerAccountName}).`}
+          >
+            {(p) => <input {...p} type="number" value={newTariffPrice} onChange={(e) => setNewTariffPrice(parseInt(e.target.value, 10) || 0)} className={`${inputCls} tabular-nums`} />}
+          </FormField>
+        </Modal>
+      )}
+
+      {isStaffModalOpen && editingStaff && (
+        <Modal
+          wide
+          title={editingStaff.id ? L('Edit staff member', 'Modifier l’agent') : L('New staff member', 'Nouvel agent')}
+          onSubmit={handleSaveStaff}
+          footer={
+            <>
+              <Button tone="plain" onClick={() => setIsStaffModalOpen(false)}>{L('Cancel', 'Annuler')}</Button>
+              <Button type="submit">{L('Save', 'Enregistrer')}</Button>
+            </>
+          }
+        >
+          {staffWriteError && <Notice tone="danger" role="alert">{staffWriteError}</Notice>}
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div className="sm:col-span-2">
+              <FormField label={L('Full name', 'Nom complet')} required>
+                {(p) => <input {...p} type="text" required value={editingStaff.fullName} onChange={(e) => setEditingStaff({ ...editingStaff, fullName: e.target.value })} className={inputCls} />}
+              </FormField>
+            </div>
+            <FormField label={L('Role', 'Fonction')}>
+              {(p) => (
+                <select {...p} value={editingStaff.role} onChange={(e) => setEditingStaff({ ...editingStaff, role: e.target.value as any })} className={inputCls}>
+                  {['Medical Director', 'Senior Clinician', 'Triage Nurse', 'Head Pharmacist', 'Lab Scientist', 'Billing & Cashier', 'Ward Matron', 'Community Agent'].map((r) => <option key={r} value={r}>{r}</option>)}
+                </select>
+              )}
+            </FormField>
+            <FormField label={L('Department', 'Service')}>
+              {(p) => (
+                <select {...p} value={editingStaff.department} onChange={(e) => setEditingStaff({ ...editingStaff, department: e.target.value as any })} className={inputCls}>
+                  {DEPARTMENTS.map((d) => <option key={d} value={d}>{d}</option>)}
+                </select>
+              )}
+            </FormField>
+            <FormField label={L('Contract', 'Contrat')}>
+              {(p) => (
+                <select {...p} value={editingStaff.contractType} onChange={(e) => setEditingStaff({ ...editingStaff, contractType: e.target.value as any })} className={inputCls}>
+                  {['Permanent (CDI)', 'Fixed-Term (CDD)', 'Ministry Civil Servant', 'Community Volunteer'].map((c) => <option key={c} value={c}>{c}</option>)}
+                </select>
+              )}
+            </FormField>
+            <FormField label={L('Status', 'Statut')}>
+              {(p) => (
+                <select {...p} value={editingStaff.status} onChange={(e) => setEditingStaff({ ...editingStaff, status: e.target.value as any })} className={inputCls}>
+                  {STAFF_STATUSES.map((s) => <option key={s} value={s}>{staffStatusLabel(s)}</option>)}
+                </select>
+              )}
+            </FormField>
+            <FormField label={L('Licence number', 'Numéro de licence')}>
+              {(p) => <input {...p} type="text" value={editingStaff.onmcLicenseNumber} onChange={(e) => setEditingStaff({ ...editingStaff, onmcLicenseNumber: e.target.value })} className={inputCls} />}
+            </FormField>
+            <FormField label={L('Licence expires', 'Expiration de la licence')}>
+              {(p) => <input {...p} type="date" value={editingStaff.licenseExpiryDate} onChange={(e) => setEditingStaff({ ...editingStaff, licenseExpiryDate: e.target.value })} className={inputCls} />}
+            </FormField>
+            <FormField label={L('Phone', 'Téléphone')}>
+              {(p) => <input {...p} type="tel" value={editingStaff.phone} onChange={(e) => setEditingStaff({ ...editingStaff, phone: e.target.value })} className={inputCls} />}
+            </FormField>
+            <FormField label={L('Email', 'E-mail')}>
+              {(p) => <input {...p} type="email" value={editingStaff.email} onChange={(e) => setEditingStaff({ ...editingStaff, email: e.target.value })} className={inputCls} />}
+            </FormField>
+            <FormField label={L('Appraisal (%)', 'Évaluation (%)')}>
+              {(p) => <input {...p} type="number" min="0" max="100" value={editingStaff.lastAppraisalScore || 85} onChange={(e) => setEditingStaff({ ...editingStaff, lastAppraisalScore: parseInt(e.target.value, 10) || 0 })} className={`${inputCls} tabular-nums`} />}
+            </FormField>
+            <FormField label={L('Leave left (days)', 'Congés restants (jours)')}>
+              {(p) => <input {...p} type="number" value={editingStaff.annualLeaveDaysRemaining} onChange={(e) => setEditingStaff({ ...editingStaff, annualLeaveDaysRemaining: parseInt(e.target.value, 10) || 0 })} className={`${inputCls} tabular-nums`} />}
+            </FormField>
+          </div>
+        </Modal>
+      )}
+
+      {activeTab === 'payroll' && slip && (
+        <Modal
+          wide
+          title={`${L('Payslip', 'Bulletin de paie')} · ${slip.periodMonth}`}
+          footer={<Button tone="plain" onClick={() => setSelectedPayslipForPrint(null)}>{L('Close', 'Fermer')}</Button>}
+        >
+          <dl className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-4">
+            <Fact label={L('Employee', 'Agent')} value={slip.employeeName} hint={[slip.role, slip.department].filter(Boolean).join(' · ') || undefined} />
+            <Fact label={L('Employer', 'Employeur')} value={facilityProfile.facilityName} />
+            <Fact label={L('Payslip number', 'Numéro du bulletin')} value={slip.payslipNumber} hint={slip.cnpsMatricule ? `CNPS ${slip.cnpsMatricule}` : undefined} />
+            <Fact label={L('Status', 'Statut')} value={sentence(slip.status)} hint={`ID ${slip.id}`} />
+          </dl>
+          <Table label={L('Payslip lines', 'Lignes du bulletin')}>
+            <thead>
+              <tr>
+                <th scope="col">{L('Line', 'Rubrique')}</th>
+                <th scope="col" className="text-right">{L('Earnings', 'Gains')}</th>
+                <th scope="col" className="text-right">{L('Employee deductions', 'Retenues salarié')}</th>
+                <th scope="col" className="text-right">{L('Employer charges', 'Charges patronales')}</th>
+              </tr>
+            </thead>
+            <tbody className="[&_td:not(:first-child)]:text-right [&_td:not(:first-child)]:tabular-nums">
+              <tr><td>{L('Base salary', 'Salaire de base')}</td><td>{slip.baseSalaryXaf.toLocaleString()}</td><td>—</td><td>—</td></tr>
+              <tr><td>{L('On-call allowance', 'Prime de garde')}</td><td>{slip.onCallAllowanceXaf.toLocaleString()}</td><td>—</td><td>—</td></tr>
+              <tr><td>{L('Risk allowance', 'Prime de risque')}</td><td>{slip.clinicalRiskAllowanceXaf.toLocaleString()}</td><td>—</td><td>—</td></tr>
+              <tr><td>{L('Housing and transport', 'Logement et transport')}</td><td>{slip.transportHousingAllowanceXaf.toLocaleString()}</td><td>—</td><td>—</td></tr>
+              <tr className="font-semibold"><td>{L('Gross pay', 'Salaire brut')}</td><td>{slip.grossSalaryXaf.toLocaleString()}</td><td>—</td><td>—</td></tr>
+              <tr><td>{L('CNPS pension (4.2% each)', 'CNPS pension (4,2 % chacun)')}</td><td>—</td><td>-{slip.cnpsPvidEmployeeXaf.toLocaleString()}</td><td>{slip.cnpsPvidEmployerXaf.toLocaleString()}</td></tr>
+              <tr><td>{L('CNPS family (7%) and work injury (1.75%)', 'CNPS prestations familiales (7 %) et accidents du travail (1,75 %)')}</td><td>—</td><td>—</td><td>{(slip.cnpsFamilyAllowanceEmployerXaf + slip.cnpsWorkInjuryEmployerXaf).toLocaleString()}</td></tr>
+              <tr><td>{L('Income tax (IRPP) and CAC', 'Impôt sur le revenu (IRPP) et CAC')}</td><td>—</td><td>-{(slip.irppTaxXaf + slip.cacSurtaxXaf).toLocaleString()}</td><td>—</td></tr>
+              <tr><td>{L('Crédit foncier, RAV and TDL', 'Crédit foncier, RAV et TDL')}</td><td>—</td><td>-{(slip.creditFoncierEmployeeXaf + slip.ravTaxXaf + slip.tdlTaxXaf).toLocaleString()}</td><td>—</td></tr>
+            </tbody>
+          </Table>
+          <p className="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-slate-200/70">
+            <span className="text-sm font-semibold text-slate-900">{L('Net pay', 'Net à payer')}</span>
+            <span className="text-lg font-semibold tabular-nums text-slate-900">{slip.netPayableXaf.toLocaleString()} XAF</span>
+          </p>
+        </Modal>
+      )}
+    </Page>
   );
 };

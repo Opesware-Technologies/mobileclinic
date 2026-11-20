@@ -18,9 +18,9 @@ test('flag OFF: offline registration still works and the patient is listed', asy
   const api = mockApi({});
   await scenario('flag_off_offline_registration', api, 'admin', async (page) => {
     await nav(page, 'Patient directory');
-    await page.getByText('Intake New Patient').click();
+    await page.getByRole('button', { name: 'Register patient' }).click();
     await page.getByPlaceholder('e.g. Fatima Diallo').fill('Synthetic Offline Newcomer');
-    await page.getByText('Save to SQLite Registry').click();
+    await page.getByRole('button', { name: 'Save patient' }).click();
     await page.getByText('Synthetic Offline Newcomer').first().waitFor();
     assert.equal(api.requests.filter((r) => r.path.startsWith('/api/v1/patient-access')).length, 0);
   });
@@ -34,10 +34,10 @@ test('patient_access ON: list from the API, registration POSTs with an Idempoten
   await scenario('patients_api', api, 'admin', async (page) => {
     await nav(page, 'Patient directory');
     await page.getByText('Synthetic Server Patient').first().waitFor();
-    await page.getByText('Intake New Patient').click();
+    await page.getByRole('button', { name: 'Register patient' }).click();
     await page.getByPlaceholder('e.g. Fatima Diallo').fill('Synthetic Api Newcomer');
     const sent = page.waitForRequest((q) => q.method() === 'POST' && q.url().endsWith('/api/v1/patient-access/patients'));
-    await page.getByText('Save to SQLite Registry').click();
+    await page.getByRole('button', { name: 'Save patient' }).click();
     await sent;
     await page.getByText('Synthetic Api Newcomer').first().waitFor();
     const post = api.requests.find((r) => r.method === 'POST' && r.path === '/api/v1/patient-access/patients');
@@ -118,21 +118,21 @@ test('revenue_cycle ON: invoice created on the server, overpayment refused visib
   });
   await scenario('revenue_invoice_overpayment', api, 'admin', async (page) => {
     await nav(page, 'Revenue and billing');
-    await page.getByRole('button', { name: /Create Itemized Invoice/ }).click();
+    await page.getByRole('button', { name: 'New invoice', exact: true }).click();
     await page.getByLabel('Add from your price list').selectOption({ label: 'Synthetic Consultation (1,234 XAF)' });
     await page.getByRole('button', { name: 'Add line', exact: true }).click();
     const created = page.waitForRequest((q) => q.method() === 'POST' && q.url().endsWith('/api/v1/revenue-cycle/invoices'));
-    await page.getByRole('button', { name: /Issue Itemized Invoice/ }).click();
+    await page.getByRole('button', { name: /Issue invoice/ }).click();
     const post = await created;
     assert.equal(post.postDataJSON().lines[0].unitPrice, 1234);
     assert.match(post.headers()['idempotency-key'] ?? '', /\S{8,}/);
     await page.getByText('inv-e2e-1').first().waitFor();
     await page.getByRole('button', { name: 'Close receipt' }).click();
     await page.getByText('Synthetic Payer').first().waitFor();
-    await page.getByText('Settle Bill').first().click();
-    await page.getByRole('button', { name: 'Cash Desk', exact: true }).click();
-    await page.getByLabel('Settlement amount').fill('999999');
-    await page.getByRole('button', { name: /Record .* XAF Settlement/ }).click();
+    await page.getByRole('button', { name: 'Take payment', exact: true }).first().click();
+    await page.getByRole('tab', { name: 'Cash', exact: true }).click();
+    await page.getByLabel('Amount (XAF)').fill('999999');
+    await page.getByRole('button', { name: /Record .* XAF/ }).click();
     await page.getByRole('alert').filter({ hasText: 'payment exceeds the balance due' }).first().waitFor();
   });
 });

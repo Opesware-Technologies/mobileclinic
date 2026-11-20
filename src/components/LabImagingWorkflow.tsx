@@ -7,20 +7,56 @@
  * Developed by Opes Health Systems
  */
 
-import React, { useState } from 'react';
-import { Image as ImageIcon, Plus, X } from 'lucide-react';
+import React, { useId, useState } from 'react';
+import { Plus, X } from 'lucide-react';
 import type { Language, RadiologyStudy } from '../types/index.ts';
 import { offlineDb } from '../db/offlineSqlEngine.ts';
 import { useDiagnosticsSource } from '../api/diagnosticsSource';
 import { toProblemInfo } from '../api/apiCommon';
+import { Badge, Button, EmptyState, FormField, PageHeader, Table, controlCls } from './ui/index.tsx';
+import { Page, Panel, Segmented, StatGrid, StatTile, Toolbar } from './ui/page.tsx';
+import { Pagination, SearchInput, useDebouncedValue, usePagination } from './ui/list.tsx';
 
 interface LabImagingWorkflowProps {
   language: Language;
   onDataMutated?: () => void;
 }
 
+type StudyRow = RadiologyStudy & { patientName?: string };
+type StatusFilter = 'all' | 'pending' | 'reported';
+
+const fieldCls = `${controlCls} h-10`;
+
+const MODALITY: Record<RadiologyStudy['type'], { en: string; fr: string }> = {
+  xray: { en: 'X-ray', fr: 'Radiographie' },
+  ultrasound: { en: 'Ultrasound', fr: 'Échographie' },
+  ct: { en: 'CT scan', fr: 'Scanner' },
+  mri: { en: 'MRI', fr: 'IRM' },
+};
+
+/** Solid white dialog: one title, close button, content; actions go bottom right inside the content. */
+const Dialog: React.FC<{ title: string; closeLabel: string; onClose: () => void; children: React.ReactNode }> = ({ title, closeLabel, onClose, children }) => {
+  const id = useId();
+  return (
+    <div className="fixed inset-0 z-50 overflow-y-auto bg-slate-900/50" role="dialog" aria-modal="true" aria-labelledby={id}>
+      <div className="flex min-h-full items-center justify-center p-4">
+        <div className="w-full max-w-lg rounded-2xl border border-slate-200 bg-white p-5 sm:p-6">
+          <div className="mb-4 flex items-start justify-between gap-3">
+            <h2 id={id} className="min-w-0 break-words text-base font-semibold text-slate-900">{title}</h2>
+            <button type="button" onClick={onClose} aria-label={closeLabel} className="-mr-2 -mt-2 inline-flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100">
+              <X className="h-5 w-5" aria-hidden="true" />
+            </button>
+          </div>
+          {children}
+        </div>
+      </div>
+    </div>
+  );
+};
+
 export const LabImagingWorkflow: React.FC<LabImagingWorkflowProps> = ({ language, onDataMutated }) => {
   const fr = language === 'fr';
+  const tr = (en: string, french: string) => (fr ? french : en);
   const source = useDiagnosticsSource();
   const apiMode = source.mode === 'api';
   const [actionError, setActionError] = useState<string | null>(null);
@@ -32,7 +68,7 @@ export const LabImagingWorkflow: React.FC<LabImagingWorkflowProps> = ({ language
     finally { setBusy(false); }
   };
   const patients = apiMode ? [] : offlineDb.getPatients();
-  const radiologyStudies: Array<RadiologyStudy & { patientName?: string }> = source.radiologyStudies ?? offlineDb.getRadiologyStudies();
+  const radiologyStudies: StudyRow[] = source.radiologyStudies ?? offlineDb.getRadiologyStudies();
   const pendingCount = radiologyStudies.filter((s) => s.status !== 'completed').length;
   const reportedCount = radiologyStudies.length - pendingCount;
 
@@ -45,12 +81,33 @@ export const LabImagingWorkflow: React.FC<LabImagingWorkflowProps> = ({ language
   const [radInterpretation, setRadInterpretation] = useState('');
   const [editingRadStudy, setEditingRadStudy] = useState<RadiologyStudy | null>(null);
 
+  // List state (view only): search, status filter, pagination
+  const [searchQuery, setSearchQuery] = useState('');
+  const [statusFilter, setStatusFilter] = useState<StatusFilter>('all');
+  const debouncedSearch = useDebouncedValue(searchQuery);
+  const patientOf = (study: StudyRow) => patients.find((p) => p.id === study.patientId);
+  const modalityLabel = (type: RadiologyStudy['type']) => (MODALITY[type] ? MODALITY[type][fr ? 'fr' : 'en'] : String(type));
+  const q = debouncedSearch.trim().toLowerCase();
+  const filteredStudies = radiologyStudies.filter((study) => {
+    const reported = study.status === 'completed';
+    if (statusFilter === 'pending' && reported) return false;
+    if (statusFilter === 'reported' && !reported) return false;
+    if (!q) return true;
+    const pat = patientOf(study);
+    return [study.id, study.bodyPart, study.type, pat?.fullName, pat?.clinicNumber, study.patientName]
+      .some((v) => (v ?? '').toLowerCase().includes(q));
+  });
+  const pg = usePagination(filteredStudies, { pageSize: 20, resetKey: `${debouncedSearch}|${statusFilter}` });
+
   const handleCreateRadiologyOrder = (e: React.FormEvent) => {
     e.preventDefault();
     if (!radPatientId || !radBodyPart.trim()) return;
     if (apiMode) {
       if (radFindings.trim() || radInterpretation.trim()) {
-        setActionError('Findings and interpretation cannot be sent with the order in server mode: order the study, then use "Record Radiology Report".');
+        setActionError(tr(
+          'The clinical indication cannot be sent with the order: place the order, then use "Record report".',
+          'L’indication clinique ne peut pas être envoyée avec la demande : passez la demande, puis utilisez « Saisir le compte rendu ».',
+        ));
         return;
       }
       void runApiWrite('Radiology order was not placed', () => source.orderRadiology({ patientId: radPatientId.trim(), studyType: radType, bodyPart: radBodyPart.trim() }))
@@ -87,302 +144,219 @@ export const LabImagingWorkflow: React.FC<LabImagingWorkflowProps> = ({ language
     onDataMutated?.();
   };
 
-  return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 py-6 space-y-6 text-sm" data-testid="radiology-worklist">
-      {source.loadError && (
-        <div role="alert" className="p-3 rounded-lg text-amber-900 border border-amber-300 text-sm font-semibold">
-          Could not load radiology data from the server ({source.loadError}). Showing the offline copy, which may be out of date.
-        </div>
-      )}
-      {actionError && (
-        <div role="alert" className="p-3 rounded-lg text-rose-800 border border-rose-300 text-sm font-semibold flex items-start justify-between gap-3">
-          <span>{actionError}</span>
-          <button type="button" onClick={() => setActionError(null)} aria-label="Dismiss error" className="shrink-0 cursor-pointer">x</button>
-        </div>
-      )}
-      <header className="flex flex-wrap items-center gap-3 border-b border-slate-200 pb-4">
-        <h1 className="text-xl font-bold text-slate-900 flex items-center gap-2">
-          <ImageIcon className="w-6 h-6 text-teal-700" aria-hidden="true" />
-          {fr ? 'Liste de travail radiologie & imagerie' : 'Radiology & imaging worklist'}
-        </h1>
-        <span className="text-sm text-slate-700" data-testid="radiology-counts">
-          {fr ? `${pendingCount} en attente de compte rendu · ${reportedCount} rendus` : `${pendingCount} awaiting report · ${reportedCount} reported`}
-        </span>
-      </header>
-        <div className="space-y-4">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <div>
-              <h3 className="text-sm font-bold text-slate-900 uppercase tracking-wider">
-                Diagnostic Radiology & Imaging Studies ({radiologyStudies.length})
-              </h3>
-              <span className="text-xs text-slate-500 font-mono">
-                DICOM Study Registry & Radiologist Clinical Impressions
-              </span>
-            </div>
-            <button
-              onClick={() => {
-                if (apiMode) setRadPatientId('');
-                else if (patients.length > 0) setRadPatientId(patients[0].id);
-                setIsRadiologyOrderOpen(true);
-              }}
-              className="px-3.5 py-2 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-xs font-bold flex items-center gap-1.5 self-start sm:self-auto cursor-pointer"
-            >
-              <Plus className="w-3.5 h-3.5" />
-              <span>Order Imaging Study</span>
-            </button>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            {radiologyStudies.map((study) => {
-              const pat = patients.find((p) => p.id === study.patientId);
-              return (
-                <div
-                  key={study.id}
-                  className="bg-white p-5 rounded-2xl border border-slate-200 space-y-4 flex flex-col justify-between"
-                >
-                  <div className="space-y-4">
-                    <div className="flex items-center justify-between">
-                      <span className="text-xs font-mono font-bold text-teal-700 uppercase">
-                        {study.id}
-                      </span>
-                      <span
-                        className={`text-xs font-bold uppercase ${
-                          study.status === 'completed'
-                            ? 'text-emerald-600'
-                            : 'text-amber-600'
-                        }`}
-                      >
-                        {study.status}
-                      </span>
-                    </div>
-
-                    <div className="flex items-center gap-3">
-                      <div className="w-14 h-14 rounded-xl bg-slate-900 flex items-center justify-center text-slate-400 border border-slate-800 overflow-hidden shrink-0">
-                        {study.imageUrl ? (
-                          <img
-                            src={study.imageUrl}
-                            alt={study.bodyPart}
-                            className="w-full h-full object-cover"
-                          />
-                        ) : (
-                          <ImageIcon className="w-7 h-7 opacity-40 text-white" />
-                        )}
-                      </div>
-                      <div>
-                        <h4 className="text-sm font-bold text-slate-900 uppercase tracking-tight">
-                          {study.type.toUpperCase()} · {study.bodyPart}
-                        </h4>
-                        <p className="text-xs font-bold text-teal-700">
-                          {pat?.fullName || study.patientName || 'Patient Record'} ({pat?.clinicNumber})
-                        </p>
-                        <span className="text-xs text-slate-400 font-mono">
-                          Ordered: {new Date(study.orderedAt).toLocaleDateString()}
-                        </span>
-                      </div>
-                    </div>
-
-                    {study.findings && (
-                      <div className="text-xs text-slate-600">
-                        <strong className="text-slate-900">
-                          Findings:
-                        </strong>{' '}
-                        {study.findings}
-                      </div>
-                    )}
-
-                    <div className="p-3 bg-slate-50 rounded-xl border border-slate-200/80 text-xs text-slate-600">
-                      <strong className="block text-slate-900 uppercase text-xs tracking-wider mb-1 font-bold">
-                        Radiologist Clinical Impression:
-                      </strong>
-                      {study.interpretation ||
-                        'Awaiting formal review by district radiologist.'}
-                    </div>
-                  </div>
-
-                  <div className="pt-2 flex justify-end">
-                    <button
-                      onClick={() => {
-                        setEditingRadStudy(study);
-                        setRadFindings(study.findings || '');
-                        setRadInterpretation(study.interpretation || '');
-                      }}
-                      className="px-3 py-1.5 rounded-xl border border-slate-200 hover:border-teal-600 text-xs font-semibold text-slate-700 transition-colors cursor-pointer"
-                    >
-                      {study.interpretation
-                        ? 'Update Radiology Report'
-                        : 'Record Radiology Report'}
-                    </button>
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-
-          {/* Order New Imaging Study Modal */}
-          {isRadiologyOrderOpen && (
-            <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50  p-4">
-              <div className="bg-white rounded-2xl max-w-md w-full border border-slate-200 overflow-hidden">
-                <div className="px-6 py-4 border-b border-slate-200 flex items-center justify-between bg-slate-50">
-                  <h3 className="text-sm font-bold text-slate-900">
-                    Order Radiology / Ultrasound Study
-                  </h3>
-                  <button
-                    onClick={() => setIsRadiologyOrderOpen(false)}
-                    className="text-slate-400 hover:text-slate-600 cursor-pointer"
-                  >
-                    <X className="w-5 h-5" />
-                  </button>
-                </div>
-                <form onSubmit={handleCreateRadiologyOrder} className="p-6 space-y-4">
-                  <div>
-                    <label className="block text-xs font-bold text-slate-700 mb-1">
-                      Patient *
-                    </label>
-                    {apiMode ? (
-                      <input
-                        aria-label="Radiology patient ID"
-                        value={radPatientId}
-                        onChange={(e) => setRadPatientId(e.target.value)}
-                        placeholder="Patient ID from the patient registry"
-                        className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs text-slate-900"
-                      />
-                    ) : (
-                    <select
-                      value={radPatientId}
-                      onChange={(e) => setRadPatientId(e.target.value)}
-                      className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs text-slate-900"
-                    >
-                      {patients.map((p) => (
-                        <option key={p.id} value={p.id}>
-                          {p.fullName} ({p.clinicNumber})
-                        </option>
-                      ))}
-                    </select>
-                    )}
-                  </div>
-                  <div className="grid grid-cols-2 gap-3">
-                    <div>
-                      <label className="block text-xs font-bold text-slate-700 mb-1">
-                        Modality
-                      </label>
-                      <select
-                        value={radType}
-                        onChange={(e) => setRadType(e.target.value as any)}
-                        className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs text-slate-900"
-                      >
-                        <option value="xray">X-Ray (Radiographie)</option>
-                        <option value="ultrasound">Ultrasound (Échographie)</option>
-                        <option value="ct">CT Scan (Scanner)</option>
-                        <option value="mri">MRI (IRM)</option>
-                      </select>
-                    </div>
-                    <div>
-                      <label className="block text-xs font-bold text-slate-700 mb-1">
-                        Anatomical Region *
-                      </label>
-                      <input
-                        type="text"
-                        value={radBodyPart}
-                        onChange={(e) => setRadBodyPart(e.target.value)}
-                        className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs text-slate-900"
-                        required
-                      />
-                    </div>
-                  </div>
-                  <div>
-                    <label className="block text-xs font-bold text-slate-700 mb-1">
-                      Initial Findings / Clinical Indication
-                    </label>
-                    <textarea
-                      rows={2}
-                      value={radFindings}
-                      onChange={(e) => setRadFindings(e.target.value)}
-                      placeholder="Enter clinical indication or preliminary findings..."
-                      className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs text-slate-900"
-                    />
-                  </div>
-                  <div className="flex justify-end gap-2 pt-2">
-                    <button
-                      type="button"
-                      onClick={() => setIsRadiologyOrderOpen(false)}
-                      className="px-4 py-2 rounded-xl border border-slate-200 text-xs font-semibold text-slate-600 cursor-pointer"
-                    >
-                      Cancel
-                    </button>
-                    <button
-                      type="submit"
-                      disabled={busy}
-                      className="px-4 py-2 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-xs font-bold cursor-pointer"
-                    >
-                      {busy ? (fr ? "En cours…" : "Working…") : "Submit Imaging Order"}
-                    </button>
-                  </div>
-                </form>
-              </div>
-            </div>
-          )}
-
-          {/* Update Radiology Report Modal */}
-          {editingRadStudy && (
-            <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50  p-4">
-              <div className="bg-white rounded-2xl max-w-md w-full border border-slate-200 overflow-hidden">
-                <div className="px-6 py-4 border-b border-slate-200 flex items-center justify-between bg-slate-50">
-                  <h3 className="text-sm font-bold text-slate-900">
-                    Radiologist Report · {editingRadStudy.id}
-                  </h3>
-                  <button
-                    onClick={() => setEditingRadStudy(null)}
-                    className="text-slate-400 hover:text-slate-600 cursor-pointer"
-                  >
-                    <X className="w-5 h-5" />
-                  </button>
-                </div>
-                <form onSubmit={handleSaveRadiologyReport} className="p-6 space-y-4">
-                  <div>
-                    <label className="block text-xs font-bold text-slate-700 mb-1">
-                      Radiological Findings *
-                    </label>
-                    <textarea
-                      rows={3}
-                      value={radFindings}
-                      onChange={(e) => setRadFindings(e.target.value)}
-                      className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs text-slate-900"
-                      required
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-xs font-bold text-slate-700 mb-1">
-                      Formal Clinical Impression *
-                    </label>
-                    <textarea
-                      rows={2}
-                      value={radInterpretation}
-                      onChange={(e) => setRadInterpretation(e.target.value)}
-                      className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs text-slate-900"
-                      required
-                    />
-                  </div>
-                  <div className="flex justify-end gap-2 pt-2">
-                    <button
-                      type="button"
-                      onClick={() => setEditingRadStudy(null)}
-                      className="px-4 py-2 rounded-xl border border-slate-200 text-xs font-semibold text-slate-600 cursor-pointer"
-                    >
-                      Cancel
-                    </button>
-                    <button
-                      type="submit"
-                      disabled={busy}
-                      className="px-4 py-2 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-xs font-bold cursor-pointer"
-                    >
-                      {busy ? (fr ? "En cours…" : "Working…") : "Verify & Save Report"}
-                    </button>
-                  </div>
-                </form>
-              </div>
-            </div>
-          )}
-        </div>
+  const dialogOpen = isRadiologyOrderOpen || !!editingRadStudy;
+  const errorBox = actionError && (
+    <div role="alert" className="flex items-start justify-between gap-3 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800">
+      <span className="min-w-0 break-words">{actionError}</span>
+      <button type="button" onClick={() => setActionError(null)} aria-label={tr('Dismiss error', 'Fermer le message')} className="-my-1 -mr-1 inline-flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-md hover:bg-red-100">
+        <X className="h-4 w-4" aria-hidden="true" />
+      </button>
     </div>
+  );
+  const cancelLabel = tr('Cancel', 'Annuler');
+  const closeLabel = tr('Close', 'Fermer');
+  const workingLabel = tr('Working…', 'En cours…');
+
+  return (
+    <Page data-testid="radiology-worklist">
+      {source.loadError && (
+        <div role="alert" className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-800">
+          {tr(
+            `Could not load radiology data from the server (${source.loadError}). Showing the offline copy, which may be out of date.`,
+            `Impossible de charger les données de radiologie depuis le serveur (${source.loadError}). La copie hors ligne affichée peut ne pas être à jour.`,
+          )}
+        </div>
+      )}
+      {!dialogOpen && errorBox}
+
+      <PageHeader
+        title={tr('Radiology worklist', 'Liste de travail radiologie')}
+        actions={
+          <Button
+            onClick={() => {
+              if (apiMode) setRadPatientId('');
+              else if (patients.length > 0) setRadPatientId(patients[0].id);
+              setIsRadiologyOrderOpen(true);
+            }}
+          >
+            <Plus className="h-4 w-4" aria-hidden="true" />
+            {tr('Order imaging study', 'Demander un examen')}
+          </Button>
+        }
+      />
+
+      <div data-testid="radiology-counts">
+        <StatGrid>
+          <StatTile label={tr('Awaiting report', 'En attente de compte rendu')} value={pendingCount} tone={pendingCount > 0 ? 'warn' : 'neutral'} />
+          <StatTile label={tr('Reported', 'Comptes rendus faits')} value={reportedCount} />
+          <StatTile label={tr('All studies', 'Tous les examens')} value={radiologyStudies.length} />
+        </StatGrid>
+      </div>
+
+      <Segmented<StatusFilter>
+        label={tr('Report status', 'État du compte rendu')}
+        value={statusFilter}
+        onChange={setStatusFilter}
+        options={[
+          { value: 'all', label: tr('All', 'Tous') },
+          { value: 'pending', label: tr('Awaiting report', 'En attente') },
+          { value: 'reported', label: tr('Reported', 'Rendus') },
+        ]}
+      />
+
+      <Panel>
+        <Toolbar>
+          <SearchInput
+            value={searchQuery}
+            onChange={setSearchQuery}
+            label={tr('Search studies', 'Rechercher un examen')}
+            placeholder={tr('Search by patient, body region or study number', 'Rechercher par patient, région ou numéro d’examen')}
+          />
+        </Toolbar>
+
+        {filteredStudies.length === 0 ? (
+          <EmptyState
+            title={tr('No imaging studies match.', 'Aucun examen ne correspond.')}
+            action={(searchQuery || statusFilter !== 'all') ? (
+              <Button tone="plain" onClick={() => { setSearchQuery(''); setStatusFilter('all'); }}>{tr('Clear filters', 'Effacer les filtres')}</Button>
+            ) : undefined}
+          />
+        ) : (
+          <Table label={tr('Imaging studies', 'Examens d’imagerie')}>
+            <thead>
+              <tr>
+                <th scope="col">{tr('Study', 'Examen')}</th>
+                <th scope="col">{tr('Patient', 'Patient')}</th>
+                <th scope="col">{tr('Ordered', 'Demandé le')}</th>
+                <th scope="col">{tr('Status', 'État')}</th>
+                <th scope="col">{tr('Findings / impression', 'Constatations / conclusion')}</th>
+                <th scope="col" className="text-right">{tr('Action', 'Action')}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {pg.pageItems.map((study) => {
+                const pat = patientOf(study);
+                const reported = study.status === 'completed';
+                return (
+                  <tr key={study.id} className="align-top">
+                    <td className="min-w-44">
+                      <div className="flex items-start gap-3">
+                        {study.imageUrl && (
+                          <img src={study.imageUrl} alt={study.bodyPart} className="h-10 w-10 shrink-0 rounded-md border border-slate-200 bg-slate-900 object-cover" />
+                        )}
+                        <div className="min-w-0">
+                          <div className="font-medium text-slate-900">{study.bodyPart}</div>
+                          <div className="text-xs text-slate-500">{modalityLabel(study.type)} · {study.id}</div>
+                        </div>
+                      </div>
+                    </td>
+                    <td className="min-w-40">
+                      <div className="text-slate-900">{pat?.fullName || study.patientName || tr('Unknown patient', 'Patient inconnu')}</div>
+                      {pat?.clinicNumber && <div className="text-xs text-slate-500">{pat.clinicNumber}</div>}
+                    </td>
+                    <td className="whitespace-nowrap tabular-nums text-slate-600">{new Date(study.orderedAt).toLocaleDateString()}</td>
+                    <td>
+                      <Badge tone={reported ? 'ok' : 'warn'}>{reported ? tr('Reported', 'Rendu') : tr('Awaiting report', 'En attente')}</Badge>
+                    </td>
+                    <td className="max-w-xs text-slate-600">
+                      {study.findings && (
+                        <div className="line-clamp-2 text-xs" title={study.findings}>
+                          <span className="font-medium text-slate-700">{tr('Findings', 'Constatations')}:</span> {study.findings}
+                        </div>
+                      )}
+                      <div className="line-clamp-2" title={study.interpretation || undefined}>
+                        {study.interpretation || <span className="text-slate-400">{tr('Awaiting radiologist review', 'En attente de lecture par le radiologue')}</span>}
+                      </div>
+                    </td>
+                    <td className="text-right">
+                      <Button
+                        size="sm"
+                        tone={study.interpretation ? 'plain' : 'primary'}
+                        className="whitespace-nowrap"
+                        onClick={() => {
+                          setEditingRadStudy(study);
+                          setRadFindings(study.findings || '');
+                          setRadInterpretation(study.interpretation || '');
+                        }}
+                      >
+                        {study.interpretation ? tr('Update report', 'Modifier le compte rendu') : tr('Record report', 'Saisir le compte rendu')}
+                      </Button>
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </Table>
+        )}
+        <Pagination {...pg.bar} language={language} />
+      </Panel>
+
+      {/* Order new imaging study */}
+      {isRadiologyOrderOpen && (
+        <Dialog title={tr('Order imaging study', 'Demander un examen d’imagerie')} closeLabel={closeLabel} onClose={() => setIsRadiologyOrderOpen(false)}>
+          <form onSubmit={handleCreateRadiologyOrder} className="space-y-4">
+            <FormField label={apiMode ? tr('Patient ID', 'Identifiant du patient') : tr('Patient', 'Patient')} required>
+              {(p) => apiMode ? (
+                <input {...p} aria-label="Radiology patient ID" value={radPatientId} onChange={(e) => setRadPatientId(e.target.value)} className={fieldCls} />
+              ) : (
+                <select {...p} value={radPatientId} onChange={(e) => setRadPatientId(e.target.value)} className={fieldCls}>
+                  {patients.map((pt) => (
+                    <option key={pt.id} value={pt.id}>{pt.fullName} ({pt.clinicNumber})</option>
+                  ))}
+                </select>
+              )}
+            </FormField>
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <FormField label={tr('Modality', 'Modalité')}>
+                {(p) => (
+                  <select {...p} value={radType} onChange={(e) => setRadType(e.target.value as any)} className={fieldCls}>
+                    {(Object.keys(MODALITY) as Array<RadiologyStudy['type']>).map((k) => (
+                      <option key={k} value={k}>{modalityLabel(k)}</option>
+                    ))}
+                  </select>
+                )}
+              </FormField>
+              <FormField label={tr('Body region', 'Région anatomique')} required>
+                {(p) => <input {...p} type="text" value={radBodyPart} onChange={(e) => setRadBodyPart(e.target.value)} className={fieldCls} required />}
+              </FormField>
+            </div>
+            <FormField label={tr('Clinical indication', 'Indication clinique')}>
+              {(p) => <textarea {...p} rows={2} value={radFindings} onChange={(e) => setRadFindings(e.target.value)} className={controlCls} />}
+            </FormField>
+            {errorBox}
+            <div className="flex flex-wrap justify-end gap-2 pt-2">
+              <Button tone="plain" onClick={() => setIsRadiologyOrderOpen(false)}>{cancelLabel}</Button>
+              <Button type="submit" disabled={busy}>{busy ? workingLabel : tr('Place order', 'Passer la demande')}</Button>
+            </div>
+          </form>
+        </Dialog>
+      )}
+
+      {/* Record or update the radiology report */}
+      {editingRadStudy && (
+        <Dialog
+          title={`${tr('Radiology report', 'Compte rendu de radiologie')} · ${modalityLabel(editingRadStudy.type)}, ${editingRadStudy.bodyPart}`}
+          closeLabel={closeLabel}
+          onClose={() => setEditingRadStudy(null)}
+        >
+          <form onSubmit={handleSaveRadiologyReport} className="space-y-4">
+            {editingRadStudy.imageUrl && (
+              <img src={editingRadStudy.imageUrl} alt={editingRadStudy.bodyPart} className="max-h-64 w-full rounded-lg border border-slate-200 bg-slate-900 object-contain" />
+            )}
+            <FormField label={tr('Findings', 'Constatations')} required>
+              {(p) => <textarea {...p} rows={3} value={radFindings} onChange={(e) => setRadFindings(e.target.value)} className={controlCls} required />}
+            </FormField>
+            <FormField label={tr('Impression', 'Conclusion')} required>
+              {(p) => <textarea {...p} rows={2} value={radInterpretation} onChange={(e) => setRadInterpretation(e.target.value)} className={controlCls} required />}
+            </FormField>
+            {errorBox}
+            <div className="flex flex-wrap justify-end gap-2 pt-2">
+              <Button tone="plain" onClick={() => setEditingRadStudy(null)}>{cancelLabel}</Button>
+              <Button type="submit" disabled={busy}>{busy ? workingLabel : tr('Save report', 'Enregistrer le compte rendu')}</Button>
+            </div>
+          </form>
+        </Dialog>
+      )}
+    </Page>
   );
 };

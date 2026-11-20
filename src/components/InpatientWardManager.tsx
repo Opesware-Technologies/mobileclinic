@@ -1,35 +1,14 @@
 /**
  * @license
  * SPDX-License-Identifier: Apache-2.0
- * Medicabria Inpatient Department (IPD) & Electronic Nursing Rounds Manager
- * Developed by Opes Health Systems
+ * Wards and admissions: bed board, admissions, nursing rounds and discharges.
  */
 
 import React, { useState, useMemo } from 'react';
 import { usePriceBook } from '../pricing/usePriceBook.ts';
 import { entriesIn, formatXaf } from '../pricing/priceBook.ts';
 import { UnpricedNotice } from '../pricing/UnpricedNotice.tsx';
-import {
-  Bed,
-  Users,
-  Building2,
-  Plus,
-  Search,
-  CheckCircle2,
-  Clock,
-  AlertCircle,
-  Stethoscope,
-  LogOut,
-  ClipboardList,
-  Activity,
-  X,
-  Check,
-  Sparkles,
-  UserCheck,
-  ArrowRight,
-  Wallet,
-  Receipt,
-} from 'lucide-react';
+import { Plus, X } from 'lucide-react';
 import {
   Language,
   Ward,
@@ -44,7 +23,10 @@ import { useInpatientSource } from '../api/inpatientDataSource';
 import { usePatientDirectorySource } from '../api/patientDataSource';
 import { errorMessage } from '../api/dataSourceCommon';
 import { PaediatricsPanel } from './PaediatricsPanel.tsx';
-import { useUnsavedChanges, useFieldErrors, requiredMsg, savingLabel, vitalProblem, vitalInputAttrs, VITAL_PLAUSIBILITY } from '../hooks';
+import { useUnsavedChanges, useFieldErrors, requiredMsg, savingLabel, vitalProblem, vitalInputAttrs, VITAL_PLAUSIBILITY, type VitalKey } from '../hooks';
+import { Badge, Button, EmptyState, FormField, PageHeader, Table, controlCls } from './ui/index.tsx';
+import { Page, Panel, Segmented, StatGrid, StatTile, Toolbar } from './ui/page.tsx';
+import { Pagination, SearchInput, useDebouncedValue, usePagination } from './ui/list.tsx';
 import { OncologyPanel } from './OncologyPanel.tsx';
 import { EmarPanel } from './EmarPanel.tsx';
 
@@ -65,12 +47,33 @@ const COMMON_IPD_DIAGNOSES = [
 
 const DEFAULT_DISCHARGE_SUMMARY = 'Évolution clinique favorable. Constantes hémodynamiques stables. Sortie autorisée avec ordonnance de relais ambulatoire et contrôle à J7.';
 
+/** Dialog shell for this screen: solid white, one title, scrolls with the overlay. */
+const Dialog: React.FC<{ title: string; subtitle?: string; onClose: () => void; closeLabel: string; wide?: boolean; children: React.ReactNode }> = ({
+  title, subtitle, onClose, closeLabel, wide, children,
+}) => (
+  <div className="fixed inset-0 z-50 flex items-start sm:items-center justify-center bg-slate-900/50 p-4 overflow-y-auto">
+    <div role="dialog" aria-modal="true" aria-label={title} className={`bg-white rounded-2xl w-full ${wide ? 'max-w-3xl' : 'max-w-lg'} border border-slate-200 shadow-lg my-auto`}>
+      <div className="flex items-start justify-between gap-3 p-5 pb-4">
+        <div className="min-w-0">
+          <h2 className="text-base font-semibold text-slate-900 break-words">{title}</h2>
+          {subtitle && <p className="text-sm text-slate-600 mt-0.5 break-words">{subtitle}</p>}
+        </div>
+        <button type="button" onClick={onClose} aria-label={closeLabel} className="shrink-0 w-10 h-10 -mt-2 -mr-2 inline-flex items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100 cursor-pointer">
+          <X className="w-5 h-5" aria-hidden="true" />
+        </button>
+      </div>
+      <div className="px-5 pb-5">{children}</div>
+    </div>
+  </div>
+);
+
 export const InpatientWardManager: React.FC<InpatientWardManagerProps> = ({
   onSelectPatientForConsult,
   onDataMutated,
   language,
 }) => {
   const { currentUser } = useAuth();
+  const tr = (en: string, fr: string) => (language === 'fr' ? fr : en);
   const [refreshTick, setRefreshTick] = useState(0);
 
   // DataSource switch: flag api.inpatient_acute OFF => offlineDb exactly as before; ON => typed client.
@@ -211,9 +214,9 @@ export const InpatientWardManager: React.FC<InpatientWardManagerProps> = ({
       try {
         await src.admit({ patientId: pat.id, wardId: admitWardId, bedId: admitBedId, provisionalDiagnosis: admitDiagnosis.trim(), admittedBy: admitClinician });
         setIsAdmitModalOpen(false);
-        triggerRefresh(`Admitted ${pat.fullName} to bed ${targetBed?.label || admitBedId}.`);
+        triggerRefresh(tr(`Admitted ${pat.fullName} to bed ${targetBed?.label || admitBedId}.`, `${pat.fullName} admis au lit ${targetBed?.label || admitBedId}.`));
       } catch (err) {
-        setWriteError(`Admission failed: ${errorMessage(err)}`);
+        setWriteError(`${tr('Admission failed', "Échec de l'admission")}: ${errorMessage(err)}`);
       } finally { setBusy(false); }
       return;
     }
@@ -228,9 +231,7 @@ export const InpatientWardManager: React.FC<InpatientWardManagerProps> = ({
     });
 
     setIsAdmitModalOpen(false);
-    triggerRefresh(
-      `Admitted ${pat.fullName} to bed ${targetBed?.label || admitBedId}.`
-    );
+    triggerRefresh(tr(`Admitted ${pat.fullName} to bed ${targetBed?.label || admitBedId}.`, `${pat.fullName} admis au lit ${targetBed?.label || admitBedId}.`));
   };
 
   const handleSaveNursingRound = async (e: React.FormEvent) => {
@@ -245,7 +246,7 @@ export const InpatientWardManager: React.FC<InpatientWardManagerProps> = ({
       for (const [k, v] of Object.entries(entered)) {
         if (v.trim() === '') continue;
         const n = Number(v);
-        if (!Number.isFinite(n)) { setWriteError(`Nursing round not saved: ${k} must be a number.`); return; }
+        if (!Number.isFinite(n)) { setWriteError(tr('Nursing round not saved: every vital sign must be a number.', 'Tour non enregistré : chaque constante doit être un nombre.')); return; }
         vitals[k] = n;
       }
       setBusy(true);
@@ -254,9 +255,9 @@ export const InpatientWardManager: React.FC<InpatientWardManagerProps> = ({
         setRoundObservation('');
         setRoundInterventions('');
         setApiNotes(await src.loadNotes(activeRoundsAdmission.id));
-        triggerRefresh(`Recorded bedside nursing round for ${activeRoundsAdmission.patientName}.`);
+        triggerRefresh(tr(`Nursing round saved for ${activeRoundsAdmission.patientName}.`, `Tour infirmier enregistré pour ${activeRoundsAdmission.patientName}.`));
       } catch (err) {
-        setWriteError(`Nursing round not saved: ${errorMessage(err)}`);
+        setWriteError(`${tr('Nursing round not saved', 'Tour non enregistré')}: ${errorMessage(err)}`);
       } finally { setBusy(false); }
       return;
     }
@@ -278,9 +279,7 @@ export const InpatientWardManager: React.FC<InpatientWardManagerProps> = ({
 
     setRoundObservation('');
     setRoundInterventions('');
-    triggerRefresh(
-      `Recorded bedside nursing round for ${activeRoundsAdmission.patientName}.`
-    );
+    triggerRefresh(tr(`Nursing round saved for ${activeRoundsAdmission.patientName}.`, `Tour infirmier enregistré pour ${activeRoundsAdmission.patientName}.`));
   };
 
   const handleConfirmDischarge = async (e: React.FormEvent) => {
@@ -296,9 +295,9 @@ export const InpatientWardManager: React.FC<InpatientWardManagerProps> = ({
         const name = dischargingAdmission.patientName;
         if (activeRoundsAdmission?.id === dischargingAdmission.id) setActiveRoundsAdmission(null);
         setDischargingAdmission(null); setDischargeSummary(DEFAULT_DISCHARGE_SUMMARY);
-        triggerRefresh(`Discharged ${name}. Bed marked for bio-cleaning & sanitization. No invoice was generated: create the inpatient invoice in the Revenue hub.`);
+        triggerRefresh(tr(`Discharged ${name}. The bed is now marked for cleaning. No invoice was generated: create it in Billing.`, `Sortie de ${name} enregistrée. Le lit est à nettoyer. Aucune facture n'a été créée : créez-la dans Facturation.`));
       } catch (err) {
-        setWriteError(`Discharge failed: ${errorMessage(err)}`);
+        setWriteError(`${tr('Discharge failed', 'Échec de la sortie')}: ${errorMessage(err)}`);
       } finally { setBusy(false); }
       return;
     }
@@ -318,7 +317,7 @@ export const InpatientWardManager: React.FC<InpatientWardManagerProps> = ({
       const extraTariff = priceBook.entries.find((e) => e.id === dischargeExtraTariffId);
       if (!bedTariff) {
         setDischargingAdmission(null);
-        triggerRefresh('Discharged without an invoice: no priced bed-day tariff was selected. Set the ward bed-day price in Prices and setup, then bill from Revenue & Billing.');
+        triggerRefresh(tr('Discharged without an invoice: no bed price was chosen. Set the bed price per day in Prices, then bill from Billing.', 'Sortie sans facture : aucun prix de lit choisi. Définissez le prix du lit par jour dans Prix, puis facturez depuis Facturation.'));
         return;
       }
       const lines: InvoiceLine[] = [
@@ -369,32 +368,31 @@ export const InpatientWardManager: React.FC<InpatientWardManagerProps> = ({
         insurancePolicyId: activePolicy?.id,
       });
 
-      billingMsg = ` · IPD Invoice ${createdInv.id.toUpperCase()} generated (${totalAmount.toLocaleString()} XAF due${
-        activePolicy ? `, ${activePolicy.provider} ${coveragePct}% insurance co-pay applied` : ''
-      })`;
+      billingMsg = tr(
+        ` Invoice ${createdInv.id.toUpperCase()} created (${totalAmount.toLocaleString()} XAF due${activePolicy ? `, ${activePolicy.provider} covers ${coveragePct}%` : ''}).`,
+        ` Facture ${createdInv.id.toUpperCase()} créée (${totalAmount.toLocaleString()} XAF à payer${activePolicy ? `, ${activePolicy.provider} couvre ${coveragePct} %` : ''}).`,
+      );
     }
 
     setDischargingAdmission(null);
     if (activeRoundsAdmission?.id === dischargingAdmission.id) {
       setActiveRoundsAdmission(null);
     }
-    triggerRefresh(
-      `Discharged ${name}. Bed marked for bio-cleaning & sanitization.${billingMsg}`
-    );
+    triggerRefresh(`${tr(`Discharged ${name}. The bed is now marked for cleaning.`, `Sortie de ${name} enregistrée. Le lit est à nettoyer.`)}${billingMsg}`);
   };
 
   const handleSanitizeBed = async (bed: BedType) => {
     if (apiMode) {
       try {
         await src.markClean(bed.id);
-        triggerRefresh(`Bed ${bed.label} sanitized and marked available for admission.`);
+        triggerRefresh(tr(`Bed ${bed.label} is clean and available.`, `Le lit ${bed.label} est propre et disponible.`));
       } catch (err) {
-        setWriteError(`Could not mark bed ${bed.label} clean: ${errorMessage(err)}`);
+        setWriteError(`${tr(`Could not mark bed ${bed.label} clean`, `Impossible de marquer le lit ${bed.label} comme propre`)}: ${errorMessage(err)}`);
       }
       return;
     }
     offlineDb.markBedClean(bed.id);
-    triggerRefresh(`Bed ${bed.label} sanitized and marked available for admission.`);
+    triggerRefresh(tr(`Bed ${bed.label} is clean and available.`, `Le lit ${bed.label} est propre et disponible.`));
   };
 
   const activeAdmissionNotes: NursingNote[] = useMemo(() => {
@@ -408,966 +406,599 @@ export const InpatientWardManager: React.FC<InpatientWardManagerProps> = ({
     let live = true;
     src.loadNotes(activeRoundsAdmission.id).then(
       (n) => { if (live) setApiNotes(n); },
-      (err) => { if (live) setWriteError(`Could not load nursing notes: ${errorMessage(err)}`); },
+      (err) => { if (live) setWriteError(`${tr('Could not load nursing notes', 'Impossible de charger les notes infirmières')}: ${errorMessage(err)}`); },
     );
     return () => { live = false; };
   }, [apiMode, activeRoundsAdmission?.id]);
 
-  return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 py-6 space-y-6">
-      {/* Server-backed tools: each renders nothing (and sends nothing) unless its own tenant flag is ON */}
-      <EmarPanel language={language} />
-      <PaediatricsPanel language={language} />
-      <OncologyPanel language={language} />
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-200 pb-5">
-        <div>
-          <div className="flex items-center gap-2 text-xs font-semibold text-teal-700">
-            <span>Phase 2 Clinical Operations</span>
-            <span>·</span>
-            <span className="font-mono">IPD & Bedside Nursing Rounds</span>
-          </div>
-          <h1 className="text-2xl font-bold text-slate-900 tracking-tight mt-0.5">
-            Inpatient Ward & Bed Management (IPD)
-          </h1>
-          <p className="text-xs sm:text-sm text-slate-600 mt-1">
-            Real-time bed occupancy matrix, direct inpatient admissions, bedside nursing vitals rounds, and clinical discharge summaries.
-          </p>
-        </div>
+  // ---- view helpers (presentation only) ----
+  const debouncedSearch = useDebouncedValue(searchQuery);
+  const searchQ = debouncedSearch.trim().toLowerCase();
+  const occupiedBedCount = beds.filter((b) => b.status === 'occupied').length;
+  const freeBedCount = beds.filter((b) => b.status === 'available').length;
+  const cleaningBedCount = beds.filter((b) => b.status === 'cleaning').length;
+  const todayKey = new Date().toDateString();
+  const admittedTodayCount = admissions.filter((a) => a.admittedAt && new Date(a.admittedAt).toDateString() === todayKey).length;
+  const dischargePg = usePagination(dischargedAdmissions, { pageSize: 20 });
+  const notesPg = usePagination(activeAdmissionNotes, { pageSize: 10, resetKey: activeRoundsAdmission?.id });
 
-        <div className="flex items-center gap-2.5 self-start sm:self-auto">
-          <button
-            onClick={() => openAdmitModal()}
-            className="px-4 py-2.5 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-xs font-bold transition-colors flex items-center gap-2 cursor-pointer"
-          >
-            <Plus className="w-4 h-4" />
-            <span>Admit Inpatient</span>
-          </button>
-        </div>
-      </div>
+  const boards = filteredWards.map((ward) => {
+    const allWardBeds = beds.filter((b) => b.wardId === ward.id);
+    const wardBeds = allWardBeds.filter((b) => {
+      if (!searchQ) return true;
+      const adm = admissions.find((a) => a.id === b.currentAdmissionId);
+      return (
+        b.label.toLowerCase().includes(searchQ) ||
+        (adm && adm.patientName.toLowerCase().includes(searchQ)) ||
+        (adm && adm.provisionalDiagnosis.toLowerCase().includes(searchQ))
+      );
+    });
+    return {
+      ward,
+      wardBeds,
+      total: allWardBeds.length,
+      occupied: allWardBeds.filter((b) => b.status === 'occupied').length,
+      free: allWardBeds.filter((b) => b.status === 'available').length,
+    };
+  });
+  const visibleBoards = searchQ ? boards.filter((b) => b.wardBeds.length > 0) : boards;
+
+  const vitalFields: Array<{ key: VitalKey; label: string; value: string; set: (v: string) => void }> = [
+    { key: 'systolicBp', label: tr('Systolic', 'Systolique'), value: roundSystolic, set: setRoundSystolic },
+    { key: 'diastolicBp', label: tr('Diastolic', 'Diastolique'), value: roundDiastolic, set: setRoundDiastolic },
+    { key: 'heartRate', label: tr('Heart rate', 'Pouls'), value: roundHr, set: setRoundHr },
+    { key: 'temperatureC', label: tr('Temperature', 'Température'), value: roundTemp, set: setRoundTemp },
+    { key: 'spO2Percent', label: 'SpO2', value: roundSpo2, set: setRoundSpo2 },
+  ];
+
+  const fieldCls = `${controlCls} min-h-10`;
+
+  return (
+    <Page>
+      <PageHeader
+        title={tr('Wards and admissions', 'Services et admissions')}
+        subtitle={tr('Beds, admissions, nursing rounds and discharges.', 'Lits, admissions, tours infirmiers et sorties.')}
+        actions={
+          <Button onClick={() => openAdmitModal()}>
+            <Plus className="w-4 h-4" aria-hidden="true" />
+            {tr('Admit patient', 'Admettre un patient')}
+          </Button>
+        }
+      />
 
       {apiMode && src.loadError && (
-        <div role="alert" className="p-3.5 rounded-xl bg-amber-50 border border-amber-300 text-xs font-semibold text-amber-900">
-          Could not load inpatient data from the server ({src.loadError}). Showing the offline copy, which may be out of date.
+        <div role="alert" className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+          {tr(
+            `Could not load inpatient data from the server (${src.loadError}). Showing the copy saved on this device, which may be out of date.`,
+            `Impossible de charger les données d'hospitalisation depuis le serveur (${src.loadError}). Affichage de la copie enregistrée sur cet appareil, peut-être périmée.`,
+          )}
         </div>
       )}
       {writeError && (
-        <div role="alert" className="fixed top-4 right-4 z-[100] max-w-md p-3.5 rounded-xl bg-red-50 border border-red-300 text-xs font-semibold text-red-900 shadow-sm flex items-start gap-2">
-          <span className="flex-1">{writeError}</span>
-          <button type="button" aria-label="Dismiss error" onClick={() => setWriteError(null)} className="cursor-pointer"><X className="w-3.5 h-3.5" /></button>
+        <div role="alert" className="fixed top-4 right-4 left-4 sm:left-auto z-[100] sm:max-w-md rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-900 flex items-start gap-2">
+          <span className="flex-1 min-w-0 break-words">{writeError}</span>
+          <button type="button" aria-label={tr('Dismiss error', "Fermer l'erreur")} onClick={() => setWriteError(null)} className="shrink-0 w-8 h-8 -m-1 inline-flex items-center justify-center rounded-lg hover:bg-red-100 cursor-pointer">
+            <X className="w-4 h-4" aria-hidden="true" />
+          </button>
         </div>
       )}
-
       {bannerMessage && (
-        <div className="p-3.5 rounded-xl bg-emerald-50 border border-emerald-200 flex items-center justify-between text-xs font-semibold text-emerald-800">
-          <div className="flex items-center gap-2">
-            <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
-            <span>{bannerMessage}</span>
-          </div>
-          <button
-            onClick={() => setBannerMessage(null)}
-            className="text-emerald-600 hover:text-emerald-800 cursor-pointer"
-          >
-            <X className="w-3.5 h-3.5" />
+        <div role="status" className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-900 flex items-start gap-2">
+          <span className="flex-1 min-w-0">{bannerMessage}</span>
+          <button type="button" aria-label={tr('Dismiss', 'Fermer')} onClick={() => setBannerMessage(null)} className="shrink-0 w-8 h-8 -m-1 inline-flex items-center justify-center rounded-lg hover:bg-emerald-100 cursor-pointer">
+            <X className="w-4 h-4" aria-hidden="true" />
           </button>
         </div>
       )}
 
-      {/* Ward Status KPIs */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-xs">
-          <div className="flex items-center justify-between mb-2">
-            <span className="text-xs font-bold text-slate-500 uppercase tracking-wider">
-              Active Inpatients
-            </span>
-            <Users className="w-4 h-4 text-teal-600" />
-          </div>
-          <span className="text-2xl font-bold text-slate-900 font-mono tabular-nums">
-            {activeAdmissions.length}
-          </span>
-          <p className="text-xs text-slate-500 mt-1">
-            Across {wards.length} hospital wards
-          </p>
-        </div>
+      {/* Server-backed tools (medication administration, paediatrics, oncology): each renders nothing unless its own tenant flag is ON. Kept near the top as in the original screen. */}
+      <EmarPanel language={language} />
+      <PaediatricsPanel language={language} />
+      <OncologyPanel language={language} />
 
-        <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-xs">
-          <div className="flex items-center justify-between mb-2">
-            <span className="text-xs font-bold text-slate-500 uppercase tracking-wider">
-              Available Beds
-            </span>
-            <Bed className="w-4 h-4 text-emerald-600" />
-          </div>
-          <span className="text-2xl font-bold text-slate-900 font-mono tabular-nums">
-            {beds.filter((b) => b.status === 'available').length}
-          </span>
-          <p className="text-xs text-slate-500 mt-1">
-            Ready for immediate assignment
-          </p>
-        </div>
+      <StatGrid>
+        <StatTile label={tr('Beds occupied', 'Lits occupés')} value={occupiedBedCount} hint={tr(`of ${beds.length} beds`, `sur ${beds.length} lits`)} />
+        <StatTile label={tr('Beds free', 'Lits libres')} value={freeBedCount} />
+        <StatTile label={tr('Admitted today', "Admis aujourd'hui")} value={admittedTodayCount} hint={tr(`${activeAdmissions.length} inpatients now`, `${activeAdmissions.length} hospitalisés`)} />
+        <StatTile label={tr('Intensive care', 'Soins intensifs')} value={icuOccupiedCount} hint={tr('beds occupied', 'lits occupés')} />
+        <StatTile label={tr('Beds to clean', 'Lits à nettoyer')} value={cleaningBedCount} tone={cleaningBedCount > 0 ? 'warn' : 'neutral'} />
+      </StatGrid>
 
-        <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-xs">
-          <div className="flex items-center justify-between mb-2">
-            <span className="text-xs font-bold text-slate-500 uppercase tracking-wider">
-              Critical / ICU
-            </span>
-            <AlertCircle className="w-4 h-4 text-rose-600" />
-          </div>
-          <span className="text-2xl font-bold text-slate-900 font-mono tabular-nums">
-            {icuOccupiedCount}
-          </span>
-          <p className="text-xs text-slate-500 mt-1">
-            High-acuity continuous monitoring
-          </p>
-        </div>
+      <Toolbar className="mb-0">
+        <SearchInput
+          value={searchQuery}
+          onChange={setSearchQuery}
+          label={tr('Search beds', 'Rechercher un lit')}
+          placeholder={tr('Bed, patient or diagnosis', 'Lit, patient ou diagnostic')}
+        />
+      </Toolbar>
 
-        <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-xs">
-          <div className="flex items-center justify-between mb-2">
-            <span className="text-xs font-bold text-slate-500 uppercase tracking-wider">
-              Bio-Cleaning Queue
-            </span>
-            <Clock className="w-4 h-4 text-amber-600" />
-          </div>
-          <span className="text-2xl font-bold text-slate-900 font-mono tabular-nums">
-            {beds.filter((b) => b.status === 'cleaning').length}
+      <div className="flex flex-col lg:flex-row lg:items-center gap-3">
+        <Segmented
+          label={tr('Wards', 'Services')}
+          value={selectedWardId}
+          onChange={setSelectedWardId}
+          className="lg:flex-1"
+          options={[
+            { value: 'all', label: tr('All wards', 'Tous les services'), count: beds.length },
+            ...wards.map((w) => {
+              const wb = beds.filter((b) => b.wardId === w.id);
+              return { value: w.id, label: `${w.name} ${wb.filter((b) => b.status === 'occupied').length}/${wb.length}` };
+            }),
+          ]}
+        />
+        <div className="flex flex-wrap items-center gap-2 rounded-xl border border-slate-200/80 bg-white/60 px-3 py-2">
+          <span className="text-sm text-slate-700">
+            <span className="font-semibold text-slate-900">{tr('Quick admission', 'Admission rapide')}</span>
+            {' · '}{tr('click a free bed, or', 'cliquez un lit libre, ou')}
           </span>
-          <p className="text-xs text-slate-500 mt-1">
-            Click bed card to mark sanitized
-          </p>
+          <Button size="sm" onClick={() => openAdmitModal()}>{tr('Open admission form', "Ouvrir le formulaire d'admission")}</Button>
         </div>
       </div>
 
-      {/* Ward Management Layout */}
-      <div className="flex flex-col lg:flex-row gap-6">
-        {/* Left: Ward Selection & Search */}
-        <div className="w-full lg:w-72 space-y-4 shrink-0">
-          <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-xs space-y-4">
-            <div className="relative">
-              <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
-              <input
-                type="text"
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Filter bed, patient, diagnosis..."
-                className="w-full pl-8 pr-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs text-slate-900 focus:outline-none focus:border-teal-600"
-              />
-            </div>
+      {visibleBoards.length === 0 && (
+        <EmptyState
+          title={searchQ ? tr('No bed matches your search.', 'Aucun lit ne correspond à votre recherche.') : tr('No wards yet.', 'Aucun service pour le moment.')}
+          action={searchQ ? <Button tone="plain" onClick={() => setSearchQuery('')}>{tr('Clear search', 'Effacer la recherche')}</Button> : undefined}
+        />
+      )}
 
-            <div>
-              <h3 className="text-xs font-bold text-slate-500 uppercase tracking-wider mb-2">
-                Hospital Wards
-              </h3>
-              <div className="space-y-1">
-                <button
-                  onClick={() => setSelectedWardId('all')}
-                  className={`w-full text-left px-3 py-2.5 rounded-xl text-xs font-semibold transition-colors flex items-center justify-between cursor-pointer ${
-                    selectedWardId === 'all'
-                      ? 'bg-teal-50 text-teal-800 border border-teal-200'
-                      : 'text-slate-700 hover:bg-slate-50'
-                  }`}
-                >
-                  <span>All Wards ({beds.length} Beds)</span>
-                  <Building2 className="w-3.5 h-3.5 opacity-60" />
-                </button>
-                {wards.map((w) => {
-                  const wardBeds = beds.filter((b) => b.wardId === w.id);
-                  const occ = wardBeds.filter((b) => b.status === 'occupied').length;
-                  const isSelected = selectedWardId === w.id;
-                  return (
-                    <button
-                      key={w.id}
-                      onClick={() => setSelectedWardId(w.id)}
-                      className={`w-full text-left px-3 py-2.5 rounded-xl text-xs font-semibold transition-colors flex items-center justify-between cursor-pointer ${
-                        isSelected
-                          ? 'bg-teal-50 text-teal-800 border border-teal-200'
-                          : 'text-slate-700 hover:bg-slate-50'
-                      }`}
-                    >
-                      <span className="truncate pr-2">{w.name}</span>
-                      <span className="text-xs font-mono text-slate-500 shrink-0 tabular-nums">
-                        {occ}/{wardBeds.length}
-                      </span>
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-          </div>
+      {visibleBoards.map(({ ward, wardBeds, total, occupied, free }) => (
+        <Panel
+          key={ward.id}
+          title={ward.name}
+          actions={
+            <>
+              <span className="text-sm text-slate-600 tabular-nums">{tr(`${occupied} of ${total} occupied`, `${occupied} sur ${total} occupés`)}</span>
+              <Badge tone={free > 0 ? 'ok' : 'neutral'}>{tr(`${free} free`, `${free} libres`)}</Badge>
+            </>
+          }
+        >
+          {wardBeds.length === 0 ? (
+            <p className="text-sm text-slate-500">{tr('No beds in this ward.', 'Aucun lit dans ce service.')}</p>
+          ) : (
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4 gap-3">
+              {wardBeds.map((bed) => {
+                const admission = admissions.find((a) => a.id === bed.currentAdmissionId);
+                const notesCount = admission && !apiMode ? offlineDb.getNursingNotes(admission.id).length : 0;
+                const isOccupied = bed.status === 'occupied';
+                const isFree = bed.status === 'available';
 
-          <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-xs space-y-3">
-            <h3 className="text-xs font-bold text-slate-900">
-              Quick Inpatient Admission
-            </h3>
-            <p className="text-xs text-slate-500 leading-relaxed">
-              Click any available bed card on the ward map or launch the direct admission form below.
-            </p>
-            <button
-              onClick={() => openAdmitModal()}
-              className="w-full py-2.5 px-4 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold transition-colors cursor-pointer"
-            >
-              Launch Admission Form
-            </button>
-          </div>
-        </div>
-
-        {/* Right: Ward Map & Bed Grid */}
-        <div className="flex-1 space-y-6">
-          {filteredWards.map((ward) => {
-            const wardBeds = beds
-              .filter((b) => b.wardId === ward.id)
-              .filter((b) => {
-                if (!searchQuery.trim()) return true;
-                const q = searchQuery.toLowerCase();
-                const adm = admissions.find((a) => a.id === b.currentAdmissionId);
                 return (
-                  b.label.toLowerCase().includes(q) ||
-                  (adm && adm.patientName.toLowerCase().includes(q)) ||
-                  (adm && adm.provisionalDiagnosis.toLowerCase().includes(q))
-                );
-              });
-
-            const freeCount = beds.filter(
-              (b) => b.wardId === ward.id && b.status === 'available'
-            ).length;
-
-            return (
-              <div
-                key={ward.id}
-                className="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-xs"
-              >
-                <div className="px-6 py-4 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3 bg-slate-50/60">
-                  <div className="flex items-center gap-3">
-                    <div className="w-8 h-8 rounded-xl bg-teal-700 flex items-center justify-center text-white shrink-0">
-                      <Building2 className="w-4 h-4" />
-                    </div>
-                    <div>
-                      <h3 className="text-sm font-bold text-slate-900">
-                        {ward.name}
-                      </h3>
-                      <span className="text-xs text-slate-500 font-medium uppercase tracking-wider">
-                        {ward.category} Ward · {ward.capacity} Configured Beds
-                      </span>
-                    </div>
-                  </div>
-                  <div className="flex items-center gap-3 text-xs font-semibold text-emerald-700">
-                    <div className="w-2 h-2 rounded-full bg-emerald-500" />
-                    <span className="font-mono tabular-nums">{freeCount} Free</span>
-                  </div>
-                </div>
-
-                <div className="p-5 grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4">
-                  {wardBeds.map((bed) => {
-                    const admission = admissions.find(
-                      (a) => a.id === bed.currentAdmissionId
-                    );
-                    const notesCount = admission && !apiMode
-                      ? offlineDb.getNursingNotes(admission.id).length
-                      : 0;
-
-                    return (
-                      <div
-                        key={bed.id}
-                        onClick={() => {
-                          if (bed.status === 'occupied' && admission) {
-                            setActiveRoundsAdmission(admission);
-                          } else if (bed.status === 'available') {
-                            openAdmitModal(ward.id, bed.id);
-                          } else if (bed.status === 'cleaning') {
-                            handleSanitizeBed(bed);
-                          }
-                        }}
-                        className={`p-4 rounded-xl border transition-colors cursor-pointer flex flex-col justify-between ${
-                          bed.status === 'occupied'
-                            ? 'bg-teal-50/40 border-teal-200 hover:border-teal-500'
-                            : bed.status === 'available'
-                            ? 'bg-white border-slate-200 hover:border-teal-600'
-                            : 'bg-amber-50/40 border-amber-200 hover:border-amber-500'
-                        }`}
-                      >
-                        <div>
-                          <div className="flex items-center justify-between mb-2.5">
-                            <span
-                              className={`text-xs font-mono font-bold ${
-                                bed.status === 'occupied'
-                                  ? 'text-teal-700'
-                                  : bed.status === 'cleaning'
-                                  ? 'text-amber-700'
-                                  : 'text-slate-500'
-                              }`}
-                            >
-                              {bed.label}
-                            </span>
-                            <span
-                              className={`text-xs font-semibold uppercase tracking-wider ${
-                                bed.status === 'occupied'
-                                  ? 'text-teal-700'
-                                  : bed.status === 'cleaning'
-                                  ? 'text-amber-700'
-                                  : 'text-emerald-600'
-                              }`}
-                            >
-                              {bed.status}
-                            </span>
-                          </div>
-
-                          {bed.status === 'occupied' && admission ? (
-                            <div className="space-y-2">
-                              <div
-                                className="text-sm font-bold text-slate-900 truncate"
-                                title={admission.patientName}
-                              >
-                                {admission.patientName}
-                              </div>
-                              <div className="text-xs text-slate-600 line-clamp-2 leading-snug">
-                                {admission.provisionalDiagnosis}
-                              </div>
-                              <div className="text-xs text-slate-500 flex items-center justify-between pt-1">
-                                <span>{admission.admittedBy}</span>
-                                <span className="font-mono">
-                                  {notesCount} round{notesCount === 1 ? '' : 's'}
-                                </span>
-                              </div>
-                            </div>
-                          ) : bed.status === 'available' ? (
-                            <div className="py-5 text-center space-y-1">
-                              <div className="text-xs font-bold text-teal-700">
-                                + Assign Patient to Bed
-                              </div>
-                              <div className="text-xs text-slate-400">
-                                Click to admit inpatient
-                              </div>
-                            </div>
-                          ) : (
-                            <div className="py-5 text-center space-y-1">
-                              <div className="text-xs font-bold text-amber-700">
-                                Bio-Cleaning Required
-                              </div>
-                              <div className="text-xs text-amber-600 underline">
-                                Click to mark sanitized & ready
-                              </div>
-                            </div>
-                          )}
-                        </div>
-
-                        {bed.status === 'occupied' && admission && (
-                          <div
-                            className="pt-3 mt-3 border-t border-teal-200/60 flex items-center justify-between gap-1"
-                            onClick={(e) => e.stopPropagation()}
-                          >
-                            <button
-                              onClick={() => setActiveRoundsAdmission(admission)}
-                              className="px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 hover:border-teal-600 text-xs font-semibold text-slate-700 flex items-center gap-1 cursor-pointer"
-                              title="Bedside Nursing Rounds & Vitals"
-                            >
-                              <ClipboardList className="w-3.5 h-3.5 text-teal-600" />
-                              <span>Rounds</span>
-                            </button>
-
-                            {onSelectPatientForConsult && (
-                              <button
-                                onClick={() =>
-                                  onSelectPatientForConsult(admission.patientId)
-                                }
-                                className="px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 hover:border-teal-600 text-xs font-semibold text-slate-700 flex items-center gap-1 cursor-pointer"
-                                title="Open Patient in Doctor SOAP Consult"
-                              >
-                                <Stethoscope className="w-3.5 h-3.5 text-teal-600" />
-                                <span>Consult</span>
-                              </button>
-                            )}
-
-                            <button
-                              onClick={() => setDischargingAdmission(admission)}
-                              className="px-2.5 py-1.5 rounded-lg bg-white border border-rose-200 hover:bg-rose-50 text-xs font-semibold text-rose-700 flex items-center gap-1 cursor-pointer"
-                              title="Discharge Inpatient"
-                            >
-                              <LogOut className="w-3.5 h-3.5" />
-                              <span>Discharge</span>
-                            </button>
-                          </div>
-                        )}
-                      </div>
-                    );
-                  })}
-                </div>
-              </div>
-            );
-          })}
-
-          {/* Recent Discharges Log */}
-          {dischargedAdmissions.length > 0 && (
-            <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-xs space-y-4">
-              <h3 className="text-sm font-bold text-slate-900">
-                Recent Inpatient Discharges ({dischargedAdmissions.length})
-              </h3>
-              <div className="divide-y divide-slate-200/70">
-                {dischargedAdmissions.map((adm) => (
                   <div
-                    key={adm.id}
-                    className="py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs"
+                    key={bed.id}
+                    onClick={() => {
+                      if (bed.status === 'occupied' && admission) {
+                        setActiveRoundsAdmission(admission);
+                      } else if (bed.status === 'available') {
+                        openAdmitModal(ward.id, bed.id);
+                      } else if (bed.status === 'cleaning') {
+                        handleSanitizeBed(bed);
+                      }
+                    }}
+                    className="min-w-0 rounded-xl border border-slate-200/70 bg-white/60 p-4 flex flex-col gap-3 cursor-pointer transition-colors hover:border-teal-700"
                   >
-                    <div>
-                      <span className="font-bold text-slate-900">
-                        {adm.patientName}
-                      </span>
-                      <span className="text-slate-400 mx-2">·</span>
-                      <span className="text-slate-600">
-                        {adm.provisionalDiagnosis}
-                      </span>
-                      {adm.summary && (
-                        <p className="text-xs text-slate-500 mt-0.5">
-                          Summary: {adm.summary}
-                        </p>
-                      )}
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-sm font-semibold text-slate-900 truncate">{bed.label}</span>
+                      <Badge tone={isOccupied ? 'info' : isFree ? 'ok' : 'warn'}>
+                        {isOccupied ? tr('Occupied', 'Occupé') : isFree ? tr('Available', 'Disponible') : tr('To clean', 'À nettoyer')}
+                      </Badge>
                     </div>
-                    <span className="text-xs font-mono text-slate-400 shrink-0">
-                      Discharged{' '}
-                      {adm.dischargeDate
-                        ? new Date(adm.dischargeDate).toLocaleDateString()
-                        : 'Today'}
-                    </span>
+
+                    {isOccupied && admission ? (
+                      <div className="min-w-0 flex-1">
+                        <p className="text-base font-semibold text-slate-900 truncate" title={admission.patientName}>{admission.patientName}</p>
+                        <p className="text-sm text-slate-600 line-clamp-2">{admission.provisionalDiagnosis}</p>
+                        <p className="mt-1 text-xs text-slate-500 truncate">
+                          {admission.admittedBy}
+                          {notesCount > 0 && <> · {tr(`${notesCount} round${notesCount === 1 ? '' : 's'}`, `${notesCount} tour${notesCount === 1 ? '' : 's'}`)}</>}
+                        </p>
+                      </div>
+                    ) : (
+                      <p className="flex-1 text-base text-slate-500">
+                        {isOccupied ? tr('Occupied', 'Occupé') : isFree ? tr('Free', 'Libre') : tr('Being cleaned', 'Nettoyage en cours')}
+                      </p>
+                    )}
+
+                    <div className="flex flex-wrap items-center gap-2" onClick={(e) => e.stopPropagation()}>
+                      {isOccupied && admission ? (
+                        <>
+                          <Button size="sm" tone="plain" onClick={() => setActiveRoundsAdmission(admission)}>{tr('Rounds', 'Tours')}</Button>
+                          {onSelectPatientForConsult && (
+                            <Button size="sm" tone="plain" onClick={() => onSelectPatientForConsult(admission.patientId)}>{tr('Consult', 'Consulter')}</Button>
+                          )}
+                          <Button size="sm" tone="plain" onClick={() => setDischargingAdmission(admission)}>{tr('Discharge', 'Sortie')}</Button>
+                        </>
+                      ) : isFree ? (
+                        <Button size="sm" tone="plain" onClick={() => openAdmitModal(ward.id, bed.id)}>{tr('Admit', 'Admettre')}</Button>
+                      ) : bed.status === 'cleaning' ? (
+                        <Button size="sm" tone="plain" onClick={() => handleSanitizeBed(bed)}>{tr('Mark clean', 'Marquer propre')}</Button>
+                      ) : null}
+                    </div>
                   </div>
-                ))}
-              </div>
+                );
+              })}
             </div>
           )}
-        </div>
-      </div>
+        </Panel>
+      ))}
 
-      {/* MODAL 1: ADMIT INPATIENT */}
+      {dischargedAdmissions.length > 0 && (
+        <Panel title={tr(`Recent discharges (${dischargedAdmissions.length})`, `Sorties récentes (${dischargedAdmissions.length})`)}>
+          <Table label={tr('Recent discharges', 'Sorties récentes')}>
+            <thead>
+              <tr>
+                <th>{tr('Patient', 'Patient')}</th>
+                <th>{tr('Diagnosis', 'Diagnostic')}</th>
+                <th>{tr('Summary', 'Résumé')}</th>
+                <th>{tr('Date', 'Date')}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {dischargePg.pageItems.map((adm) => (
+                <tr key={adm.id} className="align-top">
+                  <td className="font-medium text-slate-900 whitespace-nowrap">{adm.patientName}</td>
+                  <td className="text-slate-700 min-w-48">{adm.provisionalDiagnosis}</td>
+                  <td className="text-slate-600 min-w-56">{adm.summary || '—'}</td>
+                  <td className="text-slate-600 whitespace-nowrap tabular-nums">
+                    {tr('Discharged', 'Sorti le')}{' '}
+                    {adm.dischargeDate ? new Date(adm.dischargeDate).toLocaleDateString() : tr('today', "aujourd'hui")}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </Table>
+          <Pagination {...dischargePg.bar} language={language} />
+        </Panel>
+      )}
+
+      {/* Dialog: admit a patient */}
       {isAdmitModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 backdrop-blur-xs p-4 overflow-y-auto">
-          <div className="bg-white rounded-2xl max-w-lg w-full border border-slate-200 shadow-sm overflow-hidden">
-            <div className="px-6 py-4 border-b border-slate-200 flex items-center justify-between bg-slate-50">
-              <div className="flex items-center gap-2">
-                <Bed className="w-5 h-5 text-teal-600" />
-                <h3 className="text-sm font-bold text-slate-900">
-                  Admit Patient to Inpatient Ward
-                </h3>
-              </div>
-              <button
-                onClick={closeAdmit}
-                className="text-slate-400 hover:text-slate-600 cursor-pointer"
-              >
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-
-            <form noValidate onSubmit={handleConfirmAdmission} className="p-6 space-y-4">
-              <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1">
-                  Select Patient *
-                </label>
-                <select
-                  aria-label="Select Patient"
-                  {...admitFe.fieldProps('admitPatientId')}
-                  value={admitPatientId}
-                  onChange={(e) => { setAdmitPatientId(e.target.value); admitFe.clearField('admitPatientId'); }}
-                  className="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-xs text-slate-900 focus:outline-none"
-                  required
-                >
-                  {patients.map((p) => (
-                    <option key={p.id} value={p.id}>
-                      {p.fullName} ({p.clinicNumber} · {p.age}y {p.gender})
-                    </option>
-                  ))}
-                </select>
-                <admitFe.ErrorFor name="admitPatientId" />
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1">
-                    Target Hospital Ward *
-                  </label>
+        <Dialog title={tr('Admit patient', 'Admettre un patient')} onClose={closeAdmit} closeLabel={tr('Close', 'Fermer')}>
+          <form noValidate onSubmit={handleConfirmAdmission} className="space-y-4">
+            <FormField label={tr('Patient', 'Patient')} required>
+              {(p) => (
+                <>
                   <select
+                    {...p}
+                    {...admitFe.fieldProps('admitPatientId')}
+                    value={admitPatientId}
+                    onChange={(e) => { setAdmitPatientId(e.target.value); admitFe.clearField('admitPatientId'); }}
+                    className={fieldCls}
+                    required
+                  >
+                    {patients.map((pt) => (
+                      <option key={pt.id} value={pt.id}>
+                        {pt.fullName} ({pt.clinicNumber} · {pt.age} {tr('y', 'ans')} · {pt.gender})
+                      </option>
+                    ))}
+                  </select>
+                  <admitFe.ErrorFor name="admitPatientId" />
+                </>
+              )}
+            </FormField>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <FormField label={tr('Ward', 'Service')} required>
+                {(p) => (
+                  <select
+                    {...p}
                     value={admitWardId}
                     onChange={(e) => {
                       const nextWardId = e.target.value;
                       setAdmitWardId(nextWardId);
-                      const avail = beds.filter(
-                        (b) => b.wardId === nextWardId && b.status === 'available'
-                      );
+                      const avail = beds.filter((b) => b.wardId === nextWardId && b.status === 'available');
                       setAdmitBedId(avail[0]?.id || '');
                     }}
-                    className="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-xs text-slate-900 focus:outline-none"
+                    className={fieldCls}
                   >
                     {wards.map((w) => (
-                      <option key={w.id} value={w.id}>
-                        {w.name}
-                      </option>
+                      <option key={w.id} value={w.id}>{w.name}</option>
                     ))}
                   </select>
-                </div>
+                )}
+              </FormField>
 
-                <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1">
-                    Assign Available Bed *
-                  </label>
+              <FormField label={tr('Bed', 'Lit')} required>
+                {(p) => (
+                  <>
+                    <select
+                      {...p}
+                      {...admitFe.fieldProps('admitBedId')}
+                      value={admitBedId}
+                      onChange={(e) => { setAdmitBedId(e.target.value); admitFe.clearField('admitBedId'); }}
+                      className={fieldCls}
+                      required
+                    >
+                      {availableBedsForSelectedWard.length === 0 ? (
+                        <option value="">{tr('No free bed in this ward', 'Aucun lit libre dans ce service')}</option>
+                      ) : (
+                        availableBedsForSelectedWard.map((b) => (
+                          <option key={b.id} value={b.id}>{b.label} ({tr('free', 'libre')})</option>
+                        ))
+                      )}
+                    </select>
+                    <admitFe.ErrorFor name="admitBedId" />
+                  </>
+                )}
+              </FormField>
+            </div>
+
+            <FormField label={tr('Admission diagnosis', "Diagnostic d'admission")} required>
+              {(p) => (
+                <>
                   <select
-                    aria-label="Assign Available Bed"
-                    {...admitFe.fieldProps('admitBedId')}
-                    value={admitBedId}
-                    onChange={(e) => { setAdmitBedId(e.target.value); admitFe.clearField('admitBedId'); }}
-                    className="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-xs font-mono text-slate-900 focus:outline-none"
-                    required
+                    aria-label={tr('Common diagnoses', 'Diagnostics fréquents')}
+                    onChange={(e) => { if (e.target.value) setAdmitDiagnosis(e.target.value); }}
+                    value=""
+                    className={fieldCls}
                   >
-                    {availableBedsForSelectedWard.length === 0 ? (
-                      <option value="">No available beds in this ward</option>
-                    ) : (
-                      availableBedsForSelectedWard.map((b) => (
-                        <option key={b.id} value={b.id}>
-                          {b.label} (Available)
-                        </option>
-                      ))
-                    )}
+                    <option value="">{tr('Choose a common diagnosis', 'Choisir un diagnostic fréquent')}</option>
+                    {COMMON_IPD_DIAGNOSES.map((d) => (
+                      <option key={d} value={d}>{d}</option>
+                    ))}
                   </select>
-                <admitFe.ErrorFor name="admitBedId" />
-                </div>
-              </div>
+                  <input
+                    type="text"
+                    {...p}
+                    {...admitFe.fieldProps('admitDiagnosis')}
+                    value={admitDiagnosis}
+                    onChange={(e) => { setAdmitDiagnosis(e.target.value); admitFe.clearField('admitDiagnosis'); }}
+                    placeholder={tr('Type the diagnosis', 'Saisir le diagnostic')}
+                    className={fieldCls}
+                    required
+                  />
+                  <admitFe.ErrorFor name="admitDiagnosis" />
+                </>
+              )}
+            </FormField>
 
-              <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1">
-                  Provisional Admission Diagnosis (ICD-10) *
-                </label>
-                <select
-                  onChange={(e) => {
-                    if (e.target.value) setAdmitDiagnosis(e.target.value);
-                  }}
-                  value=""
-                  className="w-full mb-2 px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs text-slate-600 focus:outline-none"
-                >
-                  <option value="">-- Quick Select MINSANTE IPD Diagnosis --</option>
-                  {COMMON_IPD_DIAGNOSES.map((d) => (
-                    <option key={d} value={d}>
-                      {d}
-                    </option>
-                  ))}
-                </select>
-                <input
-                  type="text"
-                  aria-label="Provisional Admission Diagnosis"
-                  {...admitFe.fieldProps('admitDiagnosis')}
-                  value={admitDiagnosis}
-                  onChange={(e) => { setAdmitDiagnosis(e.target.value); admitFe.clearField('admitDiagnosis'); }}
-                  placeholder="Enter provisional diagnosis..."
-                  className="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-white text-xs text-slate-900 focus:outline-none"
-                  required
-                />
-                <admitFe.ErrorFor name="admitDiagnosis" />
-              </div>
+            <FormField label={tr('Admitting clinician', 'Clinicien admettant')}>
+              {(p) => (
+                <input type="text" {...p} value={admitClinician} onChange={(e) => setAdmitClinician(e.target.value)} className={fieldCls} />
+              )}
+            </FormField>
 
-              <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1">
-                  Admitting Clinician
-                </label>
-                <input
-                  type="text"
-                  value={admitClinician}
-                  onChange={(e) => setAdmitClinician(e.target.value)}
-                  className="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-xs text-slate-900 focus:outline-none"
-                />
-              </div>
-
-              <div className="flex justify-end gap-2 pt-3 border-t border-slate-200">
-                <button
-                  type="button"
-                  onClick={closeAdmit}
-                  className="px-4 py-2 rounded-xl border border-slate-200 text-xs font-semibold text-slate-600 cursor-pointer"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  disabled={busy}
-                  aria-busy={busy}
-                  className="px-4 py-2 rounded-xl bg-teal-700 hover:bg-teal-800 disabled:opacity-50 text-white text-xs font-bold cursor-pointer"
-                >
-                  {busy ? savingLabel(language) : 'Confirm Bed Assignment'}
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
+            <div className="flex flex-wrap justify-end gap-2 pt-2">
+              <Button tone="plain" onClick={closeAdmit}>{tr('Cancel', 'Annuler')}</Button>
+              <Button type="submit" busy={busy}>
+                {busy ? savingLabel(language) : tr('Confirm bed assignment', "Confirmer l'attribution du lit")}
+              </Button>
+            </div>
+          </form>
+        </Dialog>
       )}
 
-      {/* MODAL 2: BEDSIDE NURSING ROUNDS & VITALS CONSOLE */}
+      {/* Dialog: nursing rounds for one admission */}
       {activeRoundsAdmission && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 backdrop-blur-xs p-4 overflow-y-auto">
-          <div className="bg-white rounded-2xl max-w-3xl w-full border border-slate-200 shadow-sm overflow-hidden my-8">
-            <div className="px-6 py-4 border-b border-slate-200 flex items-center justify-between bg-slate-50">
-              <div>
-                <div className="text-xs font-mono font-bold text-teal-700 uppercase">
-                  Electronic Nursing Rounds · Bed{' '}
-                  {beds.find((b) => b.id === activeRoundsAdmission.bedId)?.label}
-                </div>
-                <h3 className="text-base font-bold text-slate-900">
-                  {activeRoundsAdmission.patientName}
-                </h3>
+        <Dialog
+          wide
+          title={activeRoundsAdmission.patientName}
+          subtitle={`${tr('Bed', 'Lit')} ${beds.find((b) => b.id === activeRoundsAdmission.bedId)?.label ?? '—'} · ${activeRoundsAdmission.provisionalDiagnosis}`}
+          onClose={closeRounds}
+          closeLabel={tr('Close', 'Fermer')}
+        >
+          <p className="text-sm text-slate-600 -mt-2 mb-4">
+            {tr('Admitted by', 'Admis par')} {activeRoundsAdmission.admittedBy}, {new Date(activeRoundsAdmission.admittedAt).toLocaleString()}
+          </p>
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <form noValidate onSubmit={handleSaveNursingRound} className="space-y-4 min-w-0">
+              <h3 className="text-sm font-semibold text-slate-900">{tr('New round', 'Nouveau tour')}</h3>
+
+              <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+                {vitalFields.map((f) => {
+                  const warning = vitalProblem(f.key, f.value, language);
+                  return (
+                    <FormField key={f.key} label={`${f.label} (${VITAL_PLAUSIBILITY[f.key].unit})`}>
+                      {(p) => (
+                        <>
+                          <input
+                            {...vitalInputAttrs(f.key)}
+                            {...p}
+                            {...roundFe.fieldProps(f.key)}
+                            value={f.value}
+                            onChange={(e) => { f.set(e.target.value); roundFe.clearField(f.key); }}
+                            className={`${fieldCls} tabular-nums`}
+                          />
+                          {roundFe.errors[f.key] ? <roundFe.ErrorFor name={f.key} /> : warning && <p className="text-xs text-amber-800">{warning}</p>}
+                        </>
+                      )}
+                    </FormField>
+                  );
+                })}
               </div>
-              <div className="flex items-center gap-2">
+
+              <FormField label={tr('Observation', 'Observation')} required>
+                {(p) => (
+                  <>
+                    <textarea
+                      rows={3}
+                      {...p}
+                      {...roundFe.fieldProps('roundObservation')}
+                      value={roundObservation}
+                      onChange={(e) => { setRoundObservation(e.target.value); roundFe.clearField('roundObservation'); }}
+                      placeholder={tr('Consciousness, pain, urine output, breathing', 'Conscience, douleur, diurèse, respiration')}
+                      className={controlCls}
+                      required
+                    />
+                    <roundFe.ErrorFor name="roundObservation" />
+                  </>
+                )}
+              </FormField>
+
+              <FormField label={tr('Medicines given and care', 'Médicaments administrés et soins')}>
+                {(p) => (
+                  <input
+                    type="text"
+                    {...p}
+                    value={roundInterventions}
+                    onChange={(e) => setRoundInterventions(e.target.value)}
+                    placeholder={tr('For example: IV artesunate given, line flushed', 'Par exemple : artésunate IV administré, voie rincée')}
+                    className={fieldCls}
+                  />
+                )}
+              </FormField>
+
+              <div className="flex flex-wrap justify-end gap-2 pt-2">
                 {onSelectPatientForConsult && (
-                  <button
+                  <Button
+                    tone="plain"
                     onClick={() => {
                       const patId = activeRoundsAdmission.patientId;
                       if (!closeRounds()) return;
                       onSelectPatientForConsult(patId);
                     }}
-                    className="px-3 py-1.5 rounded-xl border border-teal-600 text-teal-700 text-xs font-bold hover:bg-teal-50 flex items-center gap-1.5 cursor-pointer"
                   >
-                    <Stethoscope className="w-3.5 h-3.5" />
-                    <span>Open SOAP Consult</span>
-                  </button>
+                    {tr('Open consultation', 'Ouvrir la consultation')}
+                  </Button>
                 )}
-                <button
-                  onClick={closeRounds}
-                  className="text-slate-400 hover:text-slate-600 cursor-pointer p-1"
-                >
-                  <X className="w-5 h-5" />
-                </button>
+                <Button type="submit" busy={busy}>
+                  {busy ? savingLabel(language) : tr('Save nursing round', 'Enregistrer le tour')}
+                </Button>
               </div>
-            </div>
+            </form>
 
-            <div className="p-6 grid grid-cols-1 lg:grid-cols-2 gap-6 max-h-[80vh] overflow-y-auto">
-              {/* Left: Log New Bedside Round */}
-              <form noValidate onSubmit={handleSaveNursingRound} className="space-y-4">
-                <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-1 text-xs">
-                  <div className="font-bold text-slate-900">
-                    Admission Diagnosis:
-                  </div>
-                  <div className="text-slate-600">
-                    {activeRoundsAdmission.provisionalDiagnosis}
-                  </div>
-                  <div className="text-xs text-slate-400 pt-1">
-                    Admitted by {activeRoundsAdmission.admittedBy} on{' '}
-                    {new Date(activeRoundsAdmission.admittedAt).toLocaleString()}
-                  </div>
-                </div>
-
-                <h4 className="text-xs font-bold text-slate-900 uppercase tracking-wider">
-                  Record New Bedside Vitals & Nursing Round
-                </h4>
-
-                <div className="grid grid-cols-3 sm:grid-cols-5 gap-2">
-                  <div>
-                    <label className="block text-xs font-bold text-slate-500 uppercase">
-                      Sys BP ({VITAL_PLAUSIBILITY.systolicBp.unit})
-                    </label>
-                    <input
-                      {...vitalInputAttrs('systolicBp')}
-                      aria-label={`systolicBp (${VITAL_PLAUSIBILITY.systolicBp.unit})`}
-                      {...roundFe.fieldProps('systolicBp')}
-                      value={roundSystolic}
-                      onChange={(e) => { setRoundSystolic(e.target.value); roundFe.clearField('systolicBp'); }}
-                      className="w-full mt-1 px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-xs font-mono text-slate-900"
-                    />
-                    {roundFe.errors.systolicBp ? <roundFe.ErrorFor name="systolicBp" /> : vitalProblem('systolicBp', roundSystolic, language) && <p className="mt-1 text-xs text-amber-800">{vitalProblem('systolicBp', roundSystolic, language)}</p>}
-                  </div>
-                  <div>
-                    <label className="block text-xs font-bold text-slate-500 uppercase">
-                      Dia BP ({VITAL_PLAUSIBILITY.diastolicBp.unit})
-                    </label>
-                    <input
-                      {...vitalInputAttrs('diastolicBp')}
-                      aria-label={`diastolicBp (${VITAL_PLAUSIBILITY.diastolicBp.unit})`}
-                      {...roundFe.fieldProps('diastolicBp')}
-                      value={roundDiastolic}
-                      onChange={(e) => { setRoundDiastolic(e.target.value); roundFe.clearField('diastolicBp'); }}
-                      className="w-full mt-1 px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-xs font-mono text-slate-900"
-                    />
-                    {roundFe.errors.diastolicBp ? <roundFe.ErrorFor name="diastolicBp" /> : vitalProblem('diastolicBp', roundDiastolic, language) && <p className="mt-1 text-xs text-amber-800">{vitalProblem('diastolicBp', roundDiastolic, language)}</p>}
-                  </div>
-                  <div>
-                    <label className="block text-xs font-bold text-slate-500 uppercase">
-                      HR (bpm) ({VITAL_PLAUSIBILITY.heartRate.unit})
-                    </label>
-                    <input
-                      {...vitalInputAttrs('heartRate')}
-                      aria-label={`heartRate (${VITAL_PLAUSIBILITY.heartRate.unit})`}
-                      {...roundFe.fieldProps('heartRate')}
-                      value={roundHr}
-                      onChange={(e) => { setRoundHr(e.target.value); roundFe.clearField('heartRate'); }}
-                      className="w-full mt-1 px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-xs font-mono text-slate-900"
-                    />
-                    {roundFe.errors.heartRate ? <roundFe.ErrorFor name="heartRate" /> : vitalProblem('heartRate', roundHr, language) && <p className="mt-1 text-xs text-amber-800">{vitalProblem('heartRate', roundHr, language)}</p>}
-                  </div>
-                  <div>
-                    <label className="block text-xs font-bold text-slate-500 uppercase">
-                      Temp °C ({VITAL_PLAUSIBILITY.temperatureC.unit})
-                    </label>
-                    <input
-                      {...vitalInputAttrs('temperatureC')}
-                      aria-label={`temperatureC (${VITAL_PLAUSIBILITY.temperatureC.unit})`}
-                      {...roundFe.fieldProps('temperatureC')}
-                      value={roundTemp}
-                      onChange={(e) => { setRoundTemp(e.target.value); roundFe.clearField('temperatureC'); }}
-                      className="w-full mt-1 px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-xs font-mono text-slate-900"
-                    />
-                    {roundFe.errors.temperatureC ? <roundFe.ErrorFor name="temperatureC" /> : vitalProblem('temperatureC', roundTemp, language) && <p className="mt-1 text-xs text-amber-800">{vitalProblem('temperatureC', roundTemp, language)}</p>}
-                  </div>
-                  <div>
-                    <label className="block text-xs font-bold text-slate-500 uppercase">
-                      SpO2 % ({VITAL_PLAUSIBILITY.spO2Percent.unit})
-                    </label>
-                    <input
-                      {...vitalInputAttrs('spO2Percent')}
-                      aria-label={`spO2Percent (${VITAL_PLAUSIBILITY.spO2Percent.unit})`}
-                      {...roundFe.fieldProps('spO2Percent')}
-                      value={roundSpo2}
-                      onChange={(e) => { setRoundSpo2(e.target.value); roundFe.clearField('spO2Percent'); }}
-                      className="w-full mt-1 px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-xs font-mono text-slate-900"
-                    />
-                    {roundFe.errors.spO2Percent ? <roundFe.ErrorFor name="spO2Percent" /> : vitalProblem('spO2Percent', roundSpo2, language) && <p className="mt-1 text-xs text-amber-800">{vitalProblem('spO2Percent', roundSpo2, language)}</p>}
-                  </div>
-                </div>
-
-                <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1">
-                    Clinical Observation / Bedside Status *
-                  </label>
-                  <textarea
-                    rows={3}
-                    {...roundFe.fieldProps('roundObservation')}
-                    value={roundObservation}
-                    onChange={(e) => { setRoundObservation(e.target.value); roundFe.clearField('roundObservation'); }}
-                    placeholder="Document consciousness, pain level, urine output, respiratory effort..."
-                    className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs text-slate-900 focus:outline-none"
-                    required
-                  />
-                  <roundFe.ErrorFor name="roundObservation" />
-                </div>
-
-                <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1">
-                    Medications Administered & Nursing Interventions
-                  </label>
-                  <input
-                    type="text"
-                    value={roundInterventions}
-                    onChange={(e) => setRoundInterventions(e.target.value)}
-                    placeholder="e.g., IV Artesunate 2.4mg/kg H24 administered, IV line flushed..."
-                    className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs text-slate-900 focus:outline-none"
-                  />
-                </div>
-
-                <button
-                  type="submit"
-                  disabled={busy}
-                  aria-busy={busy}
-                  className="w-full py-2.5 px-4 rounded-xl bg-teal-700 hover:bg-teal-800 disabled:opacity-60 text-white text-xs font-bold transition-colors cursor-pointer"
-                >
-                  {busy ? savingLabel(language) : 'Save Bedside Nursing Round'}
-                </button>
-              </form>
-
-              {/* Right: Chronological Nursing Notes History */}
-              <div className="space-y-3">
-                <h4 className="text-xs font-bold text-slate-900 uppercase tracking-wider">
-                  Chronological Nursing Rounds ({activeAdmissionNotes.length})
-                </h4>
-
-                <div className="space-y-3 max-h-96 overflow-y-auto pr-1">
-                  {activeAdmissionNotes.length === 0 ? (
-                    <div className="p-6 text-center rounded-xl border border-slate-200 text-xs text-slate-400">
-                      No bedside nursing rounds logged yet for this admission.
-                    </div>
-                  ) : (
-                    activeAdmissionNotes.map((note) => (
-                      <div
-                        key={note.id}
-                        className="p-3.5 rounded-xl border border-slate-200 bg-slate-50/50 space-y-2 text-xs"
-                      >
-                        <div className="flex items-center justify-between text-xs">
-                          <span className="font-bold text-teal-700">
-                            {note.nurseName}
-                          </span>
-                          <span className="font-mono text-slate-400">
-                            {new Date(note.timestamp).toLocaleString([], {
-                              month: 'short',
-                              day: 'numeric',
-                              hour: '2-digit',
-                              minute: '2-digit',
-                            })}
-                          </span>
-                        </div>
-
-                        {note.vitals && (
-                          <div className="flex flex-wrap gap-2 py-1.5 px-2.5 rounded-lg bg-white border border-slate-200/80 font-mono text-xs text-slate-700">
-                            {note.vitals.systolicBp && (
-                              <span>
-                                BP: <strong>{note.vitals.systolicBp}/{note.vitals.diastolicBp}</strong>
-                              </span>
-                            )}
-                            {note.vitals.heartRate && (
-                              <span>
-                                · HR: <strong>{note.vitals.heartRate}</strong> bpm
-                              </span>
-                            )}
-                            {note.vitals.temperatureC && (
-                              <span>
-                                · Temp: <strong>{note.vitals.temperatureC}°C</strong>
-                              </span>
-                            )}
-                            {note.vitals.spO2Percent && (
-                              <span>
-                                · SpO2: <strong>{note.vitals.spO2Percent}%</strong>
-                              </span>
-                            )}
-                          </div>
-                        )}
-
-                        <p className="text-slate-800 leading-relaxed">
-                          {note.observation}
-                        </p>
-                        {note.interventions && (
-                          <p className="text-xs text-slate-500">
-                            <strong className="text-slate-700">
-                              Interventions:
-                            </strong>{' '}
-                            {note.interventions}
-                          </p>
-                        )}
+            <div className="space-y-3 min-w-0 lg:border-l lg:border-slate-200/70 lg:pl-6">
+              <h3 className="text-sm font-semibold text-slate-900">
+                {tr(`Previous rounds (${activeAdmissionNotes.length})`, `Tours précédents (${activeAdmissionNotes.length})`)}
+              </h3>
+              {activeAdmissionNotes.length === 0 ? (
+                <p className="text-sm text-slate-500">{tr('No rounds recorded yet.', 'Aucun tour enregistré.')}</p>
+              ) : (
+                <ul className="divide-y divide-slate-200/70">
+                  {notesPg.pageItems.map((note) => (
+                    <li key={note.id} className="py-3 first:pt-0 space-y-1 text-sm">
+                      <div className="flex flex-wrap items-baseline justify-between gap-x-3">
+                        <span className="font-medium text-slate-900">{note.nurseName}</span>
+                        <span className="text-xs text-slate-500 tabular-nums">
+                          {new Date(note.timestamp).toLocaleString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })}
+                        </span>
                       </div>
-                    ))
-                  )}
-                </div>
-              </div>
+                      {note.vitals && (
+                        <p className="text-xs text-slate-600 tabular-nums">
+                          {[
+                            note.vitals.systolicBp && `${tr('BP', 'TA')} ${note.vitals.systolicBp}/${note.vitals.diastolicBp}`,
+                            note.vitals.heartRate && `${tr('HR', 'FC')} ${note.vitals.heartRate} bpm`,
+                            note.vitals.temperatureC && `${note.vitals.temperatureC} °C`,
+                            note.vitals.spO2Percent && `SpO2 ${note.vitals.spO2Percent}%`,
+                          ].filter(Boolean).join(' · ')}
+                        </p>
+                      )}
+                      <p className="text-slate-800">{note.observation}</p>
+                      {note.interventions && <p className="text-xs text-slate-600">{tr('Care', 'Soins')}: {note.interventions}</p>}
+                    </li>
+                  ))}
+                </ul>
+              )}
+              <Pagination {...notesPg.bar} language={language} />
             </div>
           </div>
-        </div>
+        </Dialog>
       )}
 
-      {/* MODAL 3: DISCHARGE SUMMARY */}
+      {/* Dialog: discharge */}
       {dischargingAdmission && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 backdrop-blur-xs p-4">
-          <div className="bg-white rounded-2xl max-w-md w-full border border-slate-200 shadow-sm overflow-hidden">
-            <div className="px-6 py-4 border-b border-slate-200 flex items-center justify-between bg-slate-50">
-              <h3 className="text-sm font-bold text-slate-900">
-                Inpatient Clinical Discharge Summary
-              </h3>
-              <button
-                onClick={closeDischarge}
-                className="text-slate-400 hover:text-slate-600 cursor-pointer"
-              >
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-
-            <form noValidate onSubmit={handleConfirmDischarge} className="p-6 space-y-4">
-              <div className="text-xs text-slate-600">
-                Discharging{' '}
-                <strong className="text-slate-900">
-                  {dischargingAdmission.patientName}
-                </strong>{' '}
-                from bed{' '}
-                <strong className="font-mono text-teal-700">
-                  {beds.find((b) => b.id === dischargingAdmission.bedId)?.label}
-                </strong>
-                .
-              </div>
-
-              <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1">
-                  Final Discharge Instructions & Clinical Summary *
-                </label>
-                <textarea
-                  rows={4}
-                  aria-label="Final Discharge Instructions & Clinical Summary"
-                  {...dischargeFe.fieldProps('dischargeSummary')}
-                  value={dischargeSummary}
-                  onChange={(e) => { setDischargeSummary(e.target.value); dischargeFe.clearField('dischargeSummary'); }}
-                  className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs text-slate-900 focus:outline-none"
-                  required
-                />
-                <dischargeFe.ErrorFor name="dischargeSummary" />
-              </div>
-
-              {/* IPD Billing Reconciliation Checkbox */}
-              <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
-                <label className="flex items-center gap-2 text-xs font-bold text-teal-800 cursor-pointer">
-                  <input
-                    type="checkbox"
-                    checked={autoBillDischarge && !apiMode}
-                    disabled={apiMode}
-                    onChange={(e) => setAutoBillDischarge(e.target.checked)}
-                    className="rounded border-slate-300 text-teal-600 focus:ring-teal-500"
+        <Dialog
+          title={tr('Discharge patient', 'Sortie du patient')}
+          subtitle={`${dischargingAdmission.patientName} · ${tr('Bed', 'Lit')} ${beds.find((b) => b.id === dischargingAdmission.bedId)?.label ?? '—'}`}
+          onClose={closeDischarge}
+          closeLabel={tr('Close', 'Fermer')}
+        >
+          <form noValidate onSubmit={handleConfirmDischarge} className="space-y-4">
+            <FormField label={tr('Discharge summary and instructions', 'Résumé de sortie et consignes')} required>
+              {(p) => (
+                <>
+                  <textarea
+                    rows={4}
+                    {...p}
+                    {...dischargeFe.fieldProps('dischargeSummary')}
+                    value={dischargeSummary}
+                    onChange={(e) => { setDischargeSummary(e.target.value); dischargeFe.clearField('dischargeSummary'); }}
+                    className={controlCls}
+                    required
                   />
-                  <Wallet className="w-3.5 h-3.5 text-teal-600" />
-                  <span>Auto-Generate Itemized Inpatient Stay Invoice</span>
-                </label>
-                {apiMode && (
-                  <p className="text-xs text-amber-700">
-                    Not available in API mode: no invoice is generated on discharge (prices are owned by the server). Create the invoice in the Revenue hub.
-                  </p>
-                )}
-                {autoBillDischarge && !apiMode && (
-                  <div className="grid grid-cols-2 gap-3 pt-1 text-xs">
-                    <div>
-                      <span className="block text-xs text-slate-500 font-medium">Billed Bed Days:</span>
+                  <dischargeFe.ErrorFor name="dischargeSummary" />
+                </>
+              )}
+            </FormField>
+
+            <div className="border-t border-slate-200/70 pt-4 space-y-3">
+              <label className="flex items-center gap-2 min-h-10 text-sm font-medium text-slate-800 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={autoBillDischarge && !apiMode}
+                  disabled={apiMode}
+                  onChange={(e) => setAutoBillDischarge(e.target.checked)}
+                  className="w-4 h-4 rounded border-slate-300 accent-teal-700"
+                />
+                <span>{tr('Create the invoice for this stay', 'Créer la facture de ce séjour')}</span>
+              </label>
+              {apiMode && (
+                <p className="text-sm text-amber-800">
+                  {tr('No invoice is created on discharge here. Create it in Billing.', "Aucune facture n'est créée à la sortie ici. Créez-la dans Facturation.")}
+                </p>
+              )}
+              {autoBillDischarge && !apiMode && (
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <FormField label={tr('Days to bill', 'Jours à facturer')}>
+                    {(p) => (
                       <input
                         type="number"
                         min="1"
                         max="90"
+                        {...p}
                         value={dischargeBedDays}
                         onChange={(e) => setDischargeBedDays(Math.max(1, parseInt(e.target.value, 10) || 1))}
-                        className="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white font-mono text-xs"
+                        className={`${fieldCls} tabular-nums`}
                       />
-                    </div>
-                    <div className="col-span-2 space-y-1.5">
-                      {bedTariffs.length === 0 ? (
-                        <UnpricedNotice item="the ward bed-day" category="inpatient_bed" />
-                      ) : (
-                        <label className="block text-xs text-slate-500 font-medium">Bed-day tariff
-                          <select aria-label="Bed-day tariff" value={dischargeBedTariffId} onChange={(e) => setDischargeBedTariffId(e.target.value)}
-                            className="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-xs">
-                            <option value="">--</option>
-                            {bedTariffs.map((b) => <option key={b.id} value={b.id}>{b.name} ({formatXaf(b.priceXaf)})</option>)}
-                          </select>
-                        </label>
+                    )}
+                  </FormField>
+                  {bedTariffs.length === 0 ? (
+                    <div className="sm:col-span-2"><UnpricedNotice item="the ward bed-day" category="inpatient_bed" /></div>
+                  ) : (
+                    <FormField label={tr('Bed price per day', 'Prix du lit par jour')}>
+                      {(p) => (
+                        <select {...p} value={dischargeBedTariffId} onChange={(e) => setDischargeBedTariffId(e.target.value)} className={fieldCls}>
+                          <option value="">--</option>
+                          {bedTariffs.map((b) => <option key={b.id} value={b.id}>{b.name} ({formatXaf(b.priceXaf)})</option>)}
+                        </select>
                       )}
-                      <label className="block text-xs text-slate-500 font-medium">Extra daily tariff (optional, e.g. nursing)
-                        <select aria-label="Extra daily tariff" value={dischargeExtraTariffId} onChange={(e) => setDischargeExtraTariffId(e.target.value)}
-                          className="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-xs">
+                    </FormField>
+                  )}
+                  <div className="sm:col-span-2">
+                    <FormField label={tr('Extra daily charge (optional)', 'Supplément journalier (facultatif)')}>
+                      {(p) => (
+                        <select {...p} value={dischargeExtraTariffId} onChange={(e) => setDischargeExtraTariffId(e.target.value)} className={fieldCls}>
                           <option value="">--</option>
                           {priceBook.entries.map((b) => <option key={b.id} value={b.id}>{b.name} ({formatXaf(b.priceXaf)})</option>)}
                         </select>
-                      </label>
-                      <div className="text-right">
-                        <span className="text-xs text-slate-400 uppercase font-semibold">Estimated Gross: </span>
-                        <span className="font-mono font-bold text-slate-900">
-                          {(() => {
-                            const bed = priceBook.entries.find((e) => e.id === dischargeBedTariffId);
-                            if (!bed) return 'UNPRICED';
-                            const extra = priceBook.entries.find((e) => e.id === dischargeExtraTariffId);
-                            return formatXaf(dischargeBedDays * (bed.priceXaf + (extra?.priceXaf ?? 0)));
-                          })()}
-                        </span>
-                      </div>
-                    </div>
+                      )}
+                    </FormField>
                   </div>
-                )}
-              </div>
+                  <p className="sm:col-span-2 flex items-baseline justify-between gap-3 text-sm text-slate-600">
+                    <span>{tr('Estimated total', 'Total estimé')}</span>
+                    <span className="text-base font-semibold text-slate-900 tabular-nums">
+                      {(() => {
+                        const bed = priceBook.entries.find((e) => e.id === dischargeBedTariffId);
+                        if (!bed) return tr('Not priced', 'Sans prix');
+                        const extra = priceBook.entries.find((e) => e.id === dischargeExtraTariffId);
+                        return formatXaf(dischargeBedDays * (bed.priceXaf + (extra?.priceXaf ?? 0)));
+                      })()}
+                    </span>
+                  </p>
+                </div>
+              )}
+            </div>
 
-              <div className="flex justify-end gap-2 pt-2">
-                <button
-                  type="button"
-                  onClick={closeDischarge}
-                  className="px-4 py-2 rounded-xl border border-slate-200 text-xs font-semibold text-slate-600 cursor-pointer"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  disabled={busy}
-                  aria-busy={busy}
-                  className="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 disabled:opacity-60 text-white text-xs font-bold cursor-pointer"
-                >
-                  {busy ? savingLabel(language) : 'Confirm Discharge'}
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
+            <div className="flex flex-wrap justify-end gap-2 pt-2">
+              <Button tone="plain" onClick={closeDischarge}>{tr('Cancel', 'Annuler')}</Button>
+              <Button type="submit" busy={busy}>
+                {busy ? savingLabel(language) : tr('Confirm discharge', 'Confirmer la sortie')}
+              </Button>
+            </div>
+          </form>
+        </Dialog>
       )}
-    </div>
+    </Page>
   );
 };

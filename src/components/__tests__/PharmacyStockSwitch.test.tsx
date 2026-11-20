@@ -6,13 +6,11 @@
  */
 import React from 'react';
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
-import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { render, screen, within, fireEvent, waitFor } from '@testing-library/react';
 import { PharmacyInventory } from '../PharmacyInventory.tsx';
 import { offlineDb } from '../../db/offlineSqlEngine.ts';
-import { translations } from '../../i18n/translations.ts';
 import { configureApiRuntime } from '../../api/apiRuntime';
 
-const t = translations.en;
 const BASE = 'https://api.test';
 
 const lot = {
@@ -53,7 +51,7 @@ function installApi(opts: { flagOn: boolean; postStatus?: number; getStatus?: nu
 const renderScreen = () => render(<PharmacyInventory language="en" onDataMutated={vi.fn()} />);
 
 function fillRestock(name: string, facility?: string) {
-  fireEvent.click(screen.getByText(t.addStock));
+  fireEvent.click(screen.getByText('Add stock'));
   if (facility !== undefined) fireEvent.change(screen.getByLabelText(/Facility ID/), { target: { value: facility } });
   fireEvent.change(screen.getByPlaceholderText('e.g. Ciprofloxacin 500mg'), { target: { value: name } });
   const batch = document.querySelector('input[placeholder*="BATCH" i], input[placeholder*="Batch" i], input[placeholder*="LOT" i]') as HTMLInputElement | null;
@@ -71,7 +69,7 @@ describe('PharmacyInventory (stock) DataSource switch', () => {
     renderScreen();
     await waitFor(() => expect(reqs.some((r) => r.url.endsWith('/api/v1/platform/api-flags'))).toBe(true));
     expect(screen.queryByText('Server Amoxicillin')).not.toBeInTheDocument();
-    fireEvent.click(screen.getAllByTitle('Remove 1 unit (offline stock correction)')[0]);
+    fireEvent.click(screen.getAllByTitle('Remove 1 unit')[0]);
     fireEvent.click(screen.getAllByTitle('Restock 5 units')[0]);
     expect(decrement).toHaveBeenCalledTimes(1);
     expect(restock).toHaveBeenCalledTimes(1);
@@ -90,7 +88,7 @@ describe('PharmacyInventory (stock) DataSource switch', () => {
     const restock = vi.spyOn(offlineDb, 'restockInventory');
     renderScreen();
     expect(await screen.findByText('Server Amoxicillin')).toBeInTheDocument();
-    expect(screen.getByText('Low Stock')).toBeInTheDocument();
+    expect(within(screen.getByText('Server Amoxicillin').closest('tr')!).getByText('Low stock')).toBeInTheDocument();
     expect(await screen.findByTestId('stock-summary')).toHaveTextContent('5');
     expect(await screen.findByText(/MED-9/)).toBeInTheDocument();
     fireEvent.change(screen.getByLabelText('Lot for movements'), { target: { value: 'lot-1' } });
@@ -122,15 +120,15 @@ describe('PharmacyInventory (stock) DataSource switch', () => {
     const restock = vi.spyOn(offlineDb, 'restockInventory');
     renderScreen();
     await screen.findByText('Server Amoxicillin');
-    fireEvent.click(screen.getByText(t.addStock));
+    fireEvent.click(screen.getByText('Add stock'));
     fireEvent.change(screen.getByLabelText(/Facility ID/), { target: { value: 'fac-1' } });
     fireEvent.change(screen.getByPlaceholderText('e.g. Ciprofloxacin 500mg'), { target: { value: 'Will Fail' } });
     const batchInput = Array.from(document.querySelectorAll('form input')).find((i) => (i as HTMLInputElement).required && (i as HTMLInputElement).value === '' ) as HTMLInputElement;
     fireEvent.change(batchInput, { target: { value: 'B-9' } });
-    fireEvent.click(screen.getByText('Add to Van Stock'));
+    fireEvent.click(screen.getByText('Add to stock'));
     expect(await screen.findByRole('alert')).toHaveTextContent('server refused the receipt');
     expect(restock).not.toHaveBeenCalled();
-    fireEvent.click(screen.getByText('Add to Van Stock'));
+    fireEvent.click(screen.getByText('Add to stock'));
     await waitFor(() => expect(reqs.filter((r) => r.method === 'POST')).toHaveLength(2));
     const keys = reqs.filter((r) => r.method === 'POST').map((r) => r.headers['Idempotency-Key']);
     expect(keys[0]).toBe(keys[1]);

@@ -11,18 +11,30 @@
 		Referrer-Policy "no-referrer"
 		-Server
 	}
+	# Routes are mutually exclusive `handle` blocks, first match wins. Do NOT flatten them: outside a handle block Caddy runs
+	# try_files BEFORE respond/reverse_proxy, which rewrites every path to /index.html and sends the API, /auth and the blocked
+	# admin paths to the SPA.
+
 	# Keycloak (D1510): only the opes realm's public endpoints. The admin console and the master realm are never exposed.
 	@kcblocked path /auth/admin /auth/admin/* /auth/realms/master /auth/realms/master/*
-	respond @kcblocked 404
+	handle @kcblocked {
+		respond 404
+	}
 	@kc path /auth /auth/*
-	reverse_proxy @kc keycloak:8080
+	handle @kc {
+		reverse_proxy keycloak:8080
+	}
 
 	# Backend API and liveness only; nothing else of the app is exposed (actuator details are disabled by the prod profile).
 	@api path /api/* /actuator/health/*
-	reverse_proxy @api app:8080
+	handle @api {
+		reverse_proxy app:8080
+	}
 
 	# SPA
-	root * /srv
-	try_files {path} /index.html
-	file_server
+	handle {
+		root * /srv
+		try_files {path} /index.html
+		file_server
+	}
 }

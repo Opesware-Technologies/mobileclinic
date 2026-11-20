@@ -58,6 +58,14 @@ const reconciliation: WidgetSpec = {
   server: async (c) => listCount((await createMoneyControlsApi(c).listPendingReconciliations({ limit: PAGE })).items, (x) => ({ id: x.id, label: x.paymentNumber, detail: xaf(x.amount) }), 'warn'),
 };
 
+/** Front-desk money widgets (also used by the pharmacy, imaging and laboratory dashboards). */
+export function takingsWidgets(language?: string) {
+  return [
+    { key: 'payments', title: 'Payments today (XAF)', spec: paymentsToday(language), tab: 'billing' },
+    { key: 'invoices', title: 'Pending invoices', spec: pendingInvoices, tab: 'billing' },
+    { key: 'shift', title: 'Open cashier shifts', spec: openShifts, tab: 'desk-cashier' },
+  ];
+}
 export const CashierDashboard: React.FC<DashboardProps> = (p) => (
   <DashboardShell title={dt(p.language, 'Cashier dashboard')} language={p.language} testId="dash-cashier">
     {render([
@@ -212,7 +220,7 @@ export const AdminDashboard: React.FC<DashboardProps> = (p) => {
         { key: 'beds', title: 'Bed occupancy', spec: bedSpec, tab: 'ipd' },
         { key: 'encounters', title: 'Encounters today', spec: encounters, tab: 'reports' },
         { key: 'alerts', title: 'Public health alerts', spec: alerts, tab: 'alerts' },
-        { key: 'flags', title: 'Server modules switched on', spec: flags, tab: 'system' },
+        { key: 'flags', title: 'Server modules switched on', spec: flags, tab: 'go-live' },
       ], p)}
     </DashboardShell>
   );
