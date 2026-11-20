@@ -5713,6 +5713,222 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/workforce/staff-profiles": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * listStaffProfileCards
+         * @description Every staff login role. Colleague cards in the caller's facility scope; search by name or staff ID.
+         */
+        get: operations["listStaffProfileCards"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/workforce/staff-profiles/me": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * getMyStaffProfile
+         * @description Every staff login role. Own full profile; 404 when no staff record is linked to the login.
+         */
+        get: operations["getMyStaffProfile"];
+        /**
+         * updateMyStaffProfile
+         * @description Every staff login role. Own about, education, work history, languages, years of experience. Audited.
+         */
+        put: operations["updateMyStaffProfile"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/workforce/staff-profiles/me/photo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * getMyStaffPhoto
+         * @description Every staff login role.
+         */
+        get: operations["getMyStaffPhoto"];
+        /**
+         * putMyStaffPhoto
+         * @description Every staff login role. Audited.
+         */
+        put: operations["putMyStaffPhoto"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/workforce/staff-profiles/{employeeId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * getStaffProfile
+         * @description Every staff login role. Full for self and admin/hr_payroll; card for a colleague whose facility is in scope; 404 otherwise.
+         */
+        get: operations["getStaffProfile"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/workforce/staff-profiles/{employeeId}/photo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * getStaffPhoto
+         * @description Every staff login role. Same visibility as the card.
+         */
+        get: operations["getStaffPhoto"];
+        /**
+         * putStaffPhoto
+         * @description admin or hr_payroll. Audited.
+         */
+        put: operations["putStaffPhoto"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/workforce/staff-profiles/{employeeId}/admin": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * updateStaffProfileAdmin
+         * @description admin or hr_payroll. Department, specialty, date of birth, licence, role code; a department change keeps the staff ID and is recorded. Audited.
+         */
+        put: operations["updateStaffProfileAdmin"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/workforce/staff-profiles/{employeeId}/assignment-history": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * getStaffAssignmentHistory
+         * @description admin or hr_payroll.
+         */
+        get: operations["getStaffAssignmentHistory"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/workforce/staff-id-prefixes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * listStaffIdPrefixes
+         * @description admin or hr_payroll. Effective role code -> prefix mapping (defaults + tenant overrides).
+         */
+        get: operations["listStaffIdPrefixes"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/workforce/staff-id-prefixes/{roleCode}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * setStaffIdPrefix
+         * @description admin or hr_payroll. Applies to staff IDs issued from now on; issued IDs never change. Audited.
+         */
+        put: operations["setStaffIdPrefix"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/workforce/staff-profile-settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * getStaffProfileSettings
+         * @description admin or hr_payroll.
+         */
+        get: operations["getStaffProfileSettings"];
+        /**
+         * saveStaffProfileSettings
+         * @description admin or hr_payroll. Licence-expiry reminder window to HR (1-365 days; no default). Audited.
+         */
+        put: operations["saveStaffProfileSettings"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/outpatient-clinical/remote-consults": {
         parameters: {
             query?: never;
@@ -28560,6 +28776,8 @@ export interface components {
             assignedWard?: string | null;
             /** @description Real social-security number; payslips copy it (TypeScript fabricated one) */
             cnpsMatricule?: string | null;
+            /** @description Login role code that picks the staff ID prefix at issuance (pharmacist, triage_nurse, clinician...); derived from role when absent */
+            staffRoleCode?: string | null;
         };
         StaffEmployee: {
             facilityId?: string | null;
@@ -28593,11 +28811,15 @@ export interface components {
             assignedWard?: string | null;
             /** @description Real social-security number; payslips copy it (TypeScript fabricated one) */
             cnpsMatricule?: string | null;
+            /** @description Login role code that picks the staff ID prefix at issuance (pharmacist, triage_nurse, clinician...); derived from role when absent */
+            staffRoleCode?: string | null;
             id: string;
             /** @description EMP-YYYY-NNN, tenant-wide from 1 */
             employeeNumber: string;
             /** Format: int64 */
             version: number;
+            /** @description Immutable staff ID issued at creation, e.g. PHARM-000123 (docs/STAFF_ID.md) */
+            staffId?: string;
         };
         StaffEmployeePage: {
             items: components["schemas"]["StaffEmployee"][];
@@ -30489,6 +30711,104 @@ export interface components {
         StaffCredentialPage: {
             items: components["schemas"]["StaffCredential"][];
             nextCursor?: string | null;
+        };
+        StaffEducation: {
+            degree: string;
+            institution: string;
+            year?: number | null;
+        };
+        StaffWork: {
+            employer: string;
+            role: string;
+            from: string;
+            to?: string | null;
+        };
+        /** @description full=false (colleague card): dateOfBirth, licence, about, education, workHistory, languages, yearsOfExperience and version are null. */
+        StaffProfile: {
+            employeeId: string;
+            staffId: string;
+            fullName: string;
+            title?: string | null;
+            department?: string | null;
+            staffRoleCode?: string | null;
+            facilityId?: string | null;
+            specialty?: string | null;
+            hasPhoto: boolean;
+            full: boolean;
+            /** Format: date */
+            dateOfBirth?: string | null;
+            licenseNumber?: string | null;
+            licenseIssuingBody?: string | null;
+            /** Format: date */
+            licenseExpiresOn?: string | null;
+            about?: string | null;
+            yearsOfExperience?: number | null;
+            languages?: string[] | null;
+            education?: components["schemas"]["StaffEducation"][] | null;
+            workHistory?: components["schemas"]["StaffWork"][] | null;
+            /** Format: int64 */
+            version?: number | null;
+        };
+        StaffProfileCards: {
+            items: components["schemas"]["StaffProfile"][];
+        };
+        StaffProfileSelfRequest: {
+            about?: string | null;
+            education?: components["schemas"]["StaffEducation"][];
+            workHistory?: components["schemas"]["StaffWork"][];
+            languages?: string[];
+            yearsOfExperience?: number | null;
+        };
+        /** @description Department, licence number and staffRoleCode are kept when absent; the other fields are replaced. The staff ID is never editable. */
+        StaffProfileAdminRequest: {
+            department?: string | null;
+            specialty?: string | null;
+            /** Format: date */
+            dateOfBirth?: string | null;
+            licenseNumber?: string | null;
+            licenseIssuingBody?: string | null;
+            /** Format: date */
+            licenseExpiresOn?: string | null;
+            staffRoleCode?: string | null;
+        };
+        StaffAssignmentHistory: {
+            items: {
+                staffId?: string | null;
+                fromDepartment?: string | null;
+                toDepartment?: string | null;
+                fromRoleCode?: string | null;
+                toRoleCode?: string | null;
+                /** Format: date-time */
+                changedAt?: string;
+                changedBy?: string | null;
+            }[];
+        };
+        StaffIdPrefixList: {
+            items: {
+                roleCode?: string;
+                prefix?: string;
+                custom?: boolean;
+                /**
+                 * Format: int64
+                 * @description If-Match of PUT /staff-id-prefixes/{roleCode}; 0 = built-in default
+                 */
+                version?: number;
+            }[];
+            fallbackPrefix: string;
+        };
+        StaffIdPrefixRequest: {
+            prefix: string;
+        };
+        StaffProfileSettings: {
+            licenseReminderDays?: number | null;
+            /**
+             * Format: int64
+             * @description If-Match of PUT; 0 = never configured
+             */
+            version: number;
+        };
+        StaffProfileSettingsRequest: {
+            licenseReminderDays: number;
         };
         RemoteConsultRequest: {
             patientId: string;
@@ -52465,6 +52785,425 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["StaffCredential"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    listStaffProfileCards: {
+        parameters: {
+            query?: {
+                q?: string;
+                limit?: components["parameters"]["Limit"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Cards */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StaffProfileCards"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getMyStaffProfile: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Profile */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StaffProfile"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    updateMyStaffProfile: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Profile version (ETag); 409 on mismatch */
+                "If-Match": string;
+                "Idempotency-Key"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StaffProfileSelfRequest"];
+            };
+        };
+        responses: {
+            /** @description Updated */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StaffProfile"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getMyStaffPhoto: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Photo */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "image/jpeg": string;
+                    "image/png": string;
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    putMyStaffPhoto: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Profile version (ETag); 409 on mismatch */
+                "If-Match": string;
+                "Idempotency-Key"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        /** @description JPEG or PNG, at most 2 MB and 4096 px per side; re-encoded server side (EXIF/GPS dropped). */
+        requestBody: {
+            content: {
+                "image/jpeg": string;
+                "image/png": string;
+            };
+        };
+        responses: {
+            /** @description Updated */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StaffProfile"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getStaffProfile: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                employeeId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Profile */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StaffProfile"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getStaffPhoto: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                employeeId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Photo */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "image/jpeg": string;
+                    "image/png": string;
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    putStaffPhoto: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Profile version (ETag); 409 on mismatch */
+                "If-Match": string;
+                "Idempotency-Key"?: string;
+            };
+            path: {
+                employeeId: string;
+            };
+            cookie?: never;
+        };
+        /** @description JPEG or PNG, at most 2 MB and 4096 px per side; re-encoded server side (EXIF/GPS dropped). */
+        requestBody: {
+            content: {
+                "image/jpeg": string;
+                "image/png": string;
+            };
+        };
+        responses: {
+            /** @description Updated */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StaffProfile"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    updateStaffProfileAdmin: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Profile version (ETag); 409 on mismatch */
+                "If-Match": string;
+                "Idempotency-Key"?: string;
+            };
+            path: {
+                employeeId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StaffProfileAdminRequest"];
+            };
+        };
+        responses: {
+            /** @description Updated */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StaffProfile"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getStaffAssignmentHistory: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                employeeId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description History */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StaffAssignmentHistory"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    listStaffIdPrefixes: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Prefixes */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StaffIdPrefixList"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    setStaffIdPrefix: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Current version (ETag; 0 when not yet configured); 409 on mismatch */
+                "If-Match": string;
+                "Idempotency-Key"?: string;
+            };
+            path: {
+                roleCode: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StaffIdPrefixRequest"];
+            };
+        };
+        responses: {
+            /** @description Prefixes */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StaffIdPrefixList"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getStaffProfileSettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Settings */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StaffProfileSettings"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    saveStaffProfileSettings: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Current version (ETag; 0 when not yet configured); 409 on mismatch */
+                "If-Match": string;
+                "Idempotency-Key"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StaffProfileSettingsRequest"];
+            };
+        };
+        responses: {
+            /** @description Settings */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StaffProfileSettings"];
                 };
             };
             400: components["responses"]["Problem"];

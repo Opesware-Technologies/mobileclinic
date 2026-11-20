@@ -4004,6 +4004,68 @@
   "admin",
   "hr_payroll"
  ],
+ "GET /api/v1/workforce/staff-id-prefixes": [
+  "admin",
+  "hr_payroll"
+ ],
+ "GET /api/v1/workforce/staff-profile-settings": [
+  "admin",
+  "hr_payroll"
+ ],
+ "GET /api/v1/workforce/staff-profiles": [
+  "admin",
+  "clinician",
+  "triage_nurse",
+  "pharmacist",
+  "cashier",
+  "lab_technician",
+  "radiographer",
+  "hr_payroll"
+ ],
+ "GET /api/v1/workforce/staff-profiles/me": [
+  "admin",
+  "clinician",
+  "triage_nurse",
+  "pharmacist",
+  "cashier",
+  "lab_technician",
+  "radiographer",
+  "hr_payroll"
+ ],
+ "GET /api/v1/workforce/staff-profiles/me/photo": [
+  "admin",
+  "clinician",
+  "triage_nurse",
+  "pharmacist",
+  "cashier",
+  "lab_technician",
+  "radiographer",
+  "hr_payroll"
+ ],
+ "GET /api/v1/workforce/staff-profiles/{employeeId}": [
+  "admin",
+  "clinician",
+  "triage_nurse",
+  "pharmacist",
+  "cashier",
+  "lab_technician",
+  "radiographer",
+  "hr_payroll"
+ ],
+ "GET /api/v1/workforce/staff-profiles/{employeeId}/assignment-history": [
+  "admin",
+  "hr_payroll"
+ ],
+ "GET /api/v1/workforce/staff-profiles/{employeeId}/photo": [
+  "admin",
+  "clinician",
+  "triage_nurse",
+  "pharmacist",
+  "cashier",
+  "lab_technician",
+  "radiographer",
+  "hr_payroll"
+ ],
  "GET /api/v1/workforce/staff-shifts": [
   "admin",
   "clinician",
@@ -6986,6 +7048,42 @@
   "hr_payroll"
  ],
  "PUT /api/v1/workforce/staff-employees/{id}": [
+  "admin",
+  "hr_payroll"
+ ],
+ "PUT /api/v1/workforce/staff-id-prefixes/{roleCode}": [
+  "admin",
+  "hr_payroll"
+ ],
+ "PUT /api/v1/workforce/staff-profile-settings": [
+  "admin",
+  "hr_payroll"
+ ],
+ "PUT /api/v1/workforce/staff-profiles/me": [
+  "admin",
+  "clinician",
+  "triage_nurse",
+  "pharmacist",
+  "cashier",
+  "lab_technician",
+  "radiographer",
+  "hr_payroll"
+ ],
+ "PUT /api/v1/workforce/staff-profiles/me/photo": [
+  "admin",
+  "clinician",
+  "triage_nurse",
+  "pharmacist",
+  "cashier",
+  "lab_technician",
+  "radiographer",
+  "hr_payroll"
+ ],
+ "PUT /api/v1/workforce/staff-profiles/{employeeId}/admin": [
+  "admin",
+  "hr_payroll"
+ ],
+ "PUT /api/v1/workforce/staff-profiles/{employeeId}/photo": [
   "admin",
   "hr_payroll"
  ]

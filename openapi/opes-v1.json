@@ -19510,6 +19510,805 @@
         "summary": "renewStaffCredential"
       }
     },
+    "/api/v1/workforce/staff-profiles": {
+      "get": {
+        "tags": [
+          "workforce"
+        ],
+        "operationId": "listStaffProfileCards",
+        "x-opes-product": "hr-payroll",
+        "description": "Every staff login role. Colleague cards in the caller's facility scope; search by name or staff ID.",
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "maxLength": 80
+            }
+          },
+          {
+            "$ref": "#/components/parameters/Limit"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Cards",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StaffProfileCards"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "listStaffProfileCards"
+      }
+    },
+    "/api/v1/workforce/staff-profiles/me": {
+      "get": {
+        "tags": [
+          "workforce"
+        ],
+        "operationId": "getMyStaffProfile",
+        "x-opes-product": "hr-payroll",
+        "description": "Every staff login role. Own full profile; 404 when no staff record is linked to the login.",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Profile",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StaffProfile"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "getMyStaffProfile"
+      },
+      "put": {
+        "tags": [
+          "workforce"
+        ],
+        "operationId": "updateMyStaffProfile",
+        "x-opes-product": "hr-payroll",
+        "description": "Every staff login role. Own about, education, work history, languages, years of experience. Audited.",
+        "parameters": [
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Profile version (ETag); 409 on mismatch"
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Updated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StaffProfile"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StaffProfileSelfRequest"
+              }
+            }
+          }
+        },
+        "summary": "updateMyStaffProfile"
+      }
+    },
+    "/api/v1/workforce/staff-profiles/me/photo": {
+      "get": {
+        "tags": [
+          "workforce"
+        ],
+        "operationId": "getMyStaffPhoto",
+        "x-opes-product": "hr-payroll",
+        "description": "Every staff login role.",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Photo",
+            "content": {
+              "image/jpeg": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              },
+              "image/png": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "getMyStaffPhoto"
+      },
+      "put": {
+        "tags": [
+          "workforce"
+        ],
+        "operationId": "putMyStaffPhoto",
+        "x-opes-product": "hr-payroll",
+        "description": "Every staff login role. Audited.",
+        "parameters": [
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Profile version (ETag); 409 on mismatch"
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Updated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StaffProfile"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "description": "JPEG or PNG, at most 2 MB and 4096 px per side; re-encoded server side (EXIF/GPS dropped).",
+          "content": {
+            "image/jpeg": {
+              "schema": {
+                "type": "string",
+                "format": "binary"
+              }
+            },
+            "image/png": {
+              "schema": {
+                "type": "string",
+                "format": "binary"
+              }
+            }
+          }
+        },
+        "summary": "putMyStaffPhoto"
+      }
+    },
+    "/api/v1/workforce/staff-profiles/{employeeId}": {
+      "get": {
+        "tags": [
+          "workforce"
+        ],
+        "operationId": "getStaffProfile",
+        "x-opes-product": "hr-payroll",
+        "description": "Every staff login role. Full for self and admin/hr_payroll; card for a colleague whose facility is in scope; 404 otherwise.",
+        "parameters": [
+          {
+            "name": "employeeId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Profile",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StaffProfile"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "getStaffProfile"
+      }
+    },
+    "/api/v1/workforce/staff-profiles/{employeeId}/photo": {
+      "get": {
+        "tags": [
+          "workforce"
+        ],
+        "operationId": "getStaffPhoto",
+        "x-opes-product": "hr-payroll",
+        "description": "Every staff login role. Same visibility as the card.",
+        "parameters": [
+          {
+            "name": "employeeId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Photo",
+            "content": {
+              "image/jpeg": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              },
+              "image/png": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "getStaffPhoto"
+      },
+      "put": {
+        "tags": [
+          "workforce"
+        ],
+        "operationId": "putStaffPhoto",
+        "x-opes-product": "hr-payroll",
+        "description": "admin or hr_payroll. Audited.",
+        "parameters": [
+          {
+            "name": "employeeId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Profile version (ETag); 409 on mismatch"
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Updated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StaffProfile"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "description": "JPEG or PNG, at most 2 MB and 4096 px per side; re-encoded server side (EXIF/GPS dropped).",
+          "content": {
+            "image/jpeg": {
+              "schema": {
+                "type": "string",
+                "format": "binary"
+              }
+            },
+            "image/png": {
+              "schema": {
+                "type": "string",
+                "format": "binary"
+              }
+            }
+          }
+        },
+        "summary": "putStaffPhoto"
+      }
+    },
+    "/api/v1/workforce/staff-profiles/{employeeId}/admin": {
+      "put": {
+        "tags": [
+          "workforce"
+        ],
+        "operationId": "updateStaffProfileAdmin",
+        "x-opes-product": "hr-payroll",
+        "description": "admin or hr_payroll. Department, specialty, date of birth, licence, role code; a department change keeps the staff ID and is recorded. Audited.",
+        "parameters": [
+          {
+            "name": "employeeId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Profile version (ETag); 409 on mismatch"
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Updated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StaffProfile"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StaffProfileAdminRequest"
+              }
+            }
+          }
+        },
+        "summary": "updateStaffProfileAdmin"
+      }
+    },
+    "/api/v1/workforce/staff-profiles/{employeeId}/assignment-history": {
+      "get": {
+        "tags": [
+          "workforce"
+        ],
+        "operationId": "getStaffAssignmentHistory",
+        "x-opes-product": "hr-payroll",
+        "description": "admin or hr_payroll.",
+        "parameters": [
+          {
+            "name": "employeeId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "History",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StaffAssignmentHistory"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "getStaffAssignmentHistory"
+      }
+    },
+    "/api/v1/workforce/staff-id-prefixes": {
+      "get": {
+        "tags": [
+          "workforce"
+        ],
+        "operationId": "listStaffIdPrefixes",
+        "x-opes-product": "hr-payroll",
+        "description": "admin or hr_payroll. Effective role code -> prefix mapping (defaults + tenant overrides).",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Prefixes",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StaffIdPrefixList"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "listStaffIdPrefixes"
+      }
+    },
+    "/api/v1/workforce/staff-id-prefixes/{roleCode}": {
+      "put": {
+        "tags": [
+          "workforce"
+        ],
+        "operationId": "setStaffIdPrefix",
+        "x-opes-product": "hr-payroll",
+        "description": "admin or hr_payroll. Applies to staff IDs issued from now on; issued IDs never change. Audited.",
+        "parameters": [
+          {
+            "name": "roleCode",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Current version (ETag; 0 when not yet configured); 409 on mismatch"
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Prefixes",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StaffIdPrefixList"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StaffIdPrefixRequest"
+              }
+            }
+          }
+        },
+        "summary": "setStaffIdPrefix"
+      }
+    },
+    "/api/v1/workforce/staff-profile-settings": {
+      "get": {
+        "tags": [
+          "workforce"
+        ],
+        "operationId": "getStaffProfileSettings",
+        "x-opes-product": "hr-payroll",
+        "description": "admin or hr_payroll.",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Settings",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StaffProfileSettings"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "getStaffProfileSettings"
+      },
+      "put": {
+        "tags": [
+          "workforce"
+        ],
+        "operationId": "saveStaffProfileSettings",
+        "x-opes-product": "hr-payroll",
+        "description": "admin or hr_payroll. Licence-expiry reminder window to HR (1-365 days; no default). Audited.",
+        "parameters": [
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Current version (ETag; 0 when not yet configured); 409 on mismatch"
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Settings",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StaffProfileSettings"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StaffProfileSettingsRequest"
+              }
+            }
+          }
+        },
+        "summary": "saveStaffProfileSettings"
+      }
+    },
     "/api/v1/outpatient-clinical/remote-consults": {
       "get": {
         "tags": [
@@ -98916,6 +99715,14 @@
               "null"
             ],
             "description": "Real social-security number; payslips copy it (TypeScript fabricated one)"
+          },
+          "staffRoleCode": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "pattern": "^[a-z][a-z0-9_]{1,38}$",
+            "description": "Login role code that picks the staff ID prefix at issuance (pharmacist, triage_nurse, clinician...); derived from role when absent"
           }
         }
       },
@@ -99045,6 +99852,14 @@
             ],
             "description": "Real social-security number; payslips copy it (TypeScript fabricated one)"
           },
+          "staffRoleCode": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "pattern": "^[a-z][a-z0-9_]{1,38}$",
+            "description": "Login role code that picks the staff ID prefix at issuance (pharmacist, triage_nurse, clinician...); derived from role when absent"
+          },
           "id": {
             "type": "string"
           },
@@ -99055,6 +99870,11 @@
           "version": {
             "type": "integer",
             "format": "int64"
+          },
+          "staffId": {
+            "type": "string",
+            "pattern": "^[A-Z]{2,6}-[0-9]{6,}$",
+            "description": "Immutable staff ID issued at creation, e.g. PHARM-000123 (docs/STAFF_ID.md)"
           }
         }
       },
@@ -105738,6 +106558,427 @@
               "string",
               "null"
             ]
+          }
+        }
+      },
+      "StaffEducation": {
+        "type": "object",
+        "required": [
+          "degree",
+          "institution"
+        ],
+        "properties": {
+          "degree": {
+            "type": "string",
+            "maxLength": 160
+          },
+          "institution": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "year": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          }
+        }
+      },
+      "StaffWork": {
+        "type": "object",
+        "required": [
+          "employer",
+          "role",
+          "from"
+        ],
+        "properties": {
+          "employer": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "role": {
+            "type": "string",
+            "maxLength": 120
+          },
+          "from": {
+            "type": "string",
+            "pattern": "^[0-9]{4}-[0-9]{2}$"
+          },
+          "to": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "pattern": "^[0-9]{4}-[0-9]{2}$"
+          }
+        }
+      },
+      "StaffProfile": {
+        "type": "object",
+        "required": [
+          "employeeId",
+          "staffId",
+          "fullName",
+          "hasPhoto",
+          "full"
+        ],
+        "description": "full=false (colleague card): dateOfBirth, licence, about, education, workHistory, languages, yearsOfExperience and version are null.",
+        "properties": {
+          "employeeId": {
+            "type": "string"
+          },
+          "staffId": {
+            "type": "string"
+          },
+          "fullName": {
+            "type": "string"
+          },
+          "title": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "department": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "staffRoleCode": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "facilityId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "specialty": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "hasPhoto": {
+            "type": "boolean"
+          },
+          "full": {
+            "type": "boolean"
+          },
+          "dateOfBirth": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date"
+          },
+          "licenseNumber": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "licenseIssuingBody": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "licenseExpiresOn": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date"
+          },
+          "about": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 1000
+          },
+          "yearsOfExperience": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "languages": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "type": "string"
+            }
+          },
+          "education": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/StaffEducation"
+            }
+          },
+          "workHistory": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/StaffWork"
+            }
+          },
+          "version": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64"
+          }
+        }
+      },
+      "StaffProfileCards": {
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StaffProfile"
+            }
+          }
+        }
+      },
+      "StaffProfileSelfRequest": {
+        "type": "object",
+        "properties": {
+          "about": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 1000
+          },
+          "education": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StaffEducation"
+            }
+          },
+          "workHistory": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StaffWork"
+            }
+          },
+          "languages": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "yearsOfExperience": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 0,
+            "maximum": 80
+          }
+        }
+      },
+      "StaffProfileAdminRequest": {
+        "type": "object",
+        "description": "Department, licence number and staffRoleCode are kept when absent; the other fields are replaced. The staff ID is never editable.",
+        "properties": {
+          "department": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "specialty": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "dateOfBirth": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date"
+          },
+          "licenseNumber": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "licenseIssuingBody": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "licenseExpiresOn": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date"
+          },
+          "staffRoleCode": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "StaffAssignmentHistory": {
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "staffId": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "fromDepartment": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "toDepartment": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "fromRoleCode": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "toRoleCode": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "changedAt": {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                "changedBy": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      },
+      "StaffIdPrefixList": {
+        "type": "object",
+        "required": [
+          "items",
+          "fallbackPrefix"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "roleCode": {
+                  "type": "string"
+                },
+                "prefix": {
+                  "type": "string"
+                },
+                "custom": {
+                  "type": "boolean"
+                },
+                "version": {
+                  "type": "integer",
+                  "format": "int64",
+                  "description": "If-Match of PUT /staff-id-prefixes/{roleCode}; 0 = built-in default"
+                }
+              }
+            }
+          },
+          "fallbackPrefix": {
+            "type": "string"
+          }
+        }
+      },
+      "StaffIdPrefixRequest": {
+        "type": "object",
+        "required": [
+          "prefix"
+        ],
+        "properties": {
+          "prefix": {
+            "type": "string",
+            "pattern": "^[A-Z]{2,6}$"
+          }
+        }
+      },
+      "StaffProfileSettings": {
+        "type": "object",
+        "required": [
+          "version"
+        ],
+        "properties": {
+          "licenseReminderDays": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 1,
+            "maximum": 365
+          },
+          "version": {
+            "type": "integer",
+            "format": "int64",
+            "description": "If-Match of PUT; 0 = never configured"
+          }
+        }
+      },
+      "StaffProfileSettingsRequest": {
+        "type": "object",
+        "required": [
+          "licenseReminderDays"
+        ],
+        "properties": {
+          "licenseReminderDays": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 365
           }
         }
       },

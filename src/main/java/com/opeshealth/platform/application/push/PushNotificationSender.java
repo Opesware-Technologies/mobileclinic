@@ -27,7 +27,8 @@ public interface PushNotificationSender {
             "medication.offline_write_refused", "An offline medication record needs review",
             "referral.received", "You have a new referral",
             "task.assigned", "You have a new task",
-            "payroll.submitted", "A payroll item is waiting for approval");
+            "payroll.submitted", "A payroll item is waiting for approval",
+            "staff.license_expiring", "A staff licence is due to expire");
 
     static String text(String messageKey) { return TEXT.getOrDefault(messageKey, "You have a new notification"); }
 }

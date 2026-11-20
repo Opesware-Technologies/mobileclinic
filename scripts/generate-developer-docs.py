@@ -125,9 +125,12 @@ def op_markdown(spec, path, method, op):
         out.append("")
     body = op.get("requestBody")
     if body:
-        schema = body["content"]["application/json"]["schema"]
-        out += [f"Request body: `{type_of(spec, schema)}`", ""]
-        out += fields_table(spec, schema)
+        if "application/json" in body["content"]:
+            schema = body["content"]["application/json"]["schema"]
+            out += [f"Request body: `{type_of(spec, schema)}`", ""]
+            out += fields_table(spec, schema)
+        else:
+            out.append("Request body: raw " + " or ".join(f"`{t}`" for t in body["content"]))
         out.append("")
     codes = []
     for code in sorted(op["responses"]):

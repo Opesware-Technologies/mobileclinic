@@ -8,6 +8,7 @@ import { headerFacility } from '../../../src/shell/api';
 import { useFacilityNames } from '../../../src/shell/hooks';
 import { useST } from '../../../src/shell/strings';
 import { achText } from '../../../src/achievements/strings';
+import { staffText } from '../../../src/staff/strings';
 
 export default function More() {
   const { t, lang } = useI18n();
@@ -23,6 +24,7 @@ export default function More() {
         <Row last leading={<Avatar name={user?.name} size={48} />} title={user?.name ?? ''} subtitle={`${t('signedInAs')} ${user?.username ?? ''}${role ? ` · ${ROLE_LABELS[role][lang]}` : ''}`} />
       </Section>
       <Section>
+        <Row leading={<Avatar icon="id-card-outline" />} title={staffText(lang, 'sp_myProfile')} onPress={() => router.push('/(staff)/profile')} />
         <Row leading={<Avatar icon="business-outline" />} title={st('facilityTitle')} subtitle={fac ?? st('allFacilities')} onPress={() => router.push('/facility')} />
         {canOpen(roles, 'handover') ? <Row leading={<Avatar icon="swap-horizontal-outline" />} title={flowText(lang, 'handovers')} onPress={() => router.push('/(staff)/handovers')} /> : null}
         {canOpen(roles, 'achievements') ? <Row leading={<Avatar icon="ribbon-outline" />} title={achText(lang, 'title')} onPress={() => router.push('/(staff)/achievements')} /> : null}

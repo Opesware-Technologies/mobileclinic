@@ -86,6 +86,7 @@ public final class ApiProducts {
         PREFIXES.put(api + "governance/document-branding", "platform-governance");   // train 3: declared in openapi/opes-v1.json, was missing here
         PREFIXES.put(api + "workforce/payroll-summary", "hr-payroll");                // finance segregation (#329): declared in the spec, was missing here
         PREFIXES.put(api + "workforce/my-achievements", "hr-payroll");               // staff achievements (#338): declared in the spec
+        for (String r : new String[] {"staff-profiles", "staff-profile-settings", "staff-id-prefixes"}) PREFIXES.put(api + "workforce/" + r, "hr-payroll"); // staff ID + profile (#337)
         PREFIXES.put(api + "data-master", "platform-governance");
         PREFIXES.put(api + "health-information-mgmt", "platform-governance");
         PREFIXES.put(api + "clinical-media", "clinical-records");

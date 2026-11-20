@@ -1,6 +1,6 @@
 # HR and payroll
 
-Product slug: `hr-payroll`. 94 operations.
+Product slug: `hr-payroll`. 108 operations.
 
 | Method | Path | Operation |
 |---|---|---|
@@ -92,6 +92,20 @@ Product slug: `hr-payroll`. 94 operations.
 | GET | `/api/v1/workforce/staff-employees/{id}` | getStaffEmployee |
 | PUT | `/api/v1/workforce/staff-employees/{id}` | updateStaffEmployee |
 | POST | `/api/v1/workforce/staff-employees/{id}/offboard` | offboardStaffEmployee |
+| GET | `/api/v1/workforce/staff-id-prefixes` | listStaffIdPrefixes |
+| PUT | `/api/v1/workforce/staff-id-prefixes/{roleCode}` | setStaffIdPrefix |
+| GET | `/api/v1/workforce/staff-profile-settings` | getStaffProfileSettings |
+| PUT | `/api/v1/workforce/staff-profile-settings` | saveStaffProfileSettings |
+| GET | `/api/v1/workforce/staff-profiles` | listStaffProfileCards |
+| GET | `/api/v1/workforce/staff-profiles/me` | getMyStaffProfile |
+| PUT | `/api/v1/workforce/staff-profiles/me` | updateMyStaffProfile |
+| GET | `/api/v1/workforce/staff-profiles/me/photo` | getMyStaffPhoto |
+| PUT | `/api/v1/workforce/staff-profiles/me/photo` | putMyStaffPhoto |
+| GET | `/api/v1/workforce/staff-profiles/{employeeId}` | getStaffProfile |
+| PUT | `/api/v1/workforce/staff-profiles/{employeeId}/admin` | updateStaffProfileAdmin |
+| GET | `/api/v1/workforce/staff-profiles/{employeeId}/assignment-history` | getStaffAssignmentHistory |
+| GET | `/api/v1/workforce/staff-profiles/{employeeId}/photo` | getStaffPhoto |
+| PUT | `/api/v1/workforce/staff-profiles/{employeeId}/photo` | putStaffPhoto |
 | GET | `/api/v1/workforce/staff-shifts` | listStaffShifts |
 | POST | `/api/v1/workforce/staff-shifts` | scheduleStaffShift |
 | GET | `/api/v1/workforce/staff-shifts/{id}` | getStaffShift |
@@ -2075,6 +2089,7 @@ Request body: `StaffEmployeeRequest`
 | `onmcLicenseNumber` | string | yes |
 | `phone` | string | yes |
 | `role` | string (Medical Director, Senior Clinician, Triage Nurse, Head Pharmacist, Lab Scientist, Billing & Cashier, Ward Matron, Community Agent) | yes |
+| `staffRoleCode` | string or null | no |
 | `status` | string (onboarding, active, leave, appraisal, offboarded) | no |
 | `systemAppRole` | string (clinician, admin) | yes |
 
@@ -2131,6 +2146,7 @@ Request body: `StaffEmployeeRequest`
 | `onmcLicenseNumber` | string | yes |
 | `phone` | string | yes |
 | `role` | string (Medical Director, Senior Clinician, Triage Nurse, Head Pharmacist, Lab Scientist, Billing & Cashier, Ward Matron, Community Agent) | yes |
+| `staffRoleCode` | string or null | no |
 | `status` | string (onboarding, active, leave, appraisal, offboarded) | no |
 | `systemAppRole` | string (clinician, admin) | yes |
 
@@ -2157,6 +2173,318 @@ Replaces the TypeScript hard delete: the record is kept and marked offboarded.
 | Response | Meaning | Schema |
 |---|---|---|
 | 200 | Offboarded | StaffEmployee |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/workforce/staff-id-prefixes`
+
+Operation: `listStaffIdPrefixes`  
+Tag: workforce
+
+admin or hr_payroll. Effective role code -> prefix mapping (defaults + tenant overrides).
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Prefixes | StaffIdPrefixList |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `PUT /api/v1/workforce/staff-id-prefixes/{roleCode}`
+
+Operation: `setStaffIdPrefix`  
+Tag: workforce
+
+admin or hr_payroll. Applies to staff IDs issued from now on; issued IDs never change. Audited.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `roleCode` | path | yes | string |
+| `If-Match` | header | yes | string |
+| `Idempotency-Key` | header | no | string |
+
+Request body: `StaffIdPrefixRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `prefix` | string | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Prefixes | StaffIdPrefixList |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/workforce/staff-profile-settings`
+
+Operation: `getStaffProfileSettings`  
+Tag: workforce
+
+admin or hr_payroll.
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Settings | StaffProfileSettings |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `PUT /api/v1/workforce/staff-profile-settings`
+
+Operation: `saveStaffProfileSettings`  
+Tag: workforce
+
+admin or hr_payroll. Licence-expiry reminder window to HR (1-365 days; no default). Audited.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `If-Match` | header | yes | string |
+| `Idempotency-Key` | header | no | string |
+
+Request body: `StaffProfileSettingsRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `licenseReminderDays` | integer | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Settings | StaffProfileSettings |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/workforce/staff-profiles`
+
+Operation: `listStaffProfileCards`  
+Tag: workforce
+
+Every staff login role. Colleague cards in the caller's facility scope; search by name or staff ID.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `q` | query | no | string |
+| `limit` | query | no | integer |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Cards | StaffProfileCards |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/workforce/staff-profiles/me`
+
+Operation: `getMyStaffProfile`  
+Tag: workforce
+
+Every staff login role. Own full profile; 404 when no staff record is linked to the login.
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Profile | StaffProfile |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `PUT /api/v1/workforce/staff-profiles/me`
+
+Operation: `updateMyStaffProfile`  
+Tag: workforce
+
+Every staff login role. Own about, education, work history, languages, years of experience. Audited.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `If-Match` | header | yes | string |
+| `Idempotency-Key` | header | no | string |
+
+Request body: `StaffProfileSelfRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `about` | string or null | no |
+| `education` | array of StaffEducation | no |
+| `languages` | array of string | no |
+| `workHistory` | array of StaffWork | no |
+| `yearsOfExperience` | integer or null | no |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Updated | StaffProfile |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/workforce/staff-profiles/me/photo`
+
+Operation: `getMyStaffPhoto`  
+Tag: workforce
+
+Every staff login role.
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Photo | string (binary) |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `PUT /api/v1/workforce/staff-profiles/me/photo`
+
+Operation: `putMyStaffPhoto`  
+Tag: workforce
+
+Every staff login role. Audited.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `If-Match` | header | yes | string |
+| `Idempotency-Key` | header | no | string |
+
+Request body: raw `image/jpeg` or `image/png`
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Updated | StaffProfile |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/workforce/staff-profiles/{employeeId}`
+
+Operation: `getStaffProfile`  
+Tag: workforce
+
+Every staff login role. Full for self and admin/hr_payroll; card for a colleague whose facility is in scope; 404 otherwise.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `employeeId` | path | yes | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Profile | StaffProfile |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `PUT /api/v1/workforce/staff-profiles/{employeeId}/admin`
+
+Operation: `updateStaffProfileAdmin`  
+Tag: workforce
+
+admin or hr_payroll. Department, specialty, date of birth, licence, role code; a department change keeps the staff ID and is recorded. Audited.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `employeeId` | path | yes | string |
+| `If-Match` | header | yes | string |
+| `Idempotency-Key` | header | no | string |
+
+Request body: `StaffProfileAdminRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `dateOfBirth` | string or null (date) | no |
+| `department` | string or null | no |
+| `licenseExpiresOn` | string or null (date) | no |
+| `licenseIssuingBody` | string or null | no |
+| `licenseNumber` | string or null | no |
+| `specialty` | string or null | no |
+| `staffRoleCode` | string or null | no |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Updated | StaffProfile |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/workforce/staff-profiles/{employeeId}/assignment-history`
+
+Operation: `getStaffAssignmentHistory`  
+Tag: workforce
+
+admin or hr_payroll.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `employeeId` | path | yes | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | History | StaffAssignmentHistory |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/workforce/staff-profiles/{employeeId}/photo`
+
+Operation: `getStaffPhoto`  
+Tag: workforce
+
+Every staff login role. Same visibility as the card.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `employeeId` | path | yes | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Photo | string (binary) |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `PUT /api/v1/workforce/staff-profiles/{employeeId}/photo`
+
+Operation: `putStaffPhoto`  
+Tag: workforce
+
+admin or hr_payroll. Audited.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `employeeId` | path | yes | string |
+| `If-Match` | header | yes | string |
+| `Idempotency-Key` | header | no | string |
+
+Request body: raw `image/jpeg` or `image/png`
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Updated | StaffProfile |
 | 400 | RFC 9457 problem details | ProblemDetail |
 | 403 | RFC 9457 problem details | ProblemDetail |
 | 404 | RFC 9457 problem details | ProblemDetail |
