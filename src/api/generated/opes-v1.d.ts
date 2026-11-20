@@ -40014,11 +40014,8 @@ export interface components {
             route: string;
             /** @default false */
             timeCritical: boolean;
-            /**
-             * @description As-needed order
-             * @default false
-             */
-            prn: boolean;
+            /** @description As-needed order (absent = false; no schema default so generated clients keep it optional) */
+            prn?: boolean;
             /** @description Prescriber's minimum interval between PRN doses; only on a PRN order; never defaulted */
             prnMinIntervalMinutes?: number | null;
             scheduledTimes: string[];
