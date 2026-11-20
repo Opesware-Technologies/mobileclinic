@@ -22,7 +22,8 @@ services:
     environment:
       # Keycloak 26 kc.sh: JAVA_OPTS_KC_HEAP replaces its default heap flags (70% MaxRAMPercentage).
       JAVA_OPTS_KC_HEAP: "-Xms64m -Xmx320m -XX:MaxMetaspaceSize=192m"
-      JAVA_OPTS_APPEND: "-XX:+UseSerialGC -Xss512k -XX:+ExitOnOutOfMemoryError"
+      # No -XX:+UseSerialGC here: kc.sh already passes -XX:+UseG1GC and two collectors abort the JVM at start ("Error occurred during initialization of VM").
+      JAVA_OPTS_APPEND: "-Xss512k -XX:+ExitOnOutOfMemoryError"
       KC_DB_POOL_MAX_SIZE: "10"
 
   db:
