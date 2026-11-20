@@ -163,6 +163,8 @@ public class JdbcEmarRepository implements EmarRepository {
     public Optional<String> consumeWitnessToken(String t, String hash, String taskId, String giverId, Instant now) {
         return jdbc.query("update orders_medication.emar_witness_token set used_at = ? where tenant_id = ? and token_hash = ? and task_id = ? and giver_id = ? and used_at is null and expires_at > ? returning witness_id",
                 (rs, i) -> rs.getString(1), Timestamp.from(now), t, hash, taskId, giverId, Timestamp.from(now)).stream().findFirst();
+    }
+
     @Override
     public boolean recordReceipt(String t, String id, Receipt r) {
         return jdbc.update("update orders_medication.emar_administration set received_at = ?, recorded_offline = ?, device_clock_skew_seconds = ?, clock_skew_flagged = ? where tenant_id = ? and id = ? and status = 'scheduled'",
