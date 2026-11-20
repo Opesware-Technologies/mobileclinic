@@ -72,10 +72,9 @@ export function ConversationScreen({ id }: { id: string }) {
   const qc = useQueryClient();
   const conv = useQuery({ queryKey: ['messaging', 'conversation', id], queryFn: () => m.conversation(id), retry: false });
   const [older, setOlder] = useState<ChatMessage[]>([]);
-  const [urgentOpen, setUrgentOpen] = useState(false);
-  const msgs = useQuery({ queryKey: ['messaging', 'messages', id], queryFn: () => m.messages(id), refetchInterval: pollMs(true, urgentOpen), retry: false });
+  const msgs = useQuery({ queryKey: ['messaging', 'messages', id], queryFn: () => m.messages(id), retry: false,
+    refetchInterval: (query) => pollMs(true, (query.state.data?.items ?? []).some(awaitingMyAck)) });
   const all = mergeMessages(older, msgs.data?.items ?? []);
-  useEffect(() => { setUrgentOpen(all.some(awaitingMyAck)); }, [msgs.data]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (msgs.data?.newestSeq) m.markRead(id).then(() => qc.invalidateQueries({ queryKey: ['messaging', 'conversations'] })).catch(() => undefined); }, [msgs.data?.newestSeq]); // eslint-disable-line react-hooks/exhaustive-deps
   const banner = useQuery({ queryKey: ['banner', conv.data?.patientId], queryFn: () => fetchBanner(api, conv.data!.patientId!), enabled: !!conv.data?.patientId, retry: false });
   const [note, setNote] = useState<string | null>(null);

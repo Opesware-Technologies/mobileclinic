@@ -1,16 +1,14 @@
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { View } from 'react-native';
-import { Badge, Button, Card, Field, NotAvailable, ProblemView, Row, Screen, Section, Skeleton, T, Toast, useWide } from '../../ui/components';
+import { Modal, View } from 'react-native';
+import { Badge, Button, Card, Field, NotAvailable, ProblemView, Row, Screen, Section, Segmented, Skeleton, T, Toast, useWide } from '../../ui/components';
 import { colors, space } from '../../ui/theme';
 import { dateTime } from '../format';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useQuery } from '@tanstack/react-query';
-import { Modal } from 'react-native';
 import { useItem, useMarkRead, useMessages, usePatientApi, usePid, useSendMessage } from '../hooks';
 import { OpenedItemView, PickList, PickerShell, QuotedItemCard, itemIcon, type PickedItem } from '../../messaging/ui';
 import { itemLabel, useMt } from '../../messaging/strings';
-import { Segmented } from '../../ui/components';
 import { usePT } from '../strings';
 import { DetailFrame, DetailHeader, isUnavailable, ListState, SelectPrompt, SplitView, type Mode, LeadIcon } from '../ui';
 
@@ -66,7 +64,7 @@ export function ComposeScreen({ initialSubject }: { initialSubject?: string }) {
   const ok = subject.trim().length >= 3 && body.trim().length >= 3;
   if (m.isSuccess) return <Screen actionBar={<Button title={t('inbox')} onPress={() => router.back()} />}><Toast text={t('sent')} /></Screen>;
   return (
-    <Screen actionBar={<Button title={t('send')} icon="send" haptic disabled={!ok} busy={m.isPending} onPress={() => m.mutate({ subject: subject.trim(), body: body.trim(), items: items.map(({ type, id }) => ({ type, id })) })} />}>
+    <Screen actionBar={<Button title={t('send')} icon="send" haptic disabled={!ok} busy={m.isPending} onPress={() => m.mutate({ subject: subject.trim(), body: body.trim(), ...(items.length ? { items: items.map(({ type, id }) => ({ type, id })) } : {}) })} />}>
       <View style={{ flexDirection: 'row', gap: space.s, backgroundColor: colors.infoBg, borderRadius: 12, padding: space.m }}>
         <T variant="secondary" style={{ color: colors.info, flex: 1 }}>{t('messageHint')}</T>
       </View>

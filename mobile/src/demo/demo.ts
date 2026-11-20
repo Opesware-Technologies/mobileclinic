@@ -3,6 +3,7 @@
  * screenshots and UI review without a server. All names and numbers are invented.
  */
 import type { TokenSet } from '../auth/session';
+import { messagingDemoRoutes } from '../messaging/demo';
 
 export const DEMO = process.env.EXPO_PUBLIC_DEMO === '1';
 
@@ -62,6 +63,8 @@ const banner = (id: string) => {
 const DEMO_RX = { id: 'rx1', facilityId: 'FAC-DEMO-1', patientId: 'p2', encounterId: 'e2', state: 'pharmacist_verified', verifiedBy: 'demo-pharmacist', verifiedAt: iso(30), version: 2,
   lines: [{ lineNo: 1, medicationId: 'med1', medicationName: 'Amoxicillin (demo)', dosage: '500 mg', frequency: '3× daily', durationDays: 7, quantityOrdered: 21, quantityDispensed: 0, quantityReturned: 0, instructions: 'Synthetic demo instructions' }] };
 const routes: [RegExp, () => unknown][] = [
+  // secure messaging (synthetic)
+  ...messagingDemoRoutes,
   // patient portal: own emergency contacts (synthetic)
   [/portal\/patients\/[^/]+\/emergency-contacts$/, () => ({ items: [{ id: 'ec1', patientId: 'p1', fullName: 'Marie Exemple (demo)', phone: '+237 600 000 001', relationship: 'sibling', primary: true, createdAt: iso(9000), version: 1 }] })],
   // shift handover (SBAR) and progress notes (synthetic)

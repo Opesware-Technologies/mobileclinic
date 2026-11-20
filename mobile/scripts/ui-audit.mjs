@@ -53,6 +53,7 @@ const SCREENS = [
   ['triage_nurse', '/onboarding'], ['triage_nurse', '/facility'], ['triage_nurse', '/consent'], ['patient', '/consent/rights'], ['triage_nurse', '/help'], ['triage_nurse', '/help/licences'],
   ['triage_nurse', '/help/report'], ['triage_nurse', '/maintenance'], ['triage_nurse', '/update'], ['triage_nurse', '/session-expired'],
   ['triage_nurse', '/handovers'], ['triage_nurse', '/handover/h1'], ['triage_nurse', '/handover/new?patientId=p2'], ['clinician', '/progress-note?patientId=p2'],
+  ['clinician', '/messages'], ['triage_nurse', '/conversation/cv1'], ['clinician', '/conversation/new'], ['cashier', '/quoted-item?message=cm1&position=0'],
   ['clinician', '/notification/n1'], ['clinician', '/inbox-task/i1'], ['admin', '/notifications'], ['triage_nurse', '/sync-item/q1'],
 ];
 const VIEWPORTS = [[320, 640], [360, 760], [390, 844], [430, 932], [844, 390], [768, 1024], [1024, 1366], [1366, 1024]];
