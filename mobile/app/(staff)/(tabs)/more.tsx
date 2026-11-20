@@ -7,6 +7,7 @@ import { Avatar, Row, Screen, Section } from '../../../src/ui/components';
 import { headerFacility } from '../../../src/shell/api';
 import { useFacilityNames } from '../../../src/shell/hooks';
 import { useST } from '../../../src/shell/strings';
+import { shiftText } from '../../../src/shifts/strings';
 import { staffText } from '../../../src/staff/strings';
 
 export default function More() {
@@ -23,6 +24,7 @@ export default function More() {
         <Row last leading={<Avatar name={user?.name} size={48} />} title={user?.name ?? ''} subtitle={`${t('signedInAs')} ${user?.username ?? ''}${role ? ` · ${ROLE_LABELS[role][lang]}` : ''}`} />
       </Section>
       <Section>
+        <Row leading={<Avatar icon="calendar-outline" />} title={shiftText(lang, 'myShifts')} onPress={() => router.push('/(staff)/shifts')} />
         <Row leading={<Avatar icon="id-card-outline" />} title={staffText(lang, 'sp_myProfile')} onPress={() => router.push('/(staff)/profile')} />
         <Row leading={<Avatar icon="business-outline" />} title={st('facilityTitle')} subtitle={fac ?? st('allFacilities')} onPress={() => router.push('/facility')} />
         {canOpen(roles, 'handover') ? <Row leading={<Avatar icon="swap-horizontal-outline" />} title={flowText(lang, 'handovers')} onPress={() => router.push('/(staff)/handovers')} /> : null}

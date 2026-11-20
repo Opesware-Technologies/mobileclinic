@@ -2,6 +2,9 @@ import { Stack, useRootNavigationState, useRouter, useSegments } from 'expo-rout
 import * as ScreenCapture from 'expo-screen-capture';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
+import * as Notifications from 'expo-notifications';
+import { Platform } from 'react-native';
+import { ensureNotificationChannels } from '../src/push';
 import { useEffect, useSyncExternalStore } from 'react';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { applyCapturePolicy } from '../src/auth/privacy';
@@ -18,6 +21,8 @@ import { UpdatesProvider } from '../src/release/updates';
 import { useRT } from '../src/release/strings';
 
 SplashScreen.preventAutoHideAsync().catch(() => undefined);
+// Android notification channels (incl. "shifts": sound + high importance; Do Not Disturb respected) exist before the first push arrives.
+ensureNotificationChannels(Notifications as never, Platform.OS).catch(() => undefined);
 
 function Gate() {
   const status = useSessionStatus();
