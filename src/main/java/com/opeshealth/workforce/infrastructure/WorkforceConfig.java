@@ -81,6 +81,9 @@ public class WorkforceConfig {
     @Bean
     com.opeshealth.workforce.application.StaffIdDirectory staffIdDirectory(JdbcTemplate jdbc, org.springframework.transaction.PlatformTransactionManager tm) { return new JdbcStaffIdDirectory(jdbc, tm); }
 
+    @Bean
+    com.opeshealth.platform.application.nativeauth.StaffIdResolver staffIdSignInResolver(com.opeshealth.workforce.application.StaffIdDirectory directory) { return new StaffIdSignInAdapter(directory); }
+
     @Bean com.opeshealth.workforce.application.CredentialRepository credentialRepository(JdbcTemplate jdbc) { return new JdbcCredentialRepository(jdbc); }
 
     @Bean
