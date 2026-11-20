@@ -39,9 +39,11 @@ export const useUpdates = () => {
   return c;
 };
 
-const demoReady = () => {
+/** Demo/screenshots only (`?demoUpdate=ready`, read once at load: later redirects drop the query string). */
+const DEMO_UPDATE_READY = (() => {
   try { return DEMO && /demoUpdate=ready/.test((globalThis as { location?: { search?: string } }).location?.search ?? ''); } catch { return false; }
-};
+})();
+const demoReady = () => DEMO_UPDATE_READY;
 
 export function UpdatesProvider({ children }: { children: ReactNode }) {
   const { online } = useApp();

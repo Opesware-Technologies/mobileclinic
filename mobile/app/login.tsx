@@ -19,6 +19,7 @@ import { useLT, waitText, type LoginKey } from '../src/auth/native/strings';
 import { BrandMark, IdentifierField, LangToggle, OtpBoxes, PasswordField } from '../src/auth/native/ui';
 import { experienceFor } from '../src/auth/roles';
 import { BROWSER_SIGNIN_FALLBACK, DEVELOPED_BY } from '../src/config';
+import { DEMO_LOGIN_STEP } from '../src/demo/demo';
 import { useI18n } from '../src/i18n';
 import { Button, T } from '../src/ui/components';
 import { QRCode } from '../src/ui/patterns';
@@ -50,6 +51,12 @@ export default function Login() {
     const iv = setInterval(() => setNow(Date.now()), 1000);
     return () => clearInterval(iv);
   }, [st.retryAt]);
+  // screenshots only: walk to the OTP / enrolment step with synthetic credentials
+  useEffect(() => {
+    if (!DEMO_LOGIN_STEP) return;
+    const h = setTimeout(() => { ctl.signIn('MB-DEMO', DEMO_LOGIN_STEP === 'enroll' ? 'enroll' : 'demo'); }, 0);
+    return () => clearTimeout(h);
+  }, [ctl]);
   const waiting = st.retryAt !== null && now < st.retryAt;
   // a wrong code clears the boxes so the next one can be typed straight away
   const verify = async (code: string) => {

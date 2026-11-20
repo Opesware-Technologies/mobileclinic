@@ -158,13 +158,17 @@ export const demoFetch: typeof fetch = async (input, init) => {
   return new Response(JSON.stringify(hit[1]()), { status: 200, headers: { 'Content-Type': 'application/json' } });
 };
 
-/** Synthetic native sign-in broker (screenshots / UI audit): any password works except "wrong"; any 6-digit code except 000000. */
+/** Synthetic native sign-in broker (screenshots / UI audit): any password works except "wrong" ("enroll" = first-time 2FA set-up); any 6-digit code except 000000. */
 function demoNativeAuth(path: string, raw: unknown): Response {
   const body = (() => { try { return JSON.parse(String(raw ?? '{}')) as Record<string, unknown>; } catch { return {}; } })();
   const json = (o: unknown, status = 200) => new Response(JSON.stringify(o), { status, headers: { 'Content-Type': status >= 400 ? 'application/problem+json' : 'application/json' } });
   const problem = (code: string, status: number) => json({ type: 'about:blank', title: 'Sign-in failed', status, code }, status);
   if (path.endsWith('/start')) return json({ flowId: 'demo-flow', methods: ['password', 'passkey'], expiresIn: 300 });
-  if (path.endsWith('/password')) return body.password === 'wrong' ? problem('invalid_credentials', 401) : json({ next: 'otp', flowId: 'demo-flow' });
+  if (path.endsWith('/password')) {
+    if (body.password === 'wrong') return problem('invalid_credentials', 401);
+    if (body.password === 'enroll') return json({ next: 'otp_enroll', flowId: 'demo-flow', enrollment: { secret: 'JBSWY3DPEHPK3PXPDEMO', otpauthUri: 'otpauth://totp/Medicabria:demo?secret=JBSWY3DPEHPK3PXPDEMO&issuer=Medicabria', digits: 6, period: 30, algorithm: 'SHA1' } });
+    return json({ next: 'otp', flowId: 'demo-flow' });
+  }
   if (path.endsWith('/otp')) return body.code === '000000' ? problem('invalid_otp', 401) : json({ next: 'code', code: 'demo-code', expiresIn: 60 });
   if (path.endsWith('/passkey/options')) return json({ flowId: 'demo-flow', expiresIn: 300, publicKey: { challenge: 'ZGVtbw', rpId: 'medicabria.com', timeout: 60000, userVerification: 'required', allowCredentials: [] } });
   if (path.endsWith('/token') || path.endsWith('/refresh')) {
@@ -174,3 +178,9 @@ function demoNativeAuth(path: string, raw: unknown): Response {
   if (path.endsWith('/logout')) return new Response(null, { status: 204 });
   return problem('invalid_credentials', 401);
 }
+
+/** Screenshots / UI audit: `?demoLogin=otp|enroll` walks the native sign-in to that step with synthetic credentials (read once at load). */
+export const DEMO_LOGIN_STEP: 'otp' | 'enroll' | null = (() => {
+  if (!DEMO) return null;
+  try { const m = /demoLogin=(otp|enroll)/.exec((globalThis as { location?: { search?: string } }).location?.search ?? ''); return (m?.[1] as 'otp' | 'enroll' | undefined) ?? null; } catch { return null; }
+})();
