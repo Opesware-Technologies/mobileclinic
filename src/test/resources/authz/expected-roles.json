@@ -1999,6 +1999,9 @@
   "clinician",
   "saas_admin"
  ],
+ "GET /api/v1/outpatient-clinical/encounters/{id}/draft": [
+  "clinician"
+ ],
  "GET /api/v1/outpatient-clinical/encounters/{id}/signature": [
   "admin",
   "clinician",
@@ -2099,6 +2102,9 @@
   "admin",
   "clinician"
  ],
+ "GET /api/v1/outpatient-clinical/progress-notes/{id}/draft": [
+  "clinician"
+ ],
  "GET /api/v1/outpatient-clinical/record-access-log": [
   "admin"
  ],
@@ -2172,6 +2178,9 @@
   "admin",
   "clinician",
   "triage_nurse"
+ ],
+ "GET /api/v1/outpatient-clinical/treatments/{id}/draft": [
+  "clinician"
  ],
  "GET /api/v1/partner-ecosystem/catalogue": [
   "saas_admin",
@@ -2559,6 +2568,30 @@
  ],
  "GET /api/v1/platform/control-plane/trial-campaigns": [
   "platform_admin"
+ ],
+ "GET /api/v1/platform/handoff/links": [
+  "admin",
+  "clinician",
+  "lab_technician",
+  "pharmacist",
+  "radiographer",
+  "triage_nurse"
+ ],
+ "GET /api/v1/platform/handoff/pairings/{id}": [
+  "admin",
+  "clinician",
+  "lab_technician",
+  "pharmacist",
+  "radiographer",
+  "triage_nurse"
+ ],
+ "GET /api/v1/platform/handoff/transfers/pending": [
+  "admin",
+  "clinician",
+  "lab_technician",
+  "pharmacist",
+  "radiographer",
+  "triage_nurse"
  ],
  "GET /api/v1/platform/identity/me": [
   "saas_admin",
@@ -5420,6 +5453,9 @@
  "POST /api/v1/outpatient-clinical/encounters/{id}/addenda": [
   "clinician"
  ],
+ "POST /api/v1/outpatient-clinical/encounters/{id}/draft/lease": [
+  "clinician"
+ ],
  "POST /api/v1/outpatient-clinical/external-physicians": [
   "admin"
  ],
@@ -5484,6 +5520,9 @@
   "clinician"
  ],
  "POST /api/v1/outpatient-clinical/progress-notes": [
+  "clinician"
+ ],
+ "POST /api/v1/outpatient-clinical/progress-notes/{id}/draft/lease": [
   "clinician"
  ],
  "POST /api/v1/outpatient-clinical/progress-notes/{id}/sign": [
@@ -5564,6 +5603,9 @@
   "admin",
   "clinician",
   "triage_nurse"
+ ],
+ "POST /api/v1/outpatient-clinical/treatments/{id}/draft/lease": [
+  "clinician"
  ],
  "POST /api/v1/partner-ecosystem/catalogue": [
   "admin"
@@ -5804,6 +5846,70 @@
  ],
  "POST /api/v1/platform/control-plane/trial-campaigns": [
   "platform_admin"
+ ],
+ "POST /api/v1/platform/handoff/links/revocation-all": [
+  "admin",
+  "clinician",
+  "lab_technician",
+  "pharmacist",
+  "radiographer",
+  "triage_nurse"
+ ],
+ "POST /api/v1/platform/handoff/links/{id}/revocation": [
+  "admin",
+  "clinician",
+  "lab_technician",
+  "pharmacist",
+  "radiographer",
+  "triage_nurse"
+ ],
+ "POST /api/v1/platform/handoff/pairings": [
+  "admin",
+  "clinician",
+  "lab_technician",
+  "pharmacist",
+  "radiographer",
+  "triage_nurse"
+ ],
+ "POST /api/v1/platform/handoff/pairings/claim": [
+  "admin",
+  "clinician",
+  "lab_technician",
+  "pharmacist",
+  "radiographer",
+  "triage_nurse"
+ ],
+ "POST /api/v1/platform/handoff/pairings/{id}/approve": [
+  "admin",
+  "clinician",
+  "lab_technician",
+  "pharmacist",
+  "radiographer",
+  "triage_nurse"
+ ],
+ "POST /api/v1/platform/handoff/pairings/{id}/deny": [
+  "admin",
+  "clinician",
+  "lab_technician",
+  "pharmacist",
+  "radiographer",
+  "triage_nurse"
+ ],
+ "POST /api/v1/platform/handoff/transfers": [
+  "admin",
+  "clinician",
+  "lab_technician",
+  "pharmacist",
+  "radiographer",
+  "triage_nurse"
+ ],
+ "POST /api/v1/platform/handoff/transfers/{id}/acceptance": [
+  "admin",
+  "clinician",
+  "lab_technician",
+  "pharmacist",
+  "radiographer",
+  "triage_nurse"
  ],
  "POST /api/v1/platform/identity/token-exchange": [
   "saas_admin",
@@ -6990,6 +7096,9 @@
  "PUT /api/v1/outpatient-clinical/emergency/visits/{id}": [
   "clinician"
  ],
+ "PUT /api/v1/outpatient-clinical/encounters/{id}/draft": [
+  "clinician"
+ ],
  "PUT /api/v1/outpatient-clinical/external-physicians/{id}": [
   "admin"
  ],
@@ -6998,6 +7107,9 @@
  ],
  "PUT /api/v1/outpatient-clinical/patient-queue/settings/{key}": [
   "admin"
+ ],
+ "PUT /api/v1/outpatient-clinical/progress-notes/{id}/draft": [
+  "clinician"
  ],
  "PUT /api/v1/outpatient-clinical/referral-directory/{id}/active": [
   "admin"
@@ -7013,6 +7125,9 @@
  ],
  "PUT /api/v1/outpatient-clinical/scheduling/visit-types/{code}": [
   "admin"
+ ],
+ "PUT /api/v1/outpatient-clinical/treatments/{id}/draft": [
+  "clinician"
  ],
  "PUT /api/v1/partner-ecosystem/catalogue/{id}": [
   "admin"

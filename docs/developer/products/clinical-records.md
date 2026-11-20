@@ -1,6 +1,6 @@
 # Clinical records
 
-Product slug: `clinical-records`. 394 operations.
+Product slug: `clinical-records`. 403 operations.
 
 | Method | Path | Operation |
 |---|---|---|
@@ -168,6 +168,9 @@ Product slug: `clinical-records`. 394 operations.
 | GET | `/api/v1/outpatient-clinical/encounters/{id}` | getEncounter |
 | GET | `/api/v1/outpatient-clinical/encounters/{id}/addenda` | listEncounterAddenda |
 | POST | `/api/v1/outpatient-clinical/encounters/{id}/addenda` | addEncounterAddendum |
+| GET | `/api/v1/outpatient-clinical/encounters/{id}/draft` | getEncounterDraft |
+| PUT | `/api/v1/outpatient-clinical/encounters/{id}/draft` | putEncounterDraft |
+| POST | `/api/v1/outpatient-clinical/encounters/{id}/draft/lease` | leaseEncounterDraft |
 | GET | `/api/v1/outpatient-clinical/encounters/{id}/signature` | getEncounterSignature |
 | GET | `/api/v1/outpatient-clinical/external-physicians` | listExternalPhysicians |
 | POST | `/api/v1/outpatient-clinical/external-physicians` | addExternalPhysician |
@@ -212,6 +215,9 @@ Product slug: `clinical-records`. 394 operations.
 | GET | `/api/v1/outpatient-clinical/preconsults` | listWaitingPreconsults |
 | POST | `/api/v1/outpatient-clinical/preconsults` | recordTriage |
 | POST | `/api/v1/outpatient-clinical/progress-notes` | writeProgressNote |
+| GET | `/api/v1/outpatient-clinical/progress-notes/{id}/draft` | getProgressNoteDraft |
+| PUT | `/api/v1/outpatient-clinical/progress-notes/{id}/draft` | putProgressNoteDraft |
+| POST | `/api/v1/outpatient-clinical/progress-notes/{id}/draft/lease` | leaseProgressNoteDraft |
 | POST | `/api/v1/outpatient-clinical/progress-notes/{id}/sign` | signProgressNote |
 | GET | `/api/v1/outpatient-clinical/record-access-log` | listRecordAccessLog |
 | GET | `/api/v1/outpatient-clinical/referral-directory` | listReferralDirectory |
@@ -253,6 +259,9 @@ Product slug: `clinical-records`. 394 operations.
 | GET | `/api/v1/outpatient-clinical/scheduling/waitlist` | listAppointmentWaitlist |
 | POST | `/api/v1/outpatient-clinical/scheduling/waitlist` | addToAppointmentWaitlist |
 | POST | `/api/v1/outpatient-clinical/scheduling/waitlist/{id}/resolutions` | resolveAppointmentWaitlistEntry |
+| GET | `/api/v1/outpatient-clinical/treatments/{id}/draft` | getTreatmentDraft |
+| PUT | `/api/v1/outpatient-clinical/treatments/{id}/draft` | putTreatmentDraft |
+| POST | `/api/v1/outpatient-clinical/treatments/{id}/draft/lease` | leaseTreatmentDraft |
 | GET | `/api/v1/patient-relations/catalogue-entries` | listPatientRelationsCatalogueEntries |
 | POST | `/api/v1/patient-relations/catalogue-entries` | createPatientRelationsCatalogueEntry |
 | GET | `/api/v1/patient-relations/records` | listPatientRelationsRecords |
@@ -4142,6 +4151,84 @@ Request body: `EncounterAddendumRequest`
 | 409 | RFC 9457 problem details | ProblemDetail |
 | default | RFC 9457 problem details | ProblemDetail |
 
+### `GET /api/v1/outpatient-clinical/encounters/{id}/draft`
+
+Operation: `getEncounterDraft`  
+Tag: mobile_practitioner
+
+Flag api.mobile_practitioner (default OFF => 404). The role check runs before any header, path or body validation. clinician only (placeholders, D37); the caller's OWN draft. A draft of a consultation NOT yet recorded (a recorded encounter is final); id is a client-generated UUID. The first PUT (no If-Match, patientId required) starts it (201); later PUTs need If-Match = version (412). status submitted|discarded closes it. Returns the lease holder's device label. ETag = version.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Draft | ClinicalDraft |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `PUT /api/v1/outpatient-clinical/encounters/{id}/draft`
+
+Operation: `putEncounterDraft`  
+Tag: mobile_practitioner
+
+Flag api.mobile_practitioner (default OFF => 404). The role check runs before any header, path or body validation. clinician only (placeholders, D37); the caller's OWN draft. A draft of a consultation NOT yet recorded (a recorded encounter is final); id is a client-generated UUID. The first PUT (no If-Match, patientId required) starts it (201); later PUTs need If-Match = version (412). status submitted|discarded closes it. Audited.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+| `If-Match` | header | no | string |
+
+Request body: `ClinicalDraftRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `form` | object | no |
+| `patientId` | string or null | no |
+| `status` | string or null (open, submitted, discarded) | no |
+| `step` | string or null | no |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Saved | ClinicalDraft |
+| 201 | Started | ClinicalDraft |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/outpatient-clinical/encounters/{id}/draft/lease`
+
+Operation: `leaseEncounterDraft`  
+Tag: mobile_practitioner
+
+Flag api.mobile_practitioner (default OFF => 404). The role check runs before any header, path or body validation. clinician only (placeholders, D37); the caller's OWN draft. Takes or renews (heartbeat) the 60 s editing lease (configurable) for one end of one of the caller's active device links. 409 with the holder's label while another device holds it, unless takeOver (audited).
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+Request body: `ClinicalDraftLeaseRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `device` | string (pc, phone) | yes |
+| `deviceLinkId` | string (uuid) | yes |
+| `takeOver` | boolean | no |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Lease | ClinicalDraftLease |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
 ### `GET /api/v1/outpatient-clinical/encounters/{id}/signature`
 
 Operation: `getEncounterSignature`  
@@ -5153,6 +5240,82 @@ Request body: `ProgressNoteRequest`
 | 409 | RFC 9457 problem details | ProblemDetail |
 | default | RFC 9457 problem details | ProblemDetail |
 
+### `GET /api/v1/outpatient-clinical/progress-notes/{id}/draft`
+
+Operation: `getProgressNoteDraft`  
+Tag: mobile_practitioner
+
+Flag api.mobile_practitioner (default OFF => 404). The role check runs before any header, path or body validation. clinician only (placeholders, D37); the caller's OWN draft. Reuses the existing DRAFT progress note: S/O/A/P text and its version (the ETag); only the author; 409 once signed. The step is kept beside it. Returns the lease holder's device label. ETag = version.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Draft | ClinicalDraft |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `PUT /api/v1/outpatient-clinical/progress-notes/{id}/draft`
+
+Operation: `putProgressNoteDraft`  
+Tag: mobile_practitioner
+
+Flag api.mobile_practitioner (default OFF => 404). The role check runs before any header, path or body validation. clinician only (placeholders, D37); the caller's OWN draft. Reuses the existing DRAFT progress note: S/O/A/P text and its version (the ETag); only the author; 409 once signed. The step is kept beside it. Audited.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+| `If-Match` | header | no | string |
+
+Request body: `ProgressNoteDraftRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `form` | object | yes |
+| `step` | string or null | no |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Saved | ClinicalDraft |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| 422 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/outpatient-clinical/progress-notes/{id}/draft/lease`
+
+Operation: `leaseProgressNoteDraft`  
+Tag: mobile_practitioner
+
+Flag api.mobile_practitioner (default OFF => 404). The role check runs before any header, path or body validation. clinician only (placeholders, D37); the caller's OWN draft. Takes or renews (heartbeat) the 60 s editing lease (configurable) for one end of one of the caller's active device links. 409 with the holder's label while another device holds it, unless takeOver (audited).
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+Request body: `ClinicalDraftLeaseRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `device` | string (pc, phone) | yes |
+| `deviceLinkId` | string (uuid) | yes |
+| `takeOver` | boolean | no |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Lease | ClinicalDraftLease |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
 ### `POST /api/v1/outpatient-clinical/progress-notes/{id}/sign`
 
 Operation: `signProgressNote`  
@@ -6105,6 +6268,84 @@ Request body: `G1FlowRequest`
 | 404 | RFC 9457 problem details | ProblemDetail |
 | 409 | RFC 9457 problem details | ProblemDetail |
 | 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/outpatient-clinical/treatments/{id}/draft`
+
+Operation: `getTreatmentDraft`  
+Tag: mobile_practitioner
+
+Flag api.mobile_practitioner (default OFF => 404). The role check runs before any header, path or body validation. clinician only (placeholders, D37); the caller's OWN draft. A draft of a consultation NOT yet recorded (a recorded encounter is final); id is a client-generated UUID. The first PUT (no If-Match, patientId required) starts it (201); later PUTs need If-Match = version (412). status submitted|discarded closes it. Returns the lease holder's device label. ETag = version.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Draft | ClinicalDraft |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `PUT /api/v1/outpatient-clinical/treatments/{id}/draft`
+
+Operation: `putTreatmentDraft`  
+Tag: mobile_practitioner
+
+Flag api.mobile_practitioner (default OFF => 404). The role check runs before any header, path or body validation. clinician only (placeholders, D37); the caller's OWN draft. A draft of a consultation NOT yet recorded (a recorded encounter is final); id is a client-generated UUID. The first PUT (no If-Match, patientId required) starts it (201); later PUTs need If-Match = version (412). status submitted|discarded closes it. Audited.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+| `If-Match` | header | no | string |
+
+Request body: `ClinicalDraftRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `form` | object | no |
+| `patientId` | string or null | no |
+| `status` | string or null (open, submitted, discarded) | no |
+| `step` | string or null | no |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Saved | ClinicalDraft |
+| 201 | Started | ClinicalDraft |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/outpatient-clinical/treatments/{id}/draft/lease`
+
+Operation: `leaseTreatmentDraft`  
+Tag: mobile_practitioner
+
+Flag api.mobile_practitioner (default OFF => 404). The role check runs before any header, path or body validation. clinician only (placeholders, D37); the caller's OWN draft. Takes or renews (heartbeat) the 60 s editing lease (configurable) for one end of one of the caller's active device links. 409 with the holder's label while another device holds it, unless takeOver (audited).
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+Request body: `ClinicalDraftLeaseRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `device` | string (pc, phone) | yes |
+| `deviceLinkId` | string (uuid) | yes |
+| `takeOver` | boolean | no |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Lease | ClinicalDraftLease |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
 | default | RFC 9457 problem details | ProblemDetail |
 
 ### `GET /api/v1/patient-relations/catalogue-entries`
