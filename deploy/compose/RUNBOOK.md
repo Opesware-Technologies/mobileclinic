@@ -52,3 +52,14 @@ F. Verify:
    - With a token of the user from E: decode it and confirm `iss`, `aud` contains `opes-api`, `tenant_id`, `allowed_facility_ids`, `realm_access.roles`, and `amr` contains `otp` after a TOTP login.
 
 G. Open owner decisions (not settled by this repo): (1) how `platform_admin` is issued (blocker I6: deliberately not in the realm, so no token carries it and the control plane stays unreachable); (2) confirming on a real Keycloak 26 token that `amr` contains `otp` after TOTP (the backend sets `mfaVerified` only from `amr`; without it MFA-gated steps refuse, i.e. fail closed); (3) Keycloak 26 hostname/proxy behaviour behind Caddy and the first import on a clean volume are unproven.
+
+## Small host memory limits (opt-in, ~2 GB VPS)
+
+Use when the host has about 2 GB RAM and `free -h` shows swap in use or Keycloak is slow (seconds per request). On a normal dedicated server leave it off.
+Without it the app JVM sizes its heap from the HOST RAM (75% = ~1.5 GB on a 1.9 GB VPS) and pushes everything else into swap.
+
+- Enable: in `.env` set `COMPOSE_FILE=docker-compose.yml:docker-compose.oldcpu.yml:docker-compose.small-host.yml` (omit `oldcpu` if not needed), then `docker compose --env-file .env up -d`.
+- Limits: app 640m (heap 384m), keycloak 576m (heap 320m), db 192m, keycloak-db 128m, web 64m, backup 64m; ~1.63 GB total.
+- Check: `docker stats --no-stream --format "{{.Name}} {{.MemUsage}}"` (each container under its limit), `free -h` (swap use should fall),
+  and `docker inspect -f '{{.Name}} {{.State.OOMKilled}} {{.RestartCount}}' opes-pilot-app-1 opes-pilot-keycloak-1` (expect `false 0`).
+- If a container is OOM-killed or keeps restarting, raise its `mem_limit` (and the matching heap) in docker-compose.small-host.yml.

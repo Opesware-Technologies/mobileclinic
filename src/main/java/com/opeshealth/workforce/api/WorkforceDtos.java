@@ -8,9 +8,9 @@ public final class WorkforceDtos {
     private WorkforceDtos() {}
 
     public record EmployeeRequest(String facilityId, String fullName, String role, String systemAppRole, String department, String contractType, String onmcLicenseNumber, String licenseExpiryDate, String hireDate,
-                                  String phone, String email, String status, String emergencyContact, Integer lastAppraisalScore, Integer annualLeaveDaysRemaining, String assignedWard, String cnpsMatricule) {}
+                                  String phone, String email, String status, String emergencyContact, Integer lastAppraisalScore, Integer annualLeaveDaysRemaining, String assignedWard, String cnpsMatricule, String staffRoleCode) {}
     public record EmployeeView(String id, String facilityId, String employeeNumber, String fullName, String role, String systemAppRole, String department, String contractType, String onmcLicenseNumber, String licenseExpiryDate,
-                               String hireDate, String phone, String email, String status, String emergencyContact, Integer lastAppraisalScore, int annualLeaveDaysRemaining, String assignedWard, String cnpsMatricule, long version) {}
+                               String hireDate, String phone, String email, String status, String emergencyContact, Integer lastAppraisalScore, int annualLeaveDaysRemaining, String assignedWard, String cnpsMatricule, long version, String staffId, String staffRoleCode) {}
     public record EmployeePage(List<EmployeeView> items, String nextCursor) {}
 
     /** WHO and WHICH month only (D834): the salary figures come from the employee's pay configuration; any figure sent here is ignored. */
@@ -29,7 +29,7 @@ public final class WorkforceDtos {
 
     public static EmployeeView view(Employee e) {
         return new EmployeeView(e.id(), e.facilityId(), e.employeeNumber(), e.fullName(), e.role().db(), e.systemRole().db(), e.department().db(), e.contract().db(), e.onmcLicenseNumber(), s(e.licenseExpiryDate()), s(e.hireDate()),
-                e.phone(), e.email(), e.status().db(), e.emergencyContact(), e.lastAppraisalScore(), e.annualLeaveDaysRemaining(), e.assignedWard(), e.cnpsMatricule(), e.version());
+                e.phone(), e.email(), e.status().db(), e.emergencyContact(), e.lastAppraisalScore(), e.annualLeaveDaysRemaining(), e.assignedWard(), e.cnpsMatricule(), e.version(), e.staffId(), e.staffRoleCode());
     }
 
     public static PayslipView view(Payslip p) { return view(p, true); }
