@@ -9,7 +9,8 @@
       "distribution": "internal",
       "env": {
         "EXPO_PUBLIC_API_BASE_URL": "https://medicabria.com",
-        "EXPO_PUBLIC_KEYCLOAK_ISSUER": "https://medicabria.com/auth/realms/opes"
+        "EXPO_PUBLIC_KEYCLOAK_ISSUER": "https://medicabria.com/auth/realms/opes",
+        "EXPO_PUBLIC_BROWSER_SIGNIN": "1"
       },
       "channel": "development"
     },
@@ -20,7 +21,8 @@
       },
       "env": {
         "EXPO_PUBLIC_API_BASE_URL": "https://medicabria.com",
-        "EXPO_PUBLIC_KEYCLOAK_ISSUER": "https://medicabria.com/auth/realms/opes"
+        "EXPO_PUBLIC_KEYCLOAK_ISSUER": "https://medicabria.com/auth/realms/opes",
+        "EXPO_PUBLIC_BROWSER_SIGNIN": "1"
       },
       "channel": "preview",
       "autoIncrement": true
@@ -32,7 +34,8 @@
       },
       "env": {
         "EXPO_PUBLIC_API_BASE_URL": "https://medicabria.com",
-        "EXPO_PUBLIC_KEYCLOAK_ISSUER": "https://medicabria.com/auth/realms/opes"
+        "EXPO_PUBLIC_KEYCLOAK_ISSUER": "https://medicabria.com/auth/realms/opes",
+        "EXPO_PUBLIC_BROWSER_SIGNIN": "1"
       },
       "channel": "production"
     }

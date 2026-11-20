@@ -114,6 +114,10 @@ export default function Login() {
         </>
       );
     }
+    if (BROWSER_SIGNIN_FALLBACK) {
+      // Native broker not live yet: Keycloak browser + PKCE is the primary sign-in (refresh routed to Keycloak by azp, see routing.ts).
+      return <BrowserSignIn kind="primary" title={t('browserPrimary')} onError={() => undefined} />;
+    }
     return (
       <>
         <IdentifierField value={identifier} onChange={(v) => { setIdentifier(v); if (st.error && !waiting) ctl.clearError(); }}
@@ -126,7 +130,6 @@ export default function Login() {
         </View>
         <Button kind="secondary" icon="key-outline" title={t('passkey')} accessibilityHint={t('passkeyHint')} busy={st.busy === 'passkey'}
           disabled={st.busy !== null || waiting} onPress={() => ctl.signInWithPasskey()} />
-        {BROWSER_SIGNIN_FALLBACK ? <View style={{ marginTop: space.s }}><BrowserSignIn title={t('browserFallback')} onError={() => undefined} /></View> : null}
       </>
     );
   })();

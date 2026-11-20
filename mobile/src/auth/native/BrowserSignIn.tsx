@@ -13,7 +13,7 @@ import { tokenSetFrom } from '../oidc';
 
 WebBrowser.maybeCompleteAuthSession();
 
-export function BrowserSignIn({ title, onError }: { title: string; onError: () => void }) {
+export function BrowserSignIn({ title, onError, kind = 'tertiary' }: { title: string; onError: () => void; kind?: 'primary' | 'tertiary' }) {
   const { session, setAuthInProgress } = useApp();
   const discovery = AuthSession.useAutoDiscovery(KEYCLOAK_ISSUER);
   const [busy, setBusy] = useState(false);
@@ -41,5 +41,5 @@ export function BrowserSignIn({ title, onError }: { title: string; onError: () =
       setBusy(false); setAuthInProgress(false);
     }
   }
-  return <Button kind="tertiary" title={title} busy={busy} disabled={!request} onPress={signIn} />;
+  return <Button kind={kind} title={title} busy={busy} disabled={!request} onPress={signIn} />;
 }
