@@ -26,6 +26,7 @@ public class JdbcNotificationSources implements NotificationSources, StaffNotifi
     static final Set<String> CLINICIAN = Set.of("clinician");
     static final Set<String> SUPERVISOR = Set.of("admin");
     static final Set<String> APPROVERS = Set.of("admin", "accountant");
+    static final Set<String> HR = Set.of("admin", "hr_payroll");
     private static final JsonMapper JSON = JsonMapper.builder().build();
     private final JdbcTemplate jdbc;
 
@@ -72,6 +73,7 @@ public class JdbcNotificationSources implements NotificationSources, StaffNotifi
             case "referral" -> referrals(t, afterAt, afterId, limit);
             case "emar_overdue" -> emarOverdue(t, afterAt, afterId, limit, now);
             case "emar_offline_review" -> emarOfflineReview(t, afterAt, afterId, limit);
+            case "license_expiry" -> licenseExpiry(t, afterAt, afterId, limit, now);
             case "early_warning" -> outbox(t, List.of("outpatient_clinical.news2.escalation_required"), afterAt, afterId, limit, this::news2Escalation);
             case "shift_roster" -> outbox(t, List.of("workforce.shift.scheduled", "workforce.shift.absent"), afterAt, afterId, limit, this::shiftRoster);
             case "shift_swap" -> outbox(t, List.of("workforce.shift_swap.requested", "workforce.shift_swap.accepted", "workforce.shift_swap.declined", "workforce.shift_swap.approved",
@@ -295,6 +297,28 @@ public class JdbcNotificationSources implements NotificationSources, StaffNotifi
         List<Row> rows = jdbc.query(sql, (rs, n) -> new Row(rs.getString(1), rs.getTimestamp(2).toInstant(), rs.getString(3), rs.getString(4)), args.toArray());
         List<Item> out = new ArrayList<>();
         for (Row r : rows) out.add(new Item(r.at(), r.id(), List.of(new Signal(dedupe + r.id(), "system", key, "shift", r.id(), r.facilityId(), List.of(subject(t, r.userId()))))));
+        return out;
+    }
+
+    /**
+     * Licence expiry reminders to HR (staff profile, V60581): a staff licence becomes due when today reaches (expiry - the clinic's reminder window). No window is bundled:
+     * without workforce.staff_profile_settings nothing is sent. The dedupe key carries the expiry date, so a renewed licence reminds again before its new expiry.
+     */
+    private List<Item> licenseExpiry(String t, Instant afterAt, String afterId, int limit, Instant now) {
+        Optional<Integer> days = jdbc.queryForList("select license_reminder_days from workforce.staff_profile_settings where tenant_id = ?", Integer.class, t).stream().findFirst();
+        if (days.isEmpty()) return List.of();
+        String due = "((license_expiry_date - ?::int)::timestamp at time zone 'UTC')";
+        StringBuilder sql = new StringBuilder("select id, " + due + " as due_at, facility_id, license_expiry_date from workforce.staff_employee where tenant_id = ? and status <> 'offboarded' and license_expiry_date is not null and "
+                + due + " <= ?");
+        List<Object> args = new ArrayList<>(List.of(days.get(), t, days.get(), Timestamp.from(now)));
+        if (afterAt != null) { sql.append(" and (" + due + ", id) > (?, ?)"); args.add(days.get()); args.add(Timestamp.from(afterAt)); args.add(afterId); }
+        sql.append(" order by due_at, id limit ?");
+        args.add(limit);
+        record Row(String id, Instant at, String facilityId, String expiry) {}
+        List<Row> rows = jdbc.query(sql.toString(), (rs, n) -> new Row(rs.getString(1), rs.getTimestamp(2).toInstant(), rs.getString(3), rs.getString(4)), args.toArray());
+        List<Item> out = new ArrayList<>();
+        for (Row r : rows)
+            out.add(new Item(r.at(), r.id(), List.of(new Signal("license:" + r.id() + ":" + r.expiry(), "system", "staff.license_expiring", "staff_employee", r.id(), r.facilityId(), staff(t, HR, r.facilityId())))));
         return out;
     }
 }

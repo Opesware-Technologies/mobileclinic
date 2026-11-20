@@ -1798,9 +1798,11 @@ def typed_staff_payslips(paths, schemas):
     props = {"facilityId": nul("string"), "fullName": s_("string", minLength=1), "role": s_("string", enum=roles), "systemAppRole": s_("string", enum=["clinician", "admin"]), "department": s_("string", enum=depts), "contractType": s_("string", enum=contracts),
              "onmcLicenseNumber": s_("string", description="National medical/nursing council registration"), "licenseExpiryDate": nul("string", format="date"), "hireDate": s_("string", format="date"), "phone": s_("string"), "email": s_("string", format="email"),
              "status": s_("string", enum=life, default="onboarding"), "emergencyContact": nul("string"), "lastAppraisalScore": nul("integer", minimum=0, maximum=100), "annualLeaveDaysRemaining": s_("integer", minimum=0, default=0),
-             "assignedWard": nul("string"), "cnpsMatricule": nul("string", description="Real social-security number; payslips copy it (TypeScript fabricated one)")}
+             "assignedWard": nul("string"), "cnpsMatricule": nul("string", description="Real social-security number; payslips copy it (TypeScript fabricated one)"),
+             "staffRoleCode": nul("string", pattern="^[a-z][a-z0-9_]{1,38}$", description="Login role code that picks the staff ID prefix at issuance (pharmacist, triage_nurse, clinician...); derived from role when absent")}
     schemas["StaffEmployeeRequest"] = {"type": "object", "required": ["fullName", "role", "systemAppRole", "department", "contractType", "onmcLicenseNumber", "hireDate", "phone", "email"], "properties": props}
-    schemas["StaffEmployee"] = {"type": "object", "required": ["id", "employeeNumber", "fullName", "role", "status", "version"], "properties": {**props, "id": s_("string"), "employeeNumber": s_("string", description="EMP-YYYY-NNN, tenant-wide from 1"), "version": s_("integer", format="int64")}}
+    schemas["StaffEmployee"] = {"type": "object", "required": ["id", "employeeNumber", "fullName", "role", "status", "version"], "properties": {**props, "id": s_("string"), "employeeNumber": s_("string", description="EMP-YYYY-NNN, tenant-wide from 1"), "version": s_("integer", format="int64"),
+        "staffId": s_("string", pattern="^[A-Z]{2,6}-[0-9]{6,}$", description="Immutable staff ID issued at creation, e.g. PHARM-000123 (docs/STAFF_ID.md)")}}
     page("StaffEmployeePage", "StaffEmployee")
     schemas["PayslipRequest"] = {"type": "object", "required": ["employeeId", "periodMonth"], "description": "WHO and WHICH month only (D834). Every figure comes from the employee's pay configuration in force on the first day of the month; a salary or allowance sent here is ignored.",
         "properties": {"employeeId": s_("string"), "periodMonth": s_("string", pattern="^[0-9]{4}-(0[1-9]|1[0-2])$"), "paymentMethod": s_("string", minLength=1, description="Optional: the default payment method of the pay period settings is used when absent")}}
@@ -3076,6 +3078,58 @@ def typed_staff_credentials(paths, schemas):
         "requestBody": jbody("StaffCredentialStatusRequest"), "responses": {**jok("200", "Updated", ref("StaffCredential")), **bad, **forb, **nf, **err}}}
     paths[base + "/{id}/renewal"] = {"post": {"tags": tag, "operationId": "renewStaffCredential", "x-opes-product": prod, "description": "Admin only. Sets a new expiry date; revoked credentials cannot be renewed.", "parameters": [pid, ifm],
         "requestBody": jbody("StaffCredentialRenewalRequest"), "responses": {**jok("200", "Renewed", ref("StaffCredential")), **bad, **forb, **nf, **err}}}
+
+
+def typed_staff_profiles(paths, schemas):
+    """Staff IDs and staff profiles (feat/staff-id-profile, V60580-V60581). Flag api.workforce. Full profile to self and admin/hr_payroll; colleagues get a card (no DOB or licence number)."""
+    s_ = lambda t, **k: {"type": t, **k}
+    nul = lambda t, **k: {"type": [t, "null"], **k}
+    arr = lambda items: {"type": "array", "items": items}
+    schemas["StaffEducation"] = {"type": "object", "required": ["degree", "institution"], "properties": {"degree": s_("string", maxLength=160), "institution": s_("string", maxLength=200), "year": nul("integer")}}
+    schemas["StaffWork"] = {"type": "object", "required": ["employer", "role", "from"], "properties": {"employer": s_("string", maxLength=200), "role": s_("string", maxLength=120), "from": s_("string", pattern="^[0-9]{4}-[0-9]{2}$"), "to": nul("string", pattern="^[0-9]{4}-[0-9]{2}$")}}
+    schemas["StaffProfile"] = {"type": "object", "required": ["employeeId", "staffId", "fullName", "hasPhoto", "full"], "description": "full=false (colleague card): dateOfBirth, licence, about, education, workHistory, languages, yearsOfExperience and version are null.",
+        "properties": {"employeeId": s_("string"), "staffId": s_("string"), "fullName": s_("string"), "title": nul("string"), "department": nul("string"), "staffRoleCode": nul("string"), "facilityId": nul("string"), "specialty": nul("string"),
+        "hasPhoto": s_("boolean"), "full": s_("boolean"), "dateOfBirth": nul("string", format="date"), "licenseNumber": nul("string"), "licenseIssuingBody": nul("string"), "licenseExpiresOn": nul("string", format="date"), "about": nul("string", maxLength=1000),
+        "yearsOfExperience": nul("integer"), "languages": {"type": ["array", "null"], "items": s_("string")}, "education": {"type": ["array", "null"], "items": ref("StaffEducation")}, "workHistory": {"type": ["array", "null"], "items": ref("StaffWork")}, "version": nul("integer", format="int64")}}
+    schemas["StaffProfileCards"] = {"type": "object", "required": ["items"], "properties": {"items": arr(ref("StaffProfile"))}}
+    schemas["StaffProfileSelfRequest"] = {"type": "object", "properties": {"about": nul("string", maxLength=1000), "education": arr(ref("StaffEducation")), "workHistory": arr(ref("StaffWork")), "languages": arr(s_("string")), "yearsOfExperience": nul("integer", minimum=0, maximum=80)}}
+    schemas["StaffProfileAdminRequest"] = {"type": "object", "description": "Department, licence number and staffRoleCode are kept when absent; the other fields are replaced. The staff ID is never editable.",
+        "properties": {"department": nul("string"), "specialty": nul("string"), "dateOfBirth": nul("string", format="date"), "licenseNumber": nul("string"), "licenseIssuingBody": nul("string"), "licenseExpiresOn": nul("string", format="date"), "staffRoleCode": nul("string")}}
+    schemas["StaffAssignmentHistory"] = {"type": "object", "required": ["items"], "properties": {"items": arr({"type": "object", "properties": {"staffId": nul("string"), "fromDepartment": nul("string"), "toDepartment": nul("string"),
+        "fromRoleCode": nul("string"), "toRoleCode": nul("string"), "changedAt": s_("string", format="date-time"), "changedBy": nul("string")}})}}
+    schemas["StaffIdPrefixList"] = {"type": "object", "required": ["items", "fallbackPrefix"], "properties": {"items": arr({"type": "object", "properties": {"roleCode": s_("string"), "prefix": s_("string"), "custom": s_("boolean"), "version": s_("integer", format="int64", description="If-Match of PUT /staff-id-prefixes/{roleCode}; 0 = built-in default")}}), "fallbackPrefix": s_("string")}}
+    schemas["StaffIdPrefixRequest"] = {"type": "object", "required": ["prefix"], "properties": {"prefix": s_("string", pattern="^[A-Z]{2,6}$")}}
+    schemas["StaffProfileSettings"] = {"type": "object", "required": ["version"], "properties": {"licenseReminderDays": nul("integer", minimum=1, maximum=365), "version": s_("integer", format="int64", description="If-Match of PUT; 0 = never configured")}}
+    schemas["StaffProfileSettingsRequest"] = {"type": "object", "required": ["licenseReminderDays"], "properties": {"licenseReminderDays": s_("integer", minimum=1, maximum=365)}}
+    P = {"$ref": "#/components/responses/Problem"}
+    err = {"default": P}
+    tag, prod = ["workforce"], "hr-payroll"
+    eid = {"name": "employeeId", "in": "path", "required": True, "schema": s_("string")}
+    ifm = {"name": "If-Match", "in": "header", "required": True, "schema": s_("string"), "description": "Profile version (ETag); 409 on mismatch"}
+    idk = {"name": "Idempotency-Key", "in": "header", "required": False, "schema": s_("string")}
+    ifv = {"name": "If-Match", "in": "header", "required": True, "schema": s_("string"), "description": "Current version (ETag; 0 when not yet configured); 409 on mismatch"}
+    img = {"content": {"image/jpeg": {"schema": s_("string", format="binary")}, "image/png": {"schema": s_("string", format="binary")}}}
+    photo_body = {"required": True, "description": "JPEG or PNG, at most 2 MB and 4096 px per side; re-encoded server side (EXIF/GPS dropped).", **img}
+    def o(oid, desc, params=(), body=None, ok=None, codes=("400", "403", "404", "409")):
+        d = {"tags": tag, "operationId": oid, "x-opes-product": prod, "description": desc, "parameters": list(params), "responses": {**(ok or {}), **{c: P for c in codes}, **err}}
+        if body: d["requestBody"] = body
+        return d
+    base = "/api/v1/workforce"
+    staff = "Every staff login role"
+    paths[base + "/staff-profiles"] = {"get": o("listStaffProfileCards", staff + ". Colleague cards in the caller's facility scope; search by name or staff ID.", [{"name": "q", "in": "query", "schema": s_("string", maxLength=80)}, {"$ref": "#/components/parameters/Limit"}], ok=jok("200", "Cards", ref("StaffProfileCards")))}
+    paths[base + "/staff-profiles/me"] = {"get": o("getMyStaffProfile", staff + ". Own full profile; 404 when no staff record is linked to the login.", ok=jok("200", "Profile", ref("StaffProfile"))),
+        "put": o("updateMyStaffProfile", staff + ". Own about, education, work history, languages, years of experience. Audited.", [ifm, idk], jbody("StaffProfileSelfRequest"), jok("200", "Updated", ref("StaffProfile")))}
+    paths[base + "/staff-profiles/me/photo"] = {"get": o("getMyStaffPhoto", staff + ".", ok={"200": {"description": "Photo", **img}}),
+        "put": o("putMyStaffPhoto", staff + ". Audited.", [ifm, idk], photo_body, jok("200", "Updated", ref("StaffProfile")))}
+    paths[base + "/staff-profiles/{employeeId}"] = {"get": o("getStaffProfile", staff + ". Full for self and admin/hr_payroll; card for a colleague whose facility is in scope; 404 otherwise.", [eid], ok=jok("200", "Profile", ref("StaffProfile")))}
+    paths[base + "/staff-profiles/{employeeId}/photo"] = {"get": o("getStaffPhoto", staff + ". Same visibility as the card.", [eid], ok={"200": {"description": "Photo", **img}}),
+        "put": o("putStaffPhoto", "admin or hr_payroll. Audited.", [eid, ifm, idk], photo_body, jok("200", "Updated", ref("StaffProfile")))}
+    paths[base + "/staff-profiles/{employeeId}/admin"] = {"put": o("updateStaffProfileAdmin", "admin or hr_payroll. Department, specialty, date of birth, licence, role code; a department change keeps the staff ID and is recorded. Audited.", [eid, ifm, idk], jbody("StaffProfileAdminRequest"), jok("200", "Updated", ref("StaffProfile")))}
+    paths[base + "/staff-profiles/{employeeId}/assignment-history"] = {"get": o("getStaffAssignmentHistory", "admin or hr_payroll.", [eid], ok=jok("200", "History", ref("StaffAssignmentHistory")))}
+    paths[base + "/staff-id-prefixes"] = {"get": o("listStaffIdPrefixes", "admin or hr_payroll. Effective role code -> prefix mapping (defaults + tenant overrides).", ok=jok("200", "Prefixes", ref("StaffIdPrefixList")))}
+    paths[base + "/staff-id-prefixes/{roleCode}"] = {"put": o("setStaffIdPrefix", "admin or hr_payroll. Applies to staff IDs issued from now on; issued IDs never change. Audited.", [{"name": "roleCode", "in": "path", "required": True, "schema": s_("string")}, ifv, idk], jbody("StaffIdPrefixRequest"), jok("200", "Prefixes", ref("StaffIdPrefixList")))}
+    paths[base + "/staff-profile-settings"] = {"get": o("getStaffProfileSettings", "admin or hr_payroll.", ok=jok("200", "Settings", ref("StaffProfileSettings"))),
+        "put": o("saveStaffProfileSettings", "admin or hr_payroll. Licence-expiry reminder window to HR (1-365 days; no default). Audited.", [ifv, idk], body=jbody("StaffProfileSettingsRequest"), ok=jok("200", "Settings", ref("StaffProfileSettings")))}
 
 
 def typed_staff_shifts(paths, schemas):
@@ -8117,6 +8171,7 @@ def build():
     typed_deid_exports(paths, schemas)
     typed_staff_shifts(paths, schemas)
     typed_staff_credentials(paths, schemas)
+    typed_staff_profiles(paths, schemas)
     typed_remote_consults(paths, schemas)
     typed_migrations_5b(paths, schemas)
     typed_migrations_6e(paths, schemas)

@@ -41,7 +41,8 @@ public interface PushNotificationSender {
             Map.entry("shift.swap_rejected", "A shift swap was not approved"),
             Map.entry("time_off.requested", "A time-off request is waiting for approval"),
             Map.entry("time_off.approved", "Your time-off request was approved"),
-            Map.entry("time_off.rejected", "Your time-off request was not approved"));
+            Map.entry("time_off.rejected", "Your time-off request was not approved"),
+            Map.entry("staff.license_expiring", "A staff licence is due to expire"));
 
     static String text(String messageKey) { return TEXT.getOrDefault(messageKey, "You have a new notification"); }
 
