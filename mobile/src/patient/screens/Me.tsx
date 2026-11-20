@@ -9,11 +9,12 @@ import { useContact, useSelection, useUpdateContact } from '../hooks';
 import { usePT, type PKey } from '../strings';
 import { isUnavailable, LeadIcon } from '../ui';
 import { useST } from '../../shell/strings';
+import { notifText } from '../../notifications/strings';
 import { PortalEmergencyContacts } from '../../flows/PortalEmergencyContacts';
 
 
 export function MeScreen() {
-  const { t } = usePT();
+  const { t, lang } = usePT();
   const st = useST().t;
   const { patient, q } = useSelection();
   const contact = useContact();
@@ -62,11 +63,14 @@ export function MeScreen() {
       <PortalEmergencyContacts />
       {upd.error ? (isUnavailable(upd.error) ? <NotAvailable what={t('contact')} /> : <ProblemView error={upd.error} />) : null}
 
-      <Section>
-        <Row title={t('messages')} leading={<LeadIcon name="mail-outline" />} onPress={() => router.push('/(patient)/messages')} />
+      <Section title={notifText(lang, 'grpMyCare')}>
+        <Row title={t('messages')} leading={<LeadIcon name="mail-outline" />} onPress={() => router.push('/(patient)/messages')} last />
+      </Section>
+      <Section title={notifText(lang, 'grpAccount')}>
         <Row title={t('settings')} leading={<LeadIcon name="settings-outline" />} onPress={() => router.push('/(patient)/preferences')} />
         <Row title={st('privacyRights')} leading={<LeadIcon name="shield-checkmark-outline" />} onPress={() => router.push('/consent/rights')} />
-        <Row title={st('help')} leading={<LeadIcon name="help-circle-outline" />} onPress={() => router.push('/help')} last />
+        <Row title={st('help')} leading={<LeadIcon name="help-circle-outline" />} onPress={() => router.push('/help')} />
+        <Row title={t('about')} leading={<LeadIcon name="information-circle-outline" />} onPress={() => router.push('/about')} last />
       </Section>
     </Screen>
   );
