@@ -940,6 +940,10 @@ Roles tested: saas_admin, research_officer, admin, clinician, patient, fhir_part
 | `POST /api/v1/patient-access/patients/{id}/archive` | patient-health-id | api.patient_access | admin, clinician | scope patient-health-id:write |  |
 | `GET /api/v1/patient-access/patients/{id}/banner` | patient-health-id | api.mobile_practitioner | admin, clinician, lab_technician, pharmacist, triage_nurse | scope patient-health-id:read |  |
 | `PUT /api/v1/patient-access/patients/{id}/clinic-number` | patient-health-id | api.patient_access | admin | scope patient-health-id:write |  |
+| `PUT /api/v1/patient-access/patients/{id}/date-of-birth` | patient-health-id | api.mobile_practitioner | admin, clinician | scope patient-health-id:write |  |
+| `GET /api/v1/patient-access/patients/{id}/emergency-contacts` | patient-health-id | api.mobile_practitioner | admin, clinician, lab_technician, pharmacist, triage_nurse | scope patient-health-id:read |  |
+| `POST /api/v1/patient-access/patients/{id}/emergency-contacts` | patient-health-id | api.mobile_practitioner | admin, clinician, triage_nurse | scope patient-health-id:write |  |
+| `POST /api/v1/patient-access/patients/{id}/emergency-contacts/{contactId}/remove` | patient-health-id | api.mobile_practitioner | admin, clinician, triage_nurse | scope patient-health-id:write |  |
 | `GET /api/v1/patient-access/patients/{id}/precautions` | patient-health-id | api.mobile_practitioner | admin, clinician, lab_technician, pharmacist, triage_nurse | scope patient-health-id:read |  |
 | `POST /api/v1/patient-access/patients/{id}/precautions` | patient-health-id | api.mobile_practitioner | clinician, triage_nurse | scope patient-health-id:write |  |
 | `POST /api/v1/patient-access/patients/{id}/precautions/{precautionId}/end` | patient-health-id | api.mobile_practitioner | clinician, triage_nurse | scope patient-health-id:write |  |
@@ -951,6 +955,8 @@ Roles tested: saas_admin, research_officer, admin, clinician, patient, fhir_part
 | `GET /api/v1/patient-access/portal/patients/{id}` | patient-health-id | api.patient_access | patient | scope patient-health-id:read |  |
 | `GET /api/v1/patient-access/portal/patients/{id}/contact` | patient-health-id | api.patient_access | patient | scope patient-health-id:read |  |
 | `PUT /api/v1/patient-access/portal/patients/{id}/contact` | patient-health-id | api.patient_access | patient | scope patient-health-id:write |  |
+| `GET /api/v1/patient-access/portal/patients/{id}/emergency-contacts` | patient-health-id | api.patient_access | patient | scope patient-health-id:read |  |
+| `POST /api/v1/patient-access/registrations` | patient-health-id | api.mobile_practitioner | admin, clinician | scope patient-health-id:write |  |
 | `GET /api/v1/patient-access/wristbands/{code}` | patient-health-id | api.mobile_practitioner | admin, clinician, lab_technician, pharmacist, triage_nurse | scope patient-health-id:read |  |
 | `GET /api/v1/patient-engagement/contact-opt-outs` | patient-messaging | api.patient_engagement | admin, clinician | scope patient-messaging:read |  |
 | `POST /api/v1/patient-engagement/contact-opt-outs` | patient-messaging | api.patient_engagement | admin, clinician | scope patient-messaging:write |  |
@@ -1639,17 +1645,17 @@ Roles tested: saas_admin, research_officer, admin, clinician, patient, fhir_part
 
 ## Operations reachable per role
 
-- saas_admin: 475 of 1621
-- research_officer: 33 of 1621
-- admin: 1418 of 1621
-- clinician: 1071 of 1621
-- patient: 32 of 1621
-- fhir_partner: 13 of 1621
-- platform_admin: 67 of 1621
-- triage_nurse: 123 of 1621
-- pharmacist: 64 of 1621
-- cashier: 42 of 1621
-- lab_technician: 51 of 1621
-- radiographer: 34 of 1621
-- hr_payroll: 54 of 1621
-- accountant: 52 of 1621
+- saas_admin: 475 of 1627
+- research_officer: 33 of 1627
+- admin: 1423 of 1627
+- clinician: 1076 of 1627
+- patient: 33 of 1627
+- fhir_partner: 13 of 1627
+- platform_admin: 67 of 1627
+- triage_nurse: 126 of 1627
+- pharmacist: 65 of 1627
+- cashier: 42 of 1627
+- lab_technician: 52 of 1627
+- radiographer: 34 of 1627
+- hr_payroll: 54 of 1627
+- accountant: 52 of 1627
