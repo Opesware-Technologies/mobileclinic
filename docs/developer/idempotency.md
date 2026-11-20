@@ -6,7 +6,7 @@ Creating operations take the header `Idempotency-Key` (maximum 128 characters). 
 - Where the header is required and missing, the server answers `400`.
 - Webhook subscription creation follows the same rule; a replayed creation does not show the signing secret again (it is shown once).
 
-## Operations that require the header (339)
+## Operations that require the header (354)
 
 - `POST /api/v1/adr-reporting/adr-reports`
 - `POST /api/v1/ambulance-fleet/catalogue`
@@ -332,6 +332,13 @@ Creating operations take the header `Idempotency-Key` (maximum 128 characters). 
 - `POST /api/v1/vigilance/records`
 - `POST /api/v1/visitor-security/catalogue`
 - `POST /api/v1/visitor-security/records`
+- `POST /api/v1/workforce/my-shifts/{id}/clock-in`
+- `POST /api/v1/workforce/my-shifts/{id}/clock-out`
+- `POST /api/v1/workforce/my-shifts/{id}/swap-requests`
+- `POST /api/v1/workforce/my-time-off`
+- `POST /api/v1/workforce/my-time-off/{id}/cancellation`
+- `POST /api/v1/workforce/my-unavailability`
+- `POST /api/v1/workforce/my-unavailability/{id}/withdrawal`
 - `POST /api/v1/workforce/payroll-runs`
 - `POST /api/v1/workforce/payroll-runs/{id}/approval`
 - `POST /api/v1/workforce/payroll-runs/{id}/payment`
@@ -344,6 +351,14 @@ Creating operations take the header `Idempotency-Key` (maximum 128 characters). 
 - `POST /api/v1/workforce/payslips/{id}/submission`
 - `POST /api/v1/workforce/payslips/{payslipId}/adjustments`
 - `POST /api/v1/workforce/payslips/{payslipId}/adjustments/{adjustmentId}/removal`
+- `PUT /api/v1/workforce/shift-self-service-config`
+- `POST /api/v1/workforce/shift-swaps/{id}/acceptance`
+- `POST /api/v1/workforce/shift-swaps/{id}/approval`
+- `POST /api/v1/workforce/shift-swaps/{id}/cancellation`
+- `POST /api/v1/workforce/shift-swaps/{id}/declination`
+- `POST /api/v1/workforce/shift-swaps/{id}/rejection`
 - `POST /api/v1/workforce/staff-credentials`
 - `POST /api/v1/workforce/staff-employees`
 - `POST /api/v1/workforce/staff-shifts`
+- `POST /api/v1/workforce/time-off-requests/{id}/approval`
+- `POST /api/v1/workforce/time-off-requests/{id}/rejection`

@@ -58,6 +58,18 @@ export async function unregisterLocalPush(): Promise<void> {
   await Notifications.unregisterForNotificationsAsync();
 }
 
+type ChannelApi = { setNotificationChannelAsync: (id: string, c: Record<string, unknown>) => Promise<unknown>; AndroidImportance: { DEFAULT: number; HIGH: number } };
+/**
+ * Android channels (created at app start and before registering): "default", and "shifts" for roster notifications (upcoming shift, assignment,
+ * cancellation, swap, clock-in reminder) with the default sound and HIGH importance so they reach staff who are off shift. The OS Do Not Disturb
+ * is respected (bypassDnd false). The server sends channelId "shifts" for those keys; iOS uses sound "default" from the payload.
+ */
+export async function ensureNotificationChannels(n: ChannelApi, os: string): Promise<void> {
+  if (os !== 'android') return;
+  await n.setNotificationChannelAsync('default', { name: 'Medicabria', importance: n.AndroidImportance.DEFAULT });
+  await n.setNotificationChannelAsync('shifts', { name: 'Shifts / Gardes', importance: n.AndroidImportance.HIGH, sound: 'default', enableVibrate: true, bypassDnd: false });
+}
+
 export async function expoPushToken(): Promise<string | null> {
   if (Platform.OS === 'web' || !Device.isDevice) return null;
   const projectId = (Constants.expoConfig?.extra as { eas?: { projectId?: string } } | undefined)?.eas?.projectId;
@@ -65,9 +77,6 @@ export async function expoPushToken(): Promise<string | null> {
   let { status } = await Notifications.getPermissionsAsync();
   if (status !== 'granted') status = (await Notifications.requestPermissionsAsync()).status;
   if (status !== 'granted') return null;
-  if (Platform.OS === 'android') {
-    // eslint-disable-next-line import/namespace -- AndroidImportance is re-exported via export *, which the plugin cannot follow
-    await Notifications.setNotificationChannelAsync('default', { name: 'Medicabria', importance: Notifications.AndroidImportance.DEFAULT });
-  }
+  await ensureNotificationChannels(Notifications as never, Platform.OS);
   return (await Notifications.getExpoPushTokenAsync({ projectId })).data;
 }

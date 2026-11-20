@@ -151,6 +151,7 @@ public final class ApiProducts {
         PREFIXES.put(api + "operations-pack/visitor-security", "resource-scheduling");
         PREFIXES.put(api + "operations-pack/facility-preparedness", "resource-scheduling");
         PREFIXES.put(api + "operations-pack/staff-learning", "hr-payroll");
+        for (String r : new String[] {"my-shifts", "my-time-off", "my-unavailability", "staff-unavailability", "shift-swaps", "shift-self-service-config", "time-off-requests"}) PREFIXES.put(api + "workforce/" + r, "hr-payroll"); // my shifts (#340)
         PREFIXES.put(api + "operations-pack/medical-education", "hr-payroll");
         PREFIXES.put(api + "operations-pack/infection-control", "clinical-records");
     }

@@ -75,7 +75,8 @@ public class ExpoPushNotificationSender implements PushNotificationSender {
                 m.put("to", t);
                 m.put("title", "Medicabria");
                 m.put("body", PushNotificationSender.text(messageKey));
-                m.put("sound", "default");
+                m.put("sound", "default");   // iOS: the default sound; the OS Do Not Disturb / Focus still applies (never critical / time-sensitive)
+                m.put("channelId", PushNotificationSender.channel(messageKey));   // Android: "shifts" (sound, high importance) for roster keys
                 m.put("priority", "high");
                 // secure messaging: urgent / STAT use their own Android channel (distinct sound configured by the app); iOS time-sensitive
                 if ("message.stat".equals(messageKey) || "message.urgent".equals(messageKey)) { m.put("channelId", messageKey.substring(8)); m.put("interruptionLevel", "time-sensitive"); }
