@@ -1,6 +1,6 @@
 # HR and payroll
 
-Product slug: `hr-payroll`. 79 operations.
+Product slug: `hr-payroll`. 90 operations.
 
 | Method | Path | Operation |
 |---|---|---|
@@ -56,6 +56,14 @@ Product slug: `hr-payroll`. 79 operations.
 | PUT | `/api/v1/workforce/pay-period-settings` | putPayPeriodSettings |
 | GET | `/api/v1/workforce/pay-scales` | listPayScales |
 | PUT | `/api/v1/workforce/pay-scales/{gradeCode}` | putPayScale |
+| GET | `/api/v1/workforce/payroll-runs` | listPayrollRuns |
+| POST | `/api/v1/workforce/payroll-runs` | createPayrollRun |
+| GET | `/api/v1/workforce/payroll-runs/{id}` | getPayrollRun |
+| POST | `/api/v1/workforce/payroll-runs/{id}/approval` | approvePayrollRun |
+| POST | `/api/v1/workforce/payroll-runs/{id}/payment` | markPayrollRunPaid |
+| GET | `/api/v1/workforce/payroll-runs/{id}/payslips` | listPayrollRunPayslips |
+| POST | `/api/v1/workforce/payroll-runs/{id}/rejection` | rejectPayrollRun |
+| POST | `/api/v1/workforce/payroll-runs/{id}/submission` | submitPayrollRun |
 | GET | `/api/v1/workforce/payroll-summary` | getPayrollSummary |
 | GET | `/api/v1/workforce/payslips` | listPayslips |
 | POST | `/api/v1/workforce/payslips` | generatePayslip |
@@ -66,6 +74,9 @@ Product slug: `hr-payroll`. 79 operations.
 | POST | `/api/v1/workforce/payslips/{id}/payment` | markPayslipPaid |
 | POST | `/api/v1/workforce/payslips/{id}/rejection` | rejectPayslip |
 | POST | `/api/v1/workforce/payslips/{id}/submission` | submitPayslip |
+| GET | `/api/v1/workforce/payslips/{payslipId}/adjustments` | listPayslipAdjustments |
+| POST | `/api/v1/workforce/payslips/{payslipId}/adjustments` | addPayslipAdjustment |
+| POST | `/api/v1/workforce/payslips/{payslipId}/adjustments/{adjustmentId}/removal` | removePayslipAdjustment |
 | GET | `/api/v1/workforce/staff-credentials` | listStaffCredentials |
 | POST | `/api/v1/workforce/staff-credentials` | registerStaffCredential |
 | GET | `/api/v1/workforce/staff-credentials/expiring` | listExpiringStaffCredentials |
@@ -1306,6 +1317,186 @@ Request body: `PayScaleRequest`
 | 409 | RFC 9457 problem details | ProblemDetail |
 | default | RFC 9457 problem details | ProblemDetail |
 
+### `GET /api/v1/workforce/payroll-runs`
+
+Operation: `listPayrollRuns`  
+Tag: workforce
+
+admin, hr_payroll, accountant. Newest first.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `periodMonth` | query | no | string |
+| `status` | query | no | string (draft, submitted, approved, paid) |
+| `cursor` | query | no | string |
+| `limit` | query | no | integer |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Page | PayrollRunPage |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/workforce/payroll-runs`
+
+Operation: `createPayrollRun`  
+Tag: workforce
+
+admin or hr_payroll (preparer). Creates the DRAFT run of a period and facility (one per period and facility; 409 otherwise) and puts every unassigned draft payslip of the period into it; payslips generated later for the period join the open draft run. Audited CREATE_PAYROLL_RUN.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `Idempotency-Key` | header | yes | string |
+
+Request body: `PayrollRunRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `facilityId` | string or null | no |
+| `periodMonth` | string | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 201 | Draft run | PayrollRun |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/workforce/payroll-runs/{id}`
+
+Operation: `getPayrollRun`  
+Tag: workforce
+
+admin, hr_payroll, accountant.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | PayrollRun |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/workforce/payroll-runs/{id}/approval`
+
+Operation: `approvePayrollRun`  
+Tag: workforce
+
+admin or accountant. submitted -> approved: approves and locks every payslip of the run. Audited APPROVE_PAYROLL_RUN. Maker-checker: the person who prepared or submitted the run, or who generated or adjusted one of its payslips, cannot approve or pay it (409 SEPARATION_OF_DUTIES; the database also refuses it). Every payslip of the run moves in the same transaction (checked by the database at commit). The role is checked before the headers or body (403). Audited with the actor and published to the outbox.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+| `If-Match` | header | yes | string |
+| `Idempotency-Key` | header | yes | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Updated | PayrollRun |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/workforce/payroll-runs/{id}/payment`
+
+Operation: `markPayrollRunPaid`  
+Tag: workforce
+
+admin or accountant. approved -> paid: payment release for every payslip of the run. Audited PAY_PAYROLL_RUN. Maker-checker: the person who prepared or submitted the run, or who generated or adjusted one of its payslips, cannot approve or pay it (409 SEPARATION_OF_DUTIES; the database also refuses it). Every payslip of the run moves in the same transaction (checked by the database at commit). The role is checked before the headers or body (403). Audited with the actor and published to the outbox.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+| `If-Match` | header | yes | string |
+| `Idempotency-Key` | header | yes | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Updated | PayrollRun |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/workforce/payroll-runs/{id}/payslips`
+
+Operation: `listPayrollRunPayslips`  
+Tag: workforce
+
+admin, hr_payroll, accountant. Every payslip of the run (bounded by the headcount; not paginated). An accountant-only reader gets the minimum-necessary projection.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Payslips | PayslipPage |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/workforce/payroll-runs/{id}/rejection`
+
+Operation: `rejectPayrollRun`  
+Tag: workforce
+
+admin or accountant. submitted -> draft with a reason; every payslip goes back to draft. Audited REJECT_PAYROLL_RUN. Maker-checker: the person who prepared or submitted the run, or who generated or adjusted one of its payslips, cannot approve or pay it (409 SEPARATION_OF_DUTIES; the database also refuses it). Every payslip of the run moves in the same transaction (checked by the database at commit). The role is checked before the headers or body (403). Audited with the actor and published to the outbox.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+| `If-Match` | header | yes | string |
+| `Idempotency-Key` | header | yes | string |
+
+Request body: `PayrollRunRejectionRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `reason` | string | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Updated | PayrollRun |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/workforce/payroll-runs/{id}/submission`
+
+Operation: `submitPayrollRun`  
+Tag: workforce
+
+admin or hr_payroll. draft -> submitted: freezes the run totals and submits every payslip. Audited SUBMIT_PAYROLL_RUN. Maker-checker: the person who prepared or submitted the run, or who generated or adjusted one of its payslips, cannot approve or pay it (409 SEPARATION_OF_DUTIES; the database also refuses it). Every payslip of the run moves in the same transaction (checked by the database at commit). The role is checked before the headers or body (403). Audited with the actor and published to the outbox.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+| `If-Match` | header | yes | string |
+| `Idempotency-Key` | header | yes | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Updated | PayrollRun |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
 ### `GET /api/v1/workforce/payroll-summary`
 
 Operation: `getPayrollSummary`  
@@ -1517,6 +1708,86 @@ admin or hr_payroll (preparer). draft -> submitted for approval. Audited SUBMIT_
 | Response | Meaning | Schema |
 |---|---|---|
 | 200 | Updated | Payslip |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/workforce/payslips/{payslipId}/adjustments`
+
+Operation: `listPayslipAdjustments`  
+Tag: workforce
+
+admin, hr_payroll, accountant. Every adjustment line, removed ones included (with who removed them and why).
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `payslipId` | path | yes | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Adjustments | PayrollAdjustmentList |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/workforce/payslips/{payslipId}/adjustments`
+
+Operation: `addPayslipAdjustment`  
+Tag: workforce
+
+admin or hr_payroll, while the payslip is DRAFT (409 once submitted: reject it before payment, or adjust the next run after payment). Adds a typed earning or deduction and recomputes the payslip. Audited ADD_PAYROLL_ADJUSTMENT with the actor and reason. Role before headers and body.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `payslipId` | path | yes | string |
+| `If-Match` | header | yes | string |
+| `Idempotency-Key` | header | yes | string |
+
+Request body: `PayrollAdjustmentRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `amountXaf` | integer (int64) | yes |
+| `kind` | string (earning, deduction) | yes |
+| `reason` | string | yes |
+| `relatedPayslipId` | string or null | no |
+| `type` | string (bonus, overtime, allowance, advance_recovery, loan_repayment, correction, reversal, other) | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 201 | Added | PayrollAdjustment |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/workforce/payslips/{payslipId}/adjustments/{adjustmentId}/removal`
+
+Operation: `removePayslipAdjustment`  
+Tag: workforce
+
+admin or hr_payroll, while the payslip is DRAFT. Records the removal (never deletes) with a reason and recomputes the payslip. Audited REMOVE_PAYROLL_ADJUSTMENT. Role before headers and body.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `payslipId` | path | yes | string |
+| `adjustmentId` | path | yes | string |
+| `If-Match` | header | yes | string |
+| `Idempotency-Key` | header | yes | string |
+
+Request body: `PayrollAdjustmentRemovalRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `reason` | string | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Removed | PayrollAdjustment |
 | 400 | RFC 9457 problem details | ProblemDetail |
 | 403 | RFC 9457 problem details | ProblemDetail |
 | 404 | RFC 9457 problem details | ProblemDetail |

@@ -10995,6 +10995,648 @@
         "summary": "rejectPayslip"
       }
     },
+    "/api/v1/workforce/payroll-runs": {
+      "get": {
+        "tags": [
+          "workforce"
+        ],
+        "operationId": "listPayrollRuns",
+        "x-opes-product": "hr-payroll",
+        "description": "admin, hr_payroll, accountant. Newest first.",
+        "parameters": [
+          {
+            "name": "periodMonth",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "draft",
+                "submitted",
+                "approved",
+                "paid"
+              ]
+            }
+          },
+          {
+            "$ref": "#/components/parameters/Cursor"
+          },
+          {
+            "$ref": "#/components/parameters/Limit"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Page",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PayrollRunPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "listPayrollRuns"
+      },
+      "post": {
+        "tags": [
+          "workforce"
+        ],
+        "operationId": "createPayrollRun",
+        "x-opes-product": "hr-payroll",
+        "description": "admin or hr_payroll (preparer). Creates the DRAFT run of a period and facility (one per period and facility; 409 otherwise) and puts every unassigned draft payslip of the period into it; payslips generated later for the period join the open draft run. Audited CREATE_PAYROLL_RUN.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdempotencyKeyRequired"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PayrollRunRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Draft run",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PayrollRun"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "createPayrollRun"
+      }
+    },
+    "/api/v1/workforce/payroll-runs/{id}": {
+      "get": {
+        "tags": [
+          "workforce"
+        ],
+        "operationId": "getPayrollRun",
+        "x-opes-product": "hr-payroll",
+        "description": "admin, hr_payroll, accountant.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PayrollRun"
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "getPayrollRun"
+      }
+    },
+    "/api/v1/workforce/payroll-runs/{id}/payslips": {
+      "get": {
+        "tags": [
+          "workforce"
+        ],
+        "operationId": "listPayrollRunPayslips",
+        "x-opes-product": "hr-payroll",
+        "description": "admin, hr_payroll, accountant. Every payslip of the run (bounded by the headcount; not paginated). An accountant-only reader gets the minimum-necessary projection.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Payslips",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PayslipPage"
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "listPayrollRunPayslips"
+      }
+    },
+    "/api/v1/workforce/payroll-runs/{id}/submission": {
+      "post": {
+        "tags": [
+          "workforce"
+        ],
+        "operationId": "submitPayrollRun",
+        "x-opes-product": "hr-payroll",
+        "description": "admin or hr_payroll. draft -> submitted: freezes the run totals and submits every payslip. Audited SUBMIT_PAYROLL_RUN. Maker-checker: the person who prepared or submitted the run, or who generated or adjusted one of its payslips, cannot approve or pay it (409 SEPARATION_OF_DUTIES; the database also refuses it). Every payslip of the run moves in the same transaction (checked by the database at commit). The role is checked before the headers or body (403). Audited with the actor and published to the outbox.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Payroll run version (optimistic concurrency; 409 when it moved)"
+          },
+          {
+            "$ref": "#/components/parameters/IdempotencyKeyRequired"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Updated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PayrollRun"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "submitPayrollRun"
+      }
+    },
+    "/api/v1/workforce/payroll-runs/{id}/approval": {
+      "post": {
+        "tags": [
+          "workforce"
+        ],
+        "operationId": "approvePayrollRun",
+        "x-opes-product": "hr-payroll",
+        "description": "admin or accountant. submitted -> approved: approves and locks every payslip of the run. Audited APPROVE_PAYROLL_RUN. Maker-checker: the person who prepared or submitted the run, or who generated or adjusted one of its payslips, cannot approve or pay it (409 SEPARATION_OF_DUTIES; the database also refuses it). Every payslip of the run moves in the same transaction (checked by the database at commit). The role is checked before the headers or body (403). Audited with the actor and published to the outbox.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Payroll run version (optimistic concurrency; 409 when it moved)"
+          },
+          {
+            "$ref": "#/components/parameters/IdempotencyKeyRequired"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Updated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PayrollRun"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "approvePayrollRun"
+      }
+    },
+    "/api/v1/workforce/payroll-runs/{id}/payment": {
+      "post": {
+        "tags": [
+          "workforce"
+        ],
+        "operationId": "markPayrollRunPaid",
+        "x-opes-product": "hr-payroll",
+        "description": "admin or accountant. approved -> paid: payment release for every payslip of the run. Audited PAY_PAYROLL_RUN. Maker-checker: the person who prepared or submitted the run, or who generated or adjusted one of its payslips, cannot approve or pay it (409 SEPARATION_OF_DUTIES; the database also refuses it). Every payslip of the run moves in the same transaction (checked by the database at commit). The role is checked before the headers or body (403). Audited with the actor and published to the outbox.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Payroll run version (optimistic concurrency; 409 when it moved)"
+          },
+          {
+            "$ref": "#/components/parameters/IdempotencyKeyRequired"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Updated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PayrollRun"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "markPayrollRunPaid"
+      }
+    },
+    "/api/v1/workforce/payroll-runs/{id}/rejection": {
+      "post": {
+        "tags": [
+          "workforce"
+        ],
+        "operationId": "rejectPayrollRun",
+        "x-opes-product": "hr-payroll",
+        "description": "admin or accountant. submitted -> draft with a reason; every payslip goes back to draft. Audited REJECT_PAYROLL_RUN. Maker-checker: the person who prepared or submitted the run, or who generated or adjusted one of its payslips, cannot approve or pay it (409 SEPARATION_OF_DUTIES; the database also refuses it). Every payslip of the run moves in the same transaction (checked by the database at commit). The role is checked before the headers or body (403). Audited with the actor and published to the outbox.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Payroll run version (optimistic concurrency; 409 when it moved)"
+          },
+          {
+            "$ref": "#/components/parameters/IdempotencyKeyRequired"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PayrollRunRejectionRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Updated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PayrollRun"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "rejectPayrollRun"
+      }
+    },
+    "/api/v1/workforce/payslips/{payslipId}/adjustments": {
+      "get": {
+        "tags": [
+          "workforce"
+        ],
+        "operationId": "listPayslipAdjustments",
+        "x-opes-product": "hr-payroll",
+        "description": "admin, hr_payroll, accountant. Every adjustment line, removed ones included (with who removed them and why).",
+        "parameters": [
+          {
+            "name": "payslipId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Adjustments",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PayrollAdjustmentList"
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "listPayslipAdjustments"
+      },
+      "post": {
+        "tags": [
+          "workforce"
+        ],
+        "operationId": "addPayslipAdjustment",
+        "x-opes-product": "hr-payroll",
+        "description": "admin or hr_payroll, while the payslip is DRAFT (409 once submitted: reject it before payment, or adjust the next run after payment). Adds a typed earning or deduction and recomputes the payslip. Audited ADD_PAYROLL_ADJUSTMENT with the actor and reason. Role before headers and body.",
+        "parameters": [
+          {
+            "name": "payslipId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Payslip version (optimistic concurrency; 409 when it moved)"
+          },
+          {
+            "$ref": "#/components/parameters/IdempotencyKeyRequired"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PayrollAdjustmentRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Added",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PayrollAdjustment"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "addPayslipAdjustment"
+      }
+    },
+    "/api/v1/workforce/payslips/{payslipId}/adjustments/{adjustmentId}/removal": {
+      "post": {
+        "tags": [
+          "workforce"
+        ],
+        "operationId": "removePayslipAdjustment",
+        "x-opes-product": "hr-payroll",
+        "description": "admin or hr_payroll, while the payslip is DRAFT. Records the removal (never deletes) with a reason and recomputes the payslip. Audited REMOVE_PAYROLL_ADJUSTMENT. Role before headers and body.",
+        "parameters": [
+          {
+            "name": "payslipId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "adjustmentId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Payslip version (optimistic concurrency; 409 when it moved)"
+          },
+          {
+            "$ref": "#/components/parameters/IdempotencyKeyRequired"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PayrollAdjustmentRemovalRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Removed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PayrollAdjustment"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "removePayslipAdjustment"
+      }
+    },
     "/api/v1/workforce/payslips/{id}/dipe-declaration": {
       "post": {
         "tags": [
@@ -36269,7 +36911,7 @@
         ],
         "operationId": "listRefunds",
         "x-opes-product": "billing-payments",
-        "description": "Roles: admin, cashier, clinician, saas_admin.",
+        "description": "Roles: admin, cashier, clinician, saas_admin, accountant. An accountant-only reader gets reasonCategory without the free-text reasons (redacted=true).",
         "parameters": [
           {
             "name": "status",
@@ -36319,7 +36961,7 @@
         ],
         "operationId": "requestRefund",
         "x-opes-product": "billing-payments",
-        "description": "Roles: admin, cashier. Requests a refund of a payment with a written reason. Nothing moves until a DIFFERENT supervisor approves (dual control).",
+        "description": "Roles: admin, cashier (checked before the body is read). Requests a refund of a payment with a written reason and a reason category. Nothing moves until a DIFFERENT supervisor approves (dual control).",
         "parameters": [
           {
             "$ref": "#/components/parameters/IdempotencyKeyRequired"
@@ -36372,7 +37014,7 @@
         ],
         "operationId": "getRefund",
         "x-opes-product": "billing-payments",
-        "description": "Roles: admin, cashier, clinician, saas_admin.",
+        "description": "Roles: admin, cashier, clinician, saas_admin, accountant. An accountant-only reader gets reasonCategory without the free-text reasons (redacted=true).",
         "parameters": [
           {
             "name": "id",
@@ -92784,6 +93426,25 @@
           "redacted": {
             "type": "boolean",
             "description": "true when personal identifiers (cnpsMatricule) were withheld for a finance-only reader (minimum necessary)"
+          },
+          "payrollRunId": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The payroll run the payslip belongs to; null for an off-cycle payslip (the only kind approved one by one)"
+          },
+          "adjustmentEarningsXaf": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0,
+            "description": "Sum of active earning adjustments (included in grossSalaryXaf; statutory deductions recomputed on it)"
+          },
+          "adjustmentDeductionsXaf": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0,
+            "description": "Sum of active deduction adjustments (taken from net after statutory deductions)"
           }
         }
       },
@@ -92903,6 +93564,376 @@
             "minLength": 1,
             "maxLength": 500,
             "description": "Why the payslip goes back to the preparer"
+          }
+        }
+      },
+      "PayrollRunRequest": {
+        "type": "object",
+        "required": [
+          "periodMonth"
+        ],
+        "properties": {
+          "periodMonth": {
+            "type": "string",
+            "pattern": "^[0-9]{4}-(0[1-9]|1[0-2])$"
+          },
+          "facilityId": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The facility whose employees' payslips the run groups; null = tenant-wide"
+          }
+        }
+      },
+      "PayrollRunTotals": {
+        "type": "object",
+        "required": [
+          "headcount",
+          "grossXaf",
+          "employeeDeductionsXaf",
+          "employerContributionsXaf",
+          "netXaf"
+        ],
+        "properties": {
+          "headcount": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "grossXaf": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0,
+            "description": "Whole XAF (no minor unit)"
+          },
+          "employeeDeductionsXaf": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0,
+            "description": "Statutory employee deductions plus deduction adjustments"
+          },
+          "employerContributionsXaf": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0,
+            "description": "Whole XAF (no minor unit)"
+          },
+          "netXaf": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0,
+            "description": "Whole XAF (no minor unit)"
+          }
+        }
+      },
+      "PayrollRun": {
+        "type": "object",
+        "required": [
+          "id",
+          "runNumber",
+          "periodMonth",
+          "status",
+          "totals",
+          "totalsFrozen",
+          "preparedBy",
+          "preparedAt",
+          "version"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "runNumber": {
+            "type": "string",
+            "description": "RUN-YYYY-MM-NN"
+          },
+          "facilityId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "periodMonth": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "draft",
+              "submitted",
+              "approved",
+              "paid"
+            ]
+          },
+          "totals": {
+            "$ref": "#/components/schemas/PayrollRunTotals"
+          },
+          "totalsFrozen": {
+            "type": "boolean",
+            "description": "true from submission on: the totals the approver approves; while draft they are recomputed on each read"
+          },
+          "preparedBy": {
+            "type": "string"
+          },
+          "preparedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "submittedBy": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "submittedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "approvedBy": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "approvedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "paidBy": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "paidAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "rejectionReason": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "rejectedBy": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "rejectedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "version": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "PayrollRunPage": {
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PayrollRun"
+            }
+          },
+          "nextCursor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "PayrollRunRejectionRequest": {
+        "type": "object",
+        "required": [
+          "reason"
+        ],
+        "properties": {
+          "reason": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500
+          }
+        }
+      },
+      "PayrollAdjustmentRequest": {
+        "type": "object",
+        "required": [
+          "kind",
+          "type",
+          "amountXaf",
+          "reason"
+        ],
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "earning",
+              "deduction"
+            ]
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "bonus",
+              "overtime",
+              "allowance",
+              "advance_recovery",
+              "loan_repayment",
+              "correction",
+              "reversal",
+              "other"
+            ],
+            "description": "bonus/overtime/allowance are earnings; advance_recovery/loan_repayment are deductions; correction/reversal/other either. Statutory treatment per type: verification required"
+          },
+          "amountXaf": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 1
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500
+          },
+          "relatedPayslipId": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Required for a reversal: the PAID payslip (same employee) it corrects"
+          }
+        }
+      },
+      "PayrollAdjustmentRemovalRequest": {
+        "type": "object",
+        "required": [
+          "reason"
+        ],
+        "properties": {
+          "reason": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500
+          }
+        }
+      },
+      "PayrollAdjustment": {
+        "type": "object",
+        "required": [
+          "id",
+          "payslipId",
+          "kind",
+          "type",
+          "amountXaf",
+          "reason",
+          "createdBy",
+          "createdAt",
+          "active"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "payslipId": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "earning",
+              "deduction"
+            ]
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "bonus",
+              "overtime",
+              "allowance",
+              "advance_recovery",
+              "loan_repayment",
+              "correction",
+              "reversal",
+              "other"
+            ]
+          },
+          "amountXaf": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 1
+          },
+          "reason": {
+            "type": "string"
+          },
+          "relatedPayslipId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "createdBy": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "active": {
+            "type": "boolean"
+          },
+          "removedBy": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "removedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "removalReason": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "PayrollAdjustmentList": {
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PayrollAdjustment"
+            }
           }
         }
       },
@@ -114911,9 +115942,11 @@
           "invoiceId",
           "amount",
           "reason",
+          "reasonCategory",
           "status",
           "requestedBy",
-          "requestedAt"
+          "requestedAt",
+          "redacted"
         ],
         "properties": {
           "id": {
@@ -114937,7 +115970,24 @@
             "minimum": 1
           },
           "reason": {
-            "type": "string"
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Free-text reason; null for a finance-only (accountant) reader, who sees reasonCategory instead (minimum necessary)"
+          },
+          "reasonCategory": {
+            "type": "string",
+            "enum": [
+              "overpayment",
+              "duplicate_payment",
+              "service_not_rendered",
+              "billing_error",
+              "insurance_adjustment",
+              "patient_request",
+              "other"
+            ],
+            "description": "Enumerated reason category (V60422); refunds requested before categories existed are 'other'"
           },
           "status": {
             "type": "string",
@@ -114971,7 +116021,12 @@
             "type": [
               "string",
               "null"
-            ]
+            ],
+            "description": "Free text; null for a finance-only (accountant) reader"
+          },
+          "redacted": {
+            "type": "boolean",
+            "description": "true when the free-text reasons were withheld for a finance-only reader"
           }
         }
       },
@@ -115016,6 +116071,19 @@
             "type": "string",
             "minLength": 1,
             "maxLength": 500
+          },
+          "reasonCategory": {
+            "type": "string",
+            "enum": [
+              "overpayment",
+              "duplicate_payment",
+              "service_not_rendered",
+              "billing_error",
+              "insurance_adjustment",
+              "patient_request",
+              "other"
+            ],
+            "description": "Enumerated category shown to finance-only readers; other when absent"
           }
         }
       },

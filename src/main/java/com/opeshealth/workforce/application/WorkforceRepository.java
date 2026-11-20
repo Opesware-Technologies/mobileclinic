@@ -29,7 +29,27 @@ public interface WorkforceRepository {
     boolean payslipExists(String tenantId, String employeeId, String periodMonth);
     Optional<Payslip> findPayslip(String tenantId, String id, boolean forUpdate);
     boolean savePayslip(String tenantId, Payslip before, Payslip after);
+    /** Writes recomputed amounts and adjustment totals of a DRAFT payslip (the database re-checks consistency); false = version mismatch or no longer draft. */
+    boolean savePayslipAmounts(String tenantId, Payslip before, Payslip after);
     Page<Payslip> payslips(String tenantId, String employeeId, String periodMonth, PayslipStatus status, String cursor, int limit);
+
+    // ---- payroll runs and adjustments (V60420) ----
+    void insertRun(String tenantId, com.opeshealth.workforce.domain.PayrollRuns.Run r);
+    Optional<com.opeshealth.workforce.domain.PayrollRuns.Run> findRun(String tenantId, String id, boolean forUpdate);
+    boolean saveRun(String tenantId, com.opeshealth.workforce.domain.PayrollRuns.Run before, com.opeshealth.workforce.domain.PayrollRuns.Run after);
+    boolean runExists(String tenantId, String facilityId, String periodMonth);
+    Page<com.opeshealth.workforce.domain.PayrollRuns.Run> runs(String tenantId, String periodMonth, PayslipStatus status, Set<String> facilityScope, String cursor, int limit);
+    /** Puts every unassigned DRAFT payslip of the period (employees of the facility, or all when facilityId is null) into the run; returns how many joined. */
+    int attachDraftPayslips(String tenantId, String runId, String periodMonth, String facilityId);
+    /** Puts one new draft payslip into the open DRAFT run of its period (facility run first, else a tenant-wide run); no-op when there is none. */
+    void attachToOpenRun(String tenantId, String payslipId, String periodMonth, String employeeFacilityId);
+    List<Payslip> runPayslips(String tenantId, String runId, boolean forUpdate);
+    com.opeshealth.workforce.domain.PayrollRuns.Totals runTotals(String tenantId, String runId);
+
+    void insertAdjustment(String tenantId, com.opeshealth.workforce.domain.PayrollRuns.Adjustment a);
+    Optional<com.opeshealth.workforce.domain.PayrollRuns.Adjustment> findAdjustment(String tenantId, String id);
+    boolean removeAdjustment(String tenantId, String id, String actor, Instant at, String reason);
+    List<com.opeshealth.workforce.domain.PayrollRuns.Adjustment> adjustments(String tenantId, String payslipId);
 
     void insertShift(String tenantId, Shift s);
     Optional<Shift> findShift(String tenantId, String id, boolean forUpdate);

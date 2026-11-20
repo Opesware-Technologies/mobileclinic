@@ -99,6 +99,23 @@ class MoneyRulesE2eTest extends E2eBase {
         assertThat(after.get("status").asString()).isEqualTo("partial");
         assertThat(owned("select count(*) from revenue_cycle.refund where tenant_id = ? and decided_by = requested_by", T)).isZero();
         assertThat(json(get(BASE + "/refunds", login(T2, "admin"))).get("items")).isEmpty();                                                                         // tenant isolation
+        // ---- refund reason: enumerated category for everyone, free text only for admin and cashier (accountant-only reader: minimum necessary) -------
+        post(BASE + "/refunds", cashier, "{\"paymentId\":\"" + pay + "\",\"amount\":50,\"reason\":\"x\",\"reasonCategory\":\"bogus\"}", "mr-f5").andExpect(status().isBadRequest());
+        post(BASE + "/refunds", loginAs(T, "accountant", "acc-1"), "{not json", "mr-f6").andExpect(status().isForbidden());                                        // role before body
+        post(BASE + "/refunds/" + rid + "/decision", loginAs(T, "accountant", "acc-1"), "{not json", "mr-d5").andExpect(status().isForbidden());
+        JsonNode cat = json(post(BASE + "/refunds", cashier, "{\"paymentId\":\"" + pay + "\",\"amount\":50,\"reason\":\"Synthetic free text naming care\",\"reasonCategory\":\"billing_error\"}", "mr-f7").andExpect(status().isCreated()));
+        assertThat(cat.get("reasonCategory").asString()).isEqualTo("billing_error");
+        assertThat(cat.get("reason").asString()).isEqualTo("Synthetic free text naming care");
+        JsonNode accView = json(get(BASE + "/refunds/" + cat.get("id").asString(), loginAs(T, "accountant", "acc-1")));
+        assertThat(accView.get("reasonCategory").asString()).isEqualTo("billing_error");
+        assertThat(accView.get("reason").isNull()).isTrue();
+        assertThat(accView.get("redacted").asBoolean()).isTrue();
+        for (JsonNode n : json(get(BASE + "/refunds", loginAs(T, "accountant", "acc-1"))).get("items")) { assertThat(n.get("reason").isNull()).isTrue(); assertThat(n.get("decisionReason").isNull()).isTrue(); }
+        JsonNode decided = json(get(BASE + "/refunds/" + rid, loginAs(T, "accountant", "acc-1")));
+        assertThat(decided.get("reasonCategory").asString()).isEqualTo("other");                                                                                  // backfill/default
+        assertThat(json(get(BASE + "/refunds/" + rid, admin2)).get("decisionReason").asString()).isEqualTo("checked with the patient");                          // admin: full view
+        assertThat(json(get(BASE + "/refunds/" + cat.get("id").asString(), cashier)).get("reason").asString()).isEqualTo("Synthetic free text naming care");     // cashier: full view
+        assertThat(owned("select count(*) from revenue_cycle.refund where tenant_id = ? and reason_category = 'other'", T)).isGreaterThanOrEqualTo(2);
     }
 
     @Test

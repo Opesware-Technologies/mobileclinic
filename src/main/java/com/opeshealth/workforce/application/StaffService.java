@@ -136,10 +136,11 @@ public class StaffService {
             Payslip p = valid(() -> Payslip.draft(payrollParameters.effectiveFor(java.time.YearMonth.parse(in.periodMonth())), UUID.randomUUID().toString(), "PAIE-CM-" + in.periodMonth() + "-" + String.format("%03d", seq), e, in.periodMonth(), in.baseSalaryXaf(), in.onCallAllowanceXaf(),
                     in.clinicalRiskAllowanceXaf(), in.transportHousingAllowanceXaf(), in.paymentMethod(), ctx.actorId(), now()));
             repo.insertPayslip(ctx.tenantId(), p);
+            repo.attachToOpenRun(ctx.tenantId(), p.id(), p.periodMonth(), e.facilityId());
             events.publish(ctx, e.facilityId(), p.id(), "payslip", "workforce.payslip.generated", "{\"payslipId\":\"" + p.id() + "\",\"period\":\"" + p.periodMonth() + "\"}");
             audit.record(ctx, e.facilityId(), "GENERATE_PAYSLIP", p.id(), "Generated payslip " + p.id());
             remember(ctx, key, "payslip|" + in, p.id());
-            return p;
+            return repo.findPayslip(ctx.tenantId(), p.id(), false).orElseThrow();
         });
     }
 
@@ -175,8 +176,9 @@ public class StaffService {
                     resolved.baseFromScale(), params.setId(), k.otherAllowancesXaf(), k.bonusXaf(), k.fixedDeductionsXaf(), k.overtimeRatePerHourXaf(), now));
             events.publish(ctx, e.facilityId(), p.id(), "payslip", "workforce.payslip.generated", "{\"payslipId\":\"" + p.id() + "\",\"period\":\"" + p.periodMonth() + "\"}");
             audit.record(ctx, e.facilityId(), "GENERATE_PAYSLIP", p.id(), "Generated payslip " + p.id() + " from pay configuration version " + resolved.config().versionNo() + " and statutory set " + params.setId());
+            repo.attachToOpenRun(ctx.tenantId(), p.id(), p.periodMonth(), e.facilityId());   // joins the open draft run of its period, if any (else off-cycle)
             remember(ctx, key, "payslip-cfg|" + in, p.id());
-            return p;
+            return repo.findPayslip(ctx.tenantId(), p.id(), false).orElseThrow();
         });
     }
 
@@ -238,6 +240,7 @@ public class StaffService {
             if (replay(ctx, key, material) != null) return repo.findPayslip(ctx.tenantId(), id, false).orElseThrow(() -> new WorkforceException(Kind.NOT_FOUND, "payslip not found"));
             Payslip before = repo.findPayslip(ctx.tenantId(), id, true).orElseThrow(() -> new WorkforceException(Kind.NOT_FOUND, "payslip not found"));
             if (before.version() != expectedVersion) throw new WorkforceException(Kind.VERSION_CONFLICT, "payslip version is " + before.version() + ", not " + expectedVersion);
+            if (before.inRun()) throw new WorkforceException(Kind.STATE_CONFLICT, "this payslip belongs to payroll run " + before.extras().runId() + ": it is submitted, approved and paid with its run (only off-cycle payslips move one by one)");
             Payslip after = valid(() -> f.apply(before));
             if (!repo.savePayslip(ctx.tenantId(), before, after)) throw new WorkforceException(Kind.VERSION_CONFLICT, "payslip changed concurrently");
             events.publish(ctx, null, id, "payslip", "workforce.payslip." + event, "{\"payslipId\":\"" + id + "\",\"actor\":\"" + ctx.actorId().replace("\"", "") + "\"}");

@@ -73,14 +73,16 @@ public final class ApiProducts {
         for (String r : new String[] {"lab-interface", "imaging", "partner-bindings"}) PREFIXES.put(api + "device-interop/" + r, "lab-imaging-results");   // analyser results, imaging study references, partner bindings
         PREFIXES.put(api + "device-interop/remote-monitoring", "clinical-records");   // patient vital signs
         for (String r : new String[] {"staff-learning", "medical-education"}) PREFIXES.put(api + r, "hr-payroll");
-        for (String r : new String[] {"payslips", "staff-employees", "staff-shifts", "staff-credentials", "migrations", "pay-scales", "pay-period-settings", "pay-configurations", "pay-changes"}) PREFIXES.put(api + "workforce/" + r, "hr-payroll");
+        for (String r : new String[] {"payslips", "staff-employees", "staff-shifts", "staff-credentials", "migrations", "pay-scales", "pay-period-settings", "pay-configurations", "pay-changes", "payroll-runs"}) PREFIXES.put(api + "workforce/" + r, "hr-payroll");
         for (String r : new String[] {"migrations", "audit-log-entries", "platform-audit-entries", "change-requests", "form-submissions", "forms", "terminology-concepts", "terminology-imports", "workflow-rules", "generated-documents"}) PREFIXES.put(api + "governance/" + r, "platform-governance");
-        for (String r : new String[] {"payslips", "staff-employees", "staff-shifts", "migrations", "pay-scales", "pay-period-settings", "pay-configurations", "pay-changes"}) PREFIXES.put(api + "workforce/" + r, "hr-payroll");
+        for (String r : new String[] {"payslips", "staff-employees", "staff-shifts", "migrations", "pay-scales", "pay-period-settings", "pay-configurations", "pay-changes", "payroll-runs"}) PREFIXES.put(api + "workforce/" + r, "hr-payroll");
         for (String r : new String[] {"migrations", "audit-log-entries", "platform-audit-entries", "change-requests", "form-submissions", "forms", "terminology-concepts", "terminology-imports", "workflow-rules", "generated-documents", "quality-incidents", "quality-capas", "quality-severity-levels"}) PREFIXES.put(api + "governance/" + r, "platform-governance");
         for (String r : new String[] {"migrations", "audit-log-entries", "platform-audit-entries", "change-requests", "form-submissions", "forms", "terminology-concepts", "terminology", "terminology-imports", "workflow-rules", "generated-documents"}) PREFIXES.put(api + "governance/" + r, "platform-governance");
         for (String r : new String[] {"migrations", "audit-log-entries", "platform-audit-entries", "change-requests", "form-submissions", "forms", "terminology-concepts", "terminology-imports", "workflow-rules", "generated-documents", "e-signatures", "access-reviews"}) PREFIXES.put(api + "governance/" + r, "platform-governance");
         // configurable register modules (D650): product per module, whole module prefix
         PREFIXES.put(api + "governance/document-templates", "platform-governance");
+        PREFIXES.put(api + "governance/document-branding", "platform-governance");   // train 3: declared in openapi/opes-v1.json, was missing here
+        PREFIXES.put(api + "workforce/payroll-summary", "hr-payroll");                // finance segregation (#329): declared in the spec, was missing here
         PREFIXES.put(api + "data-master", "platform-governance");
         PREFIXES.put(api + "health-information-mgmt", "platform-governance");
         PREFIXES.put(api + "clinical-media", "clinical-records");

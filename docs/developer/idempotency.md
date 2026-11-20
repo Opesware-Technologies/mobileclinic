@@ -6,7 +6,7 @@ Creating operations take the header `Idempotency-Key` (maximum 128 characters). 
 - Where the header is required and missing, the server answers `400`.
 - Webhook subscription creation follows the same rule; a replayed creation does not show the signing secret again (it is shown once).
 
-## Operations that require the header (310)
+## Operations that require the header (317)
 
 - `POST /api/v1/adr-reporting/adr-reports`
 - `POST /api/v1/ambulance-fleet/catalogue`
@@ -310,11 +310,18 @@ Creating operations take the header `Idempotency-Key` (maximum 128 characters). 
 - `POST /api/v1/vigilance/records`
 - `POST /api/v1/visitor-security/catalogue`
 - `POST /api/v1/visitor-security/records`
+- `POST /api/v1/workforce/payroll-runs`
+- `POST /api/v1/workforce/payroll-runs/{id}/approval`
+- `POST /api/v1/workforce/payroll-runs/{id}/payment`
+- `POST /api/v1/workforce/payroll-runs/{id}/rejection`
+- `POST /api/v1/workforce/payroll-runs/{id}/submission`
 - `POST /api/v1/workforce/payslips`
 - `POST /api/v1/workforce/payslips/{id}/approval`
 - `POST /api/v1/workforce/payslips/{id}/payment`
 - `POST /api/v1/workforce/payslips/{id}/rejection`
 - `POST /api/v1/workforce/payslips/{id}/submission`
+- `POST /api/v1/workforce/payslips/{payslipId}/adjustments`
+- `POST /api/v1/workforce/payslips/{payslipId}/adjustments/{adjustmentId}/removal`
 - `POST /api/v1/workforce/staff-credentials`
 - `POST /api/v1/workforce/staff-employees`
 - `POST /api/v1/workforce/staff-shifts`

@@ -50,7 +50,7 @@ describe('MoneyControlsPanel', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Request refund' }));
     await screen.findByText(/different supervisor must decide/);
     const post = reqs.find((r) => r.method === 'POST' && r.path === `${RC}/refunds`)!;
-    expect(post.body).toEqual({ paymentId: 'pay-9', amount: 1250, reason: 'synthetic' });
+    expect(post.body).toEqual({ paymentId: 'pay-9', amount: 1250, reason: 'synthetic', reasonCategory: 'other' });
     expect(post.headers['Idempotency-Key']).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Approve' }));
     expect(await screen.findByRole('alert')).toHaveTextContent('A written reason is required.');
