@@ -29,12 +29,17 @@ public interface IdentityProviderPort {
     /** Password check only (the verifier client: direct grant with username + password and NO OTP step); the session it creates is ended at once. */
     Outcome verifyPassword(String username, char[] password);
 
-    /** Direct grant on the broker client (realm flow: username, password, conditional OTP when the user has one). */
+    /** Direct grant on the broker client (flow opes-native-direct-grant bound to this client only: username, password, OTP for staff and for users with one). */
     Grant passwordGrant(String username, char[] password, String totp);
 
-    /** Tokens for a user authenticated by the broker itself (passkey): Keycloak token exchange with requested_subject (impersonation permission). */
-    Grant impersonate(String subject);
+    /**
+     * Same Keycloak round trips as a {@link #find} hit followed by its credential read, for an identifier that matched nothing (response-time
+     * equalisation). There is deliberately NO impersonation / token-exchange call: the broker can only obtain tokens through Keycloak's own
+     * direct-grant flow, i.e. with the user's password (and OTP where the flow demands it).
+     */
+    default void decoyLookup() {}
 
+    /** Refresh of a broker session (rotation; Keycloak rejects tokens of other clients). */
     Grant refresh(String refreshToken);
 
     void logout(String refreshToken);

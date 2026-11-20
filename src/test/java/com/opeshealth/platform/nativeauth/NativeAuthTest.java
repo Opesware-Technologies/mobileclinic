@@ -18,6 +18,7 @@ import com.opeshealth.platform.application.nativeauth.IdentityProviderPort;
 import com.opeshealth.platform.application.nativeauth.NativeAuthService;
 import com.opeshealth.platform.application.nativeauth.NativeAuthSettings;
 import com.opeshealth.platform.application.nativeauth.PasskeyService;
+import com.opeshealth.platform.application.nativeauth.NativeCredentialStore;
 import com.opeshealth.platform.application.nativeauth.SecretBox;
 import com.opeshealth.platform.application.nativeauth.Totp;
 import com.opeshealth.platform.domain.TenantContext;
@@ -132,20 +133,42 @@ class NativeAuthTest {
             U u = byName(username);
             return u != null && u.password().equals(new String(pw)) ? Outcome.OK : Outcome.INVALID;
         }
+        /**
+         * The broker client's flow opes-native-direct-grant: OTP REQUIRED for every user without the patient role and for patients who have one.
+         * {@code staffOtpInFlow = false} models a realm where that binding was lost (the broker must still refuse staff without a Keycloak OTP);
+         * {@code adminScopeMapped = true} models a realm that still scope-maps saas_admin / admin to the broker (the broker must still refuse).
+         */
+        volatile boolean staffOtpInFlow = true, adminScopeMapped = false;
+        volatile String rotatedSid = null;
         @Override public Grant passwordGrant(String username, char[] pw, String totp) {
             calls.add("password" + (totp == null ? "" : "+totp"));
             U u = byName(username);
             if (u == null || !u.password().equals(new String(pw))) return Grant.INVALID;
-            if (u.kcOtp() != null && (totp == null || Totp.verify(u.kcOtp(), totp, clock.instant().getEpochSecond(), 0) < 0)) return Grant.INVALID;
-            return Grant.ok(tokens(u));
+            boolean otpRequired = u.kcOtp() != null || (staffOtpInFlow && !u.roles().contains("patient"));
+            if (otpRequired && (u.kcOtp() == null || totp == null || Totp.verify(u.kcOtp(), totp, clock.instant().getEpochSecond(), 0) < 0)) return Grant.INVALID;
+            return Grant.ok(tokens(u, "sid-" + u.subject()));
         }
-        @Override public Grant impersonate(String subject) { calls.add("impersonate"); U u = users.get(subject); return u == null ? Grant.INVALID : Grant.ok(tokens(u)); }
-        @Override public Grant refresh(String rt) { calls.add("refresh"); return rt.startsWith("rt-") ? Grant.ok(new TokenSet("at-refreshed", "rt-rotated", null, 300, 1800)) : Grant.INVALID; }
+        @Override public Grant refresh(String rt) {
+            calls.add("refresh");
+            Map<?, ?> c = payload(rt);
+            if (c == null || !"medicabria-native-broker".equals(c.get("azp"))) return Grant.INVALID;
+            U u = users.get(String.valueOf(c.get("sub")));
+            return u == null ? Grant.INVALID : Grant.ok(tokens(u, rotatedSid != null ? rotatedSid : String.valueOf(c.get("sid"))));
+        }
         @Override public void logout(String rt) { calls.add("logout"); }
-        static TokenSet tokens(U u) {
-            String payload = "{\"sub\":\"" + u.subject() + "\",\"tenant_id\":\"" + u.tenant() + "\",\"realm_access\":{\"roles\":[" + String.join(",", u.roles().stream().map(r -> "\"" + r + "\"").toList()) + "]}}";
+        TokenSet tokens(U u, String sid) {
+            java.util.Set<String> roles = new java.util.TreeSet<>(u.roles());
+            if (!adminScopeMapped) roles.removeAll(Set.of("saas_admin", "admin"));
+            String payload = "{\"sub\":\"" + u.subject() + "\",\"sid\":\"" + sid + "\",\"tenant_id\":\"" + u.tenant() + "\",\"realm_access\":{\"roles\":["
+                    + String.join(",", roles.stream().map(r -> "\"" + r + "\"").toList()) + "]}}";
+            return new TokenSet(jwt(payload), jwt("{\"typ\":\"Refresh\",\"azp\":\"medicabria-native-broker\",\"sub\":\"" + u.subject() + "\",\"sid\":\"" + sid + "\"}"), null, 300, 1800);
+        }
+        static String jwt(String payload) {
             Base64.Encoder e = Base64.getUrlEncoder().withoutPadding();
-            return new TokenSet(e.encodeToString("{\"alg\":\"none\"}".getBytes()) + "." + e.encodeToString(payload.getBytes(StandardCharsets.UTF_8)) + ".sig", "rt-" + u.subject(), null, 300, 1800);
+            return e.encodeToString("{\"alg\":\"none\"}".getBytes()) + "." + e.encodeToString(payload.getBytes(StandardCharsets.UTF_8)) + ".sig";
+        }
+        static Map<?, ?> payload(String jwt) {
+            try { return JSON.readValue(Base64.getUrlDecoder().decode(jwt.split("\\.")[1]), Map.class); } catch (RuntimeException e) { return null; }
         }
     }
 
@@ -179,8 +202,11 @@ class NativeAuthTest {
     void setUp() {
         owner.update("delete from platform.native_passkey");
         owner.update("delete from platform.native_totp");
+        owner.update("delete from platform.native_auth_failure");
         idp = new StubIdp(clock);
-        idp.add(new StubIdp.U("sub-pat-1", "pat1", "ten_na1", "awa.synthetic@example.test", "+237670000001", null, "Pat-pass-1", Set.of("patient"), null));
+        idp.add(new StubIdp.U("sub-pat-1", "pat1", "ten_na1", "awa.synthetic@example.test", "+237670000001", null, "Pat-pass-1", Set.of("patient", "offline_access", "default-roles-opes"), null));
+        idp.add(new StubIdp.U("sub-sa-1", "saas1", "ten_na1", "saas.synthetic@example.test", null, "ADM-000001", "Sa-pass-1", Set.of("saas_admin", "clinician"), KC_OTP));
+        idp.add(new StubIdp.U("sub-adm-1", "adm1", "ten_na1", "admin.synthetic@example.test", null, null, "Adm-pass-1", Set.of("admin"), null));
         idp.add(new StubIdp.U("sub-ph-1", "pharm1", "ten_na1", "pharm.synthetic@example.test", "+237690000002", "PHARM-000123", "Ph-pass-1", Set.of("pharmacist"), null));
         idp.add(new StubIdp.U("sub-doc-1", "doc1", "ten_na1", "doc.synthetic@example.test", null, "DOC-000777", "Doc-pass-1", Set.of("clinician"), KC_OTP));
         idp.add(new StubIdp.U("sub-nurse-2", "nurse2", "ten_na2", "nurse.synthetic@example.test", null, "NURS-000001", "Nurse-pass-2", Set.of("triage_nurse"), null));
@@ -224,6 +250,8 @@ class NativeAuthTest {
 
     JsonNode tokens(String code) throws Exception { return ok("/token", "{\"code\":\"" + code + "\",\"codeVerifier\":\"" + VERIFIER + "\"}"); }
 
+    static String sub(String jwt) { return String.valueOf(StubIdp.payload(jwt).get("sub")); }
+
     static String problemCode(MockHttpServletResponse r) throws Exception { return JSON.readTree(r.getContentAsString()).get("code").asString(); }
 
     String now(byte[] secret) { return Totp.code(secret, Totp.step(clock.instant().getEpochSecond())); }
@@ -252,16 +280,17 @@ class NativeAuthTest {
         JsonNode s = password(start("Awa.Synthetic@example.test"), "Pat-pass-1");
         assertThat(s.get("next").asString()).isEqualTo("code");
         JsonNode t = tokens(s.get("code").asString());
-        assertThat(t.get("refreshToken").asString()).isEqualTo("rt-sub-pat-1");
+        assertThat(sub(t.get("refreshToken").asString())).isEqualTo("sub-pat-1");
         assertThat(t.get("tokenType").asString()).isEqualTo("Bearer");
         // patient by national phone format
         assertThat(password(start("6 70 00 00 01"), "Pat-pass-1").get("next").asString()).isEqualTo("code");
-        // staff by staff ID without the dash, any case: staff must have a second factor -> enrolment
-        JsonNode e = password(start("pharm000123"), "Ph-pass-1");
-        assertThat(e.get("next").asString()).isEqualTo("otp_enroll");
-        assertThat(e.at("/enrollment/otpauthUri").asString()).startsWith("otpauth://totp/Medicabria:").contains("digits=6").contains("period=30");
+        // staff by staff ID without the dash, any case: no Keycloak OTP -> refused, never offered an enrolment with the password alone
+        MockHttpServletResponse e = call("/password", "{\"flowId\":\"" + start("pharm000123") + "\",\"password\":\"Ph-pass-1\"}");
+        assertThat(e.getStatus()).isEqualTo(403);
+        assertThat(problemCode(e)).isEqualTo("second_factor_required");
+        assertThat(e.getContentAsString()).doesNotContain("otpauth").doesNotContain("enrollment");
         assertThat(audit).anyMatch(a -> a.startsWith("ten_na1|LOGIN|sub-pat-1|Native in-app sign-in succeeded (password)"));
-        assertThat(String.join("\n", audit)).doesNotContain("Pat-pass-1").doesNotContain("rt-sub");
+        assertThat(String.join("\n", audit)).doesNotContain("Pat-pass-1").doesNotContain("eyJ");
     }
 
     @Test
@@ -306,23 +335,74 @@ class NativeAuthTest {
         assertThat(problemCode(call("/password", "{\"flowId\":\"" + flow + "\",\"password\":\"Doc-pass-1\"}"))).isEqualTo("flow_invalid");
     }
 
+    /** Blocker of the PR #342 review: the broker never releases a token for a staff user whose OTP Keycloak did not verify, even if the realm lets it through. */
     @Test
-    void staffEnrolsAppTotpDuringSignInThenUsesItAndCodesAreNotReplayable() throws Exception {
+    void brokerCannotMintATokenForStaffWithoutKeycloakOtp() throws Exception {
+        idp.staffOtpInFlow = false;   // mis-configured realm: the broker flow lost its staff OTP step
         String flow = start("PHARM-000123");
-        JsonNode e = password(flow, "Ph-pass-1");
-        byte[] secret = Totp.fromBase32(e.at("/enrollment/secret").asString());
-        JsonNode done = ok("/otp", "{\"flowId\":\"" + flow + "\",\"code\":\"" + now(secret) + "\"}");
-        assertThat(done.get("next").asString()).isEqualTo("code");
-        assertThat(owner.queryForObject("select count(*) from platform.native_totp where tenant_id = 'ten_na1' and subject_id = 'sub-ph-1'", Long.class)).isEqualTo(1);
-        byte[] stored = owner.queryForObject("select secret_ciphertext from platform.native_totp where subject_id = 'sub-ph-1'", byte[].class);
-        assertThat(new String(stored, StandardCharsets.ISO_8859_1)).doesNotContain(new String(secret, StandardCharsets.ISO_8859_1));   // encrypted at rest
-        assertThat(audit).anyMatch(a -> a.startsWith("ten_na1|UPDATE_RBAC|sub-ph-1|"));
-        // next sign-in asks the enrolled authenticator; the code used at enrolment (same step) is refused: one code, one use
-        String flow2 = start("+237 690 000 002");
-        assertThat(password(flow2, "Ph-pass-1").get("next").asString()).isEqualTo("otp");
-        assertThat(problemCode(call("/otp", "{\"flowId\":\"" + flow2 + "\",\"code\":\"" + now(secret) + "\"}"))).isEqualTo("invalid_otp");
+        MockHttpServletResponse r = call("/password", "{\"flowId\":\"" + flow + "\",\"password\":\"Ph-pass-1\"}");
+        assertThat(r.getStatus()).isEqualTo(403);
+        assertThat(problemCode(r)).isEqualTo("second_factor_required");
+        assertThat(idp.calls).contains("password", "logout");   // the session Keycloak opened is ended at once
+        assertThat(audit).anyMatch(a -> a.startsWith("ten_na1|LOGIN|sub-ph-1|Native in-app sign-in refused: staff account without a verified second factor"));
+        assertThat(problemCode(call("/otp", "{\"flowId\":\"" + flow + "\",\"code\":\"123456\"}"))).isEqualTo("flow_invalid");
+        // an authenticator enrolled from the app (password-only holder) does not count for staff either
+        tx.execute(ctx("ten_na1", "sub-ph-1", "pharmacist"), () -> store.insertTotp(new NativeCredentialStore.TotpSecret("ten_na1", "sub-ph-1",
+                SecretBox.random().seal(Totp.newSecret(), null), 0), clock.instant()));
+        assertThat(problemCode(call("/password", "{\"flowId\":\"" + start("+237 690 000 002") + "\",\"password\":\"Ph-pass-1\"}"))).isEqualTo("second_factor_required");
+        // with the realm configured as documented, Keycloak itself refuses the grant (no OTP credential): told to set up 2FA, still no token
+        idp.staffOtpInFlow = true;
+        assertThat(problemCode(call("/password", "{\"flowId\":\"" + start("NURS-000001") + "\",\"password\":\"Nurse-pass-2\"}"))).isEqualTo("second_factor_required");
+        assertThat(problemCode(call("/password", "{\"flowId\":\"" + start("NURS-000001") + "\",\"password\":\"wrong\"}"))).isEqualTo("invalid_credentials");
+        assertThat(idp.calls).noneMatch(c -> c.contains("impersonate") || c.contains("exchange"));
+    }
+
+    /** Blocker: saas_admin / admin are never issued to the app, even after a correct password + Keycloak OTP and even if the realm still scope-maps them. */
+    @Test
+    void brokerCannotMintATokenForAdminOrSaasAdmin() throws Exception {
+        idp.adminScopeMapped = true;
+        String flow = start("saas.synthetic@example.test");
+        assertThat(password(flow, "Sa-pass-1").get("next").asString()).isEqualTo("otp");
+        MockHttpServletResponse r = call("/otp", "{\"flowId\":\"" + flow + "\",\"code\":\"" + now(KC_OTP) + "\"}");
+        assertThat(r.getStatus()).isEqualTo(403);
+        assertThat(problemCode(r)).isEqualTo("not_permitted");
+        assertThat(idp.calls).contains("password+totp", "logout");
+        assertThat(r.getContentAsString()).doesNotContain("\"next\"");
+        idp.staffOtpInFlow = false;
+        MockHttpServletResponse adm = call("/password", "{\"flowId\":\"" + start("admin.synthetic@example.test") + "\",\"password\":\"Adm-pass-1\"}");
+        assertThat(adm.getStatus()).isEqualTo(403);
+        assertThat(problemCode(adm)).isEqualTo("not_permitted");
+        assertThat(audit).anyMatch(a -> a.contains("|LOGIN|sub-adm-1|Native in-app sign-in refused: administrator roles are never issued to the app"));
+        // as configured (no admin scope mapping) the saas_admin user signs in with OTP and the token has no admin role
+        idp.adminScopeMapped = false;
         clock.plus(Duration.ofSeconds(30));
-        assertThat(ok("/otp", "{\"flowId\":\"" + flow2 + "\",\"code\":\"" + now(secret) + "\"}").get("next").asString()).isEqualTo("code");
+        String flow2 = start("ADM-000001");
+        password(flow2, "Sa-pass-1");
+        JsonNode t = tokens(ok("/otp", "{\"flowId\":\"" + flow2 + "\",\"code\":\"" + now(KC_OTP) + "\"}").get("code").asString());
+        assertThat(String.valueOf(StubIdp.payload(t.get("accessToken").asString()).get("realm_access"))).doesNotContain("saas_admin").doesNotContain("admin,").contains("clinician");
+    }
+
+    /** Finding 2: one counter per resolved account whatever the spelling, kept in Postgres (survives a restart = a new guard). */
+    @Test
+    void lockoutIsPerAccountAcrossSpellingsAndSurvivesRestart() throws Exception {
+        for (String spelling : List.of("6 70 00 00 01", "+237670000001", "00237670000001", "AWA.synthetic@example.test")) {
+            assertThat(call("/password", "{\"flowId\":\"" + start(spelling) + "\",\"password\":\"wrong\"}").getStatus()).isEqualTo(401);
+        }
+        assertThat(owner.queryForObject("select failure_count from platform.native_auth_failure where tenant_id = 'ten_na1' and subject_id = 'sub-pat-1'", Integer.class)).isEqualTo(4);
+        build(new AttemptGuard.Limits(1000, 1000, 5, 900, 0, 0));   // restart: nothing in memory
+        assertThat(call("/password", "{\"flowId\":\"" + start("237 670 000 001") + "\",\"password\":\"wrong\"}").getStatus()).isEqualTo(401);
+        assertThat(problemCode(call("/password", "{\"flowId\":\"" + start("awa.synthetic@example.test") + "\",\"password\":\"Pat-pass-1\"}"))).isEqualTo("locked");
+        clock.plus(Duration.ofMinutes(16));
+        assertThat(password(start("670000001"), "Pat-pass-1").get("next").asString()).isEqualTo("code");
+        assertThat(owner.queryForObject("select count(*) from platform.native_auth_failure", Long.class)).isZero();
+        assertThat(app.queryForObject("select count(*) from platform.native_auth_failure", Long.class)).as("forced RLS: nothing without a tenant").isZero();
+    }
+
+    /** Finding 7: default realm roles (offline_access, default-roles-opes) do not turn a patient into staff. */
+    @Test
+    void patientWithDefaultRolesIsPatientOnly() throws Exception {
+        idp.staffOtpInFlow = false;
+        assertThat(password(start("awa.synthetic@example.test"), "Pat-pass-1").get("next").asString()).isEqualTo("code");
     }
 
     @Test
@@ -347,8 +427,21 @@ class NativeAuthTest {
 
     @Test
     void refreshRotatesAndLogoutIsAlways204() throws Exception {
-        assertThat(ok("/refresh", "{\"refreshToken\":\"rt-x\"}").get("refreshToken").asString()).isEqualTo("rt-rotated");
+        String rt = tokens(password(start("awa.synthetic@example.test"), "Pat-pass-1").get("code").asString()).get("refreshToken").asString();
+        JsonNode rotated = ok("/refresh", "{\"refreshToken\":\"" + rt + "\"}");
+        assertThat(sub(rotated.get("refreshToken").asString())).isEqualTo("sub-pat-1");
         assertThat(problemCode(call("/refresh", "{\"refreshToken\":\"stale\"}"))).isEqualTo("invalid_grant");
+        // offline tokens and tokens without a session are refused before Keycloak is called
+        int calls = idp.calls.size();
+        assertThat(problemCode(call("/refresh", "{\"refreshToken\":\"" + StubIdp.jwt("{\"typ\":\"Offline\",\"azp\":\"medicabria-native-broker\",\"sub\":\"sub-pat-1\",\"sid\":\"s\"}") + "\"}")))
+                .isEqualTo("invalid_grant");
+        assertThat(problemCode(call("/refresh", "{\"refreshToken\":\"" + StubIdp.jwt("{\"typ\":\"Refresh\",\"azp\":\"medicabria-native-broker\",\"sub\":\"sub-pat-1\"}") + "\"}")))
+                .isEqualTo("invalid_grant");
+        assertThat(idp.calls).hasSize(calls);
+        // tokens of another session than the presented one are ended and refused
+        idp.rotatedSid = "sid-other";
+        assertThat(problemCode(call("/refresh", "{\"refreshToken\":\"" + rotated.get("refreshToken").asString() + "\"}"))).isEqualTo("invalid_grant");
+        assertThat(idp.calls.getLast()).isEqualTo("logout");
         assertThat(call("/logout", "{\"refreshToken\":\"rt-x\"}").getStatus()).isEqualTo(204);
         assertThat(call("/logout", "{}").getStatus()).isEqualTo(204);
     }
@@ -434,22 +527,22 @@ class NativeAuthTest {
         String id = register(phone, pharm, "Synthetic test phone");
         assertThat(audit).anyMatch(a -> a.startsWith("ten_na1|UPDATE_RBAC|sub-ph-1|Passkey registered"));
 
+        // passkey SIGN-IN mints no token (no impersonation): a valid assertion is verified, counted and audited, then refused with method_unavailable
         MockHttpServletResponse r = passkeyLogin(phone);
-        assertThat(r.getStatus()).as(r.getContentAsString()).isEqualTo(200);
-        JsonNode step = JSON.readTree(r.getContentAsString());
-        assertThat(step.get("next").asString()).isEqualTo("code");
-        assertThat(tokens(step.get("code").asString()).get("refreshToken").asString()).isEqualTo("rt-sub-ph-1");
-        assertThat(idp.calls).contains("impersonate");
-        assertThat(audit).anyMatch(a -> a.startsWith("ten_na1|LOGIN|sub-ph-1|Native in-app sign-in succeeded (passkey)"));
+        assertThat(r.getStatus()).as(r.getContentAsString()).isEqualTo(403);
+        assertThat(problemCode(r)).isEqualTo("method_unavailable");
+        assertThat(r.getContentAsString()).doesNotContain("\"next\"").doesNotContain("accessToken");
+        assertThat(idp.calls).noneMatch(c -> c.startsWith("password") || c.contains("impersonate"));
+        assertThat(audit).anyMatch(a -> a.startsWith("ten_na1|LOGIN|sub-ph-1|Native in-app sign-in refused: passkey sign-in is not enabled"));
         long count = owner.queryForObject("select sign_count from platform.native_passkey where passkey_id = ?::uuid", Long.class, id);
-        assertThat(passkeyLogin(phone).getStatus()).isEqualTo(200);
+        assertThat(passkeyLogin(phone).getStatus()).isEqualTo(403);
         assertThat(owner.queryForObject("select sign_count from platform.native_passkey where passkey_id = ?::uuid", Long.class, id)).isGreaterThan(count);
 
         // replay: a captured assertion against a new flow fails (other challenge); the same flow cannot be used twice
         JsonNode o = ok("/passkey/options", "{\"codeChallenge\":\"" + CHALLENGE + "\",\"codeChallengeMethod\":\"S256\"}");
         PublicKeyCredential<AuthenticatorAssertionResponse, ?> a = phone.get(new PublicKeyCredentialRequestOptions(new DefaultChallenge(D64.decode(o.at("/publicKey/challenge").asString())),
                 300_000L, RP, null, UserVerificationRequirement.REQUIRED, null));
-        assertThat(call("/passkey/verify", assertionBody(o.get("flowId").asString(), a)).getStatus()).isEqualTo(200);
+        assertThat(call("/passkey/verify", assertionBody(o.get("flowId").asString(), a)).getStatus()).isEqualTo(403);
         assertThat(problemCode(call("/passkey/verify", assertionBody(o.get("flowId").asString(), a)))).isEqualTo("flow_invalid");
         JsonNode o2 = ok("/passkey/options", "{\"codeChallenge\":\"" + CHALLENGE + "\",\"codeChallengeMethod\":\"S256\"}");
         assertThat(problemCode(call("/passkey/verify", assertionBody(o2.get("flowId").asString(), a)))).isEqualTo("invalid_credentials");
@@ -512,26 +605,26 @@ class NativeAuthTest {
 
     @Test
     void signedInTotpEnrolment() throws Exception {
-        TenantContextHolder.set(ctx("ten_na2", "sub-nurse-2", "triage_nurse"));
+        TenantContextHolder.set(ctx("ten_na1", "sub-pat-1", "patient"));
         JsonNode st = JSON.readTree(mvc.perform(get(NativeAuthController.BASE + "/otp/enroll")).andExpect(status().isOk()).andReturn().getResponse().getContentAsString());
         assertThat(st.get("enrolled").asBoolean()).isFalse();
         byte[] secret = Totp.fromBase32(st.at("/enrollment/secret").asString());
         String eid = st.at("/enrollment/enrollmentId").asString();
         mvc.perform(post(NativeAuthController.BASE + "/otp/enroll").contentType(MediaType.APPLICATION_JSON).content("{\"enrollmentId\":\"" + eid + "\",\"code\":\"12345\"}"))
                 .andExpect(status().isBadRequest());
-        TenantContextHolder.set(ctx("ten_na1", "sub-pat-1", "patient"));   // someone else's enrolment
+        TenantContextHolder.set(ctx("ten_na2", "sub-nurse-2", "triage_nurse"));   // someone else's enrolment
         mvc.perform(post(NativeAuthController.BASE + "/otp/enroll").contentType(MediaType.APPLICATION_JSON).content("{\"enrollmentId\":\"" + eid + "\",\"code\":\"" + now(secret) + "\"}"))
                 .andExpect(status().isNotFound());
-        TenantContextHolder.set(ctx("ten_na2", "sub-nurse-2", "triage_nurse"));
+        TenantContextHolder.set(ctx("ten_na1", "sub-pat-1", "patient"));
         mvc.perform(post(NativeAuthController.BASE + "/otp/enroll").contentType(MediaType.APPLICATION_JSON).content("{\"enrollmentId\":\"" + eid + "\",\"code\":\"" + now(secret) + "\"}"))
                 .andExpect(status().isCreated()).andExpect(jsonPath("$.enrolled").value(true));
         mvc.perform(get(NativeAuthController.BASE + "/otp/enroll")).andExpect(jsonPath("$.enrolled").value(true)).andExpect(jsonPath("$.enrollment").doesNotExist());
         TenantContextHolder.clear();
         // sign-in now asks for it
-        String flow = start("NURS000001");
-        assertThat(password(flow, "Nurse-pass-2").get("next").asString()).isEqualTo("otp");
+        String flow = start("awa.synthetic@example.test");
+        assertThat(password(flow, "Pat-pass-1").get("next").asString()).isEqualTo("otp");
         clock.plus(Duration.ofSeconds(30));
         assertThat(ok("/otp", "{\"flowId\":\"" + flow + "\",\"code\":\"" + now(secret) + "\"}").get("next").asString()).isEqualTo("code");
-        assertThat(audit).anyMatch(a -> a.startsWith("ten_na2|LOGIN|sub-nurse-2|Native in-app sign-in succeeded (password+app-totp)"));
+        assertThat(audit).anyMatch(a -> a.startsWith("ten_na1|LOGIN|sub-pat-1|Native in-app sign-in succeeded (password+app-totp)"));
     }
 }

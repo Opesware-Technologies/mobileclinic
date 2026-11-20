@@ -28,9 +28,11 @@ import tools.jackson.databind.json.JsonMapper;
 /**
  * Keycloak adapter of the native sign-in broker. Two CONFIDENTIAL clients, secrets from the environment only:
  * <ul>
- *   <li>{@code medicabria-native-broker} (OPES_NATIVE_BROKER_SECRET): direct grant (server-side only; realm flow override opes-native-direct-grant =
- *   username, password, conditional OTP), service account with realm-management view-users / query-users (identifier lookup) and the users
- *   "impersonate" permission used by the token exchange of a passkey sign-in; default scope opes-tenant (audience opes-api, tenant claims).</li>
+ *   <li>{@code medicabria-native-broker} (OPES_NATIVE_BROKER_SECRET): direct grant (server-side only; client flow override opes-native-direct-grant =
+ *   username, password, OTP for every non-patient and for every user with an OTP credential; bound to this client ONLY through
+ *   authenticationFlowBindingOverrides.direct_grant, the realm direct-grant flow is unchanged), service account with realm-management view-users /
+ *   query-users (identifier lookup) and NOTHING else: no impersonation, no token exchange, no saas_admin / admin scope mapping, so the secret alone
+ *   cannot mint a token for anyone; default scope opes-tenant (audience opes-api, tenant claims).</li>
  *   <li>{@code medicabria-native-verify} (OPES_NATIVE_VERIFY_SECRET): direct grant with flow opes-native-password-check (username + password only), no
  *   scopes, no roles, no audience; used ONLY to check a password before asking a Keycloak OTP; its session is logged out at once.</li>
  * </ul>
@@ -40,7 +42,6 @@ import tools.jackson.databind.json.JsonMapper;
 public class KeycloakNativeBroker implements IdentityProviderPort {
     private static final Logger LOG = LoggerFactory.getLogger(KeycloakNativeBroker.class);
     private static final JsonMapper JSON = JsonMapper.builder().build();
-    private static final String TE = "urn:ietf:params:oauth:grant-type:token-exchange";
 
     public record Settings(String baseUrl, String realm, String brokerClientId, String brokerSecret, String verifyClientId, String verifySecret, String scope, Duration timeout) {
         public Settings {
@@ -137,15 +138,15 @@ public class KeycloakNativeBroker implements IdentityProviderPort {
     }
 
     @Override
-    public Grant impersonate(String subject) {
-        Map<String, String> f = broker(TE);
-        f.put("requested_subject", subject);
-        f.put("requested_token_type", "urn:ietf:params:oauth:token-type:refresh_token");
-        return token(f, null);
+    public void decoyLookup() {
+        try { admin("GET", "/users/" + java.util.UUID.randomUUID() + "/credentials"); } catch (NativeAuthException e) { /* timing only */ }
     }
 
     @Override
     public Grant refresh(String refreshToken) {
+        // only refresh tokens of THIS client's sessions are sent with its secret (Keycloak checks it too); offline tokens are never refreshed here
+        JsonNode rt = claims(refreshToken);
+        if (rt == null || !s.brokerClientId().equals(rt.path("azp").asString("")) || !"Refresh".equals(rt.path("typ").asString(""))) return Grant.INVALID;
         Map<String, String> f = broker("refresh_token");
         f.put("refresh_token", refreshToken);
         return token(f, null);
@@ -160,6 +161,16 @@ public class KeycloakNativeBroker implements IdentityProviderPort {
                     .POST(HttpRequest.BodyPublishers.ofString(form(Map.of("client_id", clientId, "client_secret", secret, "refresh_token", refreshToken), null))).build());
         } catch (RuntimeException e) {
             LOG.warn("native-auth logout call failed ({})", e.getClass().getSimpleName());
+        }
+    }
+
+    /** Payload of a JWT-shaped token (no signature check: only used to refuse foreign tokens before calling Keycloak, which verifies them). */
+    private static JsonNode claims(String jwt) {
+        try {
+            String[] p = jwt.split("\\.");
+            return p.length == 3 ? JSON.readTree(java.util.Base64.getUrlDecoder().decode(p[1])) : null;
+        } catch (RuntimeException e) {
+            return null;
         }
     }
 

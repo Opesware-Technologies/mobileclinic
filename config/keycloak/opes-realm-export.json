@@ -174,9 +174,7 @@
     {
       "client": "medicabria-native-broker",
       "roles": [
-        "saas_admin",
         "research_officer",
-        "admin",
         "clinician",
         "patient",
         "triage_nurse",
@@ -268,7 +266,8 @@
         "client.session.idle.timeout": "1800",
         "client.session.max.lifespan": "36000",
         "client_credentials.use_refresh_token": "false",
-        "oauth2.device.authorization.grant.enabled": "false"
+        "oauth2.device.authorization.grant.enabled": "false",
+        "_notes": "Security review of PR #342: no service-account impersonation, no token exchange, no saas_admin/admin scope mapping. Bind flow opes-native-direct-grant to THIS client only (authenticationFlowBindingOverrides.direct_grant, by flow id, kcadm step in config/keycloak/README.md); the realm directGrantFlow is unchanged. Service account: view-users, query-users only."
       }
     },
     {
@@ -305,6 +304,13 @@
       "config": {
         "default.reference.value": "otp",
         "default.reference.maxAge": "36000"
+      }
+    },
+    {
+      "alias": "opes-native-patient-role",
+      "config": {
+        "condUserRole": "patient",
+        "negate": "false"
       }
     }
   ],
@@ -383,7 +389,7 @@
     },
     {
       "alias": "opes-native-direct-grant",
-      "description": "Native broker direct grant: username, password, then OTP when the user has one",
+      "description": "Native broker direct grant (bound to medicabria-native-broker only): username, password, OTP for every non-patient, OTP for patients who have one",
       "providerId": "basic-flow",
       "topLevel": true,
       "builtIn": false,
@@ -404,11 +410,44 @@
         },
         {
           "authenticatorFlow": true,
-          "flowAlias": "opes-native-direct-grant otp",
+          "flowAlias": "opes-native-direct-grant staff-otp",
           "requirement": "CONDITIONAL",
           "priority": 30,
           "userSetupAllowed": false,
           "autheticatorFlow": true
+        },
+        {
+          "authenticatorFlow": true,
+          "flowAlias": "opes-native-direct-grant otp",
+          "requirement": "CONDITIONAL",
+          "priority": 40,
+          "userSetupAllowed": false,
+          "autheticatorFlow": true
+        }
+      ]
+    },
+    {
+      "alias": "opes-native-direct-grant staff-otp",
+      "description": "Every user without the patient role: OTP REQUIRED (fails when none is configured)",
+      "providerId": "basic-flow",
+      "topLevel": false,
+      "builtIn": false,
+      "authenticationExecutions": [
+        {
+          "authenticator": "conditional-user-role",
+          "authenticatorConfig": "opes-mfa-unless-patient",
+          "requirement": "REQUIRED",
+          "priority": 10,
+          "userSetupAllowed": false,
+          "autheticatorFlow": false
+        },
+        {
+          "authenticator": "direct-grant-validate-otp",
+          "requirement": "REQUIRED",
+          "priority": 20,
+          "userSetupAllowed": false,
+          "autheticatorFlow": false,
+          "authenticatorConfig": "opes-otp-amr"
         }
       ]
     },
@@ -418,6 +457,14 @@
       "topLevel": false,
       "builtIn": false,
       "authenticationExecutions": [
+        {
+          "authenticator": "conditional-user-role",
+          "authenticatorConfig": "opes-native-patient-role",
+          "requirement": "REQUIRED",
+          "priority": 5,
+          "userSetupAllowed": false,
+          "autheticatorFlow": false
+        },
         {
           "authenticator": "conditional-user-configured",
           "requirement": "REQUIRED",
@@ -433,7 +480,8 @@
           "autheticatorFlow": false,
           "authenticatorConfig": "opes-otp-amr"
         }
-      ]
+      ],
+      "description": "Patients who configured an OTP: OTP REQUIRED (disjoint from staff-otp, so a code is never validated twice)"
     },
     {
       "alias": "opes-native-password-check",
@@ -482,6 +530,5 @@
         }
       }
     ]
-  },
-  "directGrantFlow": "opes-native-direct-grant"
+  }
 }

@@ -6,7 +6,8 @@ import java.util.Set;
 /**
  * Configuration of the native sign-in broker. {@code minStartMillis} / {@code minVerifyMillis} are response-time floors that keep known and unknown
  * accounts indistinguishable by timing. {@code secondFactorForStaff}: every role other than patient must pass a second factor (realm rule of the
- * opes-browser flow, applied to the app too); a staff user without one is enrolled during sign-in.
+ * opes-browser flow, applied to the app too): only a Keycloak OTP counts; a staff user without one is refused (second_factor_required) and keeps the
+ * CONFIGURE_TOTP required action, never enrolled with the password alone. Floors must stay above the 99th percentile of the Keycloak calls they mask.
  */
 public record NativeAuthSettings(Duration flowTtl, Duration codeTtl, int maxAttemptsPerFlow, long minStartMillis, long minVerifyMillis, String defaultCountryCode,
                                  boolean secondFactorForStaff, String issuer, String rpId, String rpName, Set<String> origins, int maxPasskeysPerUser) {

@@ -37,8 +37,8 @@ public class NativeAuthConfig {
 
     @Bean
     NativeAuthSettings nativeAuthSettings(@Value("${opes.native-auth.flow-ttl-seconds:300}") long flowTtl, @Value("${opes.native-auth.code-ttl-seconds:60}") long codeTtl,
-            @Value("${opes.native-auth.max-attempts-per-flow:5}") int maxAttempts, @Value("${opes.native-auth.min-start-ms:300}") long minStart,
-            @Value("${opes.native-auth.min-verify-ms:800}") long minVerify, @Value("${opes.native-auth.default-country-code:237}") String cc,
+            @Value("${opes.native-auth.max-attempts-per-flow:5}") int maxAttempts, @Value("${opes.native-auth.min-start-ms:1200}") long minStart,
+            @Value("${opes.native-auth.min-verify-ms:1500}") long minVerify, @Value("${opes.native-auth.default-country-code:237}") String cc,
             @Value("${opes.native-auth.second-factor-for-staff:true}") boolean secondFactor, @Value("${opes.native-auth.totp-issuer:Medicabria}") String issuer,
             @Value("${opes.native-auth.webauthn.rp-id:medicabria.com}") String rpId, @Value("${opes.native-auth.webauthn.rp-name:Medicabria}") String rpName,
             @Value("${opes.native-auth.webauthn.android-apk-key-hashes:}") String apkHashes, @Value("${opes.native-auth.webauthn.extra-origins:}") String extraOrigins,

@@ -78,6 +78,13 @@ class KeycloakNativeBrokerTest {
                 "broker-secret-synthetic", "medicabria-native-verify", "verify-secret-synthetic", "openid", Duration.ofSeconds(2)), HttpClient.newHttpClient(), Clock.systemUTC(), staff);
     }
 
+    static String jwt(String payload) {
+        java.util.Base64.Encoder e = java.util.Base64.getUrlEncoder().withoutPadding();
+        return e.encodeToString("{\"alg\":\"none\"}".getBytes(StandardCharsets.UTF_8)) + "." + e.encodeToString(payload.getBytes(StandardCharsets.UTF_8)) + ".sig";
+    }
+
+    static final String RT = jwt("{\"typ\":\"Refresh\",\"azp\":\"medicabria-native-broker\",\"sub\":\"11111111-2222-3333-4444-555555555555\",\"sid\":\"sid-1\"}");
+
     @AfterEach
     void stop() { server.stop(0); }
 
@@ -111,18 +118,25 @@ class KeycloakNativeBrokerTest {
         assertThat(broker.verifyPassword("pharm1", "Synthetic-pass".toCharArray())).isEqualTo(Outcome.OK);
         assertThat(forms.getLast()).containsEntry("client_id", "medicabria-native-verify").doesNotContainKey("totp");
         assertThat(requests.getLast()).as("the password-check session is ended at once").contains("/logout");
-        assertThat(broker.impersonate("11111111-2222-3333-4444-555555555555").outcome()).isEqualTo(Outcome.OK);
-        assertThat(forms.getLast()).containsEntry("grant_type", "urn:ietf:params:oauth:grant-type:token-exchange").containsEntry("requested_subject", "11111111-2222-3333-4444-555555555555")
-                .containsEntry("requested_token_type", "urn:ietf:params:oauth:token-type:refresh_token");
-        assertThat(broker.refresh("rt-1").outcome()).isEqualTo(Outcome.OK);
+        // no impersonation / token exchange exists on the port any more (blocker of the PR #342 review): the broker secret alone cannot mint a token
+        assertThat(java.util.Arrays.stream(com.opeshealth.platform.application.nativeauth.IdentityProviderPort.class.getMethods()).map(java.lang.reflect.Method::getName))
+                .doesNotContain("impersonate");
+        assertThat(forms).noneMatch(f -> String.valueOf(f.get("grant_type")).contains("token-exchange") || f.containsKey("requested_subject"));
+        int before = forms.size();
+        assertThat(broker.refresh(RT).outcome()).isEqualTo(Outcome.OK);
         assertThat(forms.getLast()).containsEntry("grant_type", "refresh_token").doesNotContainKey("scope");
+        // refresh tokens of another client, offline tokens and non-JWT strings never reach Keycloak with the broker secret
+        assertThat(broker.refresh(jwt("{\"typ\":\"Refresh\",\"azp\":\"medicabria-mobile\",\"sub\":\"s\",\"sid\":\"x\"}")).outcome()).isEqualTo(Outcome.INVALID);
+        assertThat(broker.refresh(jwt("{\"typ\":\"Offline\",\"azp\":\"medicabria-native-broker\",\"sub\":\"s\",\"sid\":\"x\"}")).outcome()).isEqualTo(Outcome.INVALID);
+        assertThat(broker.refresh("rt-1").outcome()).isEqualTo(Outcome.INVALID);
+        assertThat(forms).hasSize(before + 1);
         tokenStatus = 401;
         assertThat(broker.passwordGrant("pharm1", "bad".toCharArray(), null).outcome()).isEqualTo(Outcome.INVALID);
         assertThat(broker.verifyPassword("pharm1", "bad".toCharArray())).isEqualTo(Outcome.INVALID);
         tokenStatus = 503;
         assertThat(broker.passwordGrant("pharm1", "x".toCharArray(), null).outcome()).isEqualTo(Outcome.UNAVAILABLE);
         server.stop(0);
-        assertThat(broker.refresh("rt-1").outcome()).isEqualTo(Outcome.UNAVAILABLE);
+        assertThat(broker.refresh(RT).outcome()).isEqualTo(Outcome.UNAVAILABLE);
         assertThatThrownBy(() -> broker(null).find(new Identifier(Identifier.Type.EMAIL, "a@b.cd"))).isInstanceOf(NativeAuthException.class);
     }
 

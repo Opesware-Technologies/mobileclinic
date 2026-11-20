@@ -27,5 +27,10 @@ public final class NativeAuthException extends RuntimeException {
     static NativeAuthException invalidGrant() { return new NativeAuthException(400, "invalid_grant", "The sign-in code is invalid or expired. Sign in again.", 0); }
     static NativeAuthException rateLimited(long wait) { return new NativeAuthException(429, "rate_limited", "Too many attempts. Try again later.", Math.max(1, wait)); }
     static NativeAuthException locked(long wait) { return new NativeAuthException(429, "locked", "Too many failed attempts. Try again later.", Math.max(1, wait)); }
+    static NativeAuthException secondFactorRequired() {
+        return new NativeAuthException(403, "second_factor_required", "Staff accounts need two-step verification. Set it up on the web sign-in page, then sign in again.", 0);
+    }
+    static NativeAuthException notPermitted() { return new NativeAuthException(403, "not_permitted", "This account cannot sign in to the app.", 0); }
+    static NativeAuthException methodUnavailable() { return new NativeAuthException(403, "method_unavailable", "Passkey sign-in is not available. Sign in with your password.", 0); }
     static NativeAuthException unavailable() { return new NativeAuthException(503, "unavailable", "Sign-in is temporarily unavailable. Try again shortly.", 30); }
 }

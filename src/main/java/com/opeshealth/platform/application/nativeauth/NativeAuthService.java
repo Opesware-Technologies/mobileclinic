@@ -39,12 +39,16 @@ import org.slf4j.LoggerFactory;
  */
 public final class NativeAuthService {
     private static final Logger LOG = LoggerFactory.getLogger(NativeAuthService.class);
-    static final Set<String> PATIENT_ONLY = Set.of("patient");
+    /** Every application role except patient (roles ∩ STAFF_ROLES == ∅ means patient-only; default roles such as offline_access do not count). */
+    static final Set<String> STAFF_ROLES = Set.of("saas_admin", "platform_admin", "research_officer", "admin", "clinician", "triage_nurse", "pharmacist", "cashier",
+            "lab_technician", "radiographer", "hr_payroll", "accountant", "fhir_partner");
+    /** Never issued by the broker (no scope mapping on medicabria-native-broker; refused here as well). */
+    static final Set<String> PRIVILEGED_ROLES = Set.of("saas_admin", "admin", "platform_admin");
     private static final Pattern CHALLENGE = Pattern.compile("^[A-Za-z0-9_-]{43}$");
     private static final Pattern VERIFIER = Pattern.compile("^[A-Za-z0-9._~-]{43,128}$");
     private static final SecureRandom RANDOM = new SecureRandom();
 
-    public enum Stage { PASSWORD, OTP_KEYCLOAK, OTP_PLATFORM, OTP_ENROLL, PASSKEY }
+    public enum Stage { PASSWORD, OTP_KEYCLOAK, OTP_PLATFORM, PASSKEY }
 
     /** Mutable state of one sign-in attempt; guarded by its own monitor. */
     static final class Flow {
@@ -53,7 +57,6 @@ public final class NativeAuthService {
         Stage stage;
         byte[] sealedPassword;
         TokenSet held;
-        byte[] enrollSecret;
         byte[] passkeyChallenge;
         int attempts;
         boolean finished;
@@ -64,7 +67,7 @@ public final class NativeAuthService {
 
     public record Started(String flowId, List<String> methods, long expiresIn) {}
     public record Enrollment(String enrollmentId, String secret, String otpauthUri, int digits, int period, String algorithm) {}
-    /** {@code next}: code | otp | otp_enroll. */
+    /** {@code next}: code | otp (otp_enroll is no longer sent: staff enrol in Keycloak, patients while signed in). */
     public record Step(String next, String flowId, String code, Long expiresIn, Enrollment enrollment) {}
     public record Tokens(String accessToken, String refreshToken, String tokenType, long expiresIn, long refreshExpiresIn, String idToken) {}
     public record EnrollStatus(boolean enrolled, boolean keycloakOtp, Enrollment enrollment) {}
@@ -111,17 +114,20 @@ public final class NativeAuthService {
         guard.address(address);
         requireChallenge(codeChallenge, method);
         if (identifier == null || identifier.isBlank() || identifier.length() > Identifier.MAX_LENGTH) throw NativeAuthException.invalidRequest("identifier is required (at most 254 characters)");
-        String idKey = hash("id:" + identifier.strip().toLowerCase(java.util.Locale.ROOT));
+        List<Identifier> candidates = Identifier.candidates(identifier, settings.defaultCountryCode());
+        // canonical form (E.164 phone, lower-case email, dashed staff ID): every spelling of one identifier shares one rate-limit / unknown-account key
+        String idKey = fingerprint("id:" + (candidates.isEmpty() ? identifier.strip().toLowerCase(java.util.Locale.ROOT) : candidates.get(0).type() + ":" + candidates.get(0).value()));
         guard.identifier(idKey);
         IdpUser user = null;
-        for (Identifier c : Identifier.candidates(identifier, settings.defaultCountryCode())) {
+        for (Identifier c : candidates) {   // every candidate is looked up (no early exit): same number of Keycloak calls for known and unknown
             Optional<IdpUser> u = idp.find(c);
-            if (u.isPresent()) { user = u.get(); break; }
+            if (u.isPresent() && user == null) user = u.get();
         }
-        Flow f = new Flow(newId(), codeChallenge, idKey, user, Stage.PASSWORD);
+        if (user == null) idp.decoyLookup();   // the credential read a hit makes
+        Flow f = new Flow(newId(), codeChallenge, user == null ? idKey : fingerprint("sub:" + user.subject()), user, Stage.PASSWORD);
         flows.put(f.id, f, clock.instant().plus(settings.flowTtl()));
         pad(t0, settings.minStartMillis());
-        return new Started(f.id, List.of("password", "passkey"), settings.flowTtl().toSeconds());
+        return new Started(f.id, List.of("password"), settings.flowTtl().toSeconds());
     }
 
     public Step password(String flowId, String password, String address) {
@@ -132,7 +138,7 @@ public final class NativeAuthService {
         if (f == null) throw NativeAuthException.flowInvalid();
         synchronized (f) {
             if (f.finished || f.stage != Stage.PASSWORD) throw NativeAuthException.flowInvalid();
-            guard.checkNotLocked(f.idKey);
+            checkNotLocked(f);
             if (++f.attempts > settings.maxAttemptsPerFlow()) { finish(f); throw NativeAuthException.flowInvalid(); }
             char[] pw = password.toCharArray();
             try {
@@ -149,10 +155,20 @@ public final class NativeAuthService {
                     pad(t0, settings.minVerifyMillis());
                     return new Step("otp", f.id, null, null, null);
                 }
+                // no Keycloak OTP: the broker flow lets only patients through on the password alone (staff need OTP there); checked again in admit()
                 Grant g = idp.passwordGrant(f.user.username(), pw, null);
                 if (g.outcome() == Outcome.UNAVAILABLE) throw NativeAuthException.unavailable();
-                if (g.outcome() != Outcome.OK) failed(f, "invalid password", t0);
-                Step s = afterPrimary(f, g.tokens());
+                if (g.outcome() != Outcome.OK) {
+                    // the broker flow refused: a correct password here means a staff account without a Keycloak OTP (no token was issued)
+                    if (idp.verifyPassword(f.user.username(), pw) == Outcome.OK) {
+                        finish(f);
+                        auditLogin(f.user, f.user.tenantId(), "Native in-app sign-in refused: staff account without a verified second factor");
+                        pad(t0, settings.minVerifyMillis());
+                        throw NativeAuthException.secondFactorRequired();
+                    }
+                    failed(f, "invalid password", t0);
+                }
+                Step s = afterPrimary(f, g.tokens(), t0);
                 pad(t0, settings.minVerifyMillis());
                 return s;
             } finally {
@@ -161,24 +177,40 @@ public final class NativeAuthService {
         }
     }
 
-    /** Password accepted (no Keycloak OTP): platform TOTP when enrolled, enrolment for staff without a second factor, else done. */
-    private Step afterPrimary(Flow f, TokenSet tokens) {
-        Claims c = Claims.of(tokens.accessToken());
-        String tenant = c.tenantId() != null ? c.tenantId() : f.user.tenantId();
-        boolean patientOnly = !c.roles().isEmpty() && PATIENT_ONLY.containsAll(c.roles());
+    /** Password accepted by Keycloak without a Keycloak OTP: only a patient may continue (platform TOTP when they enrolled one, else done). */
+    private Step afterPrimary(Flow f, TokenSet tokens, long t0) {
+        admit(f, tokens, false, t0);
         f.held = tokens;
         f.attempts = 0;
         if (store.totpLookup(f.user.subject()).isPresent()) {
             f.stage = Stage.OTP_PLATFORM;
             return new Step("otp", f.id, null, null, null);
         }
-        if (settings.secondFactorForStaff() && !patientOnly) {
-            if (tenant == null) { finish(f); throw NativeAuthException.invalidCredentials(); }
-            f.enrollSecret = Totp.newSecret();
-            f.stage = Stage.OTP_ENROLL;
-            return new Step("otp_enroll", f.id, null, null, enrollment(f.id, f.enrollSecret, f.user.username()));
-        }
         return issue(f, "password");
+    }
+
+    /**
+     * The last gate before any token is held for release. Refuses (and ends the Keycloak session of) a token whose subject is not the looked-up account,
+     * that carries saas_admin / admin / platform_admin (the broker client has no scope mapping for them; this catches a mis-configured realm), or that
+     * carries ANY staff role while Keycloak did not verify an OTP in the same grant. Staff therefore never get tokens from the password alone, and never
+     * through an authenticator enrolled with the password alone (CONFIGURE_TOTP stays a Keycloak required action for them).
+     */
+    private void admit(Flow f, TokenSet tokens, boolean keycloakOtp, long t0) {
+        Claims c = Claims.of(tokens.accessToken());
+        String why = null;
+        NativeAuthException refusal = NativeAuthException.notPermitted();
+        if (c.subject() == null || !c.subject().equals(f.user.subject())) why = "token subject mismatch";
+        else if (!java.util.Collections.disjoint(c.roles(), PRIVILEGED_ROLES)) why = "administrator roles are never issued to the app";
+        else if (settings.secondFactorForStaff() && !java.util.Collections.disjoint(c.roles(), STAFF_ROLES) && !(keycloakOtp && f.user.otpConfigured())) {
+            why = "staff account without a verified second factor";
+            refusal = NativeAuthException.secondFactorRequired();
+        }
+        if (why == null) return;
+        if (tokens.refreshToken() != null) idp.logout(tokens.refreshToken());
+        finish(f);
+        auditLogin(f.user, c.tenantId() != null ? c.tenantId() : f.user.tenantId(), "Native in-app sign-in refused: " + why);
+        pad(t0, settings.minVerifyMillis());
+        throw refusal;
     }
 
     public Step otp(String flowId, String code, String address) {
@@ -188,8 +220,8 @@ public final class NativeAuthService {
         Flow f = flows.get(flowId);
         if (f == null) throw NativeAuthException.flowInvalid();
         synchronized (f) {
-            if (f.finished || !(f.stage == Stage.OTP_KEYCLOAK || f.stage == Stage.OTP_PLATFORM || f.stage == Stage.OTP_ENROLL)) throw NativeAuthException.flowInvalid();
-            guard.checkNotLocked(f.idKey);
+            if (f.finished || !(f.stage == Stage.OTP_KEYCLOAK || f.stage == Stage.OTP_PLATFORM)) throw NativeAuthException.flowInvalid();
+            checkNotLocked(f);
             if (++f.attempts > settings.maxAttemptsPerFlow()) { finish(f); throw NativeAuthException.flowInvalid(); }
             long now = clock.instant().getEpochSecond();
             switch (f.stage) {
@@ -201,11 +233,12 @@ public final class NativeAuthService {
                     try { g = idp.passwordGrant(f.user.username(), pw, code); } finally { Arrays.fill(pw, '\0'); }
                     if (g.outcome() == Outcome.UNAVAILABLE) throw NativeAuthException.unavailable();
                     if (g.outcome() != Outcome.OK) otpFailed(f, t0);
+                    admit(f, g.tokens(), true, t0);
                     f.held = g.tokens();
                     pad(t0, settings.minVerifyMillis());
                     return issue(f, "password+keycloak-otp");
                 }
-                case OTP_PLATFORM -> {
+                default -> {   // OTP_PLATFORM (patients only: staff were refused by admit() before reaching it)
                     String tenant = tenantOf(f);
                     NativeCredentialStore.TotpSecret t = store.totpLookup(f.user.subject()).orElse(null);
                     if (t == null || tenant == null || !t.tenantId().equals(tenant)) otpFailed(f, t0);
@@ -218,21 +251,6 @@ public final class NativeAuthService {
                     pad(t0, settings.minVerifyMillis());
                     return issue(f, "password+app-totp");
                 }
-                default -> {   // OTP_ENROLL
-                    String tenant = tenantOf(f);
-                    long step = Totp.verify(f.enrollSecret, code, now, 0);
-                    if (step < 0) otpFailed(f, t0);
-                    TenantContext ctx = ctx(tenant, f.user.subject(), Set.of());
-                    byte[] sealed = totpBox.seal(f.enrollSecret, aad(tenant, f.user.subject()));
-                    boolean inserted = tx.execute(ctx, () -> {
-                        boolean ok = store.insertTotp(new NativeCredentialStore.TotpSecret(tenant, f.user.subject(), sealed, step), clock.instant());
-                        if (ok) audit.record(ctx, null, "UPDATE_RBAC", "native-totp:" + f.user.subject(), "Authenticator app (TOTP) enrolled during native sign-in");
-                        return ok;
-                    });
-                    if (!inserted) { finish(f); throw NativeAuthException.flowInvalid(); }
-                    pad(t0, settings.minVerifyMillis());
-                    return issue(f, "password+app-totp-enrolled");
-                }
             }
         }
     }
@@ -242,7 +260,7 @@ public final class NativeAuthService {
         String code = newId();
         codes.put(code, new Issued(f.held, f.challenge), clock.instant().plus(settings.codeTtl()));
         finish(f);
-        guard.success(f.idKey);
+        clearFailures(f);
         auditLogin(f.user, tenantOf(f), "Native in-app sign-in succeeded (" + method + ")");
         return new Step("code", null, code, settings.codeTtl().toSeconds(), null);
     }
@@ -259,9 +277,21 @@ public final class NativeAuthService {
     public Tokens refresh(String refreshToken, String address) {
         guard.address(address);
         if (refreshToken == null || refreshToken.isBlank() || refreshToken.length() > 8192) throw NativeAuthException.invalidRequest("refreshToken is required");
+        // rotation of the SAME broker session only: a refresh token (not offline) with a subject and a session id, and the new tokens must belong to that
+        // subject and session and carry no administrator role; anything else is ended and refused
+        Claims old = Claims.of(refreshToken);
+        if (!"Refresh".equals(old.type()) || old.subject() == null || old.sessionId() == null) throw NativeAuthException.invalidGrant();
         Grant g = idp.refresh(refreshToken);
         if (g.outcome() == Outcome.UNAVAILABLE) throw NativeAuthException.unavailable();
         if (g.outcome() != Outcome.OK) throw NativeAuthException.invalidGrant();
+        Claims rotated = g.tokens().refreshToken() == null ? new Claims(null, null, Set.of(), null, null) : Claims.of(g.tokens().refreshToken());
+        Claims access = Claims.of(g.tokens().accessToken());
+        if (!old.subject().equals(rotated.subject()) || !old.sessionId().equals(rotated.sessionId()) || !old.subject().equals(access.subject())
+                || !java.util.Collections.disjoint(access.roles(), PRIVILEGED_ROLES)) {
+            if (g.tokens().refreshToken() != null) idp.logout(g.tokens().refreshToken());
+            LOG.warn("native-auth refresh refused: rotated tokens do not match the presented session");
+            throw NativeAuthException.invalidGrant();
+        }
         return tokens(g.tokens());
     }
 
@@ -277,27 +307,27 @@ public final class NativeAuthService {
     Flow startPasskeyFlow(String codeChallenge, String method, String address) {
         guard.address(address);
         requireChallenge(codeChallenge, method);
-        Flow f = new Flow(newId(), codeChallenge, hash("passkey:" + (address == null ? "" : address)), null, Stage.PASSKEY);
+        Flow f = new Flow(newId(), codeChallenge, fingerprint("passkey:" + (address == null ? "" : address)), null, Stage.PASSKEY);
         f.passkeyChallenge = new byte[32];
         RANDOM.nextBytes(f.passkeyChallenge);
         flows.put(f.id, f, clock.instant().plus(settings.flowTtl()));
         return f;
     }
 
-    /** After a verified assertion: tokens for the credential's owner via the broker's impersonation grant. */
+    /**
+     * After a verified assertion. Passkey SIGN-IN is switched off (security review of PR #342, blocker): Keycloak cannot verify a native WebAuthn assertion
+     * in a direct grant, and the only way to mint the tokens here was token-exchange impersonation, which lets the broker secret obtain a token for any
+     * user. The assertion is still fully verified (counter, origin, UV) and audited; registered passkeys are kept for when a Keycloak-verified path exists.
+     */
     Step completePasskey(Flow f, IdpUser user, String tenantId) {
-        Grant g = idp.impersonate(user.subject());
-        if (g.outcome() == Outcome.UNAVAILABLE) throw NativeAuthException.unavailable();
-        if (g.outcome() != Outcome.OK) throw NativeAuthException.invalidCredentials();
-        Flow done = new Flow(f.id, f.challenge, f.idKey, new IdpUser(user.subject(), user.username(), tenantId, user.otpConfigured()), Stage.PASSKEY);
-        done.held = g.tokens();
-        return issue(done, "passkey");
+        finish(f);
+        auditLogin(user, tenantId, "Native in-app sign-in refused: passkey sign-in is not enabled (no impersonation)");
+        throw NativeAuthException.methodUnavailable();
     }
 
     void finish(Flow f) {
         f.finished = true;
         if (f.sealedPassword != null) Arrays.fill(f.sealedPassword, (byte) 0);
-        if (f.enrollSecret != null) Arrays.fill(f.enrollSecret, (byte) 0);
         flows.remove(f.id);
     }
 
@@ -344,19 +374,48 @@ public final class NativeAuthService {
 
     /** Wrong primary credential: audit (known account), failure count + progressive delay, response floor, uniform 401. */
     private void failed(Flow f, String why, long t0) {
-        guard.failure(f.idKey);
+        recordFailure(f);
         if (f.user != null) auditLogin(f.user, f.user.tenantId(), "Native in-app sign-in failed: " + why);
-        else LOG.info("native-auth outcome=failed reason=unknown-account id={}", f.idKey.substring(0, 16));
+        else LOG.info("native-auth outcome=failed reason=unknown-account id={}", f.idKey.substring(0, 16));   // HMAC fingerprint, not reversible
         pad(t0, settings.minVerifyMillis());
         throw NativeAuthException.invalidCredentials();
     }
 
     private void otpFailed(Flow f, long t0) {
-        guard.failure(f.idKey);
+        recordFailure(f);
         auditLogin(f.user, tenantOf(f), "Native in-app sign-in failed: invalid second factor");
         if (f.attempts >= settings.maxAttemptsPerFlow()) finish(f);
         pad(t0, settings.minVerifyMillis());
         throw NativeAuthException.invalidOtp();
+    }
+
+    /**
+     * Lockout counters (finding 2): a resolved account with a tenant is counted in Postgres on its Keycloak subject, so every spelling of its identifiers
+     * and every replica share one counter that survives restarts; an identifier that matches no account is counted in memory on its canonical HMAC key.
+     */
+    private static boolean persisted(Flow f) { return f.user != null && f.user.tenantId() != null; }
+
+    private void checkNotLocked(Flow f) {
+        if (!persisted(f)) { guard.checkNotLocked(f.idKey); return; }
+        Optional<NativeCredentialStore.Failures> c = tx.execute(ctx(f.user.tenantId(), f.user.subject(), Set.of()), () -> store.failures(f.user.tenantId(), f.user.subject()));
+        if (c.isPresent()) guard.checkLocked(c.get().count(), c.get().firstAt().toEpochMilli());
+    }
+
+    private void recordFailure(Flow f) {
+        if (!persisted(f)) { guard.failure(f.idKey); return; }
+        Instant now = clock.instant();
+        NativeCredentialStore.Failures c = tx.execute(ctx(f.user.tenantId(), f.user.subject(), Set.of()),
+                () -> store.recordFailure(f.user.tenantId(), f.user.subject(), now, now.minusSeconds(guard.windowSeconds())));
+        guard.delay(c.count());
+    }
+
+    private void clearFailures(Flow f) {
+        if (!persisted(f)) { guard.success(f.idKey); return; }
+        try {
+            tx.execute(ctx(f.user.tenantId(), f.user.subject(), Set.of()), () -> { store.clearFailures(f.user.tenantId(), f.user.subject()); return null; });
+        } catch (RuntimeException e) {
+            LOG.warn("native-auth failure counter reset failed ({})", e.getClass().getSimpleName());
+        }
     }
 
     void auditLogin(IdpUser user, String tenantId, String details) {
@@ -395,14 +454,17 @@ public final class NativeAuthService {
         return Base64.getUrlEncoder().withoutPadding().encodeToString(sha256(verifier.getBytes(StandardCharsets.US_ASCII)));
     }
 
-    static String hash(String s) { return HexFormat.of().formatHex(sha256(s.getBytes(StandardCharsets.UTF_8))); }
+    /** HMAC-SHA256 (key derived from OPES_NATIVE_TOTP_KEY): counter keys and log fingerprints cannot be brute-forced back to a phone number. */
+    String fingerprint(String s) { return HexFormat.of().formatHex(totpBox.mac("fingerprint", s.getBytes(StandardCharsets.UTF_8))); }
 
     static byte[] sha256(byte[] in) {
         try { return MessageDigest.getInstance("SHA-256").digest(in); } catch (NoSuchAlgorithmException e) { throw new IllegalStateException(e); }
     }
 
     /** Claims read from an access token the broker just received from Keycloak over TLS (not a bearer presented by a client, so no signature check here). */
-    record Claims(String subject, String tenantId, Set<String> roles) {
+    private static String str(Object o) { return o instanceof String v && !v.isBlank() ? v : null; }
+
+    record Claims(String subject, String tenantId, Set<String> roles, String type, String sessionId) {
         static Claims of(String jwt) {
             try {
                 String[] p = jwt.split("\\.");
@@ -411,9 +473,9 @@ public final class NativeAuthService {
                 Set<String> roles = new java.util.TreeSet<>();
                 if (ra instanceof Map<?, ?> r && r.get("roles") instanceof List<?> l) for (Object o : l) roles.add(String.valueOf(o));
                 Object t = m.get("tenant_id");
-                return new Claims((String) m.get("sub"), t == null ? null : String.valueOf(t), roles);
+                return new Claims(str(m.get("sub")), t == null ? null : String.valueOf(t), roles, str(m.get("typ")), str(m.get("sid")));
             } catch (RuntimeException e) {
-                return new Claims(null, null, Set.of());
+                return new Claims(null, null, Set.of(), null, null);
             }
         }
     }
