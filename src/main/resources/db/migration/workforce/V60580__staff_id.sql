@@ -67,6 +67,11 @@ BEGIN
     UPDATE workforce.sequence_counter SET next_value = next_value + 1 WHERE tenant_id = p_tenant AND name = 'staff_id' AND scope = v_prefix RETURNING next_value - 1 INTO v_next;
     RETURN v_prefix || '-' || lpad(v_next::text, 6, '0');
 END $$;
+REVOKE ALL ON FUNCTION workforce.default_staff_id_prefix(text) FROM PUBLIC;
+REVOKE ALL ON FUNCTION workforce.role_code_of_title(text) FROM PUBLIC;
+REVOKE ALL ON FUNCTION workforce.issue_staff_id(text, text) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION workforce.default_staff_id_prefix(text) TO opes_app;
+GRANT EXECUTE ON FUNCTION workforce.role_code_of_title(text) TO opes_app;
 GRANT EXECUTE ON FUNCTION workforce.issue_staff_id(text, text) TO opes_app;
 
 CREATE FUNCTION workforce.staff_id_assign() RETURNS trigger LANGUAGE plpgsql AS $$

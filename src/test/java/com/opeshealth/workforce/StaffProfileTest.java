@@ -70,7 +70,7 @@ class StaffProfileTest {
         java.io.File root = new java.io.File(StaffProfileTest.class.getResource("/db/migration").toURI());
         for (java.io.File d : java.util.Objects.requireNonNull(root.listFiles(java.io.File::isDirectory))) locations.add("classpath:db/migration/" + d.getName());
         // backfill: migrate to just before V60580, insert legacy staff, then finish
-        Flyway.configure().dataSource(pg.getPostgresDatabase()).locations(locations.toArray(new String[0])).target("60579").load().migrate();
+        Flyway.configure().dataSource(pg.getPostgresDatabase()).locations(locations.toArray(new String[0])).target("60550").load().migrate();
         try (Connection c = pg.getPostgresDatabase().getConnection(); Statement s = c.createStatement()) {
             s.execute("CREATE ROLE sp_login LOGIN PASSWORD 'x' IN ROLE opes_app NOSUPERUSER NOBYPASSRLS");
             s.execute("INSERT INTO platform.tenants (tenant_id, display_name) SELECT 'ten_s' || g, 'S' || g FROM generate_series(1, 6) g");

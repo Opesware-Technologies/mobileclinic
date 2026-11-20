@@ -46,8 +46,7 @@ CREATE TABLE workforce.staff_profile_settings (
     tenant_id             varchar(64)  NOT NULL PRIMARY KEY REFERENCES platform.tenants (tenant_id),
     license_reminder_days integer      NOT NULL CHECK (license_reminder_days BETWEEN 1 AND 365),
     updated_at            timestamptz  NOT NULL,
-    updated_by            varchar(120) NOT NULL,
-    created_at            timestamptz  NOT NULL DEFAULT now()
+    updated_by            varchar(120) NOT NULL
 );
 SELECT platform.enable_tenant_rls('workforce.staff_profile_settings');
 GRANT SELECT, INSERT, UPDATE ON workforce.staff_profile_settings TO opes_app;
