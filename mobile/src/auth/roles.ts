@@ -110,7 +110,7 @@ export const SCREEN_ROLES: Record<ScreenId, AppRole[]> = {
   // GET /platform/my-notifications
   myNotifications: ['admin', 'clinician', 'triage_nurse', 'pharmacist', 'cashier', 'lab_technician', 'radiographer'],
   // PUT /platform/push-devices/{id}
-  pushDevices: ['admin', 'clinician', 'triage_nurse', 'pharmacist', 'lab_technician'],
+  pushDevices: ['admin', 'clinician', 'triage_nurse', 'pharmacist', 'lab_technician', 'cashier', 'radiographer'],
   // POST /patient-access/patients/{id}/precautions and /end
   precautionWrite: ['clinician', 'triage_nurse'],
   // GET /revenue-cycle/invoices

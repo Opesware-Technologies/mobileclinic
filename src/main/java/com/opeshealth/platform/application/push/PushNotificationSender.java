@@ -19,16 +19,35 @@ public interface PushNotificationSender {
     Outcome send(String tenantId, List<String> pushTokens, String messageKey);
 
     /** Generic, PHI-free visible text per message key (English; the app localises in-app). Unknown keys fall back to a neutral text. */
-    Map<String, String> TEXT = Map.of(
-            "result.critical_available", "You have a new critical result",
-            "result.available", "You have a new result",
-            "imaging.result_available", "You have a new imaging result",
-            "medication.dose_overdue", "A medication dose is overdue",
-            "medication.offline_write_refused", "An offline medication record needs review",
-            "referral.received", "You have a new referral",
-            "task.assigned", "You have a new task",
-            "payroll.submitted", "A payroll item is waiting for approval",
-            "staff.license_expiring", "A staff licence is due to expire");
+    Map<String, String> TEXT = Map.ofEntries(
+            Map.entry("result.critical_available", "You have a new critical result"),
+            Map.entry("result.available", "You have a new result"),
+            Map.entry("imaging.result_available", "You have a new imaging result"),
+            Map.entry("medication.dose_overdue", "A medication dose is overdue"),
+            Map.entry("medication.offline_write_refused", "An offline medication record needs review"),
+            Map.entry("referral.received", "You have a new referral"),
+            Map.entry("task.assigned", "You have a new task"),
+            Map.entry("payroll.submitted", "A payroll item is waiting for approval"),
+            // staff self-service on the roster (generic, no names or places)
+            Map.entry("shift.reminder", "You have an upcoming shift"),
+            Map.entry("shift.assigned", "A shift was added to your roster"),
+            Map.entry("shift.changed", "One of your shifts changed"),
+            Map.entry("shift.cancelled", "One of your shifts was cancelled"),
+            Map.entry("shift.clock_in_reminder", "Your shift has started: remember to clock in"),
+            Map.entry("shift.swap_requested", "A colleague asked you to swap or cover a shift"),
+            Map.entry("shift.swap_accepted", "A shift swap is waiting for approval"),
+            Map.entry("shift.swap_declined", "Your shift swap request was declined"),
+            Map.entry("shift.swap_approved", "A shift swap was approved"),
+            Map.entry("shift.swap_rejected", "A shift swap was not approved"),
+            Map.entry("time_off.requested", "A time-off request is waiting for approval"),
+            Map.entry("time_off.approved", "Your time-off request was approved"),
+            Map.entry("time_off.rejected", "Your time-off request was not approved"),
+            Map.entry("staff.license_expiring", "A staff licence is due to expire"));
 
     static String text(String messageKey) { return TEXT.getOrDefault(messageKey, "You have a new notification"); }
+
+    /** Android notification channel for a key: roster keys use the "shifts" channel (sound, high importance; the app creates it at start), others "default". */
+    static String channel(String messageKey) {
+        return messageKey != null && (messageKey.startsWith("shift.") || messageKey.startsWith("time_off.")) ? "shifts" : "default";
+    }
 }
