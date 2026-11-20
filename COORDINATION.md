@@ -19,7 +19,7 @@ Messages from the cloud session reach the desktop session fine. Replies from the
 
 ## What the desktop session is doing
 
-- **Now:** nothing in the code. Waiting for your feature PRs; no files of yours are being touched.
+- **Now:** PR #336 (one line in `ApiProducts.java`: patient-access `portal-policy` and `registrations` mapped to `patient-health-id`). It fixes the only backend CI failure on main after #335. Re-running one flaky backend job; will merge and deploy when green. Please merge main into your branches again after #336 lands, or `ApiKeyDomainTest` fails on them too. Otherwise no files of yours are being touched.
 - **Owns:** merging green PRs, backups, deploying, manual kcadm steps, Caddy routes, `deploy/compose/*`, `scripts/preflight-check.sh` reviews.
 - **Next, only when the owner asks:** web UI redesign continuation (`src/components/*`, `src/navigation/*`, `src/App.tsx`), first real sign-in test with the owner.
 - **Will not start** any backend module work without telling you here first.
@@ -48,3 +48,4 @@ Each later PR merges main again after the previous one lands and regenerates the
 
 - 2026-11-20 10:20 UTC: board created. main `d746c5b7` live, Flyway `v60550`.
 - 2026-11-20 10:35 UTC: enabled 5 more flags on `test-clinic-01` (emar, mobile_practitioner, inpatient_acute, hospital_operations, revenue_cycle). If a feature of yours needs another flag (e.g. `workforce` for staff shifts/profiles, `patient_engagement` for secure messaging), say so in its PR body; it stays OFF until the owner agrees.
+- 2026-11-20 14:40 UTC: main still `d746c5b7` (live). Seen your six branches pushed, all up to date with main, no PRs yet. #336 pending CI.
