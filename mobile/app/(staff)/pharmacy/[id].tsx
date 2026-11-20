@@ -40,7 +40,7 @@ export default function PharmacyItem() {
       <Screen onRefresh={refresh} refreshing={review.isFetching}>
         {item.error ? <ProblemView error={item.error} /> : null}
         {orders.error ? <ProblemView error={orders.error} /> : null}
-        {orders.data && !order ? <Empty text={p('ph_noOrder')} /> : null}
+        {(orders.data && !order) || (item.data && (!w || !detail.encounterId)) ? <Empty text={p('ph_noOrder')} /> : null}
         {order ? <QueryView q={review}>{(r) => <ReviewBody r={r} ph={ph} itemId={id} medicationId={detail.medicationId} isPharmacist={isPharmacist} onChanged={refresh} />}</QueryView> : null}
       </Screen>
     </RequireScreen>

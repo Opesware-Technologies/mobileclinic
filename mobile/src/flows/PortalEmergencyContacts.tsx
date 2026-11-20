@@ -14,10 +14,11 @@ export function PortalEmergencyContacts() {
   const pid = usePid();
   const q = useQuery({ queryKey: ['portal', pid, 'emergencyContacts'], queryFn: () => flowEndpoints(api).portalEmergencyContacts(pid!), enabled: !!pid, retry: false });
   if (!q.data) return null;
+  const items = Array.isArray(q.data.items) ? q.data.items : [];   // a malformed answer shows "no contacts", never a crash of the whole profile
   return (
     <Section title={ft('emergencyContacts')}>
-      {q.data.items.length === 0 ? <T muted>{ft('noContacts')}</T> : q.data.items.map((c, i) => (
-        <KeyValue key={c.id} k={`${flowLabel(lang, 'rel_', c.relationship)}${c.primary ? ` · ${ft('primaryContact')}` : ''}`} v={`${c.fullName} · ${c.phone}`} last={i === q.data.items.length - 1} />
+      {items.length === 0 ? <T muted>{ft('noContacts')}</T> : items.map((c, i) => (
+        <KeyValue key={c.id} k={`${flowLabel(lang, 'rel_', c.relationship)}${c.primary ? ` · ${ft('primaryContact')}` : ''}`} v={`${c.fullName} · ${c.phone}`} last={i === items.length - 1} />
       ))}
     </Section>
   );

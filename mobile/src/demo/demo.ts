@@ -59,7 +59,11 @@ const banner = (id: string) => {
   return { patientId: p.id, facilityId: 'FAC-DEMO-1', fullName: p.fullName, ageYears: p.age, sex: p.gender, mrn: p.clinicNumber, nationalHealthId: null,
     allergies: p.knownAllergies, allergiesRecorded: p.id !== 'p3', isolation: p.id === 'p2' ? 'active' : 'none_recorded', precautions: p.id === 'p2' ? ['contact'] : [], version: p.version };
 };
+const DEMO_RX = { id: 'rx1', facilityId: 'FAC-DEMO-1', patientId: 'p2', encounterId: 'e2', state: 'pharmacist_verified', verifiedBy: 'demo-pharmacist', verifiedAt: iso(30), version: 2,
+  lines: [{ lineNo: 1, medicationId: 'med1', medicationName: 'Amoxicillin (demo)', dosage: '500 mg', frequency: '3× daily', durationDays: 7, quantityOrdered: 21, quantityDispensed: 0, quantityReturned: 0, instructions: 'Synthetic demo instructions' }] };
 const routes: [RegExp, () => unknown][] = [
+  // patient portal: own emergency contacts (synthetic)
+  [/portal\/patients\/[^/]+\/emergency-contacts$/, () => ({ items: [{ id: 'ec1', patientId: 'p1', fullName: 'Marie Exemple (demo)', phone: '+237 600 000 001', relationship: 'sibling', primary: true, createdAt: iso(9000), version: 1 }] })],
   // shift handover (SBAR) and progress notes (synthetic)
   [/outpatient-clinical\/handovers\/[^/]+$/, () => ({ id: 'h1', facilityId: 'FAC-DEMO-1', patientId: 'p2', patientName: 'Jean Exemple', clinicNumber: 'DEMO-0002', situation: 'Synthetic: febrile overnight, now settled.', background: 'Synthetic: day 2 of IV antibiotics.', assessment: 'Synthetic: improving.', recommendation: 'Synthetic: repeat temperature at 10:00, review bloods.', writtenBy: 'other-nurse', writtenAt: iso(45), acknowledgedBy: null, acknowledgedAt: null, status: 'open', version: 1 })],
   [/outpatient-clinical\/handovers$/, () => ({ items: [
@@ -104,7 +108,7 @@ const routes: [RegExp, () => unknown][] = [
     { id: 'l2', accessionNumber: 'ACC-DEMO-2', patientName: 'Amina Test', testName: 'Malaria RDT', urgency: 'urgent', status: 'completed', specimenStatus: 'received', hasCriticalResult: true, requestedAt: iso(60), version: 3, results: [{ parameter: 'P. falciparum antigen', value: 'Positive', unit: '', referenceRange: 'Negative', flag: 'critical' }] },
   ], nextCursor: null })],
   [/queues\//, () => ({ items: [
-    { id: 'w1', queue: 'pharmacy', patientName: 'Jean Exemple', title: 'Amoxicillin (demo) 500 mg', priority: 'routine', quantity: 21, status: 'open', createdAt: iso(25), version: 1 },
+    { id: 'w1', queue: 'pharmacy', patientName: 'Jean Exemple', title: 'Amoxicillin (demo) 500 mg', priority: 'routine', quantity: 21, status: 'open', createdAt: iso(25), version: 1, detail: { encounterId: 'e2', medicationId: 'med1' } },
     { id: 'w2', queue: 'pharmacy', patientName: 'Amina Test', title: 'Paracetamol (demo) 500 mg', priority: 'urgent', quantity: 12, status: 'open', createdAt: iso(8), version: 1 },
   ], nextCursor: null })],
   [/clinician-inbox-tasks\/summary/, () => ({ counts: [{ taskType: 'result_sign_off', status: 'pending', count: 3 }] })],
@@ -123,6 +127,15 @@ const routes: [RegExp, () => unknown][] = [
   [/my-policy-acceptance$/, () => ({ audience: 'staff', currentVersion: '2026-11-01', policyUrl: null, acceptedVersion: '2026-11-01', acceptedAt: iso(3000), accepted: true })],
   [/my-facilities$/, () => ({ items: [{ facilityId: 'FAC-DEMO-1', name: 'Demo District Hospital' }, { facilityId: 'FAC-DEMO-2', name: 'Demo Health Centre' }] })],
   [/my-privacy-requests$/, () => ({ items: [] })],
+  // pharmacy dispense review for queue item w1 (synthetic order, no real drug data beyond names)
+  [/prescription-orders\/[^/]+\/dispense-review$/, () => ({
+    order: DEMO_RX, patient: { patientId: 'p2', fullName: 'Jean Exemple', ageYears: 61, sex: 'male', mrn: 'DEMO-0002', allergies: [], allergiesRecorded: true, weightKg: 72 },
+    activeMedications: [{ orderId: 'rx1', state: 'pharmacist_verified', medicationName: 'Amoxicillin (demo)', dosage: '500 mg', frequency: '3× daily', orderedAt: iso(40) }],
+    safety: { status: 'not_configured', datasetId: null, datasetVersion: null, alerts: [], notChecked: ['interactions'], review: 'Demo: no medication-safety dataset is configured.' },
+    lines: [{ lineNo: 1, itemName: 'Amoxicillin (demo) 500 mg', unit: 'capsule', remaining: 21, suggestedLot: { lotId: 'lot1', batchNumber: 'B-DEMO-1', expiryDate: '2027-06-30', onHand: 120 }, usableLots: 1, unitPriceXaf: 50, barcodes: ['05012345678900'], drugCodes: [] }],
+    voidWindowMinutes: 10, overrides: [], voidable: [],
+  })],
+  [/prescription-orders$/, () => ({ items: [DEMO_RX], nextCursor: null })],
 ];
 
 let lastPath = '';
