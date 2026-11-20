@@ -44,11 +44,13 @@ public class OrdersMedicationConfig {
     @Bean com.opeshealth.orders_medication.application.EmarRepository emarRepository(JdbcTemplate jdbc) { return new JdbcEmarRepository(jdbc); }
 
     @Bean
-    com.opeshealth.orders_medication.application.EmarService emarService(TenantScopedTransactions tx, com.opeshealth.orders_medication.application.EmarRepository repo, com.opeshealth.patient_access.application.PatientService patients, IdempotencyKeys idem, Clock clock) {
+    com.opeshealth.orders_medication.application.EmarService emarService(TenantScopedTransactions tx, com.opeshealth.orders_medication.application.EmarRepository repo, com.opeshealth.patient_access.application.PatientService patients, IdempotencyKeys idem, Clock clock,
+            @org.springframework.beans.factory.annotation.Value("${opes.emar.offline.max-age-minutes:720}") long maxOfflineMinutes,
+            @org.springframework.beans.factory.annotation.Value("${opes.emar.offline.clock-skew-tolerance-seconds:300}") long skewSeconds) {
         return new com.opeshealth.orders_medication.application.EmarService(tx, repo, (ctx, id) -> {
             try { return patients.summary(ctx, id).map(p -> new com.opeshealth.orders_medication.application.EmarService.PatientRef(p.id(), p.facilityId())); }
             catch (com.opeshealth.patient_access.application.PatientAccessException e) { throw new com.opeshealth.orders_medication.application.StockException(e.kind() == com.opeshealth.patient_access.application.PatientAccessException.Kind.FACILITY_FORBIDDEN ? com.opeshealth.orders_medication.application.StockException.Kind.FACILITY_FORBIDDEN : com.opeshealth.orders_medication.application.StockException.Kind.FORBIDDEN, e.getMessage()); }
-        }, idem, clock).withAudit(auditRecorder);
+        }, idem, clock).withAudit(auditRecorder).withOfflinePolicy(java.time.Duration.ofMinutes(maxOfflineMinutes), java.time.Duration.ofSeconds(skewSeconds));
     }
 
     @Bean com.opeshealth.orders_medication.application.RxRepository rxRepository(JdbcTemplate jdbc) { return new JdbcRxRepository(jdbc); }

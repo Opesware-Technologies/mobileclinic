@@ -94,4 +94,32 @@ public class JdbcEmarRepository implements EmarRepository {
         return jdbc.update("update orders_medication.emar_administration set status = ?, reason_code = ?, reason_note = ?, administered_at = ?, administered_by = ?, second_checker = ?, within_window = ?, late_reason = ? where tenant_id = ? and id = ? and status = 'scheduled'",
                 a.status(), a.reasonCode(), a.reasonNote(), a.administeredAt() == null ? null : Timestamp.from(a.administeredAt()), a.administeredBy(), a.secondChecker(), a.withinWindow(), a.lateReason(), t, a.id()) == 1;
     }
+
+    @Override
+    public boolean recordReceipt(String t, String id, Receipt r) {
+        return jdbc.update("update orders_medication.emar_administration set received_at = ?, recorded_offline = ?, device_clock_skew_seconds = ?, clock_skew_flagged = ? where tenant_id = ? and id = ? and status = 'scheduled'",
+                Timestamp.from(r.receivedAt()), r.recordedOffline(), r.deviceClockSkewSeconds(), r.clockSkewFlagged(), t, id) == 1;
+    }
+
+    @Override
+    public Optional<Receipt> receipt(String t, String id) {
+        return jdbc.query("select received_at, recorded_offline, device_clock_skew_seconds, clock_skew_flagged from orders_medication.emar_administration where tenant_id = ? and id = ? and received_at is not null",
+                (rs, i) -> new Receipt(ts(rs, "received_at"), rs.getBoolean("recorded_offline"), (Long) rs.getObject("device_clock_skew_seconds", Long.class), rs.getBoolean("clock_skew_flagged")), t, id).stream().findFirst();
+    }
+
+    private static final RowMapper<OfflineReview> RMAP = (rs, i) -> new OfflineReview(rs.getString("id"), rs.getString("task_id"), rs.getString("facility_id"), rs.getString("patient_id"), rs.getString("write_kind"),
+            rs.getString("idempotency_key"), (Integer) rs.getObject("error_status", Integer.class), rs.getString("error_detail"), rs.getString("resolution"), rs.getString("note"), ts(rs, "event_at"), rs.getString("reported_by"), ts(rs, "reported_at"));
+
+    @Override
+    public boolean insertOfflineReview(String t, OfflineReview r) {
+        return jdbc.update("insert into orders_medication.emar_offline_review (tenant_id, id, task_id, facility_id, patient_id, write_kind, idempotency_key, error_status, error_detail, resolution, note, event_at, reported_by, reported_at) "
+                + "values (?,?,?,?,?,?,?,?,?,?,?,?,?,?) on conflict (tenant_id, reported_by, idempotency_key) do nothing",
+                t, r.id(), r.taskId(), r.facilityId(), r.patientId(), r.writeKind(), r.idempotencyKey(), r.errorStatus(), r.errorDetail(), r.resolution(), r.note(),
+                r.eventAt() == null ? null : Timestamp.from(r.eventAt()), r.reportedBy(), Timestamp.from(r.reportedAt())) == 1;
+    }
+
+    @Override
+    public Optional<OfflineReview> offlineReview(String t, String reportedBy, String key) {
+        return jdbc.query("select * from orders_medication.emar_offline_review where tenant_id = ? and reported_by = ? and idempotency_key = ?", RMAP, t, reportedBy, key).stream().findFirst();
+    }
 }
