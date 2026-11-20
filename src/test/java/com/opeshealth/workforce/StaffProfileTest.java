@@ -194,12 +194,30 @@ class StaffProfileTest {
         // staff cannot use admin edit
         assertThat(fail(() -> prof.updateAdmin(nurse, me.id(), upd.profile().version(), new StaffProfileService.AdminInput(null, null, null, null, null, null, null), null)).kind()).isEqualTo(Kind.FORBIDDEN);
         // login by staff ID (pre-auth)
-        assertThat(dir.resolve(" " + me.staffId().toLowerCase() + " ")).contains(new StaffIdDirectory.StaffLogin(t, me.staffId(), "sub-me"));
-        assertThat(dir.resolve(me.staffId().replace("-", "").toLowerCase())).isPresent();   // without dash
-        assertThat(dir.resolve(far.staffId())).isEmpty();                           // not linked
-        assertThat(dir.resolve("DROP TABLE")).isEmpty();
+        assertThat(dir.resolve(t, " " + me.staffId().toLowerCase() + " ")).contains(new StaffIdDirectory.StaffLogin(t, me.staffId(), "sub-me"));
+        assertThat(dir.resolve(t, me.staffId().replace("-", "").toLowerCase())).isPresent();   // without dash
+        assertThat(dir.resolve(t, far.staffId())).isEmpty();                           // not linked
+        assertThat(dir.resolve(t, "DROP TABLE")).isEmpty();
+        assertThat(dir.resolve(null, me.staffId())).as("no tenant hint: nothing").isEmpty();
+        assertThat(dir.resolve("ten_s1", me.staffId())).as("same ID, other tenant").isEmpty();
+        assertThat(dir.resolve("x' or '1'='1", me.staffId())).isEmpty();
+        // the same staff ID issued in another tenant resolves per tenant hint (unique per tenant, never ambiguous)
+        var twin = staff.onboard(ctx("ten_s6", "hr_payroll", "hr-6"), emp("Twin Nurse", Role.TRIAGE_NURSE, "f1", null), "t1");
+        assertThat(twin.staffId()).isEqualTo(me.staffId());
+        link("ten_s6", twin.id(), "sub-twin");
+        assertThat(dir.resolve("ten_s6", me.staffId())).contains(new StaffIdDirectory.StaffLogin("ten_s6", me.staffId(), "sub-twin"));
+        assertThat(dir.resolve(t, me.staffId())).contains(new StaffIdDirectory.StaffLogin(t, me.staffId(), "sub-me"));
+        // no policy opens the rows to the application role: neither the old GUC nor the resolver's own GUC exposes anything without a tenant binding
+        try (java.sql.Connection c = app.getDataSource().getConnection(); java.sql.Statement st = c.createStatement()) {
+            st.execute("select set_config('app.staff_id_lookup', '" + me.staffId() + "', false), set_config('app.staff_id_resolve', '" + t + "|" + me.staffId() + "', false)");
+            for (String table : List.of("workforce.staff_employee", "workforce.employee_login_link"))
+                try (java.sql.ResultSet rs = st.executeQuery("select count(*) from " + table)) { rs.next(); assertThat(rs.getInt(1)).as(table).isZero(); }
+        } catch (java.sql.SQLException e) {
+            throw new IllegalStateException(e);
+        }
+        assertThat(owner.queryForObject("select count(*) from pg_policy where polname = 'staff_id_auth_lookup'", Integer.class)).isZero();
         // outbox event for the Keycloak attribute sync
-        assertThat(owner.queryForObject("select count(*) from platform.outbox_events where event_type = 'workforce.staff_login.linked' and payload->>'staffId' = ?", Integer.class, me.staffId())).isEqualTo(1);
+        assertThat(owner.queryForObject("select count(*) from platform.outbox_events where event_type = 'workforce.staff_login.linked' and payload->>'staffId' = ? and tenant_id = ?", Integer.class, me.staffId(), t)).isEqualTo(1);
         // licence expiry reminder: nothing without a window, HR notified with one
         var src = new JdbcNotificationSources(app);
         assertThat(tx.execute(hr, () -> src.after(t, "license_expiry", null, null, 10, Instant.parse("2026-12-15T00:00:00Z")))).isEmpty();

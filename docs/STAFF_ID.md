@@ -11,9 +11,13 @@
   A prefix change applies only to IDs issued afterwards.
 
 ## Login by staff ID (native-auth broker)
-- Port `com.opeshealth.workforce.application.StaffIdDirectory#resolve(String) -> Optional<StaffLogin(tenantId, staffId, keycloakSubject)>` (bean `JdbcStaffIdDirectory`).
-  Pre-auth read through SELECT-only RLS policies `staff_id_auth_lookup` matching the transaction-local GUC `app.staff_id_lookup` (same pattern as `user_membership_auth_lookup`).
-  Empty for unknown, unlinked, offboarded or ambiguous (two tenants) IDs.
+- Port `com.opeshealth.workforce.application.StaffIdDirectory#resolve(String tenantId, String staffId) -> Optional<StaffLogin(tenantId, staffId, keycloakSubject)>` (bean `JdbcStaffIdDirectory`).
+  Staff IDs are unique **per tenant** and sequential, so a staff-ID login always needs the clinic's tenant code as a hint (native sign-in `/start` field `tenant`);
+  without it nothing is resolved and the pair (tenant, staff ID) is never ambiguous.
+  Pre-auth read through ONE `SECURITY DEFINER` function `workforce.staff_login_subject(tenant, staffId)` that returns only the linked subject. It is owned by the NOLOGIN,
+  NOBYPASSRLS role `opes_staff_id_resolver` (column-level SELECT on the columns it reads, policies `staff_id_resolver_lookup` restricted TO that role and to the pair the
+  function sets for the call). No policy opens `staff_employee` / `employee_login_link` to `opes_app` before a tenant is bound (the earlier `staff_id_auth_lookup` policy is gone).
+  Empty for unknown, unlinked, offboarded IDs or a missing/other tenant.
 - Linking a login (`PUT /api/v1/workforce/pay-configurations/employees/{id}/login-link`) emits outbox event `workforce.staff_login.linked` {employeeId, staffId, subjectId, keycloakAttribute}.
   The repo has no Keycloak admin client yet, so the user attribute `staffId` is set by the identity sync consuming that event or manually — see `docs/deploy/keycloak-changes/feat-staff-id-profile.md`.
 

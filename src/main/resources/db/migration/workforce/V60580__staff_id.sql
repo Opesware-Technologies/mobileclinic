@@ -112,14 +112,48 @@ ALTER TABLE workforce.staff_employee ALTER COLUMN staff_id SET NOT NULL;
 ALTER TABLE workforce.staff_employee ALTER COLUMN staff_role_code SET NOT NULL;
 CREATE UNIQUE INDEX staff_employee_staff_id_uq ON workforce.staff_employee (tenant_id, staff_id);
 
--- Login by staff ID (native-auth broker): resolved BEFORE a tenant is known. Same shape as user_membership_auth_lookup (V1230): a SELECT-only policy exposing exactly the
--- rows whose staff ID equals a transaction-local setting that only the resolver (JdbcStaffIdDirectory) sets. No other column is read by the resolver.
-CREATE POLICY staff_id_auth_lookup ON workforce.staff_employee AS PERMISSIVE FOR SELECT
-    USING (staff_id = NULLIF(current_setting('app.staff_id_lookup', true), ''));
-CREATE POLICY staff_id_auth_lookup ON workforce.employee_login_link AS PERMISSIVE FOR SELECT
-    USING (NULLIF(current_setting('app.staff_id_lookup', true), '') IS NOT NULL
-           AND EXISTS (SELECT 1 FROM workforce.staff_employee e WHERE e.tenant_id = employee_login_link.tenant_id AND e.id = employee_login_link.employee_id
-                       AND e.staff_id = NULLIF(current_setting('app.staff_id_lookup', true), '')));
+-- Login by staff ID (native-auth broker): resolved BEFORE a tenant is known. Staff IDs are unique PER TENANT only (and sequential), so the login REQUIRES a tenant hint
+-- (the clinic's tenant code typed or picked in the app): the pair (tenant, staff ID) is unambiguous. No policy opens staff_employee or employee_login_link to opes_app:
+-- the resolver calls ONE SECURITY DEFINER function that returns only the linked Keycloak subject (no other column, no row). The function is owned by a dedicated NOLOGIN,
+-- NOBYPASSRLS role (V1004/V1070 pattern) holding column-level SELECT on exactly the columns it reads, and the only policies that match are restricted TO that role and
+-- to the (tenant, staff ID) pair the function itself sets for the duration of the call.
+DO $$
+BEGIN
+    IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'opes_staff_id_resolver') THEN
+        CREATE ROLE opes_staff_id_resolver NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOBYPASSRLS;
+    END IF;
+END
+$$;
+GRANT USAGE ON SCHEMA workforce TO opes_staff_id_resolver;
+GRANT SELECT (tenant_id, id, staff_id, status) ON workforce.staff_employee TO opes_staff_id_resolver;
+GRANT SELECT (tenant_id, employee_id, subject_id) ON workforce.employee_login_link TO opes_staff_id_resolver;
+CREATE POLICY staff_id_resolver_lookup ON workforce.staff_employee AS PERMISSIVE FOR SELECT TO opes_staff_id_resolver
+    USING (tenant_id || '|' || staff_id = NULLIF(current_setting('app.staff_id_resolve', true), ''));
+CREATE POLICY staff_id_resolver_lookup ON workforce.employee_login_link AS PERMISSIVE FOR SELECT TO opes_staff_id_resolver
+    USING (tenant_id = NULLIF(split_part(current_setting('app.staff_id_resolve', true), '|', 1), ''));
+
+-- Keycloak subject linked to (tenant, staff ID); NULL when unknown, offboarded, not linked or not exactly one match.
+CREATE FUNCTION workforce.staff_login_subject(p_tenant text, p_staff_id text) RETURNS text
+    LANGUAGE plpgsql VOLATILE SECURITY DEFINER
+    SET search_path = pg_catalog
+AS $$
+DECLARE v_subject text; v_count int;
+BEGIN
+    IF p_tenant IS NULL OR p_staff_id IS NULL OR p_tenant !~ '^[A-Za-z0-9_.-]{1,64}$' OR p_staff_id !~ '^[A-Z]{2,6}-[0-9]{6,}$' THEN RETURN NULL; END IF;
+    PERFORM pg_catalog.set_config('app.staff_id_resolve', p_tenant || '|' || p_staff_id, true);
+    SELECT count(*), min(l.subject_id) INTO v_count, v_subject
+      FROM workforce.staff_employee e JOIN workforce.employee_login_link l ON l.tenant_id = e.tenant_id AND l.employee_id = e.id
+     WHERE e.tenant_id = p_tenant AND e.staff_id = p_staff_id AND e.status <> 'offboarded';
+    PERFORM pg_catalog.set_config('app.staff_id_resolve', '', true);
+    RETURN CASE WHEN v_count = 1 THEN v_subject END;
+END $$;
+
+GRANT opes_staff_id_resolver TO CURRENT_USER;
+GRANT CREATE ON SCHEMA workforce TO opes_staff_id_resolver;
+ALTER FUNCTION workforce.staff_login_subject(text, text) OWNER TO opes_staff_id_resolver;
+REVOKE CREATE ON SCHEMA workforce FROM opes_staff_id_resolver;
+REVOKE ALL ON FUNCTION workforce.staff_login_subject(text, text) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION workforce.staff_login_subject(text, text) TO opes_app;
 
 -- Keycloak sync: when a staff record is linked to a login, publish the staff ID for the identity sync (attribute "staffId").
 CREATE FUNCTION workforce.staff_login_linked_event() RETURNS trigger LANGUAGE plpgsql AS $$
