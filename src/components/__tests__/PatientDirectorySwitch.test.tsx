@@ -56,9 +56,9 @@ function renderDirectory() {
 }
 
 async function registerPatient(name: string) {
-  fireEvent.click(screen.getByText(t.newPatientButton));
+  fireEvent.click(screen.getByText('Register patient'));
   fireEvent.change(screen.getByPlaceholderText('e.g. Fatima Diallo'), { target: { value: name } });
-  fireEvent.click(screen.getByText('Save to SQLite Registry'));
+  fireEvent.click(screen.getByText('Save patient'));
 }
 
 describe('PatientDirectory DataSource switch', () => {
@@ -76,7 +76,7 @@ describe('PatientDirectory DataSource switch', () => {
     const fetchSpy = vi.spyOn(globalThis, 'fetch');
     renderDirectory();
     const offlineCount = offlineDb.getPatients().length;
-    expect(screen.getByText(`All Patients (${offlineCount})`)).toBeInTheDocument();
+    expect(screen.getByText(`All patients (${offlineCount})`)).toBeInTheDocument();
     await registerPatient('Offline Newcomer');
     expect(spy).toHaveBeenCalledTimes(1);
     expect(spy.mock.calls[0][0].fullName).toBe('Offline Newcomer');
@@ -110,7 +110,7 @@ describe('PatientDirectory DataSource switch', () => {
     const spy = vi.spyOn(offlineDb, 'createPatient');
     renderDirectory();
     expect((await screen.findAllByText('Server Only Patient')).length).toBeGreaterThan(0);
-    expect(screen.getByText('All Patients (1)')).toBeInTheDocument();
+    expect(screen.getByText('All patients (1)')).toBeInTheDocument();
     const list = reqs.find((r) => r.url.startsWith(`${BASE}/api/v1/patient-access/patients`) && r.method === 'GET')!;
     expect(list.headers.Authorization).toBe('Bearer tok');
 
@@ -136,7 +136,7 @@ describe('PatientDirectory DataSource switch', () => {
     expect(offlineDb.getPatients().length).toBe(before);
     expect(screen.queryByText(/Patient registered/)).not.toBeInTheDocument();
 
-    fireEvent.click(screen.getByText('Save to SQLite Registry'));
+    fireEvent.click(screen.getByText('Save patient'));
     await waitFor(() => expect(reqs.filter((r) => r.method === 'POST')).toHaveLength(2));
     const keys = reqs.filter((r) => r.method === 'POST').map((r) => r.headers['Idempotency-Key']);
     expect(keys[0]).toBe(keys[1]);
@@ -147,7 +147,7 @@ describe('PatientDirectory DataSource switch', () => {
     installApi({ flagOn: true, getStatus: 500 });
     renderDirectory();
     expect(await screen.findByRole('alert')).toHaveTextContent(/Could not load patients from the server/);
-    expect(screen.getByText(`All Patients (${offlineDb.getPatients().length})`)).toBeInTheDocument();
+    expect(screen.getByText(`All patients (${offlineDb.getPatients().length})`)).toBeInTheDocument();
   });
 
   it('flag ON: bulk delete is refused with a visible message and never touches the offline store', async () => {
@@ -157,7 +157,7 @@ describe('PatientDirectory DataSource switch', () => {
     await screen.findAllByText('Server Only Patient');
     fireEvent.click(screen.getByLabelText('Select all patients'));
     fireEvent.click(screen.getByTitle('Bulk delete selected patients'));
-    fireEvent.click(await screen.findByText(t.bulkDeleteConfirmBtn.replace('{count}', '1')));
+    fireEvent.click(await screen.findByText('Delete 1 patient'));
     expect(await screen.findByRole('alert')).toHaveTextContent(/Deleting patients is not available/);
     expect(spy).not.toHaveBeenCalled();
   });

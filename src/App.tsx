@@ -38,7 +38,6 @@ import { SpecializedClinics } from './components/SpecializedClinics.tsx';
 import { LabImagingWorkflow } from './components/LabImagingWorkflow.tsx';
 import { LabManagementDashboard } from './components/LabManagementDashboard.tsx';
 import { ClinicianCommunication } from './components/ClinicianCommunication.tsx';
-import { SystemAdminHub } from './components/SystemAdminHub.tsx';
 import { LoginView } from './components/LoginView.tsx';
 import { PublicHealthAlerts } from './components/PublicHealthAlerts.tsx';
 import { RemoteConsult } from './components/RemoteConsult.tsx';
@@ -49,12 +48,10 @@ import { FacilityOverview } from './components/FacilityOverview.tsx';
 import { EmergencyBroadcastBanner } from './components/EmergencyBroadcastBanner.tsx';
 import { TriggerEmergencyModal } from './components/TriggerEmergencyModal.tsx';
 import { Sidebar } from './components/Sidebar.tsx';
-import { SaasProgressAuditor } from './components/SaasProgressAuditor.tsx';
 import { FacilityManagementHub } from './components/FacilityManagementHub.tsx';
-import { MobileAppSimulator } from './components/MobileAppSimulator.tsx';
 import { SaasPlatformAdmin } from './components/SaasPlatformAdmin.tsx';
+import { SystemAdminHub } from './components/SystemAdminHub.tsx';
 import { PharmacyDataEngineView } from './components/PharmacyDataEngineView.tsx';
-import { PlatformMultipliersHub } from './components/PlatformMultipliersHub.tsx';
 import { ApiAccessAdmin } from './components/ApiAccessAdmin.tsx';
 import { ApiAuthBanner } from './components/ApiAuthBanner.tsx';
 import { GoLiveDashboard } from './components/GoLiveDashboard.tsx';
@@ -66,7 +63,6 @@ import { TenantOnboardingWizard } from './components/TenantOnboardingWizard.tsx'
 import { UserMembershipsAdmin } from './components/UserMembershipsAdmin.tsx';
 import { SyncReviewQueue } from './components/SyncReviewQueue.tsx';
 import { FacilitySelector } from './components/FacilitySelector.tsx';
-import { HospitalAcuteCareAndJavaHub } from './components/HospitalAcuteCareAndJavaHub.tsx';
 import { MoneyControlsPanel } from './components/MoneyControlsPanel.tsx';
 import { SchedulingDeskPanel } from './components/SchedulingDeskPanel.tsx';
 import { OrderingDeskPanel } from './components/OrderingDeskPanel.tsx';
@@ -87,8 +83,9 @@ import { SET_PRICE_EVENT } from './pricing/setPriceNavigation.ts';
 import { CatalogueManager } from './components/CatalogueManager.tsx';
 import { DESKS } from './api/workflowApi';
 import { useAuth } from './context/AuthContext.tsx';
-import { useHashTab, tabLabel, documentTitle } from './navigation/routing';
-import { tabStatus, canSeeTab } from './navigation/permissions';
+import { usePathTab, tabLabel, documentTitle } from './navigation/routing';
+import { tabStatus, canSeeTab, setActiveFacilityType } from './navigation/permissions';
+import { PharmacyAdminDashboard, ImagingAdminDashboard, LaboratoryAdminDashboard } from './components/dashboards/facility';
 import { landingTab, bottomBarTabs } from './navigation/menus';
 import { canonicalTab } from './navigation/tabs';
 import { NotAuthorisedPanel, NotFoundPanel } from './navigation/panels';
@@ -99,12 +96,24 @@ import {
 import { Users, FileText, Network, Bed, Wallet, MessageSquare, TestTube2, Settings, BellRing, Video, LayoutGrid } from 'lucide-react';
 import { BRAND_NAME } from './brand';
 
+/** Platform console pages: one route per area, all rendered by the console component. */
+const PLATFORM_VIEWS: Record<string, 'overview' | 'registry' | 'subscriptions' | 'analytics' | 'audit' | 'flags'> = {
+  'platform-admin': 'overview',
+  'platform-hospitals': 'registry',
+  'platform-subscriptions': 'subscriptions',
+  'platform-activity': 'analytics',
+  'platform-audit': 'audit',
+  'platform-features': 'flags',
+};
+
 export default function App() {
   const { currentUser, isAuthenticated, role, roles, logout, switchRole } = useAuth();
+  // The account's facility type limits its screens (pharmacy, imaging centre, laboratory); set before anything reads canSeeTab.
+  setActiveFacilityType(isAuthenticated ? currentUser?.facilityType : undefined);
   const [language, setLanguage] = useState<Language>('en');
-  // The screen lives in the URL hash (#/<screen>): deep links, back/forward and refresh keep it. Every navigation,
+  // The screen lives in the URL path (/<screen>): deep links, back/forward and refresh keep it. Every navigation,
   // including onSelectTab / onNavigateTab calls from inside screens, goes through the same canSeeTab guard at render time.
-  const { tab: hashTab, navigate: setCurrentTab, replace: replaceTab } = useHashTab();
+  const { tab: hashTab, navigate: setCurrentTab, replace: replaceTab } = usePathTab();
   const home = landingTab(role);
   const currentTab = canonicalTab(hashTab || home);
   const status = tabStatus(roles, currentTab);
@@ -127,7 +136,7 @@ export default function App() {
   const t = translations[language];
   const pendingSyncCount = offlineDb.getPendingSyncCount();
 
-  // Role change: an empty hash, or a screen the new role may not open, lands on the role's dashboard.
+  // Role change: an empty path, or a screen the new role may not open, lands on the role's dashboard.
   // A deep link opened directly keeps its URL and shows the Not authorised / Page not found panel instead.
   const prevRole = useRef<AppRole | null>(null);
   useEffect(() => {
@@ -151,47 +160,29 @@ export default function App() {
     if (!user) return;
     // Each role lands on its own dashboard, unless a deep link the account may open is already in the URL.
     const wanted = canonicalTab(hashTab);
-    if (!wanted || !canSeeTab(user.roles?.length ? user.roles : [user.role], wanted)) replaceTab(landingTab(user.role));
+    setActiveFacilityType(user.facilityType);
+    if (!wanted || !canSeeTab(user.roles?.length ? user.roles : [user.role], wanted, user.facilityType ?? 'hospital')) replaceTab(landingTab(user.role, user.facilityType ?? 'hospital'));
     setDataVersion((v) => v + 1);
   };
 
   // If not authenticated, render Login component with form validation & SQLite persistence
   if (!isAuthenticated) {
     return (
-      <div className="min-h-screen bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 transition-colors">
+      <div className="min-h-screen app-bg text-slate-900">
         <LoginView
           language={language}
           onLanguageChange={setLanguage}
           onLoginSuccess={handleLoginSuccess}
+          variant={/^\/platform\/?$/.test(window.location.pathname) ? 'platform' : /^\/signup\/?$/.test(window.location.pathname) ? 'signup' : 'hospital'}
         />
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 transition-colors flex flex-col pb-16 lg:pb-0">
+    <div className="app-shell h-dvh overflow-hidden app-bg text-slate-900 flex flex-col pb-16 lg:pb-0">
       {/* Real-Time Omnipresent Emergency Broadcast System Banner & Response Overlay */}
       <EmergencyBroadcastBanner />
-
-      {/* Offline Status Top Alert Strip (Quiet, unboxed) */}
-      <div className="no-print bg-teal-700 dark:bg-teal-900 text-white text-[11px] font-medium py-1 px-4 text-center flex items-center justify-center gap-2">
-        <Database className="w-3.5 h-3.5 text-teal-200" />
-        <span>{t.offlineStatus}</span>
-        <span className="text-teal-200">·</span>
-        <span>Medicabria · 100% field operational without internet</span>
-        {role !== 'patient' && pendingSyncCount > 0 && canSeeTab(roles, 'sync') && (
-          <>
-            <span className="text-teal-200">·</span>
-            <button
-              onClick={() => setCurrentTab('sync')}
-              className="inline-flex items-center gap-1 font-semibold underline text-amber-200 hover:text-white cursor-pointer"
-            >
-              <CloudUpload className="w-3.5 h-3.5 text-amber-300" />
-              <span>{pendingSyncCount} pending offline records (Open Sync Queue)</span>
-            </button>
-          </>
-        )}
-      </div>
 
       {/* Top Bar Navigation */}
       <TopBar
@@ -203,12 +194,17 @@ export default function App() {
         onRoleChange={switchRole}
         onDataMutated={handleDataMutated}
         currentUser={currentUser}
-        onLogout={logout}
+        onLogout={() => {
+          // The platform operator returns to its own sign-in page, everyone else to the hospital page.
+          const toPlatform = role === 'saas_admin' || role === 'platform_admin';
+          logout();
+          window.history.replaceState(null, '', toPlatform ? '/platform' : '/');
+        }}
         onOpenEmergencyModal={() => setIsEmergencyModalOpen(true)}
         onToggleMobileMenu={() => setIsMobileMenuOpen((prev) => !prev)}
       />
 
-      <div className="flex flex-1 overflow-hidden">
+      <div className="flex flex-1 min-h-0 overflow-hidden">
         {/* Left Sidebar Menu (Desktop Pinned + Mobile/Tablet Drawer) */}
         <Sidebar
           currentTab={currentTab}
@@ -221,10 +217,11 @@ export default function App() {
         />
 
         {/* Main View Area */}
-        <main className="flex-1 overflow-y-auto bg-slate-50 dark:bg-slate-950">
+        <main className="app-main flex-1 min-w-0 overflow-y-auto">
         {role === 'patient' ? (
           <PatientPortal
             key={`patient-${dataVersion}-${language}`}
+            ownRecordOnly
             language={language}
             onDataMutated={handleDataMutated}
           />
@@ -243,6 +240,9 @@ export default function App() {
             {currentTab === 'dash-accountant' && <AccountantDashboard language={language} />}
             {currentTab === 'dash-hr' && <HrDashboard language={language} />}
             {currentTab === 'dash-admin' && <AdminDashboard language={language} />}
+            {currentTab === 'dash-pharmacy' && <PharmacyAdminDashboard language={language} onNavigate={setCurrentTab} />}
+            {currentTab === 'dash-imaging' && <ImagingAdminDashboard language={language} onNavigate={setCurrentTab} />}
+            {currentTab === 'dash-laboratory' && <LaboratoryAdminDashboard language={language} onNavigate={setCurrentTab} />}
             {currentTab === 'facility' && (
               <FacilityOverview
                 key={`facility-${dataVersion}-${language}`}
@@ -374,21 +374,6 @@ export default function App() {
               />
             )}
 
-            {currentTab === 'audsaas' && (
-              <SaasProgressAuditor
-                key={`audsaas-${dataVersion}-${language}`}
-                language={language}
-                onNavigateTab={(tab) => setCurrentTab(tab)}
-              />
-            )}
-
-            {(currentTab === 'system' || currentTab === 'audit') && (
-              <SystemAdminHub
-                key={`system-${dataVersion}-${language}`}
-                language={language}
-              />
-            )}
-
             {currentTab === 'sync' && (
               <SyncQueueDashboard
                 key={`sync-${dataVersion}-${language}`}
@@ -467,32 +452,6 @@ export default function App() {
               />
             )}
 
-            {currentTab === 'acute-java-hub' && (
-              <HospitalAcuteCareAndJavaHub
-                key={`acute-java-${dataVersion}-${language}`}
-              />
-            )}
-
-            {(currentTab === 'platform-multipliers' ||
-              currentTab === 'form-builder' ||
-              currentTab === 'terminology' ||
-              currentTab === 'notifications') && (
-              <PlatformMultipliersHub
-                key={`multipliers-${currentTab}-${dataVersion}-${language}`}
-                language={language}
-                onDataMutated={handleDataMutated}
-              />
-            )}
-
-            {currentTab === 'mobile' && (
-              <MobileAppSimulator
-                key={`mobile-${dataVersion}-${language}`}
-                language={language}
-                onSelectPatientForConsult={handleSelectPatientForConsult}
-                onDataMutated={handleDataMutated}
-              />
-            )}
-
             {DESKS.map((d) => currentTab === `desk-${d}` && <DeskQueue key={`desk-${d}`} desk={d} role={role} roles={roles} language={language === 'fr' ? 'fr' : 'en'} />)}
             {currentTab === 'standards' && <StandardsAssessmentScreen role={role} roles={roles} language={language === 'fr' ? 'fr' : 'en'} />}
             {currentTab.startsWith('reg-') && getRegisterModule(currentTab.slice(4)) && (
@@ -520,22 +479,24 @@ export default function App() {
             {currentTab === 'user-memberships' && <UserMembershipsAdmin key={`user-memberships-${dataVersion}`} language={language === 'fr' ? 'fr' : 'en'} />}
             {currentTab === 'sync-review' && <SyncReviewQueue key={`sync-review-${dataVersion}`} language={language === 'fr' ? 'fr' : 'en'} />}
 
-            {currentTab === 'platform-admin' && (
+            {currentTab === 'pharmacy-data-engine' && (
+              <PharmacyDataEngineView key={`pharmacy-engine-${dataVersion}-${language}`} language={language} onNavigateTab={setCurrentTab} />
+            )}
+
+            {(currentTab === 'system' || currentTab === 'audit') && (
+              <SystemAdminHub key={`system-${dataVersion}-${language}`} language={language} />
+            )}
+
+            {PLATFORM_VIEWS[currentTab] && (
               <SaasPlatformAdmin
-                key={`platform-admin-${dataVersion}-${language}`}
+                key={`${currentTab}-${dataVersion}-${language}`}
+                view={PLATFORM_VIEWS[currentTab]}
                 language={language}
                 onSelectTab={setCurrentTab}
                 onDataMutated={handleDataMutated}
               />
             )}
 
-            {currentTab === 'pharmacy-data-engine' && (
-              <PharmacyDataEngineView
-                key={`pharmacy-engine-${dataVersion}-${language}`}
-                language={language}
-                onNavigateTab={setCurrentTab}
-              />
-            )}
             </>)}
           </>
         )}
@@ -544,7 +505,7 @@ export default function App() {
 
       {/* Mobile Sticky Thumb Bottom Bar (for viewports < 1024px) */}
       {role !== 'patient' && (
-        <nav className="lg:hidden no-print fixed bottom-0 left-0 right-0 z-40 bg-white border-t border-slate-200 grid grid-cols-6 items-center h-16 px-1">
+        <nav className="lg:hidden no-print fixed bottom-0 left-0 right-0 z-40 glass-bar border-t grid grid-cols-6 items-center h-16 px-1">
           {bottomBarTabs(role, roles, navFlagOn).map((tb) => {
             const Icon = tb.icon;
             const active = currentTab === tb.id;
@@ -590,17 +551,6 @@ export default function App() {
         />
       )}
 
-      {/* Quiet Footer */}
-      <footer className="no-print mt-auto py-6 border-t border-slate-200 dark:border-slate-800 text-center text-xs text-slate-500 dark:text-slate-400">
-        <div className="max-w-7xl mx-auto px-4 flex flex-col sm:flex-row items-center justify-between gap-2">
-          <span>
-            {BRAND_NAME} · Developed by <strong>Opes Health Systems</strong>
-          </span>
-          <span className="font-mono text-[11px] text-slate-400">
-            Offline SQLite Wasm Engine · PostgreSQL Relational Model
-          </span>
-        </div>
-      </footer>
     </div>
   );
 }

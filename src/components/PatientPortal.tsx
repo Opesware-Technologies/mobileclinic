@@ -1,37 +1,10 @@
 /**
  * @license
  * SPDX-License-Identifier: Apache-2.0
- * Medicabria Patient Portal & Self-Intake Kiosk
- * Opes Health Systems
+ * Patient portal: what a patient sees (their details, reminders, medicines, visits and bills) and the arrival form.
  */
 
-import React, { useState } from 'react';
-import {
-  Heart,
-  Pill,
-  Calendar,
-  Search,
-  CheckCircle2,
-  Clock,
-  Sun,
-  Sunset,
-  Moon,
-  MapPin,
-  ClipboardCheck,
-  ShieldCheck,
-  User,
-  ArrowRight,
-  AlertTriangle,
-  Bell,
-  CalendarClock,
-  AlertCircle,
-  QrCode,
-  CreditCard,
-  Smartphone,
-  Printer,
-  FileText,
-  X,
-} from 'lucide-react';
+import React, { useEffect, useState } from 'react';
 import { Language, Patient, ClinicalEncounter, BillingInvoice, MobileMoneyProvider } from '../types/index.ts';
 import { translations } from '../i18n/translations.ts';
 import { useServerLedger, GATEWAY_REFUSED } from '../api/gatewayRefusal';
@@ -42,17 +15,27 @@ import { newIdempotencyKey } from '../api/apiCommon';
 import { gatewayT } from '../i18n/gatewayScreens';
 import { VitalsTrendChart } from './VitalsTrendChart.tsx';
 import { PatientQRCodeModal } from './PatientQRCodeModal.tsx';
+import { Badge, Button, EmptyState, FormField, PageHeader, controlCls } from './ui/index.tsx';
+import { Page, Panel, Segmented } from './ui/page.tsx';
+import { Pagination, usePagination } from './ui/list.tsx';
+import { useAuth } from '../context/AuthContext.tsx';
 
 interface PatientPortalProps {
   language: Language;
   onDataMutated: () => void;
+  /** A signed-in patient sees only their own record: no lookup of other people. Staff opening the kiosk view keep the lookup. */
+  ownRecordOnly?: boolean;
 }
 
 export const PatientPortal: React.FC<PatientPortalProps> = ({
   language,
   onDataMutated,
+  ownRecordOnly = false,
 }) => {
+  let ownName: string | null = null;
+  try { ownName = useAuth().currentUser?.fullName ?? null; } catch { ownName = null; }
   const t = translations[language];
+  const tr = (en: string, fr: string) => (language === 'fr' ? fr : en);
 
   const serverLedger = useServerLedger();
   const rcApi = useModuleApi('revenue_cycle', createRevenueCycleApi);
@@ -91,8 +74,6 @@ export const PatientPortal: React.FC<PatientPortalProps> = ({
   const [portalTick, setPortalTick] = useState(0);
   const [viewingReceiptInvoice, setViewingReceiptInvoice] = useState<BillingInvoice | null>(null);
 
-  const allPatients = offlineDb.getPatients();
-
   const selectPatientProfile = (found: Patient) => {
     setSearchKey(found.clinicNumber);
     setSearchPerformed(true);
@@ -102,11 +83,20 @@ export const PatientPortal: React.FC<PatientPortalProps> = ({
     setPatientEncounters(encounters);
   };
 
+  // A signed-in patient: open their own record (matched on the account's name) and nothing else.
+  useEffect(() => {
+    if (!ownRecordOnly) return;
+    const mine = (ownName || '').trim().toLowerCase();
+    const me = mine ? offlineDb.getPatients().find((p) => p.fullName.trim().toLowerCase() === mine) : undefined;
+    setSearchPerformed(true);
+    if (me) selectPatientProfile(me);
+  }, [ownRecordOnly, ownName]);
+
   const handleConfirmFollowUp = (followUpId: string) => {
     offlineDb.updateFollowUpStatus(followUpId, 'contacted', 'Patient confirmed attendance via Patient Portal');
     onDataMutated();
     setPortalTick((t) => t + 1);
-    setAlertToast(`${t.confirmVisit} — Attendance registered for next mobile clinic!`);
+    setAlertToast(tr('Thank you. Your visit is confirmed.', 'Merci. Votre visite est confirmée.'));
     setTimeout(() => setAlertToast(null), 3500);
   };
 
@@ -121,7 +111,7 @@ export const PatientPortal: React.FC<PatientPortalProps> = ({
       });
       onDataMutated();
     }
-    setAlertToast(`${t.refillRequestedMsg} (${medicationName})`);
+    setAlertToast(tr(`Your refill request for ${medicationName} has been sent.`, `Votre demande de renouvellement pour ${medicationName} a été envoyée.`));
     setTimeout(() => setAlertToast(null), 3500);
   };
 
@@ -181,7 +171,7 @@ export const PatientPortal: React.FC<PatientPortalProps> = ({
     setPayingInvoiceId(null);
     setPortalTick((t) => t + 1);
     onDataMutated();
-    setAlertToast(`Payment of ${balance.toLocaleString()} XAF confirmed via ${momoProvider} (${txRef}).`);
+    setAlertToast(tr(`Payment of ${balance.toLocaleString()} XAF received (${momoProvider}, reference ${txRef}).`, `Paiement de ${balance.toLocaleString()} XAF reçu (${momoProvider}, référence ${txRef}).`));
     setTimeout(() => setAlertToast(null), 4000);
   };
 
@@ -245,153 +235,104 @@ export const PatientPortal: React.FC<PatientPortalProps> = ({
     setActivePatient(patient);
   };
 
+  // ---- view helpers (presentation only) ----
+  const visitsPg = usePagination(patientEncounters, { pageSize: 10, resetKey: activePatient?.id });
+  const fieldCls = `${controlCls} min-h-11 text-base`;
+  const doseText = (on: boolean) => (on ? tr('1 dose', '1 dose') : '—');
+  const money = (n: number) => `${n.toLocaleString()} XAF`;
+  const sentenceCase = (s: unknown) => { const v = String(s ?? '').replace(/_/g, ' ').toLowerCase(); return v ? v[0].toUpperCase() + v.slice(1) : '—'; };
+
   return (
-    <div className="max-w-4xl mx-auto px-4 sm:px-6 py-8 space-y-8">
+    <Page narrow>
+      <PageHeader
+        title={activePatient && !showSelfIntake ? tr(`Hello, ${activePatient.fullName}`, `Bonjour, ${activePatient.fullName}`) : tr('Welcome', 'Bienvenue')}
+        subtitle={tr('Your health record, medicines and next visits.', 'Votre dossier de santé, vos médicaments et vos prochaines visites.')}
+      />
+
       {gatewayRefused && (
-        <div role="alert" className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-xs text-rose-900">{GATEWAY_REFUSED}</div>
+        <div role="alert" className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-900">{GATEWAY_REFUSED}</div>
       )}
-      {/* Banner */}
-      <div className="text-center space-y-2">
-        <div className="w-12 h-12 rounded-2xl bg-teal-600 text-white flex items-center justify-center mx-auto shadow-sm">
-          <Heart className="w-6 h-6" />
-        </div>
-        <h1 className="text-2xl font-bold tracking-tight text-slate-900">
-          {t.patientPortalTitle}
-        </h1>
-        <p className="text-sm text-slate-500 max-w-md mx-auto">
-          {t.patientPortalSubtitle}
-        </p>
-      </div>
 
-      {/* Action Switch: Look Up Records or Start Self-Intake */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-        <button
-          onClick={() => {
-            setShowSelfIntake(false);
-            setIntakeSuccess(false);
-          }}
-          className={`p-5 rounded-2xl border text-left transition-all ${
-            !showSelfIntake
-              ? 'border-teal-600 bg-teal-50/50 shadow-xs'
-              : 'border-slate-200 bg-white hover:border-slate-300'
-          }`}
-        >
-          <Search className="w-6 h-6 text-teal-600 mb-2" />
-          <div className="font-bold text-slate-900 text-base">
-            Check My Medical Record
-          </div>
-          <div className="text-xs text-slate-500 mt-1">
-            View prescribed medicines, instructions, and next clinic dates.
-          </div>
-        </button>
-
-        <button
-          onClick={() => {
-            setShowSelfIntake(true);
-            setIntakeSuccess(false);
-          }}
-          className={`p-5 rounded-2xl border text-left transition-all ${
-            showSelfIntake
-              ? 'border-teal-600 bg-teal-50/50 shadow-xs'
-              : 'border-slate-200 bg-white hover:border-slate-300'
-          }`}
-        >
-          <ClipboardCheck className="w-6 h-6 text-teal-600 mb-2" />
-          <div className="font-bold text-slate-900 text-base">
-            {t.startSelfIntake}
-          </div>
-          <div className="text-xs text-slate-500 mt-1">
-            {t.selfIntakePrompt}
-          </div>
-        </button>
-      </div>
+      <Segmented
+        label={tr('What would you like to do?', 'Que souhaitez-vous faire ?')}
+        value={showSelfIntake ? 'intake' : 'record'}
+        onChange={(v) => { setShowSelfIntake(v === 'intake'); setIntakeSuccess(false); }}
+        options={[
+          { value: 'record', label: tr('My record', 'Mon dossier') },
+          { value: 'intake', label: tr('I am here for a visit', 'Je viens en consultation') },
+        ]}
+      />
 
       {!showSelfIntake ? (
-        /* Path A: Lookup Records */
-        <div className="space-y-6">
-          <div className="bg-white rounded-2xl p-6 border border-slate-200 shadow-xs">
-            <form onSubmit={handleLookup} className="space-y-4">
-              <label className="block text-xs font-semibold text-slate-700">
-                {t.enterClinicIdOrPhone}
-              </label>
-              <div className="flex gap-2">
-                <input
-                  type="text"
-                  required
-                  value={searchKey}
-                  onChange={(e) => setSearchKey(e.target.value)}
-                  placeholder="e.g. MC-2026-081 or phone number"
-                  className="flex-1 px-4 py-2.5 text-sm rounded-xl border border-slate-200 bg-slate-50 text-slate-900 focus:outline-none focus:ring-2 focus:ring-teal-500"
-                />
-                <button
-                  type="submit"
-                  className="px-6 py-2.5 rounded-xl bg-teal-600 hover:bg-teal-700 text-white font-semibold text-xs transition-colors shrink-0 shadow-xs cursor-pointer"
-                >
-                  {t.lookup}
-                </button>
-              </div>
-              <div className="pt-2 flex flex-wrap items-center gap-2">
-                <span className="text-xs font-semibold text-slate-400">
-                  Quick Kiosk Patient Profiles:
-                </span>
-                {allPatients.slice(0, 4).map((pat) => (
-                  <button
-                    key={pat.id}
-                    type="button"
-                    onClick={() => selectPatientProfile(pat)}
-                    className={`px-2.5 py-1 rounded-lg border text-xs font-semibold transition cursor-pointer ${
-                      activePatient?.id === pat.id
-                        ? 'border-teal-600 bg-teal-50 text-teal-800'
-                        : 'border-slate-200 bg-slate-50 text-slate-700 hover:border-teal-500'
-                    }`}
-                  >
-                    {pat.fullName} ({pat.clinicNumber})
-                  </button>
-                ))}
-              </div>
-            </form>
-          </div>
+        <>
+          {ownRecordOnly ? (
+            !activePatient && (
+              <Panel title={tr('Your record', 'Votre dossier')}>
+                <p data-testid="portal-not-linked" className="text-sm text-slate-600">
+                  {tr('Your account is not linked to a patient record yet. Please ask the front desk to link it.', 'Votre compte n’est pas encore relié à un dossier patient. Veuillez demander à l’accueil de le relier.')}
+                </p>
+              </Panel>
+            )
+          ) : (
+            <Panel title={tr('Find my record', 'Trouver mon dossier')}>
+              <form onSubmit={handleLookup} className="flex flex-wrap items-end gap-3">
+                <div className="flex-1 basis-64 min-w-0">
+                  <FormField label={tr('Clinic number, phone number or name', 'Numéro de dossier, téléphone ou nom')}>
+                    {(p) => (
+                      <input
+                        type="text"
+                        required
+                        {...p}
+                        value={searchKey}
+                        onChange={(e) => setSearchKey(e.target.value)}
+                        className={fieldCls}
+                      />
+                    )}
+                  </FormField>
+                </div>
+                <Button type="submit" className="min-h-11">{tr('Find my record', 'Trouver mon dossier')}</Button>
+              </form>
+            </Panel>
+          )}
 
-          {/* Results Card */}
           {searchPerformed && !activePatient && (
-            <div className="p-8 text-center bg-white rounded-2xl border border-slate-200 text-xs text-slate-500">
-              No matching clinical record found. Please verify your clinic number (e.g. MC-2026-081) or speak with a field nurse.
-            </div>
+            <EmptyState
+              title={tr('We could not find your record.', "Nous n'avons pas trouvé votre dossier.")}
+              body={tr('Check your clinic number or ask a nurse for help.', 'Vérifiez votre numéro de dossier ou demandez de l’aide à un infirmier.')}
+            />
           )}
 
           {activePatient && (
-            <div className="bg-white rounded-2xl p-6 border border-slate-200 shadow-xs space-y-6">
-              {/* Patient Header */}
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-100 pb-4">
-                <div>
-                  <h2 className="text-xl font-bold text-slate-900">
-                    {activePatient.fullName}
-                  </h2>
-                  <div className="text-xs text-slate-500 mt-1">
-                    <span>Expediente: {activePatient.clinicNumber}</span>
-                    <span className="mx-2">·</span>
-                    <span>{activePatient.village}</span>
-                    <span className="mx-2">·</span>
-                    <span>{activePatient.age} yrs</span>
-                  </div>
-                </div>
+            <>
+              {alertToast && (
+                <div role="status" className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-base text-emerald-900">{alertToast}</div>
+              )}
 
-                <div className="flex items-center gap-2 self-start sm:self-auto">
-                  <button
-                    type="button"
-                    onClick={() => setShowQRModal(true)}
-                    className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-teal-50 border border-teal-200 text-teal-700 hover:bg-teal-100 text-xs font-semibold transition-colors shadow-2xs"
-                  >
-                    <QrCode className="w-3.5 h-3.5" />
-                    <span>QR Health Pass</span>
-                  </button>
-                  <div className="px-3 py-1.5 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-semibold">
-                    Active Care Profile
+              <Panel
+                title={tr('My details', 'Mes informations')}
+                actions={<Button tone="plain" onClick={() => setShowQRModal(true)}>{tr('Show my QR code', 'Afficher mon code QR')}</Button>}
+              >
+                <dl className="grid grid-cols-2 sm:grid-cols-4 gap-4 text-base">
+                  <div className="min-w-0">
+                    <dt className="text-sm text-slate-600">{tr('Clinic number', 'Numéro de dossier')}</dt>
+                    <dd className="font-semibold text-slate-900 break-words">{activePatient.clinicNumber}</dd>
                   </div>
-                </div>
-              </div>
+                  <div className="min-w-0">
+                    <dt className="text-sm text-slate-600">{tr('Age', 'Âge')}</dt>
+                    <dd className="font-semibold text-slate-900">{activePatient.age} {tr('years', 'ans')}</dd>
+                  </div>
+                  <div className="min-w-0">
+                    <dt className="text-sm text-slate-600">{tr('Village', 'Village')}</dt>
+                    <dd className="font-semibold text-slate-900 break-words">{activePatient.village || '—'}</dd>
+                  </div>
+                  <div className="min-w-0">
+                    <dt className="text-sm text-slate-600">{tr('Phone', 'Téléphone')}</dt>
+                    <dd className="font-semibold text-slate-900 break-words">{activePatient.phone || '—'}</dd>
+                  </div>
+                </dl>
+              </Panel>
 
-              {/* Automated Alert System (Follow-up & Refill Reminders) */}
+              {/* Follow-up and refill reminders */}
               {(() => {
                 const today = new Date('2026-11-10T00:00:00Z');
                 const todayStr = '2026-11-10';
@@ -437,253 +378,135 @@ export const PatientPortal: React.FC<PatientPortalProps> = ({
                 });
 
                 const hasAlerts = overdueFollowUps.length > 0 || upcomingFollowUps.length > 0 || refillAlerts.length > 0;
-
-                if (!hasAlerts) {
-                  return (
-                    <div className="p-3.5 rounded-xl bg-emerald-50/60 border border-emerald-100 flex items-center justify-between text-xs">
-                      <div className="flex items-center gap-2 text-emerald-800">
-                        <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
-                        <span>All appointments and prescriptions are up to date. No pending clinical alerts.</span>
-                      </div>
-                      <span className="text-xs font-mono text-emerald-600 font-semibold">Active Care Normal</span>
-                    </div>
-                  );
-                }
+                const row = 'py-3 flex flex-wrap items-center justify-between gap-3';
 
                 return (
-                  <div className="space-y-3">
-                    <div className="flex items-center gap-2">
-                      <Bell className="w-4 h-4 text-teal-600" />
-                      <h3 className="text-xs font-bold uppercase tracking-wider text-slate-900">
-                        {t.alertsHeader}
-                      </h3>
-                    </div>
+                  <Panel title={tr('Coming up', 'À venir')}>
+                    <ul className="divide-y divide-slate-200/70 text-base">
+                      {overdueFollowUps.map((fu) => (
+                        <li key={fu.id} className={row}>
+                          <div className="min-w-0 flex-1 basis-56">
+                            <p className="font-medium text-slate-900 flex flex-wrap items-center gap-2">
+                              {tr('Follow-up visit', 'Visite de suivi')} <Badge tone="danger">{tr('Overdue', 'En retard')}</Badge>
+                            </p>
+                            <p className="text-sm text-slate-600">{tr('Was due on', 'Prévue le')} {fu.dueDate} · {fu.reason}</p>
+                          </div>
+                          <Button tone="plain" onClick={() => handleConfirmFollowUp(fu.id)}>{tr('Confirm I will come', 'Confirmer ma présence')}</Button>
+                        </li>
+                      ))}
 
-                    {/* Overdue Follow-Up Alert */}
-                    {overdueFollowUps.map((fu) => (
-                      <div
-                        key={fu.id}
-                        className="p-4 rounded-xl border border-rose-200 bg-rose-50/70 text-rose-950 text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-xs"
-                      >
-                        <div className="flex items-start gap-2.5">
-                          <AlertTriangle className="w-5 h-5 text-rose-600 shrink-0 mt-0.5" />
-                          <div>
-                            <div className="flex items-center gap-2">
-                              <span className="font-bold text-rose-700">
-                                {t.overdueFollowUpTitle}
-                              </span>
-                              <span className="text-xs uppercase font-bold tracking-wider px-1.5 py-0.5 rounded bg-rose-200 text-rose-900 font-mono">
-                                OVERDUE
-                              </span>
-                            </div>
-                            <p className="text-xs text-rose-800 mt-1">
-                              {t.overdueFollowUpDesc} <strong>{fu.dueDate}</strong> ({fu.reason}).
+                      {refillAlerts.filter((r) => r.isOverdue).map((refill, idx) => (
+                        <li key={`refill-overdue-${idx}`} className={row}>
+                          <div className="min-w-0 flex-1 basis-56">
+                            <p className="font-medium text-slate-900 flex flex-wrap items-center gap-2">
+                              {refill.medicationName} ({refill.dosage}) <Badge tone="warn">{tr('Finished', 'Terminé')}</Badge>
+                            </p>
+                            <p className="text-sm text-slate-600">{tr('Your medicine has run out. Please ask for more.', 'Votre médicament est terminé. Veuillez en redemander.')}</p>
+                          </div>
+                          <Button tone="plain" onClick={() => handleRequestRefill(refill.medicationName)}>{tr('Ask for a refill', 'Demander un renouvellement')}</Button>
+                        </li>
+                      ))}
+
+                      {upcomingFollowUps.map((fu) => (
+                        <li key={fu.id} className={row}>
+                          <div className="min-w-0 flex-1 basis-56">
+                            <p className="font-medium text-slate-900 flex flex-wrap items-center gap-2">
+                              {tr('Follow-up visit', 'Visite de suivi')} <Badge tone="info">{fu.dueDate}</Badge>
+                            </p>
+                            <p className="text-sm text-slate-600">{fu.reason}</p>
+                          </div>
+                          <Button tone="plain" onClick={() => handleConfirmFollowUp(fu.id)}>{tr('Confirm I will come', 'Confirmer ma présence')}</Button>
+                        </li>
+                      ))}
+
+                      {refillAlerts.filter((r) => !r.isOverdue).map((refill, idx) => (
+                        <li key={`refill-upcoming-${idx}`} className={row}>
+                          <div className="min-w-0 flex-1 basis-56">
+                            <p className="font-medium text-slate-900">{refill.medicationName}</p>
+                            <p className="text-sm text-slate-600">
+                              {tr(
+                                `${refill.remainingDays} days of medicine left (until ${refill.runoutDate}).`,
+                                `Il reste ${refill.remainingDays} jours de traitement (jusqu'au ${refill.runoutDate}).`,
+                              )}
                             </p>
                           </div>
-                        </div>
+                          <Button tone="plain" onClick={() => handleRequestRefill(refill.medicationName)}>{tr('Ask for a refill', 'Demander un renouvellement')}</Button>
+                        </li>
+                      ))}
 
-                        <button
-                          type="button"
-                          onClick={() => handleConfirmFollowUp(fu.id)}
-                          className="shrink-0 px-3.5 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-700 text-white font-semibold text-xs transition-colors self-start sm:self-auto shadow-xs"
-                        >
-                          {t.confirmVisit}
-                        </button>
-                      </div>
-                    ))}
+                      {!hasAlerts && (
+                        <li className="py-3 text-slate-600">{tr('Nothing to do right now. Your visits and medicines are up to date.', 'Rien à faire pour le moment. Vos visites et vos médicaments sont à jour.')}</li>
+                      )}
 
-                    {/* Overdue Refill Alerts */}
-                    {refillAlerts.filter((r) => r.isOverdue).map((refill, idx) => (
-                      <div
-                        key={`refill-overdue-${idx}`}
-                        className="p-4 rounded-xl border border-amber-200 bg-amber-50/70 text-amber-950 text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-xs"
-                      >
-                        <div className="flex items-start gap-2.5">
-                          <Pill className="w-5 h-5 text-amber-600 shrink-0 mt-0.5" />
-                          <div>
-                            <div className="flex items-center gap-2">
-                              <span className="font-bold text-amber-800">
-                                {t.overdueRefillTitle}: {refill.medicationName} ({refill.dosage})
-                              </span>
-                              <span className="text-xs uppercase font-bold tracking-wider px-1.5 py-0.5 rounded bg-amber-200 text-amber-900 font-mono">
-                                SUPPLY DEPLETED
-                              </span>
-                            </div>
-                            <p className="text-xs text-amber-800 mt-1">
-                              {t.refillDueNow}
-                            </p>
-                          </div>
-                        </div>
-
-                        <button
-                          type="button"
-                          onClick={() => handleRequestRefill(refill.medicationName)}
-                          className="shrink-0 px-3.5 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-700 text-white font-semibold text-xs transition-colors self-start sm:self-auto shadow-xs"
-                        >
-                          {t.requestRefill}
-                        </button>
-                      </div>
-                    ))}
-
-                    {/* Upcoming Follow-Up Alerts */}
-                    {upcomingFollowUps.map((fu) => (
-                      <div
-                        key={fu.id}
-                        className="p-3.5 rounded-xl border border-blue-200 bg-blue-50/60 text-blue-950 text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3"
-                      >
-                        <div className="flex items-start gap-2.5">
-                          <CalendarClock className="w-4 h-4 text-blue-600 shrink-0 mt-0.5" />
-                          <div>
-                            <div className="flex items-center gap-2">
-                              <span className="font-bold text-blue-800">
-                                {t.upcomingFollowUpTitle}
-                              </span>
-                              <span className="text-xs font-mono px-1.5 py-0.5 rounded bg-blue-100 text-blue-800 font-semibold">
-                                {fu.dueDate}
-                              </span>
-                            </div>
-                            <p className="text-xs text-blue-800 mt-0.5">
-                              {t.upcomingFollowUpDesc} {fu.dueDate} — {fu.reason}.
-                            </p>
-                          </div>
-                        </div>
-
-                        <button
-                          type="button"
-                          onClick={() => handleConfirmFollowUp(fu.id)}
-                          className="shrink-0 px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white font-semibold text-xs transition-colors self-start sm:self-auto"
-                        >
-                          {t.confirmVisit}
-                        </button>
-                      </div>
-                    ))}
-
-                    {/* Upcoming Refill Reminders */}
-                    {refillAlerts.filter((r) => !r.isOverdue).map((refill, idx) => (
-                      <div
-                        key={`refill-upcoming-${idx}`}
-                        className="p-3.5 rounded-xl border border-slate-200 bg-slate-50/70 text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3"
-                      >
-                        <div className="flex items-start gap-2.5">
-                          <Clock className="w-4 h-4 text-teal-600 shrink-0 mt-0.5" />
-                          <div>
-                            <span className="font-bold text-slate-900">
-                              {t.upcomingRefillTitle}: {refill.medicationName}
-                            </span>
-                            <p className="text-xs text-slate-600 mt-0.5">
-                              <strong>{refill.remainingDays}</strong> {t.refillDueIn} (Estimated runout: {refill.runoutDate}).
-                            </p>
-                          </div>
-                        </div>
-
-                        <button
-                          type="button"
-                          onClick={() => handleRequestRefill(refill.medicationName)}
-                          className="shrink-0 px-3 py-1.5 rounded-lg bg-teal-600 hover:bg-teal-700 text-white font-semibold text-xs transition-colors self-start sm:self-auto"
-                        >
-                          {t.requestRefill}
-                        </button>
-                      </div>
-                    ))}
-                  </div>
+                      <li className="py-3">
+                        <p className="font-medium text-slate-900">{tr('Next clinic visit in your area', 'Prochain passage de la clinique près de chez vous')}</p>
+                        <p className="text-sm text-slate-600">
+                          {tr(
+                            `Community Center Pavilion, ${activePatient.village}. Next Tuesday at 08:30.`,
+                            `Pavillon du centre communautaire, ${activePatient.village}. Mardi prochain à 08 h 30.`,
+                          )}
+                        </p>
+                      </li>
+                    </ul>
+                  </Panel>
                 );
               })()}
 
-              {alertToast && (
-                <div className="p-3.5 rounded-xl bg-teal-600 text-white text-xs font-semibold flex items-center gap-2 shadow-md">
-                  <CheckCircle2 className="w-4 h-4 shrink-0" />
-                  <span>{alertToast}</span>
-                </div>
-              )}
-
-              {/* Next Mobile Clinic Visit Date */}
-              <div className="bg-teal-50/70 rounded-xl p-4 border border-teal-100 flex items-center gap-3">
-                <MapPin className="w-5 h-5 text-teal-600 shrink-0" />
-                <div className="text-xs">
-                  <span className="font-semibold text-teal-900 block">
-                    {t.nextVanVisit}
-                  </span>
-                  <span className="text-teal-700">
-                    Community Center Pavilion, <strong>{activePatient.village}</strong> — Next Tuesday at 08:30 AM
-                  </span>
-                </div>
-              </div>
-
-              {/* Prescriptions & Dosing Visual Instructions */}
-              <div className="space-y-4">
-                <h3 className="text-base font-bold text-slate-900 flex items-center gap-2">
-                  <Pill className="w-5 h-5 text-teal-600" />
-                  <span>{t.myCarePlan}</span>
-                </h3>
-
+              <Panel title={tr('My medicines', 'Mes médicaments')}>
                 {patientEncounters.length === 0 || patientEncounters[0].prescriptions.length === 0 ? (
-                  <div className="p-4 rounded-xl bg-slate-50 text-xs text-slate-500 text-center">
-                    No active medications recorded for this patient.
-                  </div>
+                  <p className="text-base text-slate-600">{tr('You have no medicines to take right now.', "Vous n'avez aucun médicament à prendre pour le moment.")}</p>
                 ) : (
-                  <div className="space-y-3">
-                    {patientEncounters[0].prescriptions.map((p, idx) => (
-                      <div
-                        key={idx}
-                        className="p-4 rounded-xl border border-slate-200 bg-slate-50/50 space-y-3"
-                      >
-                        <div className="flex items-center justify-between">
-                          <div>
-                            <span className="text-sm font-bold text-slate-900">
-                              {p.medicationName}
-                            </span>
-                            <span className="text-xs text-slate-500 ml-2 font-mono">
-                              ({p.dosage})
-                            </span>
-                          </div>
-                          <span className="text-xs font-mono font-bold text-teal-600">
-                            {p.quantityDispensed} dispensed
-                          </span>
-                        </div>
-
-                        {/* Visual Dosing Icons */}
-                        <div className="grid grid-cols-3 gap-2 pt-2 border-t border-slate-200 text-center">
-                          <div className="p-2 rounded-lg bg-white border border-slate-200">
-                            <Sun className="w-4 h-4 text-amber-500 mx-auto mb-1" />
-                            <span className="text-xs font-semibold text-slate-700 block">
-                              Morning
-                            </span>
-                            <span className="text-xs text-slate-500">
-                              {p.frequency.includes('OD') || p.frequency.includes('BD') || p.frequency.includes('3 times') || p.frequency.includes('fois') || p.frequency.includes('veces') ? '1 Dose' : '—'}
-                            </span>
-                          </div>
-
-                          <div className="p-2 rounded-lg bg-white border border-slate-200">
-                            <Sunset className="w-4 h-4 text-orange-500 mx-auto mb-1" />
-                            <span className="text-xs font-semibold text-slate-700 block">
-                              Midday
-                            </span>
-                            <span className="text-xs text-slate-500">
-                              {p.frequency.includes('3 times') || p.frequency.includes('fois') || p.frequency.includes('veces') ? '1 Dose' : '—'}
-                            </span>
-                          </div>
-
-                          <div className="p-2 rounded-lg bg-white border border-slate-200">
-                            <Moon className="w-4 h-4 text-indigo-400 mx-auto mb-1" />
-                            <span className="text-xs font-semibold text-slate-700 block">
-                              Night
-                            </span>
-                            <span className="text-xs text-slate-500">
-                              {p.frequency.includes('BD') || p.frequency.includes('3 times') || p.frequency.includes('fois') || p.frequency.includes('veces') ? '1 Dose' : '—'}
-                            </span>
-                          </div>
-                        </div>
-
-                        <div className="text-xs text-slate-600 italic bg-white p-2 rounded-md">
-                          Advice: {p.instructions}
-                        </div>
-                      </div>
-                    ))}
-                  </div>
+                  <ul className="divide-y divide-slate-200/70">
+                    {patientEncounters[0].prescriptions.map((p, idx) => {
+                      const three = p.frequency.includes('3 times') || p.frequency.includes('fois') || p.frequency.includes('veces');
+                      const morning = p.frequency.includes('OD') || p.frequency.includes('BD') || three;
+                      const night = p.frequency.includes('BD') || three;
+                      return (
+                        <li key={idx} className="py-4 first:pt-0 last:pb-0 space-y-3">
+                          <p className="text-base font-semibold text-slate-900">
+                            {p.medicationName} <span className="font-normal text-slate-600">({p.dosage})</span>
+                          </p>
+                          {p.quantityDispensed ? <p className="text-sm text-slate-600 tabular-nums">{tr(`${p.quantityDispensed} given to you`, `${p.quantityDispensed} remis`)}</p> : null}
+                          <dl className="grid grid-cols-3 gap-3 text-center">
+                            {[
+                              { label: tr('Morning', 'Matin'), on: morning },
+                              { label: tr('Midday', 'Midi'), on: three },
+                              { label: tr('Night', 'Soir'), on: night },
+                            ].map((slot) => (
+                              <div key={slot.label} className="rounded-lg border border-slate-200/70 py-2">
+                                <dt className="text-sm text-slate-600">{slot.label}</dt>
+                                <dd className={`text-base font-semibold ${slot.on ? 'text-slate-900' : 'text-slate-400'}`}>{doseText(slot.on)}</dd>
+                              </div>
+                            ))}
+                          </dl>
+                          {p.instructions && <p className="text-base text-slate-700">{p.instructions}</p>}
+                        </li>
+                      );
+                    })}
+                  </ul>
                 )}
-              </div>
+              </Panel>
 
-              {/* My Insurance Coverage & Hospital Bills (Self-Service MoMo Settlement) */}
+              <Panel title={tr('Recent visits', 'Visites récentes')}>
+                {patientEncounters.length === 0 ? (
+                  <p className="text-base text-slate-600">{tr('No visits yet.', 'Aucune visite pour le moment.')}</p>
+                ) : (
+                  <ul className="divide-y divide-slate-200/70 text-base">
+                    {visitsPg.pageItems.map((enc) => (
+                      <li key={enc.id} className="py-3 first:pt-0 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+                        <div className="min-w-0">
+                          <p className="font-medium text-slate-900">{enc.primaryDiagnosis || enc.chiefComplaint}</p>
+                          <p className="text-sm text-slate-600">{enc.clinicianName}</p>
+                        </div>
+                        <span className="text-sm text-slate-600 tabular-nums whitespace-nowrap">{enc.date}</span>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+                <Pagination {...visitsPg.bar} language={language} />
+              </Panel>
+
+              {/* Insurance and bills */}
               {(() => {
                 void portalTick;
                 const policies = offlineDb
@@ -694,362 +517,199 @@ export const PatientPortal: React.FC<PatientPortalProps> = ({
                   .filter((inv) => inv.patientId === activePatient.id);
 
                 return (
-                  <div className="pt-4 border-t border-slate-100 space-y-4">
-                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                      <h3 className="text-base font-bold text-slate-900 flex items-center gap-2">
-                        <CreditCard className="w-5 h-5 text-teal-600" />
-                        <span>Insurance Coverage & Hospital Statements</span>
-                      </h3>
-                      {policies.length > 0 ? (
-                        <div className="px-3 py-1 rounded-lg bg-teal-50 border border-teal-200 text-teal-800 text-xs font-bold flex items-center gap-1.5">
-                          <ShieldCheck className="w-3.5 h-3.5 text-teal-600" />
-                          <span>
-                            {policies[0].provider} Policy #{policies[0].policyNumber} ({policies[0].coverageLevel} Tier)
-                          </span>
-                        </div>
-                      ) : (
-                        <span className="text-xs text-slate-400">
-                          Self-Pay Tier (No active CNPS/Mutuelle policy linked)
-                        </span>
-                      )}
-                    </div>
+                  <Panel title={tr('My bills', 'Mes factures')}>
+                    <p className="text-base text-slate-700 mb-3">
+                      {policies.length > 0
+                        ? tr(
+                          `Insurance: ${policies[0].provider}, policy ${policies[0].policyNumber} (${policies[0].coverageLevel}).`,
+                          `Assurance : ${policies[0].provider}, police ${policies[0].policyNumber} (${policies[0].coverageLevel}).`,
+                        )
+                        : tr('No insurance on file.', 'Aucune assurance enregistrée.')}
+                    </p>
 
                     {invoices.length === 0 ? (
-                      <div className="p-4 rounded-xl bg-slate-50 text-xs text-slate-500 text-center">
-                        No open or historical hospital invoices for this patient record.
-                      </div>
+                      <p className="text-base text-slate-600">{tr('You have no bills.', "Vous n'avez aucune facture.")}</p>
                     ) : (
-                      <div className="space-y-3">
+                      <ul className="divide-y divide-slate-200/70">
                         {invoices.map((inv) => {
                           const balance = Math.max(0, inv.balanceDue);
                           return (
-                            <div
-                              key={inv.id}
-                              className="p-4 rounded-xl border border-slate-200 bg-slate-50/50 space-y-3"
-                            >
-                              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                                <div>
-                                  <div className="flex items-center gap-2">
-                                    <span className="text-xs font-mono font-bold text-slate-900">
-                                      Invoice #{inv.id.toUpperCase()}
-                                    </span>
-                                    <span
-                                      className={`text-xs font-bold uppercase px-2 py-0.5 rounded-md ${
-                                        balance === 0
-                                          ? 'bg-emerald-100 text-emerald-800'
-                                          : 'bg-amber-100 text-amber-800'
-                                      }`}
-                                    >
-                                      {balance === 0 ? 'PAID IN FULL' : `${balance.toLocaleString()} XAF DUE`}
-                                    </span>
-                                  </div>
-                                  <div className="text-xs text-slate-500 mt-0.5">
-                                    Subtotal: {inv.subtotal.toLocaleString()} XAF · Insurance Deduction:{' '}
-                                    {inv.discount.toLocaleString()} XAF · Net Payable:{' '}
-                                    {inv.totalAmount.toLocaleString()} XAF
-                                  </div>
+                            <li key={inv.id} className="py-4 first:pt-0 last:pb-0 space-y-3">
+                              <div className="flex flex-wrap items-center justify-between gap-3">
+                                <div className="min-w-0">
+                                  <p className="text-base font-medium text-slate-900 flex flex-wrap items-center gap-2">
+                                    {tr('Bill', 'Facture')} {inv.id.toUpperCase()}
+                                    <Badge tone={balance === 0 ? 'ok' : 'warn'}>
+                                      {balance === 0 ? tr('Paid', 'Payée') : tr(`${money(balance)} to pay`, `${money(balance)} à payer`)}
+                                    </Badge>
+                                  </p>
+                                  <p className="text-sm text-slate-600 tabular-nums">
+                                    {tr('Total', 'Total')} {money(inv.totalAmount)}
+                                    {inv.discount > 0 && <> · {tr('insurance paid', 'assurance')} {money(inv.discount)}</>}
+                                  </p>
                                 </div>
 
-                                <div className="flex items-center gap-2 self-start sm:self-auto">
-                                  <button
-                                    type="button"
-                                    onClick={() => setViewingReceiptInvoice(inv)}
-                                    className="px-3 py-1.5 rounded-lg border border-slate-200 hover:bg-slate-100 text-slate-700 text-xs font-semibold flex items-center gap-1 cursor-pointer"
-                                  >
-                                    <FileText className="w-3.5 h-3.5" />
-                                    <span>Statement</span>
-                                  </button>
-
+                                <div className="flex flex-wrap items-center gap-2">
                                   {balance > 0 && payingInvoiceId !== inv.id && (
-                                    <button
-                                      type="button"
-                                      onClick={() => setPayingInvoiceId(inv.id)}
-                                      className="px-3.5 py-1.5 rounded-lg bg-teal-700 hover:bg-teal-800 text-white text-xs font-bold flex items-center gap-1.5 cursor-pointer"
-                                    >
-                                      <Smartphone className="w-3.5 h-3.5" />
-                                      <span>Pay via USSD</span>
-                                    </button>
+                                    <Button onClick={() => setPayingInvoiceId(inv.id)}>{tr('Pay with mobile money', 'Payer par Mobile Money')}</Button>
                                   )}
+                                  <Button tone="plain" onClick={() => setViewingReceiptInvoice(inv)}>{tr('View details', 'Voir le détail')}</Button>
                                 </div>
                               </div>
 
                               {payingInvoiceId === inv.id && (
-                                <div className="p-3.5 rounded-xl bg-white border border-teal-200 space-y-3 text-xs">
-                                  <div className="font-bold text-slate-900">
-                                    Instant Mobile Money USSD Settlement ({balance.toLocaleString()} XAF)
-                                  </div>
+                                <div className="border-t border-slate-200/70 pt-3 space-y-3">
                                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                                    <div>
-                                      <label className="block text-xs font-semibold text-slate-500 mb-1">
-                                        Mobile Money Operator
-                                      </label>
-                                      <select
-                                        value={momoProvider}
-                                        onChange={(e) => setMomoProvider(e.target.value as MobileMoneyProvider)}
-                                        className="w-full px-3 py-2 rounded-lg border border-slate-200 bg-slate-50 text-slate-900 font-semibold"
-                                      >
-                                        <option value="MTN MoMo">MTN Mobile Money (*126#)</option>
-                                        <option value="Orange Money">Orange Money (*150#)</option>
-                                      </select>
-                                    </div>
-                                    <div>
-                                      <label className="block text-xs font-semibold text-slate-500 mb-1">
-                                        Subscriber Phone Number
-                                      </label>
-                                      <input
-                                        type="text"
-                                        value={momoPhone}
-                                        onChange={(e) => setMomoPhone(e.target.value)}
-                                        className="w-full px-3 py-2 rounded-lg border border-slate-200 bg-slate-50 text-slate-900 font-mono"
-                                      />
-                                    </div>
+                                    <FormField label={tr('Mobile money service', 'Service Mobile Money')}>
+                                      {(p) => (
+                                        <select {...p} value={momoProvider} onChange={(e) => setMomoProvider(e.target.value as MobileMoneyProvider)} className={fieldCls}>
+                                          <option value="MTN MoMo">MTN Mobile Money</option>
+                                          <option value="Orange Money">Orange Money</option>
+                                        </select>
+                                      )}
+                                    </FormField>
+                                    <FormField label={tr('Phone number', 'Numéro de téléphone')}>
+                                      {(p) => (
+                                        <input type="text" inputMode="tel" {...p} value={momoPhone} onChange={(e) => setMomoPhone(e.target.value)} className={fieldCls} />
+                                      )}
+                                    </FormField>
                                   </div>
                                   {rcApi && (
-                                    <div className="space-y-2" aria-label={gt('Manual mobile-money entry')}>
-                                      <label className="block text-xs font-semibold text-slate-500 mb-1">
-                                        {gt('Transaction reference (from the SMS or receipt)')}
-                                        <input type="text" value={momoRef} onChange={(e) => setMomoRef(e.target.value)} className="w-full px-3 py-2 rounded-lg border border-slate-200 bg-slate-50 font-mono" />
-                                      </label>
-                                      <label className="block text-xs font-semibold text-slate-500 mb-1">
-                                        {gt('Proof (SMS text or receipt number)')}
-                                        <input type="text" maxLength={500} value={momoProof} onChange={(e) => setMomoProof(e.target.value)} className="w-full px-3 py-2 rounded-lg border border-slate-200 bg-slate-50 font-mono" />
-                                      </label>
-                                      {manualPayment && <div data-testid="reconciliation-state">{gt('Reconciliation')}: {gt('Pending reconciliation')} ({manualPayment.reference})</div>}
-                                      {manualMsg && <div role={manualMsg.kind === 'err' ? 'alert' : 'status'} className={manualMsg.kind === 'err' ? 'text-rose-700' : 'text-emerald-700'}>{manualMsg.text}</div>}
+                                    <div className="space-y-3" aria-label={gt('Manual mobile-money entry')}>
+                                      <FormField label={gt('Transaction reference (from the SMS or receipt)')}>
+                                        {(p) => <input type="text" {...p} value={momoRef} onChange={(e) => setMomoRef(e.target.value)} className={fieldCls} />}
+                                      </FormField>
+                                      <FormField label={gt('Proof (SMS text or receipt number)')}>
+                                        {(p) => <input type="text" maxLength={500} {...p} value={momoProof} onChange={(e) => setMomoProof(e.target.value)} className={fieldCls} />}
+                                      </FormField>
+                                      {manualPayment && <div data-testid="reconciliation-state" className="text-sm text-slate-700">{gt('Reconciliation')}: {gt('Pending reconciliation')} ({manualPayment.reference})</div>}
+                                      {manualMsg && <div role={manualMsg.kind === 'err' ? 'alert' : 'status'} className={`text-sm ${manualMsg.kind === 'err' ? 'text-red-700' : 'text-emerald-700'}`}>{manualMsg.text}</div>}
                                     </div>
                                   )}
-                                  <div className="flex justify-end gap-2">
-                                    <button
-                                      type="button"
-                                      onClick={() => setPayingInvoiceId(null)}
-                                      className="px-3 py-1.5 rounded-lg border border-slate-200 text-slate-600 font-semibold cursor-pointer"
-                                    >
-                                      Cancel
-                                    </button>
-                                    <button
-                                      type="button"
-                                      onClick={() => handlePayPatientInvoice(inv)}
-                                      className="px-4 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold cursor-pointer"
-                                    >
-                                      Confirm USSD Push ({balance.toLocaleString()} XAF)
-                                    </button>
+                                  <div className="flex flex-wrap justify-end gap-2">
+                                    <Button tone="plain" onClick={() => setPayingInvoiceId(null)}>{tr('Cancel', 'Annuler')}</Button>
+                                    <Button onClick={() => handlePayPatientInvoice(inv)}>{tr(`Pay ${money(balance)}`, `Payer ${money(balance)}`)}</Button>
                                   </div>
                                 </div>
                               )}
-                            </div>
+                            </li>
                           );
                         })}
-                      </div>
+                      </ul>
                     )}
-                  </div>
+                  </Panel>
                 );
               })()}
 
-              {/* Historical Vitals Trend Line Chart */}
-              <div className="pt-2 border-t border-slate-100">
-                <VitalsTrendChart
-                  patientId={activePatient.id}
-                  patientName={activePatient.fullName}
-                  language={language}
-                />
-              </div>
-            </div>
+              <VitalsTrendChart
+                patientId={activePatient.id}
+                patientName={activePatient.fullName}
+                language={language}
+              />
+            </>
           )}
-        </div>
+        </>
       ) : (
-        /* Path B: Self-Intake Pre-Consultation Form */
-        <div className="bg-white rounded-2xl p-6 sm:p-8 border border-slate-200 shadow-xs space-y-6">
+        <Panel title={intakeSuccess ? undefined : tr('Tell us about your visit', 'Parlez-nous de votre visite')}>
           {intakeSuccess ? (
-            <div className="py-12 text-center space-y-4">
-              <div className="w-14 h-14 rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center mx-auto">
-                <CheckCircle2 className="w-8 h-8" />
-              </div>
-              <h2 className="text-xl font-bold text-slate-900">
-                Pre-Consultation Submitted!
-              </h2>
-              <p className="text-xs text-slate-600 max-w-sm mx-auto">
-                Your intake number is <strong>{activePatient?.clinicNumber}</strong>. Please take a seat in the waiting tent. The triage nurse will call your name next.
+            <div className="py-8 text-center space-y-3">
+              <h2 className="text-xl font-semibold text-slate-900">{tr('Thank you. You are on the waiting list.', "Merci. Vous êtes sur la liste d'attente.")}</h2>
+              <p className="text-base text-slate-700 max-w-md mx-auto">
+                {tr('Your clinic number is', 'Votre numéro de dossier est')} <strong>{activePatient?.clinicNumber}</strong>.{' '}
+                {tr('Please take a seat. A nurse will call your name.', 'Veuillez vous asseoir. Un infirmier vous appellera.')}
               </p>
-              <button
+              <Button
+                className="min-h-11"
                 onClick={() => {
                   setShowSelfIntake(false);
                   setIntakeSuccess(false);
                 }}
-                className="px-6 py-2.5 rounded-xl bg-teal-600 text-white font-semibold text-xs shadow-xs"
               >
-                Done
-              </button>
+                {tr('Done', 'Terminer')}
+              </Button>
             </div>
           ) : (
-            <form onSubmit={handleSelfIntakeSubmit} className="space-y-5 text-xs">
-              <h2 className="text-lg font-bold text-slate-900 border-b border-slate-100 pb-3">
-                Pre-Consultation Self-Intake Form
-              </h2>
-
+            <form onSubmit={handleSelfIntakeSubmit} className="space-y-4">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div>
-                  <label className="block font-semibold text-slate-700 mb-1">
-                    Your Full Name *
-                  </label>
-                  <input
-                    type="text"
-                    required
-                    value={intakeName}
-                    onChange={(e) => setIntakeName(e.target.value)}
-                    placeholder="e.g. Jean Baptiste"
-                    className="w-full px-3.5 py-2.5 rounded-lg border border-slate-200 bg-slate-50 text-slate-900 text-sm"
-                  />
-                </div>
+                <FormField label={tr('Full name', 'Nom complet')} required>
+                  {(p) => <input type="text" required {...p} value={intakeName} onChange={(e) => setIntakeName(e.target.value)} className={fieldCls} />}
+                </FormField>
+                <FormField label={tr('Village or neighbourhood', 'Village ou quartier')} required>
+                  {(p) => <input type="text" required {...p} value={intakeVillage} onChange={(e) => setIntakeVillage(e.target.value)} className={fieldCls} />}
+                </FormField>
+              </div>
 
-                <div>
-                  <label className="block font-semibold text-slate-700 mb-1">
-                    Your Village / Community *
-                  </label>
-                  <input
-                    type="text"
-                    required
-                    value={intakeVillage}
-                    onChange={(e) => setIntakeVillage(e.target.value)}
-                    placeholder="e.g. Maya Valley"
-                    className="w-full px-3.5 py-2.5 rounded-lg border border-slate-200 bg-slate-50 text-slate-900 text-sm"
-                  />
+              <div className="grid grid-cols-2 sm:grid-cols-3 gap-4">
+                <FormField label={tr('Age', 'Âge')}>
+                  {(p) => (
+                    <input type="number" min="1" max="110" {...p} value={intakeAge} onChange={(e) => setIntakeAge(parseInt(e.target.value, 10))} className={`${fieldCls} tabular-nums`} />
+                  )}
+                </FormField>
+                <FormField label={tr('Sex', 'Sexe')}>
+                  {(p) => (
+                    <select {...p} value={intakeGender} onChange={(e) => setIntakeGender(e.target.value as any)} className={fieldCls}>
+                      <option value="female">{tr('Female', 'Femme')}</option>
+                      <option value="male">{tr('Male', 'Homme')}</option>
+                      <option value="other">{tr('Other', 'Autre')}</option>
+                    </select>
+                  )}
+                </FormField>
+                <div className="col-span-2 sm:col-span-1">
+                  <FormField label={tr('Phone number', 'Numéro de téléphone')}>
+                    {(p) => <input type="text" inputMode="tel" {...p} value={intakePhone} onChange={(e) => setIntakePhone(e.target.value)} className={fieldCls} />}
+                  </FormField>
                 </div>
               </div>
 
-              <div className="grid grid-cols-3 gap-3">
-                <div>
-                  <label className="block font-semibold text-slate-700 mb-1">
-                    Age
-                  </label>
-                  <input
-                    type="number"
-                    min="1"
-                    max="110"
-                    value={intakeAge}
-                    onChange={(e) => setIntakeAge(parseInt(e.target.value, 10))}
-                    className="w-full px-3.5 py-2.5 rounded-lg border border-slate-200 bg-slate-50 text-slate-900 text-sm font-mono"
-                  />
-                </div>
+              <FormField label={t.qReasonForVisit} required>
+                {(p) => (
+                  <textarea rows={3} required {...p} value={intakeReason} onChange={(e) => setIntakeReason(e.target.value)} placeholder={t.qReasonPlaceholder} className={`${controlCls} text-base`} />
+                )}
+              </FormField>
 
-                <div>
-                  <label className="block font-semibold text-slate-700 mb-1">
-                    Gender
-                  </label>
-                  <select
-                    value={intakeGender}
-                    onChange={(e) => setIntakeGender(e.target.value as any)}
-                    className="w-full px-3.5 py-2.5 rounded-lg border border-slate-200 bg-slate-50 text-slate-900 text-sm"
-                  >
-                    <option value="female">Female</option>
-                    <option value="male">Male</option>
-                    <option value="other">Other</option>
-                  </select>
-                </div>
-
-                <div>
-                  <label className="block font-semibold text-slate-700 mb-1">
-                    Phone Number
-                  </label>
-                  <input
-                    type="text"
-                    value={intakePhone}
-                    onChange={(e) => setIntakePhone(e.target.value)}
-                    placeholder="+1 555-..."
-                    className="w-full px-3.5 py-2.5 rounded-lg border border-slate-200 bg-slate-50 text-slate-900 text-sm"
-                  />
-                </div>
+              <div className="grid grid-cols-2 gap-4">
+                <FormField label={t.qDuration}>
+                  {(p) => (
+                    <input type="number" min="1" {...p} value={intakeDuration} onChange={(e) => setIntakeDuration(parseInt(e.target.value, 10))} className={`${fieldCls} tabular-nums`} />
+                  )}
+                </FormField>
+                <FormField label={tr('Unit', 'Unité')}>
+                  {(p) => (
+                    <select {...p} value={intakeDurationUnit} onChange={(e) => setIntakeDurationUnit(e.target.value as any)} className={fieldCls}>
+                      <option value="hours">{t.durationHours}</option>
+                      <option value="days">{t.durationDays}</option>
+                      <option value="weeks">{t.durationWeeks}</option>
+                    </select>
+                  )}
+                </FormField>
               </div>
 
-              {/* Reason for visit */}
-              <div>
-                <label className="block font-semibold text-slate-700 mb-1 text-sm">
-                  {t.qReasonForVisit} *
-                </label>
-                <textarea
-                  rows={2}
-                  required
-                  value={intakeReason}
-                  onChange={(e) => setIntakeReason(e.target.value)}
-                  placeholder={t.qReasonPlaceholder}
-                  className="w-full px-3.5 py-2.5 rounded-lg border border-slate-200 bg-slate-50 text-slate-900 text-sm"
+              <div className="space-y-2">
+                <p className="text-sm font-medium text-slate-800">{t.qPriorMeds}</p>
+                <Segmented
+                  label={t.qPriorMeds}
+                  value={intakePriorMeds ? 'yes' : 'no'}
+                  onChange={(v) => setIntakePriorMeds(v === 'yes')}
+                  options={[{ value: 'no', label: t.no }, { value: 'yes', label: t.yes }]}
                 />
-              </div>
-
-              {/* Duration */}
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block font-semibold text-slate-700 mb-1">
-                    {t.qDuration}
-                  </label>
-                  <input
-                    type="number"
-                    min="1"
-                    value={intakeDuration}
-                    onChange={(e) => setIntakeDuration(parseInt(e.target.value, 10))}
-                    className="w-full px-3.5 py-2 rounded-lg border border-slate-200 bg-slate-50 text-slate-900 text-sm font-mono"
-                  />
-                </div>
-                <div>
-                  <label className="block font-semibold text-slate-700 mb-1">
-                    Unit
-                  </label>
-                  <select
-                    value={intakeDurationUnit}
-                    onChange={(e) => setIntakeDurationUnit(e.target.value as any)}
-                    className="w-full px-3.5 py-2 rounded-lg border border-slate-200 bg-slate-50 text-slate-900 text-sm"
-                  >
-                    <option value="hours">{t.durationHours}</option>
-                    <option value="days">{t.durationDays}</option>
-                    <option value="weeks">{t.durationWeeks}</option>
-                  </select>
-                </div>
-              </div>
-
-              {/* Prior Meds */}
-              <div className="space-y-2 pt-2 border-t border-slate-100">
-                <label className="block font-semibold text-slate-700">
-                  {t.qPriorMeds}
-                </label>
-                <div className="flex gap-2">
-                  <button
-                    type="button"
-                    onClick={() => setIntakePriorMeds(false)}
-                    className={`px-4 py-2 rounded-lg font-medium border ${
-                      !intakePriorMeds ? 'bg-slate-900 text-white' : 'bg-slate-100 text-slate-700'
-                    }`}
-                  >
-                    {t.no}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setIntakePriorMeds(true)}
-                    className={`px-4 py-2 rounded-lg font-medium border ${
-                      intakePriorMeds ? 'bg-teal-600 text-white' : 'bg-slate-100 text-slate-700'
-                    }`}
-                  >
-                    {t.yes}
-                  </button>
-                </div>
                 {intakePriorMeds && (
                   <input
                     type="text"
+                    aria-label={t.qMedDetailsPlaceholder}
                     value={intakeMedDetails}
                     onChange={(e) => setIntakeMedDetails(e.target.value)}
                     placeholder={t.qMedDetailsPlaceholder}
-                    className="w-full px-3.5 py-2 rounded-lg border border-slate-200 bg-slate-50 text-slate-900 mt-1 text-sm"
+                    className={fieldCls}
                   />
                 )}
               </div>
 
-              <button
-                type="submit"
-                className="w-full py-3 rounded-xl bg-teal-600 hover:bg-teal-700 text-white font-bold text-sm shadow-md transition-colors mt-4"
-              >
-                Submit Self-Intake
-              </button>
+              <div className="flex justify-end pt-2">
+                <Button type="submit" className="min-h-11">{tr('Send', 'Envoyer')}</Button>
+              </div>
             </form>
           )}
-        </div>
+        </Panel>
       )}
 
       {showQRModal && activePatient && (
@@ -1060,87 +720,59 @@ export const PatientPortal: React.FC<PatientPortalProps> = ({
         />
       )}
 
-      {/* Printable Official Statement & MoMo Receipt Modal */}
+      {/* Dialog: bill details, printable */}
       {viewingReceiptInvoice && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/70 p-4 backdrop-blur-xs overflow-y-auto">
-          <div className="bg-white w-full max-w-xl rounded-2xl border border-slate-200 p-6 sm:p-7 shadow-sm space-y-4 my-6">
-            <div className="flex items-start justify-between border-b border-slate-200 pb-3">
-              <div>
-                <div className="text-xs font-bold text-teal-700 uppercase tracking-widest">
-                  MINSANTE Health Facility Statement
-                </div>
-                <h3 className="text-base font-black text-slate-900 uppercase tracking-tight">
-                  Official Patient Receipt & Invoice #{viewingReceiptInvoice.id.toUpperCase()}
-                </h3>
-                <p className="text-xs font-mono text-slate-500">
-                  Beneficiary: {viewingReceiptInvoice.patientName} ({viewingReceiptInvoice.patientId})
-                </p>
+        <div className="fixed inset-0 z-50 flex items-start sm:items-center justify-center bg-slate-900/50 p-4 overflow-y-auto">
+          <div role="dialog" aria-modal="true" aria-label={tr('Bill details', 'Détail de la facture')} className="bg-white w-full max-w-xl rounded-2xl border border-slate-200 shadow-lg my-auto p-5 space-y-4">
+            <div className="flex items-start justify-between gap-3">
+              <div className="min-w-0">
+                <h2 className="text-base font-semibold text-slate-900">{tr('Bill', 'Facture')} {viewingReceiptInvoice.id.toUpperCase()}</h2>
+                <p className="text-sm text-slate-600 break-words">{viewingReceiptInvoice.patientName} · {tr('Status', 'Statut')}: {sentenceCase(viewingReceiptInvoice.status)}</p>
               </div>
-              <button
-                type="button"
-                onClick={() => setViewingReceiptInvoice(null)}
-                className="p-1 rounded-lg border border-slate-200 text-slate-500 hover:text-slate-900 cursor-pointer"
-              >
-                <X className="w-4 h-4" />
-              </button>
+              <Badge tone={viewingReceiptInvoice.balanceDue === 0 ? 'ok' : 'warn'}>
+                {viewingReceiptInvoice.balanceDue === 0 ? tr('Paid', 'Payée') : tr('To pay', 'À payer')}
+              </Badge>
             </div>
 
-            <div className="space-y-2 border border-slate-200 rounded-xl p-3 bg-slate-50/50 text-xs">
-              <div className="font-bold text-slate-700 text-xs uppercase tracking-wider mb-1">
-                Itemized Clinical Services
-              </div>
+            <ul className="divide-y divide-slate-200/70 text-sm">
               {viewingReceiptInvoice.lines.map((ln) => (
-                <div key={ln.id} className="flex justify-between items-center py-1 border-b border-slate-100 last:border-none">
-                  <div>
-                    <span className="font-semibold text-slate-900">{ln.description}</span>
-                    <span className="text-xs text-slate-400 ml-1.5 font-mono">({ln.quantity}x @ {ln.unitPrice.toLocaleString()} XAF)</span>
-                  </div>
-                  <span className="font-mono font-bold text-slate-900">{ln.total.toLocaleString()} XAF</span>
-                </div>
+                <li key={ln.id} className="py-2 flex items-start justify-between gap-3">
+                  <span className="min-w-0 text-slate-900">
+                    {ln.description} <span className="text-slate-500 tabular-nums">({ln.quantity} × {money(ln.unitPrice)})</span>
+                  </span>
+                  <span className="shrink-0 font-medium text-slate-900 tabular-nums">{money(ln.total)}</span>
+                </li>
               ))}
-            </div>
+            </ul>
 
-            <div className="space-y-1.5 text-xs pt-1 border-t border-slate-100">
-              <div className="flex justify-between text-slate-500">
-                <span>Gross Subtotal:</span>
-                <span className="font-mono font-semibold">{viewingReceiptInvoice.subtotal.toLocaleString()} XAF</span>
+            <dl className="space-y-1.5 text-sm border-t border-slate-200 pt-3">
+              <div className="flex justify-between gap-3 text-slate-600">
+                <dt>{tr('Subtotal', 'Sous-total')}</dt>
+                <dd className="tabular-nums">{money(viewingReceiptInvoice.subtotal)}</dd>
               </div>
               {viewingReceiptInvoice.discount > 0 && (
-                <div className="flex justify-between text-teal-700 font-semibold">
-                  <span>Insurance Co-Pay Deduction:</span>
-                  <span className="font-mono">-{viewingReceiptInvoice.discount.toLocaleString()} XAF</span>
+                <div className="flex justify-between gap-3 text-slate-600">
+                  <dt>{tr('Paid by insurance', "Pris en charge par l'assurance")}</dt>
+                  <dd className="tabular-nums">-{money(viewingReceiptInvoice.discount)}</dd>
                 </div>
               )}
-              <div className="flex justify-between text-sm font-bold text-slate-900 pt-1 border-t border-slate-200">
-                <span>Net Amount:</span>
-                <span className="font-mono text-emerald-600">{viewingReceiptInvoice.totalAmount.toLocaleString()} XAF</span>
+              <div className="flex justify-between gap-3 text-slate-900 font-semibold">
+                <dt>{tr('Total', 'Total')}</dt>
+                <dd className="tabular-nums">{money(viewingReceiptInvoice.totalAmount)}</dd>
               </div>
-              <div className="flex justify-between text-xs font-semibold text-slate-600">
-                <span>Current Balance Due:</span>
-                <span className={`font-mono font-bold ${viewingReceiptInvoice.balanceDue === 0 ? 'text-emerald-600' : 'text-amber-600'}`}>
-                  {viewingReceiptInvoice.balanceDue.toLocaleString()} XAF
-                </span>
+              <div className="flex justify-between gap-3 text-base text-slate-900 font-semibold">
+                <dt>{tr('Left to pay', 'Reste à payer')}</dt>
+                <dd className="tabular-nums">{money(viewingReceiptInvoice.balanceDue)}</dd>
               </div>
-            </div>
+            </dl>
 
-            <div className="flex items-center justify-between pt-3 border-t border-slate-200">
-              <span className="text-xs font-mono text-slate-400">
-                Status: {viewingReceiptInvoice.status.toUpperCase()}
-              </span>
-              <div className="flex gap-2">
-                <button
-                  type="button"
-                  onClick={() => window.print()}
-                  className="px-4 py-2 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-xs font-bold flex items-center gap-1.5 cursor-pointer"
-                >
-                  <Printer className="w-3.5 h-3.5" />
-                  <span>Print Receipt</span>
-                </button>
-              </div>
+            <div className="no-print flex flex-wrap justify-end gap-2 pt-1">
+              <Button tone="plain" onClick={() => setViewingReceiptInvoice(null)}>{tr('Close', 'Fermer')}</Button>
+              <Button onClick={() => window.print()}>{tr('Print', 'Imprimer')}</Button>
             </div>
           </div>
         </div>
       )}
-    </div>
+    </Page>
   );
 };

@@ -68,7 +68,7 @@ describe('"all facilities" asks for one facility before a Java call', () => {
       r.path === `${R}/pharmacy-exports/privacy-audit` ? { status: 200, body: { auditId: 'A1' } } : undefined));
     offlineDb.login('superadmin@opeshealth.com', 'superadmin123');
     render(<PharmacyDataEngineView language="en" />);
-    fireEvent.click(screen.getByText(/4. Secure Data Export/i));
+    fireEvent.click(screen.getByRole('tab', { name: 'Exports' }));
     await waitFor(() => expect(screen.getByTestId('pharmacy-exports-server-panel')).toBeInTheDocument());
     fireEvent.click(screen.getByTestId('privacy-audit-btn'));
     const picker = await screen.findByTestId('facility-pick-modal');
@@ -85,7 +85,7 @@ describe('"all facilities" asks for one facility before a Java call', () => {
     installApi(['research_ctms'], withMe(() => undefined));
     offlineDb.login('superadmin@opeshealth.com', 'superadmin123');
     render(<PharmacyDataEngineView language="fr" />);
-    fireEvent.click(screen.getByText(/4. Secure Data Export/i));
+    fireEvent.click(screen.getByRole('tab', { name: 'Exports' }));
     await waitFor(() => expect(screen.getByTestId('pharmacy-exports-server-panel')).toBeInTheDocument());
     fireEvent.click(screen.getByTestId('privacy-audit-btn'));
     expect(await screen.findByText('Choisissez un établissement')).toBeInTheDocument();
@@ -95,7 +95,7 @@ describe('"all facilities" asks for one facility before a Java call', () => {
     vi.spyOn(globalThis, 'fetch').mockImplementation((async () => ({ ok: false, status: 500, json: async () => ({}) })) as unknown as typeof fetch);
     offlineDb.login('superadmin@opeshealth.com', 'superadmin123');
     render(<PharmacyDataEngineView language="en" />);
-    fireEvent.click(screen.getByText(/4. Secure Data Export/i));
+    fireEvent.click(screen.getByRole('tab', { name: 'Exports' }));
     fireEvent.click(screen.getByTestId('privacy-audit-btn'));
     expect(screen.queryByTestId('facility-pick-modal')).toBeNull();
     expect(screen.queryByTestId('pharmacy-exports-server-panel')).toBeNull();
@@ -110,7 +110,7 @@ describe('server pharmacy export panel (api.research_ctms ON)', () => {
         : undefined));
     offlineDb.login('superadmin@opeshealth.com', 'superadmin123');
     render(<PharmacyDataEngineView language="en" />);
-    fireEvent.click(screen.getByText(/4. Secure Data Export/i));
+    fireEvent.click(screen.getByRole('tab', { name: 'Exports' }));
     const panel = await screen.findByTestId('pharmacy-exports-server-panel');
     fireEvent.click(within(panel).getByTestId('pharmacy-server-preview'));
     expect(await within(panel).findByRole('alert')).toHaveTextContent(/Pick one facility/);
@@ -130,7 +130,7 @@ describe('server pharmacy export panel (api.research_ctms ON)', () => {
         : r.path.startsWith(`${R}/pharmacy-exports?`) ? { status: 200, body: { items: [job], nextCursor: null } } : undefined));
     offlineDb.login('superadmin@opeshealth.com', 'superadmin123');
     render(<PharmacyDataEngineView language="en" />);
-    fireEvent.click(screen.getByText(/4. Secure Data Export/i));
+    fireEvent.click(screen.getByRole('tab', { name: 'Exports' }));
     const panel = await screen.findByTestId('pharmacy-exports-server-panel');
     await within(panel).findByRole('option', { name: FID });
     fireEvent.change(within(panel).getByTestId('pharmacy-server-facility'), { target: { value: FID } });

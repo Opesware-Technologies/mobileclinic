@@ -1,31 +1,32 @@
 /**
  * @license
  * SPDX-License-Identifier: Apache-2.0
- * Medicabria Secure Authentication & Role-Based Access Control
- * Developed for Cameroon National Health Architecture & Opes Health Systems
+ * Medicabria sign-in screen: staff sign-in (Keycloak) and one-click demo entry per role (sample data, this browser only).
+ * Developed by Opes Health Systems
  */
 
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import {
   ShieldCheck,
-  Lock,
-  Mail,
-  User,
-  Eye,
-  EyeOff,
-  Stethoscope,
-  Building2,
-  Heart,
-  CheckCircle2,
   AlertCircle,
-  Database,
-  Globe2,
-  Sparkles,
   ArrowRight,
   Fingerprint,
+  Stethoscope,
+  Building2,
+  HeartPulse,
+  Pill,
+  FlaskConical,
+  ScanLine,
+  Banknote,
+  Calculator,
+  Users,
+  UserRound,
+  Globe2,
+  type LucideIcon,
 } from 'lucide-react';
-import { Language, AppRole, UserAccount } from '../types/index.ts';
-import { offlineDb, INITIAL_USERS } from '../db/offlineSqlEngine.ts';
+import { Language, AppRole, UserAccount, FacilityType } from '../types/index.ts';
+import { SignupView } from './SignupView.tsx';
+import { INITIAL_USERS } from '../db/offlineSqlEngine.ts';
 import { getApiAuthMode } from '../api/idTokenProvider';
 import { keycloakConfigFromEnv } from '../api/keycloakAuth';
 import { firebaseEnabled } from '../lib/firebaseConfig.ts';
@@ -36,523 +37,328 @@ interface LoginViewProps {
   language: Language;
   onLanguageChange: (lang: Language) => void;
   onLoginSuccess: (user: UserAccount) => void;
+  /** 'platform' is the operator's own sign-in page (/platform); 'signup' is "Register your facility" (/signup); hospital staff and patients use the default page. */
+  variant?: 'hospital' | 'platform' | 'signup';
 }
 
-export const LoginView: React.FC<LoginViewProps> = ({
-  language,
-  onLanguageChange,
-  onLoginSuccess,
-}) => {
-  const { loginWithBiometrics, loginWithGoogle, loginWithKeycloak, keycloakError, isBiometricAvailable } = useAuth();
+type Lang3 = 'en' | 'fr' | 'es';
+
+const COPY: Record<Lang3, {
+  tagline: string; staffTitle: string; staffBody: string; staffButton: string; biometric: string; google: string; googleBusy: string;
+  demoTitle: string; demoBody: string; demoNote: string; groupCare: string; groupOffice: string; groupOther: string; groupFacilities: string; footer: string; signup: string;
+}> = {
+  en: {
+    tagline: 'Hospital and clinic management',
+    staffTitle: 'Staff sign in',
+    staffBody: 'Use your work account. You will be asked for your password and your authenticator code.',
+    staffButton: 'Sign in',
+    biometric: 'Use fingerprint or face',
+    google: 'Sign in with Google',
+    googleBusy: 'Connecting…',
+    demoTitle: 'Explore the demo',
+    demoBody: 'Pick a role to open its workspace with sample data.',
+    demoNote: 'Demo data is fictional and stays in this browser. No real patients.',
+    groupCare: 'Clinical',
+    groupOffice: 'Front office and finance',
+    groupOther: 'Administration and patients',
+    groupFacilities: 'Other facility types',
+    footer: '© 2026 Medicabria · Opes Health Systems',
+    signup: 'Register your facility',
+  },
+  fr: {
+    tagline: 'Gestion hospitalière et clinique',
+    staffTitle: 'Connexion du personnel',
+    staffBody: 'Utilisez votre compte professionnel. Votre mot de passe et votre code d’authentification vous seront demandés.',
+    staffButton: 'Se connecter',
+    biometric: 'Utiliser l’empreinte ou le visage',
+    google: 'Se connecter avec Google',
+    googleBusy: 'Connexion…',
+    demoTitle: 'Découvrir la démo',
+    demoBody: 'Choisissez un rôle pour ouvrir son espace avec des données d’exemple.',
+    demoNote: 'Les données de démonstration sont fictives et restent dans ce navigateur. Aucun patient réel.',
+    groupCare: 'Clinique',
+    groupOffice: 'Accueil et finances',
+    groupOther: 'Administration et patients',
+    groupFacilities: 'Autres types d’établissement',
+    footer: '© 2026 Medicabria · Opes Health Systems',
+    signup: 'Inscrire votre établissement',
+  },
+  es: {
+    tagline: 'Gestión hospitalaria y clínica',
+    staffTitle: 'Acceso del personal',
+    staffBody: 'Use su cuenta de trabajo. Se le pedirá su contraseña y su código de autenticación.',
+    staffButton: 'Iniciar sesión',
+    biometric: 'Usar huella o rostro',
+    google: 'Iniciar sesión con Google',
+    googleBusy: 'Conectando…',
+    demoTitle: 'Explorar la demo',
+    demoBody: 'Elija un rol para abrir su espacio con datos de ejemplo.',
+    demoNote: 'Los datos de demostración son ficticios y permanecen en este navegador. Sin pacientes reales.',
+    groupCare: 'Clínico',
+    groupOffice: 'Recepción y finanzas',
+    groupOther: 'Administración y pacientes',
+    groupFacilities: 'Otros tipos de centro',
+    footer: '© 2026 Medicabria · Opes Health Systems',
+    signup: 'Registrar su centro',
+  },
+};
+
+interface DemoRole { role: AppRole; icon: LucideIcon; name: string; label: Record<Lang3, string>; facilityType?: FacilityType; facilityName?: string }
+
+/** One demo entry per role, in order of how often the role is used at a clinic. Names are fictional. */
+const DEMO_GROUPS: { key: 'groupCare' | 'groupOffice' | 'groupOther' | 'groupFacilities'; roles: DemoRole[] }[] = [
+  {
+    key: 'groupCare',
+    roles: [
+      { role: 'triage_nurse', icon: HeartPulse, name: 'Chidi Mockridge', label: { en: 'Triage nurse', fr: 'Infirmier de triage', es: 'Enfermería de triaje' } },
+      { role: 'clinician', icon: Stethoscope, name: 'Dr. Kwame Mensah', label: { en: 'Clinician', fr: 'Clinicien', es: 'Clínico' } },
+      { role: 'lab_technician', icon: FlaskConical, name: 'Emeka Dummett', label: { en: 'Lab technician', fr: 'Technicien de laboratoire', es: 'Técnico de laboratorio' } },
+      { role: 'radiographer', icon: ScanLine, name: 'Fatou Placeholder', label: { en: 'Radiographer', fr: 'Radiographe', es: 'Radiógrafo' } },
+      { role: 'pharmacist', icon: Pill, name: 'Delphine Fakenham', label: { en: 'Pharmacist', fr: 'Pharmacien', es: 'Farmacéutico' } },
+    ],
+  },
+  {
+    key: 'groupOffice',
+    roles: [
+      { role: 'cashier', icon: Banknote, name: 'Gideon Trialson', label: { en: 'Cashier', fr: 'Caissier', es: 'Cajero' } },
+      { role: 'accountant', icon: Calculator, name: 'Hawa Specimen', label: { en: 'Accountant', fr: 'Comptable', es: 'Contador' } },
+      { role: 'hr_payroll', icon: Users, name: 'Idris Exampleton', label: { en: 'HR and payroll', fr: 'RH et paie', es: 'RR. HH. y nómina' } },
+    ],
+  },
+  {
+    key: 'groupOther',
+    roles: [
+      { role: 'admin', icon: Building2, name: 'Dr. André Mballa', label: { en: 'Hospital admin', fr: 'Administrateur de l’hôpital', es: 'Administrador del hospital' } },
+      { role: 'patient', icon: UserRound, name: 'Maria Elena Santos', label: { en: 'Patient', fr: 'Patient', es: 'Paciente' } },
+    ],
+  },
+  {
+    // Each facility type gets its own dashboard and screens (src/platform/facilityTypes.ts).
+    key: 'groupFacilities',
+    roles: [
+      { role: 'admin', facilityType: 'pharmacy', facilityName: 'Pharmacie du Marché (demo)', icon: Pill, name: 'Joséphine Sampleton', label: { en: 'Pharmacy owner', fr: 'Titulaire de la pharmacie', es: 'Titular de la farmacia' } },
+      { role: 'admin', facilityType: 'imaging_centre', facilityName: 'Centre d’Imagerie Akwa (demo)', icon: ScanLine, name: 'Dr. Paul Exemplar', label: { en: 'Imaging centre admin', fr: 'Administrateur du centre d’imagerie', es: 'Administrador del centro de imagen' } },
+      { role: 'admin', facilityType: 'laboratory', facilityName: 'Laboratoire Bastos (demo)', icon: FlaskConical, name: 'Aïcha Mockwell', label: { en: 'Laboratory admin', fr: 'Administrateur du laboratoire', es: 'Administrador del laboratorio' } },
+    ],
+  },
+];
+
+/** The platform operator has its own page: it is not offered next to hospital roles. */
+const PLATFORM_ENTRY: DemoRole = { role: 'saas_admin', icon: Globe2, name: 'Prof. Diane Ngono', label: { en: 'Platform admin', fr: 'Administrateur de la plateforme', es: 'Administrador de la plataforma' } };
+
+const PLATFORM_COPY: Record<Lang3, { tagline: string; staffTitle: string; staffBody: string; demoTitle: string; demoBody: string; toHospital: string; toPlatform: string }> = {
+  en: { tagline: 'Platform console', staffTitle: 'Platform console sign in', staffBody: 'For platform operators only. Hospital staff and patients sign in from the hospital page.', demoTitle: 'Explore the platform console', demoBody: 'Open the console with sample data.', toHospital: 'Hospital sign in', toPlatform: 'Platform operator sign in' },
+  fr: { tagline: 'Console de la plateforme', staffTitle: 'Connexion à la console de la plateforme', staffBody: 'Réservée aux opérateurs de la plateforme. Le personnel hospitalier et les patients se connectent depuis la page de l’hôpital.', demoTitle: 'Découvrir la console de la plateforme', demoBody: 'Ouvrez la console avec des données d’exemple.', toHospital: 'Connexion hôpital', toPlatform: 'Connexion opérateur de la plateforme' },
+  es: { tagline: 'Consola de la plataforma', staffTitle: 'Acceso a la consola de la plataforma', staffBody: 'Solo para operadores de la plataforma. El personal del hospital y los pacientes acceden desde la página del hospital.', demoTitle: 'Explorar la consola de la plataforma', demoBody: 'Abra la consola con datos de ejemplo.', toHospital: 'Acceso del hospital', toPlatform: 'Acceso de operadores de la plataforma' },
+};
+
+/** The demo account for a role: the seeded offline profile when one exists, otherwise a fictional one built on the first seed. */
+function demoAccount(entry: DemoRole): UserAccount {
+  if (entry.facilityType) {
+    return {
+      ...INITIAL_USERS[0],
+      id: `demo-${entry.facilityType}-${entry.role}`,
+      email: `${entry.facilityType.replace(/_/g, '.')}.${entry.role}@demo.medicabria.test`,
+      fullName: entry.name,
+      role: entry.role,
+      roles: [entry.role],
+      clinicianRole: undefined,
+      minSanteId: undefined,
+      biometricCredentials: undefined,
+      facilityName: entry.facilityName ?? INITIAL_USERS[0].facilityName,
+      facilityType: entry.facilityType,
+    };
+  }
+  const seeded = INITIAL_USERS.find((u) => u.role === entry.role);
+  if (seeded) return { ...seeded, roles: [entry.role] };
+  return {
+    ...INITIAL_USERS[0],
+    id: `demo-${entry.role}`,
+    email: `${entry.role.replace(/_/g, '.')}@demo.medicabria.test`,
+    fullName: entry.name,
+    role: entry.role,
+    roles: [entry.role],
+    clinicianRole: undefined,
+    biometricCredentials: undefined,
+  };
+}
+
+const LANGS: Lang3[] = ['en', 'fr', 'es'];
+
+export const LoginView: React.FC<LoginViewProps> = ({ language, onLanguageChange, onLoginSuccess, variant = 'hospital' }) => {
+  const { loginWithBiometrics, loginWithGoogle, loginWithKeycloak, keycloakError, isBiometricAvailable, updateCurrentUser } = useAuth();
   const kcOn = getApiAuthMode() === 'keycloak' && !!keycloakConfigFromEnv();
   const googleOn = firebaseEnabled();
+  const lang: Lang3 = language === 'fr' || language === 'es' ? language : 'en';
+  const platform = variant === 'platform';
+  const signup = variant === 'signup';
+  const pt = PLATFORM_COPY[lang];
+  const t = platform ? { ...COPY[lang], tagline: pt.tagline, staffTitle: pt.staffTitle, staffBody: pt.staffBody, demoTitle: pt.demoTitle, demoBody: pt.demoBody } : COPY[lang];
+  const groups = platform ? [{ key: 'groupOther' as const, roles: [PLATFORM_ENTRY] }] : DEMO_GROUPS;
   const kcT = translations[language === 'fr' ? 'fr' : 'en'];
-  const [selectedRole, setSelectedRole] = useState<AppRole>('clinician');
-  const [isGoogleLoading, setIsGoogleLoading] = useState(false);
-  const [emailOrId, setEmailOrId] = useState('');
-  const [password, setPassword] = useState('');
-  const [rememberMe, setRememberMe] = useState(true);
-  const [showPassword, setShowPassword] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
-  const [isSubmitting, setIsSubmitting] = useState(false);
-  const [isBiometricLoading, setIsBiometricLoading] = useState(false);
-  const [validationErrors, setValidationErrors] = useState<{ email?: string; password?: string }>({});
+  const [busy, setBusy] = useState<'google' | 'biometric' | null>(null);
+
+  const enterDemo = (entry: DemoRole) => {
+    const user = demoAccount(entry);
+    updateCurrentUser(user);
+    onLoginSuccess(user);
+  };
 
   const handleBiometricLogin = async () => {
     setErrorMsg(null);
-    setIsBiometricLoading(true);
+    setBusy('biometric');
     const res = await loginWithBiometrics();
-    setIsBiometricLoading(false);
-
-    if (res.success && res.user) {
-      onLoginSuccess(res.user);
-    } else if (res.error) {
-      setErrorMsg(res.error);
-    }
+    setBusy(null);
+    if (res.success && res.user) onLoginSuccess(res.user);
+    else if (res.error) setErrorMsg(res.error);
   };
 
   const handleGoogleLogin = async () => {
     setErrorMsg(null);
-    setIsGoogleLoading(true);
+    setBusy('google');
     const res = await loginWithGoogle();
-    setIsGoogleLoading(false);
-    if (res.success && res.user) {
-      onLoginSuccess(res.user);
-    } else if (res.error) {
-      setErrorMsg(res.error);
-    }
+    setBusy(null);
+    if (res.success && res.user) onLoginSuccess(res.user);
+    else if (res.error) setErrorMsg(res.error);
   };
 
-  // Check for remembered user credentials on mount
-  useEffect(() => {
-    const remembered = offlineDb.getRememberMeUser();
-    if (remembered?.email) {
-      setEmailOrId(remembered.email);
-      setRememberMe(true);
-      const matched = INITIAL_USERS.find((u) => u.email.toLowerCase() === remembered.email.toLowerCase());
-      if (matched) {
-        setSelectedRole(matched.role);
-        setPassword(matched.email.split('@')[0] + '123');
-      }
-    } else {
-      // Default to doctor
-      handleSelectDemoUser(INITIAL_USERS[0]);
-    }
-  }, []);
-
-  const handleSelectDemoUser = (user: UserAccount) => {
-    setSelectedRole(user.role);
-    setEmailOrId(user.email);
-    setPassword(user.email.split('@')[0] + '123');
-    setErrorMsg(null);
-    setValidationErrors({});
-  };
-
-  const validateFields = () => {
-    const errs: { email?: string; password?: string } = {};
-    if (!emailOrId.trim()) {
-      errs.email = 'Email address or MINSANTE ID is required.';
-    } else if (!emailOrId.includes('@') && !emailOrId.startsWith('CM-')) {
-      errs.email = 'Please enter a valid email or professional MINSANTE ID (e.g. CM-ONMC-4821).';
-    }
-
-    if (!password) {
-      errs.password = 'Password is required.';
-    } else if (password.length < 4) {
-      errs.password = 'Password must be at least 4 characters.';
-    }
-
-    setValidationErrors(errs);
-    return Object.keys(errs).length === 0;
-  };
-
-  const handleLoginSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    setErrorMsg(null);
-
-    if (!validateFields()) {
-      return;
-    }
-
-    setIsSubmitting(true);
-    setTimeout(() => {
-      const res = offlineDb.login(emailOrId, password, rememberMe);
-      setIsSubmitting(false);
-
-      if (res.success && res.user) {
-        onLoginSuccess(res.user);
-      } else {
-        setErrorMsg(res.error || 'Authentication failed. Please verify credentials.');
-      }
-    }, 250);
-  };
+  const hasStaffSignIn = kcOn || googleOn || isBiometricAvailable;
+  const secondaryBtn =
+    'w-full min-h-11 px-4 rounded-lg border border-slate-300 bg-white text-slate-900 text-sm font-medium hover:bg-slate-50 ' +
+    'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700 transition-colors cursor-pointer ' +
+    'flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed';
 
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-900 flex flex-col justify-between">
-      {/* Top Header Bar */}
-      <header className="border-b border-slate-200 bg-white px-4 sm:px-8 py-3 flex items-center justify-between">
-        <div className="flex items-center gap-3">
-          <div className="w-9 h-9 rounded-xl bg-teal-700 text-white flex items-center justify-center font-black text-sm shadow-xs">
-            +
-          </div>
-          <div>
-            <div className="flex items-center gap-2">
-              <span className="font-display font-black text-lg tracking-tight text-slate-900 uppercase">
-                Medicabria
-              </span>
-              <span className="text-xs font-bold px-1.5 py-0.5 rounded bg-teal-100 text-teal-800">
-                Cameroon National Health Architecture
-              </span>
+    <div className="min-h-screen app-bg text-slate-900 flex flex-col">
+      <header className="app-header">
+        <div className="mx-auto max-w-5xl px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
+          <div className="flex items-center gap-3 min-w-0">
+            <div aria-hidden="true" className="w-9 h-9 shrink-0 rounded-lg bg-teal-700 text-white flex items-center justify-center text-lg font-semibold">+</div>
+            <div className="min-w-0">
+              <div className="text-base font-semibold leading-tight text-slate-900">Medicabria</div>
+              <div className="text-sm leading-tight text-slate-500 truncate">{t.tagline}</div>
             </div>
-            <p className="text-xs text-slate-500">
-              Hospital SaaS & Field Medical Network · Opes Health Systems
-            </p>
           </div>
-        </div>
-
-        <div className="flex items-center gap-3">
-          <div className="hidden sm:flex items-center gap-1.5 text-xs text-slate-500 font-mono">
-            <Database className="w-3.5 h-3.5 text-teal-600" />
-            <span>100% Offline SQLite Engine</span>
-          </div>
-
-          {/* Language Switcher */}
-          <div className="flex items-center border border-slate-200 rounded-lg overflow-hidden text-xs">
-            <button
-              type="button"
-              onClick={() => onLanguageChange('en')}
-              className={`px-2.5 py-1 font-medium transition cursor-pointer ${
-                language === 'en'
-                  ? 'bg-teal-700 text-white font-bold'
-                  : 'bg-white text-slate-600'
-              }`}
-            >
-              EN
-            </button>
-            <button
-              type="button"
-              onClick={() => onLanguageChange('fr')}
-              className={`px-2.5 py-1 font-medium transition cursor-pointer ${
-                language === 'fr'
-                  ? 'bg-teal-700 text-white font-bold'
-                  : 'bg-white text-slate-600'
-              }`}
-            >
-              FR
-            </button>
-            <button
-              type="button"
-              onClick={() => onLanguageChange('es')}
-              className={`px-2.5 py-1 font-medium transition cursor-pointer ${
-                language === 'es'
-                  ? 'bg-teal-700 text-white font-bold'
-                  : 'bg-white text-slate-600'
-              }`}
-            >
-              ES
-            </button>
+          <div role="group" aria-label="Language" className="flex items-center rounded-lg border border-slate-300 overflow-hidden text-sm shrink-0">
+            {LANGS.map((code) => (
+              <button
+                key={code}
+                type="button"
+                onClick={() => onLanguageChange(code)}
+                aria-pressed={lang === code}
+                className={`px-3 h-9 font-medium transition-colors cursor-pointer ${lang === code ? 'bg-teal-700 text-white' : 'bg-white text-slate-600 hover:bg-slate-50'}`}
+              >
+                {code.toUpperCase()}
+              </button>
+            ))}
           </div>
         </div>
       </header>
 
-      {/* Main Authentication Container */}
-      <main className="flex-1 flex items-center justify-center p-4 sm:p-8">
-        <div className="max-w-4xl w-full grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
-          {/* Left Context / Ecosystem Column */}
-          <div className="lg:col-span-5 space-y-6">
-            <div className="space-y-2">
-              <span className="text-xs font-mono font-bold uppercase tracking-wider text-teal-700">
-                Cameroon EMR Ecosystem
-              </span>
-              <h1 className="text-2xl sm:text-3xl font-black tracking-tight text-slate-900 font-display">
-                Field-Resilient Hospital & Outreach Cloud
-              </h1>
-              <p className="text-sm text-slate-600 leading-relaxed">
-                Engineered for District Hospitals, Sub-Divisional Centres (CMA), Integrated Health Centres (CSI), and Mobile Outreach Vans across all 10 regions of Cameroon.
-              </p>
-            </div>
-
-            <div className="space-y-3 text-xs">
-              <div className="p-3 bg-white rounded-xl border border-slate-200 flex items-start gap-3">
-                <ShieldCheck className="w-5 h-5 text-teal-600 shrink-0 mt-0.5" />
-                <div>
-                  <strong className="text-slate-900 block">
-                    MINSANTE Master Patient Index (MPI / INS)
-                  </strong>
-                  <span className="text-slate-500">
-                    Interoperable with Cameroon national health identifiers and DHIS2 reporting standards.
-                  </span>
-                </div>
-              </div>
-
-              <div className="p-3 bg-white rounded-xl border border-slate-200 flex items-start gap-3">
-                <Database className="w-5 h-5 text-teal-600 shrink-0 mt-0.5" />
-                <div>
-                  <strong className="text-slate-900 block">
-                    Zero-Interruption Offline Relational SQLite
-                  </strong>
-                  <span className="text-slate-500">
-                    100% operational during power cuts or network blackouts with automated PostgreSQL bi-directional edge sync.
-                  </span>
-                </div>
-              </div>
-
-              <div className="p-3 bg-white rounded-xl border border-slate-200 flex items-start gap-3">
-                <Building2 className="w-5 h-5 text-teal-600 shrink-0 mt-0.5" />
-                <div>
-                  <strong className="text-slate-900 block">
-                    Multi-Facility Role-Based Access Control
-                  </strong>
-                  <span className="text-slate-500">
-                    Strict boundary isolation across Clinicians, Regional Administrators, and Patient Portals.
-                  </span>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          {/* Right Login Form Card */}
-          <div className="lg:col-span-7 bg-white rounded-2xl border border-slate-200 p-6 sm:p-8 shadow-sm space-y-6">
-            <div>
-              <h2 className="text-xl font-bold text-slate-900">
-                Sign in to Medicabria
-              </h2>
-              <p className="text-xs text-slate-500 mt-1">
-                Enter your credentials or choose a pre-configured Cameroon health profile
-              </p>
-            </div>
-
-            {/* Role Tabs */}
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5 p-1 bg-slate-100 rounded-xl text-xs font-semibold">
-              <button
-                type="button"
-                onClick={() => {
-                  setSelectedRole('clinician');
-                  handleSelectDemoUser(INITIAL_USERS[0]);
-                }}
-                className={`py-2 px-2 rounded-lg text-center transition cursor-pointer flex items-center justify-center gap-1.5 ${
-                  selectedRole === 'clinician'
-                    ? 'bg-white text-teal-700 shadow-2xs font-bold'
-                    : 'text-slate-600 hover:text-slate-900'
-                }`}
-              >
-                <Stethoscope className="w-3.5 h-3.5" />
-                <span>Clinician</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => {
-                  setSelectedRole('admin');
-                  handleSelectDemoUser(INITIAL_USERS[2]);
-                }}
-                className={`py-2 px-2 rounded-lg text-center transition cursor-pointer flex items-center justify-center gap-1.5 ${
-                  selectedRole === 'admin'
-                    ? 'bg-white text-teal-700 shadow-2xs font-bold'
-                    : 'text-slate-600 hover:text-slate-900'
-                }`}
-              >
-                <Building2 className="w-3.5 h-3.5" />
-                <span>Hospital Admin</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => {
-                  setSelectedRole('saas_admin');
-                  const saasUser = INITIAL_USERS.find((u) => u.role === 'saas_admin') || INITIAL_USERS[INITIAL_USERS.length - 1];
-                  handleSelectDemoUser(saasUser);
-                }}
-                className={`py-2 px-2 rounded-lg text-center transition cursor-pointer flex items-center justify-center gap-1.5 ${
-                  selectedRole === 'saas_admin'
-                    ? 'bg-indigo-700 text-white shadow-2xs font-bold'
-                    : 'text-slate-600 hover:text-slate-900'
-                }`}
-              >
-                <Globe2 className="w-3.5 h-3.5" />
-                <span>SaaS Admin</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => {
-                  setSelectedRole('patient');
-                  handleSelectDemoUser(INITIAL_USERS[3]);
-                }}
-                className={`py-2 px-2 rounded-lg text-center transition cursor-pointer flex items-center justify-center gap-1.5 ${
-                  selectedRole === 'patient'
-                    ? 'bg-white text-teal-700 shadow-2xs font-bold'
-                    : 'text-slate-600 hover:text-slate-900'
-                }`}
-              >
-                <Heart className="w-3.5 h-3.5" />
-                <span>Patient</span>
-              </button>
-            </div>
-
-            {/* Quick Demo Pre-Fill Profile Selector */}
-            <div className="space-y-1.5">
-              <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider block">
-                Quick-Select Cameroon Verified Profiles:
-              </span>
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-                {INITIAL_USERS.map((user) => {
-                  const isCurrent = emailOrId.toLowerCase() === user.email.toLowerCase();
-                  return (
-                    <button
-                      key={user.id}
-                      type="button"
-                      onClick={() => handleSelectDemoUser(user)}
-                      className={`p-2 rounded-lg border text-left text-xs transition cursor-pointer ${
-                        isCurrent
-                          ? 'border-teal-600 bg-teal-50 text-teal-900 font-bold'
-                          : 'border-slate-200 hover:bg-slate-50 text-slate-700'
-                      }`}
-                    >
-                      <div className="truncate font-semibold">{user.fullName.split(' ')[0]} {user.fullName.split(' ')[1]}</div>
-                      <div className="text-xs text-slate-400 capitalize">{user.role}</div>
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-
-            {/* Error Banner */}
-            {errorMsg && (
-              <div className="p-3 bg-rose-50 border border-rose-200 rounded-xl text-rose-700 text-xs flex items-center gap-2">
-                <AlertCircle className="w-4 h-4 shrink-0" />
-                <span>{errorMsg}</span>
-              </div>
-            )}
-
-            {/* Login Form */}
-            <form onSubmit={handleLoginSubmit} className="space-y-4">
-              {/* Email / ID Field */}
+      {signup ? (
+        <SignupView
+          language={lang === 'fr' ? 'fr' : 'en'}
+          mode={getApiAuthMode() === 'keycloak' ? 'server' : 'offline'}
+          onEnterDemo={(user) => { updateCurrentUser(user); onLoginSuccess(user); }}
+          onBackToSignIn={() => { window.location.assign('/'); }}
+        />
+      ) : (
+      <main className="flex-1 mx-auto w-full max-w-5xl px-4 sm:px-6 py-8 sm:py-12">
+        <div className={`grid grid-cols-1 gap-6 items-start ${hasStaffSignIn ? 'lg:grid-cols-[minmax(0,22rem)_minmax(0,1fr)]' : ''}`}>
+          {hasStaffSignIn && (
+            <section aria-labelledby="staff-signin-title" className="glass rounded-2xl p-6 space-y-4">
               <div className="space-y-1">
-                <label className="block text-xs font-semibold text-slate-700">
-                  Email Address or Professional MINSANTE ID
-                </label>
-                <div className="relative">
-                  <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-400">
-                    <Mail className="w-4 h-4" />
-                  </div>
-                  <input
-                    type="text"
-                    value={emailOrId}
-                    onChange={(e) => {
-                      setEmailOrId(e.target.value);
-                      if (validationErrors.email) setValidationErrors((prev) => ({ ...prev, email: undefined }));
-                    }}
-                    placeholder="e.g. doctor@mobileemr.cm or CM-ONMC-4821"
-                    className={`w-full pl-9 pr-3 py-2 text-xs rounded-lg border bg-white text-slate-900 focus:outline-none focus:ring-2 focus:ring-teal-500 font-mono ${
-                      validationErrors.email
-                        ? 'border-rose-500'
-                        : 'border-slate-200'
-                    }`}
-                  />
-                </div>
-                {validationErrors.email && (
-                  <p className="text-xs text-rose-600">{validationErrors.email}</p>
-                )}
+                <h1 id="staff-signin-title" className="text-xl font-semibold text-slate-900">{t.staffTitle}</h1>
+                <p className="text-sm leading-relaxed text-slate-600">{t.staffBody}</p>
               </div>
 
-              {/* Password Field */}
-              <div className="space-y-1">
-                <div className="flex items-center justify-between">
-                  <label className="block text-xs font-semibold text-slate-700">
-                    Password
-                  </label>
-                  <span className="text-xs text-slate-400 font-mono">
-                    Demo: {emailOrId.split('@')[0] || 'doctor'}123
-                  </span>
+              {errorMsg && (
+                <div role="alert" className="p-3 bg-red-50 border border-red-200 rounded-lg text-red-800 text-sm flex items-start gap-2">
+                  <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
+                  <span>{errorMsg}</span>
                 </div>
-                <div className="relative">
-                  <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-400">
-                    <Lock className="w-4 h-4" />
-                  </div>
-                  <input
-                    type={showPassword ? 'text' : 'password'}
-                    value={password}
-                    onChange={(e) => {
-                      setPassword(e.target.value);
-                      if (validationErrors.password) setValidationErrors((prev) => ({ ...prev, password: undefined }));
-                    }}
-                    placeholder="••••••••"
-                    className={`w-full pl-9 pr-9 py-2 text-xs rounded-lg border bg-white text-slate-900 focus:outline-none focus:ring-2 focus:ring-teal-500 font-mono ${
-                      validationErrors.password
-                        ? 'border-rose-500'
-                        : 'border-slate-200'
-                    }`}
-                  />
-                  <button
-                    type="button"
-                    onClick={() => setShowPassword(!showPassword)}
-                    className="absolute inset-y-0 right-0 pr-3 flex items-center text-slate-400 hover:text-slate-600 cursor-pointer"
-                  >
-                    {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-                  </button>
-                </div>
-                {validationErrors.password && (
-                  <p className="text-xs text-rose-600">{validationErrors.password}</p>
-                )}
-              </div>
-
-              {/* Remember Me Checkbox */}
-              <div className="flex items-center justify-between pt-1">
-                <label className="flex items-center gap-2 cursor-pointer text-xs text-slate-700">
-                  <input
-                    type="checkbox"
-                    checked={rememberMe}
-                    onChange={(e) => setRememberMe(e.target.checked)}
-                    className="rounded border-slate-300 text-teal-600 focus:ring-teal-500 w-4 h-4"
-                  />
-                  <span className="font-medium">Remember me in local SQLite store</span>
-                </label>
-                <span className="text-xs text-teal-700 font-mono font-medium">
-                  Persists offline session
-                </span>
-              </div>
-
-              {/* Submit Button */}
-              <button
-                type="submit"
-                disabled={isSubmitting || isGoogleLoading}
-                className="w-full py-2.5 rounded-xl bg-teal-700 hover:bg-teal-800 text-white font-semibold text-xs shadow-xs transition cursor-pointer flex items-center justify-center gap-2 disabled:opacity-50"
-              >
-                {isSubmitting ? (
-                  <span>Authenticating via SQLite Edge DB...</span>
-                ) : (
-                  <>
-                    <span>Sign in as {selectedRole.toUpperCase()}</span>
-                    <ArrowRight className="w-4 h-4" />
-                  </>
-                )}
-              </button>
+              )}
 
               {kcOn && (
                 <>
-                  <button type="button" data-testid="keycloak-signin-btn" onClick={() => void loginWithKeycloak()}
-                    className="w-full py-2.5 rounded-xl border border-slate-300 bg-white text-slate-900 font-semibold text-xs transition cursor-pointer flex items-center justify-center gap-2">
-                    <ShieldCheck className="w-4 h-4 text-teal-700" />
-                    <span>{kcT.keycloakSignIn}</span>
+                  <button
+                    type="button"
+                    data-testid="keycloak-signin-btn"
+                    aria-label={kcT.keycloakSignIn}
+                    onClick={() => void loginWithKeycloak()}
+                    className="w-full min-h-11 px-4 rounded-lg bg-teal-700 hover:bg-teal-800 text-white text-sm font-semibold transition-colors cursor-pointer flex items-center justify-center gap-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700"
+                  >
+                    <ShieldCheck className="w-4 h-4" aria-hidden="true" />
+                    <span>{t.staffButton}</span>
+                    <ArrowRight className="w-4 h-4" aria-hidden="true" />
                   </button>
-                  {keycloakError && <p role="alert" data-testid="keycloak-error" className="text-xs text-red-600">{kcT.keycloakSignInFailed}</p>}
+                  {keycloakError && <p role="alert" data-testid="keycloak-error" className="text-sm text-red-700">{kcT.keycloakSignInFailed}</p>}
                 </>
               )}
 
-              {googleOn && (
-                <button
-                  type="button"
-                  data-testid="google-signin-btn"
-                  onClick={handleGoogleLogin}
-                  disabled={isGoogleLoading || isSubmitting}
-                  className="w-full py-2.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-900 font-semibold text-xs transition cursor-pointer flex items-center justify-center gap-2 disabled:opacity-50"
-                >
-                  <ShieldCheck className="w-4 h-4 text-teal-700" />
-                  <span>{isGoogleLoading ? 'Connecting Google Account...' : 'Sign in with Google (Firebase Auth)'}</span>
+              {isBiometricAvailable && (
+                <button type="button" onClick={handleBiometricLogin} disabled={busy !== null} className={secondaryBtn}>
+                  <Fingerprint className="w-4 h-4 text-teal-700" aria-hidden="true" />
+                  <span>{t.biometric}</span>
                 </button>
               )}
 
-              {isBiometricAvailable && (
-                <div className="space-y-4">
-                  <div className="relative py-2">
-                    <div className="absolute inset-0 flex items-center">
-                      <div className="w-full border-t border-slate-200"></div>
-                    </div>
-                    <div className="relative flex justify-center text-xs uppercase font-bold tracking-widest text-slate-400">
-                      <span className="bg-white px-3">Secure Biometric Alternative</span>
-                    </div>
-                  </div>
-
-                  <button
-                    type="button"
-                    onClick={handleBiometricLogin}
-                    disabled={isBiometricLoading || isSubmitting}
-                    className="w-full py-2.5 rounded-xl bg-white border-2 border-teal-600 text-teal-700 font-bold text-xs shadow-xs transition cursor-pointer flex items-center justify-center gap-2 hover:bg-teal-50 disabled:opacity-50"
-                  >
-                    {isBiometricLoading ? (
-                      <div className="h-4 w-4 border-2 border-teal-600/30 border-t-teal-600 rounded-full animate-spin" />
-                    ) : (
-                      <Fingerprint className="w-4 h-4" />
-                    )}
-                    <span>Biometric Verification</span>
-                  </button>
-                </div>
+              {googleOn && (
+                <button type="button" data-testid="google-signin-btn" onClick={handleGoogleLogin} disabled={busy !== null} className={secondaryBtn}>
+                  <ShieldCheck className="w-4 h-4 text-teal-700" aria-hidden="true" />
+                  <span>{busy === 'google' ? t.googleBusy : t.google}</span>
+                </button>
               )}
-            </form>
+            </section>
+          )}
 
-            <div className="pt-2 border-t border-slate-100 text-center">
-              <span className="text-xs text-slate-400 font-mono">
-                Medicabria v3.2 · Health Data Privacy & Protection Law Compliant
-              </span>
+          <section aria-labelledby="demo-title" className="glass rounded-2xl p-6 space-y-5">
+            <div className="space-y-1">
+              <h2 id="demo-title" className="text-xl font-semibold text-slate-900">{t.demoTitle}</h2>
+              <p className="text-sm leading-relaxed text-slate-600">{t.demoBody}</p>
             </div>
-          </div>
+
+            {groups.map((group) => (
+              <div key={group.key} className="space-y-2">
+                {!platform && <h3 className="text-sm font-medium text-slate-500">{t[group.key]}</h3>}
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                  {group.roles.map((entry) => {
+                    const Icon = entry.icon;
+                    return (
+                      <button
+                        key={`${entry.role}-${entry.facilityType ?? ''}`}
+                        type="button"
+                        data-testid={entry.facilityType ? `demo-facility-${entry.facilityType}` : `demo-role-${entry.role}`}
+                        onClick={() => enterDemo(entry)}
+                        className="group min-h-14 px-3 py-2 rounded-lg border border-slate-200/80 bg-white/70 text-left hover:border-teal-700 hover:bg-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700 transition-colors cursor-pointer flex items-center gap-3"
+                      >
+                        <span aria-hidden="true" className="w-9 h-9 shrink-0 rounded-lg bg-slate-100 text-slate-700 group-hover:bg-white group-hover:text-teal-700 flex items-center justify-center transition-colors">
+                          <Icon className="w-5 h-5" />
+                        </span>
+                        <span className="min-w-0">
+                          <span className="block text-sm font-medium text-slate-900 truncate">{entry.label[lang]}</span>
+                          <span className="block text-sm text-slate-500 truncate">{entry.name}</span>
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            ))}
+
+            <p className="text-sm text-slate-500 border-t border-slate-200 pt-4">{t.demoNote}</p>
+          </section>
         </div>
       </main>
+      )}
 
-      {/* Footer */}
-      <footer className="border-t border-slate-200 bg-white px-4 sm:px-8 py-3 text-center text-xs text-slate-500">
-        <span>© 2026 Medicabria — Developed by Opes Health Systems. All rights reserved.</span>
+      <footer className="glass-bar border-t">
+        <div className="mx-auto max-w-5xl px-4 sm:px-6 py-4 text-sm text-slate-500 flex flex-wrap items-center justify-between gap-2">
+          <span>{t.footer}</span>
+          {!platform && !signup && <a href="/signup" data-testid="login-signup-link" className="font-medium text-teal-700 hover:underline">{t.signup}</a>}
+          <a href={platform || signup ? '/' : '/platform'} data-testid="login-switch-link" className="font-medium text-teal-700 hover:underline">{platform || signup ? pt.toHospital : pt.toPlatform}</a>
+        </div>
       </footer>
     </div>
   );

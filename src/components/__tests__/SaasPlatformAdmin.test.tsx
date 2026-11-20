@@ -5,7 +5,7 @@
  * Developed by Opes Health Systems
  */
 
-import { describe, it, expect, beforeEach } from 'vitest';
+import { describe, it, expect, beforeEach, vi } from 'vitest';
 import React from 'react';
 import { render, screen, fireEvent } from '@testing-library/react';
 import { offlineDb } from '../../db/offlineSqlEngine.ts';
@@ -121,19 +121,59 @@ describe('SaaS Multi-Tenant Platform Engine & Admin', () => {
     expect(currentFacility.region).toBe('West');
   });
 
-  it('renders SaasPlatformAdmin UI and displays tenant cards', () => {
-    render(
-      <SaasPlatformAdmin
-        language="en"
-        onSelectTab={() => {}}
-        onDataMutated={() => {}}
-      />
-    );
+  it('renders the Hospitals page with the hospital list and the Add hospital action', () => {
+    render(<SaasPlatformAdmin language="en" view="registry" onSelectTab={() => {}} onDataMutated={() => {}} />);
 
-    expect(screen.getByText(/SaaS Platform Multi-Tenant Master Operations/i)).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 1, name: 'Hospitals' })).toBeInTheDocument();
     expect(screen.getAllByText(/Hôpital Général de Yaoundé/i).length).toBeGreaterThan(0);
     expect(screen.getAllByText(/Hôpital Laquintinie de Douala/i).length).toBeGreaterThan(0);
-    expect(screen.getAllByText(/Onboarding Wizard/i).length).toBeGreaterThan(0);
+    expect(screen.getByRole('button', { name: 'Add hospital' })).toBeInTheDocument();
+    expect(screen.queryByRole('tablist')).toBeNull();
+  });
+
+  it('overview (default view): stat tiles computed from the hospital list, revenue by plan, recent hospitals and activity', () => {
+    render(<SaasPlatformAdmin language="en" onSelectTab={() => {}} onDataMutated={() => {}} />);
+
+    expect(screen.getByRole('heading', { level: 1, name: 'Overview' })).toBeInTheDocument();
+    const tenants = offlineDb.getTenantHospitals();
+    const active = tenants.filter((t) => t.subscriptionStatus === 'active');
+    const mrr = active.reduce((sum, t) => sum + t.monthlyFeeXaf, 0);
+    for (const label of ['Monthly revenue', 'Annual run rate', 'On trial', 'Past due']) expect(screen.getAllByText(label).length).toBeGreaterThan(0);
+    expect(screen.getByText(mrr.toLocaleString())).toBeInTheDocument();
+    expect(screen.getByText((mrr * 12).toLocaleString())).toBeInTheDocument();
+    expect(screen.getByTestId('stat-hospitals')).toHaveTextContent(String(tenants.length));
+    expect(screen.getByTestId('stat-hospitals')).toHaveTextContent(`${active.length} active`);
+    expect(screen.getByTestId('revenue-by-plan').querySelectorAll('li')).toHaveLength(new Set(active.map((t) => t.subscriptionPlan)).size);
+    for (const title of ['Revenue by plan', 'Needs attention', 'Recently added hospitals', 'Recent activity']) {
+      expect(screen.getByRole('heading', { level: 2, name: title })).toBeInTheDocument();
+    }
+    expect(screen.getByRole('button', { name: 'Add hospital' })).toBeInTheDocument();
+    // The removed views are gone: no clinical records, no data licensing.
+    expect(screen.queryByText(/Clinical records/i)).toBeNull();
+    expect(screen.queryByText(/Data licensing/i)).toBeNull();
+  });
+
+  it('overview: "Needs attention" rows and the panel links open the matching page through onSelectTab', () => {
+    const tenants = offlineDb.getTenantHospitals();
+    offlineDb.updateTenantHospital(tenants[0].id, { subscriptionStatus: 'suspended' });
+    offlineDb.updateTenantHospital(tenants[1].id, { subscriptionStatus: 'past_due' });
+    const onSelectTab = vi.fn();
+    render(<SaasPlatformAdmin language="en" onSelectTab={onSelectTab} onDataMutated={() => {}} />);
+
+    fireEvent.click(screen.getByRole('button', { name: /Suspended hospitals/ }));
+    expect(onSelectTab).toHaveBeenLastCalledWith('platform-hospitals');
+    fireEvent.click(screen.getByRole('button', { name: /Hospitals past due/ }));
+    expect(onSelectTab).toHaveBeenLastCalledWith('platform-subscriptions');
+    fireEvent.click(screen.getByRole('button', { name: 'View all hospitals' }));
+    expect(onSelectTab).toHaveBeenLastCalledWith('platform-hospitals');
+    fireEvent.click(screen.getByRole('button', { name: 'View audit log' }));
+    expect(onSelectTab).toHaveBeenLastCalledWith('platform-audit');
+  });
+
+  it('Features page without the server: explains instead of an empty page', () => {
+    render(<SaasPlatformAdmin language="en" view="flags" onSelectTab={() => {}} onDataMutated={() => {}} />);
+    expect(screen.getByRole('heading', { level: 1, name: 'Features' })).toBeInTheDocument();
+    expect(screen.getByText(/signed in to the server/)).toBeInTheDocument();
   });
 
   it('provisions new facility with database schema, admin credentials, and audit log', () => {
@@ -205,118 +245,5 @@ describe('SaaS Multi-Tenant Platform Engine & Admin', () => {
     const sampleEncounter = masterData.encounters[0];
     expect(sampleEncounter.facilityName).toBeDefined();
     expect(sampleEncounter.facilityCode).toBeDefined();
-  });
-
-  it('renders the Data Licensing Hub tab in SaasPlatformAdmin and switches views', () => {
-    render(
-      <SaasPlatformAdmin
-        language="en"
-        onSelectTab={() => {}}
-        onDataMutated={() => {}}
-      />
-    );
-
-    const licensingTabButton = screen.getByRole('button', { name: /Data Licensing Hub/i });
-    expect(licensingTabButton).toBeInTheDocument();
-
-    fireEvent.click(licensingTabButton);
-
-    expect(screen.getByText(/Hospital Data Licensing & Value Exchange Hub/i)).toBeInTheDocument();
-    expect(screen.getByText(/1. Toggle HIPAA Data License Type/i)).toBeInTheDocument();
-    expect(screen.getByText(/2. Define Preferred Compensation & Value Return Method/i)).toBeInTheDocument();
-    expect(screen.getByText(/3. Review HIPAA-Compliant Data Sharing Agreement & Ratification/i)).toBeInTheDocument();
-    expect(screen.getByText(/4. In-Kind Deliveries & Physical Supply Tracking Ledger/i)).toBeInTheDocument();
-  });
-
-  it('allows hospital owners to toggle between license types (research, public health, commercial)', () => {
-    render(
-      <SaasPlatformAdmin
-        language="en"
-        onSelectTab={() => {}}
-        onDataMutated={() => {}}
-      />
-    );
-
-    fireEvent.click(screen.getByRole('button', { name: /Data Licensing Hub/i }));
-
-    // Toggle to Commercial License
-    const selectCommercialBtn = screen.getByRole('button', { name: /Select Commercial/i });
-    fireEvent.click(selectCommercialBtn);
-
-    // Verify persistence in offlineDb
-    const tenants = offlineDb.getTenantHospitals();
-    const agreement = offlineDb.getFacilityLicensingAgreement(tenants[0].id);
-    expect(agreement.licenseType).toContain('Commercial');
-    expect(agreement.purposesAllowed).toContain('commercial_ai_training');
-
-    // Toggle to Public Health License
-    const selectPublicHealthBtn = screen.getByRole('button', { name: /Select Public Health/i });
-    fireEvent.click(selectPublicHealthBtn);
-
-    const refreshedAgreement = offlineDb.getFacilityLicensingAgreement(tenants[0].id);
-    expect(refreshedAgreement.licenseType).toContain('Public Health');
-    expect(refreshedAgreement.purposesAllowed).toContain('epidemiological_surveillance');
-  });
-
-  it('allows hospital owners to define their preferred compensation method (cash, medical supplies, equipment)', () => {
-    render(
-      <SaasPlatformAdmin
-        language="en"
-        onSelectTab={() => {}}
-        onDataMutated={() => {}}
-      />
-    );
-
-    fireEvent.click(screen.getByRole('button', { name: /Data Licensing Hub/i }));
-
-    // Choose Medical Supplies
-    const chooseSuppliesBtn = screen.getByRole('button', { name: /Choose Supplies/i });
-    fireEvent.click(chooseSuppliesBtn);
-
-    const tenants = offlineDb.getTenantHospitals();
-    let agreement = offlineDb.getFacilityLicensingAgreement(tenants[0].id);
-    expect(agreement.compensationModel).toBe('medication_shipment');
-    expect(agreement.preferredInKindCategory).toBe('Medications');
-
-    // Choose Equipment
-    const chooseEquipmentBtn = screen.getByRole('button', { name: /Choose Equipment/i });
-    fireEvent.click(chooseEquipmentBtn);
-
-    agreement = offlineDb.getFacilityLicensingAgreement(tenants[0].id);
-    expect(agreement.compensationModel).toBe('hospital_beds');
-    expect(agreement.preferredInKindCategory).toBe('Beds & Furniture');
-
-    // Choose Cash
-    const chooseCashBtn = screen.getByRole('button', { name: /Choose Cash/i });
-    fireEvent.click(chooseCashBtn);
-
-    agreement = offlineDb.getFacilityLicensingAgreement(tenants[0].id);
-    expect(agreement.compensationModel).toBe('cash_xaf');
-  });
-
-  it('allows hospital director to review and digitally sign the HIPAA-compliant data sharing agreement', () => {
-    render(
-      <SaasPlatformAdmin
-        language="en"
-        onSelectTab={() => {}}
-        onDataMutated={() => {}}
-      />
-    );
-
-    fireEvent.click(screen.getByRole('button', { name: /Data Licensing Hub/i }));
-
-    // Find the agreement checkbox and sign button
-    const checkbox = screen.getByRole('checkbox', { name: /I, as the authorized representative/i });
-    fireEvent.click(checkbox);
-    expect(checkbox).toBeChecked();
-
-    const signButton = screen.getByRole('button', { name: /(Sign & Ratify Agreement Now|Update & Re-ratify Covenants)/i });
-    expect(signButton).not.toBeDisabled();
-    fireEvent.click(signButton);
-
-    const tenants = offlineDb.getTenantHospitals();
-    const agreement = offlineDb.getFacilityLicensingAgreement(tenants[0].id);
-    expect(agreement.status).toBe('active');
-    expect(agreement.legalContractHash).toMatch(/^SHA256:/);
   });
 });

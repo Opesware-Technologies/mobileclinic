@@ -1,29 +1,13 @@
 /**
  * @license
  * SPDX-License-Identifier: Apache-2.0
- * Medicabria Triage & Pre-Consultation Station
+ * Medicabria triage and vitals screen
  * Opes Health Systems
  */
 
 import React, { useState, useMemo } from 'react';
-import {
-  UserPlus,
-  Search,
-  AlertCircle,
-  Activity,
-  CheckCircle2,
-  Clock,
-  ChevronRight,
-  Flame,
-  Thermometer,
-  Heart,
-  Droplet,
-  Scale,
-  QrCode,
-  ScanLine,
-  X,
-} from 'lucide-react';
-import { Patient, Language, TriageAcuity, VitalSigns, CdsAlert } from '../types/index.ts';
+import { UserPlus, QrCode, ScanLine, X } from 'lucide-react';
+import { Patient, Language, TriageAcuity, VitalSigns } from '../types/index.ts';
 import { translations } from '../i18n/translations.ts';
 import { usePatientPickerSource, searchPatientList } from '../api/patientDataSource';
 import { offlineDb } from '../db/offlineSqlEngine.ts';
@@ -33,6 +17,61 @@ import { PatientQRCodeModal } from './PatientQRCodeModal.tsx';
 import { QRScannerModal } from './QRScannerModal.tsx';
 import { isDemoSeedEnabled } from '../db/demoMode.ts';
 import { useUnsavedChanges, isDraftDirty, useSubmitGuard, savingLabel, useFieldErrors, requiredMsg, vitalProblem, vitalInputAttrs, VITAL_PLAUSIBILITY, type VitalKey } from '../hooks';
+import { Badge, Button, EmptyState, FormField, PageHeader, controlCls, type BadgeTone } from './ui/index.tsx';
+import { Page, Panel, Segmented } from './ui/page.tsx';
+import { Pagination, SearchInput, useDebouncedValue, usePagination } from './ui/list.tsx';
+
+/** French text of the strings this screen adds itself (the rest comes from translations.ts). */
+const FR: Record<string, string> = {
+  'Scan patient QR': 'Scanner le QR du patient',
+  'Select patient': 'Choisir le patient',
+  'Search patients': 'Rechercher un patient',
+  'No patient found.': 'Aucun patient trouvé.',
+  'Select →': 'Choisir →',
+  'QR pass': 'Pass QR',
+  'Change patient': 'Changer de patient',
+  'Allergies': 'Allergies',
+  'yrs': 'ans',
+  'Select a patient to start triage.': 'Choisissez un patient pour commencer le triage.',
+  'Symptom notes': 'Précisions sur les symptômes',
+  'Presets': 'Préréglages',
+  'Normal': 'Normal',
+  'Sepsis / severe malaria': 'Sepsis / paludisme grave',
+  'Severe hypertension': 'Hypertension sévère',
+  'Triage score and priority': 'Score de triage et priorité',
+  'Early warning score': "Score d'alerte précoce",
+  'Triggers': 'Déclencheurs',
+  'Recommended action': 'Action recommandée',
+  'Critical': 'Critique',
+  'Warning': 'Avertissement',
+  'All': 'Tous',
+  'Filter by priority': 'Filtrer par priorité',
+  'No patients waiting.': 'Aucun patient en attente.',
+  'Consult': 'Consulter',
+  'Pain': 'Douleur',
+  'Took medication before': 'A pris un médicament avant',
+  'Dismiss': 'Fermer',
+  'Close': 'Fermer',
+  'Full name': 'Nom complet',
+  'Age (years)': 'Âge (ans)',
+  'Gender': 'Sexe',
+  'Female': 'Féminin',
+  'Male': 'Masculin',
+  'Other': 'Autre',
+  'Village / community': 'Village / quartier',
+  'Phone number': 'Numéro de téléphone',
+  'Known drug allergies (comma separated)': 'Allergies médicamenteuses connues (séparées par des virgules)',
+  'Chronic conditions': 'Maladies chroniques',
+  'Cancel': 'Annuler',
+  'Register & continue': 'Enregistrer et continuer',
+  'Could not load the pre-consult queue from the server': "Impossible de charger la file de pré-consultation depuis le serveur",
+  'Showing the copy saved on this device.': 'Affichage de la copie enregistrée sur cet appareil.',
+};
+
+const ACUITY_TONE: Record<TriageAcuity, BadgeTone> = { emergency: 'danger', urgent: 'warn', routine: 'ok' };
+const inputCls = `${controlCls} h-10`;
+const toggleCls = (on: boolean) =>
+  `min-h-10 px-3 rounded-lg border text-sm transition-colors cursor-pointer ${on ? 'border-teal-700 bg-teal-700 text-white font-semibold' : 'border-slate-300 bg-white text-slate-700 font-medium hover:bg-slate-50'}`;
 
 interface TriageStationProps {
   language: Language;
@@ -46,10 +85,13 @@ export const TriageStation: React.FC<TriageStationProps> = ({
   onDataMutated,
 }) => {
   const t = translations[language];
+  const tx = (k: string) => (language === 'fr' ? FR[k] ?? k : k);
 
   // Search & Patient selection
   const [searchQuery, setSearchQuery] = useState('');
   const [queueSearchQuery, setQueueSearchQuery] = useState('');
+  const patientQuery = useDebouncedValue(searchQuery);
+  const queueQuery = useDebouncedValue(queueSearchQuery);
   const [selectedPatientId, setSelectedPatientId] = useState<string>('');
   const [showNewPatientModal, setShowNewPatientModal] = useState(false);
   const [showScannerModal, setShowScannerModal] = useState(false);
@@ -118,19 +160,20 @@ export const TriageStation: React.FC<TriageStationProps> = ({
     return true;
   }
   const closeNewPatientModal = () => { if (regGuard.confirmDiscard()) { regFe.clearAll(); setShowNewPatientModal(false); } };
-  const vitalLabel = (label: string, key: VitalKey) => `${label} (${VITAL_PLAUSIBILITY[key].unit})`;
+  // The unit goes in the label once (the translated label may already carry one).
+  const vitalLabel = (label: string, key: VitalKey) => `${label.replace(/\s*\([^)]*\)\s*$/, '')} (${VITAL_PLAUSIBILITY[key].unit})`;
   // Flag OFF (or API read failed): the offline queue, exactly as before.
   const preconsultQueue = triageSource.queue ?? offlineDb.getPreconsultQueue();
 
-  // Search patients across local SQLite storage (by Name, ID, Clinic Number, Village, or Phone)
-  const filteredPatients = pickerSource.patients ? searchPatientList(patients, searchQuery) : offlineDb.searchPatients(searchQuery);
+  // Search by name, ID, clinic number, village or phone
+  const filteredPatients = pickerSource.patients ? searchPatientList(patients, patientQuery) : offlineDb.searchPatients(patientQuery);
 
   const selectedPatient = patients.find((p) => p.id === selectedPatientId);
 
   const filteredQueue = preconsultQueue.filter((item) => {
     if (triageFilter !== 'all' && item.triageAcuity !== triageFilter) return false;
-    if (queueSearchQuery.trim()) {
-      const q = queueSearchQuery.toLowerCase();
+    if (queueQuery.trim()) {
+      const q = queueQuery.toLowerCase();
       const matchName = item.patientName.toLowerCase().includes(q);
       const matchClinicNo = item.clinicNumber.toLowerCase().includes(q);
       const matchPatientId = item.patientId.toLowerCase().includes(q);
@@ -172,8 +215,8 @@ export const TriageStation: React.FC<TriageStationProps> = ({
       newPatientAge: Number.isInteger(age) && age >= 0 && age <= 120 ? null : (fr ? 'Âge entre 0 et 120 ans.' : 'Age must be 0 to 120 years.'),
       newPatientVillage: newPatientVillage.trim() ? null : requiredMsg(language),
     })) return;
-    // API mode: never create a patient in the offline store (registration happens in the Patient Directory on the server).
-    if (pickerSource.mode === 'api') { setFeedbackMsg(language === 'fr' ? 'Enregistrez les nouveaux patients dans le Répertoire des patients (enregistrement serveur) ; l\'enregistrement sans rendez-vous ici est uniquement hors ligne.' : 'Register new patients in the Patient Directory (server registration); walk-in registration here is offline only.'); return; }
+    // API mode: never create a patient in the offline store (registration happens in the patient directory).
+    if (pickerSource.mode === 'api') { setFeedbackMsg(fr ? 'Enregistrez les nouveaux patients dans le répertoire des patients.' : 'Register new patients in the patient directory.'); return; }
 
     const created = offlineDb.createPatient({
       fullName: newPatientName.trim(),
@@ -308,994 +351,483 @@ export const TriageStation: React.FC<TriageStationProps> = ({
     { key: t.symptomWeakness, label: t.symptomWeakness },
   ];
 
+  const vitalFields: Array<{ key: VitalKey; label: string; placeholder: string; value: string; set: (v: string) => void }> = [
+    { key: 'systolicBp', label: t.systolic, placeholder: '120', value: systolicBp, set: setSystolicBp },
+    { key: 'diastolicBp', label: t.diastolic, placeholder: '80', value: diastolicBp, set: setDiastolicBp },
+    { key: 'heartRate', label: t.heartRate, placeholder: '72', value: heartRate, set: setHeartRate },
+    { key: 'temperatureC', label: t.temperature, placeholder: '36.8', value: temperatureC, set: setTemperatureC },
+    { key: 'spO2Percent', label: t.spo2, placeholder: '98', value: spO2Percent, set: setSpO2Percent },
+    { key: 'respiratoryRate', label: t.respiratoryRate, placeholder: '18', value: respiratoryRate, set: setRespiratoryRate },
+    { key: 'bloodGlucoseMgDl', label: t.bloodGlucose, placeholder: '100', value: bloodGlucoseMgDl, set: setBloodGlucoseMgDl },
+    { key: 'weightKg', label: t.weight, placeholder: '65', value: weightKg, set: setWeightKg },
+  ];
+  const applyPreset = (v: [string, string, string, string, string, string, string]) => {
+    setSystolicBp(v[0]); setDiastolicBp(v[1]); setHeartRate(v[2]); setTemperatureC(v[3]);
+    setSpO2Percent(v[4]); setRespiratoryRate(v[5]); setBloodGlucoseMgDl(v[6]);
+  };
+  const acuityLabel = (a: TriageAcuity) => (a === 'emergency' ? t.emergency : a === 'urgent' ? t.urgent : t.routine);
+  const allergies = selectedPatient ? selectedPatient.knownAllergies.filter((a) => a && a !== 'None known') : [];
+
+  const patientPages = usePagination(filteredPatients, { pageSize: 10, resetKey: patientQuery });
+  const queuePages = usePagination(filteredQueue, { pageSize: 10, resetKey: `${queueQuery}|${triageFilter}` });
+
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 py-6 space-y-8">
-      {/* Page Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-200 pb-5">
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight text-slate-900">
-            {t.triageTitle}
-          </h1>
-          <p className="text-sm text-slate-500 mt-1">
-            {t.triageSubtitle}
-          </p>
-        </div>
-        <div className="flex items-center gap-2 self-start sm:self-auto">
-          <button
-            type="button"
-            onClick={() => setShowScannerModal(true)}
-            className="flex items-center gap-1.5 px-3.5 py-2.5 rounded-lg border border-teal-600 text-teal-600 hover:bg-teal-50 text-xs font-semibold shadow-xs transition-colors whitespace-nowrap"
-          >
-            <ScanLine className="w-4 h-4" />
-            <span>Scan Patient QR</span>
-          </button>
-          <button
-            onClick={() => setShowNewPatientModal(true)}
-            className="flex items-center gap-2 px-4 py-2.5 rounded-lg bg-teal-600 hover:bg-teal-700 text-white text-xs font-semibold shadow-xs transition-colors whitespace-nowrap"
-          >
-            <UserPlus className="w-4 h-4" />
-            <span>{t.newPatientIntake}</span>
-          </button>
-        </div>
-      </div>
+    <Page>
+      <PageHeader
+        title={t.triageTitle}
+        subtitle={t.triageSubtitle}
+        actions={
+          <>
+            <Button tone="plain" onClick={() => setShowScannerModal(true)}>
+              <ScanLine className="w-4 h-4" aria-hidden="true" />
+              <span>{tx('Scan patient QR')}</span>
+            </Button>
+            <Button onClick={() => setShowNewPatientModal(true)}>
+              <UserPlus className="w-4 h-4" aria-hidden="true" />
+              <span>{t.newPatientIntake}</span>
+            </Button>
+          </>
+        }
+      />
 
       {apiWriteError && (
-        <div role="alert" className="p-3.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-xs flex items-start justify-between gap-3">
-          <span>{apiWriteError}</span>
-          <button type="button" onClick={() => setApiWriteError(null)} className="font-semibold underline">Dismiss</button>
+        <div role="alert" className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800 flex flex-wrap items-start justify-between gap-3">
+          <span className="min-w-0 break-words">{apiWriteError}</span>
+          <button type="button" onClick={() => setApiWriteError(null)} className="font-medium underline cursor-pointer">{tx('Dismiss')}</button>
         </div>
       )}
       {triageSource.mode === 'api' && triageSource.loadError && (
-        <div role="alert" className="p-3.5 rounded-xl bg-amber-50 border border-amber-300 text-amber-900 text-xs">
-          Could not load the pre-consult queue from the server ({triageSource.loadError}). Showing the offline copy on this device.
+        <div role="alert" className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+          {tx('Could not load the pre-consult queue from the server')} ({triageSource.loadError}). {tx('Showing the copy saved on this device.')}
         </div>
       )}
       {feedbackMsg && (
-        <div className="p-4 rounded-xl bg-teal-50 border border-teal-200 text-teal-800 flex items-center gap-3 text-sm">
-          <CheckCircle2 className="w-5 h-5 text-teal-600 shrink-0" />
-          <span>{feedbackMsg}</span>
-        </div>
+        <div className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800">{feedbackMsg}</div>
       )}
 
-      {/* Main Grid: Form on left/top, Active Waiting Queue on right */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-        {/* Left Column: Patient Selection & Triage Form (7 cols) */}
-        <div className="lg:col-span-7 space-y-6">
-          {/* Step 1: Select Patient */}
-          <div className="bg-white rounded-2xl p-6 border border-slate-200 shadow-xs space-y-4">
-            <div className="flex items-center justify-between">
-              <h2 className="text-base font-semibold text-slate-900">
-                1. Select Patient for Intake
-              </h2>
-              {selectedPatient && (
-                <button
-                  type="button"
-                  onClick={() => selectPatient('')}
-                  className="text-xs text-teal-600 hover:underline"
-                >
-                  Change Patient
-                </button>
-              )}
-            </div>
-
-            {!selectedPatient ? (
-              <div className="space-y-3">
-                <div className="flex gap-2">
-                  <div className="relative flex-1">
-                    <Search className="w-4 h-4 absolute left-3 top-3 text-slate-400" />
-                    <input
-                      type="text"
-                      value={searchQuery}
-                      onChange={(e) => setSearchQuery(e.target.value)}
-                      placeholder={t.searchPatientsPlaceholder}
-                      className="w-full pl-9 pr-8 py-2 text-sm rounded-lg border border-slate-200 bg-slate-50 text-slate-900 focus:outline-none focus:ring-2 focus:ring-teal-500"
-                    />
-                    {searchQuery && (
+      <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,24rem)_minmax(0,1fr)] gap-6 items-start">
+        {/* Pickers: the patient list and the queue of patients already triaged. On phones they move below the open form. */}
+        <div className={`min-w-0 space-y-6 ${selectedPatient ? 'order-2 lg:order-1' : ''}`}>
+          <Panel title={tx('Select patient')} actions={<span className="text-xs text-slate-500 tabular-nums">{filteredPatients.length} {t.patientsFoundInDb}</span>} className={selectedPatient ? 'hidden lg:block' : undefined}>
+            <SearchInput value={searchQuery} onChange={setSearchQuery} label={tx('Search patients')} placeholder={t.searchPatientsPlaceholder} className="mb-3" />
+            {filteredPatients.length === 0 ? (
+              <EmptyState
+                title={tx('No patient found.')}
+                action={<Button size="sm" onClick={() => setShowNewPatientModal(true)}>{t.newPatientIntake}</Button>}
+              />
+            ) : (
+              <ul className="divide-y divide-slate-200/70">
+                {patientPages.pageItems.map((p) => (
+                  <li key={p.id} className="py-2.5 flex items-center justify-between gap-3 min-h-11">
+                    <div className="min-w-0">
+                      <div className={`text-sm font-semibold truncate ${p.id === selectedPatientId ? 'text-teal-700' : 'text-slate-900'}`}>{p.fullName}</div>
+                      <div className="text-xs text-slate-500 truncate">
+                        {p.clinicNumber} · {p.age} {tx('yrs')}, {p.gender} · {p.village}
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-2 shrink-0">
                       <button
                         type="button"
-                        onClick={() => setSearchQuery('')}
-                        title="Clear search"
-                        className="absolute right-2.5 top-2.5 text-slate-400 hover:text-slate-600 cursor-pointer"
+                        onClick={() => setQrPatientForModal(p)}
+                        aria-label={`${tx('QR pass')}: ${p.fullName}`}
+                        title={tx('QR pass')}
+                        className="w-10 h-10 inline-flex items-center justify-center rounded-lg text-slate-600 hover:bg-slate-100 cursor-pointer"
                       >
-                        <X className="w-4 h-4" />
+                        <QrCode className="w-4 h-4" aria-hidden="true" />
                       </button>
+                      <Button size="sm" tone="plain" onClick={() => selectPatient(p.id)}>{tx('Select →')}</Button>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            )}
+            <Pagination {...patientPages.bar} language={language} />
+          </Panel>
+
+          <Panel title={t.waitingQueue} actions={<Badge>{filteredQueue.length}</Badge>}>
+            <Segmented
+              label={tx('Filter by priority')}
+              value={triageFilter}
+              onChange={setTriageFilter}
+              className="mb-3"
+              options={[
+                { value: 'all', label: tx('All') },
+                { value: 'emergency', label: t.emergency },
+                { value: 'urgent', label: t.urgent },
+                { value: 'routine', label: t.routine },
+              ]}
+            />
+            <SearchInput value={queueSearchQuery} onChange={setQueueSearchQuery} label={t.searchQueuePlaceholder} className="mb-3" />
+            {filteredQueue.length === 0 ? (
+              <EmptyState title={tx('No patients waiting.')} />
+            ) : (
+              <ul className="divide-y divide-slate-200/70">
+                {queuePages.pageItems.map((item) => (
+                  <li key={item.id} className="py-3 flex items-start justify-between gap-3">
+                    <div className="min-w-0 space-y-1">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="text-sm font-semibold text-slate-900 break-words">{item.patientName}</span>
+                        <Badge tone={ACUITY_TONE[item.triageAcuity]}>{acuityLabel(item.triageAcuity)}</Badge>
+                      </div>
+                      <div className="text-sm text-slate-700 break-words">{item.reasonForVisit}</div>
+                      <div className="text-xs text-slate-500 flex flex-wrap gap-x-2 gap-y-0.5 tabular-nums">
+                        <span>{item.clinicNumber}</span>
+                        <span>· {item.durationValue} {item.durationUnit}</span>
+                        <span>· {tx('Pain')} {item.painScore}/10</span>
+                        {item.vitals?.temperatureC && <span>· {item.vitals.temperatureC}°C</span>}
+                        {item.tookPriorMedication && <span>· {tx('Took medication before')}</span>}
+                      </div>
+                    </div>
+                    <Button size="sm" tone="plain" className="shrink-0" onClick={() => onSelectPatientForConsult(item.patientId)}>{tx('Consult')}</Button>
+                  </li>
+                ))}
+              </ul>
+            )}
+            <Pagination {...queuePages.bar} language={language} />
+          </Panel>
+        </div>
+
+        {/* Work area */}
+        <div className={`min-w-0 space-y-6 ${selectedPatient ? 'order-1 lg:order-2' : 'hidden lg:block'}`}>
+          {!selectedPatient ? (
+            <Panel>
+              <EmptyState title={tx('Select a patient to start triage.')} />
+            </Panel>
+          ) : (
+            <>
+              <Panel>
+                <div className="flex flex-wrap items-start justify-between gap-3">
+                  <div className="min-w-0">
+                    <h2 className="text-base font-semibold text-slate-900 break-words">{selectedPatient.fullName}</h2>
+                    <p className="mt-1 text-sm text-slate-600 break-words">
+                      {selectedPatient.clinicNumber} · {selectedPatient.age} {tx('yrs')}, {selectedPatient.gender} · {selectedPatient.village} · {selectedPatient.phone}
+                    </p>
+                    {allergies.length > 0 && (
+                      <div className="mt-2 flex flex-wrap items-center gap-1.5">
+                        <span className="text-xs font-medium text-slate-600">{tx('Allergies')}</span>
+                        {allergies.map((a) => <Badge key={a} tone="danger" className="!whitespace-normal">{a}</Badge>)}
+                      </div>
                     )}
                   </div>
-                  <button
-                    type="button"
-                    onClick={() => setShowScannerModal(true)}
-                    title="Scan patient card or QR code"
-                    className="flex items-center gap-1.5 px-3 py-2 rounded-lg bg-teal-50 border border-teal-200 text-teal-700 hover:bg-teal-100 text-xs font-semibold transition-colors shrink-0 cursor-pointer"
-                  >
-                    <ScanLine className="w-4 h-4 text-teal-600" />
-                    <span>Scan QR</span>
-                  </button>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <Button tone="plain" size="sm" onClick={() => setQrPatientForModal(selectedPatient)}>
+                      <QrCode className="w-4 h-4" aria-hidden="true" />
+                      <span>{tx('QR pass')}</span>
+                    </Button>
+                    <Button tone="plain" size="sm" onClick={() => selectPatient('')}>{tx('Change patient')}</Button>
+                  </div>
                 </div>
+              </Panel>
 
-                <div className="flex items-center justify-between text-xs text-slate-500 px-1">
-                  <span>
-                    <strong>{filteredPatients.length}</strong> {t.patientsFoundInDb}
-                  </span>
-                  {searchQuery && (
-                    <button
-                      type="button"
-                      onClick={() => setSearchQuery('')}
-                      className="text-teal-600 hover:underline cursor-pointer"
-                    >
-                      Clear search
-                    </button>
-                  )}
-                </div>
+              <form noValidate onSubmit={handleSubmitTriage} className="space-y-6">
+                <Panel title={t.preconsultHeader}>
+                  <div className="grid grid-cols-1 gap-4">
+                    <FormField label={t.qReasonForVisit} required>
+                      {(p) => (
+                        <>
+                          <input
+                            type="text"
+                            required
+                            {...p}
+                            {...fe.fieldProps('reasonForVisit')}
+                            value={reasonForVisit}
+                            onChange={(e) => { setReasonForVisit(e.target.value); fe.clearField('reasonForVisit'); }}
+                            placeholder={t.qReasonPlaceholder}
+                            className={inputCls}
+                          />
+                          <fe.ErrorFor name="reasonForVisit" />
+                        </>
+                      )}
+                    </FormField>
 
-                <div className="max-h-48 overflow-y-auto divide-y divide-slate-100 border border-slate-100 rounded-xl">
-                  {filteredPatients.length === 0 ? (
-                    <div className="p-4 text-center text-xs text-slate-500">
-                      No matching patient found. Tap "Register New Patient" above.
-                    </div>
-                  ) : (
-                    filteredPatients.map((p) => (
-                      <div
-                        key={p.id}
-                        className="w-full px-4 py-2.5 hover:bg-slate-50 transition-colors flex items-center justify-between"
-                      >
-                        <button
-                          type="button"
-                          onClick={() => selectPatient(p.id)}
-                          className="text-left flex-1"
-                        >
-                          <div className="text-sm font-semibold text-slate-900">
-                            {p.fullName}
-                          </div>
-                          <div className="text-xs text-slate-500">
-                            <span>{p.clinicNumber}</span>
-                            <span className="mx-1.5">·</span>
-                            <span>{p.age} yrs, {p.gender}</span>
-                            <span className="mx-1.5">·</span>
-                            <span>{p.village}</span>
-                          </div>
-                        </button>
-                        <div className="flex items-center gap-2 shrink-0">
-                          <button
-                            type="button"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              setQrPatientForModal(p);
-                            }}
-                            title="View Patient QR Health Pass"
-                            className="p-1.5 rounded-md hover:bg-slate-200 text-slate-500 hover:text-teal-600 transition-colors"
-                          >
-                            <QrCode className="w-4 h-4" />
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => selectPatient(p.id)}
-                            className="text-xs font-semibold text-teal-600 hover:underline"
-                          >
-                            Select →
-                          </button>
-                        </div>
+                    <fieldset className="min-w-0">
+                      <legend className="text-sm font-medium text-slate-800 mb-2">{t.qSymptoms}</legend>
+                      <div className="flex flex-wrap gap-2">
+                        {symptomList.map((item) => {
+                          const isSelected = selectedSymptoms.includes(item.key);
+                          return (
+                            <button key={item.key} type="button" aria-pressed={isSelected} onClick={() => handleToggleSymptom(item.key)} className={toggleCls(isSelected)}>
+                              {item.label}
+                            </button>
+                          );
+                        })}
                       </div>
-                    ))
-                  )}
-                </div>
-              </div>
-            ) : (
-              <div className="p-4 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between">
-                <div>
-                  <div className="text-base font-bold text-slate-900">
-                    {selectedPatient.fullName}
-                  </div>
-                  <div className="text-xs text-slate-600 mt-1">
-                    <span>{selectedPatient.clinicNumber}</span>
-                    <span className="mx-1.5">·</span>
-                    <span>{selectedPatient.age} yrs, {selectedPatient.gender}</span>
-                    <span className="mx-1.5">·</span>
-                    <span>{selectedPatient.village}</span>
-                    <span className="mx-1.5">·</span>
-                    <span>{selectedPatient.phone}</span>
-                  </div>
-                  {selectedPatient.knownAllergies.length > 0 && selectedPatient.knownAllergies[0] !== 'None known' && (
-                    <div className="text-xs text-rose-600 font-medium mt-1">
-                      Allergies: {selectedPatient.knownAllergies.join(', ')}
-                    </div>
-                  )}
-                </div>
-                <div className="flex items-center gap-3">
-                  <button
-                    type="button"
-                    onClick={() => setQrPatientForModal(selectedPatient)}
-                    className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-200 text-xs font-semibold text-slate-700 hover:bg-slate-100 transition-colors"
-                  >
-                    <QrCode className="w-3.5 h-3.5 text-teal-600" />
-                    <span>QR Pass</span>
-                  </button>
-                  <div className="text-right">
-                    <span className="text-xs font-mono text-slate-500">ID #{selectedPatient.clinicNumber}</span>
-                  </div>
-                </div>
-              </div>
-            )}
-          </div>
+                    </fieldset>
 
-          {/* Step 2: Pre-Consultation Questionnaire */}
-          {selectedPatient && (
-            <form noValidate onSubmit={handleSubmitTriage} className="space-y-6">
-              <div className="bg-white rounded-2xl p-6 border border-slate-200 shadow-xs space-y-5">
-                <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-                  <h2 className="text-base font-semibold text-slate-900">
-                    2. {t.preconsultHeader}
-                  </h2>
-                  <div className="flex items-center gap-1.5 text-xs font-medium">
-                    <span className="text-slate-500">Predicted Acuity:</span>
-                    <span
-                      className={`font-semibold uppercase tracking-wider text-xs px-2 py-0.5 rounded ${
-                        previewAcuity === 'emergency'
-                          ? 'bg-rose-100 text-rose-800'
-                          : previewAcuity === 'urgent'
-                          ? 'bg-amber-100 text-amber-800'
-                          : 'bg-emerald-100 text-emerald-800'
-                      }`}
-                    >
-                      {previewAcuity === 'emergency' ? t.emergency : previewAcuity === 'urgent' ? t.urgent : t.routine}
-                    </span>
-                  </div>
-                </div>
+                    <FormField label={tx('Symptom notes')}>
+                      {(p) => <input type="text" {...p} value={symptomNotes} onChange={(e) => setSymptomNotes(e.target.value)} className={inputCls} />}
+                    </FormField>
 
-                {/* Question 1: Reason for visit */}
-                <div className="space-y-1.5">
-                  <label className="block text-xs font-semibold text-slate-700">
-                    {t.qReasonForVisit} *
-                  </label>
-                  <input
-                    type="text"
-                    required
-                    aria-required="true"
-                    aria-label={t.qReasonForVisit}
-                    {...fe.fieldProps('reasonForVisit')}
-                    value={reasonForVisit}
-                    onChange={(e) => { setReasonForVisit(e.target.value); fe.clearField('reasonForVisit'); }}
-                    placeholder={t.qReasonPlaceholder}
-                    className="w-full px-3.5 py-2.5 text-sm rounded-lg border border-slate-200 bg-slate-50 text-slate-900 focus:outline-none focus:ring-2 focus:ring-teal-500"
-                  />
-                  <fe.ErrorFor name="reasonForVisit" />
-                </div>
-
-                {/* Question 2: Symptoms */}
-                <div className="space-y-2">
-                  <label className="block text-xs font-semibold text-slate-700">
-                    {t.qSymptoms}
-                  </label>
-                  <div className="flex flex-wrap gap-2">
-                    {symptomList.map((item) => {
-                      const isSelected = selectedSymptoms.includes(item.key);
-                      return (
-                        <button
-                          key={item.key}
-                          type="button"
-                          onClick={() => handleToggleSymptom(item.key)}
-                          className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-colors border ${
-                            isSelected
-                              ? 'bg-teal-50 border-teal-500 text-teal-800 font-semibold'
-                              : 'bg-slate-50 border-slate-200 text-slate-700 hover:bg-slate-100'
-                          }`}
+                    <fieldset className="min-w-0">
+                      <legend className="text-sm font-medium text-slate-800 mb-1">{t.qDuration}</legend>
+                      <div className="grid grid-cols-2 gap-3 sm:max-w-sm">
+                        <input
+                          type="number"
+                          min="1"
+                          max="100"
+                          aria-label={t.qDuration}
+                          value={durationValue}
+                          onChange={(e) => setDurationValue(Math.max(1, parseInt(e.target.value, 10) || 1))}
+                          className={`${inputCls} tabular-nums`}
+                        />
+                        <select
+                          aria-label={`${t.qDuration} (${t.durationHours} / ${t.durationDays} / ${t.durationWeeks} / ${t.durationMonths})`}
+                          value={durationUnit}
+                          onChange={(e) => setDurationUnit(e.target.value as any)}
+                          className={inputCls}
                         >
-                          {item.label}
-                        </button>
+                          <option value="hours">{t.durationHours}</option>
+                          <option value="days">{t.durationDays}</option>
+                          <option value="weeks">{t.durationWeeks}</option>
+                          <option value="months">{t.durationMonths}</option>
+                        </select>
+                      </div>
+                    </fieldset>
+
+                    <fieldset className="min-w-0">
+                      <legend className="text-sm font-medium text-slate-800 mb-2">{t.qPriorMeds}</legend>
+                      <div className="flex flex-wrap items-center gap-2">
+                        <button type="button" aria-pressed={!tookPriorMeds} onClick={() => setTookPriorMeds(false)} className={toggleCls(!tookPriorMeds)}>{t.no}</button>
+                        <button type="button" aria-pressed={tookPriorMeds} onClick={() => setTookPriorMeds(true)} className={toggleCls(tookPriorMeds)}>{t.yes}</button>
+                      </div>
+                    </fieldset>
+
+                    {tookPriorMeds && (
+                      <FormField label={t.qMedDetails}>
+                        {(p) => (
+                          <input type="text" {...p} value={priorMedDetails} onChange={(e) => setPriorMedDetails(e.target.value)} placeholder={t.qMedDetailsPlaceholder} className={inputCls} />
+                        )}
+                      </FormField>
+                    )}
+
+                    <FormField label={`${t.painScoreLabel}: ${painScore} / 10`}>
+                      {(p) => (
+                        <>
+                          <input
+                            type="range"
+                            min="1"
+                            max="10"
+                            {...p}
+                            value={painScore}
+                            onChange={(e) => setPainScore(parseInt(e.target.value, 10))}
+                            className="w-full h-10 cursor-pointer accent-teal-700"
+                          />
+                          <div className="flex justify-between gap-2 text-xs text-slate-500">
+                            <span>{t.painMild}</span>
+                            <span>{t.painModerate}</span>
+                            <span>{t.painSevere}</span>
+                          </div>
+                        </>
+                      )}
+                    </FormField>
+                  </div>
+                </Panel>
+
+                <Panel
+                  title={t.vitalsHeader}
+                  actions={isDemoSeedEnabled() ? (
+                    <>
+                      <span className="text-xs text-slate-500">{tx('Presets')}</span>
+                      <Button size="sm" tone="plain" onClick={() => applyPreset(['118', '76', '72', '36.8', '98', '16', '96'])}>{tx('Normal')}</Button>
+                      <Button size="sm" tone="plain" onClick={() => applyPreset(['86', '54', '128', '39.6', '91', '28', '115'])}>{tx('Sepsis / severe malaria')}</Button>
+                      <Button size="sm" tone="plain" onClick={() => applyPreset(['188', '114', '96', '37.1', '96', '20', '142'])}>{tx('Severe hypertension')}</Button>
+                    </>
+                  ) : undefined}
+                >
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+                    {vitalFields.map((f) => {
+                      const warning = fe.errors[f.key] ? null : vitalProblem(f.key, f.value, language);
+                      return (
+                        <FormField key={f.key} label={vitalLabel(f.label, f.key)}>
+                          {(p) => (
+                            <>
+                              <input
+                                {...vitalInputAttrs(f.key)}
+                                {...p}
+                                {...fe.fieldProps(f.key)}
+                                placeholder={f.placeholder}
+                                value={f.value}
+                                onChange={(e) => { f.set(e.target.value); fe.clearField(f.key); }}
+                                className={`${inputCls} tabular-nums`}
+                              />
+                              <fe.ErrorFor name={f.key} />
+                              {warning && <p className="text-xs text-amber-800">{warning}</p>}
+                            </>
+                          )}
+                        </FormField>
                       );
                     })}
                   </div>
-                  <input
-                    type="text"
-                    value={symptomNotes}
-                    onChange={(e) => setSymptomNotes(e.target.value)}
-                    placeholder="Additional symptom details, severity notes..."
-                    className="w-full px-3 py-2 text-xs rounded-lg border border-slate-200 bg-slate-50 text-slate-900 focus:outline-none focus:ring-2 focus:ring-teal-500 mt-2"
-                  />
-                </div>
+                </Panel>
 
-                {/* Question 3: Duration */}
-                <div className="space-y-1.5">
-                  <label className="block text-xs font-semibold text-slate-700">
-                    {t.qDuration}
-                  </label>
-                  <div className="grid grid-cols-2 gap-3">
-                    <input
-                      type="number"
-                      min="1"
-                      max="100"
-                      value={durationValue}
-                      onChange={(e) => setDurationValue(Math.max(1, parseInt(e.target.value, 10) || 1))}
-                      className="px-3.5 py-2 text-sm rounded-lg border border-slate-200 bg-slate-50 text-slate-900 font-mono"
-                    />
-                    <select
-                      value={durationUnit}
-                      onChange={(e) => setDurationUnit(e.target.value as any)}
-                      className="px-3.5 py-2 text-sm rounded-lg border border-slate-200 bg-slate-50 text-slate-900 focus:outline-none focus:ring-2 focus:ring-teal-500"
-                    >
-                      <option value="hours">{t.durationHours}</option>
-                      <option value="days">{t.durationDays}</option>
-                      <option value="weeks">{t.durationWeeks}</option>
-                      <option value="months">{t.durationMonths}</option>
-                    </select>
-                  </div>
-                </div>
-
-                {/* Question 4: Prior Medication */}
-                <div className="space-y-2 pt-2 border-t border-slate-100">
-                  <label className="block text-xs font-semibold text-slate-700">
-                    {t.qPriorMeds}
-                  </label>
-                  <div className="flex items-center gap-3">
-                    <button
-                      type="button"
-                      onClick={() => setTookPriorMeds(false)}
-                      className={`px-4 py-1.5 rounded-lg text-xs font-medium border ${
-                        !tookPriorMeds
-                          ? 'bg-slate-900 text-white border-transparent font-semibold'
-                          : 'bg-slate-50 text-slate-600 border-slate-200'
-                      }`}
-                    >
-                      {t.no}
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setTookPriorMeds(true)}
-                      className={`px-4 py-1.5 rounded-lg text-xs font-medium border ${
-                        tookPriorMeds
-                          ? 'bg-teal-600 text-white border-transparent font-semibold'
-                          : 'bg-slate-50 text-slate-600 border-slate-200'
-                      }`}
-                    >
-                      {t.yes}
-                    </button>
-                  </div>
-
-                  {tookPriorMeds && (
-                    <div className="mt-2 space-y-1">
-                      <label className="block text-xs font-medium text-slate-600">
-                        {t.qMedDetails}
-                      </label>
-                      <input
-                        type="text"
-                        value={priorMedDetails}
-                        onChange={(e) => setPriorMedDetails(e.target.value)}
-                        placeholder={t.qMedDetailsPlaceholder}
-                        className="w-full px-3 py-2 text-xs rounded-lg border border-slate-200 bg-slate-50 text-slate-900 focus:outline-none focus:ring-2 focus:ring-teal-500"
-                      />
+                <Panel title={tx('Triage score and priority')} actions={<Badge tone={ACUITY_TONE[previewAcuity]}>{acuityLabel(previewAcuity)}</Badge>}>
+                  <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
+                    <div>
+                      <div className="text-sm font-medium text-slate-600">{tx('Early warning score')}</div>
+                      <div className="mt-1 text-3xl leading-none font-semibold tabular-nums text-slate-900">{automatedTriageResult.score}</div>
                     </div>
-                  )}
-                </div>
-
-                {/* Question 5: Pain Score */}
-                <div className="space-y-1.5 pt-2 border-t border-slate-100">
-                  <div className="flex items-center justify-between text-xs font-semibold text-slate-700">
-                    <span>{t.painScoreLabel}</span>
-                    <span className="font-mono text-teal-600 font-bold text-sm">{painScore} / 10</span>
-                  </div>
-                  <input
-                    type="range"
-                    min="1"
-                    max="10"
-                    value={painScore}
-                    onChange={(e) => setPainScore(parseInt(e.target.value, 10))}
-                    className="w-full h-2 bg-slate-200 rounded-lg appearance-none cursor-pointer accent-teal-600"
-                  />
-                  <div className="flex justify-between text-xs text-slate-500">
-                    <span>{t.painMild}</span>
-                    <span>{t.painModerate}</span>
-                    <span>{t.painSevere}</span>
-                  </div>
-                </div>
-              </div>
-
-              {/* Step 3: Triage Vitals */}
-              <div className="bg-white rounded-2xl p-6 border border-slate-200 shadow-xs space-y-4">
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-100 pb-3">
-                  <div className="flex items-center gap-2">
-                    <Activity className="w-5 h-5 text-teal-600" />
-                    <h2 className="text-base font-semibold text-slate-900">
-                      3. {t.vitalsHeader}
-                    </h2>
-                  </div>
-                  {isDemoSeedEnabled() && <div className="flex flex-wrap items-center gap-1.5">
-                    <span className="text-xs font-bold uppercase tracking-wider text-slate-400 mr-1">
-                      1-Click Presets:
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setSystolicBp('118');
-                        setDiastolicBp('76');
-                        setHeartRate('72');
-                        setTemperatureC('36.8');
-                        setSpO2Percent('98');
-                        setRespiratoryRate('16');
-                        setBloodGlucoseMgDl('96');
-                      }}
-                      className="px-2 py-1 rounded-md border border-slate-200 bg-slate-50 hover:border-teal-600 text-xs font-semibold text-slate-700 cursor-pointer"
-                    >
-                      Normal Baseline
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setSystolicBp('86');
-                        setDiastolicBp('54');
-                        setHeartRate('128');
-                        setTemperatureC('39.6');
-                        setSpO2Percent('91');
-                        setRespiratoryRate('28');
-                        setBloodGlucoseMgDl('115');
-                      }}
-                      className="px-2 py-1 rounded-md border border-rose-200 bg-rose-50 hover:border-rose-600 text-xs font-semibold text-rose-700 cursor-pointer"
-                    >
-                      Sepsis / Severe Malaria
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setSystolicBp('188');
-                        setDiastolicBp('114');
-                        setHeartRate('96');
-                        setTemperatureC('37.1');
-                        setSpO2Percent('96');
-                        setRespiratoryRate('20');
-                        setBloodGlucoseMgDl('142');
-                      }}
-                      className="px-2 py-1 rounded-md border border-amber-200 bg-amber-50 hover:border-amber-600 text-xs font-semibold text-amber-800 cursor-pointer"
-                    >
-                      HTN Crisis
-                    </button>
-                  </div>}
-                </div>
-
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-                  <div>
-                    <label className="block text-xs font-medium text-slate-600 mb-1">
-                      {vitalLabel(t.systolic, 'systolicBp')}
-                    </label>
-                    <input
-                      {...vitalInputAttrs('systolicBp')}
-                      aria-label={vitalLabel(t.systolic, 'systolicBp')}
-                      {...fe.fieldProps('systolicBp')}
-                      placeholder="120"
-                      value={systolicBp}
-                      onChange={(e) => { setSystolicBp(e.target.value); fe.clearField('systolicBp'); }}
-                      className="w-full px-3 py-2 text-sm rounded-lg border border-slate-200 bg-slate-50 text-slate-900 font-mono tabular-nums"
-                    />
-                    {fe.errors.systolicBp ? <fe.ErrorFor name="systolicBp" /> : vitalProblem('systolicBp', systolicBp, language) && <p className="mt-1 text-xs text-amber-800">{vitalProblem('systolicBp', systolicBp, language)}</p>}
-                  </div>
-
-                  <div>
-                    <label className="block text-xs font-medium text-slate-600 mb-1">
-                      {vitalLabel(t.diastolic, 'diastolicBp')}
-                    </label>
-                    <input
-                      {...vitalInputAttrs('diastolicBp')}
-                      aria-label={vitalLabel(t.diastolic, 'diastolicBp')}
-                      {...fe.fieldProps('diastolicBp')}
-                      placeholder="80"
-                      value={diastolicBp}
-                      onChange={(e) => { setDiastolicBp(e.target.value); fe.clearField('diastolicBp'); }}
-                      className="w-full px-3 py-2 text-sm rounded-lg border border-slate-200 bg-slate-50 text-slate-900 font-mono tabular-nums"
-                    />
-                    {fe.errors.diastolicBp ? <fe.ErrorFor name="diastolicBp" /> : vitalProblem('diastolicBp', diastolicBp, language) && <p className="mt-1 text-xs text-amber-800">{vitalProblem('diastolicBp', diastolicBp, language)}</p>}
-                  </div>
-
-                  <div>
-                    <label className="block text-xs font-medium text-slate-600 mb-1">
-                      {vitalLabel(t.heartRate, 'heartRate')}
-                    </label>
-                    <input
-                      {...vitalInputAttrs('heartRate')}
-                      aria-label={vitalLabel(t.heartRate, 'heartRate')}
-                      {...fe.fieldProps('heartRate')}
-                      placeholder="72"
-                      value={heartRate}
-                      onChange={(e) => { setHeartRate(e.target.value); fe.clearField('heartRate'); }}
-                      className="w-full px-3 py-2 text-sm rounded-lg border border-slate-200 bg-slate-50 text-slate-900 font-mono tabular-nums"
-                    />
-                    {fe.errors.heartRate ? <fe.ErrorFor name="heartRate" /> : vitalProblem('heartRate', heartRate, language) && <p className="mt-1 text-xs text-amber-800">{vitalProblem('heartRate', heartRate, language)}</p>}
-                  </div>
-
-                  <div>
-                    <label className="block text-xs font-medium text-slate-600 mb-1">
-                      {vitalLabel(t.temperature, 'temperatureC')}
-                    </label>
-                    <input
-                      {...vitalInputAttrs('temperatureC')}
-                      aria-label={vitalLabel(t.temperature, 'temperatureC')}
-                      {...fe.fieldProps('temperatureC')}
-                      placeholder="36.8"
-                      value={temperatureC}
-                      onChange={(e) => { setTemperatureC(e.target.value); fe.clearField('temperatureC'); }}
-                      className="w-full px-3 py-2 text-sm rounded-lg border border-slate-200 bg-slate-50 text-slate-900 font-mono tabular-nums"
-                    />
-                    {fe.errors.temperatureC ? <fe.ErrorFor name="temperatureC" /> : vitalProblem('temperatureC', temperatureC, language) && <p className="mt-1 text-xs text-amber-800">{vitalProblem('temperatureC', temperatureC, language)}</p>}
-                  </div>
-
-                  <div>
-                    <label className="block text-xs font-medium text-slate-600 mb-1">
-                      {vitalLabel(t.spo2, 'spO2Percent')}
-                    </label>
-                    <input
-                      {...vitalInputAttrs('spO2Percent')}
-                      aria-label={vitalLabel(t.spo2, 'spO2Percent')}
-                      {...fe.fieldProps('spO2Percent')}
-                      placeholder="98"
-                      value={spO2Percent}
-                      onChange={(e) => { setSpO2Percent(e.target.value); fe.clearField('spO2Percent'); }}
-                      className="w-full px-3 py-2 text-sm rounded-lg border border-slate-200 bg-slate-50 text-slate-900 font-mono tabular-nums"
-                    />
-                    {fe.errors.spO2Percent ? <fe.ErrorFor name="spO2Percent" /> : vitalProblem('spO2Percent', spO2Percent, language) && <p className="mt-1 text-xs text-amber-800">{vitalProblem('spO2Percent', spO2Percent, language)}</p>}
-                  </div>
-
-                  <div>
-                    <label className="block text-xs font-medium text-slate-600 mb-1">
-                      {vitalLabel(t.bloodGlucose, 'bloodGlucoseMgDl')}
-                    </label>
-                    <input
-                      {...vitalInputAttrs('bloodGlucoseMgDl')}
-                      aria-label={vitalLabel(t.bloodGlucose, 'bloodGlucoseMgDl')}
-                      {...fe.fieldProps('bloodGlucoseMgDl')}
-                      placeholder="100"
-                      value={bloodGlucoseMgDl}
-                      onChange={(e) => { setBloodGlucoseMgDl(e.target.value); fe.clearField('bloodGlucoseMgDl'); }}
-                      className="w-full px-3 py-2 text-sm rounded-lg border border-slate-200 bg-slate-50 text-slate-900 font-mono tabular-nums"
-                    />
-                    {fe.errors.bloodGlucoseMgDl ? <fe.ErrorFor name="bloodGlucoseMgDl" /> : vitalProblem('bloodGlucoseMgDl', bloodGlucoseMgDl, language) && <p className="mt-1 text-xs text-amber-800">{vitalProblem('bloodGlucoseMgDl', bloodGlucoseMgDl, language)}</p>}
-                  </div>
-
-                  <div>
-                    <label className="block text-xs font-medium text-slate-600 mb-1">
-                      {vitalLabel(t.respiratoryRate, 'respiratoryRate')}
-                    </label>
-                    <input
-                      {...vitalInputAttrs('respiratoryRate')}
-                      aria-label={vitalLabel(t.respiratoryRate, 'respiratoryRate')}
-                      {...fe.fieldProps('respiratoryRate')}
-                      placeholder="18"
-                      value={respiratoryRate}
-                      onChange={(e) => { setRespiratoryRate(e.target.value); fe.clearField('respiratoryRate'); }}
-                      className="w-full px-3 py-2 text-sm rounded-lg border border-slate-200 bg-slate-50 text-slate-900 font-mono tabular-nums"
-                    />
-                    {fe.errors.respiratoryRate ? <fe.ErrorFor name="respiratoryRate" /> : vitalProblem('respiratoryRate', respiratoryRate, language) && <p className="mt-1 text-xs text-amber-800">{vitalProblem('respiratoryRate', respiratoryRate, language)}</p>}
-                  </div>
-
-                  <div>
-                    <label className="block text-xs font-medium text-slate-600 mb-1">
-                      {vitalLabel(t.weight, 'weightKg')}
-                    </label>
-                    <input
-                      {...vitalInputAttrs('weightKg')}
-                      aria-label={vitalLabel(t.weight, 'weightKg')}
-                      {...fe.fieldProps('weightKg')}
-                      placeholder="65"
-                      value={weightKg}
-                      onChange={(e) => { setWeightKg(e.target.value); fe.clearField('weightKg'); }}
-                      className="w-full px-3 py-2 text-sm rounded-lg border border-slate-200 bg-slate-50 text-slate-900 font-mono tabular-nums"
-                    />
-                    {fe.errors.weightKg ? <fe.ErrorFor name="weightKg" /> : vitalProblem('weightKg', weightKg, language) && <p className="mt-1 text-xs text-amber-800">{vitalProblem('weightKg', weightKg, language)}</p>}
-                  </div>
-                </div>
-
-                {/* Automated Triage Score Generator Card */}
-                <div className={`p-4 rounded-xl border ${automatedTriageResult.borderClass} ${automatedTriageResult.bgClass} space-y-3 mt-4`}>
-                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-200/60 pb-2.5">
-                    <div className="flex items-center gap-2">
-                      <div className={`w-7 h-7 rounded-lg flex items-center justify-center font-bold text-xs ${
-                        automatedTriageResult.acuity === 'emergency'
-                          ? 'bg-rose-600 text-white'
-                          : automatedTriageResult.acuity === 'urgent'
-                          ? 'bg-amber-600 text-white'
-                          : 'bg-teal-600 text-white'
-                      }`}>
-                        {automatedTriageResult.score}
-                      </div>
-                      <div>
-                        <div className="flex items-center gap-2">
-                          <span className="text-xs font-bold uppercase tracking-wider text-slate-500">
-                            Automated Triage Score (MEWS / ETAT):
-                          </span>
-                          <span className={`text-xs font-black uppercase ${automatedTriageResult.colorClass}`}>
-                            {automatedTriageResult.label}
-                          </span>
-                        </div>
-                        <span className="text-xs text-slate-600">
-                          {automatedTriageResult.rationale}
-                        </span>
-                      </div>
-                    </div>
-
-                    <div className="flex items-center gap-1.5 self-start sm:self-auto font-mono text-xs">
-                      <span className="text-slate-500">Urgency:</span>
-                      <span className={`px-2 py-0.5 rounded font-bold uppercase text-xs ${
-                        automatedTriageResult.acuity === 'emergency'
-                          ? 'bg-rose-600 text-white'
-                          : automatedTriageResult.acuity === 'urgent'
-                          ? 'bg-amber-600 text-white'
-                          : 'bg-teal-600 text-white'
-                      }`}>
-                        {automatedTriageResult.acuity}
-                      </span>
+                    <div className="min-w-0 flex-1 basis-60">
+                      <div className="text-sm font-semibold text-slate-900">{automatedTriageResult.label}</div>
+                      <p className="text-sm text-slate-600">{automatedTriageResult.rationale}</p>
                     </div>
                   </div>
 
-                  {/* Physiological Triggers List */}
                   {automatedTriageResult.triggers.length > 0 && (
-                    <div className="space-y-1 text-xs">
-                      <span className="font-semibold text-slate-700 block text-xs">
-                        Active Physiological Triggers:
-                      </span>
-                      <div className="flex flex-wrap gap-1.5">
-                        {automatedTriageResult.triggers.map((trigger: string, idx: number) => (
-                          <span
-                            key={idx}
-                            className="px-2 py-0.5 rounded bg-white/80 border border-slate-200/80 text-slate-800 font-mono text-xs"
-                          >
-                            • {trigger}
-                          </span>
-                        ))}
-                      </div>
+                    <div className="mt-4 flex flex-wrap items-center gap-1.5">
+                      <span className="text-xs font-medium text-slate-600">{tx('Triggers')}</span>
+                      {automatedTriageResult.triggers.map((trigger: string, idx: number) => (
+                        <Badge key={idx} className="!whitespace-normal">{trigger}</Badge>
+                      ))}
                     </div>
                   )}
 
-                  {/* Action Recommendation */}
-                  <div className="text-xs text-slate-700 bg-white/60 p-2 rounded-lg border border-slate-200/50">
-                    <strong className="text-slate-900">Recommended Clinical Action: </strong>
+                  <p className="mt-4 pt-4 border-t border-slate-200/70 text-sm text-slate-700">
+                    <span className="font-semibold text-slate-900">{tx('Recommended action')}: </span>
                     <span>{automatedTriageResult.recommendedAction}</span>
-                  </div>
+                  </p>
+
+                  {cdsAlerts.length > 0 && (
+                    <ul className="mt-4 border-t border-slate-200/70 divide-y divide-slate-200/70">
+                      {cdsAlerts.map((alert) => (
+                        <li key={alert.id} className="py-3 space-y-1.5">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <Badge tone={alert.severity === 'critical' ? 'danger' : 'warn'}>{tx(alert.severity === 'critical' ? 'Critical' : 'Warning')}</Badge>
+                            <h3 className="text-sm font-semibold text-slate-900">{alert.title}</h3>
+                          </div>
+                          <p className="text-sm text-slate-700">{alert.message}</p>
+                          <p className="text-sm text-slate-700">
+                            <span className="font-semibold text-slate-900">{tx('Recommended action')}: </span>
+                            <span>{alert.recommendation}</span>
+                          </p>
+                          <div className="flex flex-wrap gap-1.5">
+                            {alert.triggeredBy.map((trig, idx) => <Badge key={idx} className="!whitespace-normal">{trig}</Badge>)}
+                          </div>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </Panel>
+
+                <div className="flex flex-wrap justify-end gap-2">
+                  <Button type="submit" busy={submitGuard.busy} className="w-full sm:w-auto">
+                    {submitGuard.busy ? savingLabel(language) : t.submitTriage}
+                  </Button>
                 </div>
-
-                {/* Real-time CDS Alerts Layer */}
-                {cdsAlerts.length > 0 && (
-                  <div className="space-y-3 mt-4">
-                    {cdsAlerts.map((alert) => (
-                      <div
-                        key={alert.id}
-                        className={`p-4 rounded-xl border ${
-                          alert.severity === 'critical'
-                            ? 'bg-rose-50 border-rose-300 text-rose-900'
-                            : 'bg-amber-50 border-amber-300 text-amber-900'
-                        }`}
-                      >
-                        <div className="flex items-center gap-2 mb-1.5">
-                          <AlertCircle className={`w-5 h-5 ${alert.severity === 'critical' ? 'text-rose-600' : 'text-amber-600'}`} />
-                          <h3 className="font-black uppercase tracking-tight text-xs">{alert.title}</h3>
-                        </div>
-                        <p className="text-xs font-medium leading-relaxed mb-2">
-                          {alert.message}
-                        </p>
-                        <div className="p-2.5 rounded-lg bg-white/60 border border-slate-200/50 text-xs">
-                          <strong className="block mb-0.5">National Health Protocol Action:</strong>
-                          <span className="italic">{alert.recommendation}</span>
-                        </div>
-                        <div className="mt-2 flex flex-wrap gap-1.5">
-                          {alert.triggeredBy.map((trig, idx) => (
-                            <span key={idx} className="px-1.5 py-0.5 rounded bg-black/5 text-xs font-bold uppercase">
-                              {trig}
-                            </span>
-                          ))}
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                )}
-
-                <button
-                  type="submit"
-                  disabled={submitGuard.busy}
-                  aria-busy={submitGuard.busy}
-                  className="w-full py-3 px-4 rounded-xl bg-teal-600 disabled:opacity-60 hover:bg-teal-700 text-white font-semibold text-sm shadow-xs transition-colors flex items-center justify-center gap-2 mt-4 cursor-pointer"
-                >
-                  <CheckCircle2 className="w-4 h-4" />
-                  <span>{submitGuard.busy ? savingLabel(language) : t.submitTriage}</span>
-                </button>
-              </div>
-            </form>
+              </form>
+            </>
           )}
-        </div>
-
-        {/* Right Column: Triage Waiting Queue (5 cols) */}
-        <div className="lg:col-span-5 space-y-4">
-          <div className="bg-white rounded-2xl p-6 border border-slate-200 shadow-xs space-y-4">
-            <div className="flex items-center justify-between">
-              <div>
-                <h2 className="text-base font-bold text-slate-900">
-                  {t.waitingQueue}
-                </h2>
-                <span className="text-xs text-slate-500 font-mono">
-                  {filteredQueue.length} patients ready for Doctor
-                </span>
-              </div>
-
-              {/* Filter Tabs */}
-              <div className="flex items-center bg-slate-100 p-0.5 rounded-lg text-xs font-medium">
-                <button
-                  onClick={() => setTriageFilter('all')}
-                  className={`px-2 py-1 rounded-md transition-colors ${
-                    triageFilter === 'all'
-                      ? 'bg-white text-slate-900 shadow-xs font-semibold'
-                      : 'text-slate-600 hover:text-slate-900'
-                  }`}
-                >
-                  All
-                </button>
-                <button
-                  onClick={() => setTriageFilter('emergency')}
-                  className={`px-2 py-1 rounded-md transition-colors ${
-                    triageFilter === 'emergency'
-                      ? 'bg-rose-600 text-white shadow-xs font-semibold'
-                      : 'text-rose-600'
-                  }`}
-                >
-                  {t.emergency}
-                </button>
-                <button
-                  onClick={() => setTriageFilter('urgent')}
-                  className={`px-2 py-1 rounded-md transition-colors ${
-                    triageFilter === 'urgent'
-                      ? 'bg-amber-600 text-white shadow-xs font-semibold'
-                      : 'text-amber-600'
-                  }`}
-                >
-                  {t.urgent}
-                </button>
-                <button
-                  onClick={() => setTriageFilter('routine')}
-                  className={`px-2 py-1 rounded-md transition-colors ${
-                    triageFilter === 'routine'
-                      ? 'bg-emerald-600 text-white shadow-xs font-semibold'
-                      : 'text-emerald-600'
-                  }`}
-                >
-                  {t.routine}
-                </button>
-              </div>
-            </div>
-
-            {/* Waiting Queue Search Input */}
-            <div className="relative">
-              <Search className="w-3.5 h-3.5 absolute left-3 top-2.5 text-slate-400" />
-                <input
-                  type="text"
-                  value={queueSearchQuery}
-                  onChange={(e) => setQueueSearchQuery(e.target.value)}
-                  placeholder={t.searchQueuePlaceholder}
-                  className="w-full pl-8 pr-7 py-1.5 text-xs rounded-lg border border-slate-200 bg-slate-50 text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-teal-500"
-                />
-                {queueSearchQuery && (
-                  <button
-                    type="button"
-                    onClick={() => setQueueSearchQuery('')}
-                    title="Clear queue filter"
-                    className="absolute right-2 top-2 text-slate-400 hover:text-slate-600 cursor-pointer"
-                  >
-                    <X className="w-3.5 h-3.5" />
-                  </button>
-                )}
-              </div>
-
-            {/* Queue List */}
-            <div className="divide-y divide-slate-100">
-              {filteredQueue.length === 0 ? (
-                <div className="py-8 text-center text-xs text-slate-500">
-                  No patients in this queue. Screen and triage a patient on the left to queue them for consultation.
-                </div>
-              ) : (
-                filteredQueue.map((item) => (
-                  <div
-                    key={item.id}
-                    className="py-3.5 hover:bg-slate-50/70 rounded-xl px-2 transition-colors flex items-start justify-between gap-3"
-                  >
-                    <div className="space-y-1">
-                      <div className="flex items-center gap-2">
-                        <span
-                          className={`w-2 h-2 rounded-full shrink-0 ${
-                            item.triageAcuity === 'emergency'
-                              ? 'bg-rose-500'
-                              : item.triageAcuity === 'urgent'
-                              ? 'bg-amber-500'
-                              : 'bg-emerald-500'
-                          }`}
-                        />
-                        <span className="text-sm font-bold text-slate-900">
-                          {item.patientName}
-                        </span>
-                        <span className="text-xs font-mono text-slate-400">
-                          {item.clinicNumber}
-                        </span>
-                      </div>
-
-                      <div className="text-xs text-slate-700 font-medium line-clamp-1">
-                        {item.reasonForVisit}
-                      </div>
-
-                      <div className="flex items-center gap-2 text-xs text-slate-500">
-                        <span>{item.durationValue} {item.durationUnit}</span>
-                        <span>·</span>
-                        <span>Pain {item.painScore}/10</span>
-                        {item.tookPriorMedication && (
-                          <>
-                            <span>·</span>
-                            <span className="text-amber-600">Took meds prior</span>
-                          </>
-                        )}
-                        {item.vitals?.temperatureC && (
-                          <>
-                            <span>·</span>
-                            <span>{item.vitals.temperatureC}°C</span>
-                          </>
-                        )}
-                      </div>
-                    </div>
-
-                    <button
-                      onClick={() => onSelectPatientForConsult(item.patientId)}
-                      className="shrink-0 flex items-center gap-1 px-3 py-1.5 rounded-lg bg-teal-50 text-teal-700 text-xs font-semibold hover:bg-teal-100 transition-colors"
-                    >
-                      <span>Consult</span>
-                      <ChevronRight className="w-3.5 h-3.5" />
-                    </button>
-                  </div>
-                ))
-              )}
-            </div>
-          </div>
         </div>
       </div>
 
-      {/* New Patient Registration Modal */}
+      {/* Register patient dialog */}
       {showNewPatientModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-xs">
-          <div className="bg-white rounded-2xl max-w-lg w-full p-6 shadow-sm border border-slate-200">
-            <div className="flex items-center justify-between pb-4 border-b border-slate-100">
-              <div className="flex items-center gap-2">
-                <UserPlus className="w-5 h-5 text-teal-600" />
-                <h3 className="text-base font-semibold text-slate-900">
-                  {t.newPatientIntake}
-                </h3>
-              </div>
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 overflow-y-auto">
+          <div role="dialog" aria-modal="true" aria-label={t.newPatientIntake} className="bg-white rounded-2xl max-w-lg w-full p-4 sm:p-6 border border-slate-200 my-auto">
+            <div className="flex items-center justify-between gap-3 mb-4">
+              <h3 className="text-base font-semibold text-slate-900">{t.newPatientIntake}</h3>
               <button
+                type="button"
                 onClick={closeNewPatientModal}
-                className="text-slate-400 hover:text-slate-600 text-sm font-bold"
+                aria-label={tx('Close')}
+                className="w-10 h-10 inline-flex items-center justify-center rounded-lg text-slate-600 hover:bg-slate-100 cursor-pointer"
               >
-                ✕
+                <X className="w-4 h-4" aria-hidden="true" />
               </button>
             </div>
 
-            <form noValidate onSubmit={handleRegisterPatient} className="py-4 space-y-3.5 text-xs">
-              <div>
-                <label className="block font-semibold text-slate-700 mb-1">
-                  Full Name *
-                </label>
-                <input
-                  type="text"
-                  required
-                  aria-label="Full Name"
-                  {...regFe.fieldProps('newPatientName')}
-                  value={newPatientName}
-                  onChange={(e) => { setNewPatientName(e.target.value); regFe.clearField('newPatientName'); }}
-                  placeholder="e.g. Fatima Zahra Diallo"
-                  className="w-full px-3 py-2 rounded-lg border border-slate-200 bg-slate-50 text-slate-900 text-sm"
-                />
-                  <regFe.ErrorFor name="newPatientName" />
+            <form noValidate onSubmit={handleRegisterPatient} className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div className="sm:col-span-2">
+                <FormField label={tx('Full name')} required>
+                  {(p) => (
+                    <>
+                      <input
+                        type="text"
+                        required
+                        {...p}
+                        {...regFe.fieldProps('newPatientName')}
+                        value={newPatientName}
+                        onChange={(e) => { setNewPatientName(e.target.value); regFe.clearField('newPatientName'); }}
+                        placeholder="e.g. Fatima Zahra Diallo"
+                        className={inputCls}
+                      />
+                      <regFe.ErrorFor name="newPatientName" />
+                    </>
+                  )}
+                </FormField>
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block font-semibold text-slate-700 mb-1">
-                    Age (Years) *
-                  </label>
-                  <input
-                    type="number"
-                    required
-                    min="0"
-                    max="120"
-                    aria-label="Age (Years)"
-                    {...regFe.fieldProps('newPatientAge')}
-                    value={Number.isNaN(newPatientAge) ? '' : newPatientAge}
-                    onChange={(e) => setNewPatientAge(parseInt(e.target.value, 10))}
-                    className="w-full px-3 py-2 rounded-lg border border-slate-200 bg-slate-50 text-slate-900 text-sm font-mono"
-                  />
-                  <regFe.ErrorFor name="newPatientAge" />
-                </div>
+              <FormField label={tx('Age (years)')} required>
+                {(p) => (
+                  <>
+                    <input
+                      type="number"
+                      required
+                      min="0"
+                      max="120"
+                      {...p}
+                      {...regFe.fieldProps('newPatientAge')}
+                      value={Number.isNaN(newPatientAge) ? '' : newPatientAge}
+                      onChange={(e) => setNewPatientAge(parseInt(e.target.value, 10))}
+                      className={`${inputCls} tabular-nums`}
+                    />
+                    <regFe.ErrorFor name="newPatientAge" />
+                  </>
+                )}
+              </FormField>
 
-                <div>
-                  <label className="block font-semibold text-slate-700 mb-1">
-                    Gender *
-                  </label>
-                  <select
-                    value={newPatientGender}
-                    onChange={(e) => setNewPatientGender(e.target.value as any)}
-                    className="w-full px-3 py-2 rounded-lg border border-slate-200 bg-slate-50 text-slate-900 text-sm"
-                  >
-                    <option value="female">Female</option>
-                    <option value="male">Male</option>
-                    <option value="other">Other</option>
+              <FormField label={tx('Gender')} required>
+                {(p) => (
+                  <select {...p} value={newPatientGender} onChange={(e) => setNewPatientGender(e.target.value as any)} className={inputCls}>
+                    <option value="female">{tx('Female')}</option>
+                    <option value="male">{tx('Male')}</option>
+                    <option value="other">{tx('Other')}</option>
                   </select>
-                </div>
+                )}
+              </FormField>
+
+              <FormField label={tx('Village / community')} required>
+                {(p) => (
+                  <>
+                    <input
+                      type="text"
+                      required
+                      {...p}
+                      {...regFe.fieldProps('newPatientVillage')}
+                      value={newPatientVillage}
+                      onChange={(e) => { setNewPatientVillage(e.target.value); regFe.clearField('newPatientVillage'); }}
+                      placeholder="e.g. Maya Valley Sector 4"
+                      className={inputCls}
+                    />
+                    <regFe.ErrorFor name="newPatientVillage" />
+                  </>
+                )}
+              </FormField>
+
+              <FormField label={tx('Phone number')}>
+                {(p) => <input type="text" {...p} value={newPatientPhone} onChange={(e) => setNewPatientPhone(e.target.value)} placeholder="+1 555-..." className={inputCls} />}
+              </FormField>
+
+              <div className="sm:col-span-2">
+                <FormField label={tx('Known drug allergies (comma separated)')}>
+                  {(p) => <input type="text" {...p} value={newPatientAllergies} onChange={(e) => setNewPatientAllergies(e.target.value)} placeholder="e.g. Penicillin, Aspirin" className={inputCls} />}
+                </FormField>
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block font-semibold text-slate-700 mb-1">
-                    Village / Community *
-                  </label>
-                  <input
-                    type="text"
-                    required
-                    aria-label="Village / Community"
-                  {...regFe.fieldProps('newPatientVillage')}
-                  value={newPatientVillage}
-                    onChange={(e) => { setNewPatientVillage(e.target.value); regFe.clearField('newPatientVillage'); }}
-                    placeholder="e.g. Maya Valley Sector 4"
-                    className="w-full px-3 py-2 rounded-lg border border-slate-200 bg-slate-50 text-slate-900 text-sm"
-                  />
-                  <regFe.ErrorFor name="newPatientVillage" />
-                </div>
-
-                <div>
-                  <label className="block font-semibold text-slate-700 mb-1">
-                    Phone Number
-                  </label>
-                  <input
-                    type="text"
-                    value={newPatientPhone}
-                    onChange={(e) => setNewPatientPhone(e.target.value)}
-                    placeholder="+1 555-..."
-                    className="w-full px-3 py-2 rounded-lg border border-slate-200 bg-slate-50 text-slate-900 text-sm"
-                  />
-                </div>
+              <div className="sm:col-span-2">
+                <FormField label={tx('Chronic conditions')}>
+                  {(p) => <input type="text" {...p} value={newPatientChronic} onChange={(e) => setNewPatientChronic(e.target.value)} placeholder="e.g. Hypertension, Asthma" className={inputCls} />}
+                </FormField>
               </div>
 
-              <div>
-                <label className="block font-semibold text-slate-700 mb-1">
-                  Known Drug Allergies (comma separated)
-                </label>
-                <input
-                  type="text"
-                  value={newPatientAllergies}
-                  onChange={(e) => setNewPatientAllergies(e.target.value)}
-                  placeholder="e.g. Penicillin, Aspirin"
-                  className="w-full px-3 py-2 rounded-lg border border-slate-200 bg-slate-50 text-slate-900 text-sm"
-                />
-              </div>
-
-              <div>
-                <label className="block font-semibold text-slate-700 mb-1">
-                  Chronic Medical Conditions
-                </label>
-                <input
-                  type="text"
-                  value={newPatientChronic}
-                  onChange={(e) => setNewPatientChronic(e.target.value)}
-                  placeholder="e.g. Hypertension, Asthma"
-                  className="w-full px-3 py-2 rounded-lg border border-slate-200 bg-slate-50 text-slate-900 text-sm"
-                />
-              </div>
-
-              <div className="pt-3 border-t border-slate-100 flex justify-end gap-2">
-                <button
-                  type="button"
-                  onClick={closeNewPatientModal}
-                  className="px-4 py-2 text-xs font-medium text-slate-600 hover:bg-slate-100 rounded-lg"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  className="px-5 py-2 text-xs font-semibold bg-teal-600 hover:bg-teal-700 text-white rounded-lg shadow-xs"
-                >
-                  Register & Continue
-                </button>
+              <div className="sm:col-span-2 flex flex-wrap justify-end gap-2 pt-2">
+                <Button tone="plain" onClick={closeNewPatientModal}>{tx('Cancel')}</Button>
+                <Button type="submit">{tx('Register & continue')}</Button>
               </div>
             </form>
           </div>
         </div>
       )}
 
-      {/* QR Code Scanner & Quick Loader Modal */}
       {showScannerModal && (
         <QRScannerModal
           onPatientLoaded={handlePatientScanned}
@@ -1303,7 +835,6 @@ export const TriageStation: React.FC<TriageStationProps> = ({
         />
       )}
 
-      {/* Patient QR Health Pass Modal */}
       {qrPatientForModal && (
         <PatientQRCodeModal
           patient={qrPatientForModal}
@@ -1311,6 +842,6 @@ export const TriageStation: React.FC<TriageStationProps> = ({
           onClose={() => setQrPatientForModal(null)}
         />
       )}
-    </div>
+    </Page>
   );
 };

@@ -349,16 +349,16 @@ describe('Pharmacy Data Engine & HIPAA Safe Harbor De-identifier', () => {
       render(<PharmacyDataEngineView language="en" />);
 
       // Top title and tabs
-      expect(screen.getByText(/Pharmacy Data Engine & Value-Exchange Licensing/i)).toBeInTheDocument();
-      expect(screen.getByText(/1. Pharmacy Engine/i)).toBeInTheDocument();
-      expect(screen.getByText(/2. Clinical Note & PII Scrubber/i)).toBeInTheDocument();
-      expect(screen.getByText(/3. Data Licensing & Value Exchange/i)).toBeInTheDocument();
+      expect(screen.getByRole('heading', { name: 'Pharmacy data engine' })).toBeInTheDocument();
+      expect(screen.getByRole('tab', { name: 'Engine' })).toBeInTheDocument();
+      expect(screen.getByRole('tab', { name: 'Note scrubber' })).toBeInTheDocument();
+      expect(screen.getByRole('tab', { name: 'Licensing' })).toBeInTheDocument();
 
       // De-identification badge
       expect(screen.getAllByText(/HIPAA Safe Harbor De-identified/i).length).toBeGreaterThan(0);
 
       // Switch to Scrubber tab
-      const scrubberTabButton = screen.getByText(/2. Clinical Note & PII Scrubber/i);
+      const scrubberTabButton = screen.getByRole('tab', { name: 'Note scrubber' });
       fireEvent.click(scrubberTabButton);
 
       expect(screen.getByText(/Clinical Data Records & Unstructured Note PII Scrubber/i)).toBeInTheDocument();
@@ -366,7 +366,7 @@ describe('Pharmacy Data Engine & HIPAA Safe Harbor De-identifier', () => {
       expect(screen.getByText(/Run Safe Harbor Engine on Active Cohort/i)).toBeInTheDocument();
 
       // Switch to Licensing tab
-      const licensingTabButton = screen.getByText(/3. Data Licensing & Value Exchange/i);
+      const licensingTabButton = screen.getByRole('tab', { name: 'Licensing' });
       fireEvent.click(licensingTabButton);
 
       expect(screen.getByText(/Configure Hospital Compensation & Value-Exchange Model/i)).toBeInTheDocument();
@@ -376,7 +376,7 @@ describe('Pharmacy Data Engine & HIPAA Safe Harbor De-identifier', () => {
       expect(screen.getByText(/Diagnostic & Lab Equipment/i)).toBeInTheDocument();
 
       // Switch to Secure Data Export tab
-      const exportTabButton = screen.getByText(/4. Secure Data Export/i);
+      const exportTabButton = screen.getByRole('tab', { name: 'Exports' });
       fireEvent.click(exportTabButton);
 
       expect(screen.getByText(/Secure Research Data Export Studio/i)).toBeInTheDocument();
@@ -795,7 +795,7 @@ describe('Pharmacy Data Engine & HIPAA Safe Harbor De-identifier', () => {
     it('renders Privacy Audit button in Tab 4 and opens category-specific audit modal with downloadable report', () => {
       render(<PharmacyDataEngineView language="en" />);
 
-      fireEvent.click(screen.getByText(/4. Secure Data Export/i));
+      fireEvent.click(screen.getByRole('tab', { name: 'Exports' }));
 
       const auditBtn = screen.getByTestId('privacy-audit-btn');
       expect(auditBtn).toBeInTheDocument();
@@ -885,7 +885,7 @@ describe('Pharmacy Data Engine & HIPAA Safe Harbor De-identifier', () => {
     it('renders side-by-side comparison controls, dual panels, overlay mode, and delta breakdown table in Tab 4 UI', () => {
       render(<PharmacyDataEngineView language="en" />);
 
-      fireEvent.click(screen.getByText(/4. Secure Data Export/i));
+      fireEvent.click(screen.getByRole('tab', { name: 'Exports' }));
 
       const chartRoot = screen.getByTestId('export-category-analytics-chart');
       fireEvent.click(within(chartRoot).getByTestId('chart-mode-comparison-btn'));
@@ -1022,7 +1022,7 @@ describe('Pharmacy Data Engine & HIPAA Safe Harbor De-identifier', () => {
 
       render(<PharmacyDataEngineView language="en" />);
 
-      fireEvent.click(screen.getByText(/4. Secure Data Export/i));
+      fireEvent.click(screen.getByRole('tab', { name: 'Exports' }));
 
       // Clicking primary export button opens Schema Integrity Validation gate BEFORE downloading
       fireEvent.click(screen.getByTestId('primary-format-download-btn'));
@@ -1109,7 +1109,7 @@ describe('Pharmacy Data Engine & HIPAA Safe Harbor De-identifier', () => {
     it('renders Privacy Exposure Map in Tab 2, supports filtering/selection, and prioritizes aggressive masking', () => {
       render(<PharmacyDataEngineView language="en" />);
 
-      fireEvent.click(screen.getByText(/2. Clinical Note & PII Scrubber/i));
+      fireEvent.click(screen.getByRole('tab', { name: 'Note scrubber' }));
 
       const exposureMap = screen.getByTestId('privacy-exposure-map');
       expect(exposureMap).toBeInTheDocument();
@@ -1208,7 +1208,7 @@ describe('Pharmacy Data Engine & HIPAA Safe Harbor De-identifier', () => {
       const revokeObjectUrlSpy = vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => {});
 
       render(<PharmacyDataEngineView language="en" />);
-      fireEvent.click(screen.getByText(/4. Secure Data Export/i));
+      fireEvent.click(screen.getByRole('tab', { name: 'Exports' }));
 
       const logSection = screen.getByTestId('scrubbing-log-section');
       expect(logSection).toBeInTheDocument();
@@ -1275,7 +1275,7 @@ describe('Pharmacy Data Engine & HIPAA Safe Harbor De-identifier', () => {
       expect(identifiedBtn).toHaveTextContent(/Identified \(Locked\)/i);
 
       // Navigate to Tab 4 & confirm authenticated actor (not hardcoded Diane Ngono)
-      fireEvent.click(screen.getByText(/4. Secure Data Export/i));
+      fireEvent.click(screen.getByRole('tab', { name: 'Exports' }));
       const actorBadge = screen.getByTestId('export-active-actor-name');
       expect(actorBadge).toHaveTextContent(/Dr\. Kwame Mensah, MD/i);
       expect(actorBadge).not.toHaveTextContent(/Super Admin Diane Ngono/i);
@@ -1334,14 +1334,14 @@ describe('Pharmacy Data Engine & HIPAA Safe Harbor De-identifier', () => {
       expect(offlineDb.getIngestedPharmacyRecords().length).toBe(countBefore + 1);
 
       // 2. Test Hybrid NER Scrubber button in Tab 2 (offline fallback completes cleanly)
-      fireEvent.click(screen.getByText(/2. Clinical Note & PII Scrubber/i));
+      fireEvent.click(screen.getByRole('tab', { name: 'Note scrubber' }));
       fireEvent.click(screen.getByTestId('run-hybrid-ner-btn'));
       await vi.waitFor(() => {
         expect(screen.getByTestId('hybrid-ner-output')).toHaveTextContent(/\[PHONE_REDACTED\]/);
       });
 
       // 3. Test Study Salt Rotation & FHIR R4 + k-Anonymity Schema Gate in Tab 4
-      fireEvent.click(screen.getByText(/4. Secure Data Export/i));
+      fireEvent.click(screen.getByRole('tab', { name: 'Exports' }));
       expect(screen.getByTestId('study-salt-version-badge')).toHaveTextContent(/Key v1/i);
       fireEvent.click(screen.getByTestId('rotate-study-salt-btn'));
       await vi.waitFor(() => {
@@ -1409,7 +1409,7 @@ describe('Pharmacy Data Engine & HIPAA Safe Harbor De-identifier', () => {
       fireEvent.click(within(fhirModal).getByLabelText(/Close FHIR Ingestion Modal/i));
 
       // 4. Queue Async Background Export Job in Tab 4
-      fireEvent.click(screen.getByText(/4. Secure Data Export/i));
+      fireEvent.click(screen.getByRole('tab', { name: 'Exports' }));
       fireEvent.click(screen.getByTestId('queue-async-export-btn'));
 
       await vi.waitFor(() => {

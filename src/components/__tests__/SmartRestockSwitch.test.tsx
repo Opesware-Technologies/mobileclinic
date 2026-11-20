@@ -34,7 +34,7 @@ function installApi(flagOn: boolean, postStatus = 201) {
   configureApiRuntime({ baseUrl: BASE, getToken: async () => 'tok', fetchImpl, flagTtlMs: 0 });
   return reqs;
 }
-const openDashboard = () => fireEvent.click(screen.getByText('Smart Dashboard'));
+const openDashboard = () => fireEvent.click(screen.getByRole('tab', { name: 'Dashboard' }));
 const posts = (reqs: Req[]) => reqs.filter((r) => r.method === 'POST' && r.path === LOTS);
 
 beforeEach(() => { window.localStorage.clear(); offlineDb.resetToDefault(); });

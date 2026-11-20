@@ -191,7 +191,7 @@ describe('DoctorConsultation (encounter) switch', () => {
     const spy = vi.spyOn(offlineDb, 'createLabOrder');
     renderIt();
     await waitFor(() => expect(reqs.some((r) => r.url.includes('/preconsults'))).toBe(true));
-    fireEvent.click(screen.getByRole('button', { name: /Central LIS/i }));
+    fireEvent.click(screen.getByRole('button', { name: /Send to laboratory/i }));
     expect(await screen.findByRole('alert')).toHaveTextContent(/Lab orders are refused/);
     expect(spy).not.toHaveBeenCalled();
   });
@@ -241,7 +241,7 @@ describe('FollowUpTracker switch', () => {
 describe('Bulk follow-up campaign (PatientDirectory) switch', () => {
   async function submitBulk() {
     fireEvent.click(screen.getByLabelText('Select all patients'));
-    fireEvent.click(screen.getAllByText(t.bulkAssignFollowUp)[0]);
+    fireEvent.click(screen.getAllByText('Assign follow-up')[0]);
     const form = (await screen.findByPlaceholderText(t.bulkGroupNamePlaceholder)).closest('form')!;
     fireEvent.submit(form);
   }

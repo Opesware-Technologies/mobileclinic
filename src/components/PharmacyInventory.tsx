@@ -5,31 +5,59 @@
  * Opes Health Systems
  */
 
-import React, { useState } from 'react';
-import {
-  PackageCheck,
-  AlertTriangle,
-  Plus,
-  Search,
-  Filter,
-  Package,
-  Layers,
-  ArrowUpDown,
-  Calendar,
-  FileCheck2,
-  CheckCircle2,
-  X,
-} from 'lucide-react';
+import React, { useId, useState } from 'react';
+import { Plus, Printer, X } from 'lucide-react';
 import { Language, InventoryItem } from '../types/index.ts';
-import { translations } from '../i18n/translations.ts';
 import { RestockManifestModal } from './RestockManifestModal.tsx';
 import { PharmacyLabelModal } from './PharmacyLabelModal.tsx';
-import { Printer } from 'lucide-react';
 import { offlineDb } from '../db/offlineSqlEngine.ts';
 import { SmartInventoryDashboard } from './SmartInventoryDashboard.tsx';
 import { usePharmacyStockSource, STOCK_DEDUCTION_REFUSED, type StockViewItem } from '../api/pharmacyStockSource';
 import { toProblemInfo } from '../api/apiCommon';
 import { PharmacyStockApiPanel } from './PharmacyStockApiPanel.tsx';
+import { Badge, Button, EmptyState, FormField, PageHeader, Table, controlCls, type BadgeTone } from './ui/index.tsx';
+import { Page, Panel, Segmented, StatGrid, StatTile, Toolbar } from './ui/page.tsx';
+import { Pagination, SearchInput, useDebouncedValue, usePagination } from './ui/list.tsx';
+
+const fieldCls = `${controlCls} h-10`;
+
+/** Solid white dialog: one title, close button, content; actions go bottom right inside the content. */
+const Dialog: React.FC<{ title: string; closeLabel: string; onClose: () => void; children: React.ReactNode }> = ({ title, closeLabel, onClose, children }) => {
+  const id = useId();
+  return (
+    <div className="fixed inset-0 z-50 overflow-y-auto bg-slate-900/50" role="dialog" aria-modal="true" aria-labelledby={id}>
+      <div className="flex min-h-full items-center justify-center p-4">
+        <div className="w-full max-w-lg rounded-2xl border border-slate-200 bg-white p-5 sm:p-6">
+          <div className="mb-4 flex items-start justify-between gap-3">
+            <h2 id={id} className="min-w-0 break-words text-base font-semibold text-slate-900">{title}</h2>
+            <button type="button" onClick={onClose} aria-label={closeLabel} className="-mr-2 -mt-2 inline-flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100">
+              <X className="h-5 w-5" aria-hidden="true" />
+            </button>
+          </div>
+          {children}
+        </div>
+      </div>
+    </div>
+  );
+};
+
+const CATEGORY_LABELS: Array<{ key: InventoryItem['category']; en: string; fr: string }> = [
+  { key: 'antimalarial', en: 'Antimalarials', fr: 'Antipaludiques' },
+  { key: 'antibiotic', en: 'Antibiotics', fr: 'Antibiotiques' },
+  { key: 'analgesic', en: 'Analgesics', fr: 'Antalgiques' },
+  { key: 'antidiabetic', en: 'Antidiabetics', fr: 'Antidiabétiques' },
+  { key: 'antihypertensive', en: 'Antihypertensives', fr: 'Antihypertenseurs' },
+  { key: 'respiratory', en: 'Respiratory', fr: 'Respiratoire' },
+  { key: 'supplies', en: 'Medical supplies', fr: 'Consommables médicaux' },
+];
+const FORM_LABELS: Array<{ key: InventoryItem['form']; en: string; fr: string }> = [
+  { key: 'tablet', en: 'Tablet', fr: 'Comprimé' },
+  { key: 'syrup', en: 'Syrup', fr: 'Sirop' },
+  { key: 'injection', en: 'Injection', fr: 'Injectable' },
+  { key: 'cream', en: 'Cream or ointment', fr: 'Crème ou pommade' },
+  { key: 'solution', en: 'Solution or inhaler', fr: 'Solution ou inhalateur' },
+  { key: 'kit', en: 'Rapid test kit', fr: 'Kit de test rapide' },
+];
 
 interface PharmacyInventoryProps {
   language: Language;
@@ -40,7 +68,8 @@ export const PharmacyInventory: React.FC<PharmacyInventoryProps> = ({
   language,
   onDataMutated,
 }) => {
-  const t = translations[language];
+  const fr = language === 'fr';
+  const tr = (en: string, french: string) => (fr ? french : en);
   const [viewMode, setViewMode] = useState<'list' | 'dashboard'>('list');
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<string>('all');
@@ -69,12 +98,14 @@ export const PharmacyInventory: React.FC<PharmacyInventoryProps> = ({
   const inventory: StockViewItem[] = source.items ?? offlineDb.getInventory();
   const isLowItem = (i: StockViewItem) => (i.lowStock !== undefined ? i.lowStock : i.stockQuantity <= i.minThreshold);
 
+  const debouncedSearch = useDebouncedValue(searchQuery);
   const filteredInventory = inventory
     .filter((item) => {
+      const q = debouncedSearch.trim().toLowerCase();
       const matchesSearch =
-        item.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        item.genericName.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        item.batchNumber.toLowerCase().includes(searchQuery.toLowerCase());
+        item.name.toLowerCase().includes(q) ||
+        item.genericName.toLowerCase().includes(q) ||
+        item.batchNumber.toLowerCase().includes(q);
       const matchesCategory =
         selectedCategory === 'all' || item.category === selectedCategory;
       return matchesSearch && matchesCategory;
@@ -83,6 +114,10 @@ export const PharmacyInventory: React.FC<PharmacyInventoryProps> = ({
       if (!sortByFefo) return a.name.localeCompare(b.name);
       return a.expiryDate.localeCompare(b.expiryDate);
     });
+  const pg = usePagination(filteredInventory, {
+    pageSize: 20,
+    resetKey: `${debouncedSearch}|${selectedCategory}|${sortByFefo}`,
+  });
 
   const lowStockCount = inventory.filter((i) => isLowItem(i)).length;
   const totalUnits = inventory.reduce((sum, i) => sum + i.stockQuantity, 0);
@@ -90,6 +125,22 @@ export const PharmacyInventory: React.FC<PharmacyInventoryProps> = ({
   const todayIso = new Date().toISOString().slice(0, 10);
   const expiredCount = inventory.filter((i) => (apiMode ? !!i.expired : !!i.expiryDate && i.expiryDate < todayIso)).length;
   const noExpiryCount = inventory.filter((i) => !i.expiryDate).length;
+  const isExpiredItem = (i: StockViewItem) => (apiMode ? !!i.expired : !!i.expiryDate && i.expiryDate < todayIso);
+  const outOfStockCount = inventory.filter((i) => i.stockQuantity <= 0).length;
+  const stockStatus = (i: StockViewItem): { tone: BadgeTone; label: string } => {
+    if (isExpiredItem(i)) return { tone: 'danger', label: tr('Expired', 'Périmé') };
+    if (i.stockQuantity <= 0) return { tone: 'danger', label: tr('Out of stock', 'Rupture') };
+    if (isLowItem(i)) return { tone: 'warn', label: tr('Low stock', 'Stock faible') };
+    return { tone: 'ok', label: tr('In stock', 'En stock') };
+  };
+  const categoryLabel = (key: string) => {
+    const c = CATEGORY_LABELS.find((x) => x.key === key);
+    return c ? (fr ? c.fr : c.en) : key;
+  };
+  const formLabel = (key: string) => {
+    const f = FORM_LABELS.find((x) => x.key === key);
+    return f ? (fr ? f.fr : f.en) : key;
+  };
 
   const handleRestockSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -176,82 +227,47 @@ export const PharmacyInventory: React.FC<PharmacyInventoryProps> = ({
     onDataMutated();
   };
 
-  const categories = [
-    { key: 'all', label: 'All Items' },
-    { key: 'antimalarial', label: 'Antimalarial' },
-    { key: 'antibiotic', label: 'Antibiotics' },
-    { key: 'analgesic', label: 'Analgesics' },
-    { key: 'antidiabetic', label: 'Antidiabetic' },
-    { key: 'antihypertensive', label: 'Antihypertensive' },
-    { key: 'respiratory', label: 'Respiratory' },
-    { key: 'supplies', label: 'Medical Supplies' },
-  ];
+  const closeLabel = tr('Close', 'Fermer');
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 py-6 space-y-6">
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-200 pb-5">
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight text-slate-900">
-            {t.pharmacyTitle}
-          </h1>
-          <p className="text-sm text-slate-500 mt-1">
-            {t.pharmacySubtitle}
-          </p>
-        </div>
-
-        <div className="flex items-center gap-2 self-start sm:self-auto">
-          <div className="flex p-1 bg-slate-100 rounded-xl mr-2">
-            <button
-              onClick={() => setViewMode('list')}
-              className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${
-                viewMode === 'list'
-                  ? 'bg-white text-teal-600 shadow-xs'
-                  : 'text-slate-500 hover:text-slate-700'
-              }`}
-            >
-              List View
-            </button>
-            <button
-              onClick={() => setViewMode('dashboard')}
-              className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${
-                viewMode === 'dashboard'
-                  ? 'bg-white text-teal-600 shadow-xs'
-                  : 'text-slate-500 hover:text-slate-700'
-              }`}
-            >
-              Smart Dashboard
-            </button>
-          </div>
-
-          <button
-            onClick={() => setShowManifestModal(true)}
-            className="flex items-center gap-1.5 px-3.5 py-2.5 rounded-lg border border-slate-200 hover:bg-slate-50 text-xs font-semibold text-slate-700 transition-colors"
-          >
-            <Printer className="w-4 h-4" />
-            <span>Print Depot Manifest</span>
-          </button>
-          <button
-            onClick={() => setShowRestockModal(true)}
-            className="flex items-center gap-2 px-4 py-2.5 rounded-lg bg-teal-600 hover:bg-teal-700 text-white text-xs font-semibold shadow-xs transition-colors"
-          >
-            <Plus className="w-4 h-4" />
-            <span>{t.addStock}</span>
-          </button>
-        </div>
-      </div>
-
+    <Page>
       {source.loadError && (
-        <div role="alert" className="p-3 rounded-lg bg-amber-50 text-amber-800 border border-amber-200 text-xs font-semibold">
-          Could not load stock from the server ({source.loadError}). Showing the offline copy, which may be out of date.
+        <div role="alert" className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-800">
+          {tr(
+            `Could not load stock from the server (${source.loadError}). Showing the offline copy, which may be out of date.`,
+            `Impossible de charger le stock depuis le serveur (${source.loadError}). La copie hors ligne affichée peut ne pas être à jour.`,
+          )}
         </div>
       )}
       {actionError && !showRestockModal && (
-        <div role="alert" className="p-3 rounded-lg bg-rose-50 text-rose-800 border border-rose-200 text-xs font-semibold">{actionError}</div>
+        <div role="alert" className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800">{actionError}</div>
       )}
-      {apiMode && source.api && source.items && (
-        <PharmacyStockApiPanel api={source.api} items={source.items} refreshKey={source.version} onChanged={source.reload} />
-      )}
+
+      <PageHeader
+        title={tr('Pharmacy stock', 'Stock de la pharmacie')}
+        actions={
+          <>
+            <Button tone="plain" onClick={() => setShowManifestModal(true)}>
+              <Printer className="h-4 w-4" aria-hidden="true" />
+              {tr('Print manifest', 'Imprimer le bordereau')}
+            </Button>
+            <Button onClick={() => setShowRestockModal(true)}>
+              <Plus className="h-4 w-4" aria-hidden="true" />
+              {tr('Add stock', 'Ajouter du stock')}
+            </Button>
+          </>
+        }
+      />
+
+      <Segmented<'list' | 'dashboard'>
+        label={tr('Stock view', 'Vue du stock')}
+        value={viewMode}
+        onChange={setViewMode}
+        options={[
+          { value: 'list', label: tr('Stock list', 'Liste du stock') },
+          { value: 'dashboard', label: tr('Dashboard', 'Tableau de bord') },
+        ]}
+      />
 
       {viewMode === 'dashboard' ? (
         <SmartInventoryDashboard
@@ -269,382 +285,213 @@ export const PharmacyInventory: React.FC<PharmacyInventoryProps> = ({
         />
       ) : (
         <>
-          {/* KPI Cards Strip */}
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-            <div className="bg-white rounded-2xl p-4 border border-slate-200 shadow-xs">
-              <span className="text-xs font-semibold text-slate-500 block">Formulary Types</span>
-              <span className="text-2xl font-bold font-mono text-slate-900 mt-1 block tabular-nums">
-                {inventory.length}
-              </span>
-              <span className="text-xs text-slate-400 mt-0.5 block">Approved field medicines</span>
-            </div>
+          <StatGrid>
+            <StatTile label={tr('Items', 'Articles')} value={inventory.length} />
+            <StatTile label={tr('Units in stock', 'Unités en stock')} value={totalUnits} />
+            <StatTile label={tr('Low stock', 'Stock faible')} value={lowStockCount} tone={lowStockCount > 0 ? 'warn' : 'neutral'} />
+            <StatTile label={tr('Out of stock', 'En rupture')} value={outOfStockCount} tone={outOfStockCount > 0 ? 'danger' : 'neutral'} />
+            <StatTile
+              testId="expired-lots"
+              label={tr('Expired lots', 'Lots périmés')}
+              value={expiredCount}
+              tone={expiredCount > 0 ? 'danger' : 'neutral'}
+              hint={noExpiryCount ? tr(`${noExpiryCount} without expiry date`, `${noExpiryCount} sans date de péremption`) : undefined}
+            />
+          </StatGrid>
 
-            <div className="bg-white rounded-2xl p-4 border border-slate-200 shadow-xs">
-              <span className="text-xs font-semibold text-slate-500 block">Total Units on Board</span>
-              <span className="text-2xl font-bold font-mono text-teal-600 mt-1 block tabular-nums">
-                {totalUnits}
-              </span>
-              <span className="text-xs text-slate-400 mt-0.5 block">Doses & kits in van</span>
-            </div>
-
-            <div className="bg-white rounded-2xl p-4 border border-slate-200 shadow-xs">
-              <span className="text-xs font-semibold text-slate-500 block">{t.lowStockWarning}</span>
-              <span
-                className={`text-2xl font-bold font-mono mt-1 block tabular-nums ${
-                  lowStockCount > 0 ? 'text-amber-600' : 'text-slate-900'
-                }`}
-              >
-                {lowStockCount}
-              </span>
-              <span className="text-xs text-slate-400 mt-0.5 block">Below reorder threshold</span>
-            </div>
-
-            <div className="bg-white rounded-2xl p-4 border border-slate-200 shadow-xs">
-              <span className="text-xs font-semibold text-slate-500 block">{language === 'fr' ? 'Lots périmés' : 'Expired lots'}</span>
-              <span data-testid="expired-lots" className={`text-2xl font-bold font-mono mt-1 block tabular-nums ${expiredCount > 0 ? 'text-red-700' : 'text-slate-900'}`}>
-                {expiredCount}
-              </span>
-              <span className="text-xs text-slate-600 mt-0.5 block">
-                {language === 'fr'
-                  ? `Jamais dispensés (FEFO)${noExpiryCount ? ` · ${noExpiryCount} sans date de péremption` : ''}`
-                  : `Never dispensed (FEFO)${noExpiryCount ? ` · ${noExpiryCount} without expiry date` : ''}`}
-              </span>
-            </div>
-          </div>
-
-          {/* Search & Category Filter */}
-          <div className="space-y-3">
-            <div className="relative">
-              <Search className="w-4 h-4 absolute left-3 top-3 text-slate-400" />
-              <input
-                type="text"
+          <Panel>
+            <Toolbar>
+              <SearchInput
                 value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Search van pharmacy by medicine name, generic ingredient, or batch number..."
-                className="w-full pl-9 pr-4 py-2.5 text-xs rounded-xl border border-slate-200 bg-white text-slate-900 focus:outline-none focus:ring-2 focus:ring-teal-500 shadow-xs"
+                onChange={setSearchQuery}
+                label={tr('Search stock', 'Rechercher dans le stock')}
+                placeholder={tr('Search by medicine, generic name or batch', 'Rechercher par médicament, DCI ou lot')}
               />
-            </div>
-
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="flex flex-wrap gap-1.5">
-                {categories.map((c) => (
-                  <button
-                    key={c.key}
-                    onClick={() => setSelectedCategory(c.key)}
-                    className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-colors border cursor-pointer ${
-                      selectedCategory === c.key
-                        ? 'bg-slate-900 text-white border-transparent font-semibold shadow-xs'
-                        : 'bg-white border-slate-200 text-slate-600 hover:text-slate-900'
-                    }`}
-                  >
-                    {c.label}
-                  </button>
-                ))}
-              </div>
-
-              <button
-                type="button"
-                onClick={() => setSortByFefo(!sortByFefo)}
-                className={`px-3 py-1.5 rounded-lg text-xs font-bold border flex items-center gap-1.5 cursor-pointer transition ${
-                  sortByFefo
-                    ? 'bg-teal-50 border-teal-300 text-teal-800'
-                    : 'bg-white border-slate-200 text-slate-600'
-                }`}
+              <select
+                value={selectedCategory}
+                onChange={(e) => setSelectedCategory(e.target.value)}
+                aria-label={tr('Category', 'Catégorie')}
+                className="cursor-pointer border border-slate-300 bg-white text-slate-800"
               >
-                <ArrowUpDown className="w-3.5 h-3.5" />
-                <span>{sortByFefo ? 'FEFO Priority (Earliest Expiry First)' : 'Sort: Alphabetical'}</span>
-              </button>
-            </div>
-          </div>
+                <option value="all">{tr('All categories', 'Toutes les catégories')}</option>
+                {CATEGORY_LABELS.map((c) => <option key={c.key} value={c.key}>{fr ? c.fr : c.en}</option>)}
+              </select>
+              <select
+                value={sortByFefo ? 'expiry' : 'name'}
+                onChange={(e) => setSortByFefo(e.target.value === 'expiry')}
+                aria-label={tr('Sort order', 'Ordre de tri')}
+                className="cursor-pointer border border-slate-300 bg-white text-slate-800"
+              >
+                <option value="expiry">{tr('Expiring first', 'Péremption la plus proche')}</option>
+                <option value="name">{tr('Name A to Z', 'Nom de A à Z')}</option>
+              </select>
+            </Toolbar>
 
-          {/* Inventory Table */}
-          <div className="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
-            <div className="overflow-x-auto">
-              <table className="w-full text-left text-xs">
-                <thead className="bg-slate-50 border-b border-slate-200 text-slate-500 font-semibold uppercase tracking-wider text-xs">
+            {filteredInventory.length === 0 ? (
+              <EmptyState
+                title={tr('No stock items match.', 'Aucun article ne correspond.')}
+                action={(searchQuery || selectedCategory !== 'all') ? (
+                  <Button tone="plain" onClick={() => { setSearchQuery(''); setSelectedCategory('all'); }}>{tr('Clear filters', 'Effacer les filtres')}</Button>
+                ) : undefined}
+              />
+            ) : (
+              <Table label={tr('Stock items', 'Articles en stock')}>
+                <thead>
                   <tr>
-                    <th className="px-5 py-3.5">{t.medName}</th>
-                    <th className="px-4 py-3.5">{t.category}</th>
-                    <th className="px-4 py-3.5">{t.batchNo}</th>
-                    <th className="px-4 py-3.5">{t.expiryDate}</th>
-                    <th className="px-4 py-3.5 text-right">{t.currentStock}</th>
-                    <th className="px-5 py-3.5 text-right">Quick Stock Adjust</th>
+                    <th scope="col">{tr('Medicine', 'Médicament')}</th>
+                    <th scope="col">{tr('Category', 'Catégorie')}</th>
+                    <th scope="col">{tr('Batch', 'Lot')}</th>
+                    <th scope="col">{tr('Expiry', 'Péremption')}</th>
+                    <th scope="col" className="text-right">{tr('Quantity', 'Quantité')}</th>
+                    <th scope="col">{tr('Status', 'État')}</th>
+                    <th scope="col" className="text-right">{tr('Actions', 'Actions')}</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100 font-medium">
-                  {filteredInventory.map((item) => {
-                    const isLow = isLowItem(item);
+                <tbody>
+                  {pg.pageItems.map((item) => {
+                    const status = stockStatus(item);
                     return (
-                      <tr
-                        key={item.id}
-                        className="hover:bg-slate-50/70 transition-colors"
-                      >
-                        <td className="px-5 py-3.5">
-                          <div className="font-bold text-slate-900 text-sm">
-                            {item.name}
-                          </div>
-                          <div className="text-xs text-slate-500">
-                            {item.genericName} · {item.form}
-                          </div>
-                        </td>
-                        <td className="px-4 py-3.5 text-slate-600 capitalize">
-                          {item.category}
-                        </td>
-                        <td className="px-4 py-3.5 font-mono text-slate-500">
-                          {item.batchNumber}
-                        </td>
-                        <td className="px-4 py-3.5 font-mono text-slate-500">
-                          {item.expiryDate}
-                        </td>
-                        <td className="px-4 py-3.5 text-right">
-                          <span
-                            className={`font-mono text-sm font-bold tabular-nums ${
-                              isLow ? 'text-rose-600' : 'text-slate-900'
-                            }`}
+                      <tr key={item.id}>
+                        <td className="min-w-48">
+                          <button
+                            type="button"
+                            onClick={() => setInspectLotItem(item)}
+                            title={tr('Lot details', 'Détails du lot')}
+                            className="cursor-pointer text-left font-medium text-slate-900 underline-offset-2 hover:underline"
                           >
-                            {item.stockQuantity}
-                          </span>
-                          <span className="text-xs text-slate-400 ml-1">{item.unit}</span>
-                          {isLow && (
-                            <span className="block text-xs text-rose-500 font-semibold uppercase tracking-wider">
-                              Low Stock
-                            </span>
-                          )}
+                            {item.name}
+                          </button>
+                          <div className="text-xs text-slate-500">{item.genericName} · {formLabel(item.form)}</div>
                         </td>
-                        <td className="px-5 py-3.5 text-right">
-                          <div className="flex items-center justify-end gap-1.5">
-                            <button
-                              type="button"
+                        <td className="whitespace-nowrap text-slate-600">{categoryLabel(item.category)}</td>
+                        <td className="whitespace-nowrap text-slate-600">{item.batchNumber}</td>
+                        <td className="whitespace-nowrap tabular-nums text-slate-600">{item.expiryDate || '—'}</td>
+                        <td className="whitespace-nowrap text-right">
+                          <span className="font-medium tabular-nums text-slate-900">{item.stockQuantity}</span>{' '}
+                          <span className="text-xs text-slate-500">{item.unit}</span>
+                        </td>
+                        <td><Badge tone={status.tone}>{status.label}</Badge></td>
+                        <td>
+                          <div className="flex items-center justify-end gap-2">
+                            <Button
+                              size="sm"
+                              tone="plain"
+                              className="whitespace-nowrap"
                               onClick={() => setInspectLotItem(item)}
-                              title="Inspect CENAME Lot Quality & Cold-Chain Integrity"
-                              className="px-2 py-1 rounded-md border border-slate-200 text-xs font-semibold text-slate-700 hover:bg-slate-100 flex items-center gap-1 cursor-pointer"
+                              title={tr('Lot details and quality checks', 'Détails du lot et contrôles qualité')}
                             >
-                              <FileCheck2 className="w-3 h-3 text-teal-600" />
-                              <span>Lot Audit</span>
-                            </button>
-                            <button
-                              type="button"
+                              {tr('Lot audit', 'Audit du lot')}
+                            </Button>
+                            <Button
+                              size="sm"
+                              tone="plain"
+                              className="whitespace-nowrap"
                               onClick={() => setPrintingLabelItem(item)}
-                              title="Print Trilingual Dosing Label"
-                              className="px-2 py-1 rounded-md border border-slate-200 text-xs font-semibold text-slate-700 hover:bg-slate-100 flex items-center gap-1 cursor-pointer"
+                              title={tr('Print dosing label', 'Imprimer l’étiquette de posologie')}
                             >
-                              <Printer className="w-3 h-3 text-teal-600" />
-                              <span>Label</span>
-                            </button>
-                            {!apiMode && <button
-                              type="button"
-                              onClick={() => handleQuickAdjust(item.id, -1)}
-                              title={language === 'fr' ? 'Retirer 1 unité (correction de stock hors ligne)' : 'Remove 1 unit (offline stock correction)'}
-                              aria-label={language === 'fr' ? 'Retirer 1 unité' : 'Remove 1 unit'}
-                              className="w-7 h-7 rounded-md border border-slate-200 flex items-center justify-center text-slate-600 hover:bg-slate-100 font-bold cursor-pointer"
-                            >
-                              -
-                            </button>}
-                            <button
-                              type="button"
+                              <Printer className="h-4 w-4" aria-hidden="true" />
+                              {tr('Label', 'Étiquette')}
+                            </Button>
+                            <Button
+                              size="sm"
+                              tone="plain"
+                              className="min-w-10 tabular-nums"
                               onClick={() => handleQuickAdjust(item.id, 5)}
-                              title="Restock 5 units"
-                              className="w-7 h-7 rounded-md border border-slate-200 flex items-center justify-center text-teal-600 font-bold hover:bg-slate-100 cursor-pointer"
+                              title={tr('Restock 5 units', 'Ajouter 5 unités')}
+                              aria-label={tr('Restock 5 units', 'Ajouter 5 unités')}
                             >
                               +5
-                            </button>
+                            </Button>
+                            {!apiMode && (
+                              <Button
+                                size="sm"
+                                tone="plain"
+                                className="min-w-10 tabular-nums"
+                                onClick={() => handleQuickAdjust(item.id, -1)}
+                                title={tr('Remove 1 unit', 'Retirer 1 unité')}
+                                aria-label={tr('Remove 1 unit', 'Retirer 1 unité')}
+                              >
+                                −1
+                              </Button>
+                            )}
                           </div>
                         </td>
                       </tr>
                     );
                   })}
                 </tbody>
-              </table>
-            </div>
-          </div>
+              </Table>
+            )}
+            <Pagination {...pg.bar} language={language} />
+          </Panel>
         </>
       )}
 
-      {/* Restock Modal */}
+      {apiMode && source.api && source.items && (
+        <PharmacyStockApiPanel api={source.api} items={source.items} refreshKey={source.version} onChanged={source.reload} />
+      )}
+
+      {/* Add stock */}
       {showRestockModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-xs">
-          <div className="bg-white rounded-2xl max-w-lg w-full p-6 shadow-sm border border-slate-200">
-            <div className="flex items-center justify-between pb-4 border-b border-slate-100">
-              <h3 className="text-base font-semibold text-slate-900">
-                {t.addStock}
-              </h3>
-              <button
-                onClick={() => setShowRestockModal(false)}
-                className="text-slate-400 hover:text-slate-600 font-bold"
-              >
-                ✕
-              </button>
+        <Dialog title={tr('Add stock', 'Ajouter du stock')} closeLabel={closeLabel} onClose={() => setShowRestockModal(false)}>
+          <form onSubmit={handleRestockSubmit} className="space-y-4">
+            {apiMode && (
+              <FormField label={tr('Facility ID', 'Identifiant de l’établissement')} required>
+                {(p) => <input {...p} type="text" value={facilityId} onChange={(e) => setFacilityId(e.target.value)} className={fieldCls} />}
+              </FormField>
+            )}
+            <FormField label={tr('Medicine name', 'Nom du médicament')} required>
+              {(p) => <input {...p} type="text" required value={itemName} onChange={(e) => setItemName(e.target.value)} placeholder="e.g. Ciprofloxacin 500mg" className={fieldCls} />}
+            </FormField>
+            <FormField label={tr('Generic name', 'DCI (nom générique)')}>
+              {(p) => <input {...p} type="text" value={genericName} onChange={(e) => setGenericName(e.target.value)} className={fieldCls} />}
+            </FormField>
+
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <FormField label={tr('Category', 'Catégorie')} required>
+                {(p) => (
+                  <select {...p} value={category} onChange={(e) => setCategory(e.target.value as any)} className={fieldCls}>
+                    {CATEGORY_LABELS.map((c) => <option key={c.key} value={c.key}>{fr ? c.fr : c.en}</option>)}
+                  </select>
+                )}
+              </FormField>
+              <FormField label={tr('Form', 'Forme')} required>
+                {(p) => (
+                  <select {...p} value={form} onChange={(e) => setForm(e.target.value as any)} className={fieldCls}>
+                    {FORM_LABELS.map((f) => <option key={f.key} value={f.key}>{fr ? f.fr : f.en}</option>)}
+                  </select>
+                )}
+              </FormField>
             </div>
 
-            <form onSubmit={handleRestockSubmit} className="py-4 space-y-3.5 text-xs">
-              {apiMode && (
-                <div>
-                  <label className="block font-semibold text-slate-700 mb-1" htmlFor="stock-facility-id">Facility ID *</label>
-                  <input
-                    id="stock-facility-id"
-                    type="text"
-                    value={facilityId}
-                    onChange={(e) => setFacilityId(e.target.value)}
-                    className="w-full px-3 py-2 rounded-lg border border-slate-200 bg-slate-50 text-slate-900 text-sm"
-                  />
-                  {actionError && <p role="alert" className="mt-1 text-rose-600 font-semibold">{actionError}</p>}
-                </div>
-              )}
-              <div>
-                <label className="block font-semibold text-slate-700 mb-1">
-                  {t.medName} *
-                </label>
-                <input
-                  type="text"
-                  required
-                  value={itemName}
-                  onChange={(e) => setItemName(e.target.value)}
-                  placeholder="e.g. Ciprofloxacin 500mg"
-                  className="w-full px-3 py-2 rounded-lg border border-slate-200 bg-slate-50 text-slate-900 text-sm"
-                />
-              </div>
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+              <FormField label={tr('Unit', 'Unité')}>
+                {(p) => <input {...p} type="text" value={unit} onChange={(e) => setUnit(e.target.value)} className={fieldCls} />}
+              </FormField>
+              <FormField label={tr('Quantity', 'Quantité')} required>
+                {(p) => <input {...p} type="number" required min="1" value={quantity} onChange={(e) => setQuantity(parseInt(e.target.value, 10))} className={`${fieldCls} tabular-nums`} />}
+              </FormField>
+              <FormField label={tr('Low stock level', 'Seuil d’alerte')}>
+                {(p) => <input {...p} type="number" min="1" value={minThreshold} onChange={(e) => setMinThreshold(parseInt(e.target.value, 10))} className={`${fieldCls} tabular-nums`} />}
+              </FormField>
+            </div>
 
-              <div>
-                <label className="block font-semibold text-slate-700 mb-1">
-                  {t.genericName}
-                </label>
-                <input
-                  type="text"
-                  value={genericName}
-                  onChange={(e) => setGenericName(e.target.value)}
-                  placeholder="e.g. Ciprofloxacin Hydrochloride"
-                  className="w-full px-3 py-2 rounded-lg border border-slate-200 bg-slate-50 text-slate-900 text-sm"
-                />
-              </div>
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <FormField label={tr('Batch number', 'Numéro de lot')} required>
+                {(p) => <input {...p} type="text" required value={batchNumber} onChange={(e) => setBatchNumber(e.target.value)} className={fieldCls} />}
+              </FormField>
+              <FormField label={tr('Expiry date', 'Date de péremption')} required>
+                {(p) => <input {...p} type="date" required value={expiryDate} onChange={(e) => setExpiryDate(e.target.value)} className={fieldCls} />}
+              </FormField>
+            </div>
 
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block font-semibold text-slate-700 mb-1">
-                    {t.category} *
-                  </label>
-                  <select
-                    value={category}
-                    onChange={(e) => setCategory(e.target.value as any)}
-                    className="w-full px-3 py-2 rounded-lg border border-slate-200 bg-slate-50 text-slate-900 text-sm"
-                  >
-                    <option value="antibiotic">Antibiotic</option>
-                    <option value="analgesic">Analgesic</option>
-                    <option value="antimalarial">Antimalarial</option>
-                    <option value="antidiabetic">Antidiabetic</option>
-                    <option value="antihypertensive">Antihypertensive</option>
-                    <option value="respiratory">Respiratory</option>
-                    <option value="supplies">Medical Supplies</option>
-                  </select>
-                </div>
-
-                <div>
-                  <label className="block font-semibold text-slate-700 mb-1">
-                    {t.dosageForm} *
-                  </label>
-                  <select
-                    value={form}
-                    onChange={(e) => setForm(e.target.value as any)}
-                    className="w-full px-3 py-2 rounded-lg border border-slate-200 bg-slate-50 text-slate-900 text-sm"
-                  >
-                    <option value="tablet">Tablet</option>
-                    <option value="syrup">Syrup</option>
-                    <option value="injection">Injection</option>
-                    <option value="cream">Cream / Ointment</option>
-                    <option value="solution">Solution / Inhaler</option>
-                    <option value="kit">Rapid Diagnostic Kit</option>
-                  </select>
-                </div>
-              </div>
-
-              <div className="grid grid-cols-3 gap-3">
-                <div>
-                  <label className="block font-semibold text-slate-700 mb-1">
-                    Units Packaged
-                  </label>
-                  <input
-                    type="text"
-                    value={unit}
-                    onChange={(e) => setUnit(e.target.value)}
-                    placeholder="e.g. strips, boxes"
-                    className="w-full px-3 py-2 rounded-lg border border-slate-200 bg-slate-50 text-slate-900 text-sm"
-                  />
-                </div>
-
-                <div>
-                  <label className="block font-semibold text-slate-700 mb-1">
-                    Quantity *
-                  </label>
-                  <input
-                    type="number"
-                    required
-                    min="1"
-                    value={quantity}
-                    onChange={(e) => setQuantity(parseInt(e.target.value, 10))}
-                    className="w-full px-3 py-2 rounded-lg border border-slate-200 bg-slate-50 text-slate-900 text-sm font-mono"
-                  />
-                </div>
-
-                <div>
-                  <label className="block font-semibold text-slate-700 mb-1">
-                    Min Alert
-                  </label>
-                  <input
-                    type="number"
-                    min="1"
-                    value={minThreshold}
-                    onChange={(e) => setMinThreshold(parseInt(e.target.value, 10))}
-                    className="w-full px-3 py-2 rounded-lg border border-slate-200 bg-slate-50 text-slate-900 text-sm font-mono"
-                  />
-                </div>
-              </div>
-
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block font-semibold text-slate-700 mb-1">
-                    {t.batchNo} *
-                  </label>
-                  <input
-                    type="text"
-                    required
-                    value={batchNumber}
-                    onChange={(e) => setBatchNumber(e.target.value)}
-                    placeholder="e.g. B-9901"
-                    className="w-full px-3 py-2 rounded-lg border border-slate-200 bg-slate-50 text-slate-900 text-sm font-mono"
-                  />
-                </div>
-
-                <div>
-                  <label className="block font-semibold text-slate-700 mb-1">
-                    {t.expiryDate} *
-                  </label>
-                  <input
-                    type="date"
-                    required
-                    value={expiryDate}
-                    onChange={(e) => setExpiryDate(e.target.value)}
-                    className="w-full px-3 py-2 rounded-lg border border-slate-200 bg-slate-50 text-slate-900 text-sm font-mono"
-                  />
-                </div>
-              </div>
-
-              <div className="pt-3 border-t border-slate-100 flex justify-end gap-2">
-                <button
-                  type="button"
-                  onClick={() => setShowRestockModal(false)}
-                  className="px-4 py-2 text-xs font-medium text-slate-600 hover:bg-slate-100 rounded-lg"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  className="px-5 py-2 text-xs font-semibold bg-teal-600 hover:bg-teal-700 text-white rounded-lg shadow-xs"
-                >
-                  Add to Van Stock
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
+            {apiMode && actionError && <p role="alert" className="text-sm text-red-700">{actionError}</p>}
+            <div className="flex flex-wrap justify-end gap-2 pt-2">
+              <Button tone="plain" onClick={() => setShowRestockModal(false)}>{tr('Cancel', 'Annuler')}</Button>
+              <Button type="submit">{tr('Add to stock', 'Ajouter au stock')}</Button>
+            </div>
+          </form>
+        </Dialog>
       )}
 
       {/* Restock Manifest Modal */}
@@ -655,7 +502,7 @@ export const PharmacyInventory: React.FC<PharmacyInventoryProps> = ({
         />
       )}
 
-      {/* Trilingual Pharmacy Dosing Pouch Label Modal */}
+      {/* Dosing label */}
       {printingLabelItem && (
         <PharmacyLabelModal
           prescription={{
@@ -674,78 +521,47 @@ export const PharmacyInventory: React.FC<PharmacyInventoryProps> = ({
         />
       )}
 
-      {/* Lot Quality Inspection & Cold-Chain Audit Modal */}
+      {/* Lot details and quality checks */}
       {inspectLotItem && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/70 p-4 backdrop-blur-xs overflow-y-auto">
-          <div className="bg-white w-full max-w-lg rounded-2xl border border-slate-200 p-6 shadow-sm space-y-4 my-6">
-            <div className="flex items-start justify-between border-b border-slate-200 pb-3">
-              <div className="flex items-center gap-2.5">
-                <div className="w-9 h-9 rounded-xl bg-teal-700 text-white flex items-center justify-center font-bold">
-                  <FileCheck2 className="w-4 h-4" />
-                </div>
-                <div>
-                  <div className="text-xs font-bold text-teal-700 uppercase tracking-widest">
-                    CENAME Cameroon Quality Assurance Audit
-                  </div>
-                  <h3 className="text-base font-bold text-slate-900">
-                    {inspectLotItem.name}
-                  </h3>
-                </div>
+        <Dialog title={inspectLotItem.name} closeLabel={closeLabel} onClose={() => setInspectLotItem(null)}>
+          <div className="space-y-4 text-sm">
+            <dl className="grid grid-cols-2 gap-x-4 gap-y-3">
+              <div>
+                <dt className="text-xs text-slate-500">{tr('Batch number', 'Numéro de lot')}</dt>
+                <dd className="break-words font-medium text-slate-900">{inspectLotItem.batchNumber}</dd>
               </div>
-              <button
-                type="button"
-                onClick={() => setInspectLotItem(null)}
-                className="p-1 rounded-lg border border-slate-200 text-slate-500 hover:text-slate-900 cursor-pointer"
-              >
-                <X className="w-4 h-4" />
-              </button>
+              <div>
+                <dt className="text-xs text-slate-500">{tr('Expiry date', 'Date de péremption')}</dt>
+                <dd className="font-medium tabular-nums text-slate-900">{inspectLotItem.expiryDate || '—'}</dd>
+              </div>
+              <div>
+                <dt className="text-xs text-slate-500">{tr('Quantity', 'Quantité')}</dt>
+                <dd className="font-medium tabular-nums text-slate-900">{inspectLotItem.stockQuantity} {inspectLotItem.unit}</dd>
+              </div>
+              <div>
+                <dt className="text-xs text-slate-500">{tr('Low stock level', 'Seuil d’alerte')}</dt>
+                <dd className="font-medium tabular-nums text-slate-900">{inspectLotItem.minThreshold}</dd>
+              </div>
+            </dl>
+            <div className="border-t border-slate-200/70 pt-4">
+              <p className="font-medium text-slate-900">{tr('Quality checks', 'Contrôles qualité')}</p>
+              <ul className="mt-2 list-disc space-y-1 pl-5 text-slate-600">
+                <li>{tr('Supplier certificate of analysis verified', 'Certificat d’analyse du fournisseur vérifié')}</li>
+                <li>{tr('Seal and packaging intact', 'Scellé et emballage intacts')}</li>
+                <li>{tr('Stored at the required temperature (15–25 °C, or 2–8 °C cold chain)', 'Conservé à la température requise (15–25 °C, ou chaîne du froid 2–8 °C)')}</li>
+                <li>{tr('No discolouration, precipitation or degradation', 'Aucune décoloration, précipitation ni dégradation')}</li>
+              </ul>
             </div>
-
-            <div className="grid grid-cols-2 gap-3 text-xs">
-              <div className="p-3 rounded-xl bg-slate-50 border border-slate-200/80">
-                <span className="text-xs text-slate-400 uppercase font-semibold block">Batch / Lot Number</span>
-                <span className="font-mono font-bold text-slate-900 text-sm">{inspectLotItem.batchNumber}</span>
-              </div>
-              <div className="p-3 rounded-xl bg-slate-50 border border-slate-200/80">
-                <span className="text-xs text-slate-400 uppercase font-semibold block">Expiry Date</span>
-                <span className="font-mono font-bold text-slate-900 text-sm">{inspectLotItem.expiryDate}</span>
-              </div>
-            </div>
-
-            <div className="space-y-2 text-xs">
-              <span className="text-xs font-bold text-slate-700 uppercase tracking-wider block">
-                Quality Verification Checkpoints:
-              </span>
-              <div className="space-y-1.5">
-                {[
-                  'CENAME Central Medical Stores Certificate of Analysis (CoA) verified',
-                  'Tamper-evident seal and blister packaging intact',
-                  'Storage condition compliant: Room temperature (15°C–25°C) or Cold-Chain (2°C–8°C)',
-                  'Visual organoleptic inspection: No discoloration, precipitation, or degradation',
-                ].map((chk, i) => (
-                  <div key={i} className="flex items-center gap-2 p-2 rounded-lg bg-emerald-50/60 border border-emerald-200/60 text-emerald-900">
-                    <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
-                    <span>{chk}</span>
-                  </div>
-                ))}
-              </div>
-            </div>
-
-            <div className="flex items-center justify-between pt-3 border-t border-slate-200">
-              <span className="text-xs font-mono text-slate-500">
-                Current Van Stock: {inspectLotItem.stockQuantity} {inspectLotItem.unit}
-              </span>
-              <button
-                type="button"
-                onClick={() => setInspectLotItem(null)}
-                className="px-4 py-2 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-xs font-bold cursor-pointer"
-              >
-                Close Audit
-              </button>
+            <div className="flex flex-wrap justify-end gap-2 pt-2">
+              <Button tone="plain" onClick={() => { setPrintingLabelItem(inspectLotItem); setInspectLotItem(null); }}>
+                <Printer className="h-4 w-4" aria-hidden="true" />
+                {tr('Print label', 'Imprimer l’étiquette')}
+              </Button>
+              <Button onClick={() => setInspectLotItem(null)}>{closeLabel}</Button>
             </div>
           </div>
-        </div>
+        </Dialog>
       )}
-    </div>
+    </Page>
   );
 };

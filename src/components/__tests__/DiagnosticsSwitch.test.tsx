@@ -67,6 +67,8 @@ function installApi(opts: { flagOn: boolean; writeStatus?: number; getStatus?: n
   return reqs;
 }
 
+/** Status tab of the lab list; its text is the label followed by the count over the full list. */
+const statusTab = (label: string) => screen.getByRole('tab', { name: new RegExp(`^${label}`) });
 const renderLab = () => render(<LabManagementDashboard language="en" onDataMutated={vi.fn()} />);
 
 describe('LabManagementDashboard DataSource switch', () => {
@@ -76,7 +78,7 @@ describe('LabManagementDashboard DataSource switch', () => {
   it('(a) runtime not configured: offline orders, no network', () => {
     const fetchSpy = vi.spyOn(globalThis, 'fetch');
     renderLab();
-    expect(screen.getByText(`All Requests (${offlineDb.getLabOrders().length})`)).toBeInTheDocument();
+    expect(statusTab('All')).toHaveTextContent(new RegExp(`^All\\s*${offlineDb.getLabOrders().length}$`));
     expect(fetchSpy).not.toHaveBeenCalled();
   });
 
@@ -96,10 +98,10 @@ describe('LabManagementDashboard DataSource switch', () => {
     const reqs = installApi({ flagOn: true });
     renderLab();
     expect(await screen.findByText('Server CBC')).toBeInTheDocument();
-    expect(screen.getByText('All Requests (2)')).toBeInTheDocument();
-    expect(screen.getByText('Critical Flags (1)')).toBeInTheDocument();
+    expect(statusTab('All')).toHaveTextContent(/^All\s*2$/);
+    expect(statusTab('Critical')).toHaveTextContent(/^Critical\s*1$/);
     expect(reqs.find((r) => r.url.includes('/diagnostics/lab-orders'))!.headers.Authorization).toBe('Bearer tok');
-    fireEvent.click(screen.getByText('Critical Flags (1)'));
+    fireEvent.click(statusTab('Critical'));
     expect(await screen.findByText('Server Potassium')).toBeInTheDocument();
     expect(screen.queryByText('Server CBC')).not.toBeInTheDocument();
   });
@@ -123,7 +125,7 @@ describe('LabManagementDashboard DataSource switch', () => {
     await screen.findByText('Server CBC');
     fireEvent.click(screen.getByText('Walk-in lab order'));
     fireEvent.change(screen.getByLabelText('Patient ID'), { target: { value: 'srv-p1' } });
-    fireEvent.click(screen.getByText('Generate Accession & Order'));
+    fireEvent.click(screen.getByText('Place order'));
     await waitFor(() => expect(reqs.some((r) => r.method === 'POST' && r.url.endsWith('/diagnostics/lab-orders'))).toBe(true));
     const post = reqs.find((r) => r.url.endsWith('/diagnostics/lab-orders') && r.method === 'POST')!;
     expect(post.headers['Idempotency-Key']).toMatch(/\S{8,}/);
@@ -138,10 +140,10 @@ describe('LabManagementDashboard DataSource switch', () => {
     await screen.findByText('Server CBC');
     fireEvent.click(screen.getByText('Walk-in lab order'));
     fireEvent.change(screen.getByLabelText('Patient ID'), { target: { value: 'srv-p1' } });
-    fireEvent.click(screen.getByText('Generate Accession & Order'));
+    fireEvent.click(screen.getByText('Place order'));
     expect(await screen.findByRole('alert')).toHaveTextContent('server refused the write');
     expect(spy).not.toHaveBeenCalled();
-    fireEvent.click(screen.getByText('Generate Accession & Order'));
+    fireEvent.click(screen.getByText('Place order'));
     await waitFor(() => expect(reqs.filter((r) => r.method === 'POST')).toHaveLength(2));
     const keys = reqs.filter((r) => r.method === 'POST').map((r) => r.headers['Idempotency-Key']);
     expect(keys[0]).toBe(keys[1]);
@@ -204,7 +206,7 @@ describe('LabManagementDashboard DataSource switch', () => {
     installApi({ flagOn: true, getStatus: 500 });
     renderLab();
     expect(await screen.findByRole('alert')).toHaveTextContent(/Could not load lab data from the server/);
-    expect(screen.getByText(`All Requests (${offlineDb.getLabOrders().length})`)).toBeInTheDocument();
+    expect(statusTab('All')).toHaveTextContent(new RegExp(`^All\\s*${offlineDb.getLabOrders().length}$`));
   });
 });
 
@@ -229,9 +231,9 @@ describe('LabImagingWorkflow DataSource switch (radiology read)', () => {
     const spy = vi.spyOn(offlineDb, 'orderRadiology');
     render(<LabImagingWorkflow language="en" />);
     expect(await screen.findByText(/Server Chest/)).toBeInTheDocument();
-    fireEvent.click(screen.getByText('Order Imaging Study'));
+    fireEvent.click(screen.getByText('Order imaging study'));
     fireEvent.change(screen.getByLabelText('Radiology patient ID'), { target: { value: 'srv-p1' } });
-    fireEvent.click(screen.getByText('Submit Imaging Order'));
+    fireEvent.click(screen.getByText('Place order'));
     await waitFor(() => expect(reqs.some((r) => r.method === 'POST' && r.url.endsWith('/radiology-studies'))).toBe(true));
     expect(spy).not.toHaveBeenCalled();
   });

@@ -31,7 +31,7 @@ function installApi(flagsOn: string[], write: (r: Req) => { status: number; body
   configureApiRuntime({ baseUrl: BASE, getToken: async () => 'tok', fetchImpl, flagTtlMs: 0 });
   return reqs;
 }
-const view = () => render(<SaasPlatformAdmin language="en" onSelectTab={() => {}} onDataMutated={() => {}} />);
+const view = () => render(<SaasPlatformAdmin language="en" view="flags" onSelectTab={() => {}} onDataMutated={() => {}} />);
 const writes = (reqs: Req[]) => reqs.filter((r) => r.method === 'PUT' || r.method === 'DELETE');
 
 beforeEach(() => { window.localStorage.clear(); offlineDb.resetToDefault(); });

@@ -5,8 +5,8 @@
  * Developed by Opes Health Systems
  */
 
-import React from 'react';
-import { X } from 'lucide-react';
+import React, { useState } from 'react';
+import { ChevronDown, X } from 'lucide-react';
 import { Language, AppRole } from '../types/index.ts';
 import { offlineDb } from '../db/offlineSqlEngine.ts';
 import { useApiFlag } from '../api/apiFlags';
@@ -19,6 +19,7 @@ import { menuFor, SECTION_LABELS } from '../navigation/menus';
 import { canSeeTab } from '../navigation/permissions';
 import { DYNAMIC_PREFIXES, TAB_BY_ID, canonicalTab, type ModuleFlag } from '../navigation/tabs';
 import { MODULE_OFF } from '../navigation/panels';
+import { useAuth } from '../context/AuthContext.tsx';
 
 interface SidebarProps {
   currentTab: string;
@@ -32,7 +33,7 @@ interface SidebarProps {
 }
 
 interface NavItem { id: string; label: string; icon: React.ComponentType<{ className?: string }>; disabled?: boolean; badge?: number }
-interface NavSection { title: string; items: NavItem[] }
+interface NavSection { title: string; items: NavItem[]; collapsible?: boolean }
 
 /** Reads the four module flags the navigation needs (hooks are always called in the same order). */
 export function useNavFlags(): (flag: string) => boolean {
@@ -65,7 +66,9 @@ export const Sidebar: React.FC<SidebarProps> = ({
     .getRemoteConsults()
     .filter((r) => r.status === 'queued' || r.status === 'active').length;
 
-  if (role === 'patient' && allRoles.length === 1) return null;
+  // The menu lists only what the account can open right now: a screen the role may not see (canSeeTab, in menuFor) or whose
+  // module is switched off for the clinic is left out, never shown as a dead or "not authorised" entry.
+
 
   const sections: NavSection[] = menuFor(role, allRoles)
     .map((s) => ({
@@ -94,21 +97,46 @@ export const Sidebar: React.FC<SidebarProps> = ({
     .filter((m) => canSeeTab(allRoles, `reg-${m.module}`))
     .map((m) => ({ id: `reg-${m.module}`, label: registerModuleName(m.module, regLang), icon: regPrefix.icon }))
     .sort((a, b) => a.label.localeCompare(b.label, regLang));
-  if (clinicalItems.length) sections.push({ title: clinT(regLang)('Clinical modules'), items: clinicalItems });
-  if (moreItems.length) sections.push({ title: regT(regLang)('More modules'), items: moreItems });
+  // Optional modules a clinic switched on: grouped and collapsed, so the daily menu above stays short. One entry per module.
+  const unique = (items: NavItem[]) => items.filter((it, i) => items.findIndex((o) => o.id === it.id) === i);
+  if (clinicalItems.length) sections.push({ title: clinT(regLang)('Clinical modules'), items: unique(clinicalItems), collapsible: true });
+  if (moreItems.length) sections.push({ title: regT(regLang)('More modules'), items: unique(moreItems), collapsible: true });
 
+  // The platform operator works in a console with its own look, so it is never mistaken for a hospital workspace.
+  const consoleMode = role === 'saas_admin' || role === 'platform_admin';
+  // What the person is working in, shown at the top of the navigation: the platform console, or their hospital.
+  let facilityName: string | null = null;
+  try { facilityName = useAuth().currentUser?.facilityName ?? null; } catch { facilityName = null; /* rendered outside the auth provider (tests) */ }
+  const workspaceLabel = consoleMode ? (fr ? 'Console de la plateforme' : 'Platform console') : (facilityName || 'Medicabria');
   const active = canonicalTab(currentTab);
+  const [openGroups, setOpenGroups] = useState<Record<string, boolean>>({});
   const handleSelect = (id: string) => {
     onSelectTab(id);
     if (onCloseMobile) onCloseMobile();
   };
 
+  // A short optional group is simply shown; a long one starts collapsed unless the person opened it or is on one of its screens.
+  const isOpen = (section: NavSection) => !section.collapsible || (openGroups[section.title] ?? section.items.length <= 6) || section.items.some((i) => i.id === active);
+
   const renderNavContent = () => (
-    <nav aria-label={fr ? 'Navigation principale' : 'Main navigation'} className="flex-1 py-5 px-3 space-y-6">
+    <nav aria-label={fr ? 'Navigation principale' : 'Main navigation'} className="flex-1 py-4 px-3 space-y-4">
       {sections.map((section) => (
         <div key={section.title} className="space-y-1.5" data-testid="nav-section">
-          <h3 className="px-3 text-xs font-bold text-slate-600 uppercase tracking-wide">{section.title}</h3>
-          <ul className="space-y-0.5">
+          {section.collapsible ? (
+            <button
+              type="button"
+              data-nav-toggle
+              aria-expanded={isOpen(section)}
+              onClick={() => setOpenGroups((g) => ({ ...g, [section.title]: !isOpen(section) }))}
+              className="w-full min-h-9 px-3 flex items-center justify-between gap-2 rounded-lg text-xs font-medium text-slate-500 hover:bg-white/70 hover:text-slate-800 cursor-pointer"
+            >
+              <span className="flex items-center gap-1.5"><span>{section.title}</span><span className="tabular-nums">{section.items.length}</span></span>
+              <ChevronDown aria-hidden="true" className={`w-4 h-4 transition-transform ${isOpen(section) ? 'rotate-180' : ''}`} />
+            </button>
+          ) : (
+            <h3 className="px-3 text-xs font-medium text-slate-500">{section.title}</h3>
+          )}
+          <ul className={isOpen(section) ? 'space-y-1' : 'hidden'}>
             {section.items.map((item) => {
               const isActive = active === item.id;
               const Icon = item.icon;
@@ -122,15 +150,15 @@ export const Sidebar: React.FC<SidebarProps> = ({
                     aria-current={isActive ? 'page' : undefined}
                     title={item.disabled ? (fr ? MODULE_OFF.fr : MODULE_OFF.en) : undefined}
                     onClick={() => !item.disabled && handleSelect(item.id)}
-                    className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium text-left transition-colors ${
+                    className={`w-full min-h-9 flex items-center gap-3 px-3 py-1.5 rounded-lg text-sm text-left transition-colors ${
                       item.disabled
-                        ? 'text-slate-500 cursor-not-allowed'
+                        ? 'text-slate-400 cursor-not-allowed'
                         : isActive
-                        ? 'bg-teal-700 text-white cursor-pointer'
-                        : 'text-slate-700 hover:bg-slate-100 hover:text-slate-900 cursor-pointer'
+                        ? 'bg-teal-700 text-white font-semibold cursor-pointer'
+                        : 'text-slate-700 font-medium hover:bg-white/70 hover:text-slate-900 cursor-pointer'
                     }`}
                   >
-                    <Icon className="w-4 h-4 shrink-0" />
+                    <Icon className="w-[18px] h-[18px] shrink-0" />
                     <span className="flex-1 min-w-0">
                       <span className="block truncate">{item.label}</span>
                       {item.disabled && <span className="block text-xs text-slate-500">{fr ? MODULE_OFF.fr : MODULE_OFF.en}</span>}
@@ -150,21 +178,25 @@ export const Sidebar: React.FC<SidebarProps> = ({
     </nav>
   );
 
+  // After every hook: a patient-only account has no staff navigation.
+  if (role === 'patient' && allRoles.length === 1) return null;
+
   return (
     <>
-      <aside className="no-print hidden lg:flex flex-col w-64 bg-white border-r border-slate-200 h-[calc(100vh-4rem)] sticky top-16 overflow-y-auto shrink-0">
+      <aside data-console={consoleMode || undefined} className="app-nav no-print hidden lg:flex flex-col w-64 border-r h-full overflow-y-auto shrink-0">
+        <p className="app-nav-label shrink-0 px-6 pt-5 truncate" title={workspaceLabel}>{workspaceLabel}</p>
         {renderNavContent()}
       </aside>
 
       {isOpenMobile && (
         <div className="no-print lg:hidden fixed inset-0 z-50 flex">
           <div className="fixed inset-0 bg-slate-950/50" onClick={onCloseMobile} />
-          <aside className="relative z-10 flex flex-col w-72 max-w-[85vw] bg-white border-r border-slate-200 h-full overflow-y-auto">
-            <div className="px-4 py-4 border-b border-slate-200 flex items-center justify-between sticky top-0 bg-white z-10">
-              <span className="text-sm font-bold text-slate-900">{fr ? 'Menu' : 'Menu'}</span>
+          <aside data-console={consoleMode || undefined} className="app-nav relative z-10 flex flex-col w-72 max-w-[85vw] border-r h-full overflow-y-auto">
+            <div className="app-nav-head px-4 py-4 flex items-center justify-between sticky top-0 z-10">
+              <span className="app-nav-label truncate">{workspaceLabel}</span>
               <button
                 onClick={onCloseMobile}
-                className="p-2 rounded-lg text-slate-600 hover:text-slate-900 hover:bg-slate-100 cursor-pointer"
+                className="app-nav-close p-2 rounded-lg cursor-pointer"
                 aria-label={fr ? 'Fermer le menu' : 'Close navigation menu'}
               >
                 <X className="w-4 h-4" />

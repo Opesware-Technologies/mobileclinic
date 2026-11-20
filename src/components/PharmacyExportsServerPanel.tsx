@@ -108,14 +108,14 @@ export const PharmacyExportsServerPanel: React.FC<{
         </label>
       </div>
       <div className="flex flex-wrap gap-2">
-        <button type="button" data-testid="pharmacy-server-preview" disabled={busy} className="px-3 py-1.5 rounded-lg border font-semibold cursor-pointer"
+        <button type="button" data-testid="pharmacy-server-preview" disabled={busy} className="px-3 min-h-10 py-2.5 rounded-lg border font-semibold cursor-pointer"
           onClick={() => void run(async (fids) => setPreview(await api.pharmacyPreview(fids, drugCategory)))}>{t.preview}</button>
-        <button type="button" data-testid="pharmacy-server-audit" disabled={busy} className="px-3 py-1.5 rounded-lg border font-semibold cursor-pointer"
+        <button type="button" data-testid="pharmacy-server-audit" disabled={busy} className="px-3 min-h-10 py-2.5 rounded-lg border font-semibold cursor-pointer"
           onClick={() => void run(async (fids) => {
             if (!irbProtocol.trim()) throw new Error(t.needProtocol);
             setAudit(await api.privacyAudit({ exportCategory: category, outputFormat: 'json', irbProtocol, facilityIds: fids }));
           })}>{t.audit}</button>
-        <button type="button" data-testid="pharmacy-server-create" disabled={busy} className="px-3 py-1.5 rounded-lg bg-indigo-600 text-white font-bold cursor-pointer"
+        <button type="button" data-testid="pharmacy-server-create" disabled={busy} className="px-3 min-h-10 py-2.5 rounded-lg bg-teal-600 text-white font-bold cursor-pointer"
           onClick={() => void run(async (fids) => {
             if (!irbProtocol.trim() || !intendedUse.trim()) throw new Error(t.needProtocol);
             await api.createPharmacyExport({ exportCategory: category, irbProtocol, intendedUse, kAnonymityThreshold: Number(k), facilityIds: fids });
