@@ -70,6 +70,11 @@ public class ClinicalMessagingController extends EngagementApi {
         try { return Integer.parseInt(ifMatch == null ? "" : ifMatch.replace("W/", "").replace("\"", "").strip()); }
         catch (NumberFormatException e) { throw new EngagementException(Kind.INVALID, "If-Match header with the record version is required"); }
     }
+    /** Quoted-item position from the path, parsed AFTER the role check; anything but 0-9 is simply not found. */
+    static int pos(String p) {
+        if (p == null || !p.matches("[0-9]")) throw new EngagementException(Kind.NOT_FOUND, "quoted item not found");
+        return Integer.parseInt(p);
+    }
     static <T> ResponseEntity<T> etagged(T body, String ifNoneMatch) {
         String tag = "\"" + IdempotencyKeys.sha256(String.valueOf(body)).substring(0, 32) + "\"";
         if (ifNoneMatch != null && ifNoneMatch.contains(tag)) return ResponseEntity.status(HttpStatus.NOT_MODIFIED).eTag(tag).build();
@@ -186,9 +191,9 @@ public class ClinicalMessagingController extends EngagementApi {
 
     /** Opens a quoted item, re-authorised for the reader by its source module. 200 in both cases; {@code cleared=false} carries only a generic label. */
     @GetMapping("/messages/{id}/items/{position}")
-    public ResponseEntity<QuotedItems.Opened> item(@PathVariable String id, @PathVariable int position) {
+    public ResponseEntity<QuotedItems.Opened> item(@PathVariable String id, @PathVariable String position) {
         TenantContext ctx = staff();
-        return ResponseEntity.ok().header("Cache-Control", "no-store").body(service.openItem(ctx, id, position));
+        return ResponseEntity.ok().header("Cache-Control", "no-store").body(service.openItem(ctx, id, pos(position)));
     }
 
     @PostMapping("/messages/{id}/chart-entries")

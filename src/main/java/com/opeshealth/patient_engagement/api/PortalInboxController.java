@@ -63,15 +63,15 @@ public class PortalInboxController extends EngagementApi {
 
     /** Patient opens a quoted item on one of their messages (re-authorised as the patient; not cleared => generic label only). */
     @GetMapping("/portal/patients/{patientId}/messages/{id}/items/{position}")
-    public org.springframework.http.ResponseEntity<com.opeshealth.patient_engagement.application.messaging.QuotedItems.Opened> openAsPatient(@PathVariable String patientId, @PathVariable String id, @PathVariable int position) {
+    public org.springframework.http.ResponseEntity<com.opeshealth.patient_engagement.application.messaging.QuotedItems.Opened> openAsPatient(@PathVariable String patientId, @PathVariable String id, @PathVariable String position) {
         TenantContext ctx = patient();
-        return org.springframework.http.ResponseEntity.ok().header("Cache-Control", "no-store").body(service.openItemAsPatient(ctx, patientId, id, position));
+        return org.springframework.http.ResponseEntity.ok().header("Cache-Control", "no-store").body(service.openItemAsPatient(ctx, patientId, id, ClinicalMessagingController.pos(position)));
     }
 
     @GetMapping("/portal-messages/{id}/items/{position}")
-    public org.springframework.http.ResponseEntity<com.opeshealth.patient_engagement.application.messaging.QuotedItems.Opened> openAsStaff(@PathVariable String id, @PathVariable int position) {
+    public org.springframework.http.ResponseEntity<com.opeshealth.patient_engagement.application.messaging.QuotedItems.Opened> openAsStaff(@PathVariable String id, @PathVariable String position) {
         TenantContext ctx = staff();
-        return org.springframework.http.ResponseEntity.ok().header("Cache-Control", "no-store").body(service.openItemAsStaff(ctx, id, position));
+        return org.springframework.http.ResponseEntity.ok().header("Cache-Control", "no-store").body(service.openItemAsStaff(ctx, id, ClinicalMessagingController.pos(position)));
     }
 
     /** Clinician triage of a patient message. If-Match: the triage version ("0" before the first triage). */

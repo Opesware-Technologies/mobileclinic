@@ -24,6 +24,8 @@ CREATE TABLE patient_engagement.cm_conversation (
 );
 CREATE UNIQUE INDEX cm_conversation_context_uq ON patient_engagement.cm_conversation (tenant_id, context_key) WHERE context_key IS NOT NULL;
 CREATE INDEX cm_conversation_recent_idx ON patient_engagement.cm_conversation (tenant_id, last_message_at DESC, id DESC);
+CREATE INDEX cm_conversation_created_idx ON patient_engagement.cm_conversation (tenant_id, created_at DESC, id DESC);
+CREATE INDEX cm_conversation_patient_idx ON patient_engagement.cm_conversation (tenant_id, patient_id, last_message_at DESC) WHERE patient_id IS NOT NULL;
 
 CREATE TABLE patient_engagement.cm_member (
     tenant_id       varchar(64)  NOT NULL,

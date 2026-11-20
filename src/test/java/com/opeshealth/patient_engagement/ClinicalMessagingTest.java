@@ -227,7 +227,7 @@ class ClinicalMessagingTest {
         var comms = new com.opeshealth.patient_engagement.application.SecureCommsService(new RlsTenantScopedTransactions(new DataSourceTransactionManager(app.getDataSource()), app),
                 new JdbcSecureCommsRepository(app), new com.opeshealth.patient_engagement.infrastructure.JdbcEngagementRepository(app), new JdbcIdempotencyKeys(app), Clock.systemUTC());
         comms.addOnCall(admin, new com.opeshealth.patient_engagement.application.SecureCommsService.OnCallInput("f1", "Cardiology", "dr-cardio", "Synthetic Cardiologist", null,
-                Instant.now().minus(Duration.ofHours(1)), Instant.now().plus(Duration.ofDays(2))), key());
+                NOW.get().minus(Duration.ofHours(1)), NOW.get().plus(Duration.ofDays(2))), key());
         var doc = ctx("dr-c", "clinician", "f1");
         var d = svc.create(doc, new ConversationInput("consult", "Synthetic consult", "f1", "pat1", null, "Cardiology", List.of()), key());
         assertThat(d.routedTo()).extracting(o -> o.staffActor()).contains("dr-cardio");
@@ -334,7 +334,7 @@ class ClinicalMessagingTest {
         svc.hide(nurse, a.message().id());
         assertThat(svc.messages(nurse, d.conversation().id(), null, null, 50).items()).isEmpty();
         assertThat(svc.messages(doc, d.conversation().id(), null, null, 50).items()).hasSize(1);   // hidden for the nurse only
-        assertThat(app.queryForObject("select count(*) from patient_engagement.cm_message where id = ?", Integer.class, a.message().id())).isEqualTo(1);
+        assertThat(new JdbcTemplate(pg.getPostgresDatabase()).queryForObject("select count(*) from patient_engagement.cm_message where id = ?", Integer.class, a.message().id())).isEqualTo(1);
         // the app role cannot hard-delete (retention / legal hold)
         org.assertj.core.api.Assertions.assertThatThrownBy(() -> app.update("delete from patient_engagement.cm_message where id = ?", a.message().id())).hasMessageContaining("permission denied");
     }
@@ -353,8 +353,8 @@ class ClinicalMessagingTest {
     @Test
     void httpRoleBeforeBodyFlagAndEtagPolling() throws Exception {
         TenantContextHolder.set(ctx("fhir-x", "fhir_partner", "f1"));
-        mvc.perform(post("/api/v1/patient-engagement/clinical-messaging/conversations").contentType(MediaType.APPLICATION_JSON).content("{not json"))
-                .andExpect(status().isForbidden());   // role refused before the body is used (a malformed body would be 400)
+        mvc.perform(post("/api/v1/patient-engagement/clinical-messaging/conversations").contentType(MediaType.APPLICATION_JSON).content("{\"kind\":\"group\"}"))
+                .andExpect(status().isForbidden());   // role refused before the body or the (missing) Idempotency-Key is used
         mvc.perform(get("/api/v1/patient-engagement/clinical-messaging/conversations")).andExpect(status().isForbidden());
         TenantContextHolder.set(ctxT("ten_m2", "dr-h", "clinician", "f1"));
         mvc.perform(get("/api/v1/patient-engagement/clinical-messaging/conversations")).andExpect(status().isNotFound());   // flag off

@@ -171,7 +171,7 @@ public class ClinicalMessagingService {
             }
             String fac = facility;
             if (patientId != null) {
-                var p = patients.find(ctx, patientId).orElseThrow(() -> new EngagementException(Kind.NOT_FOUND, "patient not found"));
+                PatientSummaryRef p = patientOf(ctx, patientId);
                 if (!ctx.canAccessFacility(p.facilityId())) throw new EngagementException(Kind.FACILITY_FORBIDDEN, "facility not allowed");
                 if (fac == null) fac = p.facilityId();
             }
@@ -444,6 +444,18 @@ public class ClinicalMessagingService {
         Conversation c = load(ctx, id);
         if (repo.members(ctx.tenantId(), id).stream().noneMatch(m -> m.actorId().equals(ctx.actorId()))) throw new EngagementException(Kind.NOT_FOUND, "conversation not found");
         return c;
+    }
+
+    private record PatientSummaryRef(String facilityId) {}
+
+    /** The patient through the patient_access public API AS THE CALLER; a caller who may not read patients gets 404 (no existence leak). */
+    private PatientSummaryRef patientOf(TenantContext ctx, String patientId) {
+        try {
+            return patients.find(ctx, patientId).map(p -> new PatientSummaryRef(p.facilityId())).orElseThrow(() -> new EngagementException(Kind.NOT_FOUND, "patient not found"));
+        } catch (EngagementException e) {
+            if (e.kind() == Kind.FORBIDDEN) throw new EngagementException(Kind.NOT_FOUND, "patient not found");
+            throw e;
+        }
     }
 
     private Detail detail(TenantContext ctx, Conversation c, List<OnCall> routed) {

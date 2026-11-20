@@ -982,6 +982,23 @@ Roles tested: saas_admin, research_officer, admin, clinician, patient, fhir_part
 | `POST /api/v1/patient-access/portal/patients/{id}/links/{linkId}/revoke` | patient-health-id | api.patient_access | patient | scope patient-health-id:write |  |
 | `POST /api/v1/patient-access/registrations` | patient-health-id | api.mobile_practitioner | admin, clinician | scope patient-health-id:write |  |
 | `GET /api/v1/patient-access/wristbands/{code}` | patient-health-id | api.mobile_practitioner | admin, clinician, lab_technician, pharmacist, triage_nurse | scope patient-health-id:read |  |
+| `GET /api/v1/patient-engagement/clinical-messaging/conversations` | patient-messaging | api.patient_engagement | admin, cashier, clinician, lab_technician, pharmacist, radiographer, triage_nurse | scope patient-messaging:read |  |
+| `POST /api/v1/patient-engagement/clinical-messaging/conversations` | patient-messaging | api.patient_engagement | admin, cashier, clinician, lab_technician, pharmacist, radiographer, triage_nurse | scope patient-messaging:write |  |
+| `GET /api/v1/patient-engagement/clinical-messaging/conversations/{id}` | patient-messaging | api.patient_engagement | admin, cashier, clinician, lab_technician, pharmacist, radiographer, triage_nurse | scope patient-messaging:read |  |
+| `POST /api/v1/patient-engagement/clinical-messaging/conversations/{id}/members` | patient-messaging | api.patient_engagement | admin, cashier, clinician, lab_technician, pharmacist, radiographer, triage_nurse | scope patient-messaging:write |  |
+| `GET /api/v1/patient-engagement/clinical-messaging/conversations/{id}/messages` | patient-messaging | api.patient_engagement | admin, cashier, clinician, lab_technician, pharmacist, radiographer, triage_nurse | scope patient-messaging:read |  |
+| `POST /api/v1/patient-engagement/clinical-messaging/conversations/{id}/messages` | patient-messaging | api.patient_engagement | admin, cashier, clinician, lab_technician, pharmacist, radiographer, triage_nurse | scope patient-messaging:write |  |
+| `PUT /api/v1/patient-engagement/clinical-messaging/conversations/{id}/mute` | patient-messaging | api.patient_engagement | admin, cashier, clinician, lab_technician, pharmacist, radiographer, triage_nurse | scope patient-messaging:write |  |
+| `POST /api/v1/patient-engagement/clinical-messaging/conversations/{id}/read` | patient-messaging | api.patient_engagement | admin, cashier, clinician, lab_technician, pharmacist, radiographer, triage_nurse | scope patient-messaging:write |  |
+| `GET /api/v1/patient-engagement/clinical-messaging/directory` | patient-messaging | api.patient_engagement | admin, cashier, clinician, lab_technician, pharmacist, radiographer, triage_nurse | scope patient-messaging:read |  |
+| `GET /api/v1/patient-engagement/clinical-messaging/item-types` | patient-messaging | api.patient_engagement | admin, cashier, clinician, lab_technician, pharmacist, radiographer, triage_nurse | scope patient-messaging:read |  |
+| `POST /api/v1/patient-engagement/clinical-messaging/messages/{id}/acknowledgements` | patient-messaging | api.patient_engagement | admin, cashier, clinician, lab_technician, pharmacist, radiographer, triage_nurse | scope patient-messaging:write |  |
+| `POST /api/v1/patient-engagement/clinical-messaging/messages/{id}/chart-entries` | patient-messaging | api.patient_engagement | clinician | scope patient-messaging:write |  |
+| `POST /api/v1/patient-engagement/clinical-messaging/messages/{id}/hide` | patient-messaging | api.patient_engagement | admin, cashier, clinician, lab_technician, pharmacist, radiographer, triage_nurse | scope patient-messaging:write |  |
+| `GET /api/v1/patient-engagement/clinical-messaging/messages/{id}/items/{position}` | patient-messaging | api.patient_engagement | admin, cashier, clinician, lab_technician, pharmacist, radiographer, triage_nurse | scope patient-messaging:read |  |
+| `GET /api/v1/patient-engagement/clinical-messaging/on-call` | patient-messaging | api.patient_engagement | admin, cashier, clinician, lab_technician, pharmacist, radiographer, triage_nurse | scope patient-messaging:read |  |
+| `GET /api/v1/patient-engagement/clinical-messaging/settings` | patient-messaging | api.patient_engagement | admin, cashier, clinician, lab_technician, pharmacist, radiographer, triage_nurse | scope patient-messaging:read |  |
+| `PUT /api/v1/patient-engagement/clinical-messaging/settings` | patient-messaging | api.patient_engagement | admin | scope patient-messaging:write |  |
 | `GET /api/v1/patient-engagement/contact-opt-outs` | patient-messaging | api.patient_engagement | admin, clinician | scope patient-messaging:read |  |
 | `POST /api/v1/patient-engagement/contact-opt-outs` | patient-messaging | api.patient_engagement | admin, clinician | scope patient-messaging:write |  |
 | `GET /api/v1/patient-engagement/contact-opt-outs/{id}` | patient-messaging | api.patient_engagement | admin, clinician | scope patient-messaging:read |  |
@@ -999,9 +1016,13 @@ Roles tested: saas_admin, research_officer, admin, clinician, patient, fhir_part
 | `GET /api/v1/patient-engagement/notifications/{id}/delivery` | patient-messaging | api.patient_engagement | admin | scope patient-messaging:read |  |
 | `POST /api/v1/patient-engagement/notifications/{id}/receipt` | patient-messaging | api.patient_engagement | admin | scope patient-messaging:write |  |
 | `GET /api/v1/patient-engagement/portal-messages` | patient-messaging | api.patient_engagement | admin, clinician | scope patient-messaging:read |  |
+| `GET /api/v1/patient-engagement/portal-messages/{id}/items/{position}` | patient-messaging | api.patient_engagement | admin, clinician | scope patient-messaging:read |  |
 | `POST /api/v1/patient-engagement/portal-messages/{id}/replies` | patient-messaging | api.patient_engagement | admin, clinician | scope patient-messaging:write |  |
+| `PUT /api/v1/patient-engagement/portal-messages/{id}/triage` | patient-messaging | api.patient_engagement | admin, clinician | scope patient-messaging:write |  |
+| `GET /api/v1/patient-engagement/portal/patients/{patientId}/message-item-types` | patient-messaging | api.patient_engagement | patient | scope patient-messaging:read |  |
 | `GET /api/v1/patient-engagement/portal/patients/{patientId}/messages` | patient-messaging | api.patient_engagement | patient | scope patient-messaging:read |  |
 | `POST /api/v1/patient-engagement/portal/patients/{patientId}/messages` | patient-messaging | api.patient_engagement | patient | scope patient-messaging:write |  |
+| `GET /api/v1/patient-engagement/portal/patients/{patientId}/messages/{id}/items/{position}` | patient-messaging | api.patient_engagement | patient | scope patient-messaging:read |  |
 | `POST /api/v1/patient-engagement/portal/patients/{patientId}/messages/{id}/read` | patient-messaging | api.patient_engagement | patient | scope patient-messaging:write |  |
 | `GET /api/v1/patient-engagement/portal/patients/{patientId}/notifications` | patient-messaging | api.patient_engagement | patient | scope patient-messaging:read |  |
 | `GET /api/v1/patient-engagement/secure-comms/escalations` | patient-messaging | api.patient_engagement | admin, clinician | scope patient-messaging:read |  |
@@ -1674,17 +1695,17 @@ Roles tested: saas_admin, research_officer, admin, clinician, patient, fhir_part
 
 ## Operations reachable per role
 
-- saas_admin: 478 of 1656
-- research_officer: 36 of 1656
-- admin: 1445 of 1656
-- clinician: 1092 of 1656
-- patient: 39 of 1656
-- fhir_partner: 13 of 1656
-- platform_admin: 70 of 1656
-- triage_nurse: 136 of 1656
-- pharmacist: 76 of 1656
-- cashier: 45 of 1656
-- lab_technician: 55 of 1656
-- radiographer: 37 of 1656
-- hr_payroll: 57 of 1656
-- accountant: 55 of 1656
+- saas_admin: 478 of 1677
+- research_officer: 36 of 1677
+- admin: 1463 of 1677
+- clinician: 1110 of 1677
+- patient: 41 of 1677
+- fhir_partner: 13 of 1677
+- platform_admin: 70 of 1677
+- triage_nurse: 151 of 1677
+- pharmacist: 91 of 1677
+- cashier: 60 of 1677
+- lab_technician: 70 of 1677
+- radiographer: 52 of 1677
+- hr_payroll: 57 of 1677
+- accountant: 55 of 1677

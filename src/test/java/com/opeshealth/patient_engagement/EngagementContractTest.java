@@ -21,7 +21,7 @@ import tools.jackson.databind.json.JsonMapper;
 class EngagementContractTest {
     private static Set<String> implemented() {
         Set<String> routes = new TreeSet<>();
-        for (Class<?> c : new Class<?>[] {MessagesController.class, NotificationTemplatesController.class, NotificationsController.class, com.opeshealth.patient_engagement.api.MigrationController.class, com.opeshealth.patient_engagement.api.ChatMigrationController.class, com.opeshealth.patient_engagement.api.ContactOptOutsController.class, com.opeshealth.patient_engagement.api.SecureCommsController.class, com.opeshealth.patient_engagement.api.PortalInboxController.class}) {
+        for (Class<?> c : new Class<?>[] {MessagesController.class, NotificationTemplatesController.class, NotificationsController.class, com.opeshealth.patient_engagement.api.MigrationController.class, com.opeshealth.patient_engagement.api.ChatMigrationController.class, com.opeshealth.patient_engagement.api.ContactOptOutsController.class, com.opeshealth.patient_engagement.api.SecureCommsController.class, com.opeshealth.patient_engagement.api.PortalInboxController.class, com.opeshealth.patient_engagement.api.ClinicalMessagingController.class}) {
             String base = c.getAnnotation(RequestMapping.class).value()[0];
             for (Method m : c.getDeclaredMethods()) {
                 if (m.getAnnotation(GetMapping.class) != null) routes.add("GET " + join(base, m.getAnnotation(GetMapping.class).value()));
