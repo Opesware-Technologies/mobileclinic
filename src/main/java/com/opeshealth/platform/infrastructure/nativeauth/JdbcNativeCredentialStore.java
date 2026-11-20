@@ -13,7 +13,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
 
-/** JdbcTemplate adapter over platform.native_passkey / native_totp (V60560). Lookups set the transaction-local key their narrow policy matches. */
+/** JdbcTemplate adapter over platform.native_passkey / native_totp (V60560) and native_auth_failure (V60561). Lookups set the transaction-local key their narrow policy matches. */
 public class JdbcNativeCredentialStore implements NativeCredentialStore {
     private final JdbcTemplate jdbc;
     private final TransactionTemplate txt;
@@ -100,5 +100,27 @@ public class JdbcNativeCredentialStore implements NativeCredentialStore {
     @Override
     public boolean advanceTotp(String tenantId, String subjectId, long step) {
         return jdbc.update("update platform.native_totp set last_step = ? where tenant_id = ? and subject_id = ? and last_step < ?", step, tenantId, subjectId, step) == 1;
+    }
+
+    @Override
+    public Optional<Failures> failures(String tenantId, String subjectId) {
+        return jdbc.query("select failure_count, first_failure_at from platform.native_auth_failure where tenant_id = ? and subject_id = ?",
+                (rs, i) -> new Failures(rs.getInt(1), ts(rs, "first_failure_at")), tenantId, subjectId).stream().findFirst();
+    }
+
+    @Override
+    public Failures recordFailure(String tenantId, String subjectId, Instant at, Instant windowStart) {
+        Timestamp now = Timestamp.from(at), ws = Timestamp.from(windowStart);
+        return jdbc.queryForObject("insert into platform.native_auth_failure as f (tenant_id, subject_id, failure_count, first_failure_at, last_failure_at) values (?,?,1,?,?) "
+                        + "on conflict (tenant_id, subject_id) do update set "
+                        + "failure_count = case when f.first_failure_at < ? then 1 else f.failure_count + 1 end, "
+                        + "first_failure_at = case when f.first_failure_at < ? then excluded.first_failure_at else f.first_failure_at end, "
+                        + "last_failure_at = excluded.last_failure_at returning failure_count, first_failure_at",
+                (rs, i) -> new Failures(rs.getInt(1), ts(rs, "first_failure_at")), tenantId, subjectId, now, now, ws, ws);
+    }
+
+    @Override
+    public void clearFailures(String tenantId, String subjectId) {
+        jdbc.update("delete from platform.native_auth_failure where tenant_id = ? and subject_id = ?", tenantId, subjectId);
     }
 }

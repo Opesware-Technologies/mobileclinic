@@ -5,6 +5,7 @@ import java.security.GeneralSecurityException;
 import java.security.SecureRandom;
 import java.util.Arrays;
 import javax.crypto.Cipher;
+import javax.crypto.Mac;
 import javax.crypto.spec.GCMParameterSpec;
 import javax.crypto.spec.SecretKeySpec;
 
@@ -16,6 +17,19 @@ public final class SecretBox {
     public SecretBox(byte[] key) {
         if (key == null || key.length != 32) throw new IllegalStateException("the native-auth secret key must be 32 bytes (base64 of 32 random bytes)");
         this.key = new SecretKeySpec(key.clone(), "AES");
+    }
+
+    /** HMAC-SHA256 under a key derived from this box's key (never the encryption key itself): non-reversible fingerprints for logs and counters. */
+    public byte[] mac(String purpose, byte[] data) {
+        try {
+            Mac kdf = Mac.getInstance("HmacSHA256");
+            kdf.init(new SecretKeySpec(key.getEncoded(), "HmacSHA256"));
+            Mac m = Mac.getInstance("HmacSHA256");
+            m.init(new SecretKeySpec(kdf.doFinal(("opes-native-auth-mac|" + purpose).getBytes(java.nio.charset.StandardCharsets.UTF_8)), "HmacSHA256"));
+            return m.doFinal(data);
+        } catch (GeneralSecurityException e) {
+            throw new IllegalStateException(e);
+        }
     }
 
     public static SecretBox random() { byte[] k = new byte[32]; RANDOM.nextBytes(k); return new SecretBox(k); }
