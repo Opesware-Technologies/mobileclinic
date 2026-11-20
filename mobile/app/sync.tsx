@@ -9,16 +9,16 @@ import { isConflict, type QueuedWrite } from '../src/offline/queue';
 import { ResolveSheet } from '../src/offline/ResolveSheet';
 import { Badge, Button, Card, Empty, Row, Screen, T } from '../src/ui/components';
 import { colors, space } from '../src/ui/theme';
+import { formatDate } from '../src/ui/format';
 
-// TODO(W9 merge): use formatDate(ms, lang, 'dateTime') from src/ui/format.ts once it lands on this base.
-const time = (ms?: number) => (ms ? new Date(ms).toLocaleString() : '');
 
 /**
  * Sync status: waiting to send, refused by the server (retry / resolve; 409/412 conflicts get a resolution panel), and the needs-review list of
  * resolved refusals (C-06): nothing is ever silently discarded and a resolved item leaves only after the supervisor report was sent.
  */
 export default function Sync() {
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
+  const time = (ms?: number) => (ms ? formatDate(ms, lang, 'dateTime') : '');
   const { queue, online, syncNow } = useApp();
   const items = useQueueState();
   const [resolving, setResolving] = useState<QueuedWrite | null>(null);
@@ -32,7 +32,7 @@ export default function Sync() {
       <Card title={t('sync')} right={<Badge text={online ? t('online') : t('offline')} tone={online ? 'success' : 'warning'} />}>
         {items.length === 0 ? <Empty text={t('syncAllSent')} /> : null}
         {pending.map((i) => (
-          <Row key={i.id} title={i.label} subtitle={subtitle(i)} right={<Badge text={t('syncPending')} tone="warning" />} />
+          <Row key={i.id} title={i.label} subtitle={subtitle(i)} onPress={() => router.push(`/sync-item/${i.id}`)} right={<Badge text={t('syncPending')} tone="warning" />} />
         ))}
         {pending.length + reports.length > 0 ? <Button title={t('syncNow')} onPress={syncNow} disabled={!online} style={{ marginTop: space.m }} /> : null}
       </Card>
@@ -41,7 +41,7 @@ export default function Sync() {
         <Card title={t('refusedItems')}>
           {[...failed, ...reports.filter((r) => r.status === 'failed')].map((i) => (
             <View key={i.id} style={{ paddingBottom: space.m, gap: space.xs }} testID={`failed-${i.id}`}>
-              <Row title={i.label} subtitle={subtitle(i)} right={<Badge text={t('syncFailed')} tone="danger" />} />
+              <Row title={i.label} subtitle={subtitle(i)} onPress={() => router.push(`/sync-item/${i.id}`)} right={<Badge text={t('syncFailed')} tone="danger" />} />
               {isConflict(i) ? (
                 <View accessibilityRole="alert" style={{ borderWidth: 1, borderColor: colors.danger, borderRadius: 8, padding: space.m, gap: space.xs }}>
                   <T variant="label" style={{ color: colors.danger }}>{t('syncConflictTitle')}</T>

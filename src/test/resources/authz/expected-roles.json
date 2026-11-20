@@ -2021,6 +2021,14 @@
   "admin",
   "clinician"
  ],
+ "GET /api/v1/outpatient-clinical/handovers": [
+  "clinician",
+  "triage_nurse"
+ ],
+ "GET /api/v1/outpatient-clinical/handovers/{id}": [
+  "clinician",
+  "triage_nurse"
+ ],
  "GET /api/v1/outpatient-clinical/lab-results/{labOrderId}/acknowledgements": [
   "admin",
   "clinician"
@@ -2056,6 +2064,10 @@
  ],
  "GET /api/v1/outpatient-clinical/patient-queue/tickets/{id}": [
   "admin",
+  "clinician",
+  "triage_nurse"
+ ],
+ "GET /api/v1/outpatient-clinical/patients/{patientId}/progress-notes": [
   "clinician",
   "triage_nurse"
  ],
@@ -2279,6 +2291,13 @@
   "pharmacist",
   "triage_nurse"
  ],
+ "GET /api/v1/patient-access/patients/{id}/emergency-contacts": [
+  "admin",
+  "clinician",
+  "lab_technician",
+  "pharmacist",
+  "triage_nurse"
+ ],
  "GET /api/v1/patient-access/patients/{id}/precautions": [
   "admin",
   "clinician",
@@ -2299,6 +2318,9 @@
   "patient"
  ],
  "GET /api/v1/patient-access/portal/patients/{id}/contact": [
+  "patient"
+ ],
+ "GET /api/v1/patient-access/portal/patients/{id}/emergency-contacts": [
   "patient"
  ],
  "GET /api/v1/patient-access/portal/patients/{id}/links": [
@@ -5237,6 +5259,14 @@
  "POST /api/v1/outpatient-clinical/follow-ups/{id}/status": [
   "clinician"
  ],
+ "POST /api/v1/outpatient-clinical/handovers": [
+  "clinician",
+  "triage_nurse"
+ ],
+ "POST /api/v1/outpatient-clinical/handovers/{id}/acknowledge": [
+  "clinician",
+  "triage_nurse"
+ ],
  "POST /api/v1/outpatient-clinical/lab-results/{labOrderId}/acknowledgements": [
   "clinician"
  ],
@@ -5277,6 +5307,12 @@
   "patient"
  ],
  "POST /api/v1/outpatient-clinical/preconsults": [
+  "clinician"
+ ],
+ "POST /api/v1/outpatient-clinical/progress-notes": [
+  "clinician"
+ ],
+ "POST /api/v1/outpatient-clinical/progress-notes/{id}/sign": [
   "clinician"
  ],
  "POST /api/v1/outpatient-clinical/referral-directory": [
@@ -5420,6 +5456,16 @@
   "admin",
   "clinician"
  ],
+ "POST /api/v1/patient-access/patients/{id}/emergency-contacts": [
+  "admin",
+  "clinician",
+  "triage_nurse"
+ ],
+ "POST /api/v1/patient-access/patients/{id}/emergency-contacts/{contactId}/remove": [
+  "admin",
+  "clinician",
+  "triage_nurse"
+ ],
  "POST /api/v1/patient-access/patients/{id}/precautions": [
   "clinician",
   "triage_nurse"
@@ -5441,6 +5487,10 @@
  ],
  "POST /api/v1/patient-access/portal/patients/{id}/links/{linkId}/revoke": [
   "patient"
+ ],
+ "POST /api/v1/patient-access/registrations": [
+  "admin",
+  "clinician"
  ],
  "POST /api/v1/patient-engagement/contact-opt-outs": [
   "admin",
@@ -6701,6 +6751,10 @@
  ],
  "PUT /api/v1/patient-access/patients/{id}/clinic-number": [
   "admin"
+ ],
+ "PUT /api/v1/patient-access/patients/{id}/date-of-birth": [
+  "admin",
+  "clinician"
  ],
  "PUT /api/v1/patient-access/portal-policy": [
   "admin"

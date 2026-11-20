@@ -4,6 +4,7 @@ import { Alert, Platform, View } from 'react-native';
 import { newIdempotencyKey } from '../../src/api/client';
 import { useApp } from '../../src/AppProvider';
 import { useI18n } from '../../src/i18n';
+import { formatDate } from '../../src/ui/format';
 import { Badge, Button, Card, Field, NotAvailable, ProblemView, Row, Screen, Section, Skeleton, T, Toast } from '../../src/ui/components';
 import { space } from '../../src/ui/theme';
 import { toProblemInfo } from '../../src/api/problem';
@@ -40,7 +41,7 @@ export default function PrivacyRights() {
     Alert.alert(t('requestDeletion'), t('confirmDeletion'), [{ text: at('cancel'), style: 'cancel' }, { text: t('sendRequestBtn'), style: 'destructive', onPress: () => send.mutate(type) }]);
   };
   if (list.error && toProblemInfo(list.error).kind === 'not_found') return <Screen><NotAvailable /></Screen>;
-  const fmt = (iso: string) => new Date(iso).toLocaleDateString(lang === 'fr' ? 'fr-FR' : 'en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+  const fmt = (iso: string) => formatDate(iso, lang, 'date');
   return (
     <Screen footer>
       <T variant="secondary" muted style={{ marginTop: space.l }}>{t('privacyRightsIntro')}</T>

@@ -1,4 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
+import { router } from 'expo-router';
 import { useApp } from '../../src/AppProvider';
 import { canOpen } from '../../src/auth/roles';
 import { useI18n } from '../../src/i18n';
@@ -15,7 +16,8 @@ export default function Notifications() {
     <Screen onRefresh={() => q.refetch()} refreshing={q.isRefetching}>
       <Card title={t('notifications')}>
         <QueryView q={q}>{(d) => d.items.length === 0 ? <Empty text={t('noResults')} /> : <>{d.items.map((n, i) => (
-          <Row key={String(n.id ?? i)} title={String(n.subject ?? n.templateCode ?? n.channel ?? n.id)} subtitle={String(n.status ?? '')} />
+          <Row key={String(n.id ?? i)} title={String(n.subject ?? n.templateCode ?? n.channel ?? n.id)} subtitle={String(n.status ?? '')}
+            onPress={n.id != null ? () => router.push(`/(staff)/notification-admin/${String(n.id)}`) : undefined} />
         ))}</>}</QueryView>
       </Card>
     </Screen>

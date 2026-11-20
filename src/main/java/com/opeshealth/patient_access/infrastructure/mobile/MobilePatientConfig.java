@@ -38,7 +38,8 @@ public class MobilePatientConfig {
                         .stream().filter(java.util.Objects::nonNull).findFirst())
                 .withReadAudit(reads.getIfAvailable(() -> PatientReadAudit.NONE))
                 .withLookupLimiter(new RateLimiter("patient_lookup", RateLimiter.Config.of(Math.max(1, lookupsPerMinute), 60), clock))
-                .withWristbandTtl(Duration.ofHours(Math.max(0, ttlHours)));
+                .withWristbandTtl(Duration.ofHours(Math.max(0, ttlHours)))
+                .withEmergencyContacts(new JdbcEmergencyContactRepository(jdbc));
     }
 
     @Bean
@@ -46,5 +47,12 @@ public class MobilePatientConfig {
                                                 @Value("${opes.jobs.batch-size:100}") int batch, @Value("${opes.mobile.wristband-discharge-lookback-seconds:300}") long lookback) {
         OutboxReader reader = outbox.getIfAvailable(() -> new com.opeshealth.platform.infrastructure.persistence.JdbcOutboxReader(tx, jdbc));
         return new WristbandDischargeJob(tx, reader, new JdbcWristbandDischargeCursor(jdbc), service, flags, batch, lookback, clock);
+    }
+
+    @Bean
+    com.opeshealth.patient_access.application.mobile.PatientDetailsService patientDetailsService(TenantScopedTransactions tx, JdbcTemplate jdbc, com.opeshealth.patient_access.application.PatientService service,
+            PatientRepository patients, IdempotencyKeys idem, AuditRecorder audit, Clock clock, com.opeshealth.patient_access.application.PortalService portal) {
+        return new com.opeshealth.patient_access.application.mobile.PatientDetailsService(tx, service, patients, new JdbcEmergencyContactRepository(jdbc), new OutboxPatientEvents(jdbc), idem, audit, clock)
+                .withPortal(portal);
     }
 }

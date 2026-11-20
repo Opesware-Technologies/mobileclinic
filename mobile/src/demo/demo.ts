@@ -60,6 +60,12 @@ const banner = (id: string) => {
     allergies: p.knownAllergies, allergiesRecorded: p.id !== 'p3', isolation: p.id === 'p2' ? 'active' : 'none_recorded', precautions: p.id === 'p2' ? ['contact'] : [], version: p.version };
 };
 const routes: [RegExp, () => unknown][] = [
+  // shift handover (SBAR) and progress notes (synthetic)
+  [/outpatient-clinical\/handovers\/[^/]+$/, () => ({ id: 'h1', facilityId: 'FAC-DEMO-1', patientId: 'p2', patientName: 'Jean Exemple', clinicNumber: 'DEMO-0002', situation: 'Synthetic: febrile overnight, now settled.', background: 'Synthetic: day 2 of IV antibiotics.', assessment: 'Synthetic: improving.', recommendation: 'Synthetic: repeat temperature at 10:00, review bloods.', writtenBy: 'other-nurse', writtenAt: iso(45), acknowledgedBy: null, acknowledgedAt: null, status: 'open', version: 1 })],
+  [/outpatient-clinical\/handovers$/, () => ({ items: [
+    { id: 'h1', facilityId: 'FAC-DEMO-1', patientId: 'p2', patientName: 'Jean Exemple', clinicNumber: 'DEMO-0002', situation: 'Synthetic: febrile overnight, now settled.', background: 'b', assessment: 'a', recommendation: 'r', writtenBy: 'other-nurse', writtenAt: iso(45), acknowledgedBy: null, acknowledgedAt: null, status: 'open', version: 1 },
+  ], nextCursor: null })],
+  [/progress-notes$/, () => ({ items: [{ id: 'pn1', facilityId: 'FAC-DEMO-1', patientId: 'p1', patientName: 'Amina Test', clinicNumber: 'DEMO-0001', template: 'soap', subjective: 'Synthetic: feels better.', objective: 'Synthetic: afebrile.', assessment: null, plan: 'Synthetic: continue.', status: 'signed', author: 'demo', createdAt: iso(300), signedAt: iso(290), version: 2 }] })],
   [/practitioner-dashboard$/, () => ({ generatedAt: iso(0), facilityId: null, roles: [demoRole()], emarWindowMinutes: 60,
     tiles: (TILES[demoRole()] ?? []).map(([key, count, status, note]) => ({ key, role: demoRole(), count, status: status ?? 'ok', note: note ?? null })) })],
   [/patients\/(p\d)\/banner$/, () => banner(lastPath.split('/').slice(-2)[0]!)],

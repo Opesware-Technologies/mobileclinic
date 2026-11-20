@@ -4361,6 +4361,87 @@ def typed_mobile_practitioner(paths, schemas, tags):
     schemas["MyFacilityList"] = {"type": "object", "required": ["items"], "properties": {"items": arr(ref("MyFacility"))}}
     paths["/api/v1/platform/my-facilities"] = {"get": {**pl, "operationId": "listMyFacilities", "description": fl + sr + "The caller's allowed facilities with display names (every facility of the tenant for '*'), for the app's facility switcher.",
         "responses": {**jok("200", "Facilities", ref("MyFacilityList")), "403": pr, "404": pr, "default": pr}}}
+    # Owner decision: date of birth + structured emergency contacts (patient_access.patient_emergency_contact)
+    rels = ["parent", "spouse_partner", "child", "sibling", "other_relative", "guardian", "friend", "other"]
+    schemas["EmergencyContactRequest"] = {"type": "object", "required": ["fullName", "phone", "relationship"], "properties": {"fullName": s_("string", minLength=1, maxLength=200),
+        "phone": s_("string", pattern="^\\+?[0-9][0-9 ()-]{5,28}$"), "relationship": s_("string", enum=rels), "primary": s_("boolean")}}
+    schemas["EmergencyContact"] = {"type": "object", "required": ["id", "patientId", "fullName", "phone", "relationship", "primary", "createdAt", "version"], "properties": {
+        "id": s_("string"), "patientId": s_("string"), "fullName": s_("string"), "phone": s_("string"), "relationship": s_("string", enum=rels), "primary": s_("boolean"),
+        "createdAt": s_("string", format="date-time"), "version": s_("integer", format="int64")}}
+    schemas["EmergencyContactList"] = {"type": "object", "required": ["items"], "properties": {"items": arr(ref("EmergencyContact"))}}
+    schemas["DateOfBirthRequest"] = {"type": "object", "required": ["dateOfBirth"], "properties": {"dateOfBirth": s_("string", format="date"),
+        "approximate": s_("boolean", description="true = only an estimated year is known; stored as 1 January of that year")}}
+    schemas["DateOfBirth"] = {"type": "object", "required": ["dateOfBirth", "approximate"], "properties": {"dateOfBirth": s_("string", format="date"), "approximate": s_("boolean")}}
+    schemas["MobileRegistrationRequest"] = {"type": "object", "required": ["patient", "dateOfBirth", "emergencyContacts"], "properties": {"patient": ref("PatientInput"),
+        "dateOfBirth": s_("string", format="date"), "dateOfBirthApproximate": s_("boolean"), "emergencyContacts": {"type": "array", "minItems": 1, "maxItems": 5, "items": ref("EmergencyContactRequest")}}}
+    schemas["MobileRegistration"] = {"type": "object", "required": ["patient", "dateOfBirth", "dateOfBirthApproximate", "emergencyContacts"], "properties": {"patient": ref("Patient"),
+        "dateOfBirth": s_("string", format="date"), "dateOfBirthApproximate": s_("boolean"), "emergencyContacts": arr(ref("EmergencyContact"))}}
+    schemas["PatientBanner"]["properties"].update({"dateOfBirth": nul("string", format="date", description="null = not recorded"), "dateOfBirthApproximate": s_("boolean"),
+        "primaryEmergencyContact": {"type": ["object", "null"], "properties": {"fullName": s_("string"), "relationship": s_("string", enum=rels), "phone": s_("string")}}})
+    ppid = {"name": "id", "in": "path", "required": True, "schema": s_("string", maxLength=120)}
+    paths["/api/v1/patient-access/registrations"] = {"post": {**pa, "operationId": "registerPatientWithDetails", "description": fl + "admin|clinician. Registers a patient with date of birth "
+        "(required; approximate = estimated year) and 1-5 emergency contacts in ONE transaction; the age is computed from the date of birth. Audited; Idempotency-Key required.",
+        "parameters": [idp], "requestBody": jbody("MobileRegistrationRequest"), "responses": {**jok("201", "Registered", ref("MobileRegistration")), "400": pr, "403": pr, "404": pr, "409": pr, "default": pr}}}
+    paths["/api/v1/patient-access/patients/{id}/date-of-birth"] = {"put": {**pa, "operationId": "setPatientDateOfBirth", "description": fl + "admin|clinician. If-Match = patient version (412). Audited.",
+        "parameters": [ppid, {"name": "If-Match", "in": "header", "required": True, "schema": s_("integer", format="int64")}], "requestBody": jbody("DateOfBirthRequest"),
+        "responses": {**jok("200", "Set", ref("DateOfBirth")), "400": pr, "403": pr, "404": pr, "412": pr, "default": pr}}}
+    ecb = "/api/v1/patient-access/patients/{id}/emergency-contacts"
+    paths[ecb] = {
+        "get": {**pa, "operationId": "listEmergencyContacts", "description": fl + rr + "Active contacts, primary first (max 20). Facility-scoped.", "parameters": [ppid],
+                "responses": {**jok("200", "Contacts", ref("EmergencyContactList")), "403": pr, "404": pr, "default": pr}},
+        "post": {**pa, "operationId": "addEmergencyContact", "description": fl + "admin|clinician|triage_nurse. At most 5 active; primary moves to this one when set (or when it is the first). "
+                 "Audited; Idempotency-Key required.", "parameters": [ppid, idp], "requestBody": jbody("EmergencyContactRequest"),
+                 "responses": {**jok("201", "Added", ref("EmergencyContact")), "400": pr, "403": pr, "404": pr, "409": pr, "default": pr}}}
+    paths[ecb + "/{contactId}/remove"] = {"post": {**pa, "operationId": "removeEmergencyContact", "description": fl + "admin|clinician|triage_nurse. Soft removal; If-Match = contact version (412). Audited.",
+        "parameters": [ppid, {"name": "contactId", "in": "path", "required": True, "schema": s_("string", maxLength=120)}, {"name": "If-Match", "in": "header", "required": True, "schema": s_("integer", format="int64")}],
+        "responses": {**jok("200", "Removed", {"type": "object", "properties": {"status": s_("string", enum=["removed"])}}), "400": pr, "403": pr, "404": pr, "412": pr, "default": pr}}}
+    paths["/api/v1/patient-access/portal/patients/{id}/emergency-contacts"] = {"get": {"tags": ["patient_access"], "x-opes-product": "patient-health-id", "operationId": "listMyPortalEmergencyContacts",
+        "description": "Flag api.patient_access. patient only, linked patients only (404 otherwise). The patient's own emergency contacts (read-only).", "parameters": [ppid],
+        "responses": {**jok("200", "Contacts", ref("EmergencyContactList")), "403": pr, "404": pr, "default": pr}}}
+    # C-16 shift handover (SBAR) and C-15 mobile progress notes (outpatient_clinical.shift_handover / progress_note)
+    hr = "clinician|triage_nurse (placeholders, D37). "
+    schemas["ShiftHandoverRequest"] = {"type": "object", "required": ["patientId", "situation", "background", "assessment", "recommendation"], "properties": {
+        "patientId": s_("string", maxLength=120), "situation": s_("string", minLength=1, maxLength=2000), "background": s_("string", minLength=1, maxLength=2000),
+        "assessment": s_("string", minLength=1, maxLength=2000), "recommendation": s_("string", minLength=1, maxLength=2000)}}
+    schemas["ShiftHandover"] = {"type": "object", "required": ["id", "patientId", "patientName", "situation", "background", "assessment", "recommendation", "writtenBy", "writtenAt", "status", "version"],
+        "properties": {"id": s_("string"), "facilityId": nul("string"), "patientId": s_("string"), "patientName": s_("string", description="Snapshot at write time"),
+        "clinicNumber": nul("string", description="Snapshot at write time (second identifier)"), "situation": s_("string"), "background": s_("string"), "assessment": s_("string"),
+        "recommendation": s_("string"), "writtenBy": s_("string"), "writtenAt": s_("string", format="date-time"), "acknowledgedBy": nul("string"),
+        "acknowledgedAt": nul("string", format="date-time"), "status": s_("string", enum=["open", "acknowledged"]), "version": s_("integer", format="int64")}}
+    schemas["ShiftHandoverPage"] = {"type": "object", "required": ["items"], "properties": {"items": arr(ref("ShiftHandover")), "nextCursor": nul("string")}}
+    hid = {"name": "id", "in": "path", "required": True, "schema": s_("string", maxLength=120)}
+    ifv = {"name": "If-Match", "in": "header", "required": True, "schema": s_("integer", format="int64")}
+    paths["/api/v1/outpatient-clinical/handovers"] = {
+        "get": {**oc, "operationId": "listShiftHandovers", "description": fl + hr + "The ward/facility handover list, newest first, facility-scoped; facilityId narrows to one allowed facility; "
+                "status open|acknowledged. Shows the patient name and clinic number snapshots.",
+                "parameters": [{"name": "facilityId", "in": "query", "schema": s_("string", maxLength=64)}, {"name": "status", "in": "query", "schema": s_("string", enum=["open", "acknowledged"])},
+                               {"$ref": "#/components/parameters/Cursor"}, {"$ref": "#/components/parameters/Limit"}],
+                "responses": {**jok("200", "Page", ref("ShiftHandoverPage")), "400": pr, "403": pr, "404": pr, "default": pr}},
+        "post": {**oc, "operationId": "writeShiftHandover", "description": fl + hr + "The outgoing clinician or nurse writes Situation, Background, Assessment and Recommendation for one patient "
+                 "(WHO Patient Safety Solution 3). Audited; Idempotency-Key required.", "parameters": [idp], "requestBody": jbody("ShiftHandoverRequest"),
+                 "responses": {**jok("201", "Written", ref("ShiftHandover")), "400": pr, "403": pr, "404": pr, "409": pr, "default": pr}}}
+    paths["/api/v1/outpatient-clinical/handovers/{id}"] = {"get": {**oc, "operationId": "getShiftHandover", "description": fl + hr + "Facility-scoped.", "parameters": [hid],
+        "responses": {**jok("200", "Handover", ref("ShiftHandover")), "403": pr, "404": pr, "default": pr}}}
+    paths["/api/v1/outpatient-clinical/handovers/{id}/acknowledge"] = {"post": {**oc, "operationId": "acknowledgeShiftHandover", "description": fl + hr + "The incoming clinician or nurse "
+        "acknowledges receipt, once (409 when already acknowledged; 422 when the caller wrote it). If-Match = handover version (412). Final afterwards. Audited.", "parameters": [hid, ifv],
+        "responses": {**jok("200", "Acknowledged", ref("ShiftHandover")), "400": pr, "403": pr, "404": pr, "409": pr, "412": pr, "422": pr, "default": pr}}}
+    tpl = ["soap", "ward_round", "procedure", "free"]
+    schemas["ProgressNoteRequest"] = {"type": "object", "required": ["patientId", "template"], "properties": {"patientId": s_("string", maxLength=120), "template": s_("string", enum=tpl),
+        "subjective": nul("string", maxLength=4000), "objective": nul("string", maxLength=4000), "assessment": nul("string", maxLength=4000), "plan": nul("string", maxLength=4000)}}
+    schemas["ProgressNote"] = {"type": "object", "required": ["id", "patientId", "patientName", "template", "status", "author", "createdAt", "version"], "properties": {
+        "id": s_("string"), "facilityId": nul("string"), "patientId": s_("string"), "patientName": s_("string"), "clinicNumber": nul("string"), "template": s_("string", enum=tpl),
+        "subjective": nul("string"), "objective": nul("string"), "assessment": nul("string"), "plan": nul("string"), "status": s_("string", enum=["draft", "signed"]),
+        "author": s_("string"), "createdAt": s_("string", format="date-time"), "signedAt": nul("string", format="date-time"), "version": s_("integer", format="int64")}}
+    schemas["ProgressNoteList"] = {"type": "object", "required": ["items"], "properties": {"items": arr(ref("ProgressNote"))}}
+    paths["/api/v1/outpatient-clinical/patients/{patientId}/progress-notes"] = {"get": {**oc, "operationId": "listProgressNotes", "description": fl + "clinician|triage_nurse. Newest first (max 100). Facility-scoped.",
+        "parameters": [{"name": "patientId", "in": "path", "required": True, "schema": s_("string", maxLength=120)}],
+        "responses": {**jok("200", "Notes", ref("ProgressNoteList")), "403": pr, "404": pr, "default": pr}}}
+    paths["/api/v1/outpatient-clinical/progress-notes"] = {"post": {**oc, "operationId": "writeProgressNote", "description": fl + "clinician only. Minimal structured progress note (template + "
+        "S/O/A/P sections, at least one) saved as a draft. Prescribing and ordering are not on mobile in this phase. Audited; Idempotency-Key required.", "parameters": [idp],
+        "requestBody": jbody("ProgressNoteRequest"), "responses": {**jok("201", "Drafted", ref("ProgressNote")), "400": pr, "403": pr, "404": pr, "409": pr, "default": pr}}}
+    paths["/api/v1/outpatient-clinical/progress-notes/{id}/sign"] = {"post": {**oc, "operationId": "signProgressNote", "description": fl + "clinician only; the author signs their own draft "
+        "(422 otherwise); 409 when already signed; If-Match = note version (412). A signed note is final. Audited.", "parameters": [hid, ifv],
+        "responses": {**jok("200", "Signed", ref("ProgressNote")), "400": pr, "403": pr, "404": pr, "409": pr, "412": pr, "422": pr, "default": pr}}}
 
 def typed_m29_ckd(paths, schemas):
     """Module 29 KDIGO CKD classification calculator (stateless). Flag api.nephrology (default OFF => 404); roles admin|clinician (placeholders)."""
@@ -8200,6 +8281,9 @@ def build():
     events["modules"].setdefault("patient_access", []).extend({"eventType": e, "aggregateType": "patient", "schemaVersion": 1} for e in ("patient_access.wristband.issued", "patient_access.wristband.revoked", "patient_access.precaution.started", "patient_access.precaution.ended"))
     typed_c10_news2_triage(spec["components"]["schemas"])
     events["modules"].setdefault("outpatient_clinical", []).append({"eventType": "outpatient_clinical.news2.escalation_required", "aggregateType": "triage_vitals", "schemaVersion": 1})
+    events["modules"].setdefault("patient_access", []).extend({"eventType": e, "aggregateType": "patient", "schemaVersion": 1} for e in ("patient_access.wristband.issued", "patient_access.precaution.started", "patient_access.precaution.ended", "patient_access.emergency_contacts.recorded", "patient_access.emergency_contact.added", "patient_access.emergency_contact.removed", "patient_access.date_of_birth.set"))
+    events["modules"].setdefault("outpatient_clinical", []).extend([{"eventType": e, "aggregateType": "shift_handover", "schemaVersion": 1} for e in ("outpatient_clinical.handover.written", "outpatient_clinical.handover.acknowledged")]
+        + [{"eventType": e, "aggregateType": "progress_note", "schemaVersion": 1} for e in ("outpatient_clinical.progress_note.drafted", "outpatient_clinical.progress_note.signed")])
     for m, evs in events["modules"].items():   # one entry per event type (earlier merges left the workforce block duplicated)
         seen, uniq = set(), []
         for e in evs:

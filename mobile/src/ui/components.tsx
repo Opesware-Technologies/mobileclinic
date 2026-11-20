@@ -159,19 +159,21 @@ export function Button({ title, onPress, kind = 'primary', disabled, busy, hapti
 }
 
 /** Label above, unit inside the field, inline error with icon shown after blur (or when `forceError`). */
-export function Field({ label, error, hint, unit, style, forceError, onBlur, ...input }: TextInputProps & {
+export function Field({ label, error, hint, unit, style, forceError, onBlur, required, requiredText = 'required', ...input }: TextInputProps & {
   label: string; error?: string | null; hint?: string; unit?: string; style?: StyleProp<TextStyle>; forceError?: boolean;
+  /** Shows "*" after the label and says the field is required to screen readers (requiredText = the localised word). */
+  required?: boolean; requiredText?: string;
 }) {
   const [touched, setTouched] = useState(false);
   const [focused, setFocused] = useState(false);
   const showError = !!error && (touched || forceError);
   return (
     <View style={{ marginBottom: space.l }}>
-      <T variant="label" style={{ marginBottom: space.s }}>{label}</T>
+      <T variant="label" style={{ marginBottom: space.s }}>{required ? `${label} *` : label}</T>
       <View style={[styles.inputWrap, focused && { borderColor: colors.teal, borderWidth: 2 }, showError && { borderColor: colors.danger, borderWidth: 2 }]}>
         <TextInput
           allowFontScaling maxFontSizeMultiplier={MAX_FONT_SCALE} placeholderTextColor={colors.textMuted}
-          accessibilityLabel={unit ? `${label} (${unit})` : label} accessibilityHint={showError ? error ?? undefined : hint}
+          accessibilityLabel={`${unit ? `${label} (${unit})` : label}${required ? `, ${requiredText}` : ''}`} accessibilityHint={showError ? error ?? undefined : hint}
           {...input}
           onFocus={(e) => { setFocused(true); input.onFocus?.(e); }}
           onBlur={(e) => { setFocused(false); setTouched(true); onBlur?.(e); }}

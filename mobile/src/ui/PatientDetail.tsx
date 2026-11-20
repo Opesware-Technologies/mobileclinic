@@ -14,6 +14,9 @@ import { space } from './theme';
 import { formatDate } from './format';
 import { News2Trend } from '../news2/News2View';
 import { bandTone } from '../news2/news2';
+import { MedsTab } from '../flows/MedsTab';
+import { NotesSection } from '../flows/NotesSection';
+import { IdentityExtras } from '../flows/IdentityExtras';
 
 type Tab = 'summary' | 'vitals' | 'notes' | 'orders' | 'results' | 'meds' | 'billing';
 
@@ -30,7 +33,6 @@ export function PatientDetail({ id, page }: { id: string; page?: boolean }) {
   const enc = useQuery({ queryKey: ['encounters', id], queryFn: () => ep.patientEncounters(id), enabled: full && (tab === 'notes' || tab === 'summary') });
   const vit = useQuery({ queryKey: ['vitals', id], queryFn: () => ep.vitalsHistory(id), enabled: full && (tab === 'vitals' || tab === 'summary') });
   const labs = useQuery({ queryKey: ['labs', id], queryFn: () => ep.labOrdersFor(id), enabled: (tab === 'orders' || tab === 'results') && canOpen(roles, 'labWorklist') });
-  const meds = useQuery({ queryKey: ['emar', 'patient', id], queryFn: () => ep.emarFor(id), enabled: tab === 'meds' && canOpen(roles, 'emar') });
   const bills = useQuery({ queryKey: ['invoices', 'patient', id], queryFn: () => ep.invoicesFor(id), enabled: tab === 'billing' && canOpen(roles, 'billing') });
 
   const tabs: { value: Tab; label: string }[] = [
@@ -53,6 +55,7 @@ export function PatientDetail({ id, page }: { id: string; page?: boolean }) {
           <KeyValue k="NHID" v={bn.data.nationalHealthId} num last />
         </Section>
       ) : null}
+      {tab === 'summary' && bn.data ? <IdentityExtras b={bn.data} /> : null}
       {tab === 'summary' && bn.data ? <Precautions patientId={id} /> : null}
       {tab === 'summary' && canOpen(roles, 'wristbandIssue') && bp ? <Wristband patientId={id} /> : null}
       {tab === 'summary' && p.data ? (
@@ -71,7 +74,7 @@ export function PatientDetail({ id, page }: { id: string; page?: boolean }) {
         </>
       ) : null}
 
-      {!full && (tab === 'vitals' || tab === 'notes') ? <ProblemView error={new ApiProblem(403, { status: 403 })} /> : null}
+      {!full && (tab === 'vitals' || (tab === 'notes' && !canOpen(roles, 'progressNotes'))) ? <ProblemView error={new ApiProblem(403, { status: 403 })} /> : null}
       {tab === 'billing' && !canOpen(roles, 'billing') ? <ProblemView error={new ApiProblem(403, { status: 403 })} /> : null}
       {full && tab === 'vitals' ? (
         <Section title={t('vitalsHistory')}>
@@ -84,6 +87,7 @@ export function PatientDetail({ id, page }: { id: string; page?: boolean }) {
         </Section>
       ) : null}
 
+      {tab === 'notes' ? <NotesSection patientId={id} name={bp?.fullName} mrn={bp?.clinicNumber} /> : null}
       {full && tab === 'notes' ? (
         <Section title={t('encounters')}>
           <QueryView q={enc}>{(d) => d.items.length === 0 ? <Empty text={t('noResults')} /> : <>{d.items.map((e, i) => (
@@ -106,14 +110,7 @@ export function PatientDetail({ id, page }: { id: string; page?: boolean }) {
         </Section>
       ) : <NotAvailable what={t('results')} />) : null}
 
-      {tab === 'meds' ? (canOpen(roles, 'emar') ? (
-        <Section title={t('meds')}>
-          <QueryView q={meds}>{(d) => d.length === 0 ? <Empty text={t('noResults')} /> : <>{d.map((m, i) => (
-            <Row key={m.id} last={i === d.length - 1} leading={<Avatar icon="medkit-outline" />} title={formatDate(m.scheduledAt, lang, 'dateTime')} subtitle={m.status}
-              right={m.withinWindow === false ? <Badge text={t('overdue')} tone="warning" /> : undefined} />
-          ))}</>}</QueryView>
-        </Section>
-      ) : <NotAvailable what={t('meds')} />) : null}
+      {tab === 'meds' ? (canOpen(roles, 'emar') ? <MedsTab patientId={id} /> : <NotAvailable what={t('meds')} />) : null}
 
       {tab === 'billing' && canOpen(roles, 'billing') ? (
         <Section title={t('billing')}>

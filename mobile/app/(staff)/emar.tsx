@@ -20,6 +20,7 @@ import { PatientBanner, bannerFrom } from '../../src/ui/PatientBanner';
 import { canOpen } from '../../src/auth/roles';
 import { SyncBanner } from '../../src/ui/SyncBanner';
 import { space } from '../../src/ui/theme';
+import { formatTime } from '../../src/ui/format';
 
 /** Bedside clock read at the moment of the action (C-05). */
 const bedsideNow = () => Date.now();
@@ -35,9 +36,9 @@ function usePatientLabel(patientId: string): string {
 }
 
 function TaskRow({ task, onPress }: { task: EmarTask; onPress: () => void }) {
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
   const label = usePatientLabel(task.patientId);
-  return <Row priority={task.withinWindow === false ? 'urgent' : undefined} leading={<Avatar icon="medkit-outline" tone="teal" />} title={new Date(task.scheduledAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })} subtitle={label}
+  return <Row priority={task.withinWindow === false ? 'urgent' : undefined} leading={<Avatar icon="medkit-outline" tone="teal" />} title={formatTime(task.scheduledAt, lang)} subtitle={label}
     right={task.withinWindow === false ? <Badge text={t('overdue')} tone="warning" /> : <Badge text={t('due')} tone="info" />} onPress={onPress} />;
 }
 
@@ -173,8 +174,9 @@ function Administer({ task, onDone }: { task: EmarTask; onDone: (msg: string) =>
 }
 
 function HeldRow({ task, badge }: { task: EmarTask; badge: string }) {
+  const { lang } = useI18n();
   const label = usePatientLabel(task.patientId);
-  return <Row leading={<Avatar icon="time-outline" tone="teal" />} title={new Date(task.scheduledAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })} subtitle={label}
+  return <Row leading={<Avatar icon="time-outline" tone="teal" />} title={formatTime(task.scheduledAt, lang)} subtitle={label}
     right={<Badge text={badge} tone="warning" />} onPress={() => router.push('/sync')} />;
 }
 

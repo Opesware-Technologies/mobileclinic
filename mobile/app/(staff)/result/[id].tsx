@@ -7,6 +7,7 @@ import { newIdempotencyKey } from '../../../src/api/client';
 import type { CriticalCallInput } from '../../../src/api/endpoints';
 import { canOpen } from '../../../src/auth/roles';
 import { useI18n, type StringKey } from '../../../src/i18n';
+import { formatDate } from '../../../src/ui/format';
 import { ConfirmSheet } from '../../../src/ui/ConfirmSheet';
 import { Badge, Button, Card, Field, KeyValue, ProblemView, QueryView, Screen, Section, Segmented, T } from '../../../src/ui/components';
 import { RequireScreen } from '../../../src/ui/nav';
@@ -19,7 +20,7 @@ import { space } from '../../../src/ui/theme';
  * Clinician: closed-loop view (ordering clinician, covers, escalation) and acknowledgement — the server decides who may acknowledge.
  */
 export default function ResultDetail() {
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
   const { ep, user } = useApp();
   const qc = useQueryClient();
   const roles = user?.roles ?? [];
@@ -80,7 +81,7 @@ export default function ResultDetail() {
               tone={(loop.data?.communicated ?? calls.data?.items.some((c) => c.readBackConfirmed)) ? 'success' : 'warning'} />}>
               {(loop.data?.communications ?? calls.data?.items ?? []).map((c) => (
                 <KeyValue key={c.id} k={`${c.calledPersonName} (${c.calledPersonRole}) · ${t(`method_${c.method}` as StringKey)}`}
-                  v={`${new Date(c.calledAt).toLocaleString()} · ${c.readBackConfirmed ? t('readBack') : t('readBackNo')}`} />
+                  v={`${formatDate(c.calledAt, lang, 'dateTime')} · ${c.readBackConfirmed ? t('readBack') : t('readBackNo')}`} />
               ))}
               {isLab ? (
                 <View style={{ gap: space.s }}>
@@ -107,7 +108,7 @@ export default function ResultDetail() {
                   <KeyValue k={t('orderingClinician')} v={l.orderingClinician} />
                   {l.activeCovers.length ? <KeyValue k={t('coveringClinicians')} v={l.activeCovers.map((c) => `${c.coverActor} (${c.kind})`).join(', ')} /> : null}
                   {l.actingAs ? <KeyValue k={t('actingAs')} v={l.actingAs} /> : null}
-                  <KeyValue k={t('escalation')} v={`${t(`esc_${l.escalation.status}` as StringKey)}${l.escalation.dueAt ? ` ${new Date(l.escalation.dueAt).toLocaleString()}` : ''}`} last />
+                  <KeyValue k={t('escalation')} v={`${t(`esc_${l.escalation.status}` as StringKey)}${l.escalation.dueAt ? ` ${formatDate(l.escalation.dueAt, lang, 'dateTime')}` : ''}`} last />
                   {o.status === 'completed' && !l.canAcknowledge && !l.acknowledgements.some((a) => a.acknowledgedBy === user?.subject) ? <T muted>{t('ackOnlyOrderer')}</T> : null}
                   <ResultAck order={o} canAck={l.canAcknowledge && canOpen(roles, 'resultAck')} onDone={refresh} />
                 </View>

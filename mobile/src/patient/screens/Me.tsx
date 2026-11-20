@@ -9,6 +9,7 @@ import { useContact, useSelection, useUpdateContact } from '../hooks';
 import { usePT, type PKey } from '../strings';
 import { isUnavailable, LeadIcon } from '../ui';
 import { useST } from '../../shell/strings';
+import { PortalEmergencyContacts } from '../../flows/PortalEmergencyContacts';
 
 
 export function MeScreen() {
@@ -58,6 +59,7 @@ export function MeScreen() {
             <Field label={t('emergencyContact')} value={f.emergencyContact} onChangeText={set('emergencyContact')} hint={`${t('phone')} · ${t('contact')}`} />
           </FormSection>
         )}
+      <PortalEmergencyContacts />
       {upd.error ? (isUnavailable(upd.error) ? <NotAvailable what={t('contact')} /> : <ProblemView error={upd.error} />) : null}
 
       <Section>

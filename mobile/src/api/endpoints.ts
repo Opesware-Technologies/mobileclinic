@@ -70,6 +70,9 @@ export interface Banner {
   /** 'active' when at least one precaution is running, 'none_recorded' otherwise (never a guess). */
   isolation: 'active' | 'none_recorded' | string | null;
   precautions?: PrecautionType[]; version: number;
+  /** W10: approximate = estimated year (dateOfBirth above, null = not recorded) and the primary emergency contact (patient_access V60531). */
+  dateOfBirthApproximate?: boolean;
+  primaryEmergencyContact?: { fullName: string; relationship: string; phone: string } | null;
 }
 export type PrecautionType = 'contact' | 'droplet' | 'airborne' | 'protective';
 export interface Precaution { id: string; patientId: string; facilityId: string; type: PrecautionType; note: string | null; startedAt: string; startedBy: string; endedAt: string | null; endedBy: string | null; active: boolean; version: number }

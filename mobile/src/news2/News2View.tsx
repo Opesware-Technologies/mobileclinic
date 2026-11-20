@@ -1,5 +1,6 @@
 import { View } from 'react-native';
 import { useI18n } from '../i18n';
+import { formatDate } from '../ui/format';
 import { Badge, Card, Field, FormSection, Segmented, T } from '../ui/components';
 import { colors, space } from '../ui/theme';
 import { bandTone, CONSCIOUSNESS, flowProblem, n2t, O2_DEVICES, trendPoints, type News2, type ObservationsDraft, type Tone } from './news2';
@@ -74,7 +75,7 @@ export function News2Trend({ items }: { items: { recordedAt?: string; news2?: Ne
   return (
     <Card title={n2t(lang, 'trend')}>
       {pts.length === 0 ? <T variant="secondary" muted>{n2t(lang, 'noTrend')}</T> : (
-        <View accessibilityRole="image" accessibilityLabel={`${n2t(lang, 'trend')}: ${pts.map((p) => `${new Date(p.at).toLocaleString()} ${p.score}`).join('; ')}`}
+        <View accessibilityRole="image" accessibilityLabel={`${n2t(lang, 'trend')}: ${pts.map((p) => `${formatDate(p.at, lang, 'dateTime')} ${p.score}`).join('; ')}`}
           style={{ flexDirection: 'row', alignItems: 'flex-end', gap: space.xs, height: 120, borderBottomWidth: 1, borderBottomColor: colors.hairline }}>
           {pts.map((p) => (
             <View key={p.at} style={{ flex: 1, alignItems: 'center', justifyContent: 'flex-end', height: '100%' }}>
