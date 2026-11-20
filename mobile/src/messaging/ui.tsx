@@ -93,7 +93,7 @@ export function MessageBubble({ m, onOpenItem, onAck, onLongPress, onChart, canC
   const { lang, mt } = useMt();
   const sys = m.kind === 'system' ? systemText(m.body) : null;
   if (m.kind === 'system') {
-    return <T variant="small" muted style={{ textAlign: 'center', marginVertical: space.s }}>{sys ? mt('escalatedTo', { name: sys.name }) : (m.body ?? '')}</T>;
+    return <T variant="small" muted style={{ textAlign: 'center', marginVertical: space.s }}>{sys ? mt(sys.kind === 'break_glass' ? 'breakGlassUsed' : 'escalatedTo', { name: sys.name }) : (m.body ?? '')}</T>;
   }
   const edge = m.priority === 'stat' ? colors.danger : m.priority === 'urgent' ? colors.urgent : 'transparent';
   return (

@@ -9,13 +9,14 @@ import { useEffect, useMemo, useState } from 'react';
 import { ActionSheetIOS, Alert, Platform, ScrollView, View } from 'react-native';
 import { useApp } from '../AppProvider';
 import { newIdempotencyKey } from '../api/client';
+import { ApiProblem } from '../api/problem';
 import { submitOrQueue } from '../offline/submit';
 import { Avatar, Badge, Button, Card, Empty, Field, ProblemView, QueryView, Row, Screen, Section, Segmented, Skeleton, T, Toast, useWide } from '../ui/components';
 import { formatDate } from '../ui/format';
 import { bannerFrom, PatientBanner } from '../ui/PatientBanner';
 import { colors, space } from '../ui/theme';
 import { messagingApi, messagingPaths, type ChatMessage, type ConversationKind, type ConversationSummary, type StaffEntry } from './api';
-import { awaitingMyAck, effectivePriority, mergeMessages, pollMs, requiresAck } from './logic';
+import { awaitingMyAck, breakGlassPurposeOk, effectivePriority, mergeMessages, pollMs, requiresAck } from './logic';
 import { itemLabel, useMt, type MsgKey } from './strings';
 import { Composer, MessageBubble, OpenedItemView, PickList, PickerShell, PriorityBadge, type PickedItem } from './ui';
 
@@ -196,6 +197,7 @@ export function NewConversationScreen({ initialKind }: { initialKind?: Conversat
   const [picked, setPicked] = useState<StaffEntry[]>([]);
   const [pq, setPq] = useState('');
   const [patient, setPatient] = useState<{ id: string; name: string } | null>(null);
+  const [purpose, setPurpose] = useState('');
   const dir = useQuery({ queryKey: ['messaging', 'directory', q], queryFn: () => m.directory(q.trim()), enabled: q.trim().length >= 2, retry: false });
   const onCall = useQuery({ queryKey: ['messaging', 'onCall', department], queryFn: () => m.onCall(department.trim() || undefined), enabled: kind === 'consult' && department.trim().length >= 2, retry: false });
   const pats = useQuery({ queryKey: ['messaging', 'pickPatient', pq], queryFn: () => ep.lookupPatients(pq), enabled: pq.trim().length >= 3 && !patient, retry: false });
@@ -203,6 +205,7 @@ export function NewConversationScreen({ initialKind }: { initialKind?: Conversat
     mutationFn: () => m.create({
       kind, title: title.trim() || null, department: department.trim() || null, patientId: patient?.id ?? null,
       members: picked.map((p) => ({ actorId: p.actorId, displayName: p.displayName })),
+      breakGlassPurpose: kind === 'care_team' && purpose.trim() ? purpose.trim() : null,
     }, newIdempotencyKey()),
     onSuccess: (c) => router.replace(`/(staff)/conversation/${c.id}`),
   });
@@ -235,7 +238,14 @@ export function NewConversationScreen({ initialKind }: { initialKind?: Conversat
           <Row key={s.actorId} leading={<Avatar name={s.displayName} />} title={s.displayName} subtitle={[s.title, s.department, s.staffNumber].filter(Boolean).join(' · ')} onPress={() => toggle(s)} last={i === arr.length - 1} />
         ))}</>}</QueryView>
       </Section>
-      {create.error ? <ProblemView error={create.error} /> : null}
+      {kind === 'care_team' && create.error instanceof ApiProblem && create.error.status === 403 ? (
+        <Card title={mt('breakGlass')}>
+          <T variant="small" muted>{mt('notOnCareTeam')}</T>
+          <Field label={mt('breakGlassPurpose')} value={purpose} onChangeText={setPurpose} maxLength={500} multiline />
+          <T variant="small" muted>{mt('breakGlassHint')}</T>
+          <Button kind="danger" title={mt('breakGlass')} icon="warning-outline" disabled={!breakGlassPurposeOk(purpose)} busy={create.isPending} onPress={() => create.mutate()} />
+        </Card>
+      ) : create.error ? <ProblemView error={create.error} /> : null}
     </Screen>
   );
 }

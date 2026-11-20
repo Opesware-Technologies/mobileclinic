@@ -15,7 +15,7 @@ export type Priority = 'routine' | 'urgent' | 'stat';
 export type ConversationKind = 'direct' | 'group' | 'care_team' | 'department' | 'consult';
 export type Template = 'sbar' | 'consult_request' | 'result_notification' | 'handover_note' | 'callback_request';
 
-export interface Member { actorId: string; displayName: string; joinedAt: string; joinedReason: string; muted: boolean }
+export interface Member { actorId: string; displayName: string; joinedAt: string; joinedReason: string; muted: boolean; historyFrom?: string | null }
 export interface OnCall { id: string; facilityId: string | null; roleLabel: string; staffActor: string; staffName: string; startsAt: string; endsAt: string }
 export interface Conversation {
   id: string; facilityId: string | null; kind: ConversationKind; title: string; patientId: string | null; encounterId: string | null; department: string | null;
@@ -41,7 +41,9 @@ export interface OpenedItem {
 }
 export interface ItemInput { type: string; id: string }
 export interface SendBody { body?: string | null; priority: Priority; template?: Template | null; fields?: Record<string, string> | null; items?: ItemInput[] }
-export interface CreateBody { kind: ConversationKind; title?: string | null; facilityId?: string | null; patientId?: string | null; encounterId?: string | null; department?: string | null; members?: { actorId: string; displayName: string }[] }
+export interface CreateBody { kind: ConversationKind; title?: string | null; facilityId?: string | null; patientId?: string | null; encounterId?: string | null; department?: string | null; members?: { actorId: string; displayName: string }[];
+  /** care_team only: emergency access to an existing care team you were not invited to (10-500 chars; audited, members alerted). */
+  breakGlassPurpose?: string | null }
 
 export const messagingPaths = {
   conversations: `${base}/conversations`,
@@ -83,8 +85,8 @@ export function messagingApi(c: ApiClient) {
     send: (id: string, body: SendBody, key: string) => c.create<ChatMessage>(messagingPaths.messages(id), body, key),
     markRead: (id: string) => c.post<{ marked: number }>(messagingPaths.read(id)),
     mute: (id: string, muted: boolean) => c.request<Conversation>('PUT', messagingPaths.mute(id), { body: { muted } }),
-    addMembers: (id: string, version: number, members: { actorId: string; displayName: string }[]) =>
-      c.post<Conversation>(messagingPaths.members(id), { members }, { ifMatch: version }),
+    addMembers: (id: string, version: number, members: { actorId: string; displayName: string }[], includeHistory = false) =>
+      c.post<Conversation>(messagingPaths.members(id), { members, includeHistory }, { ifMatch: version }),
     acknowledge: (id: string) => c.post<ChatMessage>(messagingPaths.ack(id)),
     hide: (id: string) => c.post<void>(messagingPaths.hide(id)),
     openItem: (id: string, pos: number) => c.get<OpenedItem>(messagingPaths.item(id, pos)),

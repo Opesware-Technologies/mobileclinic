@@ -47,10 +47,15 @@ export function mergeMessages(...pages: ChatMessage[][]): ChatMessage[] {
   return [...by.values()].sort((a, b) => a.seq - b.seq);
 }
 
-/** Escalation system messages carry "escalated:<name>" (localised by the app). */
-export function systemText(body: string | null): { kind: 'escalated'; name: string } | null {
-  return body?.startsWith('escalated:') ? { kind: 'escalated', name: body.slice('escalated:'.length) } : null;
+/** System messages carry "escalated:<name>" or "break_glass:<name>" (emergency access; localised by the app). */
+export function systemText(body: string | null): { kind: 'escalated' | 'break_glass'; name: string } | null {
+  if (body?.startsWith('escalated:')) return { kind: 'escalated', name: body.slice('escalated:'.length) };
+  if (body?.startsWith('break_glass:')) return { kind: 'break_glass', name: body.slice('break_glass:'.length) };
+  return null;
 }
+
+/** Break-glass purpose bounds (server: 10-500 characters after trimming). */
+export const breakGlassPurposeOk = (s: string) => s.trim().length >= 10 && s.trim().length <= 500;
 
 /** Polling interval: faster while a conversation with unacknowledged urgent traffic is open. */
 export const pollMs = (open: boolean, urgentPending: boolean) => (!open ? 30_000 : urgentPending ? 5_000 : 10_000);

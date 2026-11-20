@@ -1,6 +1,6 @@
 import { createApiClient } from '../src/api/client';
 import { messagingApi, messagingPaths, type ChatMessage } from '../src/messaging/api';
-import { awaitingMyAck, canSend, effectivePriority, mergeMessages, missingFields, pollMs, requiresAck, systemText } from '../src/messaging/logic';
+import { awaitingMyAck, canSend, effectivePriority, mergeMessages, missingFields, pollMs, requiresAck, systemText, breakGlassPurposeOk } from '../src/messaging/logic';
 import { itemLabel, msgEn, msgFr, msgText } from '../src/messaging/strings';
 import { createWriteQueue } from '../src/offline/queue';
 import { submitOrQueue } from '../src/offline/submit';
@@ -47,6 +47,9 @@ describe('secure messaging logic', () => {
   it('parses escalation system messages and polls faster with urgent traffic', () => {
     expect(systemText('escalated:Dr On-call (synthetic)')).toEqual({ kind: 'escalated', name: 'Dr On-call (synthetic)' });
     expect(systemText('other')).toBeNull();
+    expect(systemText('break_glass:Nurse (synthetic)')).toEqual({ kind: 'break_glass', name: 'Nurse (synthetic)' });
+    expect(breakGlassPurposeOk('short')).toBe(false);
+    expect(breakGlassPurposeOk('Synthetic: arrest call, team unreachable')).toBe(true);
     expect(pollMs(true, true)).toBeLessThan(pollMs(true, false));
     expect(pollMs(false, false)).toBeGreaterThan(pollMs(true, false));
   });
