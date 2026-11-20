@@ -5,7 +5,7 @@
  *  patient-access PortalController (contact). Lists are {items, nextCursor}; we follow the cursor (bounded) so the cache holds the full list.
  * Server DTOs are normalised into the UI shapes in ./types here, so screens never see wire formats.
  */
-import type { ApiClient } from '../api/client';
+import { newIdempotencyKey, type ApiClient } from '../api/client';
 import { DEMO } from '../demo/demo';
 import { demoClient } from './demo';
 import { flagOf } from './format';
@@ -143,8 +143,35 @@ export function slot(date: string, period: string, minutes = 30): { startsAt: st
   return { startsAt: s.toISOString(), endsAt: new Date(s.getTime() + minutes * 60_000).toISOString() };
 }
 
+/**
+ * S-06: one Idempotency-Key per payment ATTEMPT (patient + invoice + amount + provider + phone), persisted until the attempt is resolved, so a retry after
+ * a timeout / 503 re-sends the SAME key and the server returns the same collection instead of starting a second USSD prompt. Resolved = the server
+ * answered a terminal status (successful/failed/expired/review) or refused the request outright (4xx other than 408/429). Entries older than a day are
+ * ignored. Only random keys and ids are stored, never PHI.
+ */
+export interface PayIntentStorage { getItem(k: string): Promise<string | null>; setItem(k: string, v: string): Promise<void>; removeItem(k: string): Promise<void> }
+const PAY_INTENT_TTL_MS = 24 * 60 * 60 * 1000;
+const PAY_INTENT_PREFIX = 'mb.payintent.';
+function memoryPayStorage(): PayIntentStorage {
+  const m = new Map<string, string>();
+  return { getItem: async (k) => m.get(k) ?? null, setItem: async (k, v) => { m.set(k, v); }, removeItem: async (k) => { m.delete(k); } };
+}
+function defaultPayStorage(): PayIntentStorage {
+  try {
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const mod = require('@react-native-async-storage/async-storage') as { default?: PayIntentStorage };
+    if (mod?.default?.getItem) return mod.default;
+  } catch { /* not available (tests / web): memory */ }
+  return memoryPayStorage();
+}
+type PayBody = { invoiceId: string; amount: number; provider: MoMoProvider; payerPhone: string };
+const TERMINAL = new Set(['successful', 'succeeded', 'failed', 'expired', 'review']);
+export function payIntentKey(pid: string, b: PayBody): string {
+  return PAY_INTENT_PREFIX + [pid, b.invoiceId, String(b.amount), b.provider, b.payerPhone.replace(/[^0-9]/g, '')].map(encodeURIComponent).join('|');
+}
+
 const MAX_PAGES = 10;
-export function createPatientApi(real: ApiClient) {
+export function createPatientApi(real: ApiClient, payStore: PayIntentStorage = defaultPayStorage()) {
   const c = DEMO ? demoClient() : real;
   async function all(path: string): Promise<Raw[]> {
     const out: Raw[] = [];
@@ -192,9 +219,41 @@ export function createPatientApi(real: ApiClient) {
       const { version, ...body } = b;
       return c.put<Raw>(patientPaths.contact(pid), body, version).then(normContact);
     },
-    pay: (pid: string, b: { invoiceId: string; amount: number; provider: MoMoProvider; payerPhone: string }) =>
-      c.create<Collection>(patientPaths.mobileMoney(pid, b.invoiceId), { amount: b.amount, provider: b.provider, payerPhone: b.payerPhone }),
-    paymentStatus: (pid: string, invoiceId: string, id: string) => c.get<Collection>(patientPaths.mobileMoneyStatus(pid, invoiceId, id)),
+    pay: async (pid: string, b: PayBody): Promise<Collection> => {
+      const slot = payIntentKey(pid, b);
+      let key: string | null = null;
+      try {
+        const saved = await payStore.getItem(slot);
+        const parsed = saved ? (JSON.parse(saved) as { key?: string; at?: number }) : null;
+        if (parsed?.key && typeof parsed.at === 'number' && Date.now() - parsed.at < PAY_INTENT_TTL_MS) key = parsed.key;
+      } catch { /* unreadable entry: start a new attempt */ }
+      if (!key) {
+        key = newIdempotencyKey();
+        try { await payStore.setItem(slot, JSON.stringify({ key, at: Date.now() })); } catch { /* still sent with this key */ }
+      }
+      try {
+        const col = await c.create<Collection>(patientPaths.mobileMoney(pid, b.invoiceId), { amount: b.amount, provider: b.provider, payerPhone: b.payerPhone }, key);
+        if (TERMINAL.has(String(col?.status ?? '').toLowerCase())) await payStore.removeItem(slot).catch(() => undefined);
+        else if (col?.id) await payStore.setItem(`${PAY_INTENT_PREFIX}col.${col.id}`, slot).catch(() => undefined);
+        return col;
+      } catch (err) {
+        const status = (err as { status?: number })?.status;
+        // a definitive refusal ends the attempt; network errors, 408, 429 and 5xx keep the key for the retry
+        if (typeof status === 'number' && status >= 400 && status < 500 && status !== 408 && status !== 429) await payStore.removeItem(slot).catch(() => undefined);
+        throw err;
+      }
+    },
+    paymentStatus: async (pid: string, invoiceId: string, id: string): Promise<Collection> => {
+      const col = await c.get<Collection>(patientPaths.mobileMoneyStatus(pid, invoiceId, id));
+      if (TERMINAL.has(String(col?.status ?? '').toLowerCase())) {
+        // the attempt is resolved: the next payment of this invoice starts with a fresh key
+        const idx = `${PAY_INTENT_PREFIX}col.${id}`;
+        const slot = await payStore.getItem(idx).catch(() => null);
+        if (slot) await payStore.removeItem(slot).catch(() => undefined);
+        await payStore.removeItem(idx).catch(() => undefined);
+      }
+      return col;
+    },
   };
 }
 export type PatientApi = ReturnType<typeof createPatientApi>;

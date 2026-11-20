@@ -1,6 +1,6 @@
 # Patient and Health ID
 
-Product slug: `patient-health-id`. 37 operations.
+Product slug: `patient-health-id`. 41 operations.
 
 | Method | Path | Operation |
 |---|---|---|
@@ -36,10 +36,14 @@ Product slug: `patient-health-id`. 37 operations.
 | GET | `/api/v1/patient-access/portal-links` | listPortalLinks |
 | POST | `/api/v1/patient-access/portal-links` | linkPortalAccount |
 | POST | `/api/v1/patient-access/portal-links/{id}/revoke` | revokePortalLink |
+| GET | `/api/v1/patient-access/portal-policy` | getPortalPolicy |
+| PUT | `/api/v1/patient-access/portal-policy` | setPortalPolicy |
 | GET | `/api/v1/patient-access/portal/patients` | listMyPortalPatients |
 | GET | `/api/v1/patient-access/portal/patients/{id}` | getMyPortalPatient |
 | GET | `/api/v1/patient-access/portal/patients/{id}/contact` | getMyPortalContact |
 | PUT | `/api/v1/patient-access/portal/patients/{id}/contact` | updateMyPortalContact |
+| GET | `/api/v1/patient-access/portal/patients/{id}/links` | listLinksOnMyRecord |
+| POST | `/api/v1/patient-access/portal/patients/{id}/links/{linkId}/revoke` | revokeLinkOnMyRecord |
 | GET | `/api/v1/patient-access/wristbands/{code}` | lookupPatientWristband |
 
 ### `GET /api/v1/patient-access/duplicate-candidates`
@@ -715,6 +719,9 @@ Request body: `PortalLinkRequest`
 |---|---|---|
 | `accountId` | string | yes |
 | `patientId` | string | yes |
+| `relationship` | string (self, guardian, caregiver) | no |
+| `scopes` | array or null | no |
+| `validUntil` | string or null (date-time) | no |
 
 | Response | Meaning | Schema |
 |---|---|---|
@@ -742,6 +749,41 @@ Admin only. The link stays as history.
 | 400 | RFC 9457 problem details | ProblemDetail |
 | 403 | RFC 9457 problem details | ProblemDetail |
 | 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/patient-access/portal-policy`
+
+Operation: `getPortalPolicy`  
+Tag: patient_access
+
+Admin only. The tenant's portal policy (age of majority for guardian links).
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | PortalPolicy |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `PUT /api/v1/patient-access/portal-policy`
+
+Operation: `setPortalPolicy`  
+Tag: patient_access
+
+Admin only (checked before the body). Audited. New guardian links use the new age.
+
+Request body: `PortalPolicyRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `ageOfMajority` | integer | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | PortalPolicy |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
 | 409 | RFC 9457 problem details | ProblemDetail |
 | default | RFC 9457 problem details | ProblemDetail |
 
@@ -827,6 +869,46 @@ Request body: `PortalContactChange`
 | 404 | RFC 9457 problem details | ProblemDetail |
 | 409 | RFC 9457 problem details | ProblemDetail |
 | 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/patient-access/portal/patients/{id}/links`
+
+Operation: `listLinksOnMyRecord`  
+Tag: patient_access
+
+Role patient only; the caller must hold a self link and be an adult. Who else can see the record (no account ids).
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | PortalLinkSummaryList |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/patient-access/portal/patients/{id}/links/{linkId}/revoke`
+
+Operation: `revokeLinkOnMyRecord`  
+Tag: patient_access
+
+Role patient only; an adult patient revokes a guardian/caregiver link on their own record. Audited.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+| `linkId` | path | yes | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Revoked | PortalLinkSummary |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
 | default | RFC 9457 problem details | ProblemDetail |
 
 ### `GET /api/v1/patient-access/wristbands/{code}`

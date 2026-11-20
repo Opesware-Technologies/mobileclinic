@@ -397,15 +397,15 @@ class PatientPortalBackendTest {
         String base = "/api/v1/revenue-cycle/portal/patients/";
         TenantContextHolder.set(me());
         String body = mvc.perform(post(base + mine.id() + "/invoices/inv-M/mobile-money-payments").header("Idempotency-Key", "k-mm").contentType(MediaType.APPLICATION_JSON)
-                .content("{\"amount\":400,\"provider\":\"MTN MoMo\",\"payerPhone\":\"+237600000002\"}")).andExpect(status().isAccepted()).andExpect(jsonPath("$.status").value("pending")).andReturn().getResponse().getContentAsString();
+                .content("{\"amount\":400,\"provider\":\"MTN MoMo\",\"payerPhone\":\"" + mine.phone() + "\"}")).andExpect(status().isAccepted()).andExpect(jsonPath("$.status").value("pending")).andReturn().getResponse().getContentAsString();
         String id = body.replaceAll(".*\"id\":\"([^\"]+)\".*", "$1");
         // own -> 200
         mvc.perform(get(base + mine.id() + "/invoices/inv-M/mobile-money-payments/" + id)).andExpect(status().isOk()).andExpect(jsonPath("$.id").value(id)).andExpect(jsonPath("$.invoiceId").value("inv-M"));
         // amount above the balance due is refused; paying another patient's invoice is 404
         mvc.perform(post(base + mine.id() + "/invoices/inv-M/mobile-money-payments").header("Idempotency-Key", "k-mm2").contentType(MediaType.APPLICATION_JSON)
-                .content("{\"amount\":401,\"provider\":\"MTN MoMo\",\"payerPhone\":\"+237600000002\"}")).andExpect(status().isBadRequest());
+                .content("{\"amount\":401,\"provider\":\"MTN MoMo\",\"payerPhone\":\"" + mine.phone() + "\"}")).andExpect(status().isBadRequest());
         mvc.perform(post(base + mine.id() + "/invoices/inv-O/mobile-money-payments").header("Idempotency-Key", "k-mm3").contentType(MediaType.APPLICATION_JSON)
-                .content("{\"amount\":100,\"provider\":\"MTN MoMo\",\"payerPhone\":\"+237600000002\"}")).andExpect(status().isNotFound());
+                .content("{\"amount\":100,\"provider\":\"MTN MoMo\",\"payerPhone\":\"" + mine.phone() + "\"}")).andExpect(status().isNotFound());
         // the payment under the wrong invoice, another patient's id, or read by another patient: 404
         mvc.perform(get(base + mine.id() + "/invoices/inv-O/mobile-money-payments/" + id)).andExpect(status().isNotFound());
         mvc.perform(get(base + mine.id() + "/invoices/inv-MD/mobile-money-payments/" + id)).andExpect(status().isNotFound());
@@ -419,5 +419,154 @@ class PatientPortalBackendTest {
             mvc.perform(get(base + mine.id() + "/invoices/inv-M/mobile-money-payments/" + id)).andExpect(status().isForbidden());
             mvc.perform(post(base + mine.id() + "/invoices/inv-M/mobile-money-payments").contentType(MediaType.APPLICATION_JSON).content("{}")).andExpect(status().isForbidden());
         }
+    }
+
+    // ---- mobile audit wave: S-06 / S-07 / S-12 / S-11 / S-09 -------------------------------------------------------------------
+    private static Patient patientAged(String name, int age) {
+        return patients.register(ctx(T, "setup", "admin"), "f1", new Patient(null, null, null, null, name, age, Patient.Gender.FEMALE, "+2376001" + Math.abs(name.hashCode() % 10000), "V", null, null, null, null, List.of(), List.of(), null, null, 0));
+    }
+
+    private static void invoice(String id, String pid, long balance) {
+        owner.update("insert into revenue_cycle.invoice (tenant_id, id, invoice_number, patient_id, patient_name, issued_at, due_date, status, subtotal, tax, discount, total_amount, balance_due, created_by_actor) values (?,?,?,?,'Synthetic',now(),current_date,'unpaid',?,0,0,?,?,'cash')",
+                T, id, "N-" + id, pid, balance, balance, balance);
+    }
+
+    private static String mm(long amount, String phone) { return "{\"amount\":" + amount + ",\"provider\":\"MTN MoMo\",\"payerPhone\":\"" + phone + "\"}"; }
+
+    @Test
+    void s06OnePendingCollectionPerInvoiceAndRetriesReuseIt() throws Exception {
+        Patient p = patientAged("Synthetic Payer Six", 40);
+        portal.link(ctx(T, "adm", "admin"), p.id(), "acct-s06");
+        invoice("inv-s06", p.id(), 1000);
+        TenantContextHolder.set(ctx(T, "acct-s06", "patient"));
+        String base = "/api/v1/revenue-cycle/portal/patients/" + p.id() + "/invoices/inv-s06/mobile-money-payments";
+        String first = mvc.perform(post(base).header("Idempotency-Key", "s06-a").contentType(MediaType.APPLICATION_JSON).content(mm(500, p.phone()))).andExpect(status().isAccepted()).andReturn().getResponse().getContentAsString();
+        String id = first.replaceAll(".*\"id\":\"([^\"]+)\".*", "$1");
+        // same key -> same collection
+        mvc.perform(post(base).header("Idempotency-Key", "s06-a").contentType(MediaType.APPLICATION_JSON).content(mm(500, p.phone()))).andExpect(status().isAccepted()).andExpect(jsonPath("$.id").value(id));
+        // a lost key, same payer/amount -> the SAME pending collection (no second prompt)
+        mvc.perform(post(base).header("Idempotency-Key", "s06-b").contentType(MediaType.APPLICATION_JSON).content(mm(500, p.phone()))).andExpect(status().isAccepted()).andExpect(jsonPath("$.id").value(id));
+        // a different amount while one is pending -> 409 (pending total can never exceed the balance)
+        mvc.perform(post(base).header("Idempotency-Key", "s06-c").contentType(MediaType.APPLICATION_JSON).content(mm(500 - 1, p.phone()))).andExpect(status().isConflict());
+        assertThat(tx.execute(me(), () -> app.queryForObject("select count(*) from revenue_cycle.payment_collection where invoice_id = 'inv-s06' and status = 'pending'", Integer.class))).isEqualTo(1);
+        // the cashier path obeys the same one-pending rule
+        assertThatThrownBy(() -> collections.request(ctx(T, "cash", "cashier"), "inv-s06", 100, "MTN MoMo", p.phone(), "s06-cash"))
+                .isInstanceOf(com.opeshealth.revenue_cycle.application.RevenueException.class).hasMessageContaining("already pending");
+    }
+
+    @Test
+    void s07PayerMustBeRegisteredPhoneAndQuotasApply() throws Exception {
+        Patient p = patientAged("Synthetic Payer Seven", 40);
+        portal.link(ctx(T, "adm", "admin"), p.id(), "acct-s07");
+        TenantContext pt = ctx(T, "acct-s07", "patient");
+        var links = new com.opeshealth.revenue_cycle.infrastructure.PatientAccessPortalLinks(portal);
+        invoice("inv-s07-0", p.id(), 1000);
+        // any other number is refused (no USSD prompt to arbitrary phones)
+        assertThatThrownBy(() -> collections.requestForPatient(pt, p.id(), "inv-s07-0", 100, "MTN MoMo", "+237699999999", "s07-x", links)).hasMessageContaining("registered phone");
+        assertThat(tx.execute(pt, () -> app.queryForObject("select count(*) from revenue_cycle.payment_collection where invoice_id = 'inv-s07-0'", Integer.class))).isZero();
+        // national format of the same number is accepted
+        String national = "00" + p.phone().substring(1);   // international-prefix form of the same number
+        collections.withPortalQuotas(new com.opeshealth.revenue_cycle.application.payments.CollectionService.PortalQuotas(10, 2));
+        try {
+            collections.requestForPatient(pt, p.id(), "inv-s07-0", 100, "MTN MoMo", national, "s07-0", links);
+            invoice("inv-s07-1", p.id(), 1000);
+            collections.requestForPatient(pt, p.id(), "inv-s07-1", 100, "MTN MoMo", p.phone(), "s07-1", links);
+            invoice("inv-s07-2", p.id(), 1000);
+            // third collection to the same phone within 24 h -> 429
+            assertThatThrownBy(() -> collections.requestForPatient(pt, p.id(), "inv-s07-2", 100, "MTN MoMo", p.phone(), "s07-2", links))
+                    .isInstanceOf(com.opeshealth.platform.application.ratelimit.RateLimitedException.class);
+            collections.withPortalQuotas(new com.opeshealth.revenue_cycle.application.payments.CollectionService.PortalQuotas(2, 10));
+            assertThatThrownBy(() -> collections.requestForPatient(pt, p.id(), "inv-s07-2", 100, "MTN MoMo", p.phone(), "s07-3", links))
+                    .isInstanceOf(com.opeshealth.platform.application.ratelimit.RateLimitedException.class);
+            // per-account burst limiter (in memory)
+            collections.withPortalQuotas(new com.opeshealth.revenue_cycle.application.payments.CollectionService.PortalQuotas(100, 100))
+                    .withPortalBurstLimiter(new com.opeshealth.platform.application.ratelimit.RateLimiter("b", com.opeshealth.platform.application.ratelimit.RateLimiter.Config.of(1, 60), CLOCK));
+            collections.requestForPatient(pt, p.id(), "inv-s07-2", 100, "MTN MoMo", p.phone(), "s07-4", links);
+            assertThatThrownBy(() -> collections.requestForPatient(pt, p.id(), "inv-s07-2", 100, "MTN MoMo", p.phone(), "s07-5", links))
+                    .isInstanceOf(com.opeshealth.platform.application.ratelimit.RateLimitedException.class);
+        } finally {
+            collections.withPortalQuotas(com.opeshealth.revenue_cycle.application.payments.CollectionService.PortalQuotas.DEFAULT).withPortalBurstLimiter(null);
+        }
+    }
+
+    @Test
+    void s12RoleIsCheckedBeforeTheMalformedBody() throws Exception {
+        TenantContextHolder.set(ctx(T, "u", "cashier"));
+        mvc.perform(post("/api/v1/revenue-cycle/portal/patients/" + mine.id() + "/invoices/inv-M/mobile-money-payments").contentType(MediaType.APPLICATION_JSON).content("{not json")).andExpect(status().isForbidden());
+        TenantContextHolder.set(me());
+        mvc.perform(post("/api/v1/revenue-cycle/portal/patients/" + mine.id() + "/invoices/inv-M/mobile-money-payments").header("Idempotency-Key", "s12").contentType(MediaType.APPLICATION_JSON).content("{not json")).andExpect(status().isBadRequest());
+        mvc.perform(post("/api/v1/revenue-cycle/portal/patients/" + mine.id() + "/invoices/inv-M/mobile-money-payments").header("Idempotency-Key", "s12b").contentType(MediaType.APPLICATION_JSON).content("{\"amount\":\"9\",\"provider\":\"MTN MoMo\",\"payerPhone\":\"1\"}")).andExpect(status().isBadRequest());
+        // admin link body: role before body too
+        TenantContextHolder.set(ctx(T, "u", "clinician"));
+        mvc.perform(post("/api/v1/patient-access/portal-links").contentType(MediaType.APPLICATION_JSON).content("{broken")).andExpect(status().isForbidden());
+    }
+
+    @Test
+    void s11GuardianLinksOnMinorsExpireAtMajorityAndAdultsCanRevoke() throws Exception {
+        TenantContext adm = ctx(T, "adm", "admin");
+        Patient child = patientAged("Synthetic Child", 10);
+        var g = portal.link(adm, new PortalService.LinkRequest(child.id(), "acct-guardian", "guardian", null, null));
+        assertThat(g.validUntil()).isNotNull().isBefore(Instant.now().plus(365L * 12, ChronoUnit.DAYS)).isAfter(Instant.now().plus(365L * 10, ChronoUnit.DAYS));   // default 21
+        // tenant policy changes the age for new links
+        assertThat(portal.setPolicy(adm, 18).ageOfMajority()).isEqualTo(18);
+        Patient child2 = patientAged("Synthetic Child Two", 10);
+        var g2 = portal.link(adm, new PortalService.LinkRequest(child2.id(), "acct-guardian", "guardian", null, null));
+        assertThat(g2.validUntil()).isBefore(Instant.now().plus(365L * 9, ChronoUnit.DAYS));
+        portal.setPolicy(adm, 21);
+        // invalid requests
+        assertThatThrownBy(() -> portal.link(adm, new PortalService.LinkRequest(child.id(), "acct-x", "caregiver", Set.of("appointments"), null))).hasMessageContaining("validUntil");
+        assertThatThrownBy(() -> portal.link(adm, new PortalService.LinkRequest(child.id(), "acct-x", "self", Set.of("billing"), null))).hasMessageContaining("never scoped");
+        assertThatThrownBy(() -> portal.link(adm, new PortalService.LinkRequest(child.id(), "acct-x", "boss", null, null))).hasMessageContaining("relationship");
+        assertThatThrownBy(() -> portal.setPolicy(adm, 40)).isInstanceOf(PatientAccessException.class);
+        assertThatThrownBy(() -> portal.setPolicy(ctx(T, "u", "patient"), 18)).isInstanceOf(PatientAccessException.class);
+        // an expired link answers 404 like no link
+        owner.update("update patient_access.patient_portal_link set linked_at = now() - interval '2 day', valid_until = now() - interval '1 day' where tenant_id = ? and id = ?", T, g.id());
+        notFound(() -> portal.myPatient(ctx(T, "acct-guardian", "patient"), child.id()));
+        assertThat(portal.myPatients(ctx(T, "acct-guardian", "patient"))).extracting(PortalService.PortalPatient::id).doesNotContain(child.id()).contains(child2.id());
+
+        // scoped caregiver: appointments only -> other areas are 404 (scope comes from the request path)
+        Patient adult = patientAged("Synthetic Adult", 45);
+        portal.link(adm, adult.id(), "acct-adult");
+        var cg = portal.link(adm, new PortalService.LinkRequest(adult.id(), "acct-carer", "caregiver", Set.of("appointments"), Instant.now().plus(30, ChronoUnit.DAYS)));
+        assertThat(cg.scopes()).containsExactly("appointments");
+        assertThat(com.opeshealth.patient_access.infrastructure.HttpPortalAccess.scopeOf("/api/v1/revenue-cycle/portal/patients/x/invoices")).isEqualTo("billing");
+        String[] scope = {"billing"};
+        PortalService scoped = new PortalService(tx, new JdbcPortalRepository(app), new JdbcPatientRepository(app), new OutboxPatientEvents(app), CLOCK)
+                .withAccess(() -> new com.opeshealth.patient_access.application.PortalAccess.Access(scope[0], true));
+        TenantContext carer = ctx(T, "acct-carer", "patient");
+        notFound(() -> tx.execute(carer, () -> { scoped.requireLinkedJoined(carer, adult.id()); return null; }));
+        scope[0] = "appointments";
+        tx.execute(carer, () -> { scoped.requireLinkedJoined(carer, adult.id()); return null; });
+        scope[0] = "unknown";
+        notFound(() -> tx.execute(carer, () -> { scoped.requireLinkedJoined(carer, adult.id()); return null; }));
+
+        // the adult sees and revokes the caregiver link (HTTP), never their own; a minor cannot manage links; the carer cannot either
+        TenantContextHolder.set(ctx(T, "acct-adult", "patient"));
+        mvc.perform(get("/api/v1/patient-access/portal/patients/" + adult.id() + "/links")).andExpect(status().isOk()).andExpect(jsonPath("$.items.length()").value(2))
+                .andExpect(jsonPath("$.items[0].accountId").doesNotExist());
+        mvc.perform(post("/api/v1/patient-access/portal/patients/" + adult.id() + "/links/" + cg.id() + "/revoke")).andExpect(status().isOk()).andExpect(jsonPath("$.status").value("revoked"));
+        notFound(() -> tx.execute(carer, () -> { scoped.requireLinkedJoined(carer, adult.id()); return null; }));
+        String selfId = tx.execute(me(), () -> app.queryForObject("select id from patient_access.patient_portal_link where account_id = 'acct-adult'", String.class));
+        mvc.perform(post("/api/v1/patient-access/portal/patients/" + adult.id() + "/links/" + selfId + "/revoke")).andExpect(status().isBadRequest());
+        TenantContextHolder.set(carer);
+        mvc.perform(get("/api/v1/patient-access/portal/patients/" + adult.id() + "/links")).andExpect(status().isNotFound());
+        portal.link(adm, child2.id(), "acct-child2");
+        TenantContextHolder.set(ctx(T, "acct-child2", "patient"));
+        mvc.perform(get("/api/v1/patient-access/portal/patients/" + child2.id() + "/links")).andExpect(status().isForbidden());
+        TenantContextHolder.set(ctx(T, "u", "admin"));
+        mvc.perform(get("/api/v1/patient-access/portal/patients/" + adult.id() + "/links")).andExpect(status().isForbidden());
+    }
+
+    @Test
+    void s09PortalReadsAreAuditedWithIdsOnly() {
+        var reads = new com.opeshealth.platform.infrastructure.persistence.AsyncPatientReadAudit(tx, app, CLOCK, 100);
+        try {
+            PortalService audited = new PortalService(tx, new JdbcPortalRepository(app), new JdbcPatientRepository(app), new OutboxPatientEvents(app), CLOCK).withReadAudit(reads)
+                    .withAccess(() -> new com.opeshealth.patient_access.application.PortalAccess.Access("results", true));
+            tx.execute(me(), () -> { audited.requireLinkedJoined(me(), mine.id()); return null; });
+            reads.flush();
+            var row = tx.execute(me(), () -> app.queryForMap("select category, record_kind, record_id, patient_id, actor_id, purpose from platform.sensitive_read_log where record_kind = 'portal_results' and patient_id = ?", mine.id()));
+            assertThat(row).containsEntry("category", "patient_read").containsEntry("actor_id", "acct-mine").containsEntry("purpose", "self").containsEntry("record_id", mine.id());
+        } finally { reads.close(); }
     }
 }

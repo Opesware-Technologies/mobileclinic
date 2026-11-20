@@ -1,6 +1,7 @@
 package com.opeshealth.mobile;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
@@ -365,5 +366,91 @@ class MobilePractitionerGapsTest {
                 .andExpect(status().isCreated()).andExpect(jsonPath("$.pushTokenMasked").value(PushDeviceService.mask(TOKEN)));
         mvc.perform(get("/api/v1/outpatient-clinical/practitioner-dashboard")).andExpect(status().isOk()).andExpect(jsonPath("$.roles[0]").value("clinician"));
         mvc.perform(get("/api/v1/platform/my-notifications").param("unread", "maybe")).andExpect(status().isBadRequest());
+    }
+
+    // ---- mobile audit wave: S-08 / S-09 / S-21 -------------------------------------------------------------------------------------
+    @Test
+    void s08LookupBoundsRateLimitAndS09ReadAudit() {
+        var reads = new com.opeshealth.platform.infrastructure.persistence.AsyncPatientReadAudit(tx, app, CLOCK, 100);
+        try {
+            var svc = new PatientBannerService(tx, new JdbcPatientRepository(app), new JdbcWristbandRepository(app), new OutboxPatientEvents(app), new JdbcIdempotencyKeys(app), AuditRecorder.NONE, CLOCK)
+                    .withPrecautions(new com.opeshealth.patient_access.infrastructure.mobile.JdbcPrecautionRepository(app)).withReadAudit(reads)
+                    .withLookupLimiter(new com.opeshealth.platform.application.ratelimit.RateLimiter("t", com.opeshealth.platform.application.ratelimit.RateLimiter.Config.of(3, 60), CLOCK));
+            for (int i = 0; i < 22; i++) patient("ten_mp1", "f1", List.of());
+            var nurse = ctx("ten_mp1", "triage_nurse", "f1");
+            assertThat(fail(() -> svc.search(nurse, "Sy", null, 25))).isEqualTo(Kind.INVALID);          // < 3 characters (counts against the limit too)
+            var page = svc.search(nurse, "Synthetic Mobile", null, 50);
+            assertThat(page.items()).hasSize(PatientBannerService.LOOKUP_MAX_ROWS);                         // capped at 20
+            var p = svc.banner(nurse, page.items().get(0).patientId()).patientId();
+            svc.precautions(nurse, p);
+            svc.search(nurse, "Synthetic Mobile", null, 5);
+            assertThatThrownBy(() -> svc.search(nurse, "Synthetic Mobile", null, 5)).isInstanceOf(com.opeshealth.platform.application.ratelimit.RateLimitedException.class);
+            // another user has their own bucket
+            svc.search(ctx("ten_mp1", "clinician", "f1"), "Synthetic Mobile", null, 5);
+            reads.flush();
+            var kinds = tx.execute(nurse, () -> app.queryForList("select record_kind from platform.sensitive_read_log where actor_id = ? and category = 'patient_read'", String.class, nurse.actorId()));
+            assertThat(kinds).contains("patient_banner", "patient_precautions", "patient_lookup");
+            // the search is stored as a hash with the row count; the query text never appears
+            var row = tx.execute(nurse, () -> app.queryForMap("select record_id, result_count, patient_id from platform.sensitive_read_log where actor_id = ? and record_kind = 'patient_lookup' and result_count = 20", nurse.actorId()));
+            assertThat((String) row.get("record_id")).hasSize(64).doesNotContain("Synthetic");
+            assertThat(row.get("patient_id")).isNull();
+            assertThat(tx.execute(ctx("ten_mp2", "admin", "*"), () -> app.queryForObject("select count(*) from platform.sensitive_read_log", Long.class))).isZero();   // RLS
+        } finally { reads.close(); }
+    }
+
+    @Test
+    void s21WristbandExpiresUniform404AndRevokedOnDischarge() {
+        var svc = new PatientBannerService(tx, new JdbcPatientRepository(app), new JdbcWristbandRepository(app), new OutboxPatientEvents(app), new JdbcIdempotencyKeys(app), AuditRecorder.NONE, CLOCK)
+                .withWristbandTtl(java.time.Duration.ofHours(1));
+        var nurse = ctx("ten_mp1", "triage_nurse", "f1");
+        var p = patient("ten_mp1", "f1", List.of());
+        var w = svc.issue(nurse, p.id(), "s21-1");
+        assertThat(svc.lookup(nurse, w.code()).banner().patientId()).isEqualTo(p.id());
+        // a facility the caller cannot see answers like an unknown code (no state oracle)
+        assertThat(fail(() -> svc.lookup(ctx("ten_mp1", "triage_nurse", "f2"), w.code()))).isEqualTo(Kind.NOT_FOUND);
+        // expired -> 404
+        owner.update("update patient_access.patient_wristband set issued_at = now() - interval '3 hour', expires_at = now() - interval '1 hour' where code = ?", w.code());
+        assertThat(fail(() -> svc.lookup(nurse, w.code()))).isEqualTo(Kind.NOT_FOUND);
+        // discharge: the consumer revokes bands issued before the discharge, not a later one
+        var w2 = svc.issue(nurse, p.id(), "s21-2");
+        java.time.Instant dischargedAt = java.time.Instant.now();
+        var events = new java.util.ArrayList<com.opeshealth.platform.application.OutboxReader.Event>();
+        events.add(new com.opeshealth.platform.application.OutboxReader.Event("e1", "f1", "admission", "adm-1", "inpatient_acute.admission.discharged",
+                "{\"admissionId\":\"adm-1\",\"patientId\":\"" + p.id() + "\",\"dischargedAt\":\"" + dischargedAt + "\"}", dischargedAt));
+        com.opeshealth.platform.application.OutboxReader reader = (c, type, at, id, limit) -> type.equals("inpatient_acute.admission.discharged") ? List.copyOf(events) : List.of();
+        var job = new com.opeshealth.patient_access.application.mobile.WristbandDischargeJob(tx, reader, new com.opeshealth.patient_access.infrastructure.mobile.JdbcWristbandDischargeCursor(app), svc, null, 100, 300, CLOCK);
+        var sys = new TenantContext("ten_mp1", Set.of(TenantContext.ALL_FACILITIES), "system:jobs", Set.of("system"), false);
+        assertThat(job.run(sys)).isEqualTo(1);
+        assertThat(fail(() -> svc.lookup(nurse, w2.code()))).isEqualTo(Kind.STATE_CONFLICT);
+        var w3 = svc.issue(nurse, p.id(), "s21-3");                                   // re-admission later
+        assertThat(job.run(sys)).isZero();                                             // replay (lookback) does not touch the newer band
+        assertThat(svc.lookup(nurse, w3.code()).wristband().active()).isTrue();
+        assertThat(tx.execute(nurse, () -> app.queryForObject("select count(*) from platform.outbox_events where aggregate_id = ? and event_type = 'patient_access.wristband.revoked'", Long.class, p.id()))).isEqualTo(1);
+    }
+
+    @Test
+    void rateLimiterTokenBucket() {
+        long[] now = {0};
+        Clock c = new Clock() {
+            public java.time.ZoneId getZone() { return java.time.ZoneOffset.UTC; }
+            public Clock withZone(java.time.ZoneId z) { return this; }
+            public java.time.Instant instant() { return java.time.Instant.ofEpochMilli(now[0]); }
+        };
+        var rl = new com.opeshealth.platform.application.ratelimit.RateLimiter("x", com.opeshealth.platform.application.ratelimit.RateLimiter.Config.of(2, 60), c);
+        assertThat(rl.tryAcquire("a")).isZero();
+        assertThat(rl.tryAcquire("a")).isZero();
+        assertThat(rl.tryAcquire("a")).isEqualTo(30);
+        assertThat(rl.tryAcquire("b")).isZero();
+        now[0] = 30_000;
+        assertThat(rl.tryAcquire("a")).isZero();
+        assertThat(rl.tryAcquire("a")).isPositive();
+        assertThatThrownBy(() -> rl.acquireOrThrow("a")).isInstanceOf(com.opeshealth.platform.application.ratelimit.RateLimitedException.class);
+        var small = new com.opeshealth.platform.application.ratelimit.RateLimiter("y", new com.opeshealth.platform.application.ratelimit.RateLimiter.Config(1, 60, 3), c);
+        for (int i = 0; i < 10; i++) small.tryAcquire("k" + i);   // bounded map never throws
+        assertThat(small.tryAcquire("k9")).isPositive();
+        assertThat(com.opeshealth.patient_access.infrastructure.HttpPortalAccess.scopeOf("/api/v1/diagnostics/portal/patients/p/lab-results")).isEqualTo("results");
+        assertThat(com.opeshealth.patient_access.infrastructure.HttpPortalAccess.scopeOf("/api/v1/patient-access/portal/patients/p/contact")).isEqualTo("contact");
+        assertThat(com.opeshealth.patient_access.infrastructure.HttpPortalAccess.scopeOf("/api/v1/patient-access/portal/patients/p")).isEqualTo("demographics");
+        assertThat(com.opeshealth.patient_access.infrastructure.HttpPortalAccess.scopeOf("/api/v1/telehealth/portal/x")).isEqualTo("unknown");
     }
 }

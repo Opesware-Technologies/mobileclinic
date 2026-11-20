@@ -96,6 +96,13 @@ public class PlatformPersistenceConfig {
                 .withAudit(audit.getIfAvailable(() -> com.opeshealth.platform.application.AuditRecorder.NONE));
     }
 
+    /** S-09: asynchronous patient READ audit (banner, scan, lookup, portal reads) into platform.sensitive_read_log; ids only. */
+    @Bean(destroyMethod = "close")
+    com.opeshealth.platform.application.PatientReadAudit patientReadAudit(TenantScopedTransactions tx, JdbcTemplate jdbcTemplate,
+            org.springframework.beans.factory.ObjectProvider<java.time.Clock> clock, @org.springframework.beans.factory.annotation.Value("${opes.audit.read-queue-capacity:10000}") int capacity) {
+        return new AsyncPatientReadAudit(tx, jdbcTemplate, clock.getIfAvailable(java.time.Clock::systemUTC), capacity);
+    }
+
     /** Sensitive-read audit (W4): who viewed which HIV / pregnancy / configured sensitive record. */
     @Bean
     @org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean(com.opeshealth.platform.application.ClaimsPublisher.class)

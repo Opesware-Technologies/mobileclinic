@@ -42,22 +42,104 @@ public class PortalService {
         return this;
     }
 
+    /** Default legal age at which a guardian link on a minor lapses when the tenant has no portal_policy row. VERIFICATION REQUIRED per jurisdiction. */
+    public static final int DEFAULT_AGE_OF_MAJORITY = 21;
+
+    private com.opeshealth.platform.application.PatientReadAudit reads = com.opeshealth.platform.application.PatientReadAudit.NONE;
+    private PortalAccess access = PortalAccess.NONE;
+    private int defaultAgeOfMajority = DEFAULT_AGE_OF_MAJORITY;
+
+    /** S-09: portal reads of every module are audited here (the one guard they all pass through). */
+    public PortalService withReadAudit(com.opeshealth.platform.application.PatientReadAudit r) { this.reads = r == null ? com.opeshealth.platform.application.PatientReadAudit.NONE : r; return this; }
+    /** S-11: the current portal area (scope) of the request. */
+    public PortalService withAccess(PortalAccess a) { this.access = a == null ? PortalAccess.NONE : a; return this; }
+    public PortalService withDefaultAgeOfMajority(int age) {
+        if (age < 14 || age > 25) throw new IllegalArgumentException("age of majority must be 14-25");
+        this.defaultAgeOfMajority = age; return this;
+    }
+
+    /** S-11: admin link request. {@code relationship} self|guardian|caregiver (default self); {@code scopes} null = all areas; {@code validUntil} optional. */
+    public record LinkRequest(String patientId, String accountId, String relationship, java.util.Set<String> scopes, Instant validUntil) {}
+
     // ---- administration ---------------------------------------------------------------------------------------------------
     /** Links an account to a patient the admin may see. Idempotent: an existing active link is returned unchanged. */
-    public PortalLink link(TenantContext ctx, String patientId, String accountId) {
+    public PortalLink link(TenantContext ctx, String patientId, String accountId) { return link(ctx, new LinkRequest(patientId, accountId, null, null, null)); }
+
+    public void requireManage(TenantContext ctx) { requireRole(ctx, MANAGE_ROLES); }
+
+    /**
+     * S-11: links an account with a relationship, optional scopes and expiry. A guardian link on a MINOR always ends at the age of majority (the earlier of
+     * the requested end and the majority date); a caregiver link needs an explicit end. Idempotent: an existing usable link of the same account is returned.
+     */
+    public PortalLink link(TenantContext ctx, LinkRequest in) {
         requireRole(ctx, MANAGE_ROLES);
+        if (in == null) throw new PatientAccessException(Kind.INVALID, "body is required");
+        String patientId = in.patientId(), accountId = in.accountId();
         if (patientId == null || patientId.isBlank()) throw new PatientAccessException(Kind.INVALID, "patient is required");
         if (accountId == null || accountId.isBlank()) throw new PatientAccessException(Kind.INVALID, "account is required");
+        PortalLink.Relationship rel;
+        try { rel = in.relationship() == null ? PortalLink.Relationship.SELF : PortalLink.Relationship.fromDb(in.relationship()); }
+        catch (IllegalArgumentException e) { throw new PatientAccessException(Kind.INVALID, "relationship must be self, guardian or caregiver"); }
+        if (in.scopes() != null && (in.scopes().isEmpty() || !PortalLink.SCOPES.containsAll(in.scopes())))
+            throw new PatientAccessException(Kind.INVALID, "scopes must be a non-empty subset of " + new java.util.TreeSet<>(PortalLink.SCOPES));
+        if (rel == PortalLink.Relationship.SELF && in.scopes() != null) throw new PatientAccessException(Kind.INVALID, "a self link is never scoped");
+        if (rel == PortalLink.Relationship.CAREGIVER && in.validUntil() == null) throw new PatientAccessException(Kind.INVALID, "a caregiver link needs validUntil");
+        Instant now = now();
+        if (in.validUntil() != null && !in.validUntil().isAfter(now)) throw new PatientAccessException(Kind.INVALID, "validUntil must be in the future");
         return tx.execute(ctx, () -> {
             Patient p = patients.find(ctx.tenantId(), patientId, false).orElseThrow(() -> new PatientAccessException(Kind.NOT_FOUND, "patient not found"));
             if (!ctx.canAccessFacility(p.facilityId())) throw new PatientAccessException(Kind.FACILITY_FORBIDDEN, "facility not allowed");
             var existing = repo.findActive(ctx.tenantId(), accountId.trim(), patientId);
-            if (existing.isPresent()) return existing.get();
-            PortalLink l = new PortalLink(UUID.randomUUID().toString(), patientId, accountId.trim(), PortalLink.Status.ACTIVE, ctx.actorId(), now(), null, null);
+            if (existing.isPresent() && existing.get().usable(now)) return existing.get();
+            if (existing.isPresent()) repo.revoke(ctx.tenantId(), existing.get().id(), ctx.actorId(), now, "admin");   // expired: replaced
+            int majority = ageOfMajorityJoined(ctx);
+            Instant until = in.validUntil();
+            if (rel == PortalLink.Relationship.GUARDIAN && p.ageYears() < majority) {
+                Instant m = majorityInstant(p, majority, now);
+                if (!m.isAfter(now)) throw new PatientAccessException(Kind.INVALID, "the patient has reached the age of majority; a guardian link is not allowed");
+                until = until == null || m.isBefore(until) ? m : until;
+            }
+            PortalLink l = new PortalLink(UUID.randomUUID().toString(), patientId, accountId.trim(), PortalLink.Status.ACTIVE, ctx.actorId(), now, null, null, rel, in.scopes(), until);
             repo.insert(ctx.tenantId(), l);
-            events.publish(ctx, p.facilityId(), l.id(), "patient_access.portal_link.created", "{\"linkId\":\"" + l.id() + "\",\"patientId\":\"" + patientId + "\"}");
-            audit.record(ctx, p.facilityId(), "UPDATE_PATIENT", patientId, "Linked portal account to patient, link " + l.id());
+            events.publish(ctx, p.facilityId(), l.id(), "patient_access.portal_link.created", "{\"linkId\":\"" + l.id() + "\",\"patientId\":\"" + patientId + "\",\"relationship\":\"" + rel.db() + "\"}");
+            audit.record(ctx, p.facilityId(), "UPDATE_PATIENT", patientId, "Linked portal account to patient, link " + l.id() + " (" + rel.db() + ")");
             return l;
+        });
+    }
+
+    /**
+     * Majority date from the recorded age (no date of birth is held): the EARLIER of "registration + years left at registration" and "now + years left",
+     * so a stale age can only end a guardian link early, never late.
+     */
+    static Instant majorityInstant(Patient p, int majority, Instant now) {
+        int left = Math.max(0, majority - p.ageYears());
+        java.time.ZonedDateTime fromNow = now.atZone(java.time.ZoneOffset.UTC).plusYears(left);
+        Instant m = fromNow.toInstant();
+        if (p.registeredAt() != null) {
+            Instant fromReg = p.registeredAt().atZone(java.time.ZoneOffset.UTC).plusYears(left).toInstant();
+            if (fromReg.isBefore(m)) m = fromReg;
+        }
+        return m;
+    }
+
+    private int ageOfMajorityJoined(TenantContext ctx) { return repo.ageOfMajority(ctx.tenantId()).orElse(defaultAgeOfMajority); }
+
+    // ---- per-tenant portal policy (admin) -----------------------------------------------------------------------------------
+    public record PortalPolicy(int ageOfMajority, boolean configured) {}
+
+    public PortalPolicy policy(TenantContext ctx) {
+        requireRole(ctx, MANAGE_ROLES);
+        return tx.execute(ctx, () -> repo.ageOfMajority(ctx.tenantId()).map(a -> new PortalPolicy(a, true)).orElse(new PortalPolicy(defaultAgeOfMajority, false)));
+    }
+
+    /** Sets the tenant's age of majority (14-25). Existing guardian links keep their stored end; new links use the new age. Audited. */
+    public PortalPolicy setPolicy(TenantContext ctx, Integer ageOfMajority) {
+        requireRole(ctx, MANAGE_ROLES);
+        if (ageOfMajority == null || ageOfMajority < 14 || ageOfMajority > 25) throw new PatientAccessException(Kind.INVALID, "ageOfMajority must be 14-25");
+        return tx.execute(ctx, () -> {
+            repo.setAgeOfMajority(ctx.tenantId(), ageOfMajority, ctx.actorId(), now());
+            audit.record(ctx, null, "UPDATE_SYSTEM_CONFIG", "portal_policy", "Portal age of majority set to " + ageOfMajority);
+            return new PortalPolicy(ageOfMajority, true);
         });
     }
 
@@ -66,7 +148,7 @@ public class PortalService {
         return tx.execute(ctx, () -> {
             PortalLink l = repo.find(ctx.tenantId(), linkId).orElseThrow(() -> new PatientAccessException(Kind.NOT_FOUND, "link not found"));
             if (!l.active()) throw new PatientAccessException(Kind.INVALID, "link is already revoked");
-            repo.revoke(ctx.tenantId(), linkId, ctx.actorId(), now());
+            repo.revoke(ctx.tenantId(), linkId, ctx.actorId(), now(), "admin");
             events.publish(ctx, null, linkId, "patient_access.portal_link.revoked", "{\"linkId\":\"" + linkId + "\",\"patientId\":\"" + l.patientId() + "\"}");
             audit.record(ctx, null, "UPDATE_PATIENT", l.patientId(), "Revoked portal link " + linkId);
             return repo.find(ctx.tenantId(), linkId).orElseThrow();
@@ -84,7 +166,7 @@ public class PortalService {
         requireRole(ctx, PORTAL_ROLES);
         return tx.execute(ctx, () -> {
             List<PortalPatient> out = new ArrayList<>();
-            for (String id : repo.linkedPatientIds(ctx.tenantId(), ctx.actorId())) patients.find(ctx.tenantId(), id, false).ifPresent(p -> out.add(view(p)));
+            for (String id : repo.usablePatientIds(ctx.tenantId(), ctx.actorId(), now())) patients.find(ctx.tenantId(), id, false).ifPresent(p -> out.add(view(p)));
             return out;
         });
     }
@@ -159,7 +241,60 @@ public class PortalService {
      */
     public void requireLinkedJoined(TenantContext ctx, String patientId) {
         requireRole(ctx, PORTAL_ROLES);
-        if (patientId == null || !repo.isLinked(ctx.tenantId(), ctx.actorId(), patientId)) throw new PatientAccessException(Kind.NOT_FOUND, "patient not found");
+        if (patientId == null) throw new PatientAccessException(Kind.NOT_FOUND, "patient not found");
+        PortalAccess.Access a = access.current();
+        // S-11: active, not expired, and scoped to this portal area; any miss is the same 404 as a foreign patient
+        PortalLink l = repo.findUsable(ctx.tenantId(), ctx.actorId(), patientId, now()).filter(x -> x.allows(a.scope()))
+                .orElseThrow(() -> new PatientAccessException(Kind.NOT_FOUND, "patient not found"));
+        // S-09: portal reads are audited (ids only; proxy access is distinguishable by the purpose = relationship)
+        if (a.read()) reads.record(ctx, new com.opeshealth.platform.application.PatientReadAudit.Read("portal_" + (a.scope() == null ? "unknown" : a.scope()), patientId, patientId, null, "view", l.relationship().db(), null));
+    }
+
+    // ---- S-11: the adult patient manages who else can see their record ----------------------------------------------------
+    public record LinkSummary(String id, String relationship, java.util.List<String> scopes, String status, Instant linkedAt, Instant validUntil, Instant revokedAt, boolean self) {}
+
+    /** The links on the caller's OWN record (caller must hold a usable SELF link and be an adult); account ids are not shown. */
+    public List<LinkSummary> linksOnMyRecord(TenantContext ctx, String patientId) {
+        requireRole(ctx, PORTAL_ROLES);
+        return tx.execute(ctx, () -> {
+            PortalLink mine = requireAdultSelf(ctx, patientId);
+            return repo.forPatient(ctx.tenantId(), patientId, 100).stream().map(l -> new LinkSummary(l.id(), l.relationship().db(),
+                    l.scopes() == null ? null : l.scopes().stream().sorted().toList(), l.usable(now()) ? "active" : (l.active() ? "expired" : "revoked"),
+                    l.linkedAt(), l.validUntil(), l.revokedAt(), l.id().equals(mine.id()))).toList();
+        });
+    }
+
+    /** An adult patient revokes a guardian/caregiver link on their own record. Audited and published. Their own self link cannot be revoked here. */
+    public LinkSummary revokeOnMyRecord(TenantContext ctx, String patientId, String linkId) {
+        requireRole(ctx, PORTAL_ROLES);
+        return tx.execute(ctx, () -> {
+            PortalLink mine = requireAdultSelf(ctx, patientId);
+            PortalLink l = repo.find(ctx.tenantId(), linkId == null ? "" : linkId).filter(x -> x.patientId().equals(patientId))
+                    .orElseThrow(() -> new PatientAccessException(Kind.NOT_FOUND, "link not found"));
+            if (l.id().equals(mine.id()) || l.relationship() == PortalLink.Relationship.SELF) throw new PatientAccessException(Kind.INVALID, "your own access is ended by the clinic, not here");
+            if (!l.active()) throw new PatientAccessException(Kind.INVALID, "link is already revoked");
+            Instant at = now();
+            repo.revoke(ctx.tenantId(), l.id(), ctx.actorId(), at, "patient");
+            Patient p = loadLinked(ctx, patientId);
+            events.publish(ctx, p.facilityId(), l.id(), "patient_access.portal_link.revoked", "{\"linkId\":\"" + l.id() + "\",\"patientId\":\"" + patientId + "\",\"by\":\"patient\"}");
+            audit.record(ctx, p.facilityId(), "UPDATE_PATIENT", patientId, "Portal: patient revoked " + l.relationship().db() + " link " + l.id());
+            return new LinkSummary(l.id(), l.relationship().db(), l.scopes() == null ? null : l.scopes().stream().sorted().toList(), "revoked", l.linkedAt(), l.validUntil(), at, false);
+        });
+    }
+
+    private PortalLink requireAdultSelf(TenantContext ctx, String patientId) {
+        if (patientId == null) throw new PatientAccessException(Kind.NOT_FOUND, "patient not found");
+        PortalLink mine = repo.findUsable(ctx.tenantId(), ctx.actorId(), patientId, now()).filter(l -> l.relationship() == PortalLink.Relationship.SELF)
+                .orElseThrow(() -> new PatientAccessException(Kind.NOT_FOUND, "patient not found"));
+        Patient p = loadLinked(ctx, patientId);
+        if (p.ageYears() < ageOfMajorityJoined(ctx)) throw new PatientAccessException(Kind.FORBIDDEN, "only an adult patient can manage access to their record");
+        return mine;
+    }
+
+    /** S-07: the patient's registered phone (for mobile-money payer checks); same 404 rules as {@link #requireLinkedJoined}. */
+    public String registeredPhoneJoined(TenantContext ctx, String patientId) {
+        requireLinkedJoined(ctx, patientId);
+        return loadLinked(ctx, patientId).phone();
     }
 
     /** For other modules, inside the tenant transaction: the linked patient's registration facility (null when registered tenant-wide). Same 404 rules. */

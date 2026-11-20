@@ -636,9 +636,20 @@ def typed_clinical_remainders(paths, schemas):
         "rassSedationScore": s_("integer"), "ventilatorMode": s_("string", enum=modes), "fio2Pct": s_("integer"), "peepCmH2o": s_("number"), "nicuPhototherapyActive": s_("boolean"), "kangarooMotherCare": s_("boolean"),
         "fluidBalanceMl24h": s_("integer"), "recordedAt": s_("string", format="date-time")}}
     page("IcuFlowsheetPage", "IcuFlowsheet")
-    schemas["PortalLinkRequest"] = {"type": "object", "required": ["patientId", "accountId"], "properties": {"patientId": s_("string"), "accountId": s_("string", minLength=1, description="The subject (sub) of the patient's token")}}
+    scopes_ = ["demographics", "contact", "appointments", "results", "documents", "medications", "billing", "messages"]
+    schemas["PortalLinkRequest"] = {"type": "object", "required": ["patientId", "accountId"], "properties": {"patientId": s_("string"), "accountId": s_("string", minLength=1, description="The subject (sub) of the patient's token"),
+        "relationship": s_("string", enum=["self", "guardian", "caregiver"], description="Default self. A guardian link on a minor ends at the tenant's age of majority; a caregiver link needs validUntil."),
+        "scopes": {"type": ["array", "null"], "items": s_("string", enum=scopes_), "description": "Portal areas the link may see; null = all (self links are never scoped)"},
+        "validUntil": nul("string", format="date-time")}}
+    schemas["PortalLinkSummary"] = {"type": "object", "required": ["id", "relationship", "status", "linkedAt", "self"], "properties": {"id": s_("string"), "relationship": s_("string", enum=["self", "guardian", "caregiver"]),
+        "scopes": {"type": ["array", "null"], "items": s_("string")}, "status": s_("string", enum=["active", "expired", "revoked"]), "linkedAt": s_("string", format="date-time"), "validUntil": nul("string", format="date-time"),
+        "revokedAt": nul("string", format="date-time"), "self": s_("boolean")}}
+    schemas["PortalLinkSummaryList"] = {"type": "object", "required": ["items"], "properties": {"items": arr(ref("PortalLinkSummary"))}}
+    schemas["PortalPolicy"] = {"type": "object", "required": ["ageOfMajority", "configured"], "properties": {"ageOfMajority": s_("integer", minimum=14, maximum=25, description="Default 21 when not configured (verification required per jurisdiction)"), "configured": s_("boolean")}}
+    schemas["PortalPolicyRequest"] = {"type": "object", "required": ["ageOfMajority"], "properties": {"ageOfMajority": s_("integer", minimum=14, maximum=25)}}
     schemas["PortalLink"] = {"type": "object", "required": ["id", "patientId", "accountId", "status", "linkedBy", "linkedAt"], "properties": {"id": s_("string"), "patientId": s_("string"), "accountId": s_("string"),
-        "status": s_("string", enum=["active", "revoked"]), "linkedBy": s_("string"), "linkedAt": s_("string", format="date-time"), "revokedBy": nul("string"), "revokedAt": nul("string", format="date-time")}}
+        "status": s_("string", enum=["active", "revoked"]), "linkedBy": s_("string"), "linkedAt": s_("string", format="date-time"), "revokedBy": nul("string"), "revokedAt": nul("string", format="date-time"),
+        "relationship": s_("string", enum=["self", "guardian", "caregiver"]), "scopes": {"type": ["array", "null"], "items": s_("string")}, "validUntil": nul("string", format="date-time")}}
     page("PortalLinkPage", "PortalLink")
     schemas["PortalPatient"] = {"type": "object", "required": ["id", "clinicNumber", "fullName", "ageYears", "gender"], "properties": {"id": s_("string"), "clinicNumber": s_("string"), "fullName": s_("string"),
         "ageYears": s_("integer"), "gender": s_("string"), "preferredLanguage": nul("string")}}
@@ -671,6 +682,15 @@ def typed_clinical_remainders(paths, schemas):
         "responses": {**jok("200", "OK", ref("PortalPatientList")), **forb, **err}}}
     paths[base + "/portal/patients/{id}"] = {"get": {"tags": tag, "operationId": "getMyPortalPatient", "x-opes-product": prod, "description": "Role patient only. A patient that is not linked to the caller answers 404, the same as one that does not exist.", "parameters": [pid],
         "responses": {**jok("200", "OK", ref("PortalPatient")), **forb, **nf, **err}}}
+    paths[base + "/portal-policy"] = {
+        "get": {"tags": tag, "operationId": "getPortalPolicy", "x-opes-product": prod, "description": "Admin only. The tenant's portal policy (age of majority for guardian links).", "responses": {**jok("200", "OK", ref("PortalPolicy")), **forb, **err}},
+        "put": {"tags": tag, "operationId": "setPortalPolicy", "x-opes-product": prod, "description": "Admin only (checked before the body). Audited. New guardian links use the new age.", "requestBody": jbody("PortalPolicyRequest"),
+                "responses": {**jok("200", "OK", ref("PortalPolicy")), **bad, **forb, **err}}}
+    lid = {"name": "linkId", "in": "path", "required": True, "schema": s_("string")}
+    paths[base + "/portal/patients/{id}/links"] = {"get": {"tags": tag, "operationId": "listLinksOnMyRecord", "x-opes-product": prod, "description": "Role patient only; the caller must hold a self link and be an adult. Who else can see the record (no account ids).", "parameters": [pid],
+        "responses": {**jok("200", "OK", ref("PortalLinkSummaryList")), **forb, **nf, **err}}}
+    paths[base + "/portal/patients/{id}/links/{linkId}/revoke"] = {"post": {"tags": tag, "operationId": "revokeLinkOnMyRecord", "x-opes-product": prod, "description": "Role patient only; an adult patient revokes a guardian/caregiver link on their own record. Audited.", "parameters": [pid, lid],
+        "responses": {**jok("200", "Revoked", ref("PortalLinkSummary")), **bad, **forb, **nf, **err}}}
 
 
 def patient_portal_backend(paths, schemas):
@@ -8036,7 +8056,7 @@ def build():
     events["modules"]["platform"] = [{"eventType": "platform.sync.review_queued", "aggregateType": "sync_review", "schemaVersion": 1}]
     events["modules"]["platform"] += [{"eventType": e, "aggregateType": "push_device", "schemaVersion": 1} for e in ("platform.push_device.registered", "platform.push_device.removed")]
     events["modules"].setdefault("outpatient_clinical", []).append({"eventType": "outpatient_clinical.result_acknowledgement.recorded", "aggregateType": "result_acknowledgement", "schemaVersion": 1})
-    events["modules"].setdefault("patient_access", []).extend({"eventType": e, "aggregateType": "patient", "schemaVersion": 1} for e in ("patient_access.wristband.issued", "patient_access.precaution.started", "patient_access.precaution.ended"))
+    events["modules"].setdefault("patient_access", []).extend({"eventType": e, "aggregateType": "patient", "schemaVersion": 1} for e in ("patient_access.wristband.issued", "patient_access.wristband.revoked", "patient_access.precaution.started", "patient_access.precaution.ended"))
     for m, evs in events["modules"].items():   # one entry per event type (earlier merges left the workforce block duplicated)
         seen, uniq = set(), []
         for e in evs:

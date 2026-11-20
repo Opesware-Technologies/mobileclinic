@@ -1233,6 +1233,70 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/patient-access/portal-policy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * getPortalPolicy
+         * @description Admin only. The tenant's portal policy (age of majority for guardian links).
+         */
+        get: operations["getPortalPolicy"];
+        /**
+         * setPortalPolicy
+         * @description Admin only (checked before the body). Audited. New guardian links use the new age.
+         */
+        put: operations["setPortalPolicy"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/patient-access/portal/patients/{id}/links": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * listLinksOnMyRecord
+         * @description Role patient only; the caller must hold a self link and be an adult. Who else can see the record (no account ids).
+         */
+        get: operations["listLinksOnMyRecord"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/patient-access/portal/patients/{id}/links/{linkId}/revoke": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * revokeLinkOnMyRecord
+         * @description Role patient only; an adult patient revokes a guardian/caregiver link on their own record. Audited.
+         */
+        post: operations["revokeLinkOnMyRecord"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/outpatient-clinical/portal/patients/{patientId}/appointments": {
         parameters: {
             query?: never;
@@ -26121,6 +26185,41 @@ export interface components {
             patientId: string;
             /** @description The subject (sub) of the patient's token */
             accountId: string;
+            /**
+             * @description Default self. A guardian link on a minor ends at the tenant's age of majority; a caregiver link needs validUntil.
+             * @enum {string}
+             */
+            relationship?: "self" | "guardian" | "caregiver";
+            /** @description Portal areas the link may see; null = all (self links are never scoped) */
+            scopes?: ("demographics" | "contact" | "appointments" | "results" | "documents" | "medications" | "billing" | "messages")[] | null;
+            /** Format: date-time */
+            validUntil?: string | null;
+        };
+        PortalLinkSummary: {
+            id: string;
+            /** @enum {string} */
+            relationship: "self" | "guardian" | "caregiver";
+            scopes?: string[] | null;
+            /** @enum {string} */
+            status: "active" | "expired" | "revoked";
+            /** Format: date-time */
+            linkedAt: string;
+            /** Format: date-time */
+            validUntil?: string | null;
+            /** Format: date-time */
+            revokedAt?: string | null;
+            self: boolean;
+        };
+        PortalLinkSummaryList: {
+            items: components["schemas"]["PortalLinkSummary"][];
+        };
+        PortalPolicy: {
+            /** @description Default 21 when not configured (verification required per jurisdiction) */
+            ageOfMajority: number;
+            configured: boolean;
+        };
+        PortalPolicyRequest: {
+            ageOfMajority: number;
         };
         PortalLink: {
             id: string;
@@ -26134,6 +26233,11 @@ export interface components {
             revokedBy?: string | null;
             /** Format: date-time */
             revokedAt?: string | null;
+            /** @enum {string} */
+            relationship?: "self" | "guardian" | "caregiver";
+            scopes?: string[] | null;
+            /** Format: date-time */
+            validUntil?: string | null;
         };
         PortalLinkPage: {
             items: components["schemas"]["PortalLink"][];
@@ -43073,6 +43177,111 @@ export interface operations {
                     "application/json": components["schemas"]["PortalPatient"];
                 };
             };
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getPortalPolicy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PortalPolicy"];
+                };
+            };
+            403: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    setPortalPolicy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PortalPolicyRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PortalPolicy"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    listLinksOnMyRecord: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PortalLinkSummaryList"];
+                };
+            };
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    revokeLinkOnMyRecord: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                linkId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Revoked */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PortalLinkSummary"];
+                };
+            };
+            400: components["responses"]["Problem"];
             403: components["responses"]["Problem"];
             404: components["responses"]["Problem"];
             409: components["responses"]["Problem"];

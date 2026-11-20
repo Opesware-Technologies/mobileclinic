@@ -21,4 +21,14 @@ public class PatientAccessPortalLinks implements PortalLinks {
             throw new RevenueException(RevenueException.Kind.NOT_FOUND, "patient not found");
         }
     }
+
+    @Override
+    public java.util.Optional<String> registeredPhone(TenantContext ctx, String patientId) {
+        try {
+            return java.util.Optional.ofNullable(portal.registeredPhoneJoined(ctx, patientId));
+        } catch (PatientAccessException e) {
+            if (e.kind() == PatientAccessException.Kind.FORBIDDEN) throw new RevenueException(RevenueException.Kind.FORBIDDEN, "role not permitted");
+            throw new RevenueException(RevenueException.Kind.NOT_FOUND, "patient not found");
+        }
+    }
 }
