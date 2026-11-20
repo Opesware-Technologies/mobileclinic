@@ -5,6 +5,7 @@
  */
 import { ApiProblem, NetworkError } from './problem';
 import type { ProblemDetail } from './types';
+import { secureUuid } from '../auth/random';
 
 export interface ClientDeps {
   baseUrl: string;
@@ -31,14 +32,9 @@ export function qs(params: RequestOptions['query'] = {}): string {
   return e.length ? `?${e.map(([k, v]) => `${encodeURIComponent(k)}=${encodeURIComponent(String(v))}`).join('&')}` : '';
 }
 
+/** CSPRNG UUID v4 (expo-crypto). */
 export function newIdempotencyKey(): string {
-  const c = (globalThis as { crypto?: { randomUUID?: () => string } }).crypto;
-  if (c?.randomUUID) return c.randomUUID();
-  // RFC 4122 v4 shape from Math.random as a fallback (key uniqueness, not secrecy)
-  return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (ch) => {
-    const r = (Math.random() * 16) | 0;
-    return (ch === 'x' ? r : (r & 0x3) | 0x8).toString(16);
-  });
+  return secureUuid();
 }
 
 export function createApiClient(deps: ClientDeps) {

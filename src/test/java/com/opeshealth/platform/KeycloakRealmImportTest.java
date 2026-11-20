@@ -52,9 +52,37 @@ class KeycloakRealmImportTest {
             assertThat(c.get("implicitFlowEnabled").asBoolean()).isFalse();
             assertThat(c.at("/attributes/pkce.code.challenge.method").asText()).isEqualTo("S256");
             assertThat(c.get("defaultClientScopes").toString()).contains("opes-tenant"); // audience opes-api + tenant claims
-            c.get("redirectUris").forEach(u -> assertThat(u.asText()).isIn("medicabria://auth", "com.opeshealth.medicabria:/oauthredirect"));
+            // S-05: claimed https redirect (App Links / Universal Links) only, no custom scheme that another app could register
+            assertThat(c.get("redirectUris")).hasSize(1);
+            assertThat(c.get("redirectUris").get(0).asText()).isEqualTo("https://${OPES_DOMAIN}/app/auth");
+            assertThat(c.at("/attributes/post.logout.redirect.uris").asText()).doesNotContain("://auth").doesNotContain("oauthredirect");
+            // S-03: only the mapped realm roles reach the token; short client session lifetimes
+            assertThat(c.get("fullScopeAllowed").asBoolean(true)).isFalse();
+            assertThat(Integer.parseInt(c.at("/attributes/access.token.lifespan").asText())).isLessThanOrEqualTo(300);
+            assertThat(Integer.parseInt(c.at("/attributes/client.session.idle.timeout").asText())).isLessThanOrEqualTo(realm().get("ssoSessionIdleTimeout").asInt());
+            assertThat(Integer.parseInt(c.at("/attributes/client.session.max.lifespan").asText())).isLessThanOrEqualTo(realm().get("ssoSessionMaxLifespan").asInt());
         }
         assertThat(mobile).as("medicabria-mobile client").isTrue();
+    }
+
+    @Test
+    void refreshTokensRotateWithReuseDetectionAndMobileScopeIsExplicit() throws Exception {
+        JsonNode r = realm();
+        assertThat(r.get("revokeRefreshToken").asBoolean()).isTrue();      // S-03: rotation (OAuth 2.0 Security BCP 4.14)
+        assertThat(r.get("refreshTokenMaxReuse").asInt(-1)).isZero();       // a replayed refresh token is rejected and ends the session
+        Set<String> mapped = new HashSet<>();
+        boolean found = false;
+        for (JsonNode m : r.get("scopeMappings")) {
+            if (!"medicabria-mobile".equals(m.path("client").asText())) continue;
+            found = true;
+            m.get("roles").forEach(x -> mapped.add(x.asText()));
+        }
+        assertThat(found).as("scope mapping for medicabria-mobile").isTrue();
+        Set<String> realmRoles = new HashSet<>();
+        r.at("/roles/realm").forEach(x -> realmRoles.add(x.get("name").asText()));
+        assertThat(realmRoles).containsAll(mapped);
+        assertThat(mapped).contains("clinician", "triage_nurse", "pharmacist", "lab_technician", "admin", "patient")
+                .doesNotContain("fhir_partner", "offline_access", "platform_admin");
     }
 
     @Test

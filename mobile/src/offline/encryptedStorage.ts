@@ -48,18 +48,33 @@ export function fromB64(s: string): Uint8Array {
 const utf8 = (s: string) => new TextEncoder().encode(s);
 const fromUtf8 = (b: Uint8Array) => new TextDecoder().decode(b);
 
-export function createEncryptedStorage(raw: RawStorage, keys: KeyStore, random: (n: number) => Uint8Array) {
-  let key: Promise<Uint8Array> | null = null;
+export interface EncryptedStorageOptions {
+  /**
+   * SecureStore name of the key that encrypts the entry `name` (default: one key, K_DATA_KEY). The offline write queue uses one key per
+   * user (S-01) so a user's unsynced clinical writes survive another user's sign-out wipe and can be discarded on their own.
+   */
+  keyFor?: (name: string) => string;
+  /** Entries wipe() removes (default DATA_PREFIX). */
+  prefix?: string;
+}
 
-  function dataKey(): Promise<Uint8Array> {
+export function createEncryptedStorage(raw: RawStorage, keys: KeyStore, random: (n: number) => Uint8Array, opts: EncryptedStorageOptions = {}) {
+  const keyFor = opts.keyFor ?? (() => K_DATA_KEY);
+  const prefix = opts.prefix ?? DATA_PREFIX;
+  const cache = new Map<string, Promise<Uint8Array>>();
+
+  function dataKey(name: string): Promise<Uint8Array> {
+    const kn = keyFor(name);
+    let key = cache.get(kn);
     if (!key) {
       key = (async () => {
-        const existing = await keys.getItemAsync(K_DATA_KEY);
+        const existing = await keys.getItemAsync(kn);
         if (existing) return fromB64(existing);
         const k = random(32);
-        await keys.setItemAsync(K_DATA_KEY, toB64(k));
+        await keys.setItemAsync(kn, toB64(k));
         return k;
-      })().catch((e) => { key = null; throw e; });
+      })().catch((e) => { cache.delete(kn); throw e; });
+      cache.set(kn, key);
     }
     return key;
   }
@@ -67,7 +82,7 @@ export function createEncryptedStorage(raw: RawStorage, keys: KeyStore, random: 
   const storage: KeyValueStorage = {
     async setItem(name, value) {
       const nonce = random(12);
-      const ct = gcm(await dataKey(), nonce, utf8(name)).encrypt(utf8(value));
+      const ct = gcm(await dataKey(name), nonce, utf8(name)).encrypt(utf8(value));
       const blob = new Uint8Array(12 + ct.length);
       blob.set(nonce, 0);
       blob.set(ct, 12);
@@ -78,7 +93,7 @@ export function createEncryptedStorage(raw: RawStorage, keys: KeyStore, random: 
       if (stored == null) return null;
       try {
         const blob = fromB64(stored);
-        return fromUtf8(gcm(await dataKey(), blob.subarray(0, 12), utf8(name)).decrypt(blob.subarray(12)));
+        return fromUtf8(gcm(await dataKey(name), blob.subarray(0, 12), utf8(name)).decrypt(blob.subarray(12)));
       } catch {
         await raw.removeItem(name); // undecryptable: tampered, plaintext from an older build, or written under a wiped key
         return null;
@@ -91,12 +106,22 @@ export function createEncryptedStorage(raw: RawStorage, keys: KeyStore, random: 
     storage,
     /** Sign-out / switch user: destroy the key and every app entry. */
     async wipe() {
-      key = null;
-      await keys.deleteItemAsync(K_DATA_KEY);
       const all = await raw.getAllKeys();
-      const ours = all.filter((k) => k.startsWith(DATA_PREFIX));
+      const ours = all.filter((k) => k.startsWith(prefix));
+      const keyNames = new Set([...cache.keys(), ...ours.map(keyFor), keyFor('')]);
+      cache.clear();
+      for (const kn of keyNames) await keys.deleteItemAsync(kn).catch(() => undefined);
       if (ours.length) await raw.multiRemove(ours);
     },
+    /** Destroys one entry and its key (crypto-shred), e.g. one user's queue after an explicit discard. */
+    async forget(name: string) {
+      const kn = keyFor(name);
+      cache.delete(kn);
+      await keys.deleteItemAsync(kn).catch(() => undefined);
+      await raw.removeItem(name);
+    },
+    /** True when an entry is stored (without decrypting it). */
+    has: async (name: string) => (await raw.getItem(name)) != null,
   };
 }
 export type EncryptedStorage = ReturnType<typeof createEncryptedStorage>;

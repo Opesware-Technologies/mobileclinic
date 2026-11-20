@@ -264,6 +264,17 @@ class MobilePractitionerGapsTest {
         assertThat(feed.markRead(nurse, e.id(), null).version()).isEqualTo(2);   // idempotent
         assertThat(feed.mine(nurse, true, null, 50).unread()).isZero();
         assertThat(feed.mine(ctx("ten_mp1", "cashier", "f1"), false, null, 50).items()).isEmpty();
+        // S-10: shared phone - another user re-registers the same device/token: it moves to them, the nurse no longer receives here
+        var doc = ctx("ten_mp1", "clinician", "f1");
+        push.register(doc, "dev-1", r, null);
+        assertThat(push.mine(doc)).extracting(d -> d.deviceId()).containsExactly("dev-1");
+        assertThat(push.mine(nurse)).isEmpty();
+        push.register(nurse, "dev-1", r, null);
+        assertThat(push.mine(doc)).isEmpty();
+        push.register(doc, "dev-2", r, null);   // same token under a new device id also moves
+        assertThat(push.mine(nurse)).isEmpty();
+        push.register(nurse, "dev-1", r, null);
+        assertThat(tx.execute(nurse, () -> app.queryForObject("select count(*) from platform.push_device where push_token = ?", Long.class, TOKEN))).isEqualTo(1L);
         push.remove(nurse, "dev-1");
         assertThat(fail(() -> push.remove(nurse, "dev-1"))).isEqualTo(Kind.NOT_FOUND);
         assertThat(tx.execute(ctx("ten_mp2", "admin", "*"), () -> app.queryForObject("select count(*) from platform.staff_notification", Long.class))).isZero();

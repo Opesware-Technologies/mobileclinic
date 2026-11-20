@@ -10,6 +10,8 @@
   "accessTokenLifespan": 300,
   "ssoSessionIdleTimeout": 1800,
   "ssoSessionMaxLifespan": 36000,
+  "revokeRefreshToken": true,
+  "refreshTokenMaxReuse": 0,
   "otpPolicyType": "totp",
   "otpPolicyAlgorithm": "HmacSHA1",
   "otpPolicyDigits": 6,
@@ -152,6 +154,25 @@
       ]
     }
   ],
+  "scopeMappings": [
+    {
+      "client": "medicabria-mobile",
+      "roles": [
+        "saas_admin",
+        "research_officer",
+        "admin",
+        "clinician",
+        "patient",
+        "triage_nurse",
+        "pharmacist",
+        "cashier",
+        "lab_technician",
+        "radiographer",
+        "hr_payroll",
+        "accountant"
+      ]
+    }
+  ],
   "clients": [
     {
       "clientId": "opes-web",
@@ -182,12 +203,16 @@
       "implicitFlowEnabled": false,
       "attributes": {
         "pkce.code.challenge.method": "S256",
-        "post.logout.redirect.uris": "medicabria://auth##com.opeshealth.medicabria:/oauthredirect"
+        "post.logout.redirect.uris": "https://${OPES_DOMAIN}/app/auth",
+        "access.token.lifespan": "300",
+        "client.session.idle.timeout": "1800",
+        "client.session.max.lifespan": "36000",
+        "_notes": "S-03/S-05 (mobile security audit). Refresh tokens rotate on every use and a reused one revokes the session (realm revokeRefreshToken=true, refreshTokenMaxReuse=0). Lifetimes: access token 5 min; idle 30 min (the app also auto-locks after 5 min of inactivity); hard max 10 h (one shift). offline_access is never requested. fullScopeAllowed=false: tokens carry only the realm roles in scopeMappings for this client (all app roles; fhir_partner and offline_access excluded). Redirect is the claimed https App Link / Universal Link only (no custom scheme)."
       },
       "redirectUris": [
-        "medicabria://auth",
-        "com.opeshealth.medicabria:/oauthredirect"
+        "https://${OPES_DOMAIN}/app/auth"
       ],
+      "fullScopeAllowed": false,
       "webOrigins": [],
       "defaultClientScopes": [
         "opes-tenant"

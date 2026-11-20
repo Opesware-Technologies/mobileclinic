@@ -64,7 +64,12 @@ eas submit -p android|ios --profile production
 The realm export (`config/keycloak/opes-realm-export.json`) contains the public client **`medicabria-mobile`**:
 - public client: no secret (RFC 8252 native app)
 - standard flow only, with PKCE `S256`; implicit flow and direct access grants are off
-- redirect URIs `medicabria://auth` and `com.opeshealth.medicabria:/oauthredirect`
+- ONE redirect URI, the claimed https URL `https://<OPES_DOMAIN>/app/auth` (Android App Links / iOS Universal Links; association files
+  in `deploy/mobile-app-links/`). The custom-scheme redirects were removed (S-05): another app could register `medicabria://`.
+- `fullScopeAllowed=false` with explicit realm-role scope mappings (all app roles; not `fhir_partner`, not `offline_access`)
+- refresh-token rotation with reuse detection (realm `revokeRefreshToken=true`, `refreshTokenMaxReuse=0`): every refresh returns a new
+  refresh token, and presenting an old one ends the session
+- lifetimes: access token 5 min, client session idle 30 min, max 10 h (one shift); the app auto-locks after 5 min idle by default
 - default client scope `opes-tenant`, which supplies the `opes-api` audience mapper, `tenant_id`, `allowed_facility_ids`, realm roles and `amr`. This matches the SPA client `opes-web`.
 
 `KeycloakRealmImportTest` asserts these settings. On an existing realm, create the same client by hand or re-import it.
@@ -81,19 +86,45 @@ The realm export (`config/keycloak/opes-realm-export.json`) contains the public 
    revoked or expired session sends the user back to a full sign-in. Biometrics never replace server authentication.
 4. **Auto-lock** happens after inactivity (1, 2, 5, 10 or 15 minutes; default 5) and whenever the app goes to the background. Locking drops
    the access token. Without biometrics, a lock means a full sign-in.
-5. **Sign out / Switch user** revokes the refresh token at Keycloak (`/protocol/openid-connect/revoke`), wipes SecureStore and clears the
-   offline cache, the write queue and the data-encryption key. This is the shared-device flow for nurses.
+5. **Sign out / Switch user** removes the push registration on the server, invalidates the OS push token on the device, revokes the
+   refresh token at Keycloak (`/protocol/openid-connect/revoke`, which ends the SSO session) and wipes SecureStore and the read cache.
+   From the **lock screen**, tokens are not in memory: the biometric prompt releases the stored refresh token, the app exchanges it once
+   (to remove the push registration with a valid token) and revokes the rotated token. If the prompt is cancelled, the session ends on
+   the device only; the server session expires by its idle timeout and the push registration moves to the next user who registers the
+   device (the server keeps one user per push token / device id).
+6. **Every end of session** (lock, auto-lock, background, refresh failure, sign-out, cold start) clears the in-memory query cache and
+   deletes the persisted cache and its key (`src/auth/sessionGuard.ts`). A sign-in by a different user wipes again.
+7. **Unsynced clinical writes** are never part of that wipe: they stay encrypted under a key per user and replay only under that user's
+   token. Switch user shows how many are pending and asks whether to keep them for the next sign-in or discard them permanently
+   (discard destroys the entry and its key).
+
+## Screen privacy
+
+Screenshots and screen recording are blocked (`expo-screen-capture`: Android `FLAG_SECURE`, iOS capture blanking) on every route except
+an allow-list without patient data (`login`, `lock`, `about`, `settings`; `src/auth/privacy.ts`). New screens are protected by default.
+When the app is not active (iOS `inactive` happens before the app-switcher snapshot), an opaque cover hides the UI.
+
+## Certificate pinning and root / jailbreak detection (stance)
+
+- **No certificate pinning.** TLS uses the platform trust store. Pinning to the issuing CA or leaf would brick every installed app on an
+  unplanned certificate rotation (Let's Encrypt / cloud LB), and the threat it addresses (a user-installed or MDM CA) is out of scope for
+  managed clinic devices. Android release builds do not trust user-added CAs (default network security config, API 24+). Revisit if a
+  deployment requires it, with at least two backup pins and a remote kill switch.
+- **No root / jailbreak detection.** Client-side checks are bypassable and give false assurance. The defenses are server-side: short
+  access tokens, refresh-token rotation with reuse detection, every request authorised with RLS, biometric-bound refresh token storage,
+  `allowBackup=false`, encrypted storage with keys in Keystore / Keychain. Managed devices should use MDM compliance policies instead.
+- Identifiers: Idempotency-Keys and the per-install device id are CSPRNG UUIDs (`expo-crypto`); no `Math.random` in security paths.
 
 ## Offline
 
 **Encryption at rest**: everything the app writes to AsyncStorage (the persisted query cache, which holds patient data, and the offline
 write queue) is encrypted with AES-256-GCM (`@noble/ciphers`). The 256-bit key is random per install and kept in `expo-secure-store`
 (`WHEN_UNLOCKED_THIS_DEVICE_ONLY`, never backed up). Each value has its own random 96-bit nonce and uses the storage key name as associated
-data, so a tampered or moved blob reads as absent. Sign-out and Switch user delete the key and every `mb.*` entry, unsent writes included
-(the user is warned first), so any copy taken earlier can no longer be read.
+data, so a tampered or moved blob reads as absent. The read cache has its own key, deleted at every end of session; the write queue has one
+key per user, deleted only when that user's unsent writes are explicitly discarded, so any copy taken earlier can no longer be read.
 
 
-- Reads: the TanStack Query cache is persisted to encrypted AsyncStorage (24 h maximum age, bound to the signed-in user, wiped on sign-out). Offline,
+- Reads: the TanStack Query cache is persisted to encrypted AsyncStorage (24 h maximum age, bound to the signed-in user, wiped at every lock and sign-out). Offline,
   the last data is shown read-only with an "Offline" note.
 - Writes (triage/vitals `POST nursing/preconsults`, eMAR `POST …/administer`): if the device is offline or the request fails transiently
   (network, 5xx, 429), the write is queued **per user** with its original `Idempotency-Key` and replayed when the device is back online.
