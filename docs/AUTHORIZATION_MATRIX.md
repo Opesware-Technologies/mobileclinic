@@ -1617,10 +1617,10 @@ Roles tested: saas_admin, research_officer, admin, clinician, patient, fhir_part
 | `GET /api/v1/visitor-security/reports/summary` | resource-scheduling | api.visitor_security | saas_admin, admin, clinician | scope resource-scheduling:read |  |
 | `POST /api/v1/workforce/migrations` | hr-payroll | api.workforce | admin | scope hr-payroll:write |  |
 | `POST /api/v1/workforce/migrations/staff-shifts` | hr-payroll | api.workforce | admin | scope hr-payroll:write |  |
-| `GET /api/v1/workforce/my-achievements` | (none) | api.mobile_practitioner | admin, clinician, triage_nurse, pharmacist, lab_technician, radiographer, cashier, accountant, hr_payroll | never |  |
-| `GET /api/v1/workforce/my-achievements/shares` | (none) | api.mobile_practitioner | admin, clinician, triage_nurse, pharmacist, lab_technician, radiographer, cashier, accountant, hr_payroll | never |  |
-| `POST /api/v1/workforce/my-achievements/shares` | (none) | api.mobile_practitioner | admin, clinician, triage_nurse, pharmacist, lab_technician, radiographer, cashier, accountant, hr_payroll | never |  |
-| `POST /api/v1/workforce/my-achievements/shares/{id}/revocation` | (none) | api.mobile_practitioner | admin, clinician, triage_nurse, pharmacist, lab_technician, radiographer, cashier, accountant, hr_payroll | never |  |
+| `GET /api/v1/workforce/my-achievements` | hr-payroll | api.mobile_practitioner | admin, clinician, triage_nurse, pharmacist, lab_technician, radiographer, cashier, accountant, hr_payroll | scope hr-payroll:read |  |
+| `GET /api/v1/workforce/my-achievements/shares` | hr-payroll | api.mobile_practitioner | admin, clinician, triage_nurse, pharmacist, lab_technician, radiographer, cashier, accountant, hr_payroll | scope hr-payroll:read |  |
+| `POST /api/v1/workforce/my-achievements/shares` | hr-payroll | api.mobile_practitioner | admin, clinician, triage_nurse, pharmacist, lab_technician, radiographer, cashier, accountant, hr_payroll | scope hr-payroll:write |  |
+| `POST /api/v1/workforce/my-achievements/shares/{id}/revocation` | hr-payroll | api.mobile_practitioner | admin, clinician, triage_nurse, pharmacist, lab_technician, radiographer, cashier, accountant, hr_payroll | scope hr-payroll:write |  |
 | `GET /api/v1/workforce/pay-changes` | hr-payroll | api.workforce | admin, hr_payroll | scope hr-payroll:read |  |
 | `GET /api/v1/workforce/pay-changes/{id}` | hr-payroll | api.workforce | admin, hr_payroll | scope hr-payroll:read |  |
 | `POST /api/v1/workforce/pay-changes/{id}/approve` | hr-payroll | api.workforce | admin, hr_payroll | scope hr-payroll:write |  |
