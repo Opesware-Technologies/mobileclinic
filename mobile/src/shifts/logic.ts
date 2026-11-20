@@ -40,3 +40,20 @@ export function timeRange(s: Pick<MyShift, 'startTime' | 'endTime'>, locale: str
 export function dateLabel(iso: string, locale: string): string {
   return new Date(iso).toLocaleDateString(locale, { weekday: 'short', day: 'numeric', month: 'short' });
 }
+
+export type ShiftChip = { key: 'onShiftNow' | 'startsIn' | 'offToday' | 'shiftEnded'; tone: 'success' | 'info' | 'neutral'; minutes?: number };
+/** Status chip of the home shift card: on shift now / starts in 2 h / shift ended / off today (no shift). */
+export function shiftChip(s: Pick<MyShift, 'startTime' | 'endTime' | 'status'> | null | undefined, now: number): ShiftChip {
+  if (!s) return { key: 'offToday', tone: 'neutral' };
+  const a = Date.parse(s.startTime), b = Date.parse(s.endTime);
+  if (s.status === 'active' || (s.status === 'scheduled' && now >= a && now < b)) return { key: 'onShiftNow', tone: 'success' };
+  if (s.status === 'completed' || now >= b) return { key: 'shiftEnded', tone: 'neutral' };
+  const min = Math.max(1, Math.round((a - now) / 60_000));
+  return { key: 'startsIn', tone: 'info', minutes: min };
+}
+/** 45 -> "45 min", 130 -> "2 h", 3000 -> "2 d" / "2 j". */
+export function formatIn(min: number, lang: 'en' | 'fr'): string {
+  if (min < 60) return `${min} min`;
+  if (min < 48 * 60) return `${Math.round(min / 60)} h`;
+  return `${Math.round(min / 1440)} ${lang === 'fr' ? 'j' : 'd'}`;
+}
