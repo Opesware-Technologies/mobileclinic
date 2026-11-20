@@ -120,3 +120,4 @@ CREATE UNIQUE INDEX staff_unavailability_one_active ON workforce.staff_unavailab
 CREATE INDEX staff_unavailability_day_idx ON workforce.staff_unavailability (tenant_id, day, id);
 SELECT platform.enable_tenant_rls('workforce.staff_unavailability');
 GRANT SELECT, INSERT, UPDATE ON workforce.staff_unavailability TO opes_app;
+CREATE INDEX staff_unavailability_created_idx ON workforce.staff_unavailability (tenant_id, created_at DESC, id DESC);

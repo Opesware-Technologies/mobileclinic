@@ -228,7 +228,7 @@ public class MyShiftsService {
             swapEvent(ctx, r, "requested");
             audit.record(ctx, r.facilityId(), "REQUEST_SHIFT_SWAP", r.id(), "Requested " + kind + " of shift " + mine.id());
             return r.id();
-        }, x -> repo.findSwap(ctx.tenantId(), x, false).orElseThrow()));
+        }, x -> visibleSwap(ctx, x)));
     }
 
     public Page<SwapRequest> swaps(TenantContext ctx, String box, String status, String cursor, int limit) {
@@ -241,14 +241,19 @@ public class MyShiftsService {
 
     public SwapRequest getSwap(TenantContext ctx, String id) {
         requireSelf(ctx);
-        return tx.execute(ctx, () -> {
+        return tx.execute(ctx, () -> visibleSwap(ctx, id));
+    }
+
+    /** A party to the request, or an approver whose facilities include it; otherwise 404. Also the replay loader. */
+    private SwapRequest visibleSwap(TenantContext ctx, String id) {
+        {
             SwapRequest r = repo.findSwap(ctx.tenantId(), id, false).orElseThrow(() -> new WorkforceException(Kind.NOT_FOUND, "request not found"));
             Set<String> me = repo.selfIds(ctx.tenantId(), ctx.actorId());
             boolean party = me.contains(r.requesterUserId()) || me.contains(r.targetUserId());
             boolean approver = ctx.roles().stream().anyMatch(APPROVER_ROLES::contains) && (r.facilityId() == null || ctx.canAccessFacility(r.facilityId()));
             if (!party && !approver) throw new WorkforceException(Kind.NOT_FOUND, "request not found");
             return r;
-        });
+        }
     }
 
     /** The colleague accepts (-> pending_approval) or declines. */
@@ -263,7 +268,7 @@ public class MyShiftsService {
             swapEvent(ctx, next, accept ? "accepted" : "declined");
             audit.record(ctx, r.facilityId(), "RESPOND_SHIFT_SWAP", id, (accept ? "Accepted" : "Declined") + " " + r.kind() + " request " + id);
             return id;
-        }, x -> repo.findSwap(ctx.tenantId(), x, false).orElseThrow()));
+        }, x -> visibleSwap(ctx, x)));
     }
 
     public SwapRequest cancelSwap(TenantContext ctx, String id, long ifMatch, String key) {
@@ -276,7 +281,7 @@ public class MyShiftsService {
             save(ctx, r, next);
             audit.record(ctx, r.facilityId(), "CANCEL_SHIFT_SWAP", id, "Cancelled " + r.kind() + " request " + id);
             return id;
-        }, x -> repo.findSwap(ctx.tenantId(), x, false).orElseThrow()));
+        }, x -> visibleSwap(ctx, x)));
     }
 
     /** HR / manager decision. Approve: both original shifts become reassigned and the colleague's new shift(s) are created (same times, area and role). */
@@ -297,7 +302,7 @@ public class MyShiftsService {
             swapEvent(ctx, next, approve ? "approved" : "rejected");
             audit.record(ctx, r.facilityId(), approve ? "APPROVE_SHIFT_SWAP" : "REJECT_SHIFT_SWAP", id, (approve ? "Approved " : "Rejected ") + r.kind() + " request " + id);
             return id;
-        }, x -> repo.findSwap(ctx.tenantId(), x, false).orElseThrow()));
+        }, x -> visibleSwap(ctx, x)));
     }
 
     private void reassign(TenantContext ctx, SwapRequest r) {

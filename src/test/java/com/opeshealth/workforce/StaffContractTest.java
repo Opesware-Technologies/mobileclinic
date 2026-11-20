@@ -22,7 +22,7 @@ import tools.jackson.databind.json.JsonMapper;
 class StaffContractTest {
     private static Set<String> implemented() {
         Set<String> routes = new TreeSet<>();
-        for (Class<?> c : new Class<?>[] {StaffEmployeesController.class, com.opeshealth.workforce.api.StaffCredentialsController.class, PayslipsController.class, StaffShiftsController.class, com.opeshealth.workforce.api.PayConfigController.class, com.opeshealth.workforce.api.MigrationController.class, com.opeshealth.workforce.api.ShiftMigrationController.class, com.opeshealth.workforce.api.PayrollSummaryController.class, com.opeshealth.workforce.api.PayrollRunsController.class, com.opeshealth.workforce.api.PayslipAdjustmentsController.class}) {
+        for (Class<?> c : new Class<?>[] {StaffEmployeesController.class, com.opeshealth.workforce.api.StaffCredentialsController.class, PayslipsController.class, StaffShiftsController.class, com.opeshealth.workforce.api.PayConfigController.class, com.opeshealth.workforce.api.MigrationController.class, com.opeshealth.workforce.api.ShiftMigrationController.class, com.opeshealth.workforce.api.PayrollSummaryController.class, com.opeshealth.workforce.api.PayrollRunsController.class, com.opeshealth.workforce.api.PayslipAdjustmentsController.class, com.opeshealth.workforce.api.MyShiftsController.class}) {
             String base = c.getAnnotation(RequestMapping.class).value()[0];
             for (Method m : c.getDeclaredMethods()) {
                 if (m.getAnnotation(GetMapping.class) != null) routes.add("GET " + join(base, m.getAnnotation(GetMapping.class).value()));

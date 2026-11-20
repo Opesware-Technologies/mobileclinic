@@ -1,6 +1,6 @@
 # HR and payroll
 
-Product slug: `hr-payroll`. 90 operations.
+Product slug: `hr-payroll`. 117 operations.
 
 | Method | Path | Operation |
 |---|---|---|
@@ -40,6 +40,20 @@ Product slug: `hr-payroll`. 90 operations.
 | GET | `/api/v1/staff-learning/reports/summary` | getStaffLearningSummary |
 | POST | `/api/v1/workforce/migrations` | runWorkforceMigration |
 | POST | `/api/v1/workforce/migrations/staff-shifts` | runShiftMigration |
+| GET | `/api/v1/workforce/my-shifts` | listMyShifts |
+| GET | `/api/v1/workforce/my-shifts/hours` | getMyShiftHours |
+| GET | `/api/v1/workforce/my-shifts/today` | getMyShiftToday |
+| GET | `/api/v1/workforce/my-shifts/{id}` | getMyShift |
+| POST | `/api/v1/workforce/my-shifts/{id}/clock-in` | clockInMyShift |
+| POST | `/api/v1/workforce/my-shifts/{id}/clock-out` | clockOutMyShift |
+| GET | `/api/v1/workforce/my-shifts/{id}/swap-options` | listMyShiftSwapOptions |
+| POST | `/api/v1/workforce/my-shifts/{id}/swap-requests` | requestMyShiftSwap |
+| GET | `/api/v1/workforce/my-time-off` | listMyTimeOff |
+| POST | `/api/v1/workforce/my-time-off` | requestMyTimeOff |
+| POST | `/api/v1/workforce/my-time-off/{id}/cancellation` | cancelMyTimeOff |
+| GET | `/api/v1/workforce/my-unavailability` | listMyUnavailability |
+| POST | `/api/v1/workforce/my-unavailability` | markMyUnavailability |
+| POST | `/api/v1/workforce/my-unavailability/{id}/withdrawal` | withdrawMyUnavailability |
 | GET | `/api/v1/workforce/pay-changes` | listPayChanges |
 | GET | `/api/v1/workforce/pay-changes/{id}` | getPayChange |
 | POST | `/api/v1/workforce/pay-changes/{id}/approve` | approvePayChange |
@@ -77,6 +91,15 @@ Product slug: `hr-payroll`. 90 operations.
 | GET | `/api/v1/workforce/payslips/{payslipId}/adjustments` | listPayslipAdjustments |
 | POST | `/api/v1/workforce/payslips/{payslipId}/adjustments` | addPayslipAdjustment |
 | POST | `/api/v1/workforce/payslips/{payslipId}/adjustments/{adjustmentId}/removal` | removePayslipAdjustment |
+| GET | `/api/v1/workforce/shift-self-service-config` | getShiftSelfServiceConfig |
+| PUT | `/api/v1/workforce/shift-self-service-config` | setShiftSelfServiceConfig |
+| GET | `/api/v1/workforce/shift-swaps` | listShiftSwaps |
+| GET | `/api/v1/workforce/shift-swaps/{id}` | getShiftSwap |
+| POST | `/api/v1/workforce/shift-swaps/{id}/acceptance` | acceptShiftSwap |
+| POST | `/api/v1/workforce/shift-swaps/{id}/approval` | approveShiftSwap |
+| POST | `/api/v1/workforce/shift-swaps/{id}/cancellation` | cancelShiftSwap |
+| POST | `/api/v1/workforce/shift-swaps/{id}/declination` | declineShiftSwap |
+| POST | `/api/v1/workforce/shift-swaps/{id}/rejection` | rejectShiftSwap |
 | GET | `/api/v1/workforce/staff-credentials` | listStaffCredentials |
 | POST | `/api/v1/workforce/staff-credentials` | registerStaffCredential |
 | GET | `/api/v1/workforce/staff-credentials/expiring` | listExpiringStaffCredentials |
@@ -94,6 +117,10 @@ Product slug: `hr-payroll`. 90 operations.
 | POST | `/api/v1/workforce/staff-shifts/{id}/absence` | markStaffShiftAbsent |
 | POST | `/api/v1/workforce/staff-shifts/{id}/completion` | completeStaffShift |
 | POST | `/api/v1/workforce/staff-shifts/{id}/start` | startStaffShift |
+| GET | `/api/v1/workforce/staff-unavailability` | listStaffUnavailability |
+| GET | `/api/v1/workforce/time-off-requests` | listTimeOffRequests |
+| POST | `/api/v1/workforce/time-off-requests/{id}/approval` | approveTimeOffRequest |
+| POST | `/api/v1/workforce/time-off-requests/{id}/rejection` | rejectTimeOffRequest |
 
 ### `GET /api/v1/medical-education/catalogue`
 
@@ -967,6 +994,339 @@ Request body: `ShiftMigrationRequest`
 | 403 | RFC 9457 problem details | ProblemDetail |
 | default | RFC 9457 problem details | ProblemDetail |
 
+### `GET /api/v1/workforce/my-shifts`
+
+Operation: `listMyShifts`  
+Tag: workforce
+
+Every staff role (admin, clinician, triage_nurse, pharmacist, cashier, lab_technician, radiographer, hr_payroll, accountant, research_officer), own records only. when=upcoming (default, soonest first), past (newest first) or range (from/to required, at most 62 days, for the calendar). Cancelled and reassigned shifts are left out of upcoming and range.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `when` | query | no | string (upcoming, past, range) |
+| `from` | query | no | string (date-time) |
+| `to` | query | no | string (date-time) |
+| `cursor` | query | no | string |
+| `limit` | query | no | integer |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Page | MyShiftPage |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/workforce/my-shifts/hours`
+
+Operation: `getMyShiftHours`  
+Tag: workforce
+
+Every staff role (admin, clinician, triage_nurse, pharmacist, cashier, lab_technician, radiographer, hr_payroll, accountant, research_officer), own records only. Scheduled and worked minutes of shifts overlapping [from, to) (at most 62 days), clipped to the window.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `from` | query | no | string (date-time) |
+| `to` | query | no | string (date-time) |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Totals | MyShiftHours |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/workforce/my-shifts/today`
+
+Operation: `getMyShiftToday`  
+Tag: workforce
+
+Every staff role (admin, clinician, triage_nurse, pharmacist, cashier, lab_technician, radiographer, hr_payroll, accountant, research_officer), own records only. The in-progress or next shift overlapping [from, to) (the device's local day), with colleagues on the same shift (names only).
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `from` | query | no | string (date-time) |
+| `to` | query | no | string (date-time) |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Today | MyShiftToday |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/workforce/my-shifts/{id}`
+
+Operation: `getMyShift`  
+Tag: workforce
+
+Every staff role (admin, clinician, triage_nurse, pharmacist, cashier, lab_technician, radiographer, hr_payroll, accountant, research_officer), own records only. Detail with attendance, late / early flags (only when the tenant set grace periods) and colleagues (names only).
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Detail | MyShiftDetail |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/workforce/my-shifts/{id}/clock-in`
+
+Operation: `clockInMyShift`  
+Tag: workforce
+
+Every staff role (admin, clinician, triage_nurse, pharmacist, cashier, lab_technician, radiographer, hr_payroll, accountant, research_officer), own records only. Only when the tenant enabled clock in / out (409 otherwise). Records the device time and the server time; scheduled -> active. Audited CLOCK_IN_SHIFT.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+| `If-Match` | header | yes | string |
+| `Idempotency-Key` | header | yes | string |
+
+Request body: `ClockRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `deviceTime` | string or null (date-time) | no |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Updated | MyShiftDetail |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/workforce/my-shifts/{id}/clock-out`
+
+Operation: `clockOutMyShift`  
+Tag: workforce
+
+Every staff role (admin, clinician, triage_nurse, pharmacist, cashier, lab_technician, radiographer, hr_payroll, accountant, research_officer), own records only. active -> completed; device and server time. Audited CLOCK_OUT_SHIFT.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+| `If-Match` | header | yes | string |
+| `Idempotency-Key` | header | yes | string |
+
+Request body: `ClockRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `deviceTime` | string or null (date-time) | no |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Updated | MyShiftDetail |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/workforce/my-shifts/{id}/swap-options`
+
+Operation: `listMyShiftSwapOptions`  
+Tag: workforce
+
+Every staff role (admin, clinician, triage_nurse, pharmacist, cashier, lab_technician, radiographer, hr_payroll, accountant, research_officer), own records only. Colleagues of the same role at the shift's facility (names only) and their upcoming scheduled shifts within 14 days.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Options | SwapOptions |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/workforce/my-shifts/{id}/swap-requests`
+
+Operation: `requestMyShiftSwap`  
+Tag: workforce
+
+Every staff role (admin, clinician, triage_nurse, pharmacist, cashier, lab_technician, radiographer, hr_payroll, accountant, research_officer), own records only. Swap (with a colleague's shift) or cover request for an upcoming scheduled shift; same role only; one open request per shift. The colleague is notified. Audited REQUEST_SHIFT_SWAP.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+| `Idempotency-Key` | header | yes | string |
+
+Request body: `ShiftSwapRequestBody`
+
+| Field | Type | Required |
+|---|---|---|
+| `kind` | string (swap, cover) | yes |
+| `reason` | string or null | no |
+| `targetShiftId` | string or null | no |
+| `targetUserId` | string | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 201 | Requested | ShiftSwap |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/workforce/my-time-off`
+
+Operation: `listMyTimeOff`  
+Tag: workforce
+
+Every staff role (admin, clinician, triage_nurse, pharmacist, cashier, lab_technician, radiographer, hr_payroll, accountant, research_officer), own records only. Newest first. No leave module exists: requests are stored for HR approval.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `cursor` | query | no | string |
+| `limit` | query | no | integer |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Page | TimeOffRequestPage |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/workforce/my-time-off`
+
+Operation: `requestMyTimeOff`  
+Tag: workforce
+
+Every staff role (admin, clinician, triage_nurse, pharmacist, cashier, lab_technician, radiographer, hr_payroll, accountant, research_officer), own records only. Request time off (at most 366 days). HR notified. Audited REQUEST_TIME_OFF.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `Idempotency-Key` | header | yes | string |
+
+Request body: `TimeOffRequestBody`
+
+| Field | Type | Required |
+|---|---|---|
+| `endDate` | string (date) | yes |
+| `reason` | string or null | no |
+| `startDate` | string (date) | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 201 | Requested | TimeOffRequest |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/workforce/my-time-off/{id}/cancellation`
+
+Operation: `cancelMyTimeOff`  
+Tag: workforce
+
+Every staff role (admin, clinician, triage_nurse, pharmacist, cashier, lab_technician, radiographer, hr_payroll, accountant, research_officer), own records only. Cancels a pending request. Audited CANCEL_TIME_OFF.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+| `If-Match` | header | yes | string |
+| `Idempotency-Key` | header | yes | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Updated | TimeOffRequest |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/workforce/my-unavailability`
+
+Operation: `listMyUnavailability`  
+Tag: workforce
+
+Every staff role (admin, clinician, triage_nurse, pharmacist, cashier, lab_technician, radiographer, hr_payroll, accountant, research_officer), own records only. Active unavailable days in [from, to] (dates, at most 92 days).
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `from` | query | no | string (date) |
+| `to` | query | no | string (date) |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Days | UnavailabilityList |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/workforce/my-unavailability`
+
+Operation: `markMyUnavailability`  
+Tag: workforce
+
+Every staff role (admin, clinician, triage_nurse, pharmacist, cashier, lab_technician, radiographer, hr_payroll, accountant, research_officer), own records only. Marks a day unavailable for HR planning (one active per day). Audited RECORD_UNAVAILABILITY.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `Idempotency-Key` | header | yes | string |
+
+Request body: `UnavailabilityBody`
+
+| Field | Type | Required |
+|---|---|---|
+| `day` | string (date) | yes |
+| `note` | string or null | no |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 201 | Recorded | Unavailability |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/workforce/my-unavailability/{id}/withdrawal`
+
+Operation: `withdrawMyUnavailability`  
+Tag: workforce
+
+Every staff role (admin, clinician, triage_nurse, pharmacist, cashier, lab_technician, radiographer, hr_payroll, accountant, research_officer), own records only. Withdraws (never deletes). Audited WITHDRAW_UNAVAILABILITY.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+| `If-Match` | header | yes | string |
+| `Idempotency-Key` | header | yes | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Updated | Unavailability |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
 ### `GET /api/v1/workforce/pay-changes`
 
 Operation: `listPayChanges`  
@@ -1794,6 +2154,218 @@ Request body: `PayrollAdjustmentRemovalRequest`
 | 409 | RFC 9457 problem details | ProblemDetail |
 | default | RFC 9457 problem details | ProblemDetail |
 
+### `GET /api/v1/workforce/shift-self-service-config`
+
+Operation: `getShiftSelfServiceConfig`  
+Tag: workforce
+
+Every staff role (admin, clinician, triage_nurse, pharmacist, cashier, lab_technician, radiographer, hr_payroll, accountant, research_officer), own records only. The tenant's settings (version 0 = never set: everything off).
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Settings | ShiftSelfServiceConfig |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `PUT /api/v1/workforce/shift-self-service-config`
+
+Operation: `setShiftSelfServiceConfig`  
+Tag: workforce
+
+admin or hr_payroll. If-Match = current version (0 the first time). Audited UPDATE_SYSTEM_CONFIG.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `If-Match` | header | yes | string |
+| `Idempotency-Key` | header | yes | string |
+
+Request body: `ShiftSelfServiceConfigBody`
+
+| Field | Type | Required |
+|---|---|---|
+| `clockEnabled` | boolean | no |
+| `clockInOpensMinutes` | integer or null | no |
+| `earlyLeaveGraceMinutes` | integer or null | no |
+| `lateGraceMinutes` | integer or null | no |
+| `reminderLeadMinutes` | integer or null | no |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Settings | ShiftSelfServiceConfig |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/workforce/shift-swaps`
+
+Operation: `listShiftSwaps`  
+Tag: workforce
+
+Every staff role (admin, clinician, triage_nurse, pharmacist, cashier, lab_technician, radiographer, hr_payroll, accountant, research_officer), own records only. box=mine (default) or incoming; box=approvals: admin or hr_payroll (maker-checker: never a party to the request). (default status pending_approval, within the caller's facilities).
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `box` | query | no | string (mine, incoming, approvals) |
+| `status` | query | no | string (pending_colleague, pending_approval, approved, rejected, declined, cancelled) |
+| `cursor` | query | no | string |
+| `limit` | query | no | integer |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Page | ShiftSwapPage |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/workforce/shift-swaps/{id}`
+
+Operation: `getShiftSwap`  
+Tag: workforce
+
+Every staff role (admin, clinician, triage_nurse, pharmacist, cashier, lab_technician, radiographer, hr_payroll, accountant, research_officer), own records only. A party to the request, or an approver of its facility.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Request | ShiftSwap |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/workforce/shift-swaps/{id}/acceptance`
+
+Operation: `acceptShiftSwap`  
+Tag: workforce
+
+Every staff role (admin, clinician, triage_nurse, pharmacist, cashier, lab_technician, radiographer, hr_payroll, accountant, research_officer), own records only. The colleague accepts: pending_colleague -> pending_approval (approvers notified). Audited RESPOND_SHIFT_SWAP.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+| `If-Match` | header | yes | string |
+| `Idempotency-Key` | header | yes | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Updated | ShiftSwap |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/workforce/shift-swaps/{id}/approval`
+
+Operation: `approveShiftSwap`  
+Tag: workforce
+
+admin or hr_payroll (maker-checker: never a party to the request). pending_approval -> approved: the original shift(s) become reassigned and the colleague's new shift(s) are created (409 on overlap). Audited APPROVE_SHIFT_SWAP.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+| `If-Match` | header | yes | string |
+| `Idempotency-Key` | header | yes | string |
+
+Request body: `DecisionNote`
+
+| Field | Type | Required |
+|---|---|---|
+| `note` | string or null | no |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Updated | ShiftSwap |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/workforce/shift-swaps/{id}/cancellation`
+
+Operation: `cancelShiftSwap`  
+Tag: workforce
+
+Every staff role (admin, clinician, triage_nurse, pharmacist, cashier, lab_technician, radiographer, hr_payroll, accountant, research_officer), own records only. The requester withdraws an open request. Audited CANCEL_SHIFT_SWAP.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+| `If-Match` | header | yes | string |
+| `Idempotency-Key` | header | yes | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Updated | ShiftSwap |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/workforce/shift-swaps/{id}/declination`
+
+Operation: `declineShiftSwap`  
+Tag: workforce
+
+Every staff role (admin, clinician, triage_nurse, pharmacist, cashier, lab_technician, radiographer, hr_payroll, accountant, research_officer), own records only. The colleague declines. Audited RESPOND_SHIFT_SWAP.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+| `If-Match` | header | yes | string |
+| `Idempotency-Key` | header | yes | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Updated | ShiftSwap |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/workforce/shift-swaps/{id}/rejection`
+
+Operation: `rejectShiftSwap`  
+Tag: workforce
+
+admin or hr_payroll (maker-checker: never a party to the request). Rejects with a note. Audited REJECT_SHIFT_SWAP.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+| `If-Match` | header | yes | string |
+| `Idempotency-Key` | header | yes | string |
+
+Request body: `DecisionNote`
+
+| Field | Type | Required |
+|---|---|---|
+| `note` | string or null | no |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Updated | ShiftSwap |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
 ### `GET /api/v1/workforce/staff-credentials`
 
 Operation: `listStaffCredentials`  
@@ -2083,7 +2655,7 @@ Admin or clinician. Ordered by start time, newest first. from/to select shifts o
 | Parameter | In | Required | Type |
 |---|---|---|---|
 | `userId` | query | no | string |
-| `status` | query | no | string (scheduled, active, completed, absent) |
+| `status` | query | no | string (scheduled, active, completed, absent, reassigned) |
 | `from` | query | no | string (date-time) |
 | `to` | query | no | string (date-time) |
 | `cursor` | query | no | string |
@@ -2195,6 +2767,105 @@ Admin only. scheduled -> active.
 | Response | Meaning | Schema |
 |---|---|---|
 | 200 | Updated | StaffShift |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/workforce/staff-unavailability`
+
+Operation: `listStaffUnavailability`  
+Tag: workforce
+
+admin or hr_payroll (maker-checker: never a party to the request). Everyone's active unavailable days in [from, to] for planning.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `from` | query | no | string (date) |
+| `to` | query | no | string (date) |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Days | UnavailabilityList |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/workforce/time-off-requests`
+
+Operation: `listTimeOffRequests`  
+Tag: workforce
+
+admin or hr_payroll (maker-checker: never a party to the request). Newest first.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `status` | query | no | string (pending, approved, rejected, cancelled) |
+| `cursor` | query | no | string |
+| `limit` | query | no | integer |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Page | TimeOffRequestPage |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/workforce/time-off-requests/{id}/approval`
+
+Operation: `approveTimeOffRequest`  
+Tag: workforce
+
+admin or hr_payroll (maker-checker: never a party to the request). Decides a pending request (a rejection needs a note). Audited DECIDE_TIME_OFF.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+| `If-Match` | header | yes | string |
+| `Idempotency-Key` | header | yes | string |
+
+Request body: `DecisionNote`
+
+| Field | Type | Required |
+|---|---|---|
+| `note` | string or null | no |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Updated | TimeOffRequest |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/workforce/time-off-requests/{id}/rejection`
+
+Operation: `rejectTimeOffRequest`  
+Tag: workforce
+
+admin or hr_payroll (maker-checker: never a party to the request). Decides a pending request (a rejection needs a note). Audited DECIDE_TIME_OFF.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+| `If-Match` | header | yes | string |
+| `Idempotency-Key` | header | yes | string |
+
+Request body: `DecisionNote`
+
+| Field | Type | Required |
+|---|---|---|
+| `note` | string or null | no |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Updated | TimeOffRequest |
 | 400 | RFC 9457 problem details | ProblemDetail |
 | 403 | RFC 9457 problem details | ProblemDetail |
 | 404 | RFC 9457 problem details | ProblemDetail |
