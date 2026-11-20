@@ -1,0 +1,12 @@
+# Keycloak for hosts whose CPU lacks x86-64-v2 (e.g. budget VPS exposing a generic "QEMU Virtual CPU").
+# The official image is built on UBI 9, whose glibc refuses to start there: "Fatal glibc error: CPU does not support x86-64-v2".
+# This repackages the SAME Keycloak distribution, unmodified, on an Ubuntu-based Java 21 runtime that has no such requirement.
+# Used only through docker-compose.oldcpu.yml; hosts with a normal CPU keep the official image from docker-compose.yml.
+ARG KEYCLOAK_VERSION=26.0
+FROM quay.io/keycloak/keycloak:${KEYCLOAK_VERSION} AS dist
+
+FROM eclipse-temurin:21-jre-jammy
+COPY --from=dist --chown=1000:0 /opt/keycloak /opt/keycloak
+USER 1000
+EXPOSE 8080
+ENTRYPOINT ["/opt/keycloak/bin/kc.sh"]

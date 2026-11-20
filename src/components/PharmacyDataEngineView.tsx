@@ -56,7 +56,7 @@ import {
 } from 'lucide-react';
 import { offlineDb } from '../db/offlineSqlEngine.ts';
 import { problemMessage } from '../api/moduleSource';
-import { auth } from '../lib/firebase.ts';
+import { firebaseIdTokenOrNull } from '../lib/firebaseConfig.ts';
 import { useModuleApi } from '../api/dataSourceCommon';
 import {
   createResearchExportsApi, createExportJobsApi, createNerScrubApi, facilityIdsFor, javaExportFormat, needsFacilityPick, savePipelineOnServer,
@@ -310,10 +310,8 @@ export const PharmacyDataEngineView: React.FC<PharmacyDataEngineViewProps> = ({
       headers['x-opes-stepup-token'] = stepUpSession.token;
     }
     try {
-      if (auth?.currentUser) {
-        const token = await auth.currentUser.getIdToken();
-        if (token) headers['Authorization'] = `Bearer ${token}`;
-      }
+      const token = await firebaseIdTokenOrNull();
+      if (token) headers['Authorization'] = `Bearer ${token}`;
     } catch {
       // Fall back to institutional session headers
     }

@@ -7,7 +7,11 @@
 import { initializeApp, getApps } from 'firebase/app';
 import { getAuth, GoogleAuthProvider } from 'firebase/auth';
 import { getFirestore, doc, getDocFromServer } from 'firebase/firestore';
-import firebaseConfig from '../../firebase-applet-config.json';
+import { firebaseConfig as optionalConfig } from './firebaseConfig.ts';
+
+// Only imported (dynamically) when firebaseEnabled(); a missing config here is a wiring bug, not a deployment option.
+if (!optionalConfig) throw new Error('firebase-applet-config.json is not present: Firebase is disabled in this build (use Keycloak sign-in).');
+const firebaseConfig = optionalConfig;
 
 const app = getApps().length ? getApps()[0] : initializeApp(firebaseConfig);
 
