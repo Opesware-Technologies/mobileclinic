@@ -163,7 +163,7 @@ const s = StyleSheet.create({
   chip: { flexDirection: 'row', alignItems: 'center', gap: 4, borderRadius: radius.pill, borderWidth: 1, borderColor: colors.hairline, backgroundColor: colors.white, paddingHorizontal: space.s, paddingVertical: 2 },
   inputWrap: { minHeight: 52, flexDirection: 'row', alignItems: 'center', borderWidth: 1, borderColor: colors.border, borderRadius: radius.input, backgroundColor: colors.white },
   focused: { borderColor: colors.teal, borderWidth: 2 },
-  input: { flex: 1, minWidth: 0, minHeight: 50, paddingHorizontal: space.m, color: colors.text, fontSize: 17 },
+  input: { flex: 1, minWidth: 0, minHeight: 50, paddingHorizontal: space.m, color: colors.text, fontSize: 17, outlineWidth: 0 } as object,
   prefix: { flexDirection: 'row', alignItems: 'center', gap: 2, minHeight: MIN_TOUCH, paddingLeft: space.m, paddingRight: space.s, borderRightWidth: 1, borderRightColor: colors.hairline },
   eye: { width: MIN_TOUCH + 4, minHeight: MIN_TOUCH, alignItems: 'center', justifyContent: 'center' },
   countryRow: { flexDirection: 'row', alignItems: 'center', gap: space.m, minHeight: MIN_TOUCH + 4, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.hairline },

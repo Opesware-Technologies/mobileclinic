@@ -21,3 +21,12 @@ Requirements: HTTPS with a valid certificate, no redirects on these two URLs, HT
 
 Verify: `adb shell pm get-app-links com.opeshealth.medicabria` (state `verified`); on iOS, Settings > Developer > Universal Links diagnostics.
 Development builds against a local Keycloak need their own redirect URI on a separate dev client, never on the production client.
+
+## Passkeys (native sign-in)
+
+The app signs in with passkeys for the relying party `opes.native-auth.webauthn.rp-id` (default `medicabria.com`):
+- iOS: the app declares `webcredentials:<host>` (mobile/app.config.ts); `apple-app-site-association` must contain
+  `"webcredentials": { "apps": ["<TEAM_ID>.com.opeshealth.medicabria"] }` next to `applinks`.
+- Android: `assetlinks.json` must list BOTH relations for the app's statement:
+  `"relation": ["delegate_permission/common.handle_all_urls", "delegate_permission/common.get_login_creds"]`, and the server's
+  `opes.native-auth.webauthn.android-apk-key-hashes` must hold the base64url SHA-256 of the same signing certificates.
