@@ -132,3 +132,12 @@ describe('screen', () => {
     expect(mockCalls.filter((c) => c.path === '/api/v1/workforce/my-achievements').map((c) => (c.body as { period: string }).period)).toEqual(['month', 'week']);
   });
 });
+
+describe('initials', () => {
+  it('skips words that do not start with a letter', () => {
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const { initials } = require('../src/achievements/profile');
+    expect(initials('Amina Ndongo (demo)')).toBe('AN');
+    expect(initials('Élodie')).toBe('É');
+  });
+});

@@ -75,7 +75,8 @@ function audit() {
     const isIcon = /ionicons/i.test(s.fontFamily);
     const hasText = [...el.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim());
     if (hasText && !isIcon) {
-      if (parseFloat(s.fontSize) < 13) out.push(`small text ${s.fontSize}: "${label(el)}"`);
+      // the share-card preview is a scaled picture of a 1080-unit image (one accessible label for the whole card), not reading text
+      if (parseFloat(s.fontSize) < 13 && !el.closest('[data-testid="achievement-card"]')) out.push(`small text ${s.fontSize}: "${label(el)}"`);
       const r = el.getBoundingClientRect();
       if (r.right > vw + 1 && !inHScroller(el)) out.push(`overflow: "${label(el)}" right=${Math.round(r.right)} > ${vw}`);
     }
