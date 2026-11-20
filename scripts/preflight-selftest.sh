@@ -46,7 +46,14 @@ expect 1 native-broker-secret-missing     OPES_NATIVE_BROKER_SECRET=__UNSET__
 expect 1 native-broker-secret-placeholder OPES_NATIVE_BROKER_SECRET=change-me-placeholder-0123456789abcdef
 expect 1 native-broker-secret-short       OPES_NATIVE_BROKER_SECRET=synthetic-short
 expect 1 native-enabled-incomplete        OPES_NATIVE_AUTH_ENABLED=true
-expect 0 native-enabled-complete          OPES_NATIVE_AUTH_ENABLED=true OPES_NATIVE_VERIFY_SECRET=synthetic-native-verify-secret-0123456789abcdef OPES_NATIVE_TOTP_KEY=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA= OPES_NATIVE_AUTH_KEYCLOAK_BASE_URL=http://keycloak:8080/auth
+expect 0 native-enabled-complete          OPES_NATIVE_AUTH_ENABLED=true OPES_NATIVE_VERIFY_SECRET=synthetic-native-verify-secret-0123456789abcdef OPES_NATIVE_TOTP_KEY=sRGtt3JOX8gd7SdY6A/BcNWQmaUNrF2ecXvZAQ/25a4= OPES_NATIVE_AUTH_KEYCLOAK_BASE_URL=http://keycloak:8080/auth
+expect 1 native-broker-secret-low-entropy OPES_NATIVE_BROKER_SECRET=abababababababababababababababababababab
+expect 1 native-verify-placeholder        OPES_NATIVE_AUTH_ENABLED=true OPES_NATIVE_VERIFY_SECRET=change-me-placeholder-0123456789abcdef OPES_NATIVE_TOTP_KEY=sRGtt3JOX8gd7SdY6A/BcNWQmaUNrF2ecXvZAQ/25a4= OPES_NATIVE_AUTH_KEYCLOAK_BASE_URL=http://keycloak:8080/auth
+expect 1 native-verify-e2e-placeholder    OPES_NATIVE_AUTH_ENABLED=true OPES_NATIVE_VERIFY_SECRET=e2e-verify-placeholder OPES_NATIVE_TOTP_KEY=sRGtt3JOX8gd7SdY6A/BcNWQmaUNrF2ecXvZAQ/25a4= OPES_NATIVE_AUTH_KEYCLOAK_BASE_URL=http://keycloak:8080/auth
+expect 1 native-verify-low-entropy        OPES_NATIVE_AUTH_ENABLED=true OPES_NATIVE_VERIFY_SECRET=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa OPES_NATIVE_TOTP_KEY=sRGtt3JOX8gd7SdY6A/BcNWQmaUNrF2ecXvZAQ/25a4= OPES_NATIVE_AUTH_KEYCLOAK_BASE_URL=http://keycloak:8080/auth
+expect 1 native-verify-equals-broker      OPES_NATIVE_AUTH_ENABLED=true OPES_NATIVE_VERIFY_SECRET=synthetic-native-broker-secret-0123456789abcdef OPES_NATIVE_TOTP_KEY=sRGtt3JOX8gd7SdY6A/BcNWQmaUNrF2ecXvZAQ/25a4= OPES_NATIVE_AUTH_KEYCLOAK_BASE_URL=http://keycloak:8080/auth
+expect 1 native-totp-key-zero             OPES_NATIVE_AUTH_ENABLED=true OPES_NATIVE_VERIFY_SECRET=synthetic-native-verify-secret-0123456789abcdef OPES_NATIVE_TOTP_KEY=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA= OPES_NATIVE_AUTH_KEYCLOAK_BASE_URL=http://keycloak:8080/auth
+expect 1 native-totp-key-placeholder      OPES_NATIVE_AUTH_ENABLED=true OPES_NATIVE_VERIFY_SECRET=synthetic-native-verify-secret-0123456789abcdef OPES_NATIVE_TOTP_KEY=e2e-totp-placeholder OPES_NATIVE_AUTH_KEYCLOAK_BASE_URL=http://keycloak:8080/auth
 expect 1 missing-audience                  OPES_KEYCLOAK_AUDIENCE=__UNSET__
 expect 1 issuer-without-realm-path         OPES_JWT_ISSUER_URI=https://idp.internal.invalid/auth
 expect 1 issuer-trailing-slash             OPES_JWT_ISSUER_URI=https://idp.internal.invalid/realms/opes/

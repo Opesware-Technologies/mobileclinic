@@ -129,6 +129,19 @@ def require_set(key, why, secret=True, bad_values=()):
         ok(f"{key} set ({src}){'' if secret else ' = ' + v}")
     return v
 
+def low_entropy(v):
+    """True for values that are clearly not random: few distinct characters or < 3.5 bits/character (openssl rand output has ~5.5-6)."""
+    import math
+    from collections import Counter
+    v = v.strip()
+    if not v:
+        return True
+    c = Counter(v)
+    h = -sum(n / len(v) * math.log2(n / len(v)) for n in c.values())
+    return len(c) < 16 or h < 3.5
+
+NATIVE_PLACEHOLDERS = ("e2e-broker-placeholder", "e2e-verify-placeholder", "e2e-totp-placeholder")
+
 # --- 1. authentication ---------------------------------------------------------------------------------------------------------------
 mode, msrc = get("opes.security.mode")
 if mode in ("keycloak", "firebase"):
@@ -151,19 +164,29 @@ if iss and not iss.lower().startswith("https://"):
 require_set("opes.security.step-up-secret", "step-up MFA signing secret (value only via secret manager)")
 # Native in-app sign-in broker (feat/native-auth): the confidential Keycloak client secret lives only on the server (generated with openssl there).
 nb = require_set("OPES_NATIVE_BROKER_SECRET", "secret of the confidential Keycloak client medicabria-native-broker (openssl rand -base64 48 on the server; never in the app or git)",
-                 bad_values=("e2e-broker-placeholder",))
+                 bad_values=NATIVE_PLACEHOLDERS)
 if nb and nb.strip() and len(nb.strip()) < 32:
     fail("OPES_NATIVE_BROKER_SECRET is too short (32+ characters expected)")
+elif nb and nb.strip() and low_entropy(nb):
+    fail("OPES_NATIVE_BROKER_SECRET looks low-entropy (generate it with openssl rand -base64 48)")
 nae, _ = get("opes.native-auth.enabled")
 if nae is not None and truthy(nae):
-    nv = require_set("OPES_NATIVE_VERIFY_SECRET", "secret of the confidential Keycloak client medicabria-native-verify (password check only)")
+    # same placeholder deny-list as the broker secret, plus length and entropy checks (security review of PR #342, finding 9)
+    nv = require_set("OPES_NATIVE_VERIFY_SECRET", "secret of the confidential Keycloak client medicabria-native-verify (password check only)", bad_values=NATIVE_PLACEHOLDERS)
     if nv and nv.strip() and len(nv.strip()) < 32:
         fail("OPES_NATIVE_VERIFY_SECRET is too short (32+ characters expected)")
-    nk = require_set("OPES_NATIVE_TOTP_KEY", "AES-256 key of app-enrolled TOTP seeds (openssl rand -base64 32)")
+    elif nv and nv.strip() and low_entropy(nv):
+        fail("OPES_NATIVE_VERIFY_SECRET looks low-entropy (generate it with openssl rand -base64 48)")
+    if nv and nb and nv.strip() == nb.strip():
+        fail("OPES_NATIVE_VERIFY_SECRET must differ from OPES_NATIVE_BROKER_SECRET")
+    nk = require_set("OPES_NATIVE_TOTP_KEY", "AES-256 key of app-enrolled TOTP seeds (openssl rand -base64 32)", bad_values=NATIVE_PLACEHOLDERS)
     try:
         import base64
-        if nk and len(base64.b64decode(nk.strip(), validate=True)) != 32:
+        raw = base64.b64decode(nk.strip(), validate=True) if nk else b""
+        if nk and len(raw) != 32:
             fail("OPES_NATIVE_TOTP_KEY must be base64 of exactly 32 bytes")
+        elif nk and len(set(raw)) < 16:
+            fail("OPES_NATIVE_TOTP_KEY looks low-entropy (fewer than 16 distinct bytes; generate it with openssl rand -base64 32)")
     except Exception:
         fail("OPES_NATIVE_TOTP_KEY must be base64 of exactly 32 bytes")
     require_set("opes.native-auth.keycloak.base-url", "Keycloak base URL the broker calls server-side (e.g. http://keycloak:8080/auth)", secret=False)
