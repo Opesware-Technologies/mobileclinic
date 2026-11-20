@@ -26,5 +26,7 @@ public interface MobileNotesRepository {
     Optional<ProgressNote> findNote(String tenantId, String id);
     void insertNote(String tenantId, ProgressNote n);
     boolean signNote(String tenantId, String id, Instant at, long expectedVersion);
+    /** Replaces the sections of a DRAFT note (server autosave / continue on another device); version + 1. */
+    boolean updateDraftNote(String tenantId, String id, String template, String subjective, String objective, String assessment, String plan, long expectedVersion);
     List<ProgressNote> notesForPatient(String tenantId, String patientId, int limit);
 }

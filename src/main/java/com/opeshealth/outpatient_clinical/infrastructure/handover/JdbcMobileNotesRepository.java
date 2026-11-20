@@ -88,6 +88,12 @@ public class JdbcMobileNotesRepository implements MobileNotesRepository {
     }
 
     @Override
+    public boolean updateDraftNote(String t, String id, String template, String s, String o, String a, String p, long expected) {
+        return jdbc.update("update outpatient_clinical.progress_note set template = ?, subjective = ?, objective = ?, assessment = ?, plan = ?, version = version + 1"
+                + " where tenant_id = ? and id = ? and version = ? and status = 'draft'", template, s, o, a, p, t, id, expected) == 1;
+    }
+
+    @Override
     public List<ProgressNote> notesForPatient(String t, String patientId, int limit) {
         return jdbc.query("select " + N + " from outpatient_clinical.progress_note where tenant_id = ? and patient_id = ? order by created_at desc, id desc limit ?",
                 JdbcMobileNotesRepository::note, t, patientId, limit);
