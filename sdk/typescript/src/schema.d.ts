@@ -39311,6 +39311,13 @@ export interface components {
             route: string;
             /** @default false */
             timeCritical: boolean;
+            /**
+             * @description As-needed order
+             * @default false
+             */
+            prn: boolean;
+            /** @description Prescriber's minimum interval between PRN doses; only on a PRN order; never defaulted */
+            prnMinIntervalMinutes?: number | null;
             scheduledTimes: string[];
         };
         EmarOrder: {
@@ -39327,6 +39334,9 @@ export interface components {
             orderedBy?: string;
             /** Format: date-time */
             createdAt?: string;
+            prn?: boolean;
+            /** @description As written by the prescriber; null when not on the order */
+            prnMinIntervalMinutes?: number | null;
         };
         EmarTask: {
             id: string;

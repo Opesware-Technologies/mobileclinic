@@ -15,7 +15,7 @@ import org.springframework.jdbc.core.RowMapper;
 public class JdbcEmarRepository implements EmarRepository {
     private static Instant ts(java.sql.ResultSet rs, String c) throws java.sql.SQLException { Timestamp t = rs.getTimestamp(c); return t == null ? null : t.toInstant(); }
     private static final RowMapper<Order> OMAP = (rs, i) -> new Order(rs.getString("id"), rs.getString("facility_id"), rs.getString("patient_id"), rs.getString("drug_code"), rs.getString("drug_name"), rs.getString("drug_class"),
-            rs.getBigDecimal("dose_value"), rs.getString("dose_unit"), rs.getString("route"), rs.getBoolean("time_critical"), rs.getString("ordered_by"), ts(rs, "created_at"));
+            rs.getBigDecimal("dose_value"), rs.getString("dose_unit"), rs.getString("route"), rs.getBoolean("time_critical"), rs.getString("ordered_by"), ts(rs, "created_at"), rs.getBoolean("prn"), (Integer) rs.getObject("prn_min_interval_minutes", Integer.class));
     private static final RowMapper<Administration> AMAP = (rs, i) -> new Administration(rs.getString("id"), rs.getString("order_id"), rs.getString("facility_id"), rs.getString("patient_id"), ts(rs, "scheduled_at"), rs.getString("status"),
             rs.getString("reason_code"), rs.getString("reason_note"), ts(rs, "administered_at"), rs.getString("administered_by"), rs.getString("second_checker"), (Boolean) rs.getObject("within_window"), rs.getString("late_reason"));
     private final JdbcTemplate jdbc;
@@ -55,8 +55,8 @@ public class JdbcEmarRepository implements EmarRepository {
 
     @Override
     public void insertOrder(String t, Order o) {
-        jdbc.update("insert into orders_medication.emar_order (tenant_id, id, facility_id, patient_id, drug_code, drug_name, drug_class, dose_value, dose_unit, route, time_critical, ordered_by, created_at) values (?,?,?,?,?,?,?,?,?,?,?,?,?)",
-                t, o.id(), o.facilityId(), o.patientId(), o.drugCode(), o.drugName(), o.drugClass(), o.doseValue(), o.doseUnit(), o.route(), o.timeCritical(), o.orderedBy(), Timestamp.from(o.createdAt()));
+        jdbc.update("insert into orders_medication.emar_order (tenant_id, id, facility_id, patient_id, drug_code, drug_name, drug_class, dose_value, dose_unit, route, time_critical, ordered_by, created_at, prn, prn_min_interval_minutes) values (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+                t, o.id(), o.facilityId(), o.patientId(), o.drugCode(), o.drugName(), o.drugClass(), o.doseValue(), o.doseUnit(), o.route(), o.timeCritical(), o.orderedBy(), Timestamp.from(o.createdAt()), o.prn(), o.prnMinIntervalMinutes());
     }
 
     @Override

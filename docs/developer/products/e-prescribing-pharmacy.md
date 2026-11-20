@@ -425,6 +425,8 @@ Request body: `EmarOrderRequest`
 | `drugCode` | string | yes |
 | `drugName` | string | yes |
 | `patientId` | string | yes |
+| `prn` | boolean | no |
+| `prnMinIntervalMinutes` | integer or null | no |
 | `route` | string | yes |
 | `scheduledTimes` | array of string (date-time) | yes |
 | `timeCritical` | boolean | no |

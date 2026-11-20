@@ -21,8 +21,8 @@ import org.springframework.web.bind.annotation.*;
 @RequestMapping("/api/v1/orders-medication/emar")
 @ConditionalOnProperty(name = "opes.api.v1.enabled", havingValue = "true")
 public class EmarController {
-    public record OrderRequest(String patientId, String drugCode, String drugName, String drugClass, BigDecimal doseValue, String doseUnit, String route, Boolean timeCritical, List<String> scheduledTimes) {}
-    public record OrderView(String id, String facilityId, String patientId, String drugCode, String drugName, String drugClass, BigDecimal doseValue, String doseUnit, String route, boolean timeCritical, String orderedBy, String createdAt) {}
+    public record OrderRequest(String patientId, String drugCode, String drugName, String drugClass, BigDecimal doseValue, String doseUnit, String route, Boolean timeCritical, List<String> scheduledTimes, Boolean prn, Integer prnMinIntervalMinutes) {}
+    public record OrderView(String id, String facilityId, String patientId, String drugCode, String drugName, String drugClass, BigDecimal doseValue, String doseUnit, String route, boolean timeCritical, String orderedBy, String createdAt, boolean prn, Integer prnMinIntervalMinutes) {}
     public record TaskView(String id, String orderId, String facilityId, String patientId, String scheduledAt, String status, String reasonCode, String reasonNote, String administeredAt, String administeredBy, String secondChecker, Boolean withinWindow, String lateReason) {}
     public record OrderWithTasksView(OrderView order, List<TaskView> tasks) {}
     public record AdministerRequest(String identificationMethod, String wristbandCode, String patientId, String identificationOverrideReason, Boolean identityConfirmed,
@@ -66,7 +66,7 @@ public class EmarController {
 
     private static String key(String k) { if (k == null || k.isBlank()) throw new StockException(Kind.INVALID, "Idempotency-Key header is required"); return k; }
 
-    static OrderView view(Order o) { return new OrderView(o.id(), o.facilityId(), o.patientId(), o.drugCode(), o.drugName(), o.drugClass(), o.doseValue(), o.doseUnit(), o.route(), o.timeCritical(), o.orderedBy(), o.createdAt().toString()); }
+    static OrderView view(Order o) { return new OrderView(o.id(), o.facilityId(), o.patientId(), o.drugCode(), o.drugName(), o.drugClass(), o.doseValue(), o.doseUnit(), o.route(), o.timeCritical(), o.orderedBy(), o.createdAt().toString(), o.prn(), o.prnMinIntervalMinutes()); }
 
     static TaskView view(Administration a) {
         return new TaskView(a.id(), a.orderId(), a.facilityId(), a.patientId(), a.scheduledAt().toString(), a.status(), a.reasonCode(), a.reasonNote(), a.administeredAt() == null ? null : a.administeredAt().toString(), a.administeredBy(), a.secondChecker(), a.withinWindow(), a.lateReason());
@@ -81,7 +81,7 @@ public class EmarController {
         key(k);
         List<Instant> times;
         try { times = in.scheduledTimes() == null ? null : in.scheduledTimes().stream().map(Instant::parse).toList(); } catch (java.time.format.DateTimeParseException e) { throw new StockException(Kind.INVALID, "scheduledTimes must be ISO-8601 instants"); }
-        var r = service.createOrder(ctx, new OrderInput(in.patientId(), in.drugCode(), in.drugName(), in.drugClass(), in.doseValue(), in.doseUnit(), in.route(), Boolean.TRUE.equals(in.timeCritical()), times), k);
+        var r = service.createOrder(ctx, new OrderInput(in.patientId(), in.drugCode(), in.drugName(), in.drugClass(), in.doseValue(), in.doseUnit(), in.route(), Boolean.TRUE.equals(in.timeCritical()), times, Boolean.TRUE.equals(in.prn()), in.prnMinIntervalMinutes()), k);
         return new OrderWithTasksView(view(r.order()), r.tasks().stream().map(EmarController::view).toList());
     }
 

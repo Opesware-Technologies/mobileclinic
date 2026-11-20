@@ -31,7 +31,11 @@ public class EmarService {
     public static final Set<String> ORDER_ROLES = Set.of("admin", "clinician");
     public static final Set<String> CONFIG_ROLES = Set.of("admin");
     public record PatientRef(String id, String facilityId) {}
-    public record OrderInput(String patientId, String drugCode, String drugName, String drugClass, BigDecimal doseValue, String doseUnit, String route, boolean timeCritical, List<Instant> scheduledTimes) {}
+    public record OrderInput(String patientId, String drugCode, String drugName, String drugClass, BigDecimal doseValue, String doseUnit, String route, boolean timeCritical, List<Instant> scheduledTimes, boolean prn, Integer prnMinIntervalMinutes) {
+        public OrderInput(String patientId, String drugCode, String drugName, String drugClass, BigDecimal doseValue, String doseUnit, String route, boolean timeCritical, List<Instant> scheduledTimes) {
+            this(patientId, drugCode, drugName, drugClass, doseValue, doseUnit, route, timeCritical, scheduledTimes, false, null);
+        }
+    }
     /**
      * What the nurse presents at the bedside. Patient: identificationMethod "wristband_scan" with the scanned wristbandCode (server resolves it), or "manual_override"
      * with the patientId and an identificationOverrideReason (audited). identityConfirmed = the nurse confirmed two identifiers (name + DOB/MRN) with the patient.
@@ -163,6 +167,8 @@ public class EmarService {
         requireRole(ctx, ORDER_ROLES);
         if (in == null || blank(in.patientId()) || blank(in.drugCode()) || blank(in.drugName()) || blank(in.doseUnit()) || blank(in.route())) throw new StockException(Kind.INVALID, "patientId, drugCode, drugName, doseUnit and route are required");
         if (in.doseValue() == null || in.doseValue().signum() <= 0) throw new StockException(Kind.INVALID, "doseValue must be positive");
+        if (!in.prn() && in.prnMinIntervalMinutes() != null) throw new StockException(Kind.INVALID, "prnMinIntervalMinutes is only allowed on a PRN order");
+        if (in.prnMinIntervalMinutes() != null && (in.prnMinIntervalMinutes() < 1 || in.prnMinIntervalMinutes() > 10080)) throw new StockException(Kind.INVALID, "prnMinIntervalMinutes must be 1-10080");
         if (in.scheduledTimes() == null || in.scheduledTimes().isEmpty() || in.scheduledTimes().size() > 200) throw new StockException(Kind.INVALID, "1-200 scheduledTimes are required");
         return tx.execute(ctx, () -> {
             String hash = null;
@@ -178,7 +184,7 @@ public class EmarService {
             }
             PatientRef p = lookup.find(ctx, in.patientId()).orElseThrow(() -> new StockException(Kind.NOT_FOUND, "patient not found"));
             if (!ctx.canAccessFacility(p.facilityId())) throw new StockException(Kind.FACILITY_FORBIDDEN, "facility not allowed");
-            Order o = new Order(UUID.randomUUID().toString(), p.facilityId(), p.id(), in.drugCode().trim(), in.drugName().trim(), blank(in.drugClass()) ? null : in.drugClass().trim(), in.doseValue(), in.doseUnit().trim(), in.route().trim(), in.timeCritical(), ctx.actorId(), now());
+            Order o = new Order(UUID.randomUUID().toString(), p.facilityId(), p.id(), in.drugCode().trim(), in.drugName().trim(), blank(in.drugClass()) ? null : in.drugClass().trim(), in.doseValue(), in.doseUnit().trim(), in.route().trim(), in.timeCritical(), ctx.actorId(), now(), in.prn(), in.prnMinIntervalMinutes());
             repo.insertOrder(ctx.tenantId(), o);
             for (Instant at : in.scheduledTimes()) repo.insertAdministration(ctx.tenantId(), new Administration(UUID.randomUUID().toString(), o.id(), o.facilityId(), o.patientId(), at.truncatedTo(ChronoUnit.MICROS), "scheduled", null, null, null, null, null, null, null));
             audit.record(ctx, o.facilityId(), "UPDATE_PATIENT", o.patientId(), "eMAR order " + o.id() + " created with " + in.scheduledTimes().size() + " scheduled administrations");

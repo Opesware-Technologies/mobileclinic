@@ -32,7 +32,11 @@ public final class Emar {
 
     public record HighAlert(String drugKey, String label, String source, String createdBy, Instant createdAt) {}
 
-    public record Order(String id, String facilityId, String patientId, String drugCode, String drugName, String drugClass, BigDecimal doseValue, String doseUnit, String route, boolean timeCritical, String orderedBy, Instant createdAt) {}
+    public record Order(String id, String facilityId, String patientId, String drugCode, String drugName, String drugClass, BigDecimal doseValue, String doseUnit, String route, boolean timeCritical, String orderedBy, Instant createdAt, boolean prn, Integer prnMinIntervalMinutes) {
+        public Order(String id, String facilityId, String patientId, String drugCode, String drugName, String drugClass, BigDecimal doseValue, String doseUnit, String route, boolean timeCritical, String orderedBy, Instant createdAt) {
+            this(id, facilityId, patientId, drugCode, drugName, drugClass, doseValue, doseUnit, route, timeCritical, orderedBy, createdAt, false, null);
+        }
+    }
 
     public record Administration(String id, String orderId, String facilityId, String patientId, Instant scheduledAt, String status, String reasonCode, String reasonNote,
                                  Instant administeredAt, String administeredBy, String secondChecker, Boolean withinWindow, String lateReason) {}

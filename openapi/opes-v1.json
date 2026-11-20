@@ -138772,6 +138772,20 @@
             "type": "boolean",
             "default": false
           },
+          "prn": {
+            "type": "boolean",
+            "default": false,
+            "description": "As-needed order"
+          },
+          "prnMinIntervalMinutes": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 1,
+            "maximum": 10080,
+            "description": "Prescriber's minimum interval between PRN doses; only on a PRN order; never defaulted"
+          },
           "scheduledTimes": {
             "type": "array",
             "items": {
@@ -138836,6 +138850,16 @@
           "createdAt": {
             "type": "string",
             "format": "date-time"
+          },
+          "prn": {
+            "type": "boolean"
+          },
+          "prnMinIntervalMinutes": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "As written by the prescriber; null when not on the order"
           }
         }
       },

@@ -255,4 +255,17 @@ class EmarTest {
         assertThat(tx.execute(admin, () -> app.queryForObject("select second_check_method || '|' || (witnessed_at = ?) || '|' || recorded_offline from orders_medication.emar_administration where tenant_id = 'ten_m2' and id = ?",
                 String.class, java.sql.Timestamp.from(bedside.truncatedTo(ChronoUnit.MICROS)), t.id()))).isEqualTo("witness_pin_offline|true|true");
     }
+
+    @Test
+    void prnFieldsComeFromTheOrderAndAreNeverInvented() {
+        var admin = ctx("ten_m3", "admin", "adm");
+        var prn = svc.createOrder(admin, new OrderInput("p1", "para", "Paracetamol", null, new BigDecimal("500"), "mg", "oral", false, List.of(Instant.now()), true, 240), "prn1");
+        assertThat(svc.order(admin, prn.order().id()).order().prn()).isTrue();
+        assertThat(svc.order(admin, prn.order().id()).order().prnMinIntervalMinutes()).isEqualTo(240);
+        var noInterval = svc.createOrder(admin, new OrderInput("p1", "para", "Paracetamol", null, new BigDecimal("500"), "mg", "oral", false, List.of(Instant.now()), true, null), "prn2");
+        assertThat(svc.order(admin, noInterval.order().id()).order().prnMinIntervalMinutes()).isNull();
+        var regular = svc.createOrder(admin, order("reg", null, Instant.now(), false), "prn3");
+        assertThat(regular.order().prn()).isFalse();
+        assertThat(fail(() -> svc.createOrder(admin, new OrderInput("p1", "x", "X", null, new BigDecimal("1"), "mg", "oral", false, List.of(Instant.now()), false, 60), "prn4")).kind()).isEqualTo(Kind.INVALID);
+    }
 }
