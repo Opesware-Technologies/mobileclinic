@@ -48,6 +48,12 @@ const SCREENS = [
   ['patient', '/appointment/a1'], ['patient', '/appointment/request'], ['patient', '/bill/v1'], ['patient', '/document/d1'], ['patient', '/result/r1'],
   ['patient', '/messages'], ['patient', '/compose'], ['patient', '/preferences'], ['patient', '/receipt/pay1'], ['patient', '/message/m1'],
   ['admin', '/'], ['triage_nurse', '/settings'], ['triage_nurse', '/about'], ['triage_nurse', '/sync'], ['triage_nurse', '/verify'], ['pharmacist', '/emar'],
+  // mobile wave 1 routes: results loop (W4), pharmacy (W5), app shell (W8), flows + handover (W10)
+  ['clinician', '/result/l2'], ['pharmacist', '/pharmacy/w1'], ['pharmacist', '/pharmacy/scan'],
+  ['triage_nurse', '/onboarding'], ['triage_nurse', '/facility'], ['triage_nurse', '/consent'], ['patient', '/consent/rights'], ['triage_nurse', '/help'], ['triage_nurse', '/help/licences'],
+  ['triage_nurse', '/help/report'], ['triage_nurse', '/maintenance'], ['triage_nurse', '/update'], ['triage_nurse', '/session-expired'],
+  ['triage_nurse', '/handovers'], ['triage_nurse', '/handover/h1'], ['triage_nurse', '/handover/new?patientId=p2'], ['clinician', '/progress-note?patientId=p2'],
+  ['clinician', '/notification/n1'], ['clinician', '/inbox-task/i1'], ['admin', '/notifications'], ['triage_nurse', '/sync-item/q1'],
 ];
 const VIEWPORTS = [[320, 640], [360, 760], [390, 844], [430, 932], [844, 390], [768, 1024], [1024, 1366], [1366, 1024]];
 const langs = (process.env.AUDIT_LANGS ?? 'en,fr').split(',');

@@ -181,6 +181,32 @@ class EmarTest {
     }
 
     @Test
+    void scanResolvesThroughTheProductMasterFirstAndFallsBackToTheEmarBarcodeTable() {
+        // integration W1+W5: product_identifier (barcode -> facility stock item -> its ATC/SNOMED code) is checked first; emar_product_barcode is the fallback
+        var master = new EmarService(tx, new JdbcEmarRepository(app), new EmarService.PatientLookup() {
+            @Override public Optional<PatientRef> find(TenantContext c, String id) { return Optional.of(new PatientRef(id, "f1")); }
+            @Override public Optional<String> wristbandPatient(TenantContext c, String code) { return code.startsWith("WB-") ? Optional.of(code.substring(3)) : Optional.empty(); }
+            @Override public List<String> allergies(TenantContext c, String id) { return List.of(); }
+        }, new JdbcIdempotencyKeys(app), Clock.systemUTC())
+                .withProductIdentifiers(new com.opeshealth.orders_medication.infrastructure.JdbcProductIdentifierRepository(app));
+        var admin = ctx("ten_m4", "admin", "adm4");
+        var nurse = ctx("ten_m4", "triage_nurse", "n4");
+        tx.execute(admin, () -> {
+            String ins = "insert into orders_medication.product_identifier (tenant_id, id, facility_id, item_name, kind, value, created_by, created_at) values ('ten_m4', ?, 'f1', 'Ceftriaxone 1 g (synthetic)', ?, ?, 'adm4', now())";
+            app.update(ins, "pi1", "barcode", "5012345678900");        // stored as EAN-13 by pharmacy; the scan arrives as a GS1 GTIN-14
+            app.update(ins, "pi2", "atc", "J01DD04");
+            return null;
+        });
+        master.addProductBarcode(admin, "4006381333931", "para", "Paracetamol 500 mg", null, null);   // legacy eMAR table only
+        var t = master.createOrder(admin, new OrderInput("p1", "J01DD04", "Ceftriaxone", null, new BigDecimal("1"), "g", "iv", false, List.of(Instant.now())), "pm-o").tasks().get(0);
+        java.util.function.Function<String, Presented> scan = code -> new Presented("wristband_scan", "WB-p1", null, null, true, code, null, null, new BigDecimal("1"), "g", "iv", null, null, null);
+        assertThat(fail(() -> master.administer(nurse, t.id(), scan.apply("4006381333931"), "pm")).getMessage()).contains("wrong drug").contains("Paracetamol");   // fallback table answered
+        assertThat(fail(() -> master.administer(nurse, t.id(), scan.apply("(01)05012345678900(17)200131"), "pm")).getMessage()).contains("expired");          // GS1 expiry still enforced
+        assertThat(fail(() -> master.administer(nurse, t.id(), scan.apply("0000000000000"), "pm")).getMessage()).contains("not registered");
+        assertThat(master.administer(nurse, t.id(), scan.apply("(01)05012345678900(17)301231"), "pm").status()).isEqualTo("given");                          // product master answered
+    }
+
+    @Test
     void allergyCheckWarnsOrStops() {
         var admin = ctx("ten_m4", "admin", "adm");
         var nurse = ctx("ten_m4", "triage_nurse", "na");
