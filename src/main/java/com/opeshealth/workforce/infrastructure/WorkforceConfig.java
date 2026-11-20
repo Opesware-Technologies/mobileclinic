@@ -71,6 +71,12 @@ public class WorkforceConfig {
     @Bean
     ShiftService shiftService(TenantScopedTransactions tx, WorkforceRepository repo, WorkforceEvents events, IdempotencyKeys idem, Clock clock) { return new ShiftService(tx, repo, events, idem, clock).withAudit(auditRecorder); }
 
+    /** Staff self-service on the roster (V60590, "My shifts"). */
+    @Bean
+    com.opeshealth.workforce.application.MyShiftsService myShiftsService(TenantScopedTransactions tx, WorkforceRepository repo, JdbcTemplate jdbc, WorkforceEvents events, IdempotencyKeys idem, Clock clock) {
+        return new com.opeshealth.workforce.application.MyShiftsService(tx, repo, new JdbcSelfServiceRepository(jdbc), events, idem, clock).withAudit(auditRecorder);
+    }
+
     @Bean com.opeshealth.workforce.application.CredentialRepository credentialRepository(JdbcTemplate jdbc) { return new JdbcCredentialRepository(jdbc); }
 
     @Bean

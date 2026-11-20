@@ -73,6 +73,12 @@ public class JdbcNotificationSources implements NotificationSources, StaffNotifi
             case "emar_overdue" -> emarOverdue(t, afterAt, afterId, limit, now);
             case "emar_offline_review" -> emarOfflineReview(t, afterAt, afterId, limit);
             case "early_warning" -> outbox(t, List.of("outpatient_clinical.news2.escalation_required"), afterAt, afterId, limit, this::news2Escalation);
+            case "shift_roster" -> outbox(t, List.of("workforce.shift.scheduled", "workforce.shift.absent"), afterAt, afterId, limit, this::shiftRoster);
+            case "shift_swap" -> outbox(t, List.of("workforce.shift_swap.requested", "workforce.shift_swap.accepted", "workforce.shift_swap.declined", "workforce.shift_swap.approved",
+                    "workforce.shift_swap.rejected"), afterAt, afterId, limit, this::shiftSwap);
+            case "time_off" -> outbox(t, List.of("workforce.time_off.requested", "workforce.time_off.approved", "workforce.time_off.rejected"), afterAt, afterId, limit, this::timeOff);
+            case "shift_reminder" -> shiftReminder(t, afterAt, afterId, limit, now);
+            case "clock_in_reminder" -> clockInReminder(t, afterAt, afterId, limit, now);
             default -> List.of();
         };
     }
@@ -189,6 +195,106 @@ public class JdbcNotificationSources implements NotificationSources, StaffNotifi
         List<Item> out = new ArrayList<>();
         for (Row r : rows)
             out.add(new Item(r.at(), r.id(), List.of(new Signal("emar_offline_review:" + r.id(), "medication", "medication.offline_write_refused", "emar_offline_review", r.id(), r.facilityId(), staff(t, SUPERVISOR, r.facilityId())))));
+        return out;
+    }
+
+    // ---- staff self-service on the roster (workforce V60590): reach staff whether or not they are on shift ------------------------------------
+    static final Set<String> ROSTER_APPROVERS = Set.of("admin", "hr_payroll");
+
+    /** The login subject of a roster user id (the linked subject when the id is an employee id). */
+    private String subject(String t, String userId) {
+        if (userId == null) return null;
+        return jdbc.queryForList("select subject_id from workforce.employee_login_link where tenant_id = ? and employee_id = ?", String.class, t, userId).stream().findFirst().orElse(userId);
+    }
+
+    private static String payloadField(String payload, String field) {
+        try { Object a = JSON.readValue(payload, Map.class).get(field); return a == null ? null : a.toString(); } catch (RuntimeException e) { return null; }
+    }
+
+    private List<NotificationSources.Signal> shiftRoster(String t, Ev e) {
+        if (payloadField(e.payload(), "swapRequestId") != null) return List.of();   // a swap/cover result: the swap source already tells both people
+        record S(String id, String facilityId, String userId) {}
+        var s = jdbc.query("select id, facility_id, user_id from workforce.shift where tenant_id = ? and id = ?", (rs, n) -> new S(rs.getString(1), rs.getString(2), rs.getString(3)), t, e.aggregateId()).stream().findFirst();
+        if (s.isEmpty()) return List.of();
+        String key = e.payload() != null && e.payload().contains("shiftId") && isAbsent(t, s.get().id()) ? "shift.cancelled" : "shift.assigned";
+        return List.of(new Signal("evt:" + e.eventId(), "system", key, "shift", s.get().id(), s.get().facilityId(), List.of(subject(t, s.get().userId()))));
+    }
+
+    private boolean isAbsent(String t, String id) {
+        return Boolean.TRUE.equals(jdbc.queryForObject("select exists (select 1 from workforce.shift where tenant_id = ? and id = ? and status = 'absent')", Boolean.class, t, id));
+    }
+
+    private List<NotificationSources.Signal> shiftSwap(String t, Ev e) {
+        record R(String id, String facilityId, String status, String requester, String requesterUser, String targetUser) {}
+        var r = jdbc.query("select id, facility_id, status, requested_by_actor, requester_user_id, target_user_id from workforce.shift_swap_request where tenant_id = ? and id = ?",
+                (rs, n) -> new R(rs.getString(1), rs.getString(2), rs.getString(3), rs.getString(4), rs.getString(5), rs.getString(6)), t, e.aggregateId()).stream().findFirst();
+        if (r.isEmpty()) return List.of();
+        R x = r.get();
+        String requester = x.requester(), target = subject(t, x.targetUser());
+        String actor = payloadField(e.payload(), "actor");
+        List<String> to; String key;
+        switch (e.payload() == null ? "" : eventSuffix(t, e)) {
+            case "requested" -> { to = List.of(target); key = "shift.swap_requested"; }
+            case "accepted" -> {
+                to = union(List.of(requester), staff(t, ROSTER_APPROVERS, x.facilityId()).stream().filter(s -> !s.equals(requester) && !s.equals(target)).toList());   // maker-checker: approvers are never a party
+                key = "shift.swap_accepted";
+            }
+            case "declined" -> { to = List.of(requester); key = "shift.swap_declined"; }
+            case "approved" -> { to = List.of(requester, target); key = "shift.swap_approved"; }
+            case "rejected" -> { to = List.of(requester, target); key = "shift.swap_rejected"; }
+            default -> { return List.of(); }
+        }
+        List<String> recipients = to.stream().filter(s -> s != null && !s.equals(actor)).distinct().toList();
+        return recipients.isEmpty() ? List.of() : List.of(new Signal("evt:" + e.eventId(), "task", key, "shift_swap_request", x.id(), x.facilityId(), recipients));
+    }
+
+    private String eventSuffix(String t, Ev e) {
+        return jdbc.queryForList("select event_type from platform.outbox_events where tenant_id = ? and event_id::text = ?", String.class, t, e.eventId()).stream().findFirst()
+                .map(s -> s.substring(s.lastIndexOf('.') + 1)).orElse("");
+    }
+
+    private List<NotificationSources.Signal> timeOff(String t, Ev e) {
+        var r = jdbc.queryForList("select requested_by_actor from workforce.time_off_request where tenant_id = ? and id = ?", String.class, t, e.aggregateId()).stream().findFirst();
+        if (r.isEmpty()) return List.of();
+        String requester = r.get();
+        String what = eventSuffix(t, e);
+        if (what.equals("requested")) {
+            List<String> to = staff(t, ROSTER_APPROVERS, null).stream().filter(s -> !s.equals(requester)).toList();
+            return to.isEmpty() ? List.of() : List.of(new Signal("evt:" + e.eventId(), "task", "time_off.requested", "time_off_request", e.aggregateId(), null, to));
+        }
+        return List.of(new Signal("evt:" + e.eventId(), "system", "time_off." + what, "time_off_request", e.aggregateId(), null, List.of(requester)));
+    }
+
+    /** Upcoming-shift reminder: only when the tenant set a lead time (nothing invented); one per shift. */
+    private List<Item> shiftReminder(String t, Instant afterAt, String afterId, int limit, Instant now) {
+        Optional<Integer> lead = jdbc.queryForList("select reminder_lead_minutes from workforce.shift_self_service_config where tenant_id = ? and reminder_lead_minutes is not null", Integer.class, t).stream().findFirst();
+        if (lead.isEmpty()) return List.of();
+        StringBuilder sql = new StringBuilder("select id, start_time, facility_id, user_id from workforce.shift where tenant_id = ? and status = 'scheduled' and start_time > ? and start_time <= ?");
+        List<Object> args = new ArrayList<>(List.of(t, Timestamp.from(now), Timestamp.from(now.plus(lead.get(), ChronoUnit.MINUTES))));
+        if (afterAt != null) { sql.append(" and (start_time, id) > (?, ?)"); args.add(Timestamp.from(afterAt)); args.add(afterId); }
+        sql.append(" order by start_time, id limit ?");
+        args.add(limit);
+        return shiftItems(t, sql.toString(), args, "shift_reminder:", "shift.reminder");
+    }
+
+    /** At shift start, a person who has not clocked in (only when the tenant enabled clock in / out). */
+    private List<Item> clockInReminder(String t, Instant afterAt, String afterId, int limit, Instant now) {
+        Boolean on = jdbc.queryForList("select clock_enabled from workforce.shift_self_service_config where tenant_id = ?", Boolean.class, t).stream().findFirst().orElse(false);
+        if (!Boolean.TRUE.equals(on)) return List.of();
+        StringBuilder sql = new StringBuilder("select s.id, s.start_time, s.facility_id, s.user_id from workforce.shift s where s.tenant_id = ? and s.status = 'scheduled' and s.start_time <= ? and s.end_time > ?"
+                + " and not exists (select 1 from workforce.shift_attendance a where a.tenant_id = s.tenant_id and a.shift_id = s.id)");
+        List<Object> args = new ArrayList<>(List.of(t, Timestamp.from(now), Timestamp.from(now)));
+        if (afterAt != null) { sql.append(" and (s.start_time, s.id) > (?, ?)"); args.add(Timestamp.from(afterAt)); args.add(afterId); }
+        sql.append(" order by s.start_time, s.id limit ?");
+        args.add(limit);
+        return shiftItems(t, sql.toString(), args, "clock_in_reminder:", "shift.clock_in_reminder");
+    }
+
+    private List<Item> shiftItems(String t, String sql, List<Object> args, String dedupe, String key) {
+        record Row(String id, Instant at, String facilityId, String userId) {}
+        List<Row> rows = jdbc.query(sql, (rs, n) -> new Row(rs.getString(1), rs.getTimestamp(2).toInstant(), rs.getString(3), rs.getString(4)), args.toArray());
+        List<Item> out = new ArrayList<>();
+        for (Row r : rows) out.add(new Item(r.at(), r.id(), List.of(new Signal(dedupe + r.id(), "system", key, "shift", r.id(), r.facilityId(), List.of(subject(t, r.userId()))))));
         return out;
     }
 }
