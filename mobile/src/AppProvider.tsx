@@ -17,6 +17,8 @@ import { toProblemInfo } from './api/problem';
 import { biometric, secureStore } from './auth/platform';
 import { createSession, type Session, type SessionUser } from './auth/session';
 import { createTokenEndpoint, keycloakEndpoints } from './auth/oidc';
+import { brokerTokenEndpoint, createNativeAuthApi } from './auth/native/api';
+import { routingTokenEndpoint } from './auth/native/routing';
 import { API_BASE_URL, KEYCLOAK_CLIENT_ID, KEYCLOAK_ISSUER } from './config';
 import { DEMO, demoFetch, demoRole, demoTokens } from './demo/demo';
 import { I18nProvider, translate, type Lang } from './i18n';
@@ -30,12 +32,15 @@ import { newIdempotencyKey } from './api/client';
 
 const fetchImpl: typeof fetch = DEMO ? demoFetch : (...a) => fetch(...a);
 
+/** Native sign-in broker (POST /api/v1/auth/native/*); also refreshes/revokes the tokens it issued. */
+export const nativeAuth = createNativeAuthApi(API_BASE_URL, fetchImpl);
+
 export const session: Session = createSession({
   store: secureStore,
   biometric,
   tokens: DEMO
     ? { refresh: async () => demoTokens(), revoke: async () => undefined }
-    : createTokenEndpoint(keycloakEndpoints(KEYCLOAK_ISSUER), KEYCLOAK_CLIENT_ID, fetchImpl),
+    : routingTokenEndpoint(brokerTokenEndpoint(nativeAuth), createTokenEndpoint(keycloakEndpoints(KEYCLOAK_ISSUER), KEYCLOAK_CLIENT_ID, fetchImpl), KEYCLOAK_CLIENT_ID),
   prompts: { unlock: 'Medicabria' },
 });
 

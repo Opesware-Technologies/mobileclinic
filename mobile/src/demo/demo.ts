@@ -145,6 +145,7 @@ export const demoFetch: typeof fetch = async (input, init) => {
   lastPath = path;
   await new Promise((r) => setTimeout(r, 150));
   if (init?.method === 'DELETE') return new Response(null, { status: 204 });
+  if (init?.method === 'POST' && /\/auth\/native\//.test(path)) return demoNativeAuth(path, init.body);
   if (init?.method && init.method !== 'GET') {
     const body = /\/wristbands$/.test(path) ? { code: 'WB-DEMO-2', patientId: 'p1', facilityId: 'FAC-DEMO-1', issuedBy: 'demo', issuedAt: iso(0), active: true, revokedAt: null }
       : /\/precautions$/.test(path) ? { id: 'pr2', patientId: 'p1', facilityId: 'FAC-DEMO-1', type: 'droplet', note: null, startedAt: iso(0), startedBy: 'demo', endedAt: null, endedBy: null, active: true, version: 1 }
@@ -156,3 +157,20 @@ export const demoFetch: typeof fetch = async (input, init) => {
   if (!hit) return new Response(JSON.stringify({ title: 'Not Found', status: 404 }), { status: 404, headers: { 'Content-Type': 'application/problem+json' } });
   return new Response(JSON.stringify(hit[1]()), { status: 200, headers: { 'Content-Type': 'application/json' } });
 };
+
+/** Synthetic native sign-in broker (screenshots / UI audit): any password works except "wrong"; any 6-digit code except 000000. */
+function demoNativeAuth(path: string, raw: unknown): Response {
+  const body = (() => { try { return JSON.parse(String(raw ?? '{}')) as Record<string, unknown>; } catch { return {}; } })();
+  const json = (o: unknown, status = 200) => new Response(JSON.stringify(o), { status, headers: { 'Content-Type': status >= 400 ? 'application/problem+json' : 'application/json' } });
+  const problem = (code: string, status: number) => json({ type: 'about:blank', title: 'Sign-in failed', status, code }, status);
+  if (path.endsWith('/start')) return json({ flowId: 'demo-flow', methods: ['password', 'passkey'], expiresIn: 300 });
+  if (path.endsWith('/password')) return body.password === 'wrong' ? problem('invalid_credentials', 401) : json({ next: 'otp', flowId: 'demo-flow' });
+  if (path.endsWith('/otp')) return body.code === '000000' ? problem('invalid_otp', 401) : json({ next: 'code', code: 'demo-code', expiresIn: 60 });
+  if (path.endsWith('/passkey/options')) return json({ flowId: 'demo-flow', expiresIn: 300, publicKey: { challenge: 'ZGVtbw', rpId: 'medicabria.com', timeout: 60000, userVerification: 'required', allowCredentials: [] } });
+  if (path.endsWith('/token') || path.endsWith('/refresh')) {
+    const t = demoTokens();
+    return json({ accessToken: t.accessToken, refreshToken: t.refreshToken, tokenType: 'Bearer', expiresIn: 300, refreshExpiresIn: 1800, idToken: null });
+  }
+  if (path.endsWith('/logout')) return new Response(null, { status: 204 });
+  return problem('invalid_credentials', 401);
+}

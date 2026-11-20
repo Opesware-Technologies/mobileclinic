@@ -5,13 +5,37 @@ const ISSUER = process.env.EXPO_PUBLIC_KEYCLOAK_ISSUER ?? 'https://medicabria.co
 /** S-05: host of the claimed https OAuth redirect (App Links / Universal Links). */
 const APP_LINK_HOST = new URL(API_BASE_URL).host;
 const CLIENT_ID = process.env.EXPO_PUBLIC_KEYCLOAK_CLIENT_ID ?? 'medicabria-mobile';
+/** Expo project @opesware/medicabria (not a secret); EAS_PROJECT_ID overrides for other accounts. */
+const PROJECT_ID = process.env.EAS_PROJECT_ID ?? '4a2c1465-7ca7-4316-b589-3906dae8156e';
+/**
+ * Semantic app version (marketing version). `npm run release:update` bumps the PATCH for JS-only OTA releases; a native change needs a
+ * minor/major bump and a store build. Build numbers (iOS buildNumber / Android versionCode) are NOT here: EAS keeps them remotely
+ * (eas.json appVersionSource "remote", autoIncrement on store profiles).
+ */
+const APP_VERSION = '1.0.0';
+
+// Latest CHANGELOG entry, embedded in the update manifest (extra.release) so the "Update ready" banner can show the notes of an update
+// before it runs. `extra` is excluded from the runtime fingerprint (fingerprint.config.js), so this never changes the runtime version.
+// eslint-disable-next-line @typescript-eslint/no-require-imports
+const { parseChangelog, flatNotes } = require('./scripts/changelog.cjs') as typeof import('./scripts/changelog.cjs');
+const latest = parseChangelog(require('node:fs').readFileSync(require('node:path').join(__dirname, 'CHANGELOG.md'), 'utf8'))[0]; // eslint-disable-line @typescript-eslint/no-require-imports
+const RELEASE = latest ? { version: latest.version, en: flatNotes(latest, 'en'), fr: flatNotes(latest, 'fr') } : null;
 
 const config: ExpoConfig = {
   name: 'Medicabria',
   slug: 'medicabria',
   // in-app deep links only; OAuth uses the claimed https redirect below (the unused reverse-DNS auth scheme was removed, S-05)
   scheme: 'medicabria',
-  version: '1.0.0',
+  version: APP_VERSION,
+  // OTA updates (expo-updates): the runtime version is the fingerprint of the native project, so an update is only offered to builds
+  // whose native code matches exactly (policy chosen over appVersion: it cannot be forgotten when a native module changes).
+  runtimeVersion: { policy: 'fingerprint' },
+  updates: {
+    url: `https://u.expo.dev/${PROJECT_ID}`,
+    // the app itself checks on launch/foreground (src/release/updates.tsx) and never reloads by itself
+    checkAutomatically: 'NEVER',
+    fallbackToCacheTimeout: 0,
+  },
   orientation: 'default',
   icon: './assets/icon.png',
   userInterfaceStyle: 'light',
@@ -20,7 +44,8 @@ const config: ExpoConfig = {
     supportsTablet: true,
     icon: './assets/icon.png',
     requireFullScreen: false,
-    associatedDomains: [`applinks:${APP_LINK_HOST}`],
+    // webcredentials: passkeys (react-native-passkeys) for the same host; apple-app-site-association lists the app (deploy/mobile-app-links)
+    associatedDomains: [`applinks:${APP_LINK_HOST}`, `webcredentials:${APP_LINK_HOST}`],
     infoPlist: {
       NSCameraUsageDescription: 'Medicabria uses the camera to scan patient wristbands and document QR codes.',
       NSFaceIDUsageDescription: 'Medicabria uses Face ID to unlock your signed-in session on this device.',
@@ -46,6 +71,7 @@ const config: ExpoConfig = {
   web: { bundler: 'metro', output: 'single', favicon: './assets/icon.png' },
   plugins: [
     'expo-router',
+    'expo-updates',
     'expo-secure-store',
     'expo-localization',
     'expo-web-browser',
@@ -58,8 +84,8 @@ const config: ExpoConfig = {
   experiments: { typedRoutes: false },
   extra: {
     apiBaseUrl: API_BASE_URL, keycloakIssuer: ISSUER, keycloakClientId: CLIENT_ID,
-    // Expo project @opesware/medicabria (not a secret); EAS_PROJECT_ID overrides for other accounts.
-    eas: { projectId: process.env.EAS_PROJECT_ID ?? '4a2c1465-7ca7-4316-b589-3906dae8156e' },
+    eas: { projectId: PROJECT_ID },
+    release: RELEASE,
   },
 };
 

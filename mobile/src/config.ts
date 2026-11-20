@@ -20,3 +20,9 @@ export const REDIRECT_URI = `https://${APP_LINK_HOST}/app/auth`;
 export const DEFAULT_AUTO_LOCK_MINUTES = 5;
 /** Public document verification page (target of the QR printed on every document). */
 export const verifyUrl = (code: string) => `${API_BASE_URL}/verify/${encodeURIComponent(code.trim())}`;
+/**
+ * Hidden fallback: the previous Keycloak browser sign-in (authorization code + PKCE in the system browser). OFF by default; the native
+ * in-app sign-in (src/auth/native) is the only visible path. Set EXPO_PUBLIC_BROWSER_SIGNIN=1 in an EAS profile to show a small
+ * "Sign in with the browser" link under the form (e.g. while the broker is switched off on a server).
+ */
+export const BROWSER_SIGNIN_FALLBACK = process.env.EXPO_PUBLIC_BROWSER_SIGNIN === '1';

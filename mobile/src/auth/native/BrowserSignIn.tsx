@@ -1,0 +1,45 @@
+/**
+ * HIDDEN FALLBACK (BROWSER_SIGNIN_FALLBACK, off by default): the previous Keycloak sign-in in the system browser, authorization code + PKCE
+ * with the claimed https redirect (S-05). Only mounted when EXPO_PUBLIC_BROWSER_SIGNIN=1. Tokens go to the same session (refresh is routed
+ * back to Keycloak by src/auth/native/routing.ts).
+ */
+import * as AuthSession from 'expo-auth-session';
+import * as WebBrowser from 'expo-web-browser';
+import { useEffect, useState } from 'react';
+import { useApp } from '../../AppProvider';
+import { KEYCLOAK_CLIENT_ID, KEYCLOAK_ISSUER, REDIRECT_URI } from '../../config';
+import { Button } from '../../ui/components';
+import { tokenSetFrom } from '../oidc';
+
+WebBrowser.maybeCompleteAuthSession();
+
+export function BrowserSignIn({ title, onError }: { title: string; onError: () => void }) {
+  const { session, setAuthInProgress } = useApp();
+  const discovery = AuthSession.useAutoDiscovery(KEYCLOAK_ISSUER);
+  const [busy, setBusy] = useState(false);
+  const redirectUri = AuthSession.makeRedirectUri({ scheme: 'medicabria', path: 'auth', native: REDIRECT_URI });
+  const [request, , promptAsync] = AuthSession.useAuthRequest(
+    { clientId: KEYCLOAK_CLIENT_ID, redirectUri, scopes: ['openid', 'profile'], usePKCE: true, responseType: AuthSession.ResponseType.Code, extraParams: { prompt: 'login' } },
+    discovery,
+  );
+  useEffect(() => () => setAuthInProgress(false), [setAuthInProgress]);
+
+  async function signIn() {
+    if (!request || !discovery) return;
+    setBusy(true); setAuthInProgress(true);
+    try {
+      const res = await promptAsync();
+      if (res.type !== 'success') { if (res.type === 'error') onError(); return; }
+      const tok = await AuthSession.exchangeCodeAsync(
+        { clientId: KEYCLOAK_CLIENT_ID, code: res.params.code!, redirectUri, extraParams: { code_verifier: request.codeVerifier ?? '' } },
+        discovery,
+      );
+      await session.completeLogin(tokenSetFrom({ access_token: tok.accessToken, refresh_token: tok.refreshToken, id_token: tok.idToken, expires_in: tok.expiresIn }, Date.now()));
+    } catch {
+      onError();
+    } finally {
+      setBusy(false); setAuthInProgress(false);
+    }
+  }
+  return <Button kind="tertiary" title={title} busy={busy} disabled={!request} onPress={signIn} />;
+}
