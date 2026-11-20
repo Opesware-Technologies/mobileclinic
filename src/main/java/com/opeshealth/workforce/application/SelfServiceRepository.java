@@ -38,6 +38,8 @@ public interface SelfServiceRepository {
     Optional<String> nameOfRosterUserWithRole(String tenantId, String userId, String role);
     /** The latest roster display name of these ids (for HR lists); empty when the person has no shift. */
     Optional<String> rosterName(String tenantId, Set<String> ids);
+    /** Facility of the person's most recent roster shift (empty when none or organisation-wide). */
+    Optional<String> rosterFacility(String tenantId, Set<String> ids);
 
     void insertSwap(String tenantId, SwapRequest r);
     Optional<SwapRequest> findSwap(String tenantId, String id, boolean forUpdate);
@@ -48,11 +50,12 @@ public interface SelfServiceRepository {
     void insertTimeOff(String tenantId, TimeOff t);
     Optional<TimeOff> findTimeOff(String tenantId, String id, boolean forUpdate);
     boolean saveTimeOff(String tenantId, TimeOff before, TimeOff after);
-    Page<TimeOff> timeOff(String tenantId, String actorOrNull, String status, String cursor, int limit);
+    /** {@code facilityScope} null = no facility filter (own list); otherwise organisation-wide rows plus the listed facilities ('*' = all). */
+    Page<TimeOff> timeOff(String tenantId, String actorOrNull, String status, Set<String> facilityScope, String cursor, int limit);
 
     void insertUnavailability(String tenantId, Unavailability u);
     Optional<Unavailability> findUnavailability(String tenantId, String id, boolean forUpdate);
     boolean withdrawUnavailability(String tenantId, String id, Instant at, long expectedVersion);
     boolean activeUnavailabilityExists(String tenantId, String actorId, LocalDate day);
-    List<Unavailability> unavailability(String tenantId, String actorOrNull, LocalDate from, LocalDate to);
+    List<Unavailability> unavailability(String tenantId, String actorOrNull, Set<String> facilityScope, LocalDate from, LocalDate to);
 }

@@ -35,7 +35,8 @@ import java.util.stream.Collectors;
  * Time off is stored for HR approval (no leave module exists). Unavailable days are planning input. Every write: Idempotency-Key, If-Match on transitions, audit, outbox.
  */
 public class MyShiftsService {
-    public static final Set<String> SELF_ROLES = Set.of("admin", "clinician", "triage_nurse", "pharmacist", "cashier", "lab_technician", "radiographer", "hr_payroll", "accountant", "research_officer");
+    /** The staff self-service set shared with pay slips and the staff profile (#337): accountant and research_officer have no roster self-service. */
+    public static final Set<String> SELF_ROLES = PayConfigService.SELF_ROLES;
     public static final Set<String> APPROVER_ROLES = Set.of("admin", "hr_payroll");
 
     public record ShiftDetail(Shift shift, Attendance attendance, Flags flags, List<String> colleagues, boolean clockEnabled, boolean canClockIn, boolean canClockOut) {}
@@ -353,23 +354,24 @@ public class MyShiftsService {
         requireSelf(ctx);
         return tx.execute(ctx, () -> idem(ctx, key, "time-off|" + start + "|" + end + "|" + reason, () -> {
             String name = repo.rosterName(ctx.tenantId(), repo.selfIds(ctx.tenantId(), ctx.actorId())).orElse(null);
-            TimeOff t = valid(() -> new TimeOff(UUID.randomUUID().toString(), ctx.actorId(), name, start, end, blankToNull(reason), "pending", null, null, null, now(), 1));
+            String fac = requesterFacility(ctx);
+            TimeOff t = valid(() -> new TimeOff(UUID.randomUUID().toString(), fac, ctx.actorId(), name, start, end, blankToNull(reason), "pending", null, null, null, now(), 1));
             repo.insertTimeOff(ctx.tenantId(), t);
-            events.publish(ctx, null, t.id(), "time_off_request", "workforce.time_off.requested", "{\"timeOffRequestId\":\"" + t.id() + "\",\"actor\":\"" + json(ctx.actorId()) + "\"}");
-            audit.record(ctx, null, "REQUEST_TIME_OFF", t.id(), "Requested time off " + start + " to " + end);
+            events.publish(ctx, t.facilityId(), t.id(), "time_off_request", "workforce.time_off.requested", "{\"timeOffRequestId\":\"" + t.id() + "\",\"actor\":\"" + json(ctx.actorId()) + "\"}");
+            audit.record(ctx, t.facilityId(), "REQUEST_TIME_OFF", t.id(), "Requested time off " + start + " to " + end);
             return t.id();
         }, x -> repo.findTimeOff(ctx.tenantId(), x, false).orElseThrow()));
     }
 
     public Page<TimeOff> myTimeOff(TenantContext ctx, String cursor, int limit) {
         requireSelf(ctx);
-        return tx.execute(ctx, () -> repo.timeOff(ctx.tenantId(), ctx.actorId(), null, cursor, Math.max(1, Math.min(limit, 100))));
+        return tx.execute(ctx, () -> repo.timeOff(ctx.tenantId(), ctx.actorId(), null, null, cursor, Math.max(1, Math.min(limit, 100))));
     }
 
     public Page<TimeOff> timeOffRequests(TenantContext ctx, String status, String cursor, int limit) {
         requireApprover(ctx);
         if (status != null && !SelfService.TIME_OFF_STATUSES.contains(status)) throw new WorkforceException(Kind.INVALID, "invalid status");
-        return tx.execute(ctx, () -> repo.timeOff(ctx.tenantId(), null, status, cursor, Math.max(1, Math.min(limit, 100))));
+        return tx.execute(ctx, () -> repo.timeOff(ctx.tenantId(), null, status, ctx.allowedFacilityIds(), cursor, Math.max(1, Math.min(limit, 100))));
     }
 
     public TimeOff cancelTimeOff(TenantContext ctx, String id, long ifMatch, String key) {
@@ -379,7 +381,7 @@ public class MyShiftsService {
             if (!t.requestedByActor().equals(ctx.actorId())) throw new WorkforceException(Kind.NOT_FOUND, "request not found");
             if (!t.status().equals("pending")) throw new WorkforceException(Kind.STATE_CONFLICT, "only a pending request can be cancelled");
             saveTimeOff(ctx, t, "cancelled", null, null, null);
-            audit.record(ctx, null, "CANCEL_TIME_OFF", id, "Cancelled time-off request " + id);
+            audit.record(ctx, t.facilityId(), "CANCEL_TIME_OFF", id, "Cancelled time-off request " + id);
             return id;
         }, x -> repo.findTimeOff(ctx.tenantId(), x, false).orElseThrow()));
     }
@@ -390,13 +392,24 @@ public class MyShiftsService {
         if (!approve && (note == null || note.isBlank())) throw new WorkforceException(Kind.INVALID, "a rejection needs a note");
         return tx.execute(ctx, () -> idem(ctx, key, "time-off-decide|" + id + "|" + approve + "|" + note, () -> {
             TimeOff t = loadTimeOff(ctx, id, ifMatch);
+            if (!ctx.canAccessFacility(t.facilityId())) throw new WorkforceException(Kind.FACILITY_FORBIDDEN, "facility not allowed");
             if (!t.status().equals("pending")) throw new WorkforceException(Kind.STATE_CONFLICT, "this request is already decided");
             if (t.requestedByActor().equals(ctx.actorId())) throw new WorkforceException(Kind.SEPARATION_OF_DUTIES, "you cannot decide your own request");
             saveTimeOff(ctx, t, approve ? "approved" : "rejected", ctx.actorId(), now(), blankToNull(note));
-            events.publish(ctx, null, id, "time_off_request", "workforce.time_off." + (approve ? "approved" : "rejected"), "{\"timeOffRequestId\":\"" + id + "\",\"actor\":\"" + json(ctx.actorId()) + "\"}");
-            audit.record(ctx, null, "DECIDE_TIME_OFF", id, (approve ? "Approved" : "Rejected") + " time-off request " + id);
+            events.publish(ctx, t.facilityId(), id, "time_off_request", "workforce.time_off." + (approve ? "approved" : "rejected"), "{\"timeOffRequestId\":\"" + id + "\",\"actor\":\"" + json(ctx.actorId()) + "\"}");
+            audit.record(ctx, t.facilityId(), "DECIDE_TIME_OFF", id, (approve ? "Approved" : "Rejected") + " time-off request " + id);
             return id;
         }, x -> repo.findTimeOff(ctx.tenantId(), x, false).orElseThrow()));
+    }
+
+    /**
+     * The facility a time-off request / unavailable day belongs to, so HR and admins only see and decide their own facilities' requests (like swaps):
+     * the requester's single assigned facility when the token names exactly one, else the facility of their most recent roster shift, else organisation-wide (null).
+     */
+    private String requesterFacility(TenantContext ctx) {
+        Set<String> f = ctx.allowedFacilityIds();
+        if (f.size() == 1 && !f.contains(TenantContext.ALL_FACILITIES)) return f.iterator().next();
+        return repo.rosterFacility(ctx.tenantId(), repo.selfIds(ctx.tenantId(), ctx.actorId())).orElse(null);
     }
 
     private TimeOff loadTimeOff(TenantContext ctx, String id, long ifMatch) {
@@ -406,7 +419,7 @@ public class MyShiftsService {
     }
 
     private void saveTimeOff(TenantContext ctx, TimeOff t, String status, String decider, Instant at, String note) {
-        TimeOff a = new TimeOff(t.id(), t.requestedByActor(), t.requesterName(), t.startDate(), t.endDate(), t.reason(), status, decider, at, note, t.createdAt(), t.version());
+        TimeOff a = new TimeOff(t.id(), t.facilityId(), t.requestedByActor(), t.requesterName(), t.startDate(), t.endDate(), t.reason(), status, decider, at, note, t.createdAt(), t.version());
         if (!repo.saveTimeOff(ctx.tenantId(), t, a)) throw new WorkforceException(Kind.VERSION_CONFLICT, "request changed concurrently");
     }
 
@@ -417,9 +430,9 @@ public class MyShiftsService {
             if (day == null) throw new WorkforceException(Kind.INVALID, "day is required");
             if (repo.activeUnavailabilityExists(ctx.tenantId(), ctx.actorId(), day)) throw new WorkforceException(Kind.STATE_CONFLICT, "this day is already marked unavailable");
             String name = repo.rosterName(ctx.tenantId(), repo.selfIds(ctx.tenantId(), ctx.actorId())).orElse(null);
-            Unavailability u = valid(() -> new Unavailability(UUID.randomUUID().toString(), ctx.actorId(), name, day, blankToNull(note), "active", now(), null, 1));
+            Unavailability u = valid(() -> new Unavailability(UUID.randomUUID().toString(), requesterFacility(ctx), ctx.actorId(), name, day, blankToNull(note), "active", now(), null, 1));
             repo.insertUnavailability(ctx.tenantId(), u);
-            audit.record(ctx, null, "RECORD_UNAVAILABILITY", u.id(), "Marked " + day + " unavailable");
+            audit.record(ctx, u.facilityId(), "RECORD_UNAVAILABILITY", u.id(), "Marked " + day + " unavailable");
             return u.id();
         }, x -> repo.findUnavailability(ctx.tenantId(), x, false).orElseThrow()));
     }
@@ -431,7 +444,7 @@ public class MyShiftsService {
             if (u.version() != ifMatch) throw new WorkforceException(Kind.VERSION_CONFLICT, "If-Match does not match the current version " + u.version());
             if (!u.status().equals("active")) throw new WorkforceException(Kind.STATE_CONFLICT, "already withdrawn");
             if (!repo.withdrawUnavailability(ctx.tenantId(), id, now(), u.version())) throw new WorkforceException(Kind.VERSION_CONFLICT, "changed concurrently");
-            audit.record(ctx, null, "WITHDRAW_UNAVAILABILITY", id, "Withdrew unavailable day " + u.day());
+            audit.record(ctx, u.facilityId(), "WITHDRAW_UNAVAILABILITY", id, "Withdrew unavailable day " + u.day());
             return id;
         }, x -> repo.findUnavailability(ctx.tenantId(), x, false).orElseThrow()));
     }
@@ -439,13 +452,13 @@ public class MyShiftsService {
     public List<Unavailability> myUnavailability(TenantContext ctx, LocalDate from, LocalDate to) {
         requireSelf(ctx);
         checkDays(from, to);
-        return tx.execute(ctx, () -> repo.unavailability(ctx.tenantId(), ctx.actorId(), from, to));
+        return tx.execute(ctx, () -> repo.unavailability(ctx.tenantId(), ctx.actorId(), null, from, to));
     }
 
     public List<Unavailability> staffUnavailability(TenantContext ctx, LocalDate from, LocalDate to) {
         requireApprover(ctx);
         checkDays(from, to);
-        return tx.execute(ctx, () -> repo.unavailability(ctx.tenantId(), null, from, to));
+        return tx.execute(ctx, () -> repo.unavailability(ctx.tenantId(), null, ctx.allowedFacilityIds(), from, to));
     }
 
     private static void checkDays(LocalDate from, LocalDate to) {

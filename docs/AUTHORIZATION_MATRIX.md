@@ -1617,20 +1617,20 @@ Roles tested: saas_admin, research_officer, admin, clinician, patient, fhir_part
 | `GET /api/v1/visitor-security/reports/summary` | resource-scheduling | api.visitor_security | saas_admin, admin, clinician | scope resource-scheduling:read |  |
 | `POST /api/v1/workforce/migrations` | hr-payroll | api.workforce | admin | scope hr-payroll:write |  |
 | `POST /api/v1/workforce/migrations/staff-shifts` | hr-payroll | api.workforce | admin | scope hr-payroll:write |  |
-| `GET /api/v1/workforce/my-shifts` | hr-payroll | api.workforce | admin, clinician, triage_nurse, pharmacist, cashier, lab_technician, radiographer, hr_payroll, accountant, research_officer | scope hr-payroll:read |  |
-| `GET /api/v1/workforce/my-shifts/hours` | hr-payroll | api.workforce | admin, clinician, triage_nurse, pharmacist, cashier, lab_technician, radiographer, hr_payroll, accountant, research_officer | scope hr-payroll:read |  |
-| `GET /api/v1/workforce/my-shifts/today` | hr-payroll | api.workforce | admin, clinician, triage_nurse, pharmacist, cashier, lab_technician, radiographer, hr_payroll, accountant, research_officer | scope hr-payroll:read |  |
-| `GET /api/v1/workforce/my-shifts/{id}` | hr-payroll | api.workforce | admin, clinician, triage_nurse, pharmacist, cashier, lab_technician, radiographer, hr_payroll, accountant, research_officer | scope hr-payroll:read |  |
-| `POST /api/v1/workforce/my-shifts/{id}/clock-in` | hr-payroll | api.workforce | admin, clinician, triage_nurse, pharmacist, cashier, lab_technician, radiographer, hr_payroll, accountant, research_officer | scope hr-payroll:write |  |
-| `POST /api/v1/workforce/my-shifts/{id}/clock-out` | hr-payroll | api.workforce | admin, clinician, triage_nurse, pharmacist, cashier, lab_technician, radiographer, hr_payroll, accountant, research_officer | scope hr-payroll:write |  |
-| `GET /api/v1/workforce/my-shifts/{id}/swap-options` | hr-payroll | api.workforce | admin, clinician, triage_nurse, pharmacist, cashier, lab_technician, radiographer, hr_payroll, accountant, research_officer | scope hr-payroll:read |  |
-| `POST /api/v1/workforce/my-shifts/{id}/swap-requests` | hr-payroll | api.workforce | admin, clinician, triage_nurse, pharmacist, cashier, lab_technician, radiographer, hr_payroll, accountant, research_officer | scope hr-payroll:write |  |
-| `GET /api/v1/workforce/my-time-off` | hr-payroll | api.workforce | admin, clinician, triage_nurse, pharmacist, cashier, lab_technician, radiographer, hr_payroll, accountant, research_officer | scope hr-payroll:read |  |
-| `POST /api/v1/workforce/my-time-off` | hr-payroll | api.workforce | admin, clinician, triage_nurse, pharmacist, cashier, lab_technician, radiographer, hr_payroll, accountant, research_officer | scope hr-payroll:write |  |
-| `POST /api/v1/workforce/my-time-off/{id}/cancellation` | hr-payroll | api.workforce | admin, clinician, triage_nurse, pharmacist, cashier, lab_technician, radiographer, hr_payroll, accountant, research_officer | scope hr-payroll:write |  |
-| `GET /api/v1/workforce/my-unavailability` | hr-payroll | api.workforce | admin, clinician, triage_nurse, pharmacist, cashier, lab_technician, radiographer, hr_payroll, accountant, research_officer | scope hr-payroll:read |  |
-| `POST /api/v1/workforce/my-unavailability` | hr-payroll | api.workforce | admin, clinician, triage_nurse, pharmacist, cashier, lab_technician, radiographer, hr_payroll, accountant, research_officer | scope hr-payroll:write |  |
-| `POST /api/v1/workforce/my-unavailability/{id}/withdrawal` | hr-payroll | api.workforce | admin, clinician, triage_nurse, pharmacist, cashier, lab_technician, radiographer, hr_payroll, accountant, research_officer | scope hr-payroll:write |  |
+| `GET /api/v1/workforce/my-shifts` | hr-payroll | api.workforce | admin, clinician, triage_nurse, pharmacist, cashier, lab_technician, radiographer, hr_payroll | scope hr-payroll:read |  |
+| `GET /api/v1/workforce/my-shifts/hours` | hr-payroll | api.workforce | admin, clinician, triage_nurse, pharmacist, cashier, lab_technician, radiographer, hr_payroll | scope hr-payroll:read |  |
+| `GET /api/v1/workforce/my-shifts/today` | hr-payroll | api.workforce | admin, clinician, triage_nurse, pharmacist, cashier, lab_technician, radiographer, hr_payroll | scope hr-payroll:read |  |
+| `GET /api/v1/workforce/my-shifts/{id}` | hr-payroll | api.workforce | admin, clinician, triage_nurse, pharmacist, cashier, lab_technician, radiographer, hr_payroll | scope hr-payroll:read |  |
+| `POST /api/v1/workforce/my-shifts/{id}/clock-in` | hr-payroll | api.workforce | admin, clinician, triage_nurse, pharmacist, cashier, lab_technician, radiographer, hr_payroll | scope hr-payroll:write |  |
+| `POST /api/v1/workforce/my-shifts/{id}/clock-out` | hr-payroll | api.workforce | admin, clinician, triage_nurse, pharmacist, cashier, lab_technician, radiographer, hr_payroll | scope hr-payroll:write |  |
+| `GET /api/v1/workforce/my-shifts/{id}/swap-options` | hr-payroll | api.workforce | admin, clinician, triage_nurse, pharmacist, cashier, lab_technician, radiographer, hr_payroll | scope hr-payroll:read |  |
+| `POST /api/v1/workforce/my-shifts/{id}/swap-requests` | hr-payroll | api.workforce | admin, clinician, triage_nurse, pharmacist, cashier, lab_technician, radiographer, hr_payroll | scope hr-payroll:write |  |
+| `GET /api/v1/workforce/my-time-off` | hr-payroll | api.workforce | admin, clinician, triage_nurse, pharmacist, cashier, lab_technician, radiographer, hr_payroll | scope hr-payroll:read |  |
+| `POST /api/v1/workforce/my-time-off` | hr-payroll | api.workforce | admin, clinician, triage_nurse, pharmacist, cashier, lab_technician, radiographer, hr_payroll | scope hr-payroll:write |  |
+| `POST /api/v1/workforce/my-time-off/{id}/cancellation` | hr-payroll | api.workforce | admin, clinician, triage_nurse, pharmacist, cashier, lab_technician, radiographer, hr_payroll | scope hr-payroll:write |  |
+| `GET /api/v1/workforce/my-unavailability` | hr-payroll | api.workforce | admin, clinician, triage_nurse, pharmacist, cashier, lab_technician, radiographer, hr_payroll | scope hr-payroll:read |  |
+| `POST /api/v1/workforce/my-unavailability` | hr-payroll | api.workforce | admin, clinician, triage_nurse, pharmacist, cashier, lab_technician, radiographer, hr_payroll | scope hr-payroll:write |  |
+| `POST /api/v1/workforce/my-unavailability/{id}/withdrawal` | hr-payroll | api.workforce | admin, clinician, triage_nurse, pharmacist, cashier, lab_technician, radiographer, hr_payroll | scope hr-payroll:write |  |
 | `GET /api/v1/workforce/pay-changes` | hr-payroll | api.workforce | admin, hr_payroll | scope hr-payroll:read |  |
 | `GET /api/v1/workforce/pay-changes/{id}` | hr-payroll | api.workforce | admin, hr_payroll | scope hr-payroll:read |  |
 | `POST /api/v1/workforce/pay-changes/{id}/approve` | hr-payroll | api.workforce | admin, hr_payroll | scope hr-payroll:write |  |
@@ -1668,14 +1668,14 @@ Roles tested: saas_admin, research_officer, admin, clinician, patient, fhir_part
 | `GET /api/v1/workforce/payslips/{payslipId}/adjustments` | hr-payroll | api.workforce | accountant, admin, hr_payroll | scope hr-payroll:read |  |
 | `POST /api/v1/workforce/payslips/{payslipId}/adjustments` | hr-payroll | api.workforce | admin, hr_payroll | scope hr-payroll:write |  |
 | `POST /api/v1/workforce/payslips/{payslipId}/adjustments/{adjustmentId}/removal` | hr-payroll | api.workforce | admin, hr_payroll | scope hr-payroll:write |  |
-| `GET /api/v1/workforce/shift-self-service-config` | hr-payroll | api.workforce | admin, clinician, triage_nurse, pharmacist, cashier, lab_technician, radiographer, hr_payroll, accountant, research_officer | scope hr-payroll:read |  |
+| `GET /api/v1/workforce/shift-self-service-config` | hr-payroll | api.workforce | admin, clinician, triage_nurse, pharmacist, cashier, lab_technician, radiographer, hr_payroll | scope hr-payroll:read |  |
 | `PUT /api/v1/workforce/shift-self-service-config` | hr-payroll | api.workforce | admin, hr_payroll | scope hr-payroll:write |  |
-| `GET /api/v1/workforce/shift-swaps` | hr-payroll | api.workforce | admin, clinician, triage_nurse, pharmacist, cashier, lab_technician, radiographer, hr_payroll, accountant, research_officer | scope hr-payroll:read |  |
-| `GET /api/v1/workforce/shift-swaps/{id}` | hr-payroll | api.workforce | admin, clinician, triage_nurse, pharmacist, cashier, lab_technician, radiographer, hr_payroll, accountant, research_officer | scope hr-payroll:read |  |
-| `POST /api/v1/workforce/shift-swaps/{id}/acceptance` | hr-payroll | api.workforce | admin, clinician, triage_nurse, pharmacist, cashier, lab_technician, radiographer, hr_payroll, accountant, research_officer | scope hr-payroll:write |  |
+| `GET /api/v1/workforce/shift-swaps` | hr-payroll | api.workforce | admin, clinician, triage_nurse, pharmacist, cashier, lab_technician, radiographer, hr_payroll | scope hr-payroll:read |  |
+| `GET /api/v1/workforce/shift-swaps/{id}` | hr-payroll | api.workforce | admin, clinician, triage_nurse, pharmacist, cashier, lab_technician, radiographer, hr_payroll | scope hr-payroll:read |  |
+| `POST /api/v1/workforce/shift-swaps/{id}/acceptance` | hr-payroll | api.workforce | admin, clinician, triage_nurse, pharmacist, cashier, lab_technician, radiographer, hr_payroll | scope hr-payroll:write |  |
 | `POST /api/v1/workforce/shift-swaps/{id}/approval` | hr-payroll | api.workforce | admin, hr_payroll | scope hr-payroll:write |  |
-| `POST /api/v1/workforce/shift-swaps/{id}/cancellation` | hr-payroll | api.workforce | admin, clinician, triage_nurse, pharmacist, cashier, lab_technician, radiographer, hr_payroll, accountant, research_officer | scope hr-payroll:write |  |
-| `POST /api/v1/workforce/shift-swaps/{id}/declination` | hr-payroll | api.workforce | admin, clinician, triage_nurse, pharmacist, cashier, lab_technician, radiographer, hr_payroll, accountant, research_officer | scope hr-payroll:write |  |
+| `POST /api/v1/workforce/shift-swaps/{id}/cancellation` | hr-payroll | api.workforce | admin, clinician, triage_nurse, pharmacist, cashier, lab_technician, radiographer, hr_payroll | scope hr-payroll:write |  |
+| `POST /api/v1/workforce/shift-swaps/{id}/declination` | hr-payroll | api.workforce | admin, clinician, triage_nurse, pharmacist, cashier, lab_technician, radiographer, hr_payroll | scope hr-payroll:write |  |
 | `POST /api/v1/workforce/shift-swaps/{id}/rejection` | hr-payroll | api.workforce | admin, hr_payroll | scope hr-payroll:write |  |
 | `GET /api/v1/workforce/staff-credentials` | hr-payroll | api.workforce | admin, clinician, hr_payroll | scope hr-payroll:read |  |
 | `POST /api/v1/workforce/staff-credentials` | hr-payroll | api.workforce | admin, hr_payroll | scope hr-payroll:write |  |
@@ -1702,7 +1702,7 @@ Roles tested: saas_admin, research_officer, admin, clinician, patient, fhir_part
 ## Operations reachable per role
 
 - saas_admin: 478 of 1683
-- research_officer: 56 of 1683
+- research_officer: 36 of 1683
 - admin: 1472 of 1683
 - clinician: 1112 of 1683
 - patient: 39 of 1683
@@ -1714,4 +1714,4 @@ Roles tested: saas_admin, research_officer, admin, clinician, patient, fhir_part
 - lab_technician: 75 of 1683
 - radiographer: 60 of 1683
 - hr_payroll: 84 of 1683
-- accountant: 75 of 1683
+- accountant: 55 of 1683

@@ -169,6 +169,21 @@ public class JdbcSelfServiceRepository implements SelfServiceRepository {
         return jdbc.queryForList("select user_name from workforce.shift where tenant_id = ? and user_id in (" + in(ids.size()) + ") order by start_time desc limit 1", String.class, args.toArray()).stream().findFirst();
     }
 
+    @Override
+    public Optional<String> rosterFacility(String t, Set<String> ids) {
+        List<Object> args = new ArrayList<>(List.of(t));
+        args.addAll(ids);
+        return jdbc.queryForList("select facility_id from workforce.shift where tenant_id = ? and user_id in (" + in(ids.size()) + ") order by start_time desc limit 1", String.class, args.toArray()).stream()
+                .filter(java.util.Objects::nonNull).findFirst();
+    }
+
+    /** Organisation-wide rows (facility_id null) plus the scope's facilities; '*' or a null scope adds no filter. */
+    private static void facilityScope(StringBuilder sql, List<Object> args, Set<String> scope) {
+        if (scope == null || scope.contains(TenantContext.ALL_FACILITIES)) return;
+        sql.append(" and (facility_id is null").append(scope.isEmpty() ? ")" : " or facility_id in (" + in(scope.size()) + "))");
+        args.addAll(scope);
+    }
+
     // ---- swaps ----------------------------------------------------------------------------------------------------------------
     private static final String SW = "id, facility_id, kind, requester_shift_id, requester_user_id, requested_by_actor, requester_name, target_user_id, target_user_name, target_shift_id, reason, status, "
             + "responded_by_actor, responded_at, decided_by_actor, decided_at, decision_note, created_at, version";
@@ -201,10 +216,7 @@ public class JdbcSelfServiceRepository implements SelfServiceRepository {
         StringBuilder sql = new StringBuilder("select " + SW + " from workforce.shift_swap_request where tenant_id = ?");
         List<Object> args = new ArrayList<>(List.of(t));
         if (!box.equals("all")) { sql.append(box.equals("mine") ? " and requester_user_id in (" : " and target_user_id in (").append(in(ids.size())).append(")"); args.addAll(ids); }
-        else if (!scope.contains(TenantContext.ALL_FACILITIES)) {
-            sql.append(" and (facility_id is null").append(scope.isEmpty() ? ")" : " or facility_id in (" + in(scope.size()) + "))");
-            args.addAll(scope);
-        }
+        else facilityScope(sql, args, scope);
         if (status != null) { sql.append(" and status = ?"); args.add(status); }
         return pageDesc(sql, args, cursor, limit, JdbcSelfServiceRepository::swap, SwapRequest::id, SwapRequest::createdAt);
     }
@@ -229,16 +241,16 @@ public class JdbcSelfServiceRepository implements SelfServiceRepository {
     }
 
     // ---- time off -------------------------------------------------------------------------------------------------------------
-    private static final String TO = "id, requested_by_actor, requester_name, start_date, end_date, reason, status, decided_by_actor, decided_at, decision_note, created_at, version";
+    private static final String TO = "id, facility_id, requested_by_actor, requester_name, start_date, end_date, reason, status, decided_by_actor, decided_at, decision_note, created_at, version";
 
     private static TimeOff timeOff(ResultSet rs, int n) throws SQLException {
-        return new TimeOff(rs.getString(1), rs.getString(2), rs.getString(3), rs.getDate(4).toLocalDate(), rs.getDate(5).toLocalDate(), rs.getString(6), rs.getString(7), rs.getString(8), inst(rs.getTimestamp(9)),
-                rs.getString(10), inst(rs.getTimestamp(11)), rs.getLong(12));
+        return new TimeOff(rs.getString(1), rs.getString(2), rs.getString(3), rs.getString(4), rs.getDate(5).toLocalDate(), rs.getDate(6).toLocalDate(), rs.getString(7), rs.getString(8), rs.getString(9), inst(rs.getTimestamp(10)),
+                rs.getString(11), inst(rs.getTimestamp(12)), rs.getLong(13));
     }
 
     @Override
     public void insertTimeOff(String t, TimeOff x) {
-        jdbc.update("insert into workforce.time_off_request (tenant_id, " + TO + ") values (?,?,?,?,?,?,?,?,?,?,?,?,?)", t, x.id(), x.requestedByActor(), x.requesterName(), java.sql.Date.valueOf(x.startDate()),
+        jdbc.update("insert into workforce.time_off_request (tenant_id, " + TO + ") values (?,?,?,?,?,?,?,?,?,?,?,?,?,?)", t, x.id(), x.facilityId(), x.requestedByActor(), x.requesterName(), java.sql.Date.valueOf(x.startDate()),
                 java.sql.Date.valueOf(x.endDate()), x.reason(), x.status(), x.decidedByActor(), ts(x.decidedAt()), x.decisionNote(), ts(x.createdAt()), x.version());
     }
 
@@ -254,24 +266,25 @@ public class JdbcSelfServiceRepository implements SelfServiceRepository {
     }
 
     @Override
-    public Page<TimeOff> timeOff(String t, String actor, String status, String cursor, int limit) {
+    public Page<TimeOff> timeOff(String t, String actor, String status, Set<String> scope, String cursor, int limit) {
         StringBuilder sql = new StringBuilder("select " + TO + " from workforce.time_off_request where tenant_id = ?");
         List<Object> args = new ArrayList<>(List.of(t));
         if (actor != null) { sql.append(" and requested_by_actor = ?"); args.add(actor); }
+        facilityScope(sql, args, scope);
         if (status != null) { sql.append(" and status = ?"); args.add(status); }
         return pageDesc(sql, args, cursor, limit, JdbcSelfServiceRepository::timeOff, TimeOff::id, TimeOff::createdAt);
     }
 
     // ---- unavailability -------------------------------------------------------------------------------------------------------
-    private static final String UN = "id, actor_id, actor_name, day, note, status, created_at, withdrawn_at, version";
+    private static final String UN = "id, facility_id, actor_id, actor_name, day, note, status, created_at, withdrawn_at, version";
 
     private static Unavailability un(ResultSet rs, int n) throws SQLException {
-        return new Unavailability(rs.getString(1), rs.getString(2), rs.getString(3), rs.getDate(4).toLocalDate(), rs.getString(5), rs.getString(6), inst(rs.getTimestamp(7)), inst(rs.getTimestamp(8)), rs.getLong(9));
+        return new Unavailability(rs.getString(1), rs.getString(2), rs.getString(3), rs.getString(4), rs.getDate(5).toLocalDate(), rs.getString(6), rs.getString(7), inst(rs.getTimestamp(8)), inst(rs.getTimestamp(9)), rs.getLong(10));
     }
 
     @Override
     public void insertUnavailability(String t, Unavailability u) {
-        jdbc.update("insert into workforce.staff_unavailability (tenant_id, " + UN + ") values (?,?,?,?,?,?,?,?,?,?)", t, u.id(), u.actorId(), u.actorName(), java.sql.Date.valueOf(u.day()), u.note(), u.status(),
+        jdbc.update("insert into workforce.staff_unavailability (tenant_id, " + UN + ") values (?,?,?,?,?,?,?,?,?,?,?)", t, u.id(), u.facilityId(), u.actorId(), u.actorName(), java.sql.Date.valueOf(u.day()), u.note(), u.status(),
                 ts(u.createdAt()), ts(u.withdrawnAt()), u.version());
     }
 
@@ -291,10 +304,11 @@ public class JdbcSelfServiceRepository implements SelfServiceRepository {
     }
 
     @Override
-    public List<Unavailability> unavailability(String t, String actor, LocalDate from, LocalDate to) {
+    public List<Unavailability> unavailability(String t, String actor, Set<String> scope, LocalDate from, LocalDate to) {
         StringBuilder sql = new StringBuilder("select " + UN + " from workforce.staff_unavailability where tenant_id = ? and status = 'active' and day between ? and ?");
         List<Object> args = new ArrayList<>(List.of(t, java.sql.Date.valueOf(from), java.sql.Date.valueOf(to)));
         if (actor != null) { sql.append(" and actor_id = ?"); args.add(actor); }
+        facilityScope(sql, args, scope);
         sql.append(" order by day, id limit 1000");
         return jdbc.query(sql.toString(), JdbcSelfServiceRepository::un, args.toArray());
     }

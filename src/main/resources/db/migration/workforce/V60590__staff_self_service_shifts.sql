@@ -2,9 +2,17 @@
 -- time-off requests (no leave module exists yet; HR approves) and unavailable days for planning. Every table: forced tenant RLS, no DELETE grant.
 -- No threshold is invented: every grace period, reminder lead time and clock-in window is NULL (= feature not shown / not sent) until the tenant sets it.
 
+--
+-- LOCKS (section 1, workforce.shift): every ALTER below takes ACCESS EXCLUSIVE on workforce.shift for the length of this migration's transaction, blocking roster
+-- reads and writes. Expected size: one row per person per shift (synthetic estimate ~200 staff x ~1 shift/day ~= 75k rows per facility-year; low hundreds of
+-- thousands of rows for a multi-site tenant). The status CHECK is added NOT VALID here (no scan under the exclusive lock) and validated in V60593 (SHARE UPDATE
+-- EXCLUSIVE, concurrent reads/writes allowed). The EXCLUDE constraint cannot be added NOT VALID and must be rebuilt: its predicate has to skip 'reassigned' rows,
+-- otherwise a person whose shift was handed off could never take a swap / cover back for the same slot (and a swap between two overlapping shifts would fail).
+-- Rebuilding the gist index over the sizes above takes seconds; run this release in a low-traffic window. Every other table in this migration is new.
+
 -- 1. a swapped or covered shift is kept and marked 'reassigned' (the schedule stays immutable); like 'absent' it frees the person's slot
 ALTER TABLE workforce.shift DROP CONSTRAINT shift_status_check;
-ALTER TABLE workforce.shift ADD CONSTRAINT shift_status_check CHECK (status IN ('scheduled', 'active', 'completed', 'absent', 'reassigned'));
+ALTER TABLE workforce.shift ADD CONSTRAINT shift_status_check CHECK (status IN ('scheduled', 'active', 'completed', 'absent', 'reassigned')) NOT VALID;
 ALTER TABLE workforce.shift DROP CONSTRAINT shift_no_overlap_per_user;
 ALTER TABLE workforce.shift ADD CONSTRAINT shift_no_overlap_per_user EXCLUDE USING gist (tenant_id WITH =, user_id WITH =, tstzrange(start_time, end_time) WITH &&) WHERE (status NOT IN ('absent', 'reassigned'));
 CREATE INDEX shift_user_start_idx ON workforce.shift (tenant_id, user_id, start_time, id);
@@ -82,6 +90,7 @@ GRANT SELECT, INSERT, UPDATE ON workforce.shift_swap_request TO opes_app;
 CREATE TABLE workforce.time_off_request (
     tenant_id            varchar(64)  NOT NULL REFERENCES platform.tenants (tenant_id),
     id                   varchar(120) NOT NULL,
+    facility_id          varchar(64),                                                                  -- requester's facility (NULL = organisation-wide); HR / admin see their facilities only
     requested_by_actor   varchar(120) NOT NULL,
     requester_name       varchar(200),
     start_date           date         NOT NULL,
@@ -99,6 +108,7 @@ CREATE TABLE workforce.time_off_request (
 );
 CREATE INDEX time_off_actor_idx ON workforce.time_off_request (tenant_id, requested_by_actor, created_at DESC, id DESC);
 CREATE INDEX time_off_status_idx ON workforce.time_off_request (tenant_id, status, created_at DESC, id DESC);
+CREATE INDEX time_off_facility_status_idx ON workforce.time_off_request (tenant_id, facility_id, status, created_at DESC, id DESC);
 SELECT platform.enable_tenant_rls('workforce.time_off_request');
 GRANT SELECT, INSERT, UPDATE ON workforce.time_off_request TO opes_app;
 
@@ -106,6 +116,7 @@ GRANT SELECT, INSERT, UPDATE ON workforce.time_off_request TO opes_app;
 CREATE TABLE workforce.staff_unavailability (
     tenant_id            varchar(64)  NOT NULL REFERENCES platform.tenants (tenant_id),
     id                   varchar(120) NOT NULL,
+    facility_id          varchar(64),                                                                  -- requester's facility (NULL = organisation-wide); HR / admin see their facilities only
     actor_id             varchar(120) NOT NULL,
     actor_name           varchar(200),
     day                  date         NOT NULL,
@@ -118,6 +129,7 @@ CREATE TABLE workforce.staff_unavailability (
 );
 CREATE UNIQUE INDEX staff_unavailability_one_active ON workforce.staff_unavailability (tenant_id, actor_id, day) WHERE status = 'active';
 CREATE INDEX staff_unavailability_day_idx ON workforce.staff_unavailability (tenant_id, day, id);
+CREATE INDEX staff_unavailability_facility_day_idx ON workforce.staff_unavailability (tenant_id, facility_id, day, id);
 SELECT platform.enable_tenant_rls('workforce.staff_unavailability');
 GRANT SELECT, INSERT, UPDATE ON workforce.staff_unavailability TO opes_app;
 CREATE INDEX staff_unavailability_created_idx ON workforce.staff_unavailability (tenant_id, created_at DESC, id DESC);

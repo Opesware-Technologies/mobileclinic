@@ -68,7 +68,7 @@ public final class SelfService {
 
     public static final Set<String> TIME_OFF_STATUSES = Set.of("pending", "approved", "rejected", "cancelled");
 
-    public record TimeOff(String id, String requestedByActor, String requesterName, LocalDate startDate, LocalDate endDate, String reason, String status, String decidedByActor, Instant decidedAt,
+    public record TimeOff(String id, String facilityId, String requestedByActor, String requesterName, LocalDate startDate, LocalDate endDate, String reason, String status, String decidedByActor, Instant decidedAt,
                           String decisionNote, Instant createdAt, long version) {
         public TimeOff {
             if (startDate == null || endDate == null) throw new SelfServiceValidationException("startDate and endDate are required");
@@ -78,7 +78,7 @@ public final class SelfService {
         }
     }
 
-    public record Unavailability(String id, String actorId, String actorName, LocalDate day, String note, String status, Instant createdAt, Instant withdrawnAt, long version) {
+    public record Unavailability(String id, String facilityId, String actorId, String actorName, LocalDate day, String note, String status, Instant createdAt, Instant withdrawnAt, long version) {
         public Unavailability {
             if (day == null) throw new SelfServiceValidationException("day is required");
             if (note != null && note.length() > 300) throw new SelfServiceValidationException("note is limited to 300 characters");

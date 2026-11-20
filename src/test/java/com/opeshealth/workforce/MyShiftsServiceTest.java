@@ -218,6 +218,32 @@ class MyShiftsServiceTest {
     }
 
     @Test
+    void timeOffAndUnavailabilityAreFacilityScopedForHrAndAdmin() {
+        String t = "ten_m7";
+        roster.schedule(hr(t), new ShiftInput("fac-a", "nurse-a", "Name nurse-a", T0, T0.plusSeconds(8 * 3600), "nurse", "Ward 1"), null);
+        roster.schedule(hr(t), new ShiftInput("fac-b", "nurse-b", "Name nurse-b", T0, T0.plusSeconds(8 * 3600), "nurse", "Ward 1"), null);
+        var a = who(t, "nurse-a", "triage_nurse");                                                    // facility from the latest roster shift
+        var b = new TenantContext(t, Set.of("fac-b"), "nurse-b", Set.of("triage_nurse"), false);      // facility from the token's single site
+        var ra = svc.requestTimeOff(a, LocalDate.of(2031, 5, 1), LocalDate.of(2031, 5, 2), null, "f1");
+        var rb = svc.requestTimeOff(b, LocalDate.of(2031, 5, 1), LocalDate.of(2031, 5, 2), null, "f2");
+        assertThat(ra.facilityId()).isEqualTo("fac-a");
+        assertThat(rb.facilityId()).isEqualTo("fac-b");
+        svc.markUnavailable(a, LocalDate.of(2031, 5, 10), null, "f3");
+        svc.markUnavailable(b, LocalDate.of(2031, 5, 10), null, "f4");
+        var hrA = new TenantContext(t, Set.of("fac-a"), "hr-a", Set.of("hr_payroll"), false);
+        var adminA = new TenantContext(t, Set.of("fac-a"), "admin-a", Set.of("admin"), false);
+        for (var approver : List.of(hrA, adminA)) {
+            assertThat(svc.timeOffRequests(approver, null, null, 50).items()).extracting(x -> x.id()).containsExactly(ra.id());
+            assertThat(svc.staffUnavailability(approver, LocalDate.of(2031, 5, 1), LocalDate.of(2031, 5, 31))).extracting(x -> x.actorId()).containsExactly("nurse-a");
+            assertThat(fail(() -> svc.decideTimeOff(approver, rb.id(), true, null, rb.version(), "fx-" + approver.actorId())).kind()).isEqualTo(Kind.FACILITY_FORBIDDEN);
+        }
+        assertThat(svc.decideTimeOff(hrA, ra.id(), true, null, ra.version(), "f5").status()).isEqualTo("approved");
+        assertThat(svc.timeOffRequests(hr(t), null, null, 50).items()).hasSize(2);                   // tenant-wide HR sees both
+        assertThat(svc.staffUnavailability(hr(t), LocalDate.of(2031, 5, 1), LocalDate.of(2031, 5, 31))).hasSize(2);
+        assertThat(svc.myTimeOff(b, null, 50).items()).extracting(x -> x.id()).containsExactly(rb.id());
+    }
+
+    @Test
     void httpChecksFlagThenRoleBeforeHeadersAndBody() throws Exception {
         TenantContextHolder.set(who("ten_m1", "x", "clinician"));
         mvc.perform(get("/api/v1/workforce/my-shifts")).andExpect(status().isNotFound());                          // flag off

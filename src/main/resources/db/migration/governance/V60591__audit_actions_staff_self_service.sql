@@ -1,5 +1,7 @@
 -- Staff self-service on the roster (V60590, "My shifts"): twelve more TENANT-chain audit actions (clock in/out, swap/cover request lifecycle, time-off request lifecycle,
 -- unavailable days). Rebuilt from the current list (V60421): a strict superset, nothing dropped; the platform chain is unchanged.
+-- Added NOT VALID so the ACCESS EXCLUSIVE lock on governance.audit_entry is not held while every existing row is checked; V60592 validates it in its own
+-- transaction (SHARE UPDATE EXCLUSIVE: audit writes continue). New rows are checked from this migration on.
 ALTER TABLE governance.audit_entry DROP CONSTRAINT audit_action_vocabulary;
 ALTER TABLE governance.audit_entry ADD CONSTRAINT audit_action_vocabulary CHECK (
         (chain = 'tenant' AND action IN (
@@ -20,4 +22,4 @@ ALTER TABLE governance.audit_entry ADD CONSTRAINT audit_action_vocabulary CHECK 
         (chain = 'platform' AND action IN (
             'FACILITY_PROVISIONED', 'CONFIG_UPDATED', 'ADMIN_LOGIN', 'SUBSCRIPTION_CHANGE', 'STATUS_TOGGLED', 'CLINICAL_ACCESS', 'SCHEMA_MIGRATION',
             'DISPENSATION_AUDIT'))
-    );
+    ) NOT VALID;
