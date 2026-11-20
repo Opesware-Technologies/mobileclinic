@@ -24,7 +24,8 @@ export type PasswordNext =
 export interface PasskeyOptions { flowId: string; publicKey: Record<string, unknown> & { challenge: string; rpId?: string } }
 
 export interface NativeAuthApi {
-  start(identifier: string, codeChallenge: string): Promise<{ flowId: string; methods: string[] }>;
+  /** tenant: optional clinic code; staff IDs are unique per clinic (PR #337). */
+  start(identifier: string, codeChallenge: string, tenant?: string): Promise<{ flowId: string; methods: string[] }>;
   password(flowId: string, password: string): Promise<PasswordNext>;
   otp(flowId: string, code: string): Promise<{ code: string }>;
   passkeyOptions(codeChallenge: string): Promise<PasskeyOptions>;
@@ -73,7 +74,7 @@ export function createNativeAuthApi(baseUrl: string, fetchImpl: typeof fetch = f
   }
 
   const api: NativeAuthApi & { refresh: TokenEndpoint['refresh']; logout(refreshToken: string): Promise<void> } = {
-    start: (identifier, codeChallenge) => post('/start', { identifier, codeChallenge, codeChallengeMethod: 'S256' }),
+    start: (identifier, codeChallenge, tenant) => post('/start', { identifier, codeChallenge, codeChallengeMethod: 'S256', ...(tenant ? { tenant } : {}) }),
     password: (flowId, password) => post('/password', { flowId, password }),
     otp: (flowId, code) => post('/otp', { flowId, code }),
     passkeyOptions: (codeChallenge) => post('/passkey/options', { codeChallenge, codeChallengeMethod: 'S256' }),

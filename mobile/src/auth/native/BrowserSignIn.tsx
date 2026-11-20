@@ -1,6 +1,7 @@
 /**
- * HIDDEN FALLBACK (BROWSER_SIGNIN_FALLBACK, off by default): the previous Keycloak sign-in in the system browser, authorization code + PKCE
- * with the claimed https redirect (S-05). Only mounted when EXPO_PUBLIC_BROWSER_SIGNIN=1. Tokens go to the same session (refresh is routed
+ * SECONDARY LINK (SHOW_WEBSITE_SIGNIN_LINK, EXPO_PUBLIC_BROWSER_SIGNIN=1) under the in-app form: Keycloak sign-in in the system browser,
+ * authorization code + PKCE with the CLAIMED https redirect (S-05, https://<host>/app/auth). No custom scheme on purpose: the browser
+ * hands back to the app only once the server serves /.well-known/assetlinks.json (Android) / apple-app-site-association (iOS). Tokens go to the same session (refresh is routed
  * back to Keycloak by src/auth/native/routing.ts).
  */
 import * as AuthSession from 'expo-auth-session';

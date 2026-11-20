@@ -78,6 +78,54 @@ export function IdentifierField({ value, onChange, country, onCountry, onSubmit,
   );
 }
 
+/** Optional clinic (tenant) code, shown under the identifier when it looks like a staff ID (staff IDs are unique per clinic). */
+export function ClinicCodeField({ value, onChange, onSubmit, editable = true }: { value: string; onChange: (v: string) => void; onSubmit: () => void; editable?: boolean }) {
+  const { t } = useLT();
+  const [focused, setFocused] = useState(false);
+  return (
+    <View style={{ marginBottom: space.l }}>
+      <View style={s.labelRow}><T variant="label" nativeID="clinic-label">{t('clinicCode')}</T></View>
+      <View style={[s.inputWrap, focused && s.focused]}>
+        <TextInput value={value} onChangeText={onChange} editable={editable} allowFontScaling maxFontSizeMultiplier={MAX_FONT_SCALE}
+          placeholder={t('clinicCodePlaceholder')} placeholderTextColor={colors.textMuted}
+          accessibilityLabel={t('clinicCode')} accessibilityHint={t('clinicCodeHint')} aria-labelledby="clinic-label"
+          autoCapitalize="characters" autoCorrect={false} spellCheck={false} autoComplete="off" returnKeyType="next" onSubmitEditing={onSubmit} submitBehavior="submit"
+          onFocus={() => setFocused(true)} onBlur={() => setFocused(false)} style={s.input} testID="clinic-code" />
+      </View>
+      <T variant="small" muted style={{ marginTop: space.xs }}>{t('clinicCodeHint')}</T>
+    </View>
+  );
+}
+
+/** Accessible single-choice select: a 44pt+ field that opens a sheet of radio rows (same pattern as the country picker). */
+export function SelectField<V extends string>({ label, pickTitle, value, options, onChange, testID }: {
+  label: string; pickTitle: string; value: V; options: { value: V; label: string }[]; onChange: (v: V) => void; testID?: string;
+}) {
+  const [open, setOpen] = useState(false);
+  const current = options.find((o) => o.value === value);
+  return (
+    <View style={{ marginBottom: space.m }}>
+      <View style={s.labelRow}><T variant="label">{label}</T></View>
+      <Pressable onPress={() => setOpen(true)} accessibilityRole="button" accessibilityLabel={`${label}: ${current?.label ?? ''}`} accessibilityHint={pickTitle}
+        style={[s.inputWrap, { paddingHorizontal: space.m, minHeight: Math.max(52, MIN_TOUCH) }]} testID={testID}>
+        <T style={{ flex: 1, color: colors.text }}>{current?.label ?? ''}</T>
+        <Ionicons name="chevron-down" size={18} color={colors.textMuted} />
+      </Pressable>
+      <Sheet visible={open} onClose={() => setOpen(false)} title={pickTitle}>
+        <View accessibilityRole="radiogroup" accessibilityLabel={label}>
+          {options.map((o) => (
+            <Pressable key={o.value} onPress={() => { onChange(o.value); setOpen(false); }} accessibilityRole="radio" accessibilityState={{ checked: o.value === value, selected: o.value === value }}
+              accessibilityLabel={o.label} style={s.countryRow} testID={testID ? `${testID}-${o.value}` : undefined}>
+              <T style={{ flex: 1 }}>{o.label}</T>
+              {o.value === value ? <Ionicons name="checkmark" size={20} color={colors.teal} /> : <View style={{ width: 20 }} />}
+            </Pressable>
+          ))}
+        </View>
+      </Sheet>
+    </View>
+  );
+}
+
 export function PasswordField({ value, onChange, onSubmit, inputRef, editable = true }: {
   value: string; onChange: (v: string) => void; onSubmit: () => void; inputRef?: React.RefObject<ComponentRef<typeof TextInput> | null>; editable?: boolean;
 }) {

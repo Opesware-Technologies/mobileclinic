@@ -2,24 +2,25 @@
  * Native in-app sign-in (no browser): identifier (phone with country code / staff ID / email) + password, or a passkey; then a 6-digit
  * authenticator code (or first-time 2FA enrolment) when the server asks for it. Talks to the broker at /api/v1/auth/native (contract v1,
  * src/auth/native/api.ts) with PKCE, and hands the tokens to the existing session manager (src/auth/session.ts: refresh token in
- * SecureStore only with biometric unlock, rotation, wipe rules unchanged). The Keycloak browser flow stays as a hidden fallback
- * (EXPO_PUBLIC_BROWSER_SIGNIN=1).
+ * SecureStore only with biometric unlock, rotation, wipe rules unchanged). The form is ALWAYS the main sign-in. Below it: an optional
+ * "Sign in with the Medicabria website" link (Keycloak browser + PKCE, EXPO_PUBLIC_BROWSER_SIGNIN=1) and "Try a demo" (on-device demo
+ * session with synthetic data, src/demo/demo.ts).
  */
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type ComponentRef } from 'react';
 import { KeyboardAvoidingView, Linking, Platform, ScrollView, StyleSheet, TextInput, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { nativeAuth, useApp } from '../src/AppProvider';
+import { nativeAuth, startDemoSession, useApp } from '../src/AppProvider';
 import { BrowserSignIn } from '../src/auth/native/BrowserSignIn';
-import { DEFAULT_COUNTRY, identifierLooksValid, normaliseIdentifier, type Country } from '../src/auth/native/identifier';
+import { DEFAULT_COUNTRY, detectIdentifier, identifierLooksValid, normaliseIdentifier, type Country } from '../src/auth/native/identifier';
 import { createLoginController, type LoginError } from '../src/auth/native/loginMachine';
 import { platformPasskey } from '../src/auth/native/passkey';
 import { createPkce } from '../src/auth/native/pkce';
 import { useLT, waitText, type LoginKey } from '../src/auth/native/strings';
-import { BrandMark, IdentifierField, LangToggle, OtpBoxes, PasswordField } from '../src/auth/native/ui';
-import { experienceFor } from '../src/auth/roles';
-import { BROWSER_SIGNIN_FALLBACK, DEVELOPED_BY } from '../src/config';
-import { DEMO_LOGIN_STEP } from '../src/demo/demo';
+import { BrandMark, ClinicCodeField, IdentifierField, LangToggle, OtpBoxes, PasswordField, SelectField } from '../src/auth/native/ui';
+import { experienceFor, type AppRole } from '../src/auth/roles';
+import { DEVELOPED_BY, SHOW_DEMO_PICKER, SHOW_WEBSITE_SIGNIN_LINK } from '../src/config';
+import { DEMO_LOGIN_STEP, DEMO_ROLES } from '../src/demo/demo';
 import { useI18n } from '../src/i18n';
 import { Button, T } from '../src/ui/components';
 import { QRCode } from '../src/ui/patterns';
@@ -40,6 +41,10 @@ export default function Login() {
   const [identifier, setIdentifier] = useState('');
   const [country, setCountry] = useState<Country>(DEFAULT_COUNTRY);
   const [password, setPassword] = useState('');
+  const [clinic, setClinic] = useState('');
+  const [demoRole, setDemoRole] = useState<AppRole>('clinician');
+  const [demoBusy, setDemoBusy] = useState(false);
+  const staffId = detectIdentifier(identifier) === 'staffId';
   const [otp, setOtp] = useState('');
   const [now, setNow] = useState(() => Date.now());
   const pwRef = useRef<ComponentRef<typeof TextInput>>(null);
@@ -66,7 +71,7 @@ export default function Login() {
     if (after.step === 'done' || after.step === 'credentials') setPassword('');
   };
   const signInNow = async (id: string) => {
-    await ctl.signIn(id, password);
+    await ctl.signIn(id, password, staffId ? clinic : undefined);
     if (ctl.getState().step === 'done') setPassword('');
   };
 
@@ -78,7 +83,7 @@ export default function Login() {
     if (e === 'rateLimited') return st.retryAt && waiting ? t('errRateLimited', { time: waitText(st.retryAt, now, t) }) : t('errRateLimitedNoTime');
     if (e === 'locked') return st.retryAt && waiting ? t('errLocked', { time: waitText(st.retryAt, now, t) }) : t('errLockedNoTime');
     const map: Record<Exclude<LoginError, 'rateLimited' | 'locked'>, LoginKey> = {
-      generic: 'errGeneric', otpInvalid: 'errOtp', expired: 'errExpired', network: 'errNetwork', passkeyUnavailable: 'errPasskeyUnavailable',
+      generic: 'errGeneric', otpInvalid: 'errOtp', expired: 'errExpired', network: 'errUnavailable', unavailable: 'errUnavailable', passkeyUnavailable: 'errPasskeyUnavailable',
     };
     return t(map[e]);
   };
@@ -114,14 +119,11 @@ export default function Login() {
         </>
       );
     }
-    if (BROWSER_SIGNIN_FALLBACK) {
-      // Native broker not live yet: Keycloak browser + PKCE is the primary sign-in (refresh routed to Keycloak by azp, see routing.ts).
-      return <BrowserSignIn kind="primary" title={t('browserPrimary')} onError={() => undefined} />;
-    }
     return (
       <>
         <IdentifierField value={identifier} onChange={(v) => { setIdentifier(v); if (st.error && !waiting) ctl.clearError(); }}
           country={country} onCountry={setCountry} onSubmit={() => pwRef.current?.focus()} editable={st.busy === null} />
+        {staffId ? <ClinicCodeField value={clinic} onChange={setClinic} onSubmit={() => pwRef.current?.focus()} editable={st.busy === null} /> : null}
         <PasswordField value={password} onChange={(v) => { setPassword(v); if (st.error && !waiting) ctl.clearError(); }} onSubmit={submit} inputRef={pwRef} editable={st.busy === null} />
         {err ? <ErrorLine text={err} /> : null}
         <Button title={st.busy === 'password' ? t('signingIn') : t('signIn')} busy={st.busy === 'password'} disabled={!canSubmit || st.busy !== null} onPress={submit} haptic />
@@ -130,6 +132,13 @@ export default function Login() {
         </View>
         <Button kind="secondary" icon="key-outline" title={t('passkey')} accessibilityHint={t('passkeyHint')} busy={st.busy === 'passkey'}
           disabled={st.busy !== null || waiting} onPress={() => ctl.signInWithPasskey()} />
+        {SHOW_WEBSITE_SIGNIN_LINK ? (
+          <View style={s.website} testID="website-signin">
+            {/* Keycloak browser + PKCE; refresh is routed back to Keycloak by azp (routing.ts) */}
+            <BrowserSignIn kind="tertiary" title={t('browserFallback')} onError={() => undefined} />
+            <T variant="small" muted style={{ textAlign: 'center' }}>{t('browserHelp')}</T>
+          </View>
+        ) : null}
       </>
     );
   })();
@@ -148,6 +157,16 @@ export default function Login() {
             {st.step === 'credentials' && !unsupported ? <T muted style={{ textAlign: 'center' }}>{t('welcomeSub')}</T> : null}
           </View>
           <View style={[s.card, tablet && s.cardTablet, compact && { padding: space.l }]}>{body}</View>
+          {st.step === 'credentials' && !unsupported && SHOW_DEMO_PICKER ? (
+            <View style={[s.card, s.demoCard, tablet && s.cardTablet, compact && { padding: space.l }]} testID="demo-section">
+              <T variant="heading" accessibilityRole="header" style={{ color: colors.navy }}>{t('demoTitle')}</T>
+              <T variant="secondary" muted style={{ marginTop: space.xs, marginBottom: space.m }}>{t('demoSub')}</T>
+              <SelectField label={t('demoRole')} pickTitle={t('demoRolePick')} value={demoRole} onChange={setDemoRole} testID="demo-role"
+                options={DEMO_ROLES.map((r) => ({ value: r.role, label: lang === 'fr' ? r.fr : r.en }))} />
+              <Button kind="secondary" icon="flask-outline" title={t('demoStart')} accessibilityHint={t('demoStartHint')} busy={demoBusy} disabled={demoBusy || st.busy !== null}
+                onPress={async () => { setDemoBusy(true); try { await startDemoSession(demoRole); } finally { setDemoBusy(false); } }} />
+            </View>
+          ) : null}
           {st.step === 'credentials' && !unsupported ? (
             <View style={s.secure}>
               <Ionicons name="lock-closed-outline" size={14} color={colors.textMuted} />
@@ -188,4 +207,6 @@ const s = StyleSheet.create({
   secure: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: space.xs, marginTop: space.l, paddingHorizontal: space.s },
   secret: { fontSize: 17, letterSpacing: 1.5, color: colors.navy, fontWeight: '600', textAlign: 'center' },
   footer: { textAlign: 'center', marginTop: space.l },
+  website: { marginTop: space.l, gap: space.xs, alignItems: 'stretch' },
+  demoCard: { marginTop: space.l },
 });

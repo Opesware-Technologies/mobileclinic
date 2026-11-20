@@ -13,7 +13,7 @@ import type { TokenSet } from '../session';
 
 export type LoginStep = 'credentials' | 'otp' | 'otpEnroll' | 'done';
 export type LoginBusy = null | 'password' | 'passkey' | 'otp';
-export type LoginError = 'generic' | 'rateLimited' | 'locked' | 'otpInvalid' | 'expired' | 'network' | 'passkeyUnavailable';
+export type LoginError = 'unavailable' | 'generic' | 'rateLimited' | 'locked' | 'otpInvalid' | 'expired' | 'network' | 'passkeyUnavailable';
 
 export interface LoginState {
   step: LoginStep;
@@ -57,6 +57,8 @@ export function loginReducer(s: LoginState, e: LoginEvent): LoginState {
 /** Broker error -> what the user is told. Unknown account, wrong password and disabled account all read the same. */
 export function errorFor(e: unknown, now: number): { error: LoginError; retryAt: number | null } {
   if (!(e instanceof BrokerError)) return { error: 'generic', retryAt: null };
+  // broker not deployed / switched off on this server (404, 501, 502, 503) or unreachable: friendly "not yet" message, never a raw error
+  if (e.code === 'network' || (e.code === 'unknown' && [404, 501, 502, 503].includes(e.status))) return { error: 'unavailable', retryAt: null };
   const retryAt = e.retryAfterSec ? now + e.retryAfterSec * 1000 : null;
   switch (e.code) {
     case 'rate_limited': return { error: 'rateLimited', retryAt };
@@ -64,7 +66,6 @@ export function errorFor(e: unknown, now: number): { error: LoginError; retryAt:
     case 'invalid_otp': return { error: 'otpInvalid', retryAt: null };
     case 'flow_invalid':
     case 'invalid_grant': return { error: 'expired', retryAt: null };
-    case 'network': return { error: 'network', retryAt: null };
     default: return { error: 'generic', retryAt: null };
   }
 }
@@ -110,13 +111,13 @@ export function createLoginController(deps: LoginDeps) {
     getState: () => state,
     subscribe(fn: () => void) { listeners.add(fn); return () => { listeners.delete(fn); }; },
 
-    /** identifier (already normalised) + password. */
-    async signIn(identifier: string, password: string) {
+    /** identifier (already normalised) + password; tenant = optional clinic code for staff IDs. */
+    async signIn(identifier: string, password: string, tenant?: string) {
       if (blocked() || !identifier || !password) return;
       dispatch({ type: 'begin', busy: 'password' });
       try {
         pkce = await deps.pkce();
-        const { flowId } = await deps.api.start(identifier, pkce.challenge);
+        const { flowId } = await deps.api.start(identifier, pkce.challenge, tenant?.trim() || undefined);
         const r = await deps.api.password(flowId, password);
         if (r.next === 'code') await finish(r.code);
         else if (r.next === 'otp') dispatch({ type: 'needOtp', flowId: r.flowId });

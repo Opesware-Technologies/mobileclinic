@@ -159,10 +159,37 @@ describe('reducer / error mapping', () => {
   it('maps every broker code', () => {
     const m = (c: ConstructorParameters<typeof BrokerError>[0]) => errorFor(new BrokerError(c, 400), 0).error;
     expect([m('invalid_credentials'), m('invalid_request'), m('unknown'), m('network'), m('invalid_grant'), m('invalid_otp')])
-      .toEqual(['generic', 'generic', 'generic', 'network', 'expired', 'otpInvalid']);
+      .toEqual(['generic', 'generic', 'generic', 'unavailable', 'expired', 'otpInvalid']);
     expect(errorFor(new Error('x'), 0).error).toBe('generic');
   });
   it('clearError', () => expect(loginReducer({ ...initialLoginState, error: 'generic' }, { type: 'clearError' }).error).toBeNull());
+});
+
+describe('broker not live yet (PR #342) / clinic code (PR #337)', () => {
+  const res = (status: number, body: unknown) =>
+    ({ ok: status < 400, status, json: async () => body, headers: { get: () => null } }) as unknown as Response;
+  it.each([404, 503])('a %i from /start is the friendly "being switched on" error, not a raw one', async (status) => {
+    const api = createNativeAuthApi('https://h.test', (async () => res(status, { title: 'Not Found' })) as unknown as typeof fetch);
+    const ctl = createLoginController({ api, passkey: { isSupported: () => true, get: async () => null }, complete: async () => undefined, pkce: async () => ({ verifier: 'v', challenge: 'c' }) });
+    await ctl.signIn('MB-0042', 'pw');
+    expect(ctl.getState()).toMatchObject({ step: 'credentials', error: 'unavailable', busy: null });
+  });
+  it('a network failure is the same friendly error', async () => {
+    const api = createNativeAuthApi('https://h.test', (async () => { throw new TypeError('offline'); }) as unknown as typeof fetch);
+    const ctl = createLoginController({ api, passkey: { isSupported: () => true, get: async () => null }, complete: async () => undefined, pkce: async () => ({ verifier: 'v', challenge: 'c' }) });
+    await ctl.signIn('a@b.cm', 'pw');
+    expect(ctl.getState().error).toBe('unavailable');
+  });
+  it('sends the clinic code as tenant in the /start body for staff IDs, and omits it when blank', async () => {
+    const f = jest.fn(async () => res(200, { flowId: 'f', methods: ['password'] }));
+    const api = createNativeAuthApi('https://h.test', f as unknown as typeof fetch);
+    const ctl = createLoginController({ api: { ...api, password: async () => ({ next: 'otp', flowId: 'f' }) }, passkey: { isSupported: () => true, get: async () => null }, complete: async () => undefined, pkce: async () => ({ verifier: 'v', challenge: 'c' }) });
+    await ctl.signIn('MB-0042', 'pw', ' DEMO1 ');
+    expect(JSON.parse(String((f.mock.calls[0] as unknown as [string, RequestInit])[1].body))).toEqual({ identifier: 'MB-0042', codeChallenge: 'c', codeChallengeMethod: 'S256', tenant: 'DEMO1' });
+    ctl.back();
+    await ctl.signIn('MB-0042', 'pw', '');
+    expect(JSON.parse(String((f.mock.calls[1] as unknown as [string, RequestInit])[1].body))).not.toHaveProperty('tenant');
+  });
 });
 
 describe('broker HTTP client', () => {

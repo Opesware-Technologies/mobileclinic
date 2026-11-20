@@ -21,8 +21,10 @@ export const DEFAULT_AUTO_LOCK_MINUTES = 5;
 /** Public document verification page (target of the QR printed on every document). */
 export const verifyUrl = (code: string) => `${API_BASE_URL}/verify/${encodeURIComponent(code.trim())}`;
 /**
- * Hidden fallback: the previous Keycloak browser sign-in (authorization code + PKCE in the system browser). OFF by default; the native
- * in-app sign-in (src/auth/native) is the only visible path. Set EXPO_PUBLIC_BROWSER_SIGNIN=1 in an EAS profile to show a small
- * "Sign in with the browser" link under the form (e.g. while the broker is switched off on a server).
+ * Secondary sign-in link: the in-app form (src/auth/native) is ALWAYS the main sign-in. EXPO_PUBLIC_BROWSER_SIGNIN=1 adds a small
+ * "Sign in with the Medicabria website" link below it (Keycloak authorization code + PKCE in the system browser, claimed https redirect).
+ * The browser returns to the app only once the server serves /.well-known/assetlinks.json (Android) / apple-app-site-association (iOS).
  */
-export const BROWSER_SIGNIN_FALLBACK = process.env.EXPO_PUBLIC_BROWSER_SIGNIN === '1';
+export const SHOW_WEBSITE_SIGNIN_LINK = process.env.EXPO_PUBLIC_BROWSER_SIGNIN === '1';
+/** "Try a demo" on the login screen (on-device, synthetic data). On by default; EXPO_PUBLIC_DEMO_PICKER=0 hides it. */
+export const SHOW_DEMO_PICKER = process.env.EXPO_PUBLIC_DEMO_PICKER !== '0';
