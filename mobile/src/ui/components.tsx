@@ -19,6 +19,7 @@ import { formatDate, formatTime } from './format';
 import { FreshnessNote } from '../offline/FreshnessNote';
 import { useHeaderAccessory } from './headerAccessory';
 import { KeyboardFrame, useBottomBarPadding } from './keyboard';
+import { osCap, useDisplay } from './a11y';
 
 export const useWide = () => useWindowDimensions().width >= WIDE_BREAKPOINT;
 /** < 360 compact · 360–767 phone · >= 768 tablet. */
@@ -29,10 +30,14 @@ export function useBreakpoint(): 'compact' | 'phone' | 'tablet' {
 type IconName = keyof typeof Ionicons.glyphMap;
 
 type Variant = keyof typeof type;
-export function T({ variant = 'body', muted, num, style, ...rest }: TextProps & { variant?: Variant; muted?: boolean; num?: boolean }) {
+/** Text: type scale x in-app Text size; the OS multiplier is capped so the product never exceeds MAX_FONT_SCALE (decorative glyphs pass a lower cap). */
+export function T({ variant = 'body', muted, num, style, maxFontSizeMultiplier, ...rest }: TextProps & { variant?: Variant; muted?: boolean; num?: boolean }) {
+  const d = useDisplay();
+  const flat = StyleSheet.flatten([type[variant], style]) as TextStyle;
+  const scaled = d.appScale === 1 ? null : { fontSize: (flat.fontSize ?? 17) * d.appScale, lineHeight: flat.lineHeight ? flat.lineHeight * d.appScale : undefined };
   return (
-    <Text allowFontScaling maxFontSizeMultiplier={MAX_FONT_SCALE} {...rest}
-      style={[type[variant], { color: muted ? colors.textMuted : colors.text }, num && tabular, style]} />
+    <Text allowFontScaling {...rest} maxFontSizeMultiplier={Math.min(maxFontSizeMultiplier ?? MAX_FONT_SCALE, osCap(d.appScale))}
+      style={[type[variant], { color: muted ? colors.textMuted : colors.text }, num && tabular, style, scaled]} />
   );
 }
 
@@ -172,6 +177,7 @@ export function Field({ label, error, hint, unit, style, forceError, onBlur, req
   required?: boolean; requiredText?: string;
 }) {
   const [touched, setTouched] = useState(false);
+  const display = useDisplay();
   const [focused, setFocused] = useState(false);
   const showError = !!error && (touched || forceError);
   return (
@@ -179,12 +185,12 @@ export function Field({ label, error, hint, unit, style, forceError, onBlur, req
       <T variant="label" style={{ marginBottom: space.s }}>{required ? `${label} *` : label}</T>
       <View style={[styles.inputWrap, focused && { borderColor: colors.teal, borderWidth: 2 }, showError && { borderColor: colors.danger, borderWidth: 2 }]}>
         <TextInput
-          allowFontScaling maxFontSizeMultiplier={MAX_FONT_SCALE} placeholderTextColor={colors.textMuted}
+          allowFontScaling maxFontSizeMultiplier={osCap(display.appScale)} placeholderTextColor={colors.textMuted}
           accessibilityLabel={`${unit ? `${label} (${unit})` : label}${required ? `, ${requiredText}` : ''}`} accessibilityHint={showError ? error ?? undefined : hint}
           {...input}
           onFocus={(e) => { setFocused(true); input.onFocus?.(e); }}
           onBlur={(e) => { setFocused(false); setTouched(true); onBlur?.(e); }}
-          style={[styles.input, unit ? tabular : null, style]}
+          style={[styles.input, unit ? tabular : null, style, display.appScale !== 1 ? { fontSize: 17 * display.appScale } : null]}
         />
         {unit ? <T variant="secondary" muted style={{ paddingRight: space.m }}>{unit}</T> : null}
       </View>
@@ -225,15 +231,16 @@ export function Row({ title, subtitle, right, onPress, accessibilityLabel, leadi
   priority?: 'critical' | 'urgent';
 }) {
   const { t } = useI18n();
+  const { large } = useDisplay();
   const body = (
-    <View style={[styles.row, last && { borderBottomWidth: 0 }]}>
+    <View style={[styles.row, last && { borderBottomWidth: 0 }, large && right ? { flexWrap: 'wrap' } : null]}>
       {priority ? <View style={{ position: 'absolute', left: -space.l, top: 8, bottom: 8, width: 3, borderRadius: radius.pill, backgroundColor: priority === 'critical' ? colors.danger : colors.urgent }} /> : null}
       {leading ? <View style={{ marginRight: space.m }}>{leading}</View> : null}
-      <View style={{ flex: 1, paddingVertical: space.m }}>
+      <View style={{ flex: 1, minWidth: large ? '70%' : undefined, paddingVertical: space.m }}>
         <T variant="body" style={{ fontWeight: '600' }}>{title}</T>
         {subtitle ? <T variant="secondary" muted style={{ marginTop: 2 }}>{subtitle}</T> : null}
       </View>
-      {right ? <View style={{ marginLeft: space.s }}>{right}</View> : null}
+      {right ? <View style={large ? { flexBasis: '100%', paddingBottom: space.m } : { marginLeft: space.s }}>{right}</View> : null}
       {onPress ? <Ionicons name="chevron-forward" size={18} color={colors.textMuted} style={{ marginLeft: space.s }} /> : null}
     </View>
   );
@@ -244,10 +251,11 @@ export function Row({ title, subtitle, right, onPress, accessibilityLabel, leadi
 }
 
 export function KeyValue({ k, v, num, last }: { k: string; v?: string | number | null; num?: boolean; last?: boolean }) {
+  const { large } = useDisplay();
   return (
-    <View style={[styles.kv, last && { borderBottomWidth: 0 }]} accessible accessibilityLabel={`${k}: ${v ?? '—'}`}>
-      <T variant="secondary" muted style={{ flex: 1 }}>{k}</T>
-      <T variant="body" num={num} style={{ flex: 1.4, textAlign: 'right' }}>{v === null || v === undefined || v === '' ? '—' : String(v)}</T>
+    <View style={[styles.kv, last && { borderBottomWidth: 0 }, large && { flexDirection: 'column', alignItems: 'flex-start' }]} accessible accessibilityLabel={`${k}: ${v ?? '—'}`}>
+      <T variant="secondary" muted style={large ? undefined : { flex: 1 }}>{k}</T>
+      <T variant="body" num={num} style={large ? undefined : { flex: 1.4, textAlign: 'right' }}>{v === null || v === undefined || v === '' ? '—' : String(v)}</T>
     </View>
   );
 }
@@ -412,10 +420,11 @@ export function Toast({ text, tone = 'success' }: { text: string; tone?: Tone })
 /** The status line shows only when there is something to say (D-05): an off-nominal `chip`, or an explicit `okText`. */
 export function Stat({ label, value, tone = 'neutral', onPress, icon, chip, okText }: { label: string; value: string; tone?: Tone; onPress?: () => void; icon?: IconName; chip?: string; okText?: string }) {
   const bp = useBreakpoint();
+  const { large } = useDisplay();
   const line = chip ?? okText;
   return (
     <Pressable accessibilityRole={onPress ? 'button' : 'summary'} accessibilityLabel={`${label}: ${value}${chip ? `, ${chip}` : ''}`} onPress={onPress} disabled={!onPress}
-      style={({ pressed }) => [styles.card, styles.stat, bp === 'tablet' && { flexBasis: '22%' }, bp === 'compact' && { flexBasis: '100%' }, pressed && { opacity: 0.85 }]}>
+      style={({ pressed }) => [styles.card, styles.stat, bp === 'tablet' && { flexBasis: '22%' }, (bp === 'compact' || large) && { flexBasis: '100%' }, pressed && { opacity: 0.85 }]}>
       <T variant="small" muted style={styles.overline}>{label.toUpperCase()}</T>
       <T variant="largeTitle" num style={{ marginTop: space.xs, color: colors.navy }}>{value}</T>
       {line ? (

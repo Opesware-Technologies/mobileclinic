@@ -10,6 +10,7 @@ import { usePT, type PKey } from '../strings';
 import { isUnavailable, LeadIcon } from '../ui';
 import { useST } from '../../shell/strings';
 import { notifText } from '../../notifications/strings';
+import { DisplaySettings } from '../../ui/DisplaySettings';
 import { PortalEmergencyContacts } from '../../flows/PortalEmergencyContacts';
 
 
@@ -93,6 +94,7 @@ export function SettingsScreen() {
           <Segmented label={t('language')} value={prefs.language ?? 'en'} onChange={(l) => session.setLanguage(l)} options={[{ value: 'en', label: 'English' }, { value: 'fr', label: 'Français' }]} />
         </View>
       </FormSection>
+      <DisplaySettings />
       <FormSection title={t('biometric')} footer={t('biometricHint')}>
         <View style={{ flexDirection: 'row', alignItems: 'center', minHeight: 56 }}>
           <T style={{ flex: 1 }}>{t('biometric')}</T>
