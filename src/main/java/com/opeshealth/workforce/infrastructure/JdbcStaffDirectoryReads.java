@@ -15,4 +15,25 @@ public class JdbcStaffDirectoryReads implements StaffDirectory.Reads {
         return jdbc.query("select e.full_name, e.role from workforce.staff_employee e where e.tenant_id = ? and (e.id = ? or e.id = (select l.employee_id from workforce.employee_login_link l where l.tenant_id = ? and l.subject_id = ?)) limit 1",
                 (rs, i) -> new StaffDirectory.StaffDisplay(rs.getString("full_name"), rs.getString("role")), t, key, t, key).stream().findFirst();
     }
+
+    @Override
+    public java.util.List<StaffDirectory.Messageable> searchMessageable(String t, String text, String department, String title, java.util.Set<String> scope, boolean all, int limit) {
+        StringBuilder sql = new StringBuilder("select l.subject_id, e.full_name, e.role, e.department, e.employee_number, e.facility_id from workforce.staff_employee e"
+                + " join workforce.employee_login_link l on l.tenant_id = e.tenant_id and l.employee_id = e.id where e.tenant_id = ? and e.status in ('active', 'onboarding', 'appraisal')");
+        java.util.List<Object> args = new java.util.ArrayList<>(java.util.List.of(t));
+        if (text != null) {
+            String like = "%" + text.toLowerCase().replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%";
+            sql.append(" and (lower(e.full_name) like ? or lower(e.employee_number) like ?)"); args.add(like); args.add(like);
+        }
+        if (department != null) { sql.append(" and e.department = ?"); args.add(department); }
+        if (title != null) { sql.append(" and e.role = ?"); args.add(title); }
+        if (!all) {
+            if (scope.isEmpty()) sql.append(" and e.facility_id is null");
+            else { sql.append(" and (e.facility_id is null or e.facility_id in (").append(String.join(",", java.util.Collections.nCopies(scope.size(), "?"))).append("))"); args.addAll(scope); }
+        }
+        sql.append(" order by e.full_name, e.id limit ?");
+        args.add(limit);
+        return jdbc.query(sql.toString(), (rs, i) -> new StaffDirectory.Messageable(rs.getString("subject_id"), rs.getString("full_name"), rs.getString("role"), rs.getString("department"),
+                rs.getString("employee_number"), rs.getString("facility_id")), args.toArray());
+    }
 }

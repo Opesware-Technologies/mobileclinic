@@ -19,15 +19,19 @@ public interface PushNotificationSender {
     Outcome send(String tenantId, List<String> pushTokens, String messageKey);
 
     /** Generic, PHI-free visible text per message key (English; the app localises in-app). Unknown keys fall back to a neutral text. */
-    Map<String, String> TEXT = Map.of(
-            "result.critical_available", "You have a new critical result",
-            "result.available", "You have a new result",
-            "imaging.result_available", "You have a new imaging result",
-            "medication.dose_overdue", "A medication dose is overdue",
-            "medication.offline_write_refused", "An offline medication record needs review",
-            "referral.received", "You have a new referral",
-            "task.assigned", "You have a new task",
-            "payroll.submitted", "A payroll item is waiting for approval");
+    Map<String, String> TEXT = Map.ofEntries(
+            Map.entry("result.critical_available", "You have a new critical result"),
+            Map.entry("result.available", "You have a new result"),
+            Map.entry("imaging.result_available", "You have a new imaging result"),
+            Map.entry("medication.dose_overdue", "A medication dose is overdue"),
+            Map.entry("medication.offline_write_refused", "An offline medication record needs review"),
+            Map.entry("referral.received", "You have a new referral"),
+            Map.entry("task.assigned", "You have a new task"),
+            Map.entry("payroll.submitted", "A payroll item is waiting for approval"),
+            Map.entry("message.new", "You have a new secure message"),
+            Map.entry("message.urgent", "You have an urgent secure message"),
+            Map.entry("message.stat", "You have a STAT secure message"),
+            Map.entry("message.consult", "You have a new consult request"));
 
     static String text(String messageKey) { return TEXT.getOrDefault(messageKey, "You have a new notification"); }
 }

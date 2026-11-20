@@ -70,7 +70,7 @@ export function demoServer() {
       { id: 'd3', templateType: 'lab_report', title: 'Laboratory report — full blood count', issuedDate: at(-1).slice(0, 10), facilityName: 'Demo Laboratory', clinicianName: null, verificationCode: 'MB9R-T4VN-77QS', createdAt: at(-1) },
     ],
     messages: [
-      { id: 'm1', patientId: 'pp1', direction: 'clinic_to_patient', subject: 'Your results are ready', body: 'Hello, your blood test results are now in the app. Nothing urgent — we will go through them at your visit on Thursday. Please bring your medicines.', inReplyTo: null, sentAt: at(-1, 16), readAt: null },
+      { id: 'm1', patientId: 'pp1', direction: 'clinic_to_patient', subject: 'Your results are ready', body: 'Hello, your blood test results are now in the app. Nothing urgent — we will go through them at your visit on Thursday. Please bring your medicines.', inReplyTo: null, sentAt: at(-1, 16), readAt: null, items: [{ position: 0, label: 'Lab result' }] },
       { id: 'm2', patientId: 'pp1', direction: 'clinic_to_patient', subject: 'Appointment reminder', body: 'Reminder: follow-up visit this week. Arrive 15 minutes early and bring your clinic card.', inReplyTo: null, sentAt: at(-2, 8), readAt: at(-2, 9) },
       { id: 'm3', patientId: 'pp1', direction: 'patient_to_clinic', subject: 'Question about my tablets', body: 'Can I take the amlodipine in the evening instead?', inReplyTo: null, sentAt: at(-5, 19), readAt: null },
     ],
@@ -102,6 +102,7 @@ export function demoClient(): ApiClient {
     if (/\/payments$/.test(p)) return wait(page(db.payments));
     if (/\/documents$/.test(p)) return wait(page(db.documents));
     if (/\/messages$/.test(p)) return wait(page(db.messages));
+    if (/\/messages\/[^/]+\/items\/\d+$/.test(p)) return wait({ cleared: true, type: 'lab_result', label: 'Lab result', id: 'r1', quotedVersion: '1', currentVersion: '1', changedSinceQuoted: false, title: 'Full blood count (demo)', content: { testName: 'Full blood count (demo)', note: 'Synthetic demo result' } });
     if (/\/notifications$/.test(p)) return wait(page(db.notifications));
     if (/\/contact$/.test(p)) return wait(db.contact);
     return nf();
@@ -119,7 +120,7 @@ export function demoClient(): ApiClient {
     if (m) { const list = (m[1] === 'lab' ? db.labResults : db.imagingResults) as { id: string; seen: boolean; seenAt: string | null }[]; const x = list.find((y) => y.id === m![2]); if (x) { x.seen = true; x.seenAt = new Date().toISOString(); } return wait({ resultId: m[2], kind: m[1], seenAt: new Date().toISOString() }); }
     m = /\/messages\/([^/]+)\/read$/.exec(path);
     if (m) { const x = db.messages.find((y) => y.id === m![1])!; x.readAt = new Date().toISOString(); return wait(x); }
-    if (/\/messages$/.test(path)) { const x = { id: `m${Date.now()}`, patientId: 'pp1', direction: 'patient_to_clinic', subject: String(body.subject), body: String(body.body), inReplyTo: null, sentAt: new Date().toISOString(), readAt: null }; db.messages.unshift(x); return wait(x); }
+    if (/\/messages$/.test(path)) { const x = { id: `m${Date.now()}`, patientId: 'pp1', direction: 'patient_to_clinic', subject: String(body.subject), body: String(body.body), inReplyTo: null, sentAt: new Date().toISOString(), readAt: null, items: ((body.items as { type: string }[] | undefined) ?? []).map((it, i) => ({ position: i, label: it.type })) }; db.messages.unshift(x as (typeof db.messages)[number]); return wait(x); }
     m = /\/invoices\/([^/]+)\/mobile-money-payments$/.exec(path);
     if (m) {
       const inv = db.invoices.find((x) => x.id === m![1])!; const amount = Number(body.amount);

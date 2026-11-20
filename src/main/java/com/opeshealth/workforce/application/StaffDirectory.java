@@ -10,7 +10,14 @@ public class StaffDirectory {
     public record StaffDisplay(String displayName, String title) {}
 
     /** Read port. */
-    public interface Reads { Optional<StaffDisplay> find(String tenantId, String employeeIdOrSubject); }
+    public interface Reads {
+        Optional<StaffDisplay> find(String tenantId, String employeeIdOrSubject);
+        /** Messaging directory: ACTIVE staff with a login, filtered by text (name / staff number), department and title, within the facility scope. */
+        default java.util.List<Messageable> searchMessageable(String tenantId, String text, String department, String title, java.util.Set<String> facilityScope, boolean allFacilities, int limit) { return java.util.List.of(); }
+    }
+
+    /** Minimum necessary for secure messaging: login subject, name, title, department, staff number, facility. Never contact, licence, pay or HR fields. */
+    public record Messageable(String subjectId, String displayName, String title, String department, String staffNumber, String facilityId) {}
 
     private final Reads reads;
 
@@ -19,5 +26,10 @@ public class StaffDirectory {
     public Optional<StaffDisplay> displayJoined(String tenantId, String employeeIdOrSubject) {
         if (employeeIdOrSubject == null || employeeIdOrSubject.isBlank()) return Optional.empty();
         return reads.find(tenantId, employeeIdOrSubject);
+    }
+
+    /** Staff a user may message (facility-scoped; must run inside the caller's tenant transaction). */
+    public java.util.List<Messageable> messageable(String tenantId, String text, String department, String title, java.util.Set<String> facilityScope, boolean allFacilities, int limit) {
+        return reads.searchMessageable(tenantId, text, department, title, facilityScope, allFacilities, Math.max(1, Math.min(limit, 50)));
     }
 }

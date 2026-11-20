@@ -115,7 +115,7 @@ export function useInvoice(id: string | undefined) {
 
 export function useSendMessage() {
   const papi = usePatientApi(); const pid = usePid(); const inv = useInvalidate();
-  return useMutation({ mutationFn: (b: { subject: string; body: string }) => papi.sendMessage(pid!, b), onSuccess: () => inv('messages') });
+  return useMutation({ mutationFn: (b: { subject: string; body: string; items?: { type: string; id: string }[] }) => papi.sendMessage(pid!, b), onSuccess: () => inv('messages') });
 }
 export function useMarkRead() {
   const papi = usePatientApi(); const pid = usePid(); const inv = useInvalidate();
