@@ -131,7 +131,9 @@ public class PatientDetailsService {
             var prior = idempotency.find(ctx.tenantId(), idempotencyKey);
             if (prior.isPresent()) {
                 if (!prior.get().requestHash().equals(hash)) throw new Failure(Kind.IDEMPOTENCY_CONFLICT, "Idempotency-Key reused with a different request");
-                return repo.find(ctx.tenantId(), patientId, prior.get().resultId()).orElseThrow(() -> new Failure(Kind.IDEMPOTENCY_CONFLICT, "Idempotency-Key used by another resource"));
+                Contact x = repo.find(ctx.tenantId(), patientId, prior.get().resultId()).orElseThrow(() -> new Failure(Kind.IDEMPOTENCY_CONFLICT, "Idempotency-Key used by another resource"));
+                if (!ctx.canAccessFacility(x.facilityId())) throw new Failure(Kind.FACILITY_FORBIDDEN, "facility not allowed");
+                return x;
             }
             Patient p = load(ctx, patientId);
             List<Contact> current = repo.active(ctx.tenantId(), p.id());
