@@ -3127,7 +3127,7 @@ export interface paths {
         put?: never;
         /**
          * createMessagingConversation
-         * @description Roles admin, clinician, triage_nurse, pharmacist, lab_technician, radiographer, cashier (checked before any header or body). direct (get-or-create per pair), group, department, consult (routed to the department's current on-call), care_team (get-or-create per patient/encounter; caller must reach the patient's facility).
+         * @description Roles admin, clinician, triage_nurse, pharmacist, lab_technician, radiographer, cashier (checked before any header or body). direct (get-or-create per pair), group, department, consult (routed to the department's current on-call), care_team (get-or-create per patient/encounter; caller must reach the patient's facility; an EXISTING care team admits only invited members, else 403 unless breakGlassPurpose is given). Members must be messageable staff (400 otherwise).
          */
         post: operations["createMessagingConversation"];
         delete?: never;
@@ -28516,8 +28516,14 @@ export interface components {
             displayName: string;
             /** Format: date-time */
             joinedAt?: string;
-            joinedReason?: string;
+            /** @enum {string} */
+            joinedReason?: "creator" | "added" | "care_team" | "on_call" | "escalation" | "break_glass";
             muted?: boolean;
+            /**
+             * Format: date-time
+             * @description null = sees the whole history; otherwise only messages sent from then on
+             */
+            historyFrom?: string | null;
         };
         CmMemberInput: {
             actorId: string;
@@ -28543,6 +28549,8 @@ export interface components {
             encounterId?: string | null;
             department?: string | null;
             members?: components["schemas"]["CmMemberInput"][];
+            /** @description care_team only: emergency access to an existing care team you were not invited to; recorded, audited and alerted to every member */
+            breakGlassPurpose?: string | null;
         };
         CmConversation: {
             id: string;
@@ -28583,6 +28591,8 @@ export interface components {
         };
         CmMembersRequest: {
             members: components["schemas"]["CmMemberInput"][];
+            /** @description Invited members also see earlier messages (default false) */
+            includeHistory?: boolean | null;
         };
         CmMuteRequest: {
             muted: boolean;

@@ -121,6 +121,7 @@ CREATE TABLE patient_engagement.cm_break_glass (
     FOREIGN KEY (tenant_id, conversation_id) REFERENCES patient_engagement.cm_conversation (tenant_id, id)
 );
 CREATE INDEX cm_break_glass_recent_idx ON patient_engagement.cm_break_glass (tenant_id, accessed_at DESC, id DESC);
+CREATE INDEX cm_break_glass_patient_idx ON patient_engagement.cm_break_glass (tenant_id, patient_id, accessed_at DESC);
 
 -- Tenant-configured escalation interval for unacknowledged urgent / STAT messages. NULL = no escalation (default: nothing is assumed).
 CREATE TABLE patient_engagement.cm_settings (

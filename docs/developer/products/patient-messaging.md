@@ -89,7 +89,7 @@ Roles admin, clinician, triage_nurse, pharmacist, lab_technician, radiographer, 
 Operation: `createMessagingConversation`  
 Tag: patient_engagement
 
-Roles admin, clinician, triage_nurse, pharmacist, lab_technician, radiographer, cashier (checked before any header or body). direct (get-or-create per pair), group, department, consult (routed to the department's current on-call), care_team (get-or-create per patient/encounter; caller must reach the patient's facility).
+Roles admin, clinician, triage_nurse, pharmacist, lab_technician, radiographer, cashier (checked before any header or body). direct (get-or-create per pair), group, department, consult (routed to the department's current on-call), care_team (get-or-create per patient/encounter; caller must reach the patient's facility; an EXISTING care team admits only invited members, else 403 unless breakGlassPurpose is given). Members must be messageable staff (400 otherwise).
 
 | Parameter | In | Required | Type |
 |---|---|---|---|
@@ -99,6 +99,7 @@ Request body: `CmConversationRequest`
 
 | Field | Type | Required |
 |---|---|---|
+| `breakGlassPurpose` | string or null | no |
 | `department` | string or null | no |
 | `encounterId` | string or null | no |
 | `facilityId` | string or null | no |
@@ -152,6 +153,7 @@ Request body: `CmMembersRequest`
 
 | Field | Type | Required |
 |---|---|---|
+| `includeHistory` | boolean or null | no |
 | `members` | array of CmMemberInput | yes |
 
 | Response | Meaning | Schema |

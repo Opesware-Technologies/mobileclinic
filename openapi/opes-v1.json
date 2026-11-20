@@ -10541,7 +10541,7 @@
         ],
         "operationId": "createMessagingConversation",
         "x-opes-product": "patient-messaging",
-        "description": "Roles admin, clinician, triage_nurse, pharmacist, lab_technician, radiographer, cashier (checked before any header or body). direct (get-or-create per pair), group, department, consult (routed to the department's current on-call), care_team (get-or-create per patient/encounter; caller must reach the patient's facility).",
+        "description": "Roles admin, clinician, triage_nurse, pharmacist, lab_technician, radiographer, cashier (checked before any header or body). direct (get-or-create per pair), group, department, consult (routed to the department's current on-call), care_team (get-or-create per patient/encounter; caller must reach the patient's facility; an EXISTING care team admits only invited members, else 403 unless breakGlassPurpose is given). Members must be messageable staff (400 otherwise).",
         "parameters": [
           {
             "$ref": "#/components/parameters/IdempotencyKeyRequired"
@@ -98423,10 +98423,26 @@
             "format": "date-time"
           },
           "joinedReason": {
-            "type": "string"
+            "type": "string",
+            "enum": [
+              "creator",
+              "added",
+              "care_team",
+              "on_call",
+              "escalation",
+              "break_glass"
+            ]
           },
           "muted": {
             "type": "boolean"
+          },
+          "historyFrom": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "null = sees the whole history; otherwise only messages sent from then on"
           }
         }
       },
@@ -98539,6 +98555,15 @@
             "items": {
               "$ref": "#/components/schemas/CmMemberInput"
             }
+          },
+          "breakGlassPurpose": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "minLength": 10,
+            "maxLength": 500,
+            "description": "care_team only: emergency access to an existing care team you were not invited to; recorded, audited and alerted to every member"
           }
         }
       },
@@ -98708,6 +98733,13 @@
             "items": {
               "$ref": "#/components/schemas/CmMemberInput"
             }
+          },
+          "includeHistory": {
+            "type": [
+              "boolean",
+              "null"
+            ],
+            "description": "Invited members also see earlier messages (default false)"
           }
         }
       },
