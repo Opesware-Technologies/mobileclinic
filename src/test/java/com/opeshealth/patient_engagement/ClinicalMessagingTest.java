@@ -15,6 +15,7 @@ import com.opeshealth.patient_engagement.application.PortalInboxService;
 import com.opeshealth.patient_engagement.application.PortalLinks;
 import com.opeshealth.patient_engagement.application.messaging.ClinicalMessagingService;
 import com.opeshealth.patient_engagement.application.messaging.ClinicalMessagingService.*;
+import com.opeshealth.patient_engagement.application.messaging.MessagingPorts;
 import com.opeshealth.patient_engagement.application.messaging.QuotedItemSource;
 import com.opeshealth.patient_engagement.application.messaging.QuotedItems;
 import com.opeshealth.patient_engagement.application.messaging.QuotedItems.RefInput;
@@ -76,6 +77,18 @@ class ClinicalMessagingTest {
     record Lab(String patient, String facility, boolean released) {}
     private static final Map<String, Lab> LABS = Map.of("lab1", new Lab("pat1", "f1", true), "lab2", new Lab("pat2", "f2", true), "lab3", new Lab("pat1", "f1", false));
     static final Set<String> LAB_READ_ROLES = Set.of("admin", "clinician", "saas_admin", "lab_technician");
+    /** Synthetic workforce directory: staff ids look like dr-/rn-/cash-/adm-; a few are bound to one facility; patients and unknown ids are not messageable. */
+    private static final Map<String, String> STAFF_FACILITY = Map.of("rn-f2only", "f2");
+    private static final MessagingPorts.StaffLookup STAFF = new MessagingPorts.StaffLookup() {
+        public List<MessagingPorts.StaffEntry> search(TenantContext c, String q, String d, String t, int l) { return List.of(); }
+        public Optional<MessagingPorts.StaffEntry> byActor(TenantContext c, String a) { return Optional.empty(); }
+        public Optional<MessagingPorts.StaffEntry> messageable(TenantContext c, String a) {
+            if (!a.matches("(dr|rn|cash|adm)-[a-z0-9-]+")) return Optional.empty();
+            String f = STAFF_FACILITY.get(a);
+            if (f != null && !c.canAccessFacility(f)) return Optional.empty();
+            return Optional.of(new MessagingPorts.StaffEntry(a, a + " (synthetic)", "staff", null, null, f));
+        }
+    };
     /** Portal links: patient actor -> patient id. */
     private static final Map<String, String> LINKS = Map.of("portal-pat1", "pat1", "portal-pat2", "pat2");
 
@@ -121,7 +134,7 @@ class ClinicalMessagingTest {
         };
         svc = new ClinicalMessagingService(tx, new com.opeshealth.patient_engagement.infrastructure.JdbcClinicalMessagingRepository(app), new JdbcSecureCommsRepository(app), patients, quotes,
                 new JdbcIdempotencyKeys(app), clock).withAudit(rec).withPush((ctx, actors, key) -> PUSHED.add(key + "|" + String.join(",", actors)))
-                .withChart((ctx, patientId, text, key) -> "note-" + patientId);
+                .withChart((ctx, patientId, text, key) -> "note-" + patientId).withStaff(STAFF);
         PortalLinks links = new PortalLinks() {
             public void requireLinked(TenantContext ctx, String patientId) { if (!patientId.equals(LINKS.get(ctx.actorId()))) throw new EngagementException(Kind.NOT_FOUND, "patient not found"); }
             public String requireLinkedFacility(TenantContext ctx, String patientId) { requireLinked(ctx, patientId); return "pat1".equals(patientId) ? "f1" : "f2"; }
@@ -283,11 +296,115 @@ class ClinicalMessagingTest {
         var other = ctx("dr-q3", "clinician", "f1", "f2");
         var care2 = svc.create(other, new ConversationInput("care_team", null, null, "pat2", null, null, List.of()), key());
         assertThat(fail(() -> svc.send(other, care2.conversation().id(), new SendInput("x", "routine", null, null, List.of(new RefInput("lab_result", "lab1"))), key())).getMessage()).contains("another patient");
-        // care team: get-or-create per patient; a colleague who can access the patient joins
+        // care team: get-or-create per patient; an INVITED colleague gets the same conversation back
+        svc.addMembers(doc, care.conversation().id(), care.conversation().version(), members("rn-q"));
         var joined = svc.create(ctx("rn-q", "triage_nurse", "f1"), new ConversationInput("care_team", null, null, "pat1", null, null, List.of()), key());
         assertThat(joined.conversation().id()).isEqualTo(care.conversation().id());
         assertThat(joined.members()).extracting(m -> m.actorId()).contains("rn-q", "dr-q");
         assertThat(fail(() -> svc.create(ctx("rn-q9", "triage_nurse", "f2"), new ConversationInput("care_team", null, null, "pat1", null, null, List.of()), key())).kind()).isEqualTo(Kind.FACILITY_FORBIDDEN);
+    }
+
+    @Test
+    void careTeamIsNeedToKnowInvitationOrAuditedBreakGlass() throws Exception {
+        var doc = ctx("dr-n", "clinician", "f1");
+        var care = svc.create(doc, new ConversationInput("care_team", null, null, "pat1", "enc-n", null, List.of()), key());
+        String id = care.conversation().id();
+        var before = svc.send(doc, id, new SendInput("Synthetic: earlier plan", "urgent", null, null, null), key());
+        NOW.set(NOW.get().plusSeconds(60));
+        // an unrelated nurse at the same facility (can read the patient) cannot self-join: 403, attempt audited, no membership created
+        AUDITED.clear();
+        var nurse = ctx("rn-unrelated", "triage_nurse", "f1");
+        assertThat(fail(() -> svc.create(nurse, new ConversationInput("care_team", null, null, "pat1", "enc-n", null, List.of()), key())).kind()).isEqualTo(Kind.FORBIDDEN);
+        assertThat(AUDITED).anyMatch(a -> a.contains("Refused: not a member") && a.contains(id));
+        assertThat(fail(() -> svc.messages(nurse, id, null, null, 50)).kind()).isEqualTo(Kind.NOT_FOUND);
+        TenantContextHolder.set(nurse);
+        mvc.perform(post("/api/v1/patient-engagement/clinical-messaging/conversations").contentType(MediaType.APPLICATION_JSON).header("Idempotency-Key", key())
+                .content("{\"kind\":\"care_team\",\"patientId\":\"pat1\",\"encounterId\":\"enc-n\"}")).andExpect(status().isForbidden());
+        TenantContextHolder.clear();
+        // invited WITHOUT history (default): sees only what is sent from the join on; cannot act on earlier messages
+        var d1 = svc.addMembers(doc, id, care.conversation().version(), members("rn-invited"));
+        assertThat(d1.members()).filteredOn(m -> m.actorId().equals("rn-invited")).singleElement().satisfies(m -> assertThat(m.historyFrom()).isEqualTo(NOW.get()));
+        var invited = ctx("rn-invited", "triage_nurse", "f1");
+        NOW.set(NOW.get().plusSeconds(60));
+        svc.send(doc, id, new SendInput("Synthetic: after invite", "routine", null, null, null), key());
+        assertThat(svc.messages(invited, id, null, null, 50).items()).extracting(v -> v.message().body()).containsExactly("Synthetic: after invite");
+        assertThat(svc.conversations(invited, null, 50).items()).filteredOn(x -> x.conversation().id().equals(id)).singleElement().satisfies(x -> {
+            assertThat(x.unread()).isEqualTo(1); assertThat(x.unreadUrgent()).isZero(); });
+        assertThat(fail(() -> svc.acknowledge(invited, before.message().id())).kind()).isEqualTo(Kind.NOT_FOUND);
+        assertThat(svc.create(invited, new ConversationInput("care_team", null, null, "pat1", "enc-n", null, List.of()), key()).conversation().id()).isEqualTo(id);
+        // invited WITH history: sees everything
+        var d2 = svc.addMembers(doc, id, d1.conversation().version(), members("rn-history"), true);
+        assertThat(svc.messages(ctx("rn-history", "triage_nurse", "f1"), id, null, null, 50).items()).extracting(v -> v.message().id()).contains(before.message().id());
+        // break-glass: purpose mandatory (10-500 chars); then recorded, audited, announced, and every existing member is alerted
+        var bg = ctx("rn-emergency", "triage_nurse", "f1");
+        assertThat(fail(() -> svc.create(bg, new ConversationInput("care_team", null, null, "pat1", "enc-n", null, List.of(), "short"), key())).kind()).isEqualTo(Kind.INVALID);
+        assertThat(fail(() -> svc.create(bg, new ConversationInput("group", "x", "f1", null, null, null, members("dr-n"), "Synthetic emergency purpose"), key())).kind()).isEqualTo(Kind.INVALID);
+        AUDITED.clear(); PUSHED.clear();
+        var entered = svc.create(bg, new ConversationInput("care_team", null, null, "pat1", "enc-n", null, List.of(), "Synthetic: cardiac arrest call, team unreachable"), key());
+        assertThat(entered.conversation().id()).isEqualTo(id);
+        assertThat(entered.members()).filteredOn(m -> m.actorId().equals("rn-emergency")).singleElement().satisfies(m -> assertThat(m.joinedReason()).isEqualTo("break_glass"));
+        assertThat(AUDITED).anyMatch(a -> a.contains("BREAK-GLASS") && a.contains("cardiac arrest call") && a.contains("pat1"));
+        assertThat(PUSHED).singleElement().satisfies(p -> { assertThat(p).startsWith("message.break_glass|"); assertThat(p).contains("dr-n", "rn-invited", "rn-history"); assertThat(p).doesNotContain("rn-emergency"); });
+        assertThat(new JdbcTemplate(pg.getPostgresDatabase()).queryForObject("select purpose from patient_engagement.cm_break_glass where conversation_id = ? and actor_id = 'rn-emergency'",
+                String.class, id)).contains("cardiac arrest");
+        var seen = svc.messages(bg, id, null, null, 50).items();
+        assertThat(seen).extracting(v -> v.message().id()).contains(before.message().id());
+        assertThat(seen).anyMatch(v -> v.message().kind().equals("system") && v.message().body().startsWith("break_glass:"));
+        // a repeat open by the now-member is not another break-glass
+        PUSHED.clear();
+        svc.create(bg, new ConversationInput("care_team", null, null, "pat1", "enc-n", null, List.of()), key());
+        assertThat(PUSHED).isEmpty();
+        assertThat(d2.conversation().version()).isGreaterThan(d1.conversation().version());
+    }
+
+    @Test
+    void membersMustBeMessageableStaffInScope() {
+        var doc = ctx("dr-v", "clinician", "f1");
+        for (String bad : new String[] {"portal-pat1", "pat1", "ghost-actor", "rn-f2only"})
+            assertThat(fail(() -> svc.create(doc, new ConversationInput("group", "Synthetic v", "f1", null, null, null, members(bad)), key())).getMessage())
+                    .contains("not a staff member you can message");
+        assertThat(fail(() -> svc.create(doc, new ConversationInput("direct", null, "f1", null, null, null, members("portal-pat2")), key())).kind()).isEqualTo(Kind.INVALID);
+        var d = svc.create(doc, new ConversationInput("group", "Synthetic v", "f1", null, null, null, members("rn-v")), key());
+        assertThat(d.members()).filteredOn(m -> m.actorId().equals("rn-v")).singleElement().satisfies(m -> assertThat(m.displayName()).isEqualTo("rn-v (synthetic)"));   // directory name, not the client's
+        assertThat(fail(() -> svc.addMembers(doc, d.conversation().id(), d.conversation().version(), members("portal-pat1"))).kind()).isEqualTo(Kind.INVALID);
+        // a caller who covers f2 may add the f2-bound nurse
+        var both = ctx("dr-v2", "clinician", "f1", "f2");
+        assertThat(svc.create(both, new ConversationInput("group", "Synthetic v2", "f1", null, null, null, members("rn-f2only")), key()).members()).extracting(m -> m.actorId()).contains("rn-f2only");
+    }
+
+    @Test
+    void concurrentEscalationSweepsClaimEachMessageOnce() throws Exception {
+        var admin = ctxT("ten_m3", "adm-x", "admin", "f1");
+        var doc = ctxT("ten_m3", "dr-x", "clinician", "f1");
+        svc.putSettings(admin, 0, 15, 5);
+        var txm = new RlsTenantScopedTransactions(new DataSourceTransactionManager(app.getDataSource()), app);
+        var comms = new com.opeshealth.patient_engagement.application.SecureCommsService(txm, new JdbcSecureCommsRepository(app),
+                new com.opeshealth.patient_engagement.infrastructure.JdbcEngagementRepository(app), new JdbcIdempotencyKeys(app), Clock.systemUTC());
+        comms.addOnCall(admin, new com.opeshealth.patient_engagement.application.SecureCommsService.OnCallInput("f1", "ICU", "dr-x-oncall", "Synthetic ICU On-call", null,
+                NOW.get().minus(Duration.ofHours(1)), NOW.get().plus(Duration.ofDays(30))), key());
+        var conv = svc.create(doc, new ConversationInput("department", "Synthetic ICU", "f1", null, null, "ICU", members("rn-x")), key());
+        svc.send(doc, conv.conversation().id(), new SendInput("STAT synthetic x", "stat", null, null, null), key());
+        NOW.set(NOW.get().plus(Duration.ofMinutes(6)));
+        var system = ctxT("ten_m3", "system", "system", TenantContext.ALL_FACILITIES);
+        var repo = new com.opeshealth.patient_engagement.infrastructure.JdbcClinicalMessagingRepository(app);
+        var claimed = new java.util.concurrent.CountDownLatch(1);
+        var release = new java.util.concurrent.CountDownLatch(1);
+        var other = new java.util.concurrent.atomic.AtomicInteger(-1);
+        Thread a = new Thread(() -> txm.execute(system, () -> {          // instance A holds its claim (open transaction)
+            other.set(repo.dueForEscalation("ten_m3", NOW.get(), 10).size());
+            claimed.countDown();
+            try { release.await(); } catch (InterruptedException e) { Thread.currentThread().interrupt(); }
+            return null;
+        }));
+        a.start();
+        assertThat(claimed.await(30, java.util.concurrent.TimeUnit.SECONDS)).isTrue();
+        assertThat(other.get()).isEqualTo(1);
+        assertThat(svc.escalateOverdue(system, 10)).isZero();               // instance B skips the locked row instead of escalating it again
+        release.countDown();
+        a.join(30_000);
+        assertThat(svc.escalateOverdue(system, 10)).isEqualTo(1);           // A released without escalating: B now claims it once
+        assertThat(svc.escalateOverdue(system, 10)).isZero();
+        assertThat(new JdbcTemplate(pg.getPostgresDatabase()).queryForObject("select count(*) from patient_engagement.escalation where tenant_id = 'ten_m3'", Integer.class)).isEqualTo(1);
     }
 
     @Test

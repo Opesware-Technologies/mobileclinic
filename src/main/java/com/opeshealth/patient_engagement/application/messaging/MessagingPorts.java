@@ -15,6 +15,8 @@ public final class MessagingPorts {
     public interface StaffLookup {
         List<StaffEntry> search(TenantContext ctx, String q, String department, String title, int limit);
         Optional<StaffEntry> byActor(TenantContext ctx, String actorId);
+        /** The staff member {@code actorId} if the caller may message them (active staff with a login, caller's tenant + facility scope); empty otherwise (patients, unknown). */
+        Optional<StaffEntry> messageable(TenantContext ctx, String actorId);
     }
 
     /** "Save to chart": files text into the patient record as a progress-note entry through the clinical module's own write service (its rules apply). Returns the note id. */

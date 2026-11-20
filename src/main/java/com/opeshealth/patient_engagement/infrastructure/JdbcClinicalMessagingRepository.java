@@ -24,7 +24,7 @@ public class JdbcClinicalMessagingRepository implements ClinicalMessagingReposit
     private static final String MSG = "id, conversation_id, facility_id, seq, sender_actor, sender_name, kind, body, priority, template, structured::text as structured, requires_ack, sent_at, "
             + "escalate_at, escalated_at, escalation_id, charted_note_id, charted_by, charted_at";
     private static final RowMapper<Conversation> CONV_MAP = (rs, i) -> conv(rs, "");
-    private static final RowMapper<Member> MEM_MAP = (rs, i) -> new Member(rs.getString("actor_id"), rs.getString("display_name"), ts(rs.getTimestamp("joined_at")), rs.getString("joined_reason"), rs.getBoolean("muted"));
+    private static final RowMapper<Member> MEM_MAP = (rs, i) -> new Member(rs.getString("actor_id"), rs.getString("display_name"), ts(rs.getTimestamp("joined_at")), rs.getString("joined_reason"), rs.getBoolean("muted"), ts(rs.getTimestamp("history_from")));
 
     private final JdbcTemplate jdbc;
 
@@ -65,13 +65,19 @@ public class JdbcClinicalMessagingRepository implements ClinicalMessagingReposit
 
     @Override
     public List<Member> members(String t, String id) {
-        return jdbc.query("select actor_id, display_name, joined_at, joined_reason, muted from patient_engagement.cm_member where tenant_id = ? and conversation_id = ? order by joined_at, actor_id", MEM_MAP, t, id);
+        return jdbc.query("select actor_id, display_name, joined_at, joined_reason, muted, history_from from patient_engagement.cm_member where tenant_id = ? and conversation_id = ? order by joined_at, actor_id", MEM_MAP, t, id);
     }
 
     @Override
     public void addMember(String t, String id, Member m) {
-        jdbc.update("insert into patient_engagement.cm_member (tenant_id, conversation_id, actor_id, display_name, joined_at, joined_reason, muted) values (?,?,?,?,?,?,?) on conflict do nothing",
-                t, id, m.actorId(), m.displayName(), ts(m.joinedAt()), m.joinedReason(), m.muted());
+        jdbc.update("insert into patient_engagement.cm_member (tenant_id, conversation_id, actor_id, display_name, joined_at, joined_reason, muted, history_from) values (?,?,?,?,?,?,?,?) on conflict do nothing",
+                t, id, m.actorId(), m.displayName(), ts(m.joinedAt()), m.joinedReason(), m.muted(), ts(m.historyFrom()));
+    }
+
+    @Override
+    public void insertBreakGlass(String t, BreakGlass b) {
+        jdbc.update("insert into patient_engagement.cm_break_glass (tenant_id, id, conversation_id, facility_id, patient_id, actor_id, actor_roles, purpose, accessed_at) values (?,?,?,?,?,?,?,?,?)",
+                t, b.id(), b.conversationId(), b.facilityId(), b.patientId(), b.actorId(), b.actorRoles(), b.purpose(), ts(b.accessedAt()));
     }
 
     @Override
@@ -88,11 +94,11 @@ public class JdbcClinicalMessagingRepository implements ClinicalMessagingReposit
     public Page<Summary> conversations(String t, String actor, Set<String> facilityScope, String cursor, int limit) {
         StringBuilder sql = new StringBuilder("select c.*, mb.muted,"
                 + " (select count(*) from patient_engagement.cm_message m where m.tenant_id = c.tenant_id and m.conversation_id = c.id and m.sender_actor <> ?"
-                + "   and not exists (select 1 from patient_engagement.cm_receipt r where r.tenant_id = m.tenant_id and r.message_id = m.id and r.actor_id = ?)"
+                + "   and m.sent_at >= coalesce(mb.history_from, '-infinity'::timestamptz) and not exists (select 1 from patient_engagement.cm_receipt r where r.tenant_id = m.tenant_id and r.message_id = m.id and r.actor_id = ?)"
                 + "   and not exists (select 1 from patient_engagement.cm_hidden h where h.tenant_id = m.tenant_id and h.message_id = m.id and h.actor_id = ?)) as unread,"
-                + " (select count(*) from patient_engagement.cm_message m where m.tenant_id = c.tenant_id and m.conversation_id = c.id and m.sender_actor <> ? and m.priority <> 'routine'"
+                + " (select count(*) from patient_engagement.cm_message m where m.tenant_id = c.tenant_id and m.conversation_id = c.id and m.sender_actor <> ? and m.priority <> 'routine' and m.sent_at >= coalesce(mb.history_from, '-infinity'::timestamptz)"
                 + "   and not exists (select 1 from patient_engagement.cm_receipt r where r.tenant_id = m.tenant_id and r.message_id = m.id and r.actor_id = ?)) as unread_urgent,"
-                + " (select m.sender_name || '|' || m.priority from patient_engagement.cm_message m where m.tenant_id = c.tenant_id and m.conversation_id = c.id order by m.seq desc limit 1) as last"
+                + " (select m.sender_name || '|' || m.priority from patient_engagement.cm_message m where m.tenant_id = c.tenant_id and m.conversation_id = c.id and m.sent_at >= coalesce(mb.history_from, '-infinity'::timestamptz) order by m.seq desc limit 1) as last"
                 + " from patient_engagement.cm_conversation c join patient_engagement.cm_member mb on mb.tenant_id = c.tenant_id and mb.conversation_id = c.id and mb.actor_id = ?"
                 + " where c.tenant_id = ?");
         List<Object> args = new ArrayList<>(List.of(actor, actor, actor, actor, actor, actor, t));
@@ -164,8 +170,10 @@ public class JdbcClinicalMessagingRepository implements ClinicalMessagingReposit
     @Override
     public List<Message> messages(String t, String conversationId, String actor, Long beforeSeq, Long afterSeq, int limit) {
         StringBuilder sql = new StringBuilder("select " + MSG + " from patient_engagement.cm_message m where tenant_id = ? and conversation_id = ?"
-                + " and not exists (select 1 from patient_engagement.cm_hidden h where h.tenant_id = m.tenant_id and h.message_id = m.id and h.actor_id = ?)");
-        List<Object> args = new ArrayList<>(List.of(t, conversationId, actor));
+                + " and not exists (select 1 from patient_engagement.cm_hidden h where h.tenant_id = m.tenant_id and h.message_id = m.id and h.actor_id = ?)"
+                + " and m.sent_at >= coalesce((select mb.history_from from patient_engagement.cm_member mb where mb.tenant_id = m.tenant_id and mb.conversation_id = m.conversation_id"
+                + " and mb.actor_id = ?), '-infinity'::timestamptz)");
+        List<Object> args = new ArrayList<>(List.of(t, conversationId, actor, actor));
         if (beforeSeq != null) { sql.append(" and seq < ?"); args.add(beforeSeq); }
         if (afterSeq != null) { sql.append(" and seq > ?"); args.add(afterSeq); }
         sql.append(" order by seq desc limit ?");
@@ -186,7 +194,9 @@ public class JdbcClinicalMessagingRepository implements ClinicalMessagingReposit
     @Override
     public int markRead(String t, String conversationId, String actor, Instant at) {
         return jdbc.update("insert into patient_engagement.cm_receipt (tenant_id, message_id, actor_id, read_at) select m.tenant_id, m.id, ?, ? from patient_engagement.cm_message m"
-                + " where m.tenant_id = ? and m.conversation_id = ? and m.sent_at <= ? on conflict do nothing", actor, ts(at), t, conversationId, ts(at));
+                + " where m.tenant_id = ? and m.conversation_id = ? and m.sent_at <= ?"
+                + " and m.sent_at >= coalesce((select mb.history_from from patient_engagement.cm_member mb where mb.tenant_id = m.tenant_id and mb.conversation_id = m.conversation_id"
+                + " and mb.actor_id = ?), '-infinity'::timestamptz) on conflict do nothing", actor, ts(at), t, conversationId, ts(at), actor);
     }
 
     @Override
@@ -215,12 +225,12 @@ public class JdbcClinicalMessagingRepository implements ClinicalMessagingReposit
     public List<Message> dueForEscalation(String t, Instant now, int limit) {
         return withRefs(t, jdbc.query("select " + MSG + " from patient_engagement.cm_message m where tenant_id = ? and escalate_at is not null and escalated_at is null and escalate_at <= ?"
                 + " and not exists (select 1 from patient_engagement.cm_receipt r where r.tenant_id = m.tenant_id and r.message_id = m.id and r.ack_at is not null)"
-                + " order by escalate_at limit ?", (rs, i) -> msg(rs), t, ts(now), limit));
+                + " order by escalate_at limit ? for update of m skip locked", (rs, i) -> msg(rs), t, ts(now), limit));
     }
 
     @Override
     public void markEscalated(String t, String messageId, String escalationId, Instant at) {
-        jdbc.update("update patient_engagement.cm_message set escalated_at = ?, escalation_id = ? where tenant_id = ? and id = ?", ts(at), escalationId, t, messageId);
+        jdbc.update("update patient_engagement.cm_message set escalated_at = ?, escalation_id = ? where tenant_id = ? and id = ? and escalated_at is null", ts(at), escalationId, t, messageId);
     }
 
     @Override

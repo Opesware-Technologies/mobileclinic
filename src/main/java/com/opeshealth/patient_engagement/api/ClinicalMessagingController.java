@@ -31,13 +31,16 @@ public class ClinicalMessagingController extends EngagementApi {
     static final String FLAG = "api.secure_comms";
 
     public record MemberDto(String actorId, String displayName) {}
-    public record ConversationRequest(String kind, String title, String facilityId, String patientId, String encounterId, String department, List<MemberDto> members) {}
-    public record MembersRequest(List<MemberDto> members) {}
+    /** {@code breakGlassPurpose}: care_team only - emergency access to an existing care team you were not invited to (10-500 characters; audited, members alerted). */
+    public record ConversationRequest(String kind, String title, String facilityId, String patientId, String encounterId, String department, List<MemberDto> members, String breakGlassPurpose) {}
+    /** {@code includeHistory}: the invited members also see the messages sent before they joined (default false). */
+    public record MembersRequest(List<MemberDto> members, Boolean includeHistory) {}
     public record MuteRequest(boolean muted) {}
     public record ItemDto(String type, String id) {}
     public record SendRequest(String body, String priority, String template, Map<String, String> fields, List<ItemDto> items) {}
     public record SettingsRequest(Integer urgentEscalateMinutes, Integer statEscalateMinutes) {}
-    public record MemberView(String actorId, String displayName, String joinedAt, String joinedReason, boolean muted) {}
+    /** {@code historyFrom}: null = sees the whole history; otherwise only messages sent from then on. */
+    public record MemberView(String actorId, String displayName, String joinedAt, String joinedReason, boolean muted, String historyFrom) {}
     public record OnCallView(String id, String facilityId, String roleLabel, String staffActor, String staffName, String startsAt, String endsAt) {}
     public record ConversationView(String id, String facilityId, String kind, String title, String patientId, String encounterId, String department, String createdBy, String createdAt,
                                    String lastMessageAt, int version, boolean muted, List<MemberView> members, List<OnCallView> routedTo) {}
@@ -84,7 +87,7 @@ public class ClinicalMessagingController extends EngagementApi {
     static ConversationView view(Detail d) {
         var c = d.conversation();
         return new ConversationView(c.id(), c.facilityId(), c.kind(), c.title(), c.patientId(), c.encounterId(), c.department(), c.createdBy(), s(c.createdAt()), s(c.lastMessageAt()), c.version(),
-                d.muted(), d.members().stream().map(m -> new MemberView(m.actorId(), m.displayName(), s(m.joinedAt()), m.joinedReason(), m.muted())).toList(),
+                d.muted(), d.members().stream().map(m -> new MemberView(m.actorId(), m.displayName(), s(m.joinedAt()), m.joinedReason(), m.muted(), s(m.historyFrom()))).toList(),
                 d.routedTo().stream().map(ClinicalMessagingController::view).toList());
     }
     static MessageView view(ClinicalMessagingService.MessageView v) {
@@ -127,7 +130,7 @@ public class ClinicalMessagingController extends EngagementApi {
     public ResponseEntity<ConversationView> create(@RequestBody(required = false) ConversationRequest in, @RequestHeader(value = "Idempotency-Key", required = false) String key) {
         TenantContext ctx = staff();
         var d = service.create(ctx, in == null ? null : new ConversationInput(in.kind(), in.title(), in.facilityId(), in.patientId(), in.encounterId(), in.department(),
-                in.members() == null ? null : in.members().stream().map(m -> m == null ? null : new MemberInput(m.actorId(), m.displayName())).toList()), key);
+                in.members() == null ? null : in.members().stream().map(m -> m == null ? null : new MemberInput(m.actorId(), m.displayName())).toList(), in.breakGlassPurpose()), key);
         return ResponseEntity.status(HttpStatus.CREATED).eTag("\"" + d.conversation().version() + "\"").body(view(d));
     }
 
@@ -142,7 +145,8 @@ public class ClinicalMessagingController extends EngagementApi {
     public ResponseEntity<ConversationView> addMembers(@PathVariable String id, @RequestBody(required = false) MembersRequest in, @RequestHeader(value = "If-Match", required = false) String ifMatch) {
         TenantContext ctx = staff();
         int v = version(ifMatch);
-        var d = service.addMembers(ctx, id, v, in == null || in.members() == null ? null : in.members().stream().map(m -> m == null ? null : new MemberInput(m.actorId(), m.displayName())).toList());
+        var d = service.addMembers(ctx, id, v, in == null || in.members() == null ? null : in.members().stream().map(m -> m == null ? null : new MemberInput(m.actorId(), m.displayName())).toList(),
+                in != null && Boolean.TRUE.equals(in.includeHistory()));
         return ResponseEntity.ok().eTag("\"" + d.conversation().version() + "\"").body(view(d));
     }
 

@@ -14,6 +14,8 @@ public class StaffDirectory {
         Optional<StaffDisplay> find(String tenantId, String employeeIdOrSubject);
         /** Messaging directory: ACTIVE staff with a login, filtered by text (name / staff number), department and title, within the facility scope. */
         default java.util.List<Messageable> searchMessageable(String tenantId, String text, String department, String title, java.util.Set<String> facilityScope, boolean allFacilities, int limit) { return java.util.List.of(); }
+        /** One messageable staff member by login subject (ACTIVE, with a login, within the facility scope); empty for patients, unknown or out-of-scope ids. */
+        default Optional<Messageable> findMessageable(String tenantId, String subjectId, java.util.Set<String> facilityScope, boolean allFacilities) { return Optional.empty(); }
     }
 
     /** Minimum necessary for secure messaging: login subject, name, title, department, staff number, facility. Never contact, licence, pay or HR fields. */
@@ -31,5 +33,11 @@ public class StaffDirectory {
     /** Staff a user may message (facility-scoped; must run inside the caller's tenant transaction). */
     public java.util.List<Messageable> messageable(String tenantId, String text, String department, String title, java.util.Set<String> facilityScope, boolean allFacilities, int limit) {
         return reads.searchMessageable(tenantId, text, department, title, facilityScope, allFacilities, Math.max(1, Math.min(limit, 50)));
+    }
+
+    /** Whether {@code subjectId} is a staff member the caller may message (same rules as {@link #messageable}); must run inside the caller's tenant transaction. */
+    public Optional<Messageable> messageableSubject(String tenantId, String subjectId, java.util.Set<String> facilityScope, boolean allFacilities) {
+        if (subjectId == null || subjectId.isBlank()) return Optional.empty();
+        return reads.findMessageable(tenantId, subjectId, facilityScope, allFacilities);
     }
 }

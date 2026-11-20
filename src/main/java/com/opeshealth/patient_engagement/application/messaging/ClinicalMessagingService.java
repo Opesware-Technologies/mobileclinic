@@ -27,7 +27,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
-import java.util.TreeMap;
 import java.util.UUID;
 
 /**
@@ -36,8 +35,17 @@ import java.util.UUID;
  * <li>Roles (placeholders, D37): messaging = every floor/desk staff role {@link #STAFF_ROLES}; settings = admin; save-to-chart = clinician (the progress-note
  *     author role). The role is checked BEFORE any header or body is read.</li>
  * <li>Conversations: direct (get-or-create per pair), group, department, consult (routed to the department's current on-call), care_team (get-or-create per
- *     patient/encounter; any staff who may read the patient joins the care team on open). A conversation with a patient context pins the patient banner in the
- *     app, which the app reads through the banner endpoint (its own RBAC and sensitive-read audit).</li>
+ *     patient/encounter). A conversation with a patient context pins the patient banner in the app, which the app reads through the banner endpoint (its own
+ *     RBAC and sensitive-read audit).</li>
+ * <li>Care-team access is need-to-know: being able to read the patient is NOT enough to join an existing care team (the codebase has no care-relationship
+ *     source such as an attending/ward assignment to derive one from). Staff join an existing care team only (a) when invited by a member
+ *     ({@link #addMembers}) or (b) through audited emergency ("break-glass") access with a mandatory stated purpose: recorded in cm_break_glass, audited,
+ *     announced in the conversation ("break_glass:&lt;name&gt;") and pushed to every existing member (message.break_glass, bypasses mute). Anyone else gets 403.</li>
+ * <li>History: a member invited later sees only messages sent from their join onwards unless the inviter sets {@code includeHistory}; creators, consult
+ *     on-call routing, escalation targets and break-glass access see the whole history (break-glass exists to give the emergency reader the record, and is
+ *     alerted and audited for exactly that reason).</li>
+ * <li>Members are validated against the workforce messaging directory (active staff with a login in the caller's tenant + facility scope): patients, unknown
+ *     or out-of-scope ids are refused (400).</li>
  * <li>Medical semantics: priority routine|urgent|stat; urgent, STAT and consult requests require acknowledgement ("Acknowledged by X at T"); read receipts
  *     for all; structured templates (SBAR, consult request, result notification, handover note, callback request) validated per template.</li>
  * <li>Escalation: unacknowledged urgent/STAT messages escalate after the TENANT-configured interval (null = never) to the current on-call of the
@@ -65,12 +73,18 @@ public class ClinicalMessagingService {
             "result_notification", List.of("summary"),
             "handover_note", List.of("summary"),
             "callback_request", List.of("reason"));
-    static final int BODY_MAX = 4000, FIELD_MAX = 2000, MAX_MEMBERS = 100;
+    static final int BODY_MAX = 4000, FIELD_MAX = 2000, MAX_MEMBERS = 100, PURPOSE_MIN = 10, PURPOSE_MAX = 500;
     public static final String SYSTEM_ACTOR = "system:clinical-messaging";
     private static final tools.jackson.databind.json.JsonMapper JSON = tools.jackson.databind.json.JsonMapper.builder().build();
 
     public record MemberInput(String actorId, String displayName) {}
-    public record ConversationInput(String kind, String title, String facilityId, String patientId, String encounterId, String department, List<MemberInput> members) {}
+    /** {@code breakGlassPurpose}: care_team only; required to enter an EXISTING care team the caller was not invited to (emergency access, audited and alerted). */
+    public record ConversationInput(String kind, String title, String facilityId, String patientId, String encounterId, String department, List<MemberInput> members,
+                                    String breakGlassPurpose) {
+        public ConversationInput(String kind, String title, String facilityId, String patientId, String encounterId, String department, List<MemberInput> members) {
+            this(kind, title, facilityId, patientId, encounterId, department, members, null);
+        }
+    }
     public record SendInput(String body, String priority, String template, Map<String, String> fields, List<RefInput> items) {}
     public record Detail(Conversation conversation, List<Member> members, boolean muted, List<OnCall> routedTo) {}
     public record ReceiptView(String actorId, String name, Instant readAt, Instant ackAt) {}
@@ -87,6 +101,7 @@ public class ClinicalMessagingService {
     private StaffLookup staff = new StaffLookup() {
         public List<StaffEntry> search(TenantContext c, String q, String d, String t, int l) { return List.of(); }
         public Optional<StaffEntry> byActor(TenantContext c, String a) { return Optional.empty(); }
+        public Optional<StaffEntry> messageable(TenantContext c, String a) { return Optional.empty(); }   // no directory wired: nobody can be added (fail closed)
     };
     private ChartFiling chart;
     private Push push = Push.NONE;
@@ -135,21 +150,27 @@ public class ClinicalMessagingService {
         if (facility != null && !ctx.canAccessFacility(facility)) throw new EngagementException(Kind.FACILITY_FORBIDDEN, "facility not allowed");
         Map<String, Member> members = new LinkedHashMap<>();
         Instant at = now();
-        members.put(ctx.actorId(), new Member(ctx.actorId(), selfName(ctx), at, "creator", false));
+        members.put(ctx.actorId(), new Member(ctx.actorId(), selfName(ctx), at, "creator", false, null));
+        List<String> requested = new ArrayList<>();
         if (in.members() != null) for (MemberInput m : in.members()) {
-            if (m == null || blank(m.actorId()) == null || m.actorId().length() > 120) throw invalid("member actorId is required");
-            String name = blank(m.displayName()) == null ? m.actorId().trim() : m.displayName().trim();
-            if (name.length() > 200) throw invalid("member displayName is too long");
-            members.putIfAbsent(m.actorId().trim(), new Member(m.actorId().trim(), name, at, "added", false));
+            if (m == null || blank(m.actorId()) == null || m.actorId().trim().length() > 120) throw invalid("member actorId is required");
+            if (blank(m.displayName()) != null && m.displayName().trim().length() > 200) throw invalid("member displayName is too long");
+            String a = m.actorId().trim();
+            if (!a.equals(ctx.actorId()) && !requested.contains(a)) requested.add(a);
         }
-        if (members.size() > MAX_MEMBERS) throw invalid("too many members");
+        if (requested.size() + 1 > MAX_MEMBERS) throw invalid("too many members");
+        String purpose = blank(in.breakGlassPurpose());
+        if (purpose != null) {
+            if (!"care_team".equals(in.kind())) throw invalid("breakGlassPurpose applies to care-team conversations only");
+            if (purpose.length() < PURPOSE_MIN || purpose.length() > PURPOSE_MAX) throw invalid("breakGlassPurpose must be " + PURPOSE_MIN + "-" + PURPOSE_MAX + " characters");
+        }
         String patientId = blank(in.patientId()), encounterId = blank(in.encounterId()), department = blank(in.department());
         String title = blank(in.title());
         String contextKey = null;
         switch (in.kind()) {
             case "direct" -> {
-                if (members.size() != 2) throw invalid("a direct conversation has exactly one other member");
-                contextKey = "direct:" + String.join("|", new TreeMap<>(members).keySet());
+                if (requested.size() != 1) throw invalid("a direct conversation has exactly one other member");
+                contextKey = "direct:" + String.join("|", new java.util.TreeSet<>(List.of(ctx.actorId(), requested.get(0))));
                 if (title == null) title = "Direct";
             }
             case "care_team" -> {
@@ -163,6 +184,7 @@ public class ClinicalMessagingService {
         if (title == null || title.length() > 200) throw invalid("title is required and at most 200 characters");
         final String fTitle = title, fKey = contextKey;
         String hash = IdempotencyKeys.sha256("cm-conv|" + ctx.actorId() + "|" + in);
+        List<String> alert = new ArrayList<>();
         Detail out = tx.execute(ctx, () -> {
             var prior = idempotency.find(ctx.tenantId(), key);
             if (prior.isPresent()) {
@@ -180,18 +202,25 @@ public class ClinicalMessagingService {
                 if (existing.isPresent()) {
                     Conversation c = existing.get();
                     if (c.facilityId() != null && !ctx.canAccessFacility(c.facilityId())) throw new EngagementException(Kind.FACILITY_FORBIDDEN, "facility not allowed");
-                    if (repo.members(ctx.tenantId(), c.id()).stream().noneMatch(m -> m.actorId().equals(ctx.actorId()))) {
-                        repo.addMember(ctx.tenantId(), c.id(), new Member(ctx.actorId(), selfName(ctx), at, "care_team", false));
-                        audit.record(ctx, c.facilityId(), "UPDATE_SYSTEM_CONFIG", c.id(), "Joined care-team conversation " + c.id());
+                    List<Member> current = repo.members(ctx.tenantId(), c.id());
+                    if (current.stream().noneMatch(m -> m.actorId().equals(ctx.actorId()))) {
+                        // need-to-know: not invited and no stated emergency purpose -> refused (403); the attempt is audited
+                        if (purpose == null || !"care_team".equals(c.kind())) {
+                            audit.record(ctx, c.facilityId(), "UPDATE_SYSTEM_CONFIG", c.id(), "Refused: not a member of care-team conversation " + c.id() + " (no invitation, no emergency access)");
+                            throw new EngagementException(Kind.FORBIDDEN, "you are not on this patient's care team: ask a member to invite you, or use emergency access with a stated purpose");
+                        }
+                        breakGlass(ctx, c, purpose, at);
+                        current.stream().map(Member::actorId).filter(a -> !a.equals(ctx.actorId())).forEach(alert::add);
                     }
                     idempotency.remember(ctx.tenantId(), key, hash, c.id());
                     return detail(ctx, c, List.of());
                 }
             }
+            for (String a : requested) members.putIfAbsent(a, new Member(a, messageableName(ctx, a), at, "added", false, null));
             List<OnCall> routed = List.of();
             if ("consult".equals(in.kind())) {
                 routed = comms.onCallAt(ctx.tenantId(), at, department, ctx.allowedFacilityIds());
-                for (OnCall o : routed) members.putIfAbsent(o.staffActor(), new Member(o.staffActor(), o.staffName(), at, "on_call", false));
+                for (OnCall o : routed) members.putIfAbsent(o.staffActor(), new Member(o.staffActor(), o.staffName(), at, "on_call", false, null));
             }
             Conversation c = new Conversation(UUID.randomUUID().toString(), fac, in.kind(), fTitle, patientId, encounterId, department, fKey, ctx.actorId(), at, at, 1);
             repo.insertConversation(ctx.tenantId(), c, new ArrayList<>(members.values()));
@@ -202,7 +231,20 @@ public class ClinicalMessagingService {
         });
         List<String> others = out.members().stream().map(Member::actorId).filter(a -> !a.equals(ctx.actorId())).toList();
         if (!others.isEmpty() && "consult".equals(out.conversation().kind())) push.push(ctx, others, "message.consult");
+        if (!alert.isEmpty()) push.push(ctx, alert, "message.break_glass");   // the alert: every existing member, regardless of mute
         return out;
+    }
+
+    /** Emergency access: record (append-only), audit, system message in the conversation; the caller then pushes the alert to the members after commit. */
+    private void breakGlass(TenantContext ctx, Conversation c, String purpose, Instant at) {
+        String name = selfName(ctx);
+        repo.addMember(ctx.tenantId(), c.id(), new Member(ctx.actorId(), name, at, "break_glass", false, null));
+        String id = UUID.randomUUID().toString();
+        repo.insertBreakGlass(ctx.tenantId(), new BreakGlass(id, c.id(), c.facilityId(), c.patientId(), ctx.actorId(), String.join(",", new java.util.TreeSet<>(ctx.roles())), purpose, at));
+        repo.insertMessage(ctx.tenantId(), new Message(UUID.randomUUID().toString(), c.id(), c.facilityId(), 0, SYSTEM_ACTOR, "Medicabria", "system",
+                "break_glass:" + name, "routine", null, null, false, at, null, null, null, null, null, null, List.of()));
+        audit.record(ctx, c.facilityId(), "UPDATE_SYSTEM_CONFIG", c.id(), "BREAK-GLASS emergency access " + id + " to care-team conversation " + c.id() + " for patient " + c.patientId()
+                + "; stated purpose: " + purpose);
     }
 
     public Detail conversation(TenantContext ctx, String id) {
@@ -210,7 +252,10 @@ public class ClinicalMessagingService {
         return tx.execute(ctx, () -> detail(ctx, loadAsMember(ctx, id), List.of()));
     }
 
-    public Detail addMembers(TenantContext ctx, String id, int version, List<MemberInput> add) {
+    public Detail addMembers(TenantContext ctx, String id, int version, List<MemberInput> add) { return addMembers(ctx, id, version, add, false); }
+
+    /** Invite members. {@code includeHistory} false (default): they see only messages from now on; true: the whole history (the inviter's decision, audited). */
+    public Detail addMembers(TenantContext ctx, String id, int version, List<MemberInput> add, boolean includeHistory) {
         authorize(ctx);
         if (add == null || add.isEmpty()) throw invalid("members are required");
         return tx.execute(ctx, () -> {
@@ -222,12 +267,13 @@ public class ClinicalMessagingService {
             Instant at = now();
             int n = 0;
             for (MemberInput m : add) {
-                if (m == null || blank(m.actorId()) == null || m.actorId().length() > 120) throw invalid("member actorId is required");
-                if (current.stream().anyMatch(x -> x.actorId().equals(m.actorId().trim()))) continue;
-                repo.addMember(ctx.tenantId(), id, new Member(m.actorId().trim(), blank(m.displayName()) == null ? m.actorId().trim() : m.displayName().trim(), at, "added", false));
+                if (m == null || blank(m.actorId()) == null || m.actorId().trim().length() > 120) throw invalid("member actorId is required");
+                String a = m.actorId().trim();
+                if (current.stream().anyMatch(x -> x.actorId().equals(a))) continue;
+                repo.addMember(ctx.tenantId(), id, new Member(a, messageableName(ctx, a), at, "added", false, includeHistory ? null : at));
                 n++;
             }
-            audit.record(ctx, c.facilityId(), "UPDATE_SYSTEM_CONFIG", id, "Added " + n + " members to conversation " + id);
+            audit.record(ctx, c.facilityId(), "UPDATE_SYSTEM_CONFIG", id, "Added " + n + " members to conversation " + id + (includeHistory ? " with history" : " without history"));
             return detail(ctx, repo.findConversation(ctx.tenantId(), id).orElseThrow(), List.of());
         });
     }
@@ -279,7 +325,7 @@ public class ClinicalMessagingService {
             if (prior.isPresent()) {
                 if (!prior.get().requestHash().equals(hash)) throw new EngagementException(Kind.IDEMPOTENCY_CONFLICT, "Idempotency-Key reused with a different request");
                 Message m = repo.findMessage(ctx.tenantId(), prior.get().resultId()).orElseThrow();
-                loadAsMember(ctx, m.conversationId());
+                loadVisible(ctx, m);
                 return m;
             }
             Conversation c = loadAsMember(ctx, id);
@@ -317,7 +363,7 @@ public class ClinicalMessagingService {
         authorize(ctx);
         return tx.execute(ctx, () -> {
             Message m = repo.findMessage(ctx.tenantId(), messageId).orElseThrow(() -> new EngagementException(Kind.NOT_FOUND, "message not found"));
-            Conversation c = loadAsMember(ctx, m.conversationId());
+            Conversation c = loadVisible(ctx, m);
             if (!m.requiresAck()) throw new EngagementException(Kind.CONFLICT, "this message does not require acknowledgement");
             if (m.senderActor().equals(ctx.actorId())) throw new EngagementException(Kind.CONFLICT, "the sender cannot acknowledge their own message");
             Instant at = now();
@@ -336,7 +382,7 @@ public class ClinicalMessagingService {
         authorize(ctx);
         tx.execute(ctx, () -> {
             Message m = repo.findMessage(ctx.tenantId(), messageId).orElseThrow(() -> new EngagementException(Kind.NOT_FOUND, "message not found"));
-            Conversation c = loadAsMember(ctx, m.conversationId());
+            Conversation c = loadVisible(ctx, m);
             repo.hide(ctx.tenantId(), messageId, ctx.actorId(), now());
             audit.record(ctx, c.facilityId(), "UPDATE_SYSTEM_CONFIG", messageId, "Secure message hidden for its reader (record retained) " + messageId);
             return null;
@@ -348,7 +394,7 @@ public class ClinicalMessagingService {
         authorize(ctx);
         ItemRef ref = tx.execute(ctx, () -> {
             Message m = repo.findMessage(ctx.tenantId(), messageId).orElseThrow(() -> new EngagementException(Kind.NOT_FOUND, "message not found"));
-            loadAsMember(ctx, m.conversationId());
+            loadVisible(ctx, m);
             return m.items().stream().filter(r -> r.position() == position).findFirst().orElseThrow(() -> new EngagementException(Kind.NOT_FOUND, "quoted item not found"));
         });
         return quotes.openStaff(ctx, new QuotedItems.Ref(ref.type(), ref.id(), ref.version(), ref.label()), messageId);
@@ -362,7 +408,7 @@ public class ClinicalMessagingService {
         record Ctx(Message m, Conversation c) {}
         Ctx x = tx.execute(ctx, () -> {
             Message m = repo.findMessage(ctx.tenantId(), messageId).orElseThrow(() -> new EngagementException(Kind.NOT_FOUND, "message not found"));
-            Conversation c = loadAsMember(ctx, m.conversationId());
+            Conversation c = loadVisible(ctx, m);
             if (c.patientId() == null) throw new EngagementException(Kind.CONFLICT, "only a message in a patient conversation can be saved to the chart");
             if (!"user".equals(m.kind())) throw new EngagementException(Kind.CONFLICT, "system messages cannot be saved to the chart");
             if (m.chartedNoteId() != null) throw new EngagementException(Kind.CONFLICT, "already saved to the chart");
@@ -417,7 +463,7 @@ public class ClinicalMessagingService {
                         "Unacknowledged " + m.priority() + " secure message " + m.id(), target.staffActor(), target.staffName(), SYSTEM_ACTOR, at, null, null, null, 1);
                 comms.insertEscalation(ctx.tenantId(), e);
                 if (members.stream().noneMatch(x -> x.actorId().equals(target.staffActor())))
-                    repo.addMember(ctx.tenantId(), c.id(), new Member(target.staffActor(), target.staffName(), at, "escalation", false));
+                    repo.addMember(ctx.tenantId(), c.id(), new Member(target.staffActor(), target.staffName(), at, "escalation", false, null));
                 repo.markEscalated(ctx.tenantId(), m.id(), e.id(), at);
                 repo.insertMessage(ctx.tenantId(), new Message(UUID.randomUUID().toString(), c.id(), c.facilityId(), 0, SYSTEM_ACTOR, "Medicabria", "system",
                         "escalated:" + target.staffName(), "routine", null, null, false, at, null, null, null, null, null, null, List.of()));
@@ -444,6 +490,20 @@ public class ClinicalMessagingService {
         Conversation c = load(ctx, id);
         if (repo.members(ctx.tenantId(), id).stream().noneMatch(m -> m.actorId().equals(ctx.actorId()))) throw new EngagementException(Kind.NOT_FOUND, "conversation not found");
         return c;
+    }
+
+    /** Member of the message's conversation AND the message is inside their visible history (else 404, no existence leak). */
+    private Conversation loadVisible(TenantContext ctx, Message m) {
+        Conversation c = load(ctx, m.conversationId());
+        Member me = repo.members(ctx.tenantId(), c.id()).stream().filter(x -> x.actorId().equals(ctx.actorId())).findFirst().orElse(null);
+        if (me == null || !me.sees(m)) throw new EngagementException(Kind.NOT_FOUND, "message not found");
+        return c;
+    }
+
+    /** A member to add must be a messageable staff member for this caller (workforce directory, tenant + facility scope); the directory's name is used. */
+    private String messageableName(TenantContext ctx, String actorId) {
+        return staff.messageable(ctx, actorId).map(StaffEntry::displayName)
+                .orElseThrow(() -> invalid("member " + actorId + " is not a staff member you can message"));
     }
 
     private record PatientSummaryRef(String facilityId) {}

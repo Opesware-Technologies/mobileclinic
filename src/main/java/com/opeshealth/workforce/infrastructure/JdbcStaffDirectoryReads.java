@@ -18,9 +18,19 @@ public class JdbcStaffDirectoryReads implements StaffDirectory.Reads {
 
     @Override
     public java.util.List<StaffDirectory.Messageable> searchMessageable(String t, String text, String department, String title, java.util.Set<String> scope, boolean all, int limit) {
+        return messageable(t, null, text, department, title, scope, all, limit);
+    }
+
+    @Override
+    public Optional<StaffDirectory.Messageable> findMessageable(String t, String subject, java.util.Set<String> scope, boolean all) {
+        return messageable(t, subject, null, null, null, scope, all, 1).stream().findFirst();
+    }
+
+    private java.util.List<StaffDirectory.Messageable> messageable(String t, String subject, String text, String department, String title, java.util.Set<String> scope, boolean all, int limit) {
         StringBuilder sql = new StringBuilder("select l.subject_id, e.full_name, e.role, e.department, e.employee_number, e.facility_id from workforce.staff_employee e"
                 + " join workforce.employee_login_link l on l.tenant_id = e.tenant_id and l.employee_id = e.id where e.tenant_id = ? and e.status in ('active', 'onboarding', 'appraisal')");
         java.util.List<Object> args = new java.util.ArrayList<>(java.util.List.of(t));
+        if (subject != null) { sql.append(" and l.subject_id = ?"); args.add(subject); }
         if (text != null) {
             String like = "%" + text.toLowerCase().replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%";
             sql.append(" and (lower(e.full_name) like ? or lower(e.employee_number) like ?)"); args.add(like); args.add(like);

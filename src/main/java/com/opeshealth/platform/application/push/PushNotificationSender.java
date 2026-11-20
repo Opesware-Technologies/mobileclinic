@@ -31,7 +31,8 @@ public interface PushNotificationSender {
             Map.entry("message.new", "You have a new secure message"),
             Map.entry("message.urgent", "You have an urgent secure message"),
             Map.entry("message.stat", "You have a STAT secure message"),
-            Map.entry("message.consult", "You have a new consult request"));
+            Map.entry("message.consult", "You have a new consult request"),
+            Map.entry("message.break_glass", "Emergency access was used on a care-team conversation"));
 
     static String text(String messageKey) { return TEXT.getOrDefault(messageKey, "You have a new notification"); }
 }

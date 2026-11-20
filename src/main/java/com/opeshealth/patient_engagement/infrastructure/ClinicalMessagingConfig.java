@@ -47,6 +47,10 @@ public class ClinicalMessagingConfig {
             public Optional<MessagingPorts.StaffEntry> byActor(TenantContext ctx, String actor) {
                 return dir.displayJoined(ctx.tenantId(), actor).map(s -> new MessagingPorts.StaffEntry(actor, s.displayName(), s.title(), null, null, null));
             }
+            public Optional<MessagingPorts.StaffEntry> messageable(TenantContext ctx, String actor) {
+                return dir.messageableSubject(ctx.tenantId(), actor, ctx.allowedFacilityIds(), ctx.allowedFacilityIds().contains(TenantContext.ALL_FACILITIES))
+                        .map(m -> new MessagingPorts.StaffEntry(m.subjectId(), m.displayName(), m.title(), m.department(), m.staffNumber(), m.facilityId()));
+            }
         });
         var push = notifications.getIfAvailable();
         if (push != null) svc.withPush(push::push);

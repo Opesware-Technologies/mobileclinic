@@ -33,8 +33,9 @@ CREATE TABLE patient_engagement.cm_member (
     actor_id        varchar(120) NOT NULL CHECK (btrim(actor_id) <> ''),
     display_name    varchar(200) NOT NULL,
     joined_at       timestamptz  NOT NULL,
-    joined_reason   varchar(20)  NOT NULL CHECK (joined_reason IN ('creator', 'added', 'care_team', 'on_call', 'escalation')),
+    joined_reason   varchar(20)  NOT NULL CHECK (joined_reason IN ('creator', 'added', 'care_team', 'on_call', 'escalation', 'break_glass')),
     muted           boolean      NOT NULL DEFAULT false,
+    history_from    timestamptz,                      -- NULL = sees the whole history; otherwise only messages sent at/after this instant (invited without history)
     PRIMARY KEY (tenant_id, conversation_id, actor_id),
     FOREIGN KEY (tenant_id, conversation_id) REFERENCES patient_engagement.cm_conversation (tenant_id, id)
 );
@@ -104,6 +105,23 @@ CREATE TABLE patient_engagement.cm_hidden (
     FOREIGN KEY (tenant_id, message_id) REFERENCES patient_engagement.cm_message (tenant_id, id)
 );
 
+-- Emergency ("break-glass") access to a patient's care-team conversation by staff who are neither a member nor invited: a mandatory stated purpose,
+-- audited, announced in the conversation and pushed to every existing member (the alert). Append-only (no UPDATE/DELETE path in the app).
+CREATE TABLE patient_engagement.cm_break_glass (
+    tenant_id       varchar(64)  NOT NULL,
+    id              varchar(120) NOT NULL,
+    conversation_id varchar(120) NOT NULL,
+    facility_id     varchar(64),
+    patient_id      varchar(120) NOT NULL,
+    actor_id        varchar(120) NOT NULL,
+    actor_roles     varchar(300) NOT NULL,
+    purpose         varchar(500) NOT NULL CHECK (char_length(btrim(purpose)) >= 10),
+    accessed_at     timestamptz  NOT NULL,
+    PRIMARY KEY (tenant_id, id),
+    FOREIGN KEY (tenant_id, conversation_id) REFERENCES patient_engagement.cm_conversation (tenant_id, id)
+);
+CREATE INDEX cm_break_glass_recent_idx ON patient_engagement.cm_break_glass (tenant_id, accessed_at DESC, id DESC);
+
 -- Tenant-configured escalation interval for unacknowledged urgent / STAT messages. NULL = no escalation (default: nothing is assumed).
 CREATE TABLE patient_engagement.cm_settings (
     tenant_id               varchar(64) NOT NULL REFERENCES platform.tenants (tenant_id),
@@ -148,6 +166,7 @@ SELECT platform.enable_tenant_rls('patient_engagement.cm_message');
 SELECT platform.enable_tenant_rls('patient_engagement.cm_message_ref');
 SELECT platform.enable_tenant_rls('patient_engagement.cm_receipt');
 SELECT platform.enable_tenant_rls('patient_engagement.cm_hidden');
+SELECT platform.enable_tenant_rls('patient_engagement.cm_break_glass');
 SELECT platform.enable_tenant_rls('patient_engagement.cm_settings');
 SELECT platform.enable_tenant_rls('patient_engagement.portal_message_ref');
 SELECT platform.enable_tenant_rls('patient_engagement.portal_message_triage');
@@ -164,6 +183,7 @@ GRANT SELECT, INSERT ON patient_engagement.cm_message_ref TO opes_app;
 GRANT SELECT, INSERT ON patient_engagement.cm_receipt TO opes_app;
 GRANT UPDATE (ack_at, ack_name) ON patient_engagement.cm_receipt TO opes_app;
 GRANT SELECT, INSERT ON patient_engagement.cm_hidden TO opes_app;
+GRANT SELECT, INSERT ON patient_engagement.cm_break_glass TO opes_app;
 GRANT SELECT, INSERT, UPDATE ON patient_engagement.cm_settings TO opes_app;
 GRANT SELECT, INSERT ON patient_engagement.portal_message_ref TO opes_app;
 GRANT SELECT, INSERT, UPDATE ON patient_engagement.portal_message_triage TO opes_app;
