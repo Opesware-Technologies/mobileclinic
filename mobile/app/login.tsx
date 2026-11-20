@@ -30,7 +30,7 @@ import { colors, radius, shadow, space, WIDE_BREAKPOINT } from '../src/ui/theme'
 export default function Login() {
   const { t: ti } = useI18n();
   const { t, lang } = useLT();
-  const { session, user, signOut } = useApp();
+  const { session, user, signOut, online } = useApp();
   const insets = useSafeAreaInsets();
   const { width, height } = useWindowDimensions();
   const tablet = width >= WIDE_BREAKPOINT;
@@ -81,10 +81,11 @@ export default function Login() {
 
   const errorText = (e: LoginError | null): string | null => {
     if (!e) return null;
+    if (!online && e !== 'rateLimited' && e !== 'locked') return t('errNetwork'); // NetInfo says the phone is offline
     if (e === 'rateLimited') return st.retryAt && waiting ? t('errRateLimited', { time: waitText(st.retryAt, now, t) }) : t('errRateLimitedNoTime');
     if (e === 'locked') return st.retryAt && waiting ? t('errLocked', { time: waitText(st.retryAt, now, t) }) : t('errLockedNoTime');
     const map: Record<Exclude<LoginError, 'rateLimited' | 'locked'>, LoginKey> = {
-      generic: 'errGeneric', otpInvalid: 'errOtp', expired: 'errExpired', network: 'errUnavailable', unavailable: 'errUnavailable', passkeyUnavailable: 'errPasskeyUnavailable',
+      generic: 'errGeneric', otpInvalid: 'errOtp', expired: 'errExpired', network: 'errNetwork', unavailable: 'errUnavailable', passkeyUnavailable: 'errPasskeyUnavailable',
     };
     return t(map[e]);
   };
