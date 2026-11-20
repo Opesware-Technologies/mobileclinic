@@ -90,7 +90,43 @@ public final class Staff {
 
     public record Payslip(String id, String payslipNumber, String employeeId, String employeeNumber, String employeeName, String role, String department, String contractType, String cnpsMatricule, String periodMonth,
                           long baseSalaryXaf, long onCallAllowanceXaf, long clinicalRiskAllowanceXaf, long transportHousingAllowanceXaf, CameroonPayroll.Result calc, String paymentMethod, boolean dipeDeclared,
-                          PayslipStatus status, String generatedByActor, String approvedByActor, Instant paidAt, Instant generatedAt, long version, Workflow workflow) {
+                          PayslipStatus status, String generatedByActor, String approvedByActor, Instant paidAt, Instant generatedAt, long version, Workflow workflow, Extras extras) {
+
+        /** Payroll-run membership (null = off-cycle) and the totals of the active adjustment lines (earnings are in gross; deductions come off net after statutory deductions). */
+        public record Extras(String runId, long adjustmentEarningsXaf, long adjustmentDeductionsXaf) {
+            public static final Extras NONE = new Extras(null, 0, 0);
+        }
+
+        public Payslip(String id, String payslipNumber, String employeeId, String employeeNumber, String employeeName, String role, String department, String contractType, String cnpsMatricule, String periodMonth,
+                       long baseSalaryXaf, long onCallAllowanceXaf, long clinicalRiskAllowanceXaf, long transportHousingAllowanceXaf, CameroonPayroll.Result calc, String paymentMethod, boolean dipeDeclared,
+                       PayslipStatus status, String generatedByActor, String approvedByActor, Instant paidAt, Instant generatedAt, long version, Workflow workflow) {
+            this(id, payslipNumber, employeeId, employeeNumber, employeeName, role, department, contractType, cnpsMatricule, periodMonth, baseSalaryXaf, onCallAllowanceXaf, clinicalRiskAllowanceXaf, transportHousingAllowanceXaf,
+                    calc, paymentMethod, dipeDeclared, status, generatedByActor, approvedByActor, paidAt, generatedAt, version, workflow, Extras.NONE);
+        }
+
+        public Payslip {
+            if (extras == null) extras = Extras.NONE;
+            if (workflow == null) workflow = Workflow.NONE;
+        }
+
+        /** True when the payslip belongs to a payroll run (it then moves only with its run). */
+        public boolean inRun() { return extras.runId() != null; }
+
+        /**
+         * Recomputes a DRAFT payslip with its adjustment totals: earning adjustments are added to gross and the statutory rule runs on that gross (the base, allowances and rule are
+         * unchanged); deduction adjustments come off the statutory net. Statutory treatment per adjustment type: verification required. Refused when net would go below zero.
+         */
+        public Payslip withAdjustments(CameroonPayroll.Params params, long earningsXaf, long deductionsXaf) {
+            if (status != PayslipStatus.DRAFT) throw new StaffValidationException("adjustments change only while the payslip is draft");
+            if (earningsXaf < 0 || deductionsXaf < 0) throw new StaffValidationException("adjustment totals cannot be negative");
+            CameroonPayroll.Result r = CameroonPayroll.calculate(params, baseSalaryXaf + earningsXaf, onCallAllowanceXaf, clinicalRiskAllowanceXaf, transportHousingAllowanceXaf);
+            double net = r.netPayableXaf() - deductionsXaf;
+            if (net < 0) throw new StaffValidationException("the deduction adjustments exceed the net pay");
+            CameroonPayroll.Result adjusted = new CameroonPayroll.Result(r.grossSalaryXaf(), r.cnpsPvidEmployeeXaf(), r.irppTaxXaf(), r.cacSurtaxXaf(), r.creditFoncierEmployeeXaf(), r.ravTaxXaf(), r.tdlTaxXaf(),
+                    r.totalEmployeeDeductionsXaf(), r.cnpsFamilyAllowanceEmployerXaf(), r.cnpsPvidEmployerXaf(), r.cnpsWorkInjuryEmployerXaf(), r.totalEmployerCnpsXaf(), net);
+            return new Payslip(id, payslipNumber, employeeId, employeeNumber, employeeName, role, department, contractType, cnpsMatricule, periodMonth, baseSalaryXaf, onCallAllowanceXaf, clinicalRiskAllowanceXaf,
+                    transportHousingAllowanceXaf, adjusted, paymentMethod, dipeDeclared, status, generatedByActor, approvedByActor, paidAt, generatedAt, version, workflow, new Extras(extras.runId(), earningsXaf, deductionsXaf));
+        }
 
         /** Who moved the payslip through the maker-checker workflow and when (nulls for steps not taken, and for slips approved/paid before the workflow existed). */
         public record Workflow(String submittedByActor, Instant submittedAt, Instant approvedAt, String paidByActor, String rejectionReason, String rejectedByActor, Instant rejectedAt) {
@@ -101,7 +137,7 @@ public final class Staff {
                        long baseSalaryXaf, long onCallAllowanceXaf, long clinicalRiskAllowanceXaf, long transportHousingAllowanceXaf, CameroonPayroll.Result calc, String paymentMethod, boolean dipeDeclared,
                        PayslipStatus status, String generatedByActor, String approvedByActor, Instant paidAt, Instant generatedAt, long version) {
             this(id, payslipNumber, employeeId, employeeNumber, employeeName, role, department, contractType, cnpsMatricule, periodMonth, baseSalaryXaf, onCallAllowanceXaf, clinicalRiskAllowanceXaf, transportHousingAllowanceXaf,
-                    calc, paymentMethod, dipeDeclared, status, generatedByActor, approvedByActor, paidAt, generatedAt, version, Workflow.NONE);
+                    calc, paymentMethod, dipeDeclared, status, generatedByActor, approvedByActor, paidAt, generatedAt, version, Workflow.NONE, Extras.NONE);
         }
 
         /** The preparer (maker) is the person who generated the payslip. */
@@ -160,7 +196,7 @@ public final class Staff {
 
         private Payslip with(PayslipStatus s, String approver, Instant paid, boolean dipe, Workflow wf) {
             return new Payslip(id, payslipNumber, employeeId, employeeNumber, employeeName, role, department, contractType, cnpsMatricule, periodMonth, baseSalaryXaf, onCallAllowanceXaf, clinicalRiskAllowanceXaf,
-                    transportHousingAllowanceXaf, calc, paymentMethod, dipe, s, generatedByActor, approver, paid, generatedAt, version, wf);
+                    transportHousingAllowanceXaf, calc, paymentMethod, dipe, s, generatedByActor, approver, paid, generatedAt, version, wf, extras);
         }
     }
 }

@@ -1635,7 +1635,10 @@ def typed_staff_payslips(paths, schemas):
         "approvedBy": nul("string"), "paidAt": nul("string", format="date-time"), "generatedAt": s_("string", format="date-time"), "version": s_("integer", format="int64"),
         "preparedBy": nul("string", description="The maker: who generated the payslip"), "submittedBy": nul("string"), "submittedAt": nul("string", format="date-time"), "approvedAt": nul("string", format="date-time"),
         "paidBy": nul("string"), "rejectionReason": nul("string", description="Set when finance sent the payslip back to draft"), "rejectedBy": nul("string"), "rejectedAt": nul("string", format="date-time"),
-        "redacted": s_("boolean", description="true when personal identifiers (cnpsMatricule) were withheld for a finance-only reader (minimum necessary)")}}
+        "redacted": s_("boolean", description="true when personal identifiers (cnpsMatricule) were withheld for a finance-only reader (minimum necessary)"),
+        "payrollRunId": nul("string", description="The payroll run the payslip belongs to; null for an off-cycle payslip (the only kind approved one by one)"),
+        "adjustmentEarningsXaf": xaf(description="Sum of active earning adjustments (included in grossSalaryXaf; statutory deductions recomputed on it)"),
+        "adjustmentDeductionsXaf": xaf(description="Sum of active deduction adjustments (taken from net after statutory deductions)")}}
     page("PayslipPage", "Payslip")
     err = {"default": {"$ref": "#/components/responses/Problem"}}
     bad = {"400": {"$ref": "#/components/responses/Problem"}}
@@ -1681,8 +1684,66 @@ def typed_staff_payslips(paths, schemas):
     schemas["PayslipRejectionRequest"] = {"type": "object", "required": ["reason"], "properties": {"reason": s_("string", minLength=1, maxLength=500, description="Why the payslip goes back to the preparer")}}
     paths[base + "/payslips/{id}/rejection"] = {"post": {"tags": tag, "operationId": "rejectPayslip", "x-opes-product": prod, "description": "admin or accountant. submitted -> draft with a reason; the preparer corrects and resubmits. Audited REJECT_PAYSLIP. " + sod,
         "parameters": [pid, ps_ifm, idp], "requestBody": jbody("PayslipRejectionRequest"), "responses": {**jok("200", "Updated", ref("Payslip")), **bad, **forb, **nf, **err}}}
+    payroll_runs_and_adjustments(paths, schemas, s_, nul, arr, xaf, err, bad, nf, forb, tag, prod, idp, pid, cl, base)
     paths[base + "/payslips/{id}/dipe-declaration"] = {"post": {"tags": tag, "operationId": "declarePayslipDipe", "x-opes-product": prod, "description": "admin or hr_payroll. Records the CNPS DIPE declaration (approved or paid slips only; TypeScript hard-coded it true).",
         "parameters": [pid], "responses": {**jok("200", "Updated", ref("Payslip")), **bad, **forb, **nf, **err}}}
+
+
+def payroll_runs_and_adjustments(paths, schemas, s_, nul, arr, xaf, err, bad, nf, forb, tag, prod, idp, pid, cl, base):
+    """Payroll runs and draft adjustments (V60420). Role before headers and body; Idempotency-Key on every write; If-Match on transitions."""
+    st = ["draft", "submitted", "approved", "paid"]
+    run_ifm = {"name": "If-Match", "in": "header", "required": True, "schema": s_("string"), "description": "Payroll run version (optimistic concurrency; 409 when it moved)"}
+    ps_ifm = {"name": "If-Match", "in": "header", "required": True, "schema": s_("string"), "description": "Payslip version (optimistic concurrency; 409 when it moved)"}
+    schemas["PayrollRunRequest"] = {"type": "object", "required": ["periodMonth"], "properties": {"periodMonth": s_("string", pattern="^[0-9]{4}-(0[1-9]|1[0-2])$"),
+        "facilityId": nul("string", description="The facility whose employees' payslips the run groups; null = tenant-wide")}}
+    schemas["PayrollRunTotals"] = {"type": "object", "required": ["headcount", "grossXaf", "employeeDeductionsXaf", "employerContributionsXaf", "netXaf"], "properties": {"headcount": s_("integer", minimum=0),
+        "grossXaf": xaf(), "employeeDeductionsXaf": xaf(description="Statutory employee deductions plus deduction adjustments"), "employerContributionsXaf": xaf(), "netXaf": xaf()}}
+    schemas["PayrollRun"] = {"type": "object", "required": ["id", "runNumber", "periodMonth", "status", "totals", "totalsFrozen", "preparedBy", "preparedAt", "version"], "properties": {
+        "id": s_("string"), "runNumber": s_("string", description="RUN-YYYY-MM-NN"), "facilityId": nul("string"), "periodMonth": s_("string"), "status": s_("string", enum=st),
+        "totals": {"$ref": "#/components/schemas/PayrollRunTotals"}, "totalsFrozen": s_("boolean", description="true from submission on: the totals the approver approves; while draft they are recomputed on each read"),
+        "preparedBy": s_("string"), "preparedAt": s_("string", format="date-time"), "submittedBy": nul("string"), "submittedAt": nul("string", format="date-time"), "approvedBy": nul("string"), "approvedAt": nul("string", format="date-time"),
+        "paidBy": nul("string"), "paidAt": nul("string", format="date-time"), "rejectionReason": nul("string"), "rejectedBy": nul("string"), "rejectedAt": nul("string", format="date-time"), "version": s_("integer", format="int64")}}
+    schemas["PayrollRunPage"] = {"type": "object", "required": ["items"], "properties": {"items": arr({"$ref": "#/components/schemas/PayrollRun"}), "nextCursor": nul("string")}}
+    schemas["PayrollRunRejectionRequest"] = {"type": "object", "required": ["reason"], "properties": {"reason": s_("string", minLength=1, maxLength=500)}}
+    kinds = ["earning", "deduction"]
+    types = ["bonus", "overtime", "allowance", "advance_recovery", "loan_repayment", "correction", "reversal", "other"]
+    schemas["PayrollAdjustmentRequest"] = {"type": "object", "required": ["kind", "type", "amountXaf", "reason"], "properties": {"kind": s_("string", enum=kinds),
+        "type": s_("string", enum=types, description="bonus/overtime/allowance are earnings; advance_recovery/loan_repayment are deductions; correction/reversal/other either. Statutory treatment per type: verification required"),
+        "amountXaf": s_("integer", format="int64", minimum=1), "reason": s_("string", minLength=1, maxLength=500),
+        "relatedPayslipId": nul("string", description="Required for a reversal: the PAID payslip (same employee) it corrects")}}
+    schemas["PayrollAdjustmentRemovalRequest"] = {"type": "object", "required": ["reason"], "properties": {"reason": s_("string", minLength=1, maxLength=500)}}
+    schemas["PayrollAdjustment"] = {"type": "object", "required": ["id", "payslipId", "kind", "type", "amountXaf", "reason", "createdBy", "createdAt", "active"], "properties": {
+        "id": s_("string"), "payslipId": s_("string"), "kind": s_("string", enum=kinds), "type": s_("string", enum=types), "amountXaf": s_("integer", format="int64", minimum=1), "reason": s_("string"),
+        "relatedPayslipId": nul("string"), "createdBy": s_("string"), "createdAt": s_("string", format="date-time"), "active": s_("boolean"), "removedBy": nul("string"), "removedAt": nul("string", format="date-time"), "removalReason": nul("string")}}
+    schemas["PayrollAdjustmentList"] = {"type": "object", "required": ["items"], "properties": {"items": arr({"$ref": "#/components/schemas/PayrollAdjustment"})}}
+    sod = ("Maker-checker: the person who prepared or submitted the run, or who generated or adjusted one of its payslips, cannot approve or pay it (409 SEPARATION_OF_DUTIES; the database "
+           "also refuses it). Every payslip of the run moves in the same transaction (checked by the database at commit). The role is checked before the headers or body (403). Audited with the actor and published to the outbox.")
+    rb = "/api/v1/workforce/payroll-runs"
+    paths[rb] = {
+        "get": {"tags": tag, "operationId": "listPayrollRuns", "x-opes-product": prod, "description": "admin, hr_payroll, accountant. Newest first.", "parameters": [{"name": "periodMonth", "in": "query", "schema": s_("string")},
+                {"name": "status", "in": "query", "schema": s_("string", enum=st)}] + cl, "responses": {**jok("200", "Page", ref("PayrollRunPage")), **bad, **forb, **err}},
+        "post": {"tags": tag, "operationId": "createPayrollRun", "x-opes-product": prod, "description": "admin or hr_payroll (preparer). Creates the DRAFT run of a period and facility (one per period and facility; 409 otherwise) and puts every unassigned draft payslip of the period into it; payslips generated later for the period join the open draft run. Audited CREATE_PAYROLL_RUN.",
+                 "parameters": [idp], "requestBody": jbody("PayrollRunRequest"), "responses": {**jok("201", "Draft run", ref("PayrollRun")), **bad, **forb, **err}}}
+    paths[rb + "/{id}"] = {"get": {"tags": tag, "operationId": "getPayrollRun", "x-opes-product": prod, "description": "admin, hr_payroll, accountant.", "parameters": [pid], "responses": {**jok("200", "OK", ref("PayrollRun")), **forb, **nf, **err}}}
+    paths[rb + "/{id}/payslips"] = {"get": {"tags": tag, "operationId": "listPayrollRunPayslips", "x-opes-product": prod, "description": "admin, hr_payroll, accountant. Every payslip of the run (bounded by the headcount; not paginated). An accountant-only reader gets the minimum-necessary projection.",
+        "parameters": [pid], "responses": {**jok("200", "Payslips", ref("PayslipPage")), **forb, **nf, **err}}}
+    for seg, op, desc in [("submission", "submitPayrollRun", "admin or hr_payroll. draft -> submitted: freezes the run totals and submits every payslip. Audited SUBMIT_PAYROLL_RUN."),
+                          ("approval", "approvePayrollRun", "admin or accountant. submitted -> approved: approves and locks every payslip of the run. Audited APPROVE_PAYROLL_RUN."),
+                          ("payment", "markPayrollRunPaid", "admin or accountant. approved -> paid: payment release for every payslip of the run. Audited PAY_PAYROLL_RUN.")]:
+        paths[rb + "/{id}/" + seg] = {"post": {"tags": tag, "operationId": op, "x-opes-product": prod, "description": desc + " " + sod, "parameters": [pid, run_ifm, idp],
+            "responses": {**jok("200", "Updated", ref("PayrollRun")), **bad, **forb, **nf, **err}}}
+    paths[rb + "/{id}/rejection"] = {"post": {"tags": tag, "operationId": "rejectPayrollRun", "x-opes-product": prod, "description": "admin or accountant. submitted -> draft with a reason; every payslip goes back to draft. Audited REJECT_PAYROLL_RUN. " + sod,
+        "parameters": [pid, run_ifm, idp], "requestBody": jbody("PayrollRunRejectionRequest"), "responses": {**jok("200", "Updated", ref("PayrollRun")), **bad, **forb, **nf, **err}}}
+    ppid = {"name": "payslipId", "in": "path", "required": True, "schema": s_("string")}
+    paths[base + "/payslips/{payslipId}/adjustments"] = {
+        "get": {"tags": tag, "operationId": "listPayslipAdjustments", "x-opes-product": prod, "description": "admin, hr_payroll, accountant. Every adjustment line, removed ones included (with who removed them and why).",
+                "parameters": [ppid], "responses": {**jok("200", "Adjustments", ref("PayrollAdjustmentList")), **forb, **nf, **err}},
+        "post": {"tags": tag, "operationId": "addPayslipAdjustment", "x-opes-product": prod, "description": "admin or hr_payroll, while the payslip is DRAFT (409 once submitted: reject it before payment, or adjust the next run after payment). Adds a typed earning or deduction and recomputes the payslip. Audited ADD_PAYROLL_ADJUSTMENT with the actor and reason. Role before headers and body.",
+                 "parameters": [ppid, ps_ifm, idp], "requestBody": jbody("PayrollAdjustmentRequest"), "responses": {**jok("201", "Added", ref("PayrollAdjustment")), **bad, **forb, **nf, **err}}}
+    paths[base + "/payslips/{payslipId}/adjustments/{adjustmentId}/removal"] = {"post": {"tags": tag, "operationId": "removePayslipAdjustment", "x-opes-product": prod,
+        "description": "admin or hr_payroll, while the payslip is DRAFT. Records the removal (never deletes) with a reason and recomputes the payslip. Audited REMOVE_PAYROLL_ADJUSTMENT. Role before headers and body.",
+        "parameters": [ppid, {"name": "adjustmentId", "in": "path", "required": True, "schema": s_("string")}, ps_ifm, idp], "requestBody": jbody("PayrollAdjustmentRemovalRequest"),
+        "responses": {**jok("200", "Removed", ref("PayrollAdjustment")), **bad, **forb, **nf, **err}}}
 
 
 def typed_w3_diagnostics(paths, schemas):
@@ -7177,11 +7238,15 @@ def typed_w4_money_rules(paths, schemas):
     schemas["InvoiceRequest"]["properties"]["priceOverrideReason"] = nul("string", maxLength=500, description="W4: a line whose unit price is not the clinic tariff price is refused (400) unless a supervisor (admin) gives this written reason; the override is recorded append-only")
     schemas["PaymentRequest"]["properties"]["proofReference"] = nul("string", maxLength=500, description="W4: proof of a manual mobile-money entry (required for mobile_money while the money rules are enforced); the transaction reference stays in reference and is checked for duplicates")
     schemas["PriceLineRequest"]["properties"]["overrideReason"] = nul("string", maxLength=500, description="W4: while the money rules are enforced a line with no list price is priced only by a supervisor (admin), with this written reason")
-    schemas["Refund"] = {"type": "object", "required": ["id", "paymentId", "invoiceId", "amount", "reason", "status", "requestedBy", "requestedAt"], "properties": {
-        "id": s_("string"), "facilityId": nul("string"), "paymentId": s_("string"), "invoiceId": s_("string"), "amount": s_("integer", format="int64", minimum=1), "reason": s_("string"),
-        "status": s_("string", enum=["requested", "approved", "rejected"]), "requestedBy": s_("string"), "requestedAt": s_("string", format="date-time"), "decidedBy": nul("string"), "decidedAt": nul("string", format="date-time"), "decisionReason": nul("string")}}
+    schemas["Refund"] = {"type": "object", "required": ["id", "paymentId", "invoiceId", "amount", "reason", "reasonCategory", "status", "requestedBy", "requestedAt", "redacted"], "properties": {
+        "id": s_("string"), "facilityId": nul("string"), "paymentId": s_("string"), "invoiceId": s_("string"), "amount": s_("integer", format="int64", minimum=1),
+        "reason": nul("string", description="Free-text reason; null for a finance-only (accountant) reader, who sees reasonCategory instead (minimum necessary)"),
+        "reasonCategory": s_("string", enum=["overpayment", "duplicate_payment", "service_not_rendered", "billing_error", "insurance_adjustment", "patient_request", "other"], description="Enumerated reason category (V60422); refunds requested before categories existed are 'other'"),
+        "status": s_("string", enum=["requested", "approved", "rejected"]), "requestedBy": s_("string"), "requestedAt": s_("string", format="date-time"), "decidedBy": nul("string"), "decidedAt": nul("string", format="date-time"),
+        "decisionReason": nul("string", description="Free text; null for a finance-only (accountant) reader"), "redacted": s_("boolean", description="true when the free-text reasons were withheld for a finance-only reader")}}
     schemas["RefundPage"] = {"type": "object", "required": ["items"], "properties": {"items": arr({"$ref": "#/components/schemas/Refund"}), "nextCursor": nul("string")}}
-    schemas["RefundRequest"] = {"type": "object", "required": ["paymentId", "amount", "reason"], "properties": {"paymentId": s_("string"), "amount": s_("integer", format="int64", minimum=1, description="Cannot exceed what is left of the payment after requested and approved refunds"), "reason": s_("string", minLength=1, maxLength=500)}}
+    schemas["RefundRequest"] = {"type": "object", "required": ["paymentId", "amount", "reason"], "properties": {"paymentId": s_("string"), "amount": s_("integer", format="int64", minimum=1, description="Cannot exceed what is left of the payment after requested and approved refunds"), "reason": s_("string", minLength=1, maxLength=500),
+        "reasonCategory": s_("string", enum=["overpayment", "duplicate_payment", "service_not_rendered", "billing_error", "insurance_adjustment", "patient_request", "other"], description="Enumerated category shown to finance-only readers; other when absent")}}
     schemas["RefundDecisionRequest"] = {"type": "object", "required": ["decision", "reason"], "properties": {"decision": s_("string", enum=["approve", "reject"]), "reason": s_("string", minLength=1, maxLength=500)}}
     schemas["ReconcileRequest"] = {"type": "object", "required": ["statementReference"], "properties": {"statementReference": s_("string", minLength=1, maxLength=200, description="The merchant statement line that was checked"), "note": nul("string", maxLength=500)}}
     schemas["PaymentReconciliation"] = {"type": "object", "required": ["paymentId", "statementReference", "reconciledBy", "reconciledAt"], "properties": {"paymentId": s_("string"), "statementReference": s_("string"), "note": nul("string"), "reconciledBy": s_("string"), "reconciledAt": s_("string", format="date-time")}}
@@ -7191,11 +7256,11 @@ def typed_w4_money_rules(paths, schemas):
     tag, prod = ["revenue_cycle"], "billing-payments"
     b = "/api/v1/revenue-cycle"
     paths[b + "/refunds"] = {
-        "get": {"tags": tag, "operationId": "listRefunds", "x-opes-product": prod, "description": "Roles: admin, cashier, clinician, saas_admin.", "parameters": [{"name": "status", "in": "query", "schema": s_("string", enum=["requested", "approved", "rejected"])}, {"$ref": "#/components/parameters/Cursor"}, {"$ref": "#/components/parameters/Limit"}],
+        "get": {"tags": tag, "operationId": "listRefunds", "x-opes-product": prod, "description": "Roles: admin, cashier, clinician, saas_admin, accountant. An accountant-only reader gets reasonCategory without the free-text reasons (redacted=true).", "parameters": [{"name": "status", "in": "query", "schema": s_("string", enum=["requested", "approved", "rejected"])}, {"$ref": "#/components/parameters/Cursor"}, {"$ref": "#/components/parameters/Limit"}],
                 "responses": {**jok("200", "Page", ref("RefundPage")), "400": P, "403": P, "default": P}},
-        "post": {"tags": tag, "operationId": "requestRefund", "x-opes-product": prod, "description": "Roles: admin, cashier. Requests a refund of a payment with a written reason. Nothing moves until a DIFFERENT supervisor approves (dual control).",
+        "post": {"tags": tag, "operationId": "requestRefund", "x-opes-product": prod, "description": "Roles: admin, cashier (checked before the body is read). Requests a refund of a payment with a written reason and a reason category. Nothing moves until a DIFFERENT supervisor approves (dual control).",
                  "parameters": [idp], "requestBody": jbody("RefundRequest"), "responses": {**jok("201", "Requested", ref("Refund")), "400": P, "403": P, "404": P, "409": P, "default": P}}}
-    paths[b + "/refunds/{id}"] = {"get": {"tags": tag, "operationId": "getRefund", "x-opes-product": prod, "description": "Roles: admin, cashier, clinician, saas_admin.", "parameters": [{"name": "id", "in": "path", "required": True, "schema": s_("string")}],
+    paths[b + "/refunds/{id}"] = {"get": {"tags": tag, "operationId": "getRefund", "x-opes-product": prod, "description": "Roles: admin, cashier, clinician, saas_admin, accountant. An accountant-only reader gets reasonCategory without the free-text reasons (redacted=true).", "parameters": [{"name": "id", "in": "path", "required": True, "schema": s_("string")}],
                                           "responses": {**jok("200", "OK", ref("Refund")), "403": P, "404": P, "default": P}}}
     paths[b + "/refunds/{id}/decision"] = {"post": {"tags": tag, "operationId": "decideRefund", "x-opes-product": prod, "description": "Role: admin (supervisor), and never the person who requested it. A written reason is required for approve and reject. Approval reopens the invoice balance by the refunded amount.",
         "parameters": [{"name": "id", "in": "path", "required": True, "schema": s_("string")}, idp], "requestBody": jbody("RefundDecisionRequest"), "responses": {**jok("200", "Decided", ref("Refund")), "400": P, "403": P, "404": P, "409": P, "default": P}}}

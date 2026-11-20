@@ -1551,6 +1551,14 @@ Roles tested: saas_admin, research_officer, admin, clinician, patient, fhir_part
 | `PUT /api/v1/workforce/pay-period-settings` | hr-payroll | api.workforce | admin, hr_payroll | scope hr-payroll:write |  |
 | `GET /api/v1/workforce/pay-scales` | hr-payroll | api.workforce | admin, hr_payroll | scope hr-payroll:read |  |
 | `PUT /api/v1/workforce/pay-scales/{gradeCode}` | hr-payroll | api.workforce | admin, hr_payroll | scope hr-payroll:write |  |
+| `GET /api/v1/workforce/payroll-runs` | hr-payroll | api.workforce | accountant, admin, hr_payroll | scope hr-payroll:read |  |
+| `POST /api/v1/workforce/payroll-runs` | hr-payroll | api.workforce | admin, hr_payroll | scope hr-payroll:write |  |
+| `GET /api/v1/workforce/payroll-runs/{id}` | hr-payroll | api.workforce | accountant, admin, hr_payroll | scope hr-payroll:read |  |
+| `POST /api/v1/workforce/payroll-runs/{id}/approval` | hr-payroll | api.workforce | accountant, admin | scope hr-payroll:write |  |
+| `POST /api/v1/workforce/payroll-runs/{id}/payment` | hr-payroll | api.workforce | accountant, admin | scope hr-payroll:write |  |
+| `GET /api/v1/workforce/payroll-runs/{id}/payslips` | hr-payroll | api.workforce | accountant, admin, hr_payroll | scope hr-payroll:read |  |
+| `POST /api/v1/workforce/payroll-runs/{id}/rejection` | hr-payroll | api.workforce | accountant, admin | scope hr-payroll:write |  |
+| `POST /api/v1/workforce/payroll-runs/{id}/submission` | hr-payroll | api.workforce | admin, hr_payroll | scope hr-payroll:write |  |
 | `GET /api/v1/workforce/payroll-summary` | hr-payroll | api.workforce | admin, hr_payroll, accountant | scope hr-payroll:read |  |
 | `GET /api/v1/workforce/payslips` | hr-payroll | api.workforce | admin, accountant, hr_payroll | scope hr-payroll:read |  |
 | `POST /api/v1/workforce/payslips` | hr-payroll | api.workforce | admin, hr_payroll | scope hr-payroll:write |  |
@@ -1561,6 +1569,9 @@ Roles tested: saas_admin, research_officer, admin, clinician, patient, fhir_part
 | `POST /api/v1/workforce/payslips/{id}/payment` | hr-payroll | api.workforce | admin, accountant | scope hr-payroll:write |  |
 | `POST /api/v1/workforce/payslips/{id}/rejection` | hr-payroll | api.workforce | admin, accountant | scope hr-payroll:write |  |
 | `POST /api/v1/workforce/payslips/{id}/submission` | hr-payroll | api.workforce | admin, hr_payroll | scope hr-payroll:write |  |
+| `GET /api/v1/workforce/payslips/{payslipId}/adjustments` | hr-payroll | api.workforce | accountant, admin, hr_payroll | scope hr-payroll:read |  |
+| `POST /api/v1/workforce/payslips/{payslipId}/adjustments` | hr-payroll | api.workforce | admin, hr_payroll | scope hr-payroll:write |  |
+| `POST /api/v1/workforce/payslips/{payslipId}/adjustments/{adjustmentId}/removal` | hr-payroll | api.workforce | admin, hr_payroll | scope hr-payroll:write |  |
 | `GET /api/v1/workforce/staff-credentials` | hr-payroll | api.workforce | admin, clinician, hr_payroll | scope hr-payroll:read |  |
 | `POST /api/v1/workforce/staff-credentials` | hr-payroll | api.workforce | admin, hr_payroll | scope hr-payroll:write |  |
 | `GET /api/v1/workforce/staff-credentials/expiring` | hr-payroll | api.workforce | admin, clinician, hr_payroll | scope hr-payroll:read |  |
@@ -1581,17 +1592,17 @@ Roles tested: saas_admin, research_officer, admin, clinician, patient, fhir_part
 
 ## Operations reachable per role
 
-- saas_admin: 473 of 1563
-- research_officer: 31 of 1563
-- admin: 1393 of 1563
-- clinician: 1047 of 1563
-- patient: 9 of 1563
-- fhir_partner: 13 of 1563
-- platform_admin: 65 of 1563
-- triage_nurse: 105 of 1563
-- pharmacist: 54 of 1563
-- cashier: 40 of 1563
-- lab_technician: 41 of 1563
-- radiographer: 31 of 1563
-- hr_payroll: 44 of 1563
-- accountant: 43 of 1563
+- saas_admin: 473 of 1574
+- research_officer: 31 of 1574
+- admin: 1404 of 1574
+- clinician: 1047 of 1574
+- patient: 9 of 1574
+- fhir_partner: 13 of 1574
+- platform_admin: 65 of 1574
+- triage_nurse: 105 of 1574
+- pharmacist: 54 of 1574
+- cashier: 40 of 1574
+- lab_technician: 41 of 1574
+- radiographer: 31 of 1574
+- hr_payroll: 52 of 1574
+- accountant: 50 of 1574

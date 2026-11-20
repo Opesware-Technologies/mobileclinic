@@ -38,7 +38,8 @@ public final class AuditEntries {
             // V60260 (owner decision 2026-11-18): sync recovery (retry once / discard a rejected offline operation); not in the TypeScript list
             "RETRY_SYNC_OPERATION", "DISCARD_SYNC_OPERATION",
             // V60411 (owner decision 2026-11-19): payroll maker-checker workflow; not in the TypeScript list
-            "SUBMIT_PAYSLIP", "APPROVE_PAYSLIP", "REJECT_PAYSLIP", "PAY_PAYSLIP");
+            "SUBMIT_PAYSLIP", "APPROVE_PAYSLIP", "REJECT_PAYSLIP", "PAY_PAYSLIP",
+            "CREATE_PAYROLL_RUN", "SUBMIT_PAYROLL_RUN", "APPROVE_PAYROLL_RUN", "REJECT_PAYROLL_RUN", "PAY_PAYROLL_RUN", "ADD_PAYROLL_ADJUSTMENT", "REMOVE_PAYROLL_ADJUSTMENT");
 
     /** TypeScript PlatformGlobalAuditEntry.actionType, verbatim. */
     public static final Set<String> PLATFORM_ACTIONS = Set.of(

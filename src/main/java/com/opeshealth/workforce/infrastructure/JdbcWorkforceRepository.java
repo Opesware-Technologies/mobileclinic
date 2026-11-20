@@ -115,7 +115,7 @@ public class JdbcWorkforceRepository implements WorkforceRepository {
     private static final String PS = "id, payslip_number, employee_id, employee_number, employee_name, role, department, contract_type, cnps_matricule, period_month, base_salary_xaf, on_call_allowance_xaf, clinical_risk_allowance_xaf, "
             + "transport_housing_allowance_xaf, gross_salary_xaf, cnps_pvid_employee_xaf, irpp_tax_xaf, cac_surtax_xaf, credit_foncier_employee_xaf, rav_tax_xaf, tdl_tax_xaf, total_employee_deductions_xaf, cnps_family_allowance_employer_xaf, "
             + "cnps_pvid_employer_xaf, cnps_work_injury_employer_xaf, total_employer_cnps_xaf, net_payable_xaf, payment_method, dipe_declared, status, generated_by_actor, approved_by_actor, paid_at, generated_at, version, "
-            + "submitted_by_actor, submitted_at, approved_at, paid_by_actor, rejection_reason, rejected_by_actor, rejected_at";
+            + "submitted_by_actor, submitted_at, approved_at, paid_by_actor, rejection_reason, rejected_by_actor, rejected_at, run_id, adjustment_earnings_xaf, adjustment_deductions_xaf";
 
     private static Payslip payslip(ResultSet rs, int n) throws SQLException {
         var calc = new CameroonPayroll.Result(rs.getLong("gross_salary_xaf"), rs.getLong("cnps_pvid_employee_xaf"), rs.getLong("irpp_tax_xaf"), rs.getLong("cac_surtax_xaf"), rs.getLong("credit_foncier_employee_xaf"), rs.getLong("rav_tax_xaf"),
@@ -126,7 +126,8 @@ public class JdbcWorkforceRepository implements WorkforceRepository {
                 rs.getLong("transport_housing_allowance_xaf"), calc, rs.getString("payment_method"), rs.getBoolean("dipe_declared"), PayslipStatus.fromDb(rs.getString("status")), rs.getString("generated_by_actor"),
                 rs.getString("approved_by_actor"), inst(rs.getTimestamp("paid_at")), rs.getTimestamp("generated_at").toInstant(), rs.getLong("version"),
                 new Payslip.Workflow(rs.getString("submitted_by_actor"), inst(rs.getTimestamp("submitted_at")), inst(rs.getTimestamp("approved_at")), rs.getString("paid_by_actor"), rs.getString("rejection_reason"),
-                        rs.getString("rejected_by_actor"), inst(rs.getTimestamp("rejected_at"))));
+                        rs.getString("rejected_by_actor"), inst(rs.getTimestamp("rejected_at"))),
+                new Payslip.Extras(rs.getString("run_id"), rs.getLong("adjustment_earnings_xaf"), rs.getLong("adjustment_deductions_xaf")));
     }
 
     @Override
@@ -162,6 +163,18 @@ public class JdbcWorkforceRepository implements WorkforceRepository {
     }
 
     @Override
+    public boolean savePayslipAmounts(String t, Payslip before, Payslip a) {
+        var c = a.calc();
+        var x = a.extras();
+        return jdbc.update("update workforce.payslip set gross_salary_xaf = ?, cnps_pvid_employee_xaf = ?, irpp_tax_xaf = ?, cac_surtax_xaf = ?, credit_foncier_employee_xaf = ?, rav_tax_xaf = ?, tdl_tax_xaf = ?, "
+                        + "total_employee_deductions_xaf = ?, cnps_family_allowance_employer_xaf = ?, cnps_pvid_employer_xaf = ?, cnps_work_injury_employer_xaf = ?, total_employer_cnps_xaf = ?, net_payable_xaf = ?, "
+                        + "adjustment_earnings_xaf = ?, adjustment_deductions_xaf = ?, version = version + 1 where tenant_id = ? and id = ? and version = ? and status = 'draft'",
+                (long) c.grossSalaryXaf(), (long) c.cnpsPvidEmployeeXaf(), (long) c.irppTaxXaf(), (long) c.cacSurtaxXaf(), (long) c.creditFoncierEmployeeXaf(), (long) c.ravTaxXaf(), (long) c.tdlTaxXaf(),
+                (long) c.totalEmployeeDeductionsXaf(), (long) c.cnpsFamilyAllowanceEmployerXaf(), (long) c.cnpsPvidEmployerXaf(), (long) c.cnpsWorkInjuryEmployerXaf(), (long) c.totalEmployerCnpsXaf(), (long) c.netPayableXaf(),
+                x.adjustmentEarningsXaf(), x.adjustmentDeductionsXaf(), t, a.id(), before.version()) > 0;
+    }
+
+    @Override
     public Page<Payslip> payslips(String t, String employeeId, String periodMonth, PayslipStatus status, String cursor, int limit) {
         StringBuilder sql = new StringBuilder("select " + PS + " from workforce.payslip where tenant_id = ?");
         List<Object> args = new ArrayList<>(List.of(t));
@@ -185,6 +198,109 @@ public class JdbcWorkforceRepository implements WorkforceRepository {
     @Override
     public boolean payslipNumberTaken(String t, String number) {
         return Boolean.TRUE.equals(jdbc.queryForObject("select exists (select 1 from workforce.payslip where tenant_id = ? and payslip_number = ?)", Boolean.class, t, number));
+    }
+
+    // ---- payroll runs and adjustments ---------------------------------------------------------------------------------------
+    private static final String RUN = "id, run_number, facility_id, period_month, status, prepared_by_actor, prepared_at, submitted_by_actor, submitted_at, approved_by_actor, approved_at, paid_by_actor, paid_at, "
+            + "rejection_reason, rejected_by_actor, rejected_at, headcount, gross_total_xaf, employee_deductions_total_xaf, employer_contributions_total_xaf, net_total_xaf, version";
+
+    private static com.opeshealth.workforce.domain.PayrollRuns.Run run(ResultSet rs, int n) throws SQLException {
+        int hc = rs.getInt("headcount");
+        var totals = rs.wasNull() ? null : new com.opeshealth.workforce.domain.PayrollRuns.Totals(hc, rs.getLong("gross_total_xaf"), rs.getLong("employee_deductions_total_xaf"), rs.getLong("employer_contributions_total_xaf"), rs.getLong("net_total_xaf"));
+        return new com.opeshealth.workforce.domain.PayrollRuns.Run(rs.getString("id"), rs.getString("run_number"), rs.getString("facility_id"), rs.getString("period_month"), PayslipStatus.fromDb(rs.getString("status")),
+                rs.getString("prepared_by_actor"), inst(rs.getTimestamp("prepared_at")), rs.getString("submitted_by_actor"), inst(rs.getTimestamp("submitted_at")), rs.getString("approved_by_actor"), inst(rs.getTimestamp("approved_at")),
+                rs.getString("paid_by_actor"), inst(rs.getTimestamp("paid_at")), rs.getString("rejection_reason"), rs.getString("rejected_by_actor"), inst(rs.getTimestamp("rejected_at")), totals, rs.getLong("version"));
+    }
+
+    @Override
+    public void insertRun(String t, com.opeshealth.workforce.domain.PayrollRuns.Run r) {
+        jdbc.update("insert into workforce.payroll_run (tenant_id, id, run_number, facility_id, period_month, status, prepared_by_actor, prepared_at, version) values (?,?,?,?,?,?,?,?,?)",
+                t, r.id(), r.runNumber(), r.facilityId(), r.periodMonth(), r.status().db(), r.preparedByActor(), ts(r.preparedAt()), r.version());
+    }
+
+    @Override
+    public Optional<com.opeshealth.workforce.domain.PayrollRuns.Run> findRun(String t, String id, boolean forUpdate) {
+        return jdbc.query("select " + RUN + " from workforce.payroll_run where tenant_id = ? and id = ?" + (forUpdate ? " for update" : ""), JdbcWorkforceRepository::run, t, id).stream().findFirst();
+    }
+
+    @Override
+    public boolean saveRun(String t, com.opeshealth.workforce.domain.PayrollRuns.Run before, com.opeshealth.workforce.domain.PayrollRuns.Run a) {
+        var x = a.frozenTotals();
+        return jdbc.update("update workforce.payroll_run set status = ?, submitted_by_actor = ?, submitted_at = ?, approved_by_actor = ?, approved_at = ?, paid_by_actor = ?, paid_at = ?, rejection_reason = ?, rejected_by_actor = ?, "
+                        + "rejected_at = ?, headcount = ?, gross_total_xaf = ?, employee_deductions_total_xaf = ?, employer_contributions_total_xaf = ?, net_total_xaf = ?, version = version + 1 where tenant_id = ? and id = ? and version = ?",
+                a.status().db(), a.submittedByActor(), ts(a.submittedAt()), a.approvedByActor(), ts(a.approvedAt()), a.paidByActor(), ts(a.paidAt()), a.rejectionReason(), a.rejectedByActor(), ts(a.rejectedAt()),
+                x == null ? null : x.headcount(), x == null ? null : x.grossXaf(), x == null ? null : x.employeeDeductionsXaf(), x == null ? null : x.employerContributionsXaf(), x == null ? null : x.netXaf(),
+                t, a.id(), before.version()) > 0;
+    }
+
+    @Override
+    public boolean runExists(String t, String facilityId, String periodMonth) {
+        return Boolean.TRUE.equals(jdbc.queryForObject("select exists (select 1 from workforce.payroll_run where tenant_id = ? and coalesce(facility_id, '') = coalesce(?, '') and period_month = ?)", Boolean.class, t, facilityId, periodMonth));
+    }
+
+    @Override
+    public Page<com.opeshealth.workforce.domain.PayrollRuns.Run> runs(String t, String periodMonth, PayslipStatus status, Set<String> facilityScope, String cursor, int limit) {
+        StringBuilder sql = new StringBuilder("select " + RUN + " from workforce.payroll_run where tenant_id = ?");
+        List<Object> args = new ArrayList<>(List.of(t));
+        if (periodMonth != null) { sql.append(" and period_month = ?"); args.add(periodMonth); }
+        if (status != null) { sql.append(" and status = ?"); args.add(status.db()); }
+        scope(sql, args, facilityScope);
+        return page(sql, args, "prepared_at", cursor, limit, JdbcWorkforceRepository::run, com.opeshealth.workforce.domain.PayrollRuns.Run::id, com.opeshealth.workforce.domain.PayrollRuns.Run::preparedAt);
+    }
+
+    @Override
+    public int attachDraftPayslips(String t, String runId, String periodMonth, String facilityId) {
+        return jdbc.update("update workforce.payslip p set run_id = ?, version = version + 1 where p.tenant_id = ? and p.period_month = ? and p.status = 'draft' and p.run_id is null"
+                + " and (?::varchar is null or exists (select 1 from workforce.staff_employee e where e.tenant_id = p.tenant_id and e.id = p.employee_id and e.facility_id = ?))", runId, t, periodMonth, facilityId, facilityId);
+    }
+
+    @Override
+    public void attachToOpenRun(String t, String payslipId, String periodMonth, String employeeFacilityId) {
+        jdbc.update("update workforce.payslip set run_id = (select r.id from workforce.payroll_run r where r.tenant_id = ? and r.period_month = ? and r.status = 'draft' and (r.facility_id = ? or r.facility_id is null) "
+                + "order by r.facility_id nulls last limit 1), version = version + 1 where tenant_id = ? and id = ? and run_id is null and status = 'draft' "
+                + "and exists (select 1 from workforce.payroll_run r where r.tenant_id = ? and r.period_month = ? and r.status = 'draft' and (r.facility_id = ? or r.facility_id is null))",
+                t, periodMonth, employeeFacilityId, t, payslipId, t, periodMonth, employeeFacilityId);
+    }
+
+    @Override
+    public List<Payslip> runPayslips(String t, String runId, boolean forUpdate) {
+        return jdbc.query("select " + PS + " from workforce.payslip where tenant_id = ? and run_id = ? order by payslip_number" + (forUpdate ? " for update" : ""), JdbcWorkforceRepository::payslip, t, runId);
+    }
+
+    @Override
+    public com.opeshealth.workforce.domain.PayrollRuns.Totals runTotals(String t, String runId) {
+        return jdbc.queryForObject("select count(*), coalesce(sum(gross_salary_xaf), 0), coalesce(sum(total_employee_deductions_xaf + adjustment_deductions_xaf), 0), coalesce(sum(total_employer_cnps_xaf), 0), "
+                + "coalesce(sum(net_payable_xaf), 0) from workforce.payslip where tenant_id = ? and run_id = ?",
+                (rs, n) -> new com.opeshealth.workforce.domain.PayrollRuns.Totals(rs.getInt(1), rs.getLong(2), rs.getLong(3), rs.getLong(4), rs.getLong(5)), t, runId);
+    }
+
+    private static final String ADJ = "id, payslip_id, kind, adjustment_type, amount_xaf, reason, related_payslip_id, created_by_actor, created_at, removed_by_actor, removed_at, removal_reason";
+
+    private static com.opeshealth.workforce.domain.PayrollRuns.Adjustment adjustment(ResultSet rs, int n) throws SQLException {
+        return new com.opeshealth.workforce.domain.PayrollRuns.Adjustment(rs.getString("id"), rs.getString("payslip_id"), com.opeshealth.workforce.domain.PayrollRuns.AdjustmentKind.fromDb(rs.getString("kind")),
+                com.opeshealth.workforce.domain.PayrollRuns.AdjustmentType.fromDb(rs.getString("adjustment_type")), rs.getLong("amount_xaf"), rs.getString("reason"), rs.getString("related_payslip_id"),
+                rs.getString("created_by_actor"), inst(rs.getTimestamp("created_at")), rs.getString("removed_by_actor"), inst(rs.getTimestamp("removed_at")), rs.getString("removal_reason"));
+    }
+
+    @Override
+    public void insertAdjustment(String t, com.opeshealth.workforce.domain.PayrollRuns.Adjustment a) {
+        jdbc.update("insert into workforce.payroll_adjustment (tenant_id, id, payslip_id, kind, adjustment_type, amount_xaf, reason, related_payslip_id, created_by_actor, created_at) values (?,?,?,?,?,?,?,?,?,?)",
+                t, a.id(), a.payslipId(), a.kind().db(), a.type().db(), a.amountXaf(), a.reason(), a.relatedPayslipId(), a.createdByActor(), ts(a.createdAt()));
+    }
+
+    @Override
+    public Optional<com.opeshealth.workforce.domain.PayrollRuns.Adjustment> findAdjustment(String t, String id) {
+        return jdbc.query("select " + ADJ + " from workforce.payroll_adjustment where tenant_id = ? and id = ?", JdbcWorkforceRepository::adjustment, t, id).stream().findFirst();
+    }
+
+    @Override
+    public boolean removeAdjustment(String t, String id, String actor, Instant at, String reason) {
+        return jdbc.update("update workforce.payroll_adjustment set removed_by_actor = ?, removed_at = ?, removal_reason = ? where tenant_id = ? and id = ? and removed_by_actor is null", actor, ts(at), reason, t, id) > 0;
+    }
+
+    @Override
+    public List<com.opeshealth.workforce.domain.PayrollRuns.Adjustment> adjustments(String t, String payslipId) {
+        return jdbc.query("select " + ADJ + " from workforce.payroll_adjustment where tenant_id = ? and payslip_id = ? order by created_at, id", JdbcWorkforceRepository::adjustment, t, payslipId);
     }
 
     // ---- shifts ----------------------------------------------------------------------------------------------------------
