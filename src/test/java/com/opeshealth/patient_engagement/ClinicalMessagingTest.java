@@ -336,7 +336,7 @@ class ClinicalMessagingTest {
         assertThat(svc.messages(doc, d.conversation().id(), null, null, 50).items()).hasSize(1);   // hidden for the nurse only
         assertThat(new JdbcTemplate(pg.getPostgresDatabase()).queryForObject("select count(*) from patient_engagement.cm_message where id = ?", Integer.class, a.message().id())).isEqualTo(1);
         // the app role cannot hard-delete (retention / legal hold)
-        org.assertj.core.api.Assertions.assertThatThrownBy(() -> app.update("delete from patient_engagement.cm_message where id = ?", a.message().id())).hasMessageContaining("permission denied");
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> app.update("delete from patient_engagement.cm_message where id = ?", a.message().id())).rootCause().hasMessageContaining("permission denied");
     }
 
     @Test
