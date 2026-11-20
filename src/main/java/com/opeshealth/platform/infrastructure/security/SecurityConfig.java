@@ -31,6 +31,8 @@ public class SecurityConfig {
     /** Public verification of a printed document code (GET only; answers no patient data, rate limited in the controller). */
     static final String PUBLIC_DOCUMENT_VERIFY = "/api/v1/public/documents/verify/*";
     static final String PUBLIC_MOBILE_APP_CONFIG = com.opeshealth.platform.api.MobileAppConfigController.PATH;
+    /** Native in-app sign-in (POST only, exact paths; the signed-in routes under the same base are NOT public). Keycloak mode only; the routes exist only with opes.native-auth.enabled. */
+    static final String[] PUBLIC_NATIVE_AUTH = com.opeshealth.platform.api.NativeAuthController.PUBLIC_PATHS;
 
 
     @Bean
@@ -122,6 +124,7 @@ public class SecurityConfig {
                         .requestMatchers(PROVIDER_CALLBACKS).permitAll()   // provider webhooks authenticate by signature/token in the receiver, never by a user token
                         .requestMatchers(org.springframework.http.HttpMethod.GET, PUBLIC_DOCUMENT_VERIFY).permitAll()   // QR verification of printed documents, no PHI
                         .requestMatchers(org.springframework.http.HttpMethod.GET, PUBLIC_MOBILE_APP_CONFIG).permitAll()   // mobile min/latest version + maintenance notice, configuration only, no PHI
+                        .requestMatchers(org.springframework.http.HttpMethod.POST, PUBLIC_NATIVE_AUTH).permitAll()   // native in-app sign-in broker: each route authenticates by what it carries, rate limited
                         .anyRequest().authenticated())
                 .oauth2ResourceServer(o -> o.jwt(j -> j.jwtAuthenticationConverter(conv)))
                 .addFilterAfter(new TenantContextFilter(mapper), BearerTokenAuthenticationFilter.class);
