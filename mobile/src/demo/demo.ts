@@ -4,6 +4,7 @@
  */
 import type { TokenSet } from '../auth/session';
 import { messagingDemoRoutes } from '../messaging/demo';
+import { worklistDemoRoutes } from '../worklist/demo';
 
 export const DEMO = process.env.EXPO_PUBLIC_DEMO === '1';
 
@@ -65,6 +66,7 @@ const DEMO_RX = { id: 'rx1', facilityId: 'FAC-DEMO-1', patientId: 'p2', encounte
 const routes: [RegExp, () => unknown][] = [
   // secure messaging (synthetic)
   ...messagingDemoRoutes,
+  ...worklistDemoRoutes,
   // patient portal: own emergency contacts (synthetic)
   [/portal\/patients\/[^/]+\/emergency-contacts$/, () => ({ items: [{ id: 'ec1', patientId: 'p1', fullName: 'Marie Exemple (demo)', phone: '+237 600 000 001', relationship: 'sibling', primary: true, createdAt: iso(9000), version: 1 }] })],
   // shift handover (SBAR) and progress notes (synthetic)

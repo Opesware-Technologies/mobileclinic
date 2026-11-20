@@ -162,7 +162,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   const syncNow = useCallback(async () => {
     if (session.getStatus() !== 'signedIn') return;
-    await writeQueue.replay((path, body, key) => api.create(path, body, key));
+    await writeQueue.replay((path, body, key, extra) => (extra?.ifMatch === undefined ? api.create(path, body, key) : api.post(path, body, { idempotencyKey: key, ifMatch: extra.ifMatch })));
     queryClient.invalidateQueries();
   }, [api]);
 
