@@ -15,6 +15,7 @@ OPES_JWT_ISSUER_URI=https://idp.internal.invalid/realms/opes
 OPES_KEYCLOAK_AUDIENCE=opes-api
 OPES_SECURITY_STEP_UP_SECRET=synthetic-step-up-secret-0123456789abcdef
 EXPORT_HMAC_MASTER_SECRET=synthetic-hmac-secret-0123456789abcdef
+OPES_NATIVE_BROKER_SECRET=synthetic-native-broker-secret-0123456789abcdef
 ENV
 }
 
@@ -41,6 +42,11 @@ expect 1 permit-all-by-typo                OPES_SECURITY_MODE=Keycloak-off
 expect 1 header-auth                       OPES_SECURITY_HEADER_AUTH_ENABLED=true
 expect 1 demo-environment                  OPES_SECURITY_ENVIRONMENT=demo
 expect 1 missing-issuer                    OPES_JWT_ISSUER_URI=__UNSET__
+expect 1 native-broker-secret-missing     OPES_NATIVE_BROKER_SECRET=__UNSET__
+expect 1 native-broker-secret-placeholder OPES_NATIVE_BROKER_SECRET=change-me-placeholder-0123456789abcdef
+expect 1 native-broker-secret-short       OPES_NATIVE_BROKER_SECRET=synthetic-short
+expect 1 native-enabled-incomplete        OPES_NATIVE_AUTH_ENABLED=true
+expect 0 native-enabled-complete          OPES_NATIVE_AUTH_ENABLED=true OPES_NATIVE_VERIFY_SECRET=synthetic-native-verify-secret-0123456789abcdef OPES_NATIVE_TOTP_KEY=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA= OPES_NATIVE_AUTH_KEYCLOAK_BASE_URL=http://keycloak:8080/auth
 expect 1 missing-audience                  OPES_KEYCLOAK_AUDIENCE=__UNSET__
 expect 1 issuer-without-realm-path         OPES_JWT_ISSUER_URI=https://idp.internal.invalid/auth
 expect 1 issuer-trailing-slash             OPES_JWT_ISSUER_URI=https://idp.internal.invalid/realms/opes/

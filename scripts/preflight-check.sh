@@ -149,6 +149,24 @@ iss = require_set("spring.security.oauth2.resourceserver.jwt.issuer-uri", "the r
 if iss and not iss.lower().startswith("https://"):
     fail("spring.security.oauth2.resourceserver.jwt.issuer-uri must be https")
 require_set("opes.security.step-up-secret", "step-up MFA signing secret (value only via secret manager)")
+# Native in-app sign-in broker (feat/native-auth): the confidential Keycloak client secret lives only on the server (generated with openssl there).
+nb = require_set("OPES_NATIVE_BROKER_SECRET", "secret of the confidential Keycloak client medicabria-native-broker (openssl rand -base64 48 on the server; never in the app or git)",
+                 bad_values=("e2e-broker-placeholder",))
+if nb and nb.strip() and len(nb.strip()) < 32:
+    fail("OPES_NATIVE_BROKER_SECRET is too short (32+ characters expected)")
+nae, _ = get("opes.native-auth.enabled")
+if nae is not None and truthy(nae):
+    nv = require_set("OPES_NATIVE_VERIFY_SECRET", "secret of the confidential Keycloak client medicabria-native-verify (password check only)")
+    if nv and nv.strip() and len(nv.strip()) < 32:
+        fail("OPES_NATIVE_VERIFY_SECRET is too short (32+ characters expected)")
+    nk = require_set("OPES_NATIVE_TOTP_KEY", "AES-256 key of app-enrolled TOTP seeds (openssl rand -base64 32)")
+    try:
+        import base64
+        if nk and len(base64.b64decode(nk.strip(), validate=True)) != 32:
+            fail("OPES_NATIVE_TOTP_KEY must be base64 of exactly 32 bytes")
+    except Exception:
+        fail("OPES_NATIVE_TOTP_KEY must be base64 of exactly 32 bytes")
+    require_set("opes.native-auth.keycloak.base-url", "Keycloak base URL the broker calls server-side (e.g. http://keycloak:8080/auth)", secret=False)
 # --- 1b. identity bridge and "permit-all can never be reached" (docs/IDENTITY_THREAT_MODEL.md M32, M33) -----------------------------------------
 # (i) the overlay itself must pin a verified-bearer mode as a literal: then the only way to another mode is an explicit override, which
 #     check 1 above catches here and ProductionSecurityGuard catches again at startup.
