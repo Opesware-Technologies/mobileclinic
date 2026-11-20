@@ -20146,6 +20146,23 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Current version (ETag; 0 when not yet configured); 412 on mismatch"
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
           }
         ],
         "responses": {
@@ -20169,6 +20186,9 @@
             "$ref": "#/components/responses/Problem"
           },
           "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "412": {
             "$ref": "#/components/responses/Problem"
           },
           "default": {
@@ -20232,8 +20252,26 @@
         ],
         "operationId": "saveStaffProfileSettings",
         "x-opes-product": "hr-payroll",
-        "description": "admin or hr_payroll. Licence-expiry reminder window to HR (1-365 days; no default).",
-        "parameters": [],
+        "description": "admin or hr_payroll. Licence-expiry reminder window to HR (1-365 days; no default). Audited.",
+        "parameters": [
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Current version (ETag; 0 when not yet configured); 412 on mismatch"
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "description": "Settings",
@@ -20257,6 +20295,9 @@
           "409": {
             "$ref": "#/components/responses/Problem"
           },
+          "412": {
+            "$ref": "#/components/responses/Problem"
+          },
           "default": {
             "$ref": "#/components/responses/Problem"
           }
@@ -20266,7 +20307,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/StaffProfileSettings"
+                "$ref": "#/components/schemas/StaffProfileSettingsRequest"
               }
             }
           }
@@ -106690,6 +106731,11 @@
                 },
                 "custom": {
                   "type": "boolean"
+                },
+                "version": {
+                  "type": "integer",
+                  "format": "int64",
+                  "description": "If-Match of PUT /staff-id-prefixes/{roleCode}; 0 = built-in default"
                 }
               }
             }
@@ -106713,12 +106759,33 @@
       },
       "StaffProfileSettings": {
         "type": "object",
+        "required": [
+          "version"
+        ],
         "properties": {
           "licenseReminderDays": {
             "type": [
               "integer",
               "null"
             ],
+            "minimum": 1,
+            "maximum": 365
+          },
+          "version": {
+            "type": "integer",
+            "format": "int64",
+            "description": "If-Match of PUT; 0 = never configured"
+          }
+        }
+      },
+      "StaffProfileSettingsRequest": {
+        "type": "object",
+        "required": [
+          "licenseReminderDays"
+        ],
+        "properties": {
+          "licenseReminderDays": {
+            "type": "integer",
             "minimum": 1,
             "maximum": 365
           }

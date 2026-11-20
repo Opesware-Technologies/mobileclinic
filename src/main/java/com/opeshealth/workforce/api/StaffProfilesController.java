@@ -47,10 +47,11 @@ public class StaffProfilesController extends WorkforceApi {
     public record AdminRequest(String department, String specialty, String dateOfBirth, String licenseNumber, String licenseIssuingBody, String licenseExpiresOn, String staffRoleCode) {}
     public record AssignmentView(String staffId, String fromDepartment, String toDepartment, String fromRoleCode, String toRoleCode, String changedAt, String changedBy) {}
     public record AssignmentList(List<AssignmentView> items) {}
-    public record PrefixView(String roleCode, String prefix, boolean custom) {}
+    public record PrefixView(String roleCode, String prefix, boolean custom, long version) {}
     public record PrefixList(List<PrefixView> items, String fallbackPrefix) {}
     public record PrefixRequest(String prefix) {}
-    public record SettingsView(Integer licenseReminderDays) {}
+    public record SettingsView(Integer licenseReminderDays, long version) {}
+    public record SettingsRequest(Integer licenseReminderDays) {}
 
     static ProfileView view(View v) {
         var p = v.person();
@@ -166,29 +167,40 @@ public class StaffProfilesController extends WorkforceApi {
         return prefixList(service.prefixes(ctx));
     }
 
-    /** Applies to staff IDs issued from now on; issued IDs never change. */
+    /** Applies to staff IDs issued from now on; issued IDs never change. If-Match: the role's prefix version from the list (0 = built-in default). */
     @PutMapping("/staff-id-prefixes/{roleCode}")
-    public PrefixList setPrefix(@PathVariable String roleCode, @RequestBody(required = false) String raw) {
+    public ResponseEntity<PrefixList> setPrefix(@PathVariable String roleCode, @RequestHeader(value = "If-Match", required = false) String ifMatch,
+                                                @RequestHeader(value = "Idempotency-Key", required = false) String key, @RequestBody(required = false) String raw) {
         var ctx = gate(StaffProfileService.HR_ROLES);
+        long v = version(ifMatch);
         PrefixRequest in = read(raw, PrefixRequest.class);
-        return prefixList(service.setPrefix(ctx, roleCode, in.prefix()));
+        PrefixList out = prefixList(service.setPrefix(ctx, roleCode, in.prefix(), v, blankToNull(key)));
+        long now = out.items().stream().filter(p -> p.roleCode().equals(roleCode)).mapToLong(PrefixView::version).findFirst().orElse(0);
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore()).eTag("\"" + now + "\"").body(out);
     }
 
     private static PrefixList prefixList(List<StaffProfileRepository.Prefix> l) {
-        return new PrefixList(l.stream().map(p -> new PrefixView(p.roleCode(), p.prefix(), p.custom())).toList(), StaffProfileService.FALLBACK_PREFIX);
+        return new PrefixList(l.stream().map(p -> new PrefixView(p.roleCode(), p.prefix(), p.custom(), p.version())).toList(), StaffProfileService.FALLBACK_PREFIX);
     }
 
     @GetMapping("/staff-profile-settings")
-    public SettingsView settings() {
+    public ResponseEntity<SettingsView> settings() {
         var ctx = gate(StaffProfileService.HR_ROLES);
-        return new SettingsView(service.reminderDays(ctx).orElse(null));
+        return settingsView(service.reminderSettings(ctx));
     }
 
+    /** If-Match: the settings version (0 while never configured); Idempotency-Key optional. */
     @PutMapping("/staff-profile-settings")
-    public SettingsView saveSettings(@RequestBody(required = false) String raw) {
+    public ResponseEntity<SettingsView> saveSettings(@RequestHeader(value = "If-Match", required = false) String ifMatch,
+                                                     @RequestHeader(value = "Idempotency-Key", required = false) String key, @RequestBody(required = false) String raw) {
         var ctx = gate(StaffProfileService.HR_ROLES);
-        SettingsView in = read(raw, SettingsView.class);
-        return new SettingsView(service.setReminderDays(ctx, in.licenseReminderDays()));
+        long v = version(ifMatch);
+        SettingsRequest in = read(raw, SettingsRequest.class);
+        return settingsView(service.setReminderDays(ctx, in.licenseReminderDays(), v, blankToNull(key)));
+    }
+
+    private static ResponseEntity<SettingsView> settingsView(StaffProfileRepository.ReminderSettings r) {
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore()).eTag("\"" + r.version() + "\"").body(new SettingsView(r.days(), r.version()));
     }
 
     // ---- helpers ---------------------------------------------------------------------------------------------------------------------------------

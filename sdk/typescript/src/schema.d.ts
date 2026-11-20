@@ -5919,7 +5919,7 @@ export interface paths {
         get: operations["getStaffProfileSettings"];
         /**
          * saveStaffProfileSettings
-         * @description admin or hr_payroll. Licence-expiry reminder window to HR (1-365 days; no default).
+         * @description admin or hr_payroll. Licence-expiry reminder window to HR (1-365 days; no default). Audited.
          */
         put: operations["saveStaffProfileSettings"];
         post?: never;
@@ -30724,6 +30724,11 @@ export interface components {
                 roleCode?: string;
                 prefix?: string;
                 custom?: boolean;
+                /**
+                 * Format: int64
+                 * @description If-Match of PUT /staff-id-prefixes/{roleCode}; 0 = built-in default
+                 */
+                version?: number;
             }[];
             fallbackPrefix: string;
         };
@@ -30732,6 +30737,14 @@ export interface components {
         };
         StaffProfileSettings: {
             licenseReminderDays?: number | null;
+            /**
+             * Format: int64
+             * @description If-Match of PUT; 0 = never configured
+             */
+            version: number;
+        };
+        StaffProfileSettingsRequest: {
+            licenseReminderDays: number;
         };
         RemoteConsultRequest: {
             patientId: string;
@@ -52932,7 +52945,11 @@ export interface operations {
     setStaffIdPrefix: {
         parameters: {
             query?: never;
-            header?: never;
+            header: {
+                /** @description Current version (ETag; 0 when not yet configured); 412 on mismatch */
+                "If-Match": string;
+                "Idempotency-Key"?: string;
+            };
             path: {
                 roleCode: string;
             };
@@ -52957,6 +52974,7 @@ export interface operations {
             403: components["responses"]["Problem"];
             404: components["responses"]["Problem"];
             409: components["responses"]["Problem"];
+            412: components["responses"]["Problem"];
             default: components["responses"]["Problem"];
         };
     };
@@ -52988,13 +53006,17 @@ export interface operations {
     saveStaffProfileSettings: {
         parameters: {
             query?: never;
-            header?: never;
+            header: {
+                /** @description Current version (ETag; 0 when not yet configured); 412 on mismatch */
+                "If-Match": string;
+                "Idempotency-Key"?: string;
+            };
             path?: never;
             cookie?: never;
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["StaffProfileSettings"];
+                "application/json": components["schemas"]["StaffProfileSettingsRequest"];
             };
         };
         responses: {
@@ -53011,6 +53033,7 @@ export interface operations {
             403: components["responses"]["Problem"];
             404: components["responses"]["Problem"];
             409: components["responses"]["Problem"];
+            412: components["responses"]["Problem"];
             default: components["responses"]["Problem"];
         };
     };

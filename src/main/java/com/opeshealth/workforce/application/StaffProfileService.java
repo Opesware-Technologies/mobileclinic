@@ -164,6 +164,13 @@ public class StaffProfileService {
     /** Own photo (employeeId null) or, for HR/admin, anyone's in scope. */
     public View putPhoto(TenantContext ctx, String employeeId, long expectedVersion, String contentType, byte[] bytes, String key) {
         requireStaff(ctx);
+        // authorisation (self or HR/admin, in facility scope) BEFORE the image is decoded: untrusted bytes are never parsed for a caller who may not change it
+        tx.execute(ctx, () -> {
+            String target = employeeId == null ? ownId(ctx) : employeeId;
+            if (!self(ctx, target) && !isHr(ctx)) throw new WorkforceException(Kind.FORBIDDEN, "only the person or HR/admin can change this photo");
+            load(ctx, target, false);
+            return null;
+        });
         PhotoSanitizer.Clean clean;
         try { clean = PhotoSanitizer.sanitize(contentType, bytes); } catch (PhotoSanitizer.PhotoRejected e) { throw new WorkforceException(Kind.INVALID, e.getMessage()); }
         String sha = IdempotencyKeys.sha256(java.util.HexFormat.of().formatHex(clean.bytes()));
@@ -191,39 +198,46 @@ public class StaffProfileService {
         requireHr(ctx);
         return tx.execute(ctx, () -> {
             Map<String, Prefix> m = new LinkedHashMap<>();
-            DEFAULT_PREFIXES.forEach((k, v) -> m.put(k, new Prefix(k, v, false)));
+            DEFAULT_PREFIXES.forEach((k, v) -> m.put(k, new Prefix(k, v, false, 0)));
             for (Prefix p : repo.customPrefixes(ctx.tenantId())) m.put(p.roleCode(), p);
             return List.copyOf(m.values());
         });
     }
 
-    /** Applies to staff IDs issued FROM NOW ON; IDs already issued never change. */
-    public List<Prefix> setPrefix(TenantContext ctx, String roleCode, String prefix) {
+    /** Applies to staff IDs issued FROM NOW ON; IDs already issued never change. If-Match = the role's prefix version (0 while it is the built-in default). */
+    public List<Prefix> setPrefix(TenantContext ctx, String roleCode, String prefix, long expectedVersion, String key) {
         requireHr(ctx);
         if (roleCode == null || !roleCode.matches("^[a-z][a-z0-9_]{1,38}$")) throw new WorkforceException(Kind.INVALID, "invalid role code");
         if (prefix == null || !prefix.matches("^[A-Z]{2,6}$")) throw new WorkforceException(Kind.INVALID, "prefix must be 2 to 6 capital letters");
+        String material = "staff-id-prefix|" + roleCode + "|" + prefix + "|" + expectedVersion;
         tx.execute(ctx, () -> {
-            repo.savePrefix(ctx.tenantId(), roleCode, prefix, ctx.actorId(), now());
+            if (replay(ctx, key, material)) return null;
+            if (!repo.savePrefix(ctx.tenantId(), roleCode, prefix, expectedVersion, ctx.actorId(), now()))
+                throw new WorkforceException(Kind.VERSION_CONFLICT, "the prefix of " + roleCode + " changed; reload and retry");
             audit.record(ctx, null, "UPDATE_STAFF", roleCode, "Set staff ID prefix " + prefix + " for role " + roleCode);
+            remember(ctx, key, material, roleCode);
             return null;
         });
         return prefixes(ctx);
     }
 
-    public Optional<Integer> reminderDays(TenantContext ctx) {
+    public StaffProfileRepository.ReminderSettings reminderSettings(TenantContext ctx) {
         requireHr(ctx);
-        return tx.execute(ctx, () -> repo.reminderDays(ctx.tenantId()));
+        return tx.execute(ctx, () -> repo.reminderSettings(ctx.tenantId()));
     }
 
-    public int setReminderDays(TenantContext ctx, Integer days) {
+    public StaffProfileRepository.ReminderSettings setReminderDays(TenantContext ctx, Integer days, long expectedVersion, String key) {
         requireHr(ctx);
         if (days == null || days < 1 || days > 365) throw new WorkforceException(Kind.INVALID, "licenseReminderDays must be between 1 and 365");
-        tx.execute(ctx, () -> {
-            repo.saveReminderDays(ctx.tenantId(), days, ctx.actorId(), now());
+        String material = "staff-profile-settings|" + days + "|" + expectedVersion;
+        return tx.execute(ctx, () -> {
+            if (replay(ctx, key, material)) return repo.reminderSettings(ctx.tenantId());
+            if (!repo.saveReminderDays(ctx.tenantId(), days, expectedVersion, ctx.actorId(), now()))
+                throw new WorkforceException(Kind.VERSION_CONFLICT, "the settings changed; reload and retry");
             audit.record(ctx, null, "UPDATE_STAFF", "staff-profile-settings", "Set licence reminder window to " + days + " days");
-            return null;
+            remember(ctx, key, material, "staff-profile-settings");
+            return repo.reminderSettings(ctx.tenantId());
         });
-        return days;
     }
 
     // ---- helpers ----------------------------------------------------------------------------------------------------------------------------

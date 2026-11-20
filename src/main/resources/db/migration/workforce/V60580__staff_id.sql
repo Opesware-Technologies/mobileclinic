@@ -4,6 +4,11 @@
 -- workforce.sequence_counter (name 'staff_id', scope = prefix): never reused, gaps allowed (a rolled-back insert burns its number only if the counter row committed).
 -- Industry practice: an identifier must not encode mutable data beyond issuance. A later change of department or role keeps the ORIGINAL staff ID; the change is recorded in
 -- workforce.staff_assignment_history and the CURRENT department is shown separately. See docs/STAFF_ID.md.
+--
+-- Locking / size assumptions (Flyway runs this file in ONE transaction, so CREATE INDEX CONCURRENTLY is not possible): the backfill is one set-based UPDATE per
+-- tenant (no per-row function calls) and the counters are written once per (tenant, prefix); staff_employee holds staff records only (expected well under
+-- 10^5 rows in total across tenants), so the ACCESS EXCLUSIVE lock taken by ALTER ... SET NOT NULL and the unique index build lasts well under a second.
+-- Larger installations: run the backfill UPDATE and the index (CONCURRENTLY) by hand in a maintenance window first; every statement below is then a no-op.
 
 ALTER TABLE workforce.staff_employee ADD COLUMN staff_role_code varchar(40) CHECK (staff_role_code IS NULL OR staff_role_code ~ '^[a-z][a-z0-9_]{1,38}$');
 ALTER TABLE workforce.staff_employee ADD COLUMN staff_id varchar(24) CHECK (staff_id IS NULL OR staff_id ~ '^[A-Z]{2,6}-[0-9]{6,}$');
@@ -14,6 +19,7 @@ CREATE TABLE workforce.staff_id_prefix (
     prefix     varchar(6)   NOT NULL CHECK (prefix ~ '^[A-Z]{2,6}$'),
     updated_at timestamptz  NOT NULL,
     updated_by varchar(120) NOT NULL,
+    version    bigint       NOT NULL DEFAULT 1 CHECK (version >= 1),
     created_at timestamptz  NOT NULL DEFAULT now(),
     PRIMARY KEY (tenant_id, role_code)
 );
@@ -93,24 +99,31 @@ BEGIN
 END $$;
 CREATE TRIGGER staff_id_assign BEFORE INSERT OR UPDATE ON workforce.staff_employee FOR EACH ROW EXECUTE FUNCTION workforce.staff_id_assign();
 
--- Backfill: per tenant (forced RLS binds the owner too), oldest record first.
+-- Backfill: per tenant (forced RLS binds the owner too), one set-based UPDATE numbering each prefix oldest record first (the prefix table is new, so the
+-- built-in defaults apply), then the counter of each (tenant, prefix) is set past the highest number issued.
 DO $$
-DECLARE t record; e record;
+DECLARE t record;
 BEGIN
     FOR t IN SELECT tenant_id FROM platform.tenants LOOP
         PERFORM set_config('app.tenant_id', t.tenant_id, true);
-        FOR e IN SELECT id, role FROM workforce.staff_employee WHERE tenant_id = t.tenant_id AND staff_id IS NULL ORDER BY created_at, id LOOP
-            UPDATE workforce.staff_employee SET staff_role_code = workforce.role_code_of_title(e.role),
-                   staff_id = workforce.issue_staff_id(t.tenant_id, workforce.role_code_of_title(e.role))
-             WHERE tenant_id = t.tenant_id AND id = e.id;
-        END LOOP;
+        UPDATE workforce.staff_employee e
+           SET staff_role_code = x.rc, staff_id = x.prefix || '-' || lpad(x.n::text, 6, '0')
+          FROM (SELECT id, rc, workforce.default_staff_id_prefix(rc) AS prefix,
+                       row_number() OVER (PARTITION BY workforce.default_staff_id_prefix(rc) ORDER BY created_at, id) AS n
+                  FROM (SELECT id, created_at, workforce.role_code_of_title(role) AS rc FROM workforce.staff_employee
+                         WHERE tenant_id = t.tenant_id AND staff_id IS NULL) r) x
+         WHERE e.tenant_id = t.tenant_id AND e.id = x.id;
+        INSERT INTO workforce.sequence_counter (tenant_id, name, scope, next_value)
+        SELECT t.tenant_id, 'staff_id', split_part(staff_id, '-', 1), max(split_part(staff_id, '-', 2)::bigint) + 1
+          FROM workforce.staff_employee WHERE tenant_id = t.tenant_id AND staff_id IS NOT NULL GROUP BY split_part(staff_id, '-', 1)
+        ON CONFLICT (tenant_id, name, scope) DO UPDATE SET next_value = GREATEST(workforce.sequence_counter.next_value, excluded.next_value);
     END LOOP;
     PERFORM set_config('app.tenant_id', '', true);
 END $$;
 
 ALTER TABLE workforce.staff_employee ALTER COLUMN staff_id SET NOT NULL;
 ALTER TABLE workforce.staff_employee ALTER COLUMN staff_role_code SET NOT NULL;
-CREATE UNIQUE INDEX staff_employee_staff_id_uq ON workforce.staff_employee (tenant_id, staff_id);
+CREATE UNIQUE INDEX IF NOT EXISTS staff_employee_staff_id_uq ON workforce.staff_employee (tenant_id, staff_id);
 
 -- Login by staff ID (native-auth broker): resolved BEFORE a tenant is known. Staff IDs are unique PER TENANT only (and sequential), so the login REQUIRES a tenant hint
 -- (the clinic's tenant code typed or picked in the app): the pair (tenant, staff ID) is unambiguous. No policy opens staff_employee or employee_login_link to opes_app:
@@ -152,6 +165,7 @@ GRANT opes_staff_id_resolver TO CURRENT_USER;
 GRANT CREATE ON SCHEMA workforce TO opes_staff_id_resolver;
 ALTER FUNCTION workforce.staff_login_subject(text, text) OWNER TO opes_staff_id_resolver;
 REVOKE CREATE ON SCHEMA workforce FROM opes_staff_id_resolver;
+REVOKE opes_staff_id_resolver FROM CURRENT_USER;   -- the migration role keeps no membership in the resolver role
 REVOKE ALL ON FUNCTION workforce.staff_login_subject(text, text) FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION workforce.staff_login_subject(text, text) TO opes_app;
 

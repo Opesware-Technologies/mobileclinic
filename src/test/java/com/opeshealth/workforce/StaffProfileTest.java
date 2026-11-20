@@ -135,7 +135,12 @@ class StaffProfileTest {
         // other tenant starts at 1
         assertThat(staff.onboard(ctx("ten_s3", "admin", "x"), emp("Doc C", Role.SENIOR_CLINICIAN, null, null), "b1").staffId()).isEqualTo("DOC-000001");
         // per-tenant prefix applies to new IDs only
-        prof.setPrefix(ctx("ten_s2", "admin", "a"), "clinician", "MED");
+        // If-Match: 0 while the role uses the built-in default; a stale version is 412; Idempotency-Key replays
+        assertThat(fail(() -> prof.setPrefix(a, "clinician", "MED", 3, null)).kind()).isEqualTo(Kind.VERSION_CONFLICT);
+        prof.setPrefix(ctx("ten_s2", "admin", "a"), "clinician", "MED", 0, "px1");
+        assertThat(prof.setPrefix(ctx("ten_s2", "admin", "a"), "clinician", "MED", 0, "px1")).anyMatch(p -> p.roleCode().equals("clinician") && p.version() == 1);   // replay
+        assertThat(fail(() -> prof.setPrefix(a, "clinician", "MDX", 0, "px1")).kind()).isEqualTo(Kind.IDEMPOTENCY_CONFLICT);
+        assertThat(fail(() -> prof.setPrefix(a, "clinician", "MDX", 0, null)).kind()).as("stale").isEqualTo(Kind.VERSION_CONFLICT);
         var c = staff.onboard(a, emp("Doc D", Role.SENIOR_CLINICIAN, null, null), "a8");
         assertThat(c.staffId()).isEqualTo("MED-000001");
         assertThat(prof.prefixes(a)).anyMatch(p -> p.roleCode().equals("clinician") && p.prefix().equals("MED") && p.custom());
@@ -221,7 +226,10 @@ class StaffProfileTest {
         // licence expiry reminder: nothing without a window, HR notified with one
         var src = new JdbcNotificationSources(app);
         assertThat(tx.execute(hr, () -> src.after(t, "license_expiry", null, null, 10, Instant.parse("2026-12-15T00:00:00Z")))).isEmpty();
-        prof.setReminderDays(hr, 30);
+        assertThat(prof.reminderSettings(hr).version()).isZero();
+        assertThat(prof.setReminderDays(hr, 30, 0, "rd1").version()).isEqualTo(1);
+        assertThat(prof.setReminderDays(hr, 30, 0, "rd1").version()).as("replay").isEqualTo(1);
+        assertThat(fail(() -> prof.setReminderDays(hr, 45, 0, null)).kind()).isEqualTo(Kind.VERSION_CONFLICT);
         var items = tx.execute(hr, () -> src.after(t, "license_expiry", null, null, 10, Instant.parse("2026-12-15T00:00:00Z")));
         assertThat(items).singleElement().satisfies(i -> assertThat(i.signals().get(0).messageKey()).isEqualTo("staff.license_expiring"));
     }
@@ -260,5 +268,17 @@ class StaffProfileTest {
         TenantContextHolder.set(ctx(t, "clinician", "someone", "f2"));
         mvc.perform(get("/api/v1/workforce/staff-profiles/" + e.id())).andExpect(status().isOk())
                 .andExpect(r -> assertThat(r.getResponse().getContentAsString()).contains("\"full\":false").contains("\"dateOfBirth\":null").contains("\"licenseNumber\":null").contains(e.staffId()));
+        // a colleague (same facility, not HR) is refused BEFORE the image is decoded: 403, never a decoding error
+        mvc.perform(put("/api/v1/workforce/staff-profiles/" + e.id() + "/photo").header("If-Match", "\"1\"").contentType("image/png").content("junk")).andExpect(status().isForbidden());
+        // HR settings and prefixes need If-Match and return an ETag
+        TenantContextHolder.set(ctx(t, "hr_payroll", "hr-x", "f2"));
+        mvc.perform(put("/api/v1/workforce/staff-profile-settings").contentType("application/json").content("{\"licenseReminderDays\":20}")).andExpect(status().isBadRequest());
+        mvc.perform(put("/api/v1/workforce/staff-profile-settings").header("If-Match", "\"0\"").header("Idempotency-Key", "set-1").contentType("application/json")
+                .content("{\"licenseReminderDays\":20}")).andExpect(status().isOk()).andExpect(r -> assertThat(r.getResponse().getHeader("ETag")).isEqualTo("\"1\""));
+        mvc.perform(put("/api/v1/workforce/staff-profile-settings").header("If-Match", "\"0\"").contentType("application/json").content("{\"licenseReminderDays\":25}"))
+                .andExpect(status().isPreconditionFailed());
+        mvc.perform(put("/api/v1/workforce/staff-id-prefixes/cashier").contentType("application/json").content("{\"prefix\":\"CSH\"}")).andExpect(status().isBadRequest());
+        mvc.perform(put("/api/v1/workforce/staff-id-prefixes/cashier").header("If-Match", "\"0\"").contentType("application/json").content("{\"prefix\":\"CSH\"}"))
+                .andExpect(status().isOk()).andExpect(r -> assertThat(r.getResponse().getHeader("ETag")).isEqualTo("\"1\""));
     }
 }

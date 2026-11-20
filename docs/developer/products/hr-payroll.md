@@ -2115,6 +2115,8 @@ admin or hr_payroll. Applies to staff IDs issued from now on; issued IDs never c
 | Parameter | In | Required | Type |
 |---|---|---|---|
 | `roleCode` | path | yes | string |
+| `If-Match` | header | yes | string |
+| `Idempotency-Key` | header | no | string |
 
 Request body: `StaffIdPrefixRequest`
 
@@ -2129,6 +2131,7 @@ Request body: `StaffIdPrefixRequest`
 | 403 | RFC 9457 problem details | ProblemDetail |
 | 404 | RFC 9457 problem details | ProblemDetail |
 | 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
 | default | RFC 9457 problem details | ProblemDetail |
 
 ### `GET /api/v1/workforce/staff-profile-settings`
@@ -2152,13 +2155,18 @@ admin or hr_payroll.
 Operation: `saveStaffProfileSettings`  
 Tag: workforce
 
-admin or hr_payroll. Licence-expiry reminder window to HR (1-365 days; no default).
+admin or hr_payroll. Licence-expiry reminder window to HR (1-365 days; no default). Audited.
 
-Request body: `StaffProfileSettings`
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `If-Match` | header | yes | string |
+| `Idempotency-Key` | header | no | string |
+
+Request body: `StaffProfileSettingsRequest`
 
 | Field | Type | Required |
 |---|---|---|
-| `licenseReminderDays` | integer or null | no |
+| `licenseReminderDays` | integer | yes |
 
 | Response | Meaning | Schema |
 |---|---|---|
@@ -2167,6 +2175,7 @@ Request body: `StaffProfileSettings`
 | 403 | RFC 9457 problem details | ProblemDetail |
 | 404 | RFC 9457 problem details | ProblemDetail |
 | 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
 | default | RFC 9457 problem details | ProblemDetail |
 
 ### `GET /api/v1/workforce/staff-profiles`
