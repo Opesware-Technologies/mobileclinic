@@ -25419,6 +25419,110 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/auth/native/otp/enroll": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * getMyNativeTotpEnrollment
+         * @description Flag api.mobile_practitioner (default OFF => 404). The role check runs before any header, path or body validation. Every staff login role and patient; the caller's OWN sign-in factors only (actor from the token). Requires opes.native-auth.enabled. Whether an authenticator app is enrolled; when not, a fresh pending secret (5 minutes, kept in memory only).
+         */
+        get: operations["getMyNativeTotpEnrollment"];
+        put?: never;
+        /**
+         * confirmMyNativeTotpEnrollment
+         * @description Flag api.mobile_practitioner (default OFF => 404). The role check runs before any header, path or body validation. Every staff login role and patient; the caller's OWN sign-in factors only (actor from the token). Requires opes.native-auth.enabled. Confirms the pending secret with a current code; the secret is stored encrypted. 409 when already enrolled. Audited (UPDATE_RBAC).
+         */
+        post: operations["confirmMyNativeTotpEnrollment"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/native/passkeys/register/options": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * createMyPasskeyRegistrationOptions
+         * @description Flag api.mobile_practitioner (default OFF => 404). The role check runs before any header, path or body validation. Every staff login role and patient; the caller's OWN sign-in factors only (actor from the token). Requires opes.native-auth.enabled. WebAuthn creation options (discoverable credential, user verification required, attestation none); 422 at the per-user limit.
+         */
+        post: operations["createMyPasskeyRegistrationOptions"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/native/passkeys/register/verify": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * registerMyPasskey
+         * @description Flag api.mobile_practitioner (default OFF => 404). The role check runs before any header, path or body validation. Every staff login role and patient; the caller's OWN sign-in factors only (actor from the token). Requires opes.native-auth.enabled. Verifies the attestation (webauthn4j; RP ID and app origins from configuration) and stores the public key. registrationId is single use. Audited (UPDATE_RBAC).
+         */
+        post: operations["registerMyPasskey"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/native/passkeys": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * listMyPasskeys
+         * @description Flag api.mobile_practitioner (default OFF => 404). The role check runs before any header, path or body validation. Every staff login role and patient; the caller's OWN sign-in factors only (actor from the token). Requires opes.native-auth.enabled. Active passkeys, newest first.
+         */
+        get: operations["listMyPasskeys"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/native/passkeys/{id}/revoke": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * revokeMyPasskey
+         * @description Flag api.mobile_practitioner (default OFF => 404). The role check runs before any header, path or body validation. Every staff login role and patient; the caller's OWN sign-in factors only (actor from the token). Requires opes.native-auth.enabled. Soft revocation; If-Match = passkey version (412). Audited (UPDATE_RBAC).
+         */
+        post: operations["revokeMyPasskey"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/patient-access/registrations": {
         parameters: {
             query?: never;
@@ -41437,6 +41541,52 @@ export interface components {
         };
         MyFacilityList: {
             items: components["schemas"]["MyFacility"][];
+        };
+        NativeTotpEnrollment: {
+            enrollmentId: string;
+            /** @description base32 secret for manual entry */
+            secret: string;
+            /** @description otpauth:// URI for the QR code */
+            otpauthUri: string;
+            digits: number;
+            period: number;
+            algorithm: string;
+        };
+        NativeTotpStatus: {
+            enrolled: boolean;
+            keycloakOtp: boolean;
+            enrollment?: components["schemas"]["NativeTotpEnrollment"] | null;
+        };
+        NativeTotpConfirm: {
+            enrollmentId: string;
+            code: string;
+        };
+        NativePasskey: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            lastUsedAt?: string | null;
+            transports: string[];
+            /** Format: int64 */
+            version: number;
+        };
+        NativePasskeyList: {
+            items: components["schemas"]["NativePasskey"][];
+        };
+        NativePasskeyRegistrationOptions: {
+            registrationId: string;
+            expiresIn: number;
+            /** @description WebAuthn PublicKeyCredentialCreationOptions (JSON, binary fields base64url) */
+            publicKey: Record<string, never>;
+        };
+        NativePasskeyRegistration: {
+            registrationId: string;
+            name: string;
+            /** @description WebAuthn RegistrationResponseJSON: id, rawId, type, response{clientDataJSON, attestationObject, transports} */
+            credential: Record<string, never>;
         };
         EmergencyContactRequest: {
             fullName: string;
@@ -89002,6 +89152,168 @@ export interface operations {
             };
             403: components["responses"]["Problem"];
             404: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getMyNativeTotpEnrollment: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Status */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NativeTotpStatus"];
+                };
+            };
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    confirmMyNativeTotpEnrollment: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NativeTotpConfirm"];
+            };
+        };
+        responses: {
+            /** @description Enrolled */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        enrolled?: boolean;
+                    };
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    createMyPasskeyRegistrationOptions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Options */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NativePasskeyRegistrationOptions"];
+                };
+            };
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            422: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    registerMyPasskey: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NativePasskeyRegistration"];
+            };
+        };
+        responses: {
+            /** @description Registered */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NativePasskey"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    listMyPasskeys: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Passkeys */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NativePasskeyList"];
+                };
+            };
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    revokeMyPasskey: {
+        parameters: {
+            query?: never;
+            header: {
+                "If-Match": number;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Revoked */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        status?: "revoked";
+                    };
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            412: components["responses"]["Problem"];
             default: components["responses"]["Problem"];
         };
     };

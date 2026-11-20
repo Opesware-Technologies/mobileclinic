@@ -87215,6 +87215,270 @@
         "summary": "listMyFacilities"
       }
     },
+    "/api/v1/auth/native/otp/enroll": {
+      "get": {
+        "tags": [
+          "platform"
+        ],
+        "x-opes-product": "platform",
+        "operationId": "getMyNativeTotpEnrollment",
+        "description": "Flag api.mobile_practitioner (default OFF => 404). The role check runs before any header, path or body validation. Every staff login role and patient; the caller's OWN sign-in factors only (actor from the token). Requires opes.native-auth.enabled. Whether an authenticator app is enrolled; when not, a fresh pending secret (5 minutes, kept in memory only).",
+        "responses": {
+          "200": {
+            "description": "Status",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NativeTotpStatus"
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "getMyNativeTotpEnrollment"
+      },
+      "post": {
+        "tags": [
+          "platform"
+        ],
+        "x-opes-product": "platform",
+        "operationId": "confirmMyNativeTotpEnrollment",
+        "description": "Flag api.mobile_practitioner (default OFF => 404). The role check runs before any header, path or body validation. Every staff login role and patient; the caller's OWN sign-in factors only (actor from the token). Requires opes.native-auth.enabled. Confirms the pending secret with a current code; the secret is stored encrypted. 409 when already enrolled. Audited (UPDATE_RBAC).",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NativeTotpConfirm"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Enrolled",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "enrolled": {
+                      "type": "boolean"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "confirmMyNativeTotpEnrollment"
+      }
+    },
+    "/api/v1/auth/native/passkeys/register/options": {
+      "post": {
+        "tags": [
+          "platform"
+        ],
+        "x-opes-product": "platform",
+        "operationId": "createMyPasskeyRegistrationOptions",
+        "description": "Flag api.mobile_practitioner (default OFF => 404). The role check runs before any header, path or body validation. Every staff login role and patient; the caller's OWN sign-in factors only (actor from the token). Requires opes.native-auth.enabled. WebAuthn creation options (discoverable credential, user verification required, attestation none); 422 at the per-user limit.",
+        "responses": {
+          "200": {
+            "description": "Options",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NativePasskeyRegistrationOptions"
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "422": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "createMyPasskeyRegistrationOptions"
+      }
+    },
+    "/api/v1/auth/native/passkeys/register/verify": {
+      "post": {
+        "tags": [
+          "platform"
+        ],
+        "x-opes-product": "platform",
+        "operationId": "registerMyPasskey",
+        "description": "Flag api.mobile_practitioner (default OFF => 404). The role check runs before any header, path or body validation. Every staff login role and patient; the caller's OWN sign-in factors only (actor from the token). Requires opes.native-auth.enabled. Verifies the attestation (webauthn4j; RP ID and app origins from configuration) and stores the public key. registrationId is single use. Audited (UPDATE_RBAC).",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NativePasskeyRegistration"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Registered",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NativePasskey"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "registerMyPasskey"
+      }
+    },
+    "/api/v1/auth/native/passkeys": {
+      "get": {
+        "tags": [
+          "platform"
+        ],
+        "x-opes-product": "platform",
+        "operationId": "listMyPasskeys",
+        "description": "Flag api.mobile_practitioner (default OFF => 404). The role check runs before any header, path or body validation. Every staff login role and patient; the caller's OWN sign-in factors only (actor from the token). Requires opes.native-auth.enabled. Active passkeys, newest first.",
+        "responses": {
+          "200": {
+            "description": "Passkeys",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NativePasskeyList"
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "listMyPasskeys"
+      }
+    },
+    "/api/v1/auth/native/passkeys/{id}/revoke": {
+      "post": {
+        "tags": [
+          "platform"
+        ],
+        "x-opes-product": "platform",
+        "operationId": "revokeMyPasskey",
+        "description": "Flag api.mobile_practitioner (default OFF => 404). The role check runs before any header, path or body validation. Every staff login role and patient; the caller's OWN sign-in factors only (actor from the token). Requires opes.native-auth.enabled. Soft revocation; If-Match = passkey version (412). Audited (UPDATE_RBAC).",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "maxLength": 64
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Revoked",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "status": {
+                      "type": "string",
+                      "enum": [
+                        "revoked"
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "412": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "revokeMyPasskey"
+      }
+    },
     "/api/v1/patient-access/registrations": {
       "post": {
         "tags": [
@@ -146401,6 +146665,178 @@
             "items": {
               "$ref": "#/components/schemas/MyFacility"
             }
+          }
+        }
+      },
+      "NativeTotpEnrollment": {
+        "type": "object",
+        "required": [
+          "enrollmentId",
+          "secret",
+          "otpauthUri",
+          "digits",
+          "period",
+          "algorithm"
+        ],
+        "properties": {
+          "enrollmentId": {
+            "type": "string"
+          },
+          "secret": {
+            "type": "string",
+            "description": "base32 secret for manual entry"
+          },
+          "otpauthUri": {
+            "type": "string",
+            "description": "otpauth:// URI for the QR code"
+          },
+          "digits": {
+            "type": "integer"
+          },
+          "period": {
+            "type": "integer"
+          },
+          "algorithm": {
+            "type": "string"
+          }
+        }
+      },
+      "NativeTotpStatus": {
+        "type": "object",
+        "required": [
+          "enrolled",
+          "keycloakOtp"
+        ],
+        "properties": {
+          "enrolled": {
+            "type": "boolean"
+          },
+          "keycloakOtp": {
+            "type": "boolean"
+          },
+          "enrollment": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/NativeTotpEnrollment"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        }
+      },
+      "NativeTotpConfirm": {
+        "type": "object",
+        "required": [
+          "enrollmentId",
+          "code"
+        ],
+        "properties": {
+          "enrollmentId": {
+            "type": "string",
+            "maxLength": 64
+          },
+          "code": {
+            "type": "string",
+            "pattern": "^[0-9]{6}$"
+          }
+        }
+      },
+      "NativePasskey": {
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "createdAt",
+          "transports",
+          "version"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "lastUsedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "transports": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "version": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "NativePasskeyList": {
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/NativePasskey"
+            }
+          }
+        }
+      },
+      "NativePasskeyRegistrationOptions": {
+        "type": "object",
+        "required": [
+          "registrationId",
+          "expiresIn",
+          "publicKey"
+        ],
+        "properties": {
+          "registrationId": {
+            "type": "string"
+          },
+          "expiresIn": {
+            "type": "integer"
+          },
+          "publicKey": {
+            "type": "object",
+            "description": "WebAuthn PublicKeyCredentialCreationOptions (JSON, binary fields base64url)"
+          }
+        }
+      },
+      "NativePasskeyRegistration": {
+        "type": "object",
+        "required": [
+          "registrationId",
+          "name",
+          "credential"
+        ],
+        "properties": {
+          "registrationId": {
+            "type": "string",
+            "maxLength": 64
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64
+          },
+          "credential": {
+            "type": "object",
+            "description": "WebAuthn RegistrationResponseJSON: id, rawId, type, response{clientDataJSON, attestationObject, transports}"
           }
         }
       },

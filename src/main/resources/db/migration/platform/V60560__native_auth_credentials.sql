@@ -14,7 +14,7 @@ CREATE TABLE platform.native_passkey (
     tenant_id                varchar(64)  NOT NULL REFERENCES platform.tenants (tenant_id),
     passkey_id               uuid         NOT NULL,
     subject_id               varchar(120) NOT NULL,
-    credential_id            varchar(1400) NOT NULL CHECK (credential_id ~ '^[A-Za-z0-9_-]{16,1400}$'),
+    credential_id            varchar(1400) NOT NULL CHECK (credential_id ~ '^[A-Za-z0-9_-]+$' AND length(credential_id) BETWEEN 16 AND 1400),
     name                     varchar(64)  NOT NULL CHECK (length(btrim(name)) > 0),
     attested_credential_data bytea        NOT NULL,
     user_handle              bytea        NOT NULL,

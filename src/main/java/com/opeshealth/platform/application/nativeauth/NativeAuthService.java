@@ -305,7 +305,8 @@ public final class NativeAuthService {
 
     public EnrollStatus enrollStatus(TenantContext ctx) {
         boolean enrolled = tx.execute(ctx, () -> store.totp(ctx.tenantId(), ctx.actorId()).isPresent());
-        boolean kc = idp.bySubject(ctx.actorId()).map(IdpUser::otpConfigured).orElse(false);
+        boolean kc;
+        try { kc = idp.bySubject(ctx.actorId()).map(IdpUser::otpConfigured).orElse(false); } catch (NativeAuthException e) { kc = false; }   // status only; never blocks enrolment
         if (enrolled) return new EnrollStatus(true, kc, null);
         byte[] secret = Totp.newSecret();
         String id = newId();

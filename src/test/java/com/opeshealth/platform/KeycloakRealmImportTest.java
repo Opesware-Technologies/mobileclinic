@@ -121,4 +121,52 @@ class KeycloakRealmImportTest {
         assertThat(alias).isNotNull();
         for (JsonNode c : r.get("authenticatorConfig")) if (alias.equals(c.get("alias").asText())) assertThat(c.at("/config/default.reference.value").asText()).isIn("otp", "mfa");
     }
+
+    /** Native in-app sign-in broker: two CONFIDENTIAL server-side clients (secrets set by kcadm from the environment, never in git), no browser flow. */
+    @Test
+    void nativeSignInBrokerClientsAreConfidentialServerSideOnly() throws Exception {
+        JsonNode r = realm();
+        JsonNode broker = null, verify = null;
+        for (JsonNode c : r.get("clients")) {
+            if ("medicabria-native-broker".equals(c.get("clientId").asText())) broker = c;
+            if ("medicabria-native-verify".equals(c.get("clientId").asText())) verify = c;
+            // the app's public clients keep the password grant OFF (OAuth 2.1: no ROPC for public clients)
+            if (c.path("publicClient").asBoolean(false)) assertThat(c.path("directAccessGrantsEnabled").asBoolean(false)).as(c.get("clientId").asText()).isFalse();
+        }
+        assertThat(broker).as("medicabria-native-broker").isNotNull();
+        assertThat(broker.get("publicClient").asBoolean()).isFalse();
+        assertThat(broker.get("clientAuthenticatorType").asText()).isEqualTo("client-secret");
+        assertThat(broker.has("secret")).isFalse();
+        assertThat(broker.get("standardFlowEnabled").asBoolean()).isFalse();
+        assertThat(broker.get("implicitFlowEnabled").asBoolean()).isFalse();
+        assertThat(broker.get("directAccessGrantsEnabled").asBoolean()).isTrue();
+        assertThat(broker.get("serviceAccountsEnabled").asBoolean()).isTrue();   // identifier lookup + impersonation for passkey sign-in
+        assertThat(broker.get("fullScopeAllowed").asBoolean()).isFalse();
+        assertThat(broker.get("redirectUris")).isEmpty();
+        assertThat(broker.get("defaultClientScopes").toString()).contains("opes-tenant");
+        assertThat(Integer.parseInt(broker.at("/attributes/access.token.lifespan").asText())).isLessThanOrEqualTo(300);
+        assertThat(Integer.parseInt(broker.at("/attributes/client.session.max.lifespan").asText())).isLessThanOrEqualTo(r.get("ssoSessionMaxLifespan").asInt());
+        java.util.Set<String> mapped = new java.util.TreeSet<>();
+        for (JsonNode m : r.get("scopeMappings")) if ("medicabria-native-broker".equals(m.path("client").asText())) m.get("roles").forEach(x -> mapped.add(x.asText()));
+        assertThat(mapped).contains("clinician", "patient").doesNotContain("fhir_partner", "offline_access", "platform_admin");
+
+        assertThat(verify).as("medicabria-native-verify").isNotNull();
+        assertThat(verify.get("publicClient").asBoolean()).isFalse();
+        assertThat(verify.has("secret")).isFalse();
+        assertThat(verify.get("standardFlowEnabled").asBoolean()).isFalse();
+        assertThat(verify.get("serviceAccountsEnabled").asBoolean()).isFalse();
+        assertThat(verify.get("fullScopeAllowed").asBoolean()).isFalse();
+        assertThat(verify.get("defaultClientScopes")).isEmpty();   // no audience opes-api: its tokens are useless against the API
+        assertThat(Integer.parseInt(verify.at("/attributes/access.token.lifespan").asText())).isLessThanOrEqualTo(60);
+
+        // realm direct grant: username + password, then OTP whenever the user has one (with the amr reference); the password-only check flow exists
+        assertThat(r.get("directGrantFlow").asText()).isEqualTo("opes-native-direct-grant");
+        String flows = r.get("authenticationFlows").toString();
+        assertThat(flows).contains("opes-native-direct-grant otp").contains("conditional-user-configured").contains("direct-grant-validate-otp").contains("opes-native-password-check");
+        for (JsonNode f : r.get("authenticationFlows")) {
+            if (!"opes-native-direct-grant otp".equals(f.get("alias").asText())) continue;
+            for (JsonNode e : f.get("authenticationExecutions"))
+                if ("direct-grant-validate-otp".equals(e.path("authenticator").asText())) assertThat(e.path("authenticatorConfig").asText()).isEqualTo("opes-otp-amr");
+        }
+    }
 }

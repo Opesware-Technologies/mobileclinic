@@ -99,7 +99,8 @@ public final class PasskeyService {
         registrations.put(id, new PendingRegistration(ctx.tenantId(), ctx.actorId(), challenge, handle), clock.instant().plus(s().flowTtl()));
         Map<String, Object> pk = new LinkedHashMap<>();
         pk.put("rp", Map.of("id", s().rpId(), "name", s().rpName()));
-        String label = idp.bySubject(ctx.actorId()).map(IdpUser::username).orElse("Medicabria user");
+        String label;
+        try { label = idp.bySubject(ctx.actorId()).map(IdpUser::username).orElse("Medicabria user"); } catch (NativeAuthException e) { label = "Medicabria user"; }
         pk.put("user", Map.of("id", B64.encodeToString(handle), "name", label, "displayName", label));
         pk.put("challenge", B64.encodeToString(challenge));
         pk.put("pubKeyCredParams", List.of(Map.of("type", "public-key", "alg", -7), Map.of("type", "public-key", "alg", -257)));
