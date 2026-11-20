@@ -65,7 +65,7 @@ public class JdbcWorkforceRepository implements WorkforceRepository {
     }
 
     // ---- staff -----------------------------------------------------------------------------------------------------------
-    private static final String EMP = "id, facility_id, employee_number, full_name, role, system_app_role, department, contract_type, onmc_license_number, license_expiry_date, hire_date, phone, email, status, emergency_contact, last_appraisal_score, annual_leave_days_remaining, assigned_ward, cnps_matricule, created_by_actor, created_at, version";
+    private static final String EMP = "id, facility_id, employee_number, full_name, role, system_app_role, department, contract_type, onmc_license_number, license_expiry_date, hire_date, phone, email, status, emergency_contact, last_appraisal_score, annual_leave_days_remaining, assigned_ward, cnps_matricule, created_by_actor, created_at, version, staff_id, staff_role_code";
 
     private static Employee employee(ResultSet rs, int n) throws SQLException {
         int score = rs.getInt("last_appraisal_score");
@@ -73,14 +73,14 @@ public class JdbcWorkforceRepository implements WorkforceRepository {
         return new Employee(rs.getString("id"), rs.getString("facility_id"), rs.getString("employee_number"), rs.getString("full_name"), Role.fromDb(rs.getString("role")), SystemRole.fromDb(rs.getString("system_app_role")),
                 Department.fromDb(rs.getString("department")), Contract.fromDb(rs.getString("contract_type")), rs.getString("onmc_license_number"), ld(rs.getDate("license_expiry_date")), ld(rs.getDate("hire_date")),
                 rs.getString("phone"), rs.getString("email"), Lifecycle.fromDb(rs.getString("status")), rs.getString("emergency_contact"), sc, rs.getInt("annual_leave_days_remaining"), rs.getString("assigned_ward"),
-                rs.getString("cnps_matricule"), rs.getString("created_by_actor"), rs.getTimestamp("created_at").toInstant(), rs.getLong("version"));
+                rs.getString("cnps_matricule"), rs.getString("created_by_actor"), rs.getTimestamp("created_at").toInstant(), rs.getLong("version"), rs.getString("staff_id"), rs.getString("staff_role_code"));
     }
 
     @Override
     public void insertEmployee(String t, Employee e) {
-        jdbc.update("insert into workforce.staff_employee (tenant_id, id, facility_id, employee_number, full_name, role, system_app_role, department, contract_type, onmc_license_number, license_expiry_date, hire_date, phone, email, status, emergency_contact, last_appraisal_score, annual_leave_days_remaining, assigned_ward, cnps_matricule, created_by_actor, created_at, version) values (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+        jdbc.update("insert into workforce.staff_employee (tenant_id, id, facility_id, employee_number, full_name, role, system_app_role, department, contract_type, onmc_license_number, license_expiry_date, hire_date, phone, email, status, emergency_contact, last_appraisal_score, annual_leave_days_remaining, assigned_ward, cnps_matricule, created_by_actor, created_at, version, staff_role_code) values (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
                 t, e.id(), e.facilityId(), e.employeeNumber(), e.fullName(), e.role().db(), e.systemRole().db(), e.department().db(), e.contract().db(), e.onmcLicenseNumber(), d(e.licenseExpiryDate()), d(e.hireDate()), e.phone(), e.email(),
-                e.status().db(), e.emergencyContact(), e.lastAppraisalScore(), e.annualLeaveDaysRemaining(), e.assignedWard(), e.cnpsMatricule(), e.createdByActor(), ts(e.createdAt()), e.version());
+                e.status().db(), e.emergencyContact(), e.lastAppraisalScore(), e.annualLeaveDaysRemaining(), e.assignedWard(), e.cnpsMatricule(), e.createdByActor(), ts(e.createdAt()), e.version(), e.staffRoleCode());
     }
 
     @Override
@@ -91,9 +91,9 @@ public class JdbcWorkforceRepository implements WorkforceRepository {
     @Override
     public boolean saveEmployee(String t, Employee before, Employee a) {
         return jdbc.update("update workforce.staff_employee set full_name = ?, role = ?, system_app_role = ?, department = ?, contract_type = ?, onmc_license_number = ?, license_expiry_date = ?, hire_date = ?, phone = ?, email = ?, status = ?, "
-                        + "emergency_contact = ?, last_appraisal_score = ?, annual_leave_days_remaining = ?, assigned_ward = ?, cnps_matricule = ?, version = version + 1 where tenant_id = ? and id = ? and version = ?",
+                        + "emergency_contact = ?, last_appraisal_score = ?, annual_leave_days_remaining = ?, assigned_ward = ?, cnps_matricule = ?, staff_role_code = coalesce(?, staff_role_code), version = version + 1 where tenant_id = ? and id = ? and version = ?",
                 a.fullName(), a.role().db(), a.systemRole().db(), a.department().db(), a.contract().db(), a.onmcLicenseNumber(), d(a.licenseExpiryDate()), d(a.hireDate()), a.phone(), a.email(), a.status().db(), a.emergencyContact(),
-                a.lastAppraisalScore(), a.annualLeaveDaysRemaining(), a.assignedWard(), a.cnpsMatricule(), t, a.id(), before.version()) > 0;
+                a.lastAppraisalScore(), a.annualLeaveDaysRemaining(), a.assignedWard(), a.cnpsMatricule(), a.staffRoleCode(), t, a.id(), before.version()) > 0;
     }
 
     @Override
@@ -104,8 +104,8 @@ public class JdbcWorkforceRepository implements WorkforceRepository {
         if (department != null) { sql.append(" and department = ?"); args.add(department.db()); }
         if (q != null) {
             String like = "%" + q.toLowerCase().replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%";
-            sql.append(" and (lower(full_name) like ? or lower(employee_number) like ?)");
-            args.add(like); args.add(like);
+            sql.append(" and (lower(full_name) like ? or lower(employee_number) like ? or lower(staff_id) like ?)");
+            args.add(like); args.add(like); args.add(like);
         }
         scope(sql, args, facilityScope);
         return page(sql, args, "created_at", cursor, limit, JdbcWorkforceRepository::employee, Employee::id, Employee::createdAt);
