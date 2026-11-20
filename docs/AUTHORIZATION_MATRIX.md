@@ -1617,6 +1617,10 @@ Roles tested: saas_admin, research_officer, admin, clinician, patient, fhir_part
 | `GET /api/v1/visitor-security/reports/summary` | resource-scheduling | api.visitor_security | saas_admin, admin, clinician | scope resource-scheduling:read |  |
 | `POST /api/v1/workforce/migrations` | hr-payroll | api.workforce | admin | scope hr-payroll:write |  |
 | `POST /api/v1/workforce/migrations/staff-shifts` | hr-payroll | api.workforce | admin | scope hr-payroll:write |  |
+| `GET /api/v1/workforce/my-achievements` | hr-payroll | api.mobile_practitioner | admin, clinician, triage_nurse, pharmacist, lab_technician, radiographer, cashier, accountant, hr_payroll | scope hr-payroll:read |  |
+| `GET /api/v1/workforce/my-achievements/shares` | hr-payroll | api.mobile_practitioner | admin, clinician, triage_nurse, pharmacist, lab_technician, radiographer, cashier, accountant, hr_payroll | scope hr-payroll:read |  |
+| `POST /api/v1/workforce/my-achievements/shares` | hr-payroll | api.mobile_practitioner | admin, clinician, triage_nurse, pharmacist, lab_technician, radiographer, cashier, accountant, hr_payroll | scope hr-payroll:write |  |
+| `POST /api/v1/workforce/my-achievements/shares/{id}/revocation` | hr-payroll | api.mobile_practitioner | admin, clinician, triage_nurse, pharmacist, lab_technician, radiographer, cashier, accountant, hr_payroll | scope hr-payroll:write |  |
 | `GET /api/v1/workforce/my-shifts` | hr-payroll | api.workforce | admin, clinician, triage_nurse, pharmacist, cashier, lab_technician, radiographer, hr_payroll | scope hr-payroll:read |  |
 | `GET /api/v1/workforce/my-shifts/hours` | hr-payroll | api.workforce | admin, clinician, triage_nurse, pharmacist, cashier, lab_technician, radiographer, hr_payroll | scope hr-payroll:read |  |
 | `GET /api/v1/workforce/my-shifts/today` | hr-payroll | api.workforce | admin, clinician, triage_nurse, pharmacist, cashier, lab_technician, radiographer, hr_payroll | scope hr-payroll:read |  |
@@ -1715,17 +1719,17 @@ Roles tested: saas_admin, research_officer, admin, clinician, patient, fhir_part
 
 ## Operations reachable per role
 
-- saas_admin: 478 of 1697
-- research_officer: 36 of 1697
-- admin: 1486 of 1697
-- clinician: 1119 of 1697
-- patient: 39 of 1697
-- fhir_partner: 13 of 1697
-- platform_admin: 70 of 1697
-- triage_nurse: 163 of 1697
-- pharmacist: 103 of 1697
-- cashier: 75 of 1697
-- lab_technician: 82 of 1697
-- radiographer: 67 of 1697
-- hr_payroll: 98 of 1697
-- accountant: 55 of 1697
+- saas_admin: 478 of 1701
+- research_officer: 36 of 1701
+- admin: 1490 of 1701
+- clinician: 1123 of 1701
+- patient: 39 of 1701
+- fhir_partner: 13 of 1701
+- platform_admin: 70 of 1701
+- triage_nurse: 167 of 1701
+- pharmacist: 107 of 1701
+- cashier: 79 of 1701
+- lab_technician: 86 of 1701
+- radiographer: 71 of 1701
+- hr_payroll: 102 of 1701
+- accountant: 59 of 1701

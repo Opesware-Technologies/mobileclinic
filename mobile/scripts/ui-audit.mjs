@@ -53,6 +53,7 @@ const SCREENS = [
   ['triage_nurse', '/onboarding'], ['triage_nurse', '/facility'], ['triage_nurse', '/consent'], ['patient', '/consent/rights'], ['triage_nurse', '/help'], ['triage_nurse', '/help/licences'],
   ['triage_nurse', '/help/report'], ['triage_nurse', '/maintenance'], ['triage_nurse', '/update'], ['triage_nurse', '/session-expired'],
   ['triage_nurse', '/handovers'], ['triage_nurse', '/handover/h1'], ['triage_nurse', '/handover/new?patientId=p2'], ['clinician', '/progress-note?patientId=p2'],
+  ['triage_nurse', '/achievements'], ['clinician', '/achievements'],
   ['clinician', '/notification/n1'], ['clinician', '/inbox-task/i1'], ['admin', '/notifications'], ['triage_nurse', '/sync-item/q1'],
 ];
 const VIEWPORTS = [[320, 640], [360, 760], [390, 844], [430, 932], [844, 390], [768, 1024], [1024, 1366], [1366, 1024]];
@@ -74,7 +75,8 @@ function audit() {
     const isIcon = /ionicons/i.test(s.fontFamily);
     const hasText = [...el.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim());
     if (hasText && !isIcon) {
-      if (parseFloat(s.fontSize) < 13) out.push(`small text ${s.fontSize}: "${label(el)}"`);
+      // the share-card preview is a scaled picture of a 1080-unit image (one accessible label for the whole card), not reading text
+      if (parseFloat(s.fontSize) < 13 && !el.closest('[data-testid="achievement-card"]')) out.push(`small text ${s.fontSize}: "${label(el)}"`);
       const r = el.getBoundingClientRect();
       if (r.right > vw + 1 && !inHScroller(el)) out.push(`overflow: "${label(el)}" right=${Math.round(r.right)} > ${vw}`);
     }

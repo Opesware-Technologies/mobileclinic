@@ -612,6 +612,16 @@
         "eventType": "workforce.migration.completed",
         "aggregateType": "migration_run",
         "schemaVersion": 1
+      },
+      {
+        "eventType": "workforce.achievement_share.created",
+        "aggregateType": "achievement_share",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "workforce.achievement_share.revoked",
+        "aggregateType": "achievement_share",
+        "schemaVersion": 1
       }
     ],
     "governance": [
