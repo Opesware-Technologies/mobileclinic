@@ -23,7 +23,7 @@ public class StaffEmployeesController extends WorkforceApi {
     private static StaffService.EmployeeInput input(EmployeeRequest in) {
         return new StaffService.EmployeeInput(in.facilityId(), in.fullName(), parse(in.role(), Role::fromDb, "role"), parse(in.systemAppRole(), SystemRole::fromDb, "systemAppRole"), parse(in.department(), Department::fromDb, "department"),
                 parse(in.contractType(), Contract::fromDb, "contractType"), in.onmcLicenseNumber(), date(in.licenseExpiryDate(), "licenseExpiryDate"), date(in.hireDate(), "hireDate"), in.phone(), in.email(),
-                parse(in.status(), Lifecycle::fromDb, "status"), in.emergencyContact(), in.lastAppraisalScore(), in.annualLeaveDaysRemaining() == null ? 0 : in.annualLeaveDaysRemaining(), in.assignedWard(), in.cnpsMatricule());
+                parse(in.status(), Lifecycle::fromDb, "status"), in.emergencyContact(), in.lastAppraisalScore(), in.annualLeaveDaysRemaining() == null ? 0 : in.annualLeaveDaysRemaining(), in.assignedWard(), in.cnpsMatricule(), in.staffRoleCode());
     }
 
     @GetMapping

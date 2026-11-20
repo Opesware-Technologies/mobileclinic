@@ -40,7 +40,12 @@ public class StaffService {
     public static final Set<String> PAYSLIP_READ_ROLES = Set.of("admin", "hr_payroll", "accountant");
 
     public record EmployeeInput(String facilityId, String fullName, Role role, SystemRole systemRole, Department department, Contract contract, String onmcLicenseNumber, LocalDate licenseExpiryDate,
-                                LocalDate hireDate, String phone, String email, Lifecycle status, String emergencyContact, Integer lastAppraisalScore, int annualLeaveDaysRemaining, String assignedWard, String cnpsMatricule) {}
+                                LocalDate hireDate, String phone, String email, Lifecycle status, String emergencyContact, Integer lastAppraisalScore, int annualLeaveDaysRemaining, String assignedWard, String cnpsMatricule, String staffRoleCode) {
+        public EmployeeInput(String facilityId, String fullName, Role role, SystemRole systemRole, Department department, Contract contract, String onmcLicenseNumber, LocalDate licenseExpiryDate,
+                             LocalDate hireDate, String phone, String email, Lifecycle status, String emergencyContact, Integer lastAppraisalScore, int annualLeaveDaysRemaining, String assignedWard, String cnpsMatricule) {
+            this(facilityId, fullName, role, systemRole, department, contract, onmcLicenseNumber, licenseExpiryDate, hireDate, phone, email, status, emergencyContact, lastAppraisalScore, annualLeaveDaysRemaining, assignedWard, cnpsMatricule, null);
+        }
+    }
     /** The payslip request: WHO and WHICH month only. Every figure comes from the pay configuration in force (D834). */
     public record PayslipRequestInput(String employeeId, String periodMonth, String paymentMethod) {}
     public record PayslipInput(String employeeId, String periodMonth, long baseSalaryXaf, long onCallAllowanceXaf, long clinicalRiskAllowanceXaf, long transportHousingAllowanceXaf, String paymentMethod) {}
@@ -75,12 +80,13 @@ public class StaffService {
             long seq = repo.nextSequence(ctx.tenantId(), "employee", String.valueOf(year), 1);
             Employee e = valid(() -> new Employee(UUID.randomUUID().toString(), in.facilityId(), "EMP-" + year + "-" + String.format("%03d", seq), in.fullName(), in.role(), in.systemRole(), in.department(), in.contract(),
                     in.onmcLicenseNumber(), in.licenseExpiryDate(), in.hireDate(), in.phone(), in.email(), in.status(), blank(in.emergencyContact()), in.lastAppraisalScore(), in.annualLeaveDaysRemaining(),
-                    blank(in.assignedWard()), blank(in.cnpsMatricule()), ctx.actorId(), now, 1));
+                    blank(in.assignedWard()), blank(in.cnpsMatricule()), ctx.actorId(), now, 1).withStaffRoleCode(blank(in.staffRoleCode())));
             repo.insertEmployee(ctx.tenantId(), e);
-            events.publish(ctx, e.facilityId(), e.id(), "staff_employee", "workforce.employee.onboarded", "{\"employeeId\":\"" + e.id() + "\",\"number\":\"" + e.employeeNumber() + "\"}");
-            audit.record(ctx, e.facilityId(), "CREATE_STAFF", e.id(), "Onboarded employee " + e.id());
+            Employee issued = repo.findEmployee(ctx.tenantId(), e.id(), false).orElseThrow();   // the database issued the staff ID
+            events.publish(ctx, e.facilityId(), e.id(), "staff_employee", "workforce.employee.onboarded", "{\"employeeId\":\"" + e.id() + "\",\"number\":\"" + e.employeeNumber() + "\",\"staffId\":\"" + issued.staffId() + "\"}");
+            audit.record(ctx, e.facilityId(), "CREATE_STAFF", e.id(), "Onboarded employee " + e.id() + " with staff ID " + issued.staffId());
             remember(ctx, key, "employee|" + in, e.id());
-            return e;
+            return issued;
         });
     }
 
@@ -91,7 +97,7 @@ public class StaffService {
             Employee before = loadEmployee(ctx, id, true);
             Employee replacement = valid(() -> new Employee(id, before.facilityId(), before.employeeNumber(), in.fullName(), in.role(), in.systemRole(), in.department(), in.contract(), in.onmcLicenseNumber(),
                     in.licenseExpiryDate(), in.hireDate(), in.phone(), in.email(), in.status(), blank(in.emergencyContact()), in.lastAppraisalScore(), in.annualLeaveDaysRemaining(), blank(in.assignedWard()), blank(in.cnpsMatricule()),
-                    before.createdByActor(), before.createdAt(), before.version()));
+                    before.createdByActor(), before.createdAt(), before.version()).withStaffRoleCode(blank(in.staffRoleCode())));
             Employee after = valid(() -> before.withChanges(replacement));
             if (!repo.saveEmployee(ctx.tenantId(), before, after)) throw new WorkforceException(Kind.VERSION_CONFLICT, "employee changed concurrently");
             events.publish(ctx, before.facilityId(), id, "staff_employee", "workforce.employee.updated", "{\"employeeId\":\"" + id + "\"}");
