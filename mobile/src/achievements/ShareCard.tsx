@@ -24,14 +24,17 @@ export interface ShareCardProps {
 
 const fmt = (n: number, lang: Lang) => new Intl.NumberFormat(lang === 'fr' ? 'fr-FR' : 'en-GB').format(n).replace(/ | /g, ' ');
 
+/** QR modules of `value` as one SVG path (n×n viewBox). */
+export function qrPath(value: string): { n: number; d: string } {
+  const bits = toQR(value);
+  const n = Math.round(Math.sqrt(bits.length));
+  let d = '';
+  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) if (bits[y * n + x] === 1) d += `M${x} ${y}h1v1h-1z`;
+  return { n, d };
+}
+
 export function QrSvg({ value, size }: { value: string; size: number }) {
-  const { n, d } = useMemo(() => {
-    const bits = toQR(value);
-    const n = Math.round(Math.sqrt(bits.length));
-    let d = '';
-    for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) if (bits[y * n + x] === 1) d += `M${x} ${y}h1v1h-1z`;
-    return { n, d };
-  }, [value]);
+  const { n, d } = useMemo(() => qrPath(value), [value]);
   return <Svg width={size} height={size} viewBox={`0 0 ${n} ${n}`}><Path d={d} fill={C.navy} /></Svg>;
 }
 

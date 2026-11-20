@@ -5,7 +5,7 @@
  */
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Animated, Alert, View } from 'react-native';
 import { useApp } from '../AppProvider';
 import { Badge, Button, Card, Empty, QueryView, Row, Screen, Section, Segmented, T, useWide } from '../ui/components';
@@ -19,7 +19,7 @@ import { metricLabel, useAch, type AchKey } from './strings';
 function Celebration({ m }: { m: Milestone }) {
   const { lang, a } = useAch();
   const reduce = useReduceMotion();
-  const scale = useRef(new Animated.Value(reduce ? 1 : 0.96)).current;
+  const [scale] = useState(() => new Animated.Value(0.96));
   useEffect(() => {
     if (reduce) { scale.setValue(1); return; }
     Animated.spring(scale, { toValue: 1, friction: 6, useNativeDriver: true }).start();

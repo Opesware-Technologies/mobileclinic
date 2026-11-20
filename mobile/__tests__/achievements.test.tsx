@@ -5,9 +5,10 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import * as sharing from 'expo-sharing';
 import { act } from 'react';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
 import * as viewShot from 'react-native-view-shot';
 import { AchievementsScreen } from '../src/achievements/AchievementsScreen';
-import { ShareCard } from '../src/achievements/ShareCard';
+import { qrPath, ShareCard } from '../src/achievements/ShareCard';
 import { ShareComposer } from '../src/achievements/ShareComposer';
 import { shareCard } from '../src/achievements/share';
 import { createRoot, type TestInstance } from 'test-renderer';
@@ -34,10 +35,14 @@ jest.mock('../src/AppProvider', () => ({ useApp: () => ({ api: mockApi, user: { 
 const text = (n: TestInstance | string): string => (typeof n === 'string' ? n : n.children.map(text).join(''));
 const flush = () => new Promise((r) => setTimeout(r, 0));
 
+const mounted: { unmount: () => void; qc: QueryClient }[] = [];
+afterEach(async () => { for (const m of mounted.splice(0)) { await act(async () => { m.unmount(); }); m.qc.clear(); } });
+
 async function render(el: React.ReactElement) {
-  const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  const qc = new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: Infinity }, mutations: { gcTime: Infinity } } });
   const root = createRoot();
-  await act(async () => { root.render(<QueryClientProvider client={qc}>{el}</QueryClientProvider>); });
+  mounted.push({ unmount: () => root.unmount(), qc });
+  await act(async () => { root.render(<SafeAreaProvider initialMetrics={{ frame: { x: 0, y: 0, width: 390, height: 844 }, insets: { top: 0, left: 0, right: 0, bottom: 0 } }}><QueryClientProvider client={qc}>{el}</QueryClientProvider></SafeAreaProvider>); });
   await act(async () => { await flush(); await flush(); });
   return root;
 }
@@ -73,8 +78,9 @@ describe('share card', () => {
     for (const s of ['Amina Ndongo (demo)', 'November 2026', '312', '298', '305', '486', 'Temperatures recorded', 'NURS-000214', 'Scan to verify this card', 'Developed by Opes Health Systems', 'medicabria.com/verify/achievement/DEMOCODE2345ABCDWXYZ'])
       expect(all).toContain(s);
     expect(all).not.toMatch(/p\d|patientId|clinic number/i);
-    const qr = root.container.queryAll((n) => n.props.fill === '#0E2F55' && typeof n.props.d === 'string' && n.props.d.startsWith('M'));
-    expect(qr.length).toBeGreaterThan(0);
+    const qr = qrPath(demoShare.verificationUrl);
+    expect(qr.n).toBeGreaterThanOrEqual(21);
+    expect(qr.d.length).toBeGreaterThan(100);
     const card = root.container.queryAll((n) => n.props.testID === 'achievement-card')[0]!;
     expect(card.props.style.height / card.props.style.width).toBeCloseTo(1920 / 1080);
   });

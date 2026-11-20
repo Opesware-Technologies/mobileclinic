@@ -15,6 +15,7 @@ import { ShareCard, type CardFormat, type CardHandle } from './ShareCard';
 import type { StaffProfileFields } from './profile';
 import { metricLabel, useAch } from './strings';
 import { heroLabel, periodLabel } from './format';
+import { hashSeed } from './guilloche';
 
 export interface ComposerProps {
   summary: AchievementSummary; fallbackName: string; photoUri?: string | null; width?: number;
@@ -49,11 +50,13 @@ export function ShareComposer({ summary, fallbackName, photoUri, width, onShareI
   const ref = useRef<CardHandle | null>(null);
   const toggle = (k: string) => { setCreated(null); setSelected((s) => (s.includes(k) ? s.filter((x) => x !== k) : s.length >= 6 ? s : [...s, k])); };
   const valid = selected.length >= 3 && selected.length <= 6 && name.trim().length > 0;
-  const keyRef = useRef(`ach-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`);
+  const [nonce] = useState(() => `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`);
+  // one Idempotency-Key per distinct request in this composer: a retry repeats it, a changed choice gets a new one
+  const idemKey = `ach-${nonce}-${hashSeed([summary.period.key, ...selected, staffId, org, summary.staff ? '' : name.trim()].join('|')).toString(36)}`;
   const share = useMutation({
     mutationFn: async () => {
       const s = created ?? await achievementEndpoints(api).createShare({ period: summary.period.key, metricKeys: selected, includeStaffNumber: staffId, includeOrganisation: org,
-        ...(summary.staff ? {} : { displayName: name.trim() }) }, keyRef.current);
+        ...(summary.staff ? {} : { displayName: name.trim() }) }, idemKey);
       setCreated(s);
       await new Promise((r) => setTimeout(r, 50));   // let the preview re-render with the real QR before capture
       return onShareImage(ref, format, a('share'));
