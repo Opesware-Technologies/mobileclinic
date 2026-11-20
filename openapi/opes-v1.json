@@ -87942,6 +87942,7 @@
         "tags": [
           "mobile_practitioner"
         ],
+        "x-opes-product": "hr-payroll",
         "operationId": "getMyAchievements",
         "description": "Flag api.mobile_practitioner (default OFF => 404). The role check runs before any header, path or body validation. admin|clinician|triage_nurse|pharmacist|lab_technician|radiographer|cashier|accountant|hr_payroll (every staff role; self only, no parameter names another person). Counts only of records attributed to the caller (actor columns) in each module, via read-only ports; current period (week|month|quarter|year in the clinic time zone) vs the previous full period; distinct patients as one aggregate number; streak; milestones with templated EN/FR thank-you messages.",
         "parameters": [
@@ -87991,6 +87992,7 @@
         "tags": [
           "mobile_practitioner"
         ],
+        "x-opes-product": "hr-payroll",
         "operationId": "listMyAchievementShares",
         "description": "Flag api.mobile_practitioner (default OFF => 404). The role check runs before any header, path or body validation. admin|clinician|triage_nurse|pharmacist|lab_technician|radiographer|cashier|accountant|hr_payroll (every staff role; self only, no parameter names another person). The caller's own share cards, newest first (max 50).",
         "responses": {
@@ -88020,6 +88022,7 @@
         "tags": [
           "mobile_practitioner"
         ],
+        "x-opes-product": "hr-payroll",
         "operationId": "createMyAchievementShare",
         "description": "Flag api.mobile_practitioner (default OFF => 404). The role check runs before any header, path or body validation. admin|clinician|triage_nurse|pharmacist|lab_technician|radiographer|cashier|accountant|hr_payroll (every staff role; self only, no parameter names another person). Freezes 1-6 of the caller's counts (recomputed by the server) with display name, role/department, optional staff number and organisation name under a signed code for the QR (https://medicabria.com/verify/achievement/<code>). No patient data. Audited; Idempotency-Key required.",
         "parameters": [
@@ -88075,6 +88078,7 @@
         "tags": [
           "mobile_practitioner"
         ],
+        "x-opes-product": "hr-payroll",
         "operationId": "revokeMyAchievementShare",
         "description": "Flag api.mobile_practitioner (default OFF => 404). The role check runs before any header, path or body validation. admin|clinician|triage_nurse|pharmacist|lab_technician|radiographer|cashier|accountant|hr_payroll (every staff role; self only, no parameter names another person). The owner revokes their card (404 for anyone else's); If-Match = version (412); 409 when already revoked. The public verification then answers revoked. Audited.",
         "parameters": [

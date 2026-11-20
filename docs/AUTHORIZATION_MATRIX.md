@@ -1617,6 +1617,10 @@ Roles tested: saas_admin, research_officer, admin, clinician, patient, fhir_part
 | `GET /api/v1/visitor-security/reports/summary` | resource-scheduling | api.visitor_security | saas_admin, admin, clinician | scope resource-scheduling:read |  |
 | `POST /api/v1/workforce/migrations` | hr-payroll | api.workforce | admin | scope hr-payroll:write |  |
 | `POST /api/v1/workforce/migrations/staff-shifts` | hr-payroll | api.workforce | admin | scope hr-payroll:write |  |
+| `GET /api/v1/workforce/my-achievements` | (none) | api.mobile_practitioner | admin, clinician, triage_nurse, pharmacist, lab_technician, radiographer, cashier, accountant, hr_payroll | never |  |
+| `GET /api/v1/workforce/my-achievements/shares` | (none) | api.mobile_practitioner | admin, clinician, triage_nurse, pharmacist, lab_technician, radiographer, cashier, accountant, hr_payroll | never |  |
+| `POST /api/v1/workforce/my-achievements/shares` | (none) | api.mobile_practitioner | admin, clinician, triage_nurse, pharmacist, lab_technician, radiographer, cashier, accountant, hr_payroll | never |  |
+| `POST /api/v1/workforce/my-achievements/shares/{id}/revocation` | (none) | api.mobile_practitioner | admin, clinician, triage_nurse, pharmacist, lab_technician, radiographer, cashier, accountant, hr_payroll | never |  |
 | `GET /api/v1/workforce/pay-changes` | hr-payroll | api.workforce | admin, hr_payroll | scope hr-payroll:read |  |
 | `GET /api/v1/workforce/pay-changes/{id}` | hr-payroll | api.workforce | admin, hr_payroll | scope hr-payroll:read |  |
 | `POST /api/v1/workforce/pay-changes/{id}/approve` | hr-payroll | api.workforce | admin, hr_payroll | scope hr-payroll:write |  |
@@ -1674,17 +1678,17 @@ Roles tested: saas_admin, research_officer, admin, clinician, patient, fhir_part
 
 ## Operations reachable per role
 
-- saas_admin: 478 of 1656
-- research_officer: 36 of 1656
-- admin: 1445 of 1656
-- clinician: 1092 of 1656
-- patient: 39 of 1656
-- fhir_partner: 13 of 1656
-- platform_admin: 70 of 1656
-- triage_nurse: 136 of 1656
-- pharmacist: 76 of 1656
-- cashier: 45 of 1656
-- lab_technician: 55 of 1656
-- radiographer: 37 of 1656
-- hr_payroll: 57 of 1656
-- accountant: 55 of 1656
+- saas_admin: 478 of 1660
+- research_officer: 36 of 1660
+- admin: 1449 of 1660
+- clinician: 1096 of 1660
+- patient: 39 of 1660
+- fhir_partner: 13 of 1660
+- platform_admin: 70 of 1660
+- triage_nurse: 140 of 1660
+- pharmacist: 80 of 1660
+- cashier: 49 of 1660
+- lab_technician: 59 of 1660
+- radiographer: 41 of 1660
+- hr_payroll: 61 of 1660
+- accountant: 59 of 1660

@@ -1,6 +1,6 @@
 # HR and payroll
 
-Product slug: `hr-payroll`. 90 operations.
+Product slug: `hr-payroll`. 94 operations.
 
 | Method | Path | Operation |
 |---|---|---|
@@ -40,6 +40,10 @@ Product slug: `hr-payroll`. 90 operations.
 | GET | `/api/v1/staff-learning/reports/summary` | getStaffLearningSummary |
 | POST | `/api/v1/workforce/migrations` | runWorkforceMigration |
 | POST | `/api/v1/workforce/migrations/staff-shifts` | runShiftMigration |
+| GET | `/api/v1/workforce/my-achievements` | getMyAchievements |
+| GET | `/api/v1/workforce/my-achievements/shares` | listMyAchievementShares |
+| POST | `/api/v1/workforce/my-achievements/shares` | createMyAchievementShare |
+| POST | `/api/v1/workforce/my-achievements/shares/{id}/revocation` | revokeMyAchievementShare |
 | GET | `/api/v1/workforce/pay-changes` | listPayChanges |
 | GET | `/api/v1/workforce/pay-changes/{id}` | getPayChange |
 | POST | `/api/v1/workforce/pay-changes/{id}/approve` | approvePayChange |
@@ -965,6 +969,92 @@ Request body: `ShiftMigrationRequest`
 |---|---|---|
 | 200 | Reconciliation report | ReconciliationReport |
 | 403 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/workforce/my-achievements`
+
+Operation: `getMyAchievements`  
+Tag: mobile_practitioner
+
+Flag api.mobile_practitioner (default OFF => 404). The role check runs before any header, path or body validation. admin|clinician|triage_nurse|pharmacist|lab_technician|radiographer|cashier|accountant|hr_payroll (every staff role; self only, no parameter names another person). Counts only of records attributed to the caller (actor columns) in each module, via read-only ports; current period (week|month|quarter|year in the clinic time zone) vs the previous full period; distinct patients as one aggregate number; streak; milestones with templated EN/FR thank-you messages.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `period` | query | no | string (week, month, quarter, year) |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Summary | AchievementSummary |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/workforce/my-achievements/shares`
+
+Operation: `listMyAchievementShares`  
+Tag: mobile_practitioner
+
+Flag api.mobile_practitioner (default OFF => 404). The role check runs before any header, path or body validation. admin|clinician|triage_nurse|pharmacist|lab_technician|radiographer|cashier|accountant|hr_payroll (every staff role; self only, no parameter names another person). The caller's own share cards, newest first (max 50).
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Shares | AchievementShareList |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/workforce/my-achievements/shares`
+
+Operation: `createMyAchievementShare`  
+Tag: mobile_practitioner
+
+Flag api.mobile_practitioner (default OFF => 404). The role check runs before any header, path or body validation. admin|clinician|triage_nurse|pharmacist|lab_technician|radiographer|cashier|accountant|hr_payroll (every staff role; self only, no parameter names another person). Freezes 1-6 of the caller's counts (recomputed by the server) with display name, role/department, optional staff number and organisation name under a signed code for the QR (https://medicabria.com/verify/achievement/<code>). No patient data. Audited; Idempotency-Key required.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `Idempotency-Key` | header | yes | string |
+
+Request body: `AchievementShareRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `displayName` | string or null | no |
+| `includeOrganisation` | boolean | no |
+| `includeStaffNumber` | boolean | no |
+| `metricKeys` | array of string | yes |
+| `period` | string (week, month, quarter, year) | no |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 201 | Created | AchievementShare |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 422 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/workforce/my-achievements/shares/{id}/revocation`
+
+Operation: `revokeMyAchievementShare`  
+Tag: mobile_practitioner
+
+Flag api.mobile_practitioner (default OFF => 404). The role check runs before any header, path or body validation. admin|clinician|triage_nurse|pharmacist|lab_technician|radiographer|cashier|accountant|hr_payroll (every staff role; self only, no parameter names another person). The owner revokes their card (404 for anyone else's); If-Match = version (412); 409 when already revoked. The public verification then answers revoked. Audited.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+| `If-Match` | header | yes | integer (int64) |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Revoked | AchievementShare |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
 | default | RFC 9457 problem details | ProblemDetail |
 
 ### `GET /api/v1/workforce/pay-changes`

@@ -4444,7 +4444,7 @@ def typed_mobile_practitioner(paths, schemas, tags):
         "responses": {**jok("200", "Signed", ref("ProgressNote")), "400": pr, "403": pr, "404": pr, "409": pr, "412": pr, "422": pr, "default": pr}}}
     # "My achievements" (workforce): counts of the CALLER's own recorded work, self only, every staff role; share-card snapshots (public verify route is
     # deliberately NOT in this spec, like document verification: no spec operation is public).
-    wf = {"tags": [tag]}
+    wf = {"tags": [tag], "x-opes-product": "hr-payroll"}
     ar = "admin|clinician|triage_nurse|pharmacist|lab_technician|radiographer|cashier|accountant|hr_payroll (every staff role; self only, no parameter names another person). "
     bil = {"type": "object", "required": ["en", "fr"], "properties": {"en": s_("string"), "fr": s_("string")}}
     schemas["AchievementMetric"] = {"type": "object", "required": ["key", "kind", "roles", "source", "count", "previousCount"], "properties": {
