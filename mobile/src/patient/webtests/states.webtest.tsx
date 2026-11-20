@@ -11,7 +11,7 @@ const cases: [string, string, () => ReactElement, string, RegExp][] = [
   ['Prescriptions', 'prescriptions', () => <PrescriptionsList />, 'No prescriptions yet', /Amlodipine/],
   ['Documents', 'documents', () => <DocumentsList />, 'No documents yet', /Medical certificate/],
   ['Bills', 'invoices', () => <BillsScreen />, 'No bills', /INV-DEMO-0142/],
-  ['Inbox', 'messages', () => <InboxScreen />, 'No messages', /Your results are ready/],
+  ['Inbox', 'messages', () => <InboxScreen />, 'Chats with your care team appear here', /Your results are ready/],
 ];
 
 describe.each(cases)('%s list', (_n, key, el, emptyText, dataRe) => {

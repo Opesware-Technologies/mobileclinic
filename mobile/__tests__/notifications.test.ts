@@ -47,3 +47,15 @@ describe('bell is the single entry point', () => {
     expect(staffTabsFor(['clinician'])).toContain('inbox');
   });
 });
+
+import { en as enS, fr as frS } from '../src/i18n/strings';
+import { pen, pfr } from '../src/patient/strings';
+describe('Health Chats naming', () => {
+  it('patient sees Health Chats / Discussions santé, never "Messages"', () => {
+    expect(pen.messages).toBe('Health Chats'); expect(pfr.messages).toBe('Discussions santé');
+    expect(pen.inbox).toBe('Health Chats'); expect(pen.compose).toBe('New health chat'); expect(pfr.compose).toBe('Nouvelle discussion santé');
+  });
+  it('has the message.* notification titles in EN and FR', () => {
+    for (const k of ['msg_message_new', 'msg_message_urgent', 'msg_message_stat', 'msg_message_consult', 'msg_message_break_glass'] as const) { expect(enS[k]).toBeTruthy(); expect(frS[k]).toBeTruthy(); }
+  });
+});
