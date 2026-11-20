@@ -94,11 +94,22 @@ The realm export (`config/keycloak/opes-realm-export.json`) contains the public 
 **When OTA is allowed** (JS, styles, strings, images, new screens using existing native modules):
 
 ```bash
-npm run release:update -- --notes "Faster patient search" --notes-fr "Recherche de patients plus rapide" [--channel production] [--dry-run]
+npm run release:update -- --notes "Faster patient search" --notes-fr "Recherche de patients plus rapide" --private-key-path ~/medicabria-ota/private-key.pem [--channel production] [--dry-run]
 ```
 
 It bumps the patch version, prepends the changelog entry, regenerates the notes and runs
-`eas update --branch <channel> --message "<version>: <notes>"`. Commit the four changed files afterwards.
+`eas update --branch <channel> --message "<version>: <notes>" --private-key-path <key>`. Commit the four changed files afterwards.
+
+**OTA code signing.** Updates are signed with RSA-SHA256 (`updates.codeSigningCertificate: ./certs/certificate.pem`,
+`codeSigningMetadata: { keyid: 'main', alg: 'rsa-v1_5-sha256' }`); builds reject any update not signed by the matching private key.
+- Only the public certificate (`certs/certificate.pem`, CN "Medicabria OTA", valid 10 years) is in git. The private key
+  (`private-key.pem`) is held by the owner, outside the repo; `keys/`, `*.key` and `private-key.pem` are git-ignored. It is never put
+  in git or CI, unless the owner stores it as a CI secret themselves.
+- Every `eas update` (including a manual one) must pass `--private-key-path <path to the owner-held private-key.pem>`;
+  `release:update` refuses to publish without `--private-key-path` or `OTA_PRIVATE_KEY_PATH`. An unsigned update is rejected by signed builds.
+- Adding code signing changed the native fingerprint (runtime version): installed builds made before it cannot receive signed updates.
+  **The next APK/store build is required** before signed OTA updates reach anyone.
+- Losing the key means no further OTA updates to installed builds (a new key needs a new certificate and a new store build).
 
 **A new store build is required** (minor/major version bump, `eas build`, store review) for anything native: adding/upgrading a package
 with native code, an Expo SDK upgrade, config plugins, permissions, `ios`/`android` sections of app.config.ts (icons, associated domains,

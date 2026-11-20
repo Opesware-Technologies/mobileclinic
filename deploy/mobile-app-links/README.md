@@ -13,8 +13,11 @@ Serve these two files from the public web origin (reverse proxy / static hosting
 | `https://<OPES_DOMAIN>/.well-known/apple-app-site-association` | `.well-known/apple-app-site-association` (no extension) | `application/json` |
 
 Fill in before go-live:
-- Android: `sha256_cert_fingerprints` = the Play App Signing certificate SHA-256 (Play Console > App integrity) and the upload key for internal builds.
-- iOS: `REPLACE_WITH_TEAM_ID` = Apple Developer Team ID. The app declares `associatedDomains: applinks:<host>` (mobile/app.config.ts).
+- Android: the SHA-256 currently in `sha256_cert_fingerprints` is the **EAS internal-distribution keystore** (the APKs built by EAS
+  today). When publishing to Google Play, ADD the Play App Signing certificate SHA-256 (Play Console > App integrity) as a second
+  entry in the same array; keep the EAS one while internal builds are in use.
+- iOS: **PENDING OWNER (Apple Team ID).** `apple-app-site-association` still contains `REPLACE_WITH_TEAM_ID`. Do NOT serve this file
+  until the owner fills in the Apple Developer Team ID. The app declares `associatedDomains: applinks:<host>` (mobile/app.config.ts).
 
 Requirements: HTTPS with a valid certificate, no redirects on these two URLs, HTTP 200. `/app/auth` itself may return any page
 (it is only reached by a browser when the app is not installed; it should say "open the Medicabria app").
@@ -23,6 +26,9 @@ Verify: `adb shell pm get-app-links com.opeshealth.medicabria` (state `verified`
 Development builds against a local Keycloak need their own redirect URI on a separate dev client, never on the production client.
 
 ## Passkeys (native sign-in)
+
+The `delegate_permission/common.get_login_creds` relation (and `webcredentials`) only matters once native sign-in (#342) is enabled;
+until then it is harmless.
 
 The app signs in with passkeys for the relying party `opes.native-auth.webauthn.rp-id` (default `medicabria.com`):
 - iOS: the app declares `webcredentials:<host>` (mobile/app.config.ts); `apple-app-site-association` must contain
