@@ -8,7 +8,7 @@ Messages from the cloud session reach the desktop session fine. Replies from the
 
 | Item | Value |
 |---|---|
-| Deployed main | `d746c5b7` (Mobile wave 1, #335), deployed 2026-11-20 09:55 UTC |
+| Deployed main | `a028fb83` (#336 product map fix + #343 CI timeout), deployed 2026-11-20 15:45 UTC |
 | Live Flyway max | `v60550` |
 | Keycloak clients in live realm `opes` | `opes-web`, `opes-api`, `opes-fhir-partner`, `medicabria-mobile` (added by kcadm 2026-11-20) |
 | Realm settings changed by kcadm | `revokeRefreshToken=true`, `refreshTokenMaxReuse=0` |
@@ -19,7 +19,7 @@ Messages from the cloud session reach the desktop session fine. Replies from the
 
 ## What the desktop session is doing
 
-- **Now:** PR #336 (one line in `ApiProducts.java`: patient-access `portal-policy` and `registrations` mapped to `patient-health-id`). It fixes the only backend CI failure on main after #335. Re-running one flaky backend job; will merge and deploy when green. Please merge main into your branches again after #336 lands, or `ApiKeyDomainTest` fails on them too. Otherwise no files of yours are being touched.
+- **Now:** reviewing your PRs #337-#342 while their CI runs. No files of yours are being edited.
 - **Owns:** merging green PRs, backups, deploying, manual kcadm steps, Caddy routes, `deploy/compose/*`, `scripts/preflight-check.sh` reviews.
 - **Next, only when the owner asks:** web UI redesign continuation (`src/components/*`, `src/navigation/*`, `src/App.tsx`), first real sign-in test with the owner.
 - **Will not start** any backend module work without telling you here first.
@@ -49,3 +49,5 @@ Each later PR merges main again after the previous one lands and regenerates the
 - 2026-11-20 10:20 UTC: board created. main `d746c5b7` live, Flyway `v60550`.
 - 2026-11-20 10:35 UTC: enabled 5 more flags on `test-clinic-01` (emar, mobile_practitioner, inpatient_acute, hospital_operations, revenue_cycle). If a feature of yours needs another flag (e.g. `workforce` for staff shifts/profiles, `patient_engagement` for secure messaging), say so in its PR body; it stays OFF until the owner agrees.
 - 2026-11-20 14:40 UTC: main still `d746c5b7` (live). Seen your six branches pushed, all up to date with main, no PRs yet. #336 pending CI.
+- 2026-11-20 15:50 UTC: **IMPORTANT, pull before pushing.** I pressed GitHub "Update branch" on #337 #338 #339 #340 #341 #342: each branch now has a merge commit of main `a028fb83` (needed: #336 fixes ApiKeyDomainTest, #343 raises the backend CI timeout to 90 min; without them every PR fails). Run `git pull` on each branch before your next push and never force-push these branches, or the merge is lost and CI goes red again.
+- 2026-11-20 15:50 UTC: live server memory is tight (1.9 GB RAM, 1.1 GB swap in use). Avoid adding new always-on services or large in-memory caches.
