@@ -3251,7 +3251,7 @@ export interface paths {
         put?: never;
         /**
          * acknowledgeMessagingMessage
-         * @description Roles admin, clinician, triage_nurse, pharmacist, lab_technician, radiographer, cashier (checked before any header or body). A recipient (not the sender) acknowledges; stops escalation.
+         * @description Roles admin, clinician, triage_nurse, pharmacist, lab_technician, radiographer, cashier (checked before any header or body). A recipient (not the sender) acknowledges; stops escalation. A quoted actionable item (lab result, imaging, prescription, referral, task, or a handover note) upserts the acknowledger's worklist item (worklistItemId); a quoted lab result is also acknowledged as a result when the tenant setting chatAckCountsAsResultAck is on and the acknowledger is its ordering, covering or delegate clinician.
          */
         post: operations["acknowledgeMessagingMessage"];
         delete?: never;
@@ -25643,6 +25643,106 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/outpatient-clinical/worklist/mine": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * listMyWorklist
+         * @description Flag api.outpatient_clinical (default OFF => 404). Roles admin|clinician|triage_nurse|pharmacist|lab_technician|radiographer (never cashier), checked before any header or body. Only items assigned to the caller, within their facilities. Newest first, cursor-paginated.
+         */
+        get: operations["listMyWorklist"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/outpatient-clinical/worklist/mine/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * getMyWorklistItem
+         * @description Flag api.outpatient_clinical (default OFF => 404). Roles admin|clinician|triage_nurse|pharmacist|lab_technician|radiographer (never cashier), checked before any header or body. Another user's item is 404 (no existence leak). ETag = version. Links to the chat message and the source.
+         */
+        get: operations["getMyWorklistItem"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/outpatient-clinical/worklist/mine/{id}/start": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * startMyWorklistItem
+         * @description Flag api.outpatient_clinical (default OFF => 404). Roles admin|clinician|triage_nurse|pharmacist|lab_technician|radiographer (never cashier), checked before any header or body. TODO -> IN_PROGRESS (already in progress: returned unchanged). If-Match required. Audited.
+         */
+        post: operations["startMyWorklistItem"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/outpatient-clinical/worklist/mine/{id}/complete": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * completeMyWorklistItem
+         * @description Flag api.outpatient_clinical (default OFF => 404). Roles admin|clinician|triage_nurse|pharmacist|lab_technician|radiographer (never cashier), checked before any header or body. -> DONE with an optional note. If-Match and Idempotency-Key required; an item already DONE is returned unchanged. Items from a Health Chat publish worklist.item.completed. Audited.
+         */
+        post: operations["completeMyWorklistItem"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/outpatient-clinical/worklist/mine/{id}/reassign": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * reassignMyWorklistItem
+         * @description Flag api.outpatient_clinical (default OFF => 404). Roles admin|clinician|triage_nurse|pharmacist|lab_technician|radiographer (never cashier), checked before any header or body. Hands an open item to another clinical staff member at the item's facility (lab results: only to a clinician entitled to acknowledge it, else 422). If-Match and Idempotency-Key required. Audited.
+         */
+        post: operations["reassignMyWorklistItem"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/outpatient-clinical/lab-results/{labOrderId}/loop": {
         parameters: {
             query?: never;
@@ -28869,6 +28969,9 @@ export interface components {
                 position: number;
                 label: string;
             }[];
+            /** @description Acknowledgement response only: the acknowledger's worklist item (null for an FYI / plain message) */
+            worklistItemId?: string | null;
+            worklistItemIds?: string[] | null;
         };
         CmMessagePage: {
             items: components["schemas"]["CmMessage"][];
@@ -28909,10 +29012,14 @@ export interface components {
             /** Format: date-time */
             updatedAt?: string | null;
             version: number;
+            /** @description A Health Chat acknowledgement of a quoted lab result by an entitled clinician also records the result acknowledgement (default true) */
+            chatAckCountsAsResultAck?: boolean;
         };
         CmSettingsRequest: {
             urgentEscalateMinutes?: number | null;
             statEscalateMinutes?: number | null;
+            /** @description null keeps the current value */
+            chatAckCountsAsResultAck?: boolean | null;
         };
         CmReadResult: {
             marked: number;
@@ -42086,6 +42193,79 @@ export interface components {
         };
         ResultAcknowledgementList: {
             items: components["schemas"]["ResultAcknowledgement"][];
+        };
+        WorklistItem: {
+            id: string;
+            facilityId?: string | null;
+            patientId: string;
+            /** @enum {string|null} */
+            sourceType?: "lab_result" | "imaging_result" | "prescription" | "referral" | "handover_item" | "task" | "chat_message" | null;
+            sourceId?: string | null;
+            sourceVersion?: string | null;
+            /** @enum {string} */
+            origin: "result_loop" | "chat" | "manual" | "rule";
+            /** @enum {string} */
+            priority: "critical" | "high" | "routine";
+            /**
+             * @description Legacy inbox status pending = TODO, signed = DONE
+             * @enum {string}
+             */
+            status: "TODO" | "IN_PROGRESS" | "DONE" | "CANCELLED";
+            /** @description clinician_inbox_task.task_type (follow_up for chat/result-loop items) */
+            legacyTaskType: string;
+            summaryEn: string;
+            summaryFr: string;
+            conversationId?: string | null;
+            chatMessageId?: string | null;
+            /** Format: date-time */
+            acknowledgedAt?: string | null;
+            acknowledgedBy?: string | null;
+            /** Format: date-time */
+            startedAt?: string | null;
+            /** Format: date-time */
+            completedAt?: string | null;
+            completedBy?: string | null;
+            completionNote?: string | null;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            updatedAt: string;
+            /** Format: int64 */
+            version: number;
+        };
+        WorklistPage: {
+            items: components["schemas"]["WorklistItem"][];
+            nextCursor?: string | null;
+        };
+        WorklistDetail: {
+            item: components["schemas"]["WorklistItem"];
+            chat?: {
+                conversationId?: string;
+                messageId?: string;
+                href?: string;
+            } | null;
+            /** @description The source endpoint re-authorises the reader: a link is never a grant (403 at the source) */
+            source?: {
+                type?: string;
+                id?: string;
+                version?: string | null;
+                href?: string | null;
+            } | null;
+            links: {
+                id: string;
+                /** @enum {string} */
+                type: "chat_message" | "result_ack" | "note";
+                refId: string;
+                createdBy: string;
+                /** Format: date-time */
+                createdAt: string;
+            }[];
+        };
+        WorklistCompleteRequest: {
+            note?: string | null;
+        };
+        WorklistReassignRequest: {
+            assignee: string;
         };
         ResultCover: {
             id: string;
@@ -90320,6 +90500,169 @@ export interface operations {
             404: components["responses"]["Problem"];
             409: components["responses"]["Problem"];
             412: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    listMyWorklist: {
+        parameters: {
+            query?: {
+                /** @description Comma-separated TODO,IN_PROGRESS,DONE,CANCELLED */
+                status?: string;
+                type?: "lab_result" | "imaging_result" | "prescription" | "referral" | "handover_item" | "task" | "chat_message";
+                priority?: "critical" | "high" | "routine";
+                patientId?: string;
+                from?: string;
+                to?: string;
+                cursor?: components["parameters"]["Cursor"];
+                limit?: components["parameters"]["Limit"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description My worklist */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorklistPage"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getMyWorklistItem: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Item */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorklistDetail"];
+                };
+            };
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    startMyWorklistItem: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The item version (ETag) */
+                "If-Match": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Started */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorklistItem"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            412: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    completeMyWorklistItem: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The item version (ETag) */
+                "If-Match": string;
+                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["WorklistCompleteRequest"];
+            };
+        };
+        responses: {
+            /** @description Done */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorklistItem"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            412: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    reassignMyWorklistItem: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The item version (ETag) */
+                "If-Match": string;
+                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WorklistReassignRequest"];
+            };
+        };
+        responses: {
+            /** @description Reassigned */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorklistItem"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            412: components["responses"]["Problem"];
+            422: components["responses"]["Problem"];
             default: components["responses"]["Problem"];
         };
     };

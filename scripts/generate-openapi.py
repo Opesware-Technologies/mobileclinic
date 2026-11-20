@@ -1430,8 +1430,10 @@ def typed_patient_engagement(paths, schemas):
         "changedSinceQuoted": {"type": ["boolean", "null"]}, "title": nul("string"), "content": {"type": ["object", "null"], "additionalProperties": True}}}
     schemas["CmStaffEntry"] = {"type": "object", "required": ["actorId", "displayName"], "properties": {"actorId": s_("string"), "displayName": s_("string"), "title": nul("string"), "department": nul("string"), "staffNumber": nul("string"), "facilityId": nul("string")}}
     schemas["CmItemType"] = {"type": "object", "required": ["type", "label"], "properties": {"type": s_("string"), "label": s_("string")}}
-    schemas["CmSettings"] = {"type": "object", "required": ["version"], "properties": {"urgentEscalateMinutes": {"type": ["integer", "null"]}, "statEscalateMinutes": {"type": ["integer", "null"]}, "updatedBy": nul("string"), "updatedAt": nul("string", format="date-time"), "version": s_("integer")}}
-    schemas["CmSettingsRequest"] = {"type": "object", "properties": {"urgentEscalateMinutes": {"type": ["integer", "null"], "minimum": 1, "maximum": 1440}, "statEscalateMinutes": {"type": ["integer", "null"], "minimum": 1, "maximum": 1440}}}
+    schemas["CmSettings"] = {"type": "object", "required": ["version"], "properties": {"urgentEscalateMinutes": {"type": ["integer", "null"]}, "statEscalateMinutes": {"type": ["integer", "null"]}, "updatedBy": nul("string"), "updatedAt": nul("string", format="date-time"), "version": s_("integer"),
+        "chatAckCountsAsResultAck": s_("boolean", description="A Health Chat acknowledgement of a quoted lab result by an entitled clinician also records the result acknowledgement (default true)")}}
+    schemas["CmSettingsRequest"] = {"type": "object", "properties": {"urgentEscalateMinutes": {"type": ["integer", "null"], "minimum": 1, "maximum": 1440}, "statEscalateMinutes": {"type": ["integer", "null"], "minimum": 1, "maximum": 1440},
+        "chatAckCountsAsResultAck": {"type": ["boolean", "null"], "description": "null keeps the current value"}}}
     schemas["CmReadResult"] = {"type": "object", "required": ["marked"], "properties": {"marked": s_("integer")}}
     def cmop(oid, desc, params=None, body=None, ok=("200", "OK", None), extra=None):
         o = {"tags": sc_tag, "operationId": oid, "x-opes-product": sc_prod, "description": cm_roles + desc}
@@ -1453,7 +1455,11 @@ def typed_patient_engagement(paths, schemas):
     paths[cm + "/conversations/{id}/messages"] = {
         "get": cmop("listMessagingMessages", "Newest first; hidden-for-me excluded. beforeSeq pages back, afterSeq polls. ETag; 304 on If-None-Match.", [pid, {"name": "beforeSeq", "in": "query", "schema": s_("integer", format="int64")}, {"name": "afterSeq", "in": "query", "schema": s_("integer", format="int64")}, {"$ref": "#/components/parameters/Limit"}, inm], ok=("200", "Page", ref("CmMessagePage")), extra=notm),
         "post": cmop("sendMessagingMessage", "Priority routine|urgent|stat; urgent/STAT and consult requests require acknowledgement and escalate to the next on-call after the tenant interval (null = never). Structured templates validated. No free-text orders. Push with a generic key only.", [pid, idp], "CmSendRequest", ("201", "Sent", ref("CmMessage")))}
-    paths[cm + "/messages/{id}/acknowledgements"] = {"post": cmop("acknowledgeMessagingMessage", "A recipient (not the sender) acknowledges; stops escalation.", [pid], ok=("200", "OK", ref("CmMessage")))}
+    schemas["CmMessage"]["properties"]["worklistItemId"] = nul("string", description="Acknowledgement response only: the acknowledger's worklist item (null for an FYI / plain message)")
+    schemas["CmMessage"]["properties"]["worklistItemIds"] = {"type": ["array", "null"], "items": s_("string")}
+    paths[cm + "/messages/{id}/acknowledgements"] = {"post": cmop("acknowledgeMessagingMessage", "A recipient (not the sender) acknowledges; stops escalation. A quoted actionable item (lab result, imaging, "
+        "prescription, referral, task, or a handover note) upserts the acknowledger's worklist item (worklistItemId); a quoted lab result is also acknowledged as a result when the tenant setting "
+        "chatAckCountsAsResultAck is on and the acknowledger is its ordering, covering or delegate clinician.", [pid], ok=("200", "OK", ref("CmMessage")))}
     paths[cm + "/messages/{id}/hide"] = {"post": cmop("hideMessagingMessage", "Delete for me: hidden for the caller only; the record is retained (retention, legal hold).", [pid], ok=("204", "Hidden", None))}
     paths[cm + "/messages/{id}/items/{position}"] = {"get": cmop("openMessagingQuotedItem", "Opens a quoted item, re-authorised for THIS reader by its source module (role, facility, patient). Permitted: live content + sensitive-read audit. Not permitted: generic 'Clinical item' only, denied attempt audited.", [pid, posp], ok=("200", "OK", ref("CmOpenedItem")))}
     paths[cm + "/messages/{id}/chart-entries"] = {"post": {**cmop("saveMessagingMessageToChart", "Clinician only: files the message into the patient's record as a progress-note draft (links back); audited.", [pid, idp], ok=("201", "Saved", ref("CmMessage"))), "description": "Clinician only: files the message of a patient conversation into the patient's record as a progress-note draft (links back both ways); audited."}}
@@ -4354,6 +4360,47 @@ def typed_mobile_practitioner(paths, schemas, tags):
         "get": {**oc, "operationId": "listLabResultAcknowledgements", "description": fl + "admin|clinician. Newest first (max 200).", "parameters": [lid],
                 "responses": {**jok("200", "Acknowledgements", ref("ResultAcknowledgementList")), "403": pr, "404": pr, "default": pr}}}
     schemas["ResultAcknowledgement"]["properties"]["actingAs"] = nul("string", enum=["ordering", "covering", "delegate", None], description="Capacity in which the clinician acknowledged (C-12)")
+    # ---- per-person worklist (wave 6): generalised clinician_inbox_task ----
+    wf = "Flag api.outpatient_clinical (default OFF => 404). Roles admin|clinician|triage_nurse|pharmacist|lab_technician|radiographer (never cashier), checked before any header or body. "
+    wo = {"tags": [tag], "x-opes-product": "clinical-records"}
+    wsrc = ["lab_result", "imaging_result", "prescription", "referral", "handover_item", "task", "chat_message"]
+    schemas["WorklistItem"] = {"type": "object", "required": ["id", "patientId", "origin", "priority", "status", "legacyTaskType", "summaryEn", "summaryFr", "createdAt", "updatedAt", "version"], "properties": {
+        "id": s_("string"), "facilityId": nul("string"), "patientId": s_("string"), "sourceType": nul("string", enum=wsrc + [None]), "sourceId": nul("string"), "sourceVersion": nul("string"),
+        "origin": s_("string", enum=["result_loop", "chat", "manual", "rule"]), "priority": s_("string", enum=["critical", "high", "routine"]),
+        "status": s_("string", enum=["TODO", "IN_PROGRESS", "DONE", "CANCELLED"], description="Legacy inbox status pending = TODO, signed = DONE"),
+        "legacyTaskType": s_("string", description="clinician_inbox_task.task_type (follow_up for chat/result-loop items)"), "summaryEn": s_("string"), "summaryFr": s_("string"),
+        "conversationId": nul("string"), "chatMessageId": nul("string"), "acknowledgedAt": nul("string", format="date-time"), "acknowledgedBy": nul("string"),
+        "startedAt": nul("string", format="date-time"), "completedAt": nul("string", format="date-time"), "completedBy": nul("string"), "completionNote": nul("string"),
+        "createdAt": s_("string", format="date-time"), "updatedAt": s_("string", format="date-time"), "version": s_("integer", format="int64")}}
+    schemas["WorklistPage"] = {"type": "object", "required": ["items"], "properties": {"items": arr(ref("WorklistItem")), "nextCursor": nul("string")}}
+    schemas["WorklistDetail"] = {"type": "object", "required": ["item", "links"], "properties": {"item": ref("WorklistItem"),
+        "chat": {"type": ["object", "null"], "properties": {"conversationId": s_("string"), "messageId": s_("string"), "href": s_("string")}},
+        "source": {"type": ["object", "null"], "description": "The source endpoint re-authorises the reader: a link is never a grant (403 at the source)",
+                   "properties": {"type": s_("string"), "id": s_("string"), "version": nul("string"), "href": nul("string")}},
+        "links": arr({"type": "object", "required": ["id", "type", "refId", "createdBy", "createdAt"], "properties": {"id": s_("string"), "type": s_("string", enum=["chat_message", "result_ack", "note"]),
+            "refId": s_("string"), "createdBy": s_("string"), "createdAt": s_("string", format="date-time")}})}}
+    schemas["WorklistCompleteRequest"] = {"type": "object", "properties": {"note": nul("string", maxLength=1000)}}
+    schemas["WorklistReassignRequest"] = {"type": "object", "required": ["assignee"], "properties": {"assignee": s_("string", maxLength=120)}}
+    wb = "/api/v1/outpatient-clinical/worklist/mine"
+    wid = {"name": "id", "in": "path", "required": True, "schema": s_("string", maxLength=120)}
+    wifm = {"name": "If-Match", "in": "header", "required": True, "schema": s_("string"), "description": "The item version (ETag)"}
+    q_ = lambda n, sc, d=None: {"name": n, "in": "query", "schema": sc, **({"description": d} if d else {})}
+    paths[wb] = {"get": {**wo, "operationId": "listMyWorklist", "description": wf + "Only items assigned to the caller, within their facilities. Newest first, cursor-paginated.",
+        "parameters": [q_("status", s_("string"), "Comma-separated TODO,IN_PROGRESS,DONE,CANCELLED"), q_("type", s_("string", enum=wsrc)), q_("priority", s_("string", enum=["critical", "high", "routine"])),
+                       q_("patientId", s_("string")), q_("from", s_("string", format="date-time")), q_("to", s_("string", format="date-time")), {"$ref": "#/components/parameters/Cursor"}, {"$ref": "#/components/parameters/Limit"}],
+        "responses": {**jok("200", "My worklist", ref("WorklistPage")), "400": pr, "403": pr, "404": pr, "default": pr}}}
+    paths[wb + "/{id}"] = {"get": {**wo, "operationId": "getMyWorklistItem", "description": wf + "Another user's item is 404 (no existence leak). ETag = version. Links to the chat message and the source.",
+        "parameters": [wid], "responses": {**jok("200", "Item", ref("WorklistDetail")), "403": pr, "404": pr, "default": pr}}}
+    paths[wb + "/{id}/start"] = {"post": {**wo, "operationId": "startMyWorklistItem", "description": wf + "TODO -> IN_PROGRESS (already in progress: returned unchanged). If-Match required. Audited.",
+        "parameters": [wid, wifm], "responses": {**jok("200", "Started", ref("WorklistItem")), "400": pr, "403": pr, "404": pr, "409": pr, "412": pr, "default": pr}}}
+    paths[wb + "/{id}/complete"] = {"post": {**wo, "operationId": "completeMyWorklistItem", "description": wf + "-> DONE with an optional note. If-Match and Idempotency-Key required; an item already DONE is "
+        "returned unchanged. Items from a Health Chat publish worklist.item.completed. Audited.", "parameters": [wid, wifm, idp],
+        "requestBody": {"required": False, "content": {"application/json": {"schema": ref("WorklistCompleteRequest")}}},
+        "responses": {**jok("200", "Done", ref("WorklistItem")), "400": pr, "403": pr, "404": pr, "409": pr, "412": pr, "default": pr}}}
+    paths[wb + "/{id}/reassign"] = {"post": {**wo, "operationId": "reassignMyWorklistItem", "description": wf + "Hands an open item to another clinical staff member at the item's facility (lab results: "
+        "only to a clinician entitled to acknowledge it, else 422). If-Match and Idempotency-Key required. Audited.", "parameters": [wid, wifm, idp],
+        "requestBody": {"required": True, "content": {"application/json": {"schema": ref("WorklistReassignRequest")}}},
+        "responses": {**jok("200", "Reassigned", ref("WorklistItem")), "400": pr, "403": pr, "404": pr, "409": pr, "412": pr, "422": pr, "default": pr}}}
     # ---- closed-loop results (audit C-12/C-13) ----
     schemas["ResultCover"] = {"type": "object", "required": ["id", "principal", "coverActor", "kind", "validFrom", "createdBy", "createdAt", "version", "active"], "properties": {
         "id": s_("string"), "principal": s_("string", description="Clinician whose results are covered"), "coverActor": s_("string"), "kind": s_("string", enum=["covering", "delegate"]),
