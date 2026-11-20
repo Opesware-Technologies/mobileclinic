@@ -11,13 +11,14 @@ import { bannerFrom, PatientBanner } from './PatientBanner';
 import { Wristband } from './Wristband';
 import { Precautions } from './Precautions';
 import { space } from './theme';
+import { formatDate } from './format';
 
 type Tab = 'summary' | 'vitals' | 'notes' | 'orders' | 'results' | 'meds' | 'billing';
 
 /** Patient chart: pinned banner + section tabs Summary · Vitals · Notes · Orders · Results · Meds · Billing. */
 /** `page` = its own screen with the banner + tabs pinned above the scroll; `inline` = inside the iPad split view. */
 export function PatientDetail({ id, page }: { id: string; page?: boolean }) {
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
   const { ep, user } = useApp();
   const roles = user?.roles ?? [];
   const [tab, setTab] = useState<Tab>('summary');
@@ -61,7 +62,7 @@ export function PatientDetail({ id, page }: { id: string; page?: boolean }) {
             <KeyValue k="Chronic" v={(p.data.chronicConditions ?? []).join(', ')} last />
           </Section>
           {latest ? (
-            <Section title={`${t('vitals')} · ${new Date(String(latest.recordedAt ?? '')).toLocaleString()}`}>
+            <Section title={`${t('vitals')} · ${formatDate(latest.recordedAt as string | undefined, lang, 'dateTime')}`}>
               {Object.entries(latest.vitals ?? {}).filter(([, x]) => x != null).map(([k, x], i, a) => <KeyValue key={k} k={t(`v_${k}` as never) || k} v={String(x)} num last={i === a.length - 1} />)}
             </Section>
           ) : null}
@@ -73,7 +74,7 @@ export function PatientDetail({ id, page }: { id: string; page?: boolean }) {
       {full && tab === 'vitals' ? (
         <Section title={t('vitalsHistory')}>
           <QueryView q={vit}>{(d) => d.items.length === 0 ? <Empty text={t('noResults')} /> : <>{d.items.map((v, i) => (
-            <Row key={i} last={i === d.items.length - 1} leading={<Avatar icon="pulse-outline" tone="teal" />} title={new Date(String(v.recordedAt ?? '')).toLocaleString()}
+            <Row key={i} last={i === d.items.length - 1} leading={<Avatar icon="pulse-outline" tone="teal" />} title={formatDate(v.recordedAt as string | undefined, lang, 'dateTime')}
               subtitle={Object.entries(v.vitals ?? {}).filter(([, x]) => x != null).map(([k, x]) => `${t(`v_${k}` as never) || k} ${x}`).join(' · ')} />
           ))}</>}</QueryView>
         </Section>
@@ -103,7 +104,7 @@ export function PatientDetail({ id, page }: { id: string; page?: boolean }) {
       {tab === 'meds' ? (canOpen(roles, 'emar') ? (
         <Section title={t('meds')}>
           <QueryView q={meds}>{(d) => d.length === 0 ? <Empty text={t('noResults')} /> : <>{d.map((m, i) => (
-            <Row key={m.id} last={i === d.length - 1} leading={<Avatar icon="medkit-outline" />} title={new Date(m.scheduledAt).toLocaleString()} subtitle={m.status}
+            <Row key={m.id} last={i === d.length - 1} leading={<Avatar icon="medkit-outline" />} title={formatDate(m.scheduledAt, lang, 'dateTime')} subtitle={m.status}
               right={m.withinWindow === false ? <Badge text={t('overdue')} tone="warning" /> : undefined} />
           ))}</>}</QueryView>
         </Section>

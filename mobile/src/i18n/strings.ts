@@ -85,6 +85,8 @@ export const en = {
   msg_task_assigned: 'Task assigned to you', msg_referral_received: 'Referral received', msg_payroll_submitted: 'Payroll submitted for approval',
   msg_medication_dose_overdue: 'Medication dose overdue',
   emptyTitle: 'Nothing here yet', onTrack: 'On track', identity: 'Identity', contact: 'Contact', next: 'Next', back: 'Back', isolation: 'Isolation', allergyLabel: 'Allergies', noKnownAllergies: 'No known allergies', summary: 'Summary', orders: 'Orders', meds: 'Meds', billing: 'Billing', overdue: 'Overdue', due: 'Due', signedInAs: 'Signed in as', normalRange: 'Plausible range',
+  // W9 design system: sheets, snackbar, status prefix, dashboard unavailable line, split view
+  markedRead: 'Marked as read', close: 'Close', undo: 'Undo', dismiss: 'Dismiss', statusPrefix: 'Status', selectItem: 'Select an item to see the details.', tilesUnavailable: 'Not available on this server', selected: 'Selected', mainNavigation: 'Main navigation',
 };
 export type StringKey = keyof typeof en;
 
@@ -175,4 +177,6 @@ export const fr: Record<StringKey, string> = {
   msg_task_assigned: 'Tâche qui vous est assignée', msg_referral_received: 'Référence reçue', msg_payroll_submitted: 'Paie soumise pour approbation',
   msg_medication_dose_overdue: 'Dose de médicament en retard',
   emptyTitle: 'Rien pour le moment', onTrack: 'Dans les temps', identity: 'Identité', contact: 'Coordonnées', next: 'Suivant', back: 'Retour', isolation: 'Isolement', allergyLabel: 'Allergies', noKnownAllergies: 'Aucune allergie connue', summary: 'Résumé', orders: 'Prescriptions', meds: 'Médicaments', billing: 'Facturation', overdue: 'En retard', due: 'À donner', signedInAs: 'Connecté en tant que', normalRange: 'Plage plausible',
+  // W9 design system: sheets, snackbar, status prefix, dashboard unavailable line, split view
+  markedRead: 'Marqué comme lu', close: 'Fermer', undo: 'Annuler', dismiss: 'Fermer', statusPrefix: 'Statut', selectItem: 'Sélectionnez un élément pour voir le détail.', tilesUnavailable: 'Indisponible sur ce serveur', selected: 'Sélectionné', mainNavigation: 'Navigation principale',
 };

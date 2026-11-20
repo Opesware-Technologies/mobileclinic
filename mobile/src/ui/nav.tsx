@@ -15,7 +15,7 @@ export const stackOptions = {
   headerShadowVisible: false,
   headerTransparent: Platform.OS === 'ios',
   headerBlurEffect: 'systemChromeMaterialLight' as const,
-  headerStyle: Platform.OS === 'ios' ? undefined : { backgroundColor: 'rgba(255,255,255,0.96)' },
+  headerStyle: Platform.OS === 'ios' ? undefined : { backgroundColor: colors.glassFallback },
   contentStyle: { backgroundColor: colors.bg },
 };
 

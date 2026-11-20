@@ -7,6 +7,7 @@ import { AppProvider, useApp, useSessionStatus } from '../src/AppProvider';
 import { experienceFor } from '../src/auth/roles';
 import { stackOptions } from '../src/ui/nav';
 import { useI18n } from '../src/i18n';
+import { SnackbarProvider } from '../src/ui/Snackbar';
 
 SplashScreen.preventAutoHideAsync().catch(() => undefined);
 
@@ -52,8 +53,11 @@ export default function RootLayout() {
   return (
     <SafeAreaProvider>
       <AppProvider>
+        {/* light-only app (D-09): dark status bar text on the light chrome */}
         <StatusBar style="dark" />
-        <Gate />
+        <SnackbarProvider>
+          <Gate />
+        </SnackbarProvider>
       </AppProvider>
     </SafeAreaProvider>
   );

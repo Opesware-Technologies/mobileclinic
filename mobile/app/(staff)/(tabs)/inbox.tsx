@@ -7,6 +7,8 @@ import { useI18n } from '../../../src/i18n';
 import { messageTitle, routeFor } from '../../../src/ui/notifications';
 import { Avatar, Badge, Empty, ProblemView, QueryView, Row, Screen, Section } from '../../../src/ui/components';
 import { RequireScreen } from '../../../src/ui/nav';
+import { formatDate } from '../../../src/ui/format';
+import { useSnackbar } from '../../../src/ui/Snackbar';
 
 const ICON: Record<string, 'flask-outline' | 'medkit-outline' | 'clipboard-outline' | 'people-outline' | 'notifications-outline'> = {
   result: 'flask-outline', medication: 'medkit-outline', task: 'clipboard-outline', queue: 'people-outline', system: 'notifications-outline',
@@ -17,6 +19,7 @@ export default function Inbox() {
   const { t, lang } = useI18n();
   const { ep, user } = useApp();
   const qc = useQueryClient();
+  const snack = useSnackbar();
   const roles = user?.roles ?? [];
   const feed = useQuery({ queryKey: ['myNotifications'], queryFn: () => ep.myNotifications(), enabled: canOpen(roles, 'myNotifications'), retry: false });
   const tasks = useQuery({ queryKey: ['inbox', 'tasks'], queryFn: ep.inboxTasks, enabled: canOpen(roles, 'inbox') });
@@ -25,7 +28,8 @@ export default function Inbox() {
     onSettled: () => qc.invalidateQueries({ queryKey: ['myNotifications'] }),
   });
   const open = (n: StaffNotification) => {
-    if (!n.readAt) read.mutate(n);
+    // marking read is reversible: committed when the snackbar closes, cancelled by Undo (D-18)
+    if (!n.readAt) snack.withUndo(t('markedRead'), () => read.mutate(n));
     const r = routeFor(n);
     if (r) router.push(r as never);
   };
@@ -38,7 +42,7 @@ export default function Inbox() {
             <QueryView q={feed}>{(d) => d.items.length === 0 ? <Empty text={t('noResults')} icon="notifications-outline" /> : <>{d.items.map((n, i) => (
               <Row key={n.id} last={i === d.items.length - 1} leading={<Avatar icon={ICON[n.category] ?? 'notifications-outline'} tone={n.readAt ? 'navy' : 'teal'} />}
                 title={messageTitle(n.messageKey, t)}
-                subtitle={`${n.category} · ${new Date(n.createdAt).toLocaleString()}`}
+                subtitle={`${n.category} · ${formatDate(n.createdAt, lang, 'relative')}`}
                 right={n.readAt ? undefined : <Badge text={t('unread')} tone="info" />}
                 accessibilityLabel={`${n.readAt ? '' : `${t('unread')}, `}${messageTitle(n.messageKey, t)}`}
                 onPress={() => open(n)} />
@@ -50,7 +54,7 @@ export default function Inbox() {
             <QueryView q={tasks}>{(d) => d.items.length === 0 ? <Empty text={t('noResults')} icon="mail-open-outline" /> : <>{d.items.map((x, i) => (
               <Row key={x.id} last={i === d.items.length - 1} leading={<Avatar icon="document-text-outline" />}
                 priority={x.priority === 'critical' ? 'critical' : undefined}
-                title={(lang === 'fr' ? x.summaryFr : x.summaryEn) || x.taskType} subtitle={`${x.taskType.replace(/_/g, ' ')} · ${new Date(x.createdAt).toLocaleString()}`}
+                title={(lang === 'fr' ? x.summaryFr : x.summaryEn) || x.taskType} subtitle={`${x.taskType.replace(/_/g, ' ')} · ${formatDate(x.createdAt, lang, 'relative')}`}
                 right={<Badge text={x.priority} tone={x.priority === 'critical' ? 'danger' : 'neutral'} />} />
             ))}</>}</QueryView>
           </Section>

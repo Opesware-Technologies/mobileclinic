@@ -27,23 +27,23 @@ export function PatientBanner<V extends string>({ p, tabs, tab, onTab }: { p: Ba
       <View accessible accessibilityRole="summary"
         accessibilityLabel={`${p.fullName}, ${p.age}, ${p.gender}, ${t('clinicNumber')} ${p.clinicNumber}. ${allergies.length ? `${t('allergyLabel')}: ${allergies.join(', ')}` : noAllergyText}${precs.length ? `. ${precs.join(', ')}` : ''}`}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.m }}>
-          <View style={{ width: 48, height: 48, borderRadius: 24, borderWidth: 1, borderColor: 'rgba(255,255,255,0.6)', alignItems: 'center', justifyContent: 'center' }}>
-            <T variant="heading" allowFontScaling={false} style={{ color: colors.white }}>{initials}</T>
+          <View style={{ width: 48, height: 48, borderRadius: radius.pill, borderWidth: 1, borderColor: colors.onNavyBorder, alignItems: 'center', justifyContent: 'center' }}>
+            <T variant="heading" maxFontSizeMultiplier={1.2} numberOfLines={1} style={{ color: colors.white }}>{initials}</T>
           </View>
           <View style={{ flex: 1 }}>
-            <T variant="title" numberOfLines={1} style={{ color: colors.white }}>{p.fullName}</T>
-            <T variant="secondary" num style={{ color: 'rgba(255,255,255,0.85)' }}>{p.age} · {p.gender} · {p.clinicNumber}</T>
+            <T variant="title" numberOfLines={2} style={{ color: colors.white }}>{p.fullName}</T>
+            <T variant="secondary" num style={{ color: colors.onNavyMuted }}>{p.age} · {p.gender} · {p.clinicNumber}</T>
           </View>
         </View>
         <View style={{ flexDirection: 'row', gap: space.s, marginTop: space.m, flexWrap: 'wrap' }}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: colors.white, borderRadius: 999, paddingHorizontal: space.s, paddingVertical: 4 }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: colors.white, borderRadius: radius.pill, paddingHorizontal: space.s, paddingVertical: 4 }}>
             <Ionicons name={allergies.length ? 'alert-circle' : p.allergiesRecorded === false ? 'help-circle-outline' : 'checkmark-circle-outline'} size={16} color={allergies.length ? colors.danger : p.allergiesRecorded === false ? colors.warning : colors.textMuted} />
             <T variant="small" style={{ color: allergies.length ? colors.danger : colors.textMuted, fontWeight: '700' }}>
               {allergies.length ? `${t('allergyLabel')}: ${allergies.join(', ')}` : noAllergyText}
             </T>
           </View>
           {precs.map((label) => (
-            <View key={label} style={{ flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: colors.white, borderRadius: 999, paddingHorizontal: space.s, paddingVertical: 4 }}>
+            <View key={label} style={{ flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: colors.white, borderRadius: radius.pill, paddingHorizontal: space.s, paddingVertical: 4 }}>
               <Ionicons name="shield-half-outline" size={16} color={colors.warning} />
               <T variant="small" style={{ color: colors.warning, fontWeight: '700' }}>{label}</T>
             </View>
@@ -57,7 +57,7 @@ export function PatientBanner<V extends string>({ p, tabs, tab, onTab }: { p: Ba
             return (
               <Pressable key={o.value} accessibilityRole="tab" accessibilityState={{ selected: on }} onPress={() => onTab(o.value)}
                 style={{ minHeight: MIN_TOUCH, justifyContent: 'center', borderBottomWidth: 3, borderBottomColor: on ? colors.white : 'transparent' }}>
-                <T variant="label" style={{ color: on ? colors.white : 'rgba(255,255,255,0.7)' }}>{o.label}</T>
+                <T variant="label" style={{ color: on ? colors.white : colors.onNavyMuted }}>{o.label}</T>
               </Pressable>
             );
           })}

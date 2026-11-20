@@ -8,13 +8,14 @@ import { canOpen } from '../auth/roles';
 import { useI18n } from '../i18n';
 import { Badge, Button, Field, ProblemView, T } from './components';
 import { space } from './theme';
+import { formatDate } from './format';
 
 /**
  * Clinician acknowledgement of a completed result: POST lab-results/{id}/acknowledgements with If-Match = the order version the
  * clinician saw (412 if the result changed meanwhile) and an Idempotency-Key reused on retry.
  */
 export function ResultAck({ order }: { order: LabOrder }) {
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
   const { ep, user } = useApp();
   const qc = useQueryClient();
   const roles = user?.roles ?? [];
@@ -33,7 +34,7 @@ export function ResultAck({ order }: { order: LabOrder }) {
       {acks.data?.items.map((a) => (
         <View key={a.id} style={{ flexDirection: 'row', gap: space.s, alignItems: 'center' }}>
           <Badge text={t('acknowledged')} tone="success" />
-          <T variant="small" muted num>{new Date(a.acknowledgedAt).toLocaleString()}{a.note ? ` · ${a.note}` : ''}</T>
+          <T variant="small" muted num>{formatDate(a.acknowledgedAt, lang, 'dateTime')}{a.note ? ` · ${a.note}` : ''}</T>
         </View>
       ))}
       {canOpen(roles, 'resultAck') && !mine ? (
