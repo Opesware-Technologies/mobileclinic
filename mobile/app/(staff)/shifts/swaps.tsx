@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Stack } from 'expo-router';
 import { useState } from 'react';
 import { useApp } from '../../../src/AppProvider';
-import { Badge, Button, Card, Empty, Field, KeyValue, QueryView, Screen, Section, TabStrip } from '../../../src/ui/components';
+import { Badge, Button, Card, Empty, Field, KeyValue, ProblemView, QueryView, Screen, Section, TabStrip } from '../../../src/ui/components';
 import { shiftEndpoints, type ShiftSwap, type SwapAction } from '../../../src/shifts/api';
 import { dateLabel } from '../../../src/shifts/logic';
 import { useSt } from '../../../src/shifts/strings';
@@ -50,7 +50,7 @@ function SwapCard({ r, box }: { r: ShiftSwap; box: Box }) {
         <Button title={s('approve')} busy={act.isPending} onPress={() => act.mutate('approval')} />
         <Button kind="danger" title={s('reject')} disabled={!note.trim()} onPress={() => act.mutate('rejection')} />
       </Section> : null}
-      {act.error ? <Empty text={String((act.error as Error).message)} icon="alert-circle-outline" /> : null}
+      {act.error ? <ProblemView error={act.error} /> : null}
     </Card>
   );
 }

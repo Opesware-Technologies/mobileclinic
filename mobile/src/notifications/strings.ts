@@ -9,7 +9,7 @@ export const notifEn = {
   fromClinic: 'Sent by your clinic', needsAttention: 'Needs your attention', reminders: 'Reminders',
   patientGap: 'Built from your messages, results, visits and bills. Reminders sent by SMS are listed for reference.',
   unreadBadge: 'New',
-  grpMyWork: 'My work', grpClinical: 'Clinical', grpAccount: 'Account & settings', grpMyCare: 'My care',
+  grpMyWork: 'My work', grpClinical: 'Clinical', grpAccount: 'Account & settings', grpMyCare: 'My care', identityServer: 'Sign-in server',
 };
 export type NotifKey = keyof typeof notifEn;
 export const notifFr: Record<NotifKey, string> = {
@@ -20,7 +20,7 @@ export const notifFr: Record<NotifKey, string> = {
   fromClinic: 'Envoyé par votre clinique', needsAttention: 'À traiter', reminders: 'Rappels',
   patientGap: 'Construit à partir de vos messages, résultats, rendez-vous et factures. Les rappels envoyés par SMS sont listés pour information.',
   unreadBadge: 'Nouveau',
-  grpMyWork: 'Mon travail', grpClinical: 'Clinique', grpAccount: 'Compte et réglages', grpMyCare: 'Mes soins',
+  grpMyWork: 'Mon travail', grpClinical: 'Clinique', grpAccount: 'Compte et réglages', grpMyCare: 'Mes soins', identityServer: 'Serveur de connexion',
 };
 export function notifText(lang: Lang, key: NotifKey, vars?: Record<string, string | number>): string {
   let s = (lang === 'fr' ? notifFr : notifEn)[key];

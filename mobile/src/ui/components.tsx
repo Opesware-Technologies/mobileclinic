@@ -131,8 +131,8 @@ export function GlassBackground() {
 }
 
 /** primary filled navy · secondary tinted · tertiary text · destructive red. 50 pt (44 compact), spinner keeps width. */
-export function Button({ title, onPress, kind = 'primary', disabled, busy, haptic, style, accessibilityHint, compact, icon }: {
-  title: string; onPress: () => void; kind?: 'primary' | 'secondary' | 'tertiary' | 'danger' | 'ghost'; disabled?: boolean; busy?: boolean;
+export function Button({ title, onPress, kind = 'primary', disabled, busy, haptic, style, accessibilityHint, accessibilityLabel, compact, icon }: {
+  title: string; accessibilityLabel?: string; onPress: () => void; kind?: 'primary' | 'secondary' | 'tertiary' | 'danger' | 'ghost'; disabled?: boolean; busy?: boolean;
   haptic?: boolean; style?: StyleProp<ViewStyle>; accessibilityHint?: string; compact?: boolean; icon?: IconName;
 }) {
   const k = kind === 'ghost' ? 'tertiary' : kind;
@@ -143,14 +143,14 @@ export function Button({ title, onPress, kind = 'primary', disabled, busy, hapti
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={title}
+      accessibilityLabel={accessibilityLabel ?? title}
       accessibilityState={{ disabled: !!disabled || !!busy, busy: !!busy }}
       accessibilityHint={accessibilityHint}
       disabled={disabled || busy}
-      hitSlop={compact ? 4 : undefined}
+      hitSlop={undefined}
       onPress={() => { if (haptic) Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => undefined); onPress(); }}
       style={({ pressed }) => [
-        styles.button, { minHeight: compact ? 36 : BUTTON_HEIGHT, paddingVertical: space.xs, backgroundColor: bg, opacity: disabled && !off ? 0.4 : pressed ? 0.85 : 1 },
+        styles.button, { minHeight: compact ? MIN_TOUCH : BUTTON_HEIGHT, paddingVertical: space.xs, backgroundColor: bg, opacity: disabled && !off ? 0.4 : pressed ? 0.85 : 1 },
         compact && { flexGrow: 0, paddingHorizontal: space.l, borderRadius: radius.button },
         k === 'secondary' && { borderWidth: 1, borderColor: colors.border },
         k === 'tertiary' && { paddingHorizontal: space.s }, style,
