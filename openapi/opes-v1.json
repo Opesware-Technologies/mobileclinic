@@ -18909,7 +18909,8 @@
                 "scheduled",
                 "active",
                 "completed",
-                "absent"
+                "absent",
+                "reassigned"
               ]
             }
           },
@@ -19185,6 +19186,1608 @@
           }
         },
         "summary": "markStaffShiftAbsent"
+      }
+    },
+    "/api/v1/workforce/my-shifts": {
+      "get": {
+        "tags": [
+          "workforce"
+        ],
+        "operationId": "listMyShifts",
+        "x-opes-product": "hr-payroll",
+        "description": "Every staff role (admin, clinician, triage_nurse, pharmacist, cashier, lab_technician, radiographer, hr_payroll, accountant, research_officer), own records only. when=upcoming (default, soonest first), past (newest first) or range (from/to required, at most 62 days, for the calendar). Cancelled and reassigned shifts are left out of upcoming and range.",
+        "parameters": [
+          {
+            "name": "when",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "upcoming",
+                "past",
+                "range"
+              ]
+            }
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/Cursor"
+          },
+          {
+            "$ref": "#/components/parameters/Limit"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Page",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MyShiftPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "listMyShifts"
+      }
+    },
+    "/api/v1/workforce/my-shifts/today": {
+      "get": {
+        "tags": [
+          "workforce"
+        ],
+        "operationId": "getMyShiftToday",
+        "x-opes-product": "hr-payroll",
+        "description": "Every staff role (admin, clinician, triage_nurse, pharmacist, cashier, lab_technician, radiographer, hr_payroll, accountant, research_officer), own records only. The in-progress or next shift overlapping [from, to) (the device's local day), with colleagues on the same shift (names only).",
+        "parameters": [
+          {
+            "name": "from",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Today",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MyShiftToday"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "getMyShiftToday"
+      }
+    },
+    "/api/v1/workforce/my-shifts/hours": {
+      "get": {
+        "tags": [
+          "workforce"
+        ],
+        "operationId": "getMyShiftHours",
+        "x-opes-product": "hr-payroll",
+        "description": "Every staff role (admin, clinician, triage_nurse, pharmacist, cashier, lab_technician, radiographer, hr_payroll, accountant, research_officer), own records only. Scheduled and worked minutes of shifts overlapping [from, to) (at most 62 days), clipped to the window.",
+        "parameters": [
+          {
+            "name": "from",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Totals",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MyShiftHours"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "getMyShiftHours"
+      }
+    },
+    "/api/v1/workforce/my-shifts/{id}": {
+      "get": {
+        "tags": [
+          "workforce"
+        ],
+        "operationId": "getMyShift",
+        "x-opes-product": "hr-payroll",
+        "description": "Every staff role (admin, clinician, triage_nurse, pharmacist, cashier, lab_technician, radiographer, hr_payroll, accountant, research_officer), own records only. Detail with attendance, late / early flags (only when the tenant set grace periods) and colleagues (names only).",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Detail",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MyShiftDetail"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "getMyShift"
+      }
+    },
+    "/api/v1/workforce/my-shifts/{id}/clock-in": {
+      "post": {
+        "tags": [
+          "workforce"
+        ],
+        "operationId": "clockInMyShift",
+        "x-opes-product": "hr-payroll",
+        "description": "Every staff role (admin, clinician, triage_nurse, pharmacist, cashier, lab_technician, radiographer, hr_payroll, accountant, research_officer), own records only. Only when the tenant enabled clock in / out (409 otherwise). Records the device time and the server time; scheduled -> active. Audited CLOCK_IN_SHIFT.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Current version (409 when it moved)"
+          },
+          {
+            "$ref": "#/components/parameters/IdempotencyKeyRequired"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ClockRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Updated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MyShiftDetail"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "clockInMyShift"
+      }
+    },
+    "/api/v1/workforce/my-shifts/{id}/clock-out": {
+      "post": {
+        "tags": [
+          "workforce"
+        ],
+        "operationId": "clockOutMyShift",
+        "x-opes-product": "hr-payroll",
+        "description": "Every staff role (admin, clinician, triage_nurse, pharmacist, cashier, lab_technician, radiographer, hr_payroll, accountant, research_officer), own records only. active -> completed; device and server time. Audited CLOCK_OUT_SHIFT.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Current version (409 when it moved)"
+          },
+          {
+            "$ref": "#/components/parameters/IdempotencyKeyRequired"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ClockRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Updated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MyShiftDetail"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "clockOutMyShift"
+      }
+    },
+    "/api/v1/workforce/my-shifts/{id}/swap-options": {
+      "get": {
+        "tags": [
+          "workforce"
+        ],
+        "operationId": "listMyShiftSwapOptions",
+        "x-opes-product": "hr-payroll",
+        "description": "Every staff role (admin, clinician, triage_nurse, pharmacist, cashier, lab_technician, radiographer, hr_payroll, accountant, research_officer), own records only. Colleagues of the same role at the shift's facility (names only) and their upcoming scheduled shifts within 14 days.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Options",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SwapOptions"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "listMyShiftSwapOptions"
+      }
+    },
+    "/api/v1/workforce/my-shifts/{id}/swap-requests": {
+      "post": {
+        "tags": [
+          "workforce"
+        ],
+        "operationId": "requestMyShiftSwap",
+        "x-opes-product": "hr-payroll",
+        "description": "Every staff role (admin, clinician, triage_nurse, pharmacist, cashier, lab_technician, radiographer, hr_payroll, accountant, research_officer), own records only. Swap (with a colleague's shift) or cover request for an upcoming scheduled shift; same role only; one open request per shift. The colleague is notified. Audited REQUEST_SHIFT_SWAP.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/IdempotencyKeyRequired"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ShiftSwapRequestBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Requested",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShiftSwap"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "requestMyShiftSwap"
+      }
+    },
+    "/api/v1/workforce/shift-swaps": {
+      "get": {
+        "tags": [
+          "workforce"
+        ],
+        "operationId": "listShiftSwaps",
+        "x-opes-product": "hr-payroll",
+        "description": "Every staff role (admin, clinician, triage_nurse, pharmacist, cashier, lab_technician, radiographer, hr_payroll, accountant, research_officer), own records only. box=mine (default) or incoming; box=approvals: admin or hr_payroll (maker-checker: never a party to the request). (default status pending_approval, within the caller's facilities).",
+        "parameters": [
+          {
+            "name": "box",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "mine",
+                "incoming",
+                "approvals"
+              ]
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "pending_colleague",
+                "pending_approval",
+                "approved",
+                "rejected",
+                "declined",
+                "cancelled"
+              ]
+            }
+          },
+          {
+            "$ref": "#/components/parameters/Cursor"
+          },
+          {
+            "$ref": "#/components/parameters/Limit"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Page",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShiftSwapPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "listShiftSwaps"
+      }
+    },
+    "/api/v1/workforce/shift-swaps/{id}": {
+      "get": {
+        "tags": [
+          "workforce"
+        ],
+        "operationId": "getShiftSwap",
+        "x-opes-product": "hr-payroll",
+        "description": "Every staff role (admin, clinician, triage_nurse, pharmacist, cashier, lab_technician, radiographer, hr_payroll, accountant, research_officer), own records only. A party to the request, or an approver of its facility.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShiftSwap"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "getShiftSwap"
+      }
+    },
+    "/api/v1/workforce/shift-swaps/{id}/acceptance": {
+      "post": {
+        "tags": [
+          "workforce"
+        ],
+        "operationId": "acceptShiftSwap",
+        "x-opes-product": "hr-payroll",
+        "description": "Every staff role (admin, clinician, triage_nurse, pharmacist, cashier, lab_technician, radiographer, hr_payroll, accountant, research_officer), own records only. The colleague accepts: pending_colleague -> pending_approval (approvers notified). Audited RESPOND_SHIFT_SWAP.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Current version (409 when it moved)"
+          },
+          {
+            "$ref": "#/components/parameters/IdempotencyKeyRequired"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Updated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShiftSwap"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "acceptShiftSwap"
+      }
+    },
+    "/api/v1/workforce/shift-swaps/{id}/declination": {
+      "post": {
+        "tags": [
+          "workforce"
+        ],
+        "operationId": "declineShiftSwap",
+        "x-opes-product": "hr-payroll",
+        "description": "Every staff role (admin, clinician, triage_nurse, pharmacist, cashier, lab_technician, radiographer, hr_payroll, accountant, research_officer), own records only. The colleague declines. Audited RESPOND_SHIFT_SWAP.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Current version (409 when it moved)"
+          },
+          {
+            "$ref": "#/components/parameters/IdempotencyKeyRequired"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Updated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShiftSwap"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "declineShiftSwap"
+      }
+    },
+    "/api/v1/workforce/shift-swaps/{id}/cancellation": {
+      "post": {
+        "tags": [
+          "workforce"
+        ],
+        "operationId": "cancelShiftSwap",
+        "x-opes-product": "hr-payroll",
+        "description": "Every staff role (admin, clinician, triage_nurse, pharmacist, cashier, lab_technician, radiographer, hr_payroll, accountant, research_officer), own records only. The requester withdraws an open request. Audited CANCEL_SHIFT_SWAP.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Current version (409 when it moved)"
+          },
+          {
+            "$ref": "#/components/parameters/IdempotencyKeyRequired"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Updated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShiftSwap"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "cancelShiftSwap"
+      }
+    },
+    "/api/v1/workforce/shift-swaps/{id}/approval": {
+      "post": {
+        "tags": [
+          "workforce"
+        ],
+        "operationId": "approveShiftSwap",
+        "x-opes-product": "hr-payroll",
+        "description": "admin or hr_payroll (maker-checker: never a party to the request). pending_approval -> approved: the original shift(s) become reassigned and the colleague's new shift(s) are created (409 on overlap). Audited APPROVE_SHIFT_SWAP.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Current version (409 when it moved)"
+          },
+          {
+            "$ref": "#/components/parameters/IdempotencyKeyRequired"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DecisionNote"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Updated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShiftSwap"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "approveShiftSwap"
+      }
+    },
+    "/api/v1/workforce/shift-swaps/{id}/rejection": {
+      "post": {
+        "tags": [
+          "workforce"
+        ],
+        "operationId": "rejectShiftSwap",
+        "x-opes-product": "hr-payroll",
+        "description": "admin or hr_payroll (maker-checker: never a party to the request). Rejects with a note. Audited REJECT_SHIFT_SWAP.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Current version (409 when it moved)"
+          },
+          {
+            "$ref": "#/components/parameters/IdempotencyKeyRequired"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DecisionNote"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Updated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShiftSwap"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "rejectShiftSwap"
+      }
+    },
+    "/api/v1/workforce/my-time-off": {
+      "get": {
+        "tags": [
+          "workforce"
+        ],
+        "operationId": "listMyTimeOff",
+        "x-opes-product": "hr-payroll",
+        "description": "Every staff role (admin, clinician, triage_nurse, pharmacist, cashier, lab_technician, radiographer, hr_payroll, accountant, research_officer), own records only. Newest first. No leave module exists: requests are stored for HR approval.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Cursor"
+          },
+          {
+            "$ref": "#/components/parameters/Limit"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Page",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TimeOffRequestPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "listMyTimeOff"
+      },
+      "post": {
+        "tags": [
+          "workforce"
+        ],
+        "operationId": "requestMyTimeOff",
+        "x-opes-product": "hr-payroll",
+        "description": "Every staff role (admin, clinician, triage_nurse, pharmacist, cashier, lab_technician, radiographer, hr_payroll, accountant, research_officer), own records only. Request time off (at most 366 days). HR notified. Audited REQUEST_TIME_OFF.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdempotencyKeyRequired"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TimeOffRequestBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Requested",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TimeOffRequest"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "requestMyTimeOff"
+      }
+    },
+    "/api/v1/workforce/my-time-off/{id}/cancellation": {
+      "post": {
+        "tags": [
+          "workforce"
+        ],
+        "operationId": "cancelMyTimeOff",
+        "x-opes-product": "hr-payroll",
+        "description": "Every staff role (admin, clinician, triage_nurse, pharmacist, cashier, lab_technician, radiographer, hr_payroll, accountant, research_officer), own records only. Cancels a pending request. Audited CANCEL_TIME_OFF.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Current version (409 when it moved)"
+          },
+          {
+            "$ref": "#/components/parameters/IdempotencyKeyRequired"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Updated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TimeOffRequest"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "cancelMyTimeOff"
+      }
+    },
+    "/api/v1/workforce/time-off-requests": {
+      "get": {
+        "tags": [
+          "workforce"
+        ],
+        "operationId": "listTimeOffRequests",
+        "x-opes-product": "hr-payroll",
+        "description": "admin or hr_payroll (maker-checker: never a party to the request). Newest first.",
+        "parameters": [
+          {
+            "name": "status",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "pending",
+                "approved",
+                "rejected",
+                "cancelled"
+              ]
+            }
+          },
+          {
+            "$ref": "#/components/parameters/Cursor"
+          },
+          {
+            "$ref": "#/components/parameters/Limit"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Page",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TimeOffRequestPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "listTimeOffRequests"
+      }
+    },
+    "/api/v1/workforce/time-off-requests/{id}/approval": {
+      "post": {
+        "tags": [
+          "workforce"
+        ],
+        "operationId": "approveTimeOffRequest",
+        "x-opes-product": "hr-payroll",
+        "description": "admin or hr_payroll (maker-checker: never a party to the request). Decides a pending request (a rejection needs a note). Audited DECIDE_TIME_OFF.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Current version (409 when it moved)"
+          },
+          {
+            "$ref": "#/components/parameters/IdempotencyKeyRequired"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DecisionNote"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Updated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TimeOffRequest"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "approveTimeOffRequest"
+      }
+    },
+    "/api/v1/workforce/time-off-requests/{id}/rejection": {
+      "post": {
+        "tags": [
+          "workforce"
+        ],
+        "operationId": "rejectTimeOffRequest",
+        "x-opes-product": "hr-payroll",
+        "description": "admin or hr_payroll (maker-checker: never a party to the request). Decides a pending request (a rejection needs a note). Audited DECIDE_TIME_OFF.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Current version (409 when it moved)"
+          },
+          {
+            "$ref": "#/components/parameters/IdempotencyKeyRequired"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DecisionNote"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Updated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TimeOffRequest"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "rejectTimeOffRequest"
+      }
+    },
+    "/api/v1/workforce/my-unavailability": {
+      "get": {
+        "tags": [
+          "workforce"
+        ],
+        "operationId": "listMyUnavailability",
+        "x-opes-product": "hr-payroll",
+        "description": "Every staff role (admin, clinician, triage_nurse, pharmacist, cashier, lab_technician, radiographer, hr_payroll, accountant, research_officer), own records only. Active unavailable days in [from, to] (dates, at most 92 days).",
+        "parameters": [
+          {
+            "name": "from",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Days",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnavailabilityList"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "listMyUnavailability"
+      },
+      "post": {
+        "tags": [
+          "workforce"
+        ],
+        "operationId": "markMyUnavailability",
+        "x-opes-product": "hr-payroll",
+        "description": "Every staff role (admin, clinician, triage_nurse, pharmacist, cashier, lab_technician, radiographer, hr_payroll, accountant, research_officer), own records only. Marks a day unavailable for HR planning (one active per day). Audited RECORD_UNAVAILABILITY.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdempotencyKeyRequired"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UnavailabilityBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Recorded",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Unavailability"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "markMyUnavailability"
+      }
+    },
+    "/api/v1/workforce/my-unavailability/{id}/withdrawal": {
+      "post": {
+        "tags": [
+          "workforce"
+        ],
+        "operationId": "withdrawMyUnavailability",
+        "x-opes-product": "hr-payroll",
+        "description": "Every staff role (admin, clinician, triage_nurse, pharmacist, cashier, lab_technician, radiographer, hr_payroll, accountant, research_officer), own records only. Withdraws (never deletes). Audited WITHDRAW_UNAVAILABILITY.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Current version (409 when it moved)"
+          },
+          {
+            "$ref": "#/components/parameters/IdempotencyKeyRequired"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Updated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Unavailability"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "withdrawMyUnavailability"
+      }
+    },
+    "/api/v1/workforce/staff-unavailability": {
+      "get": {
+        "tags": [
+          "workforce"
+        ],
+        "operationId": "listStaffUnavailability",
+        "x-opes-product": "hr-payroll",
+        "description": "admin or hr_payroll (maker-checker: never a party to the request). Everyone's active unavailable days in [from, to] for planning.",
+        "parameters": [
+          {
+            "name": "from",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Days",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnavailabilityList"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "listStaffUnavailability"
+      }
+    },
+    "/api/v1/workforce/shift-self-service-config": {
+      "get": {
+        "tags": [
+          "workforce"
+        ],
+        "operationId": "getShiftSelfServiceConfig",
+        "x-opes-product": "hr-payroll",
+        "description": "Every staff role (admin, clinician, triage_nurse, pharmacist, cashier, lab_technician, radiographer, hr_payroll, accountant, research_officer), own records only. The tenant's settings (version 0 = never set: everything off).",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Settings",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShiftSelfServiceConfig"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "getShiftSelfServiceConfig"
+      },
+      "put": {
+        "tags": [
+          "workforce"
+        ],
+        "operationId": "setShiftSelfServiceConfig",
+        "x-opes-product": "hr-payroll",
+        "description": "admin or hr_payroll. If-Match = current version (0 the first time). Audited UPDATE_SYSTEM_CONFIG.",
+        "parameters": [
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Current version (409 when it moved)"
+          },
+          {
+            "$ref": "#/components/parameters/IdempotencyKeyRequired"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ShiftSelfServiceConfigBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Settings",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShiftSelfServiceConfig"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "setShiftSelfServiceConfig"
       }
     },
     "/api/v1/workforce/staff-credentials": {
@@ -106160,7 +107763,8 @@
               "scheduled",
               "active",
               "completed",
-              "absent"
+              "absent",
+              "reassigned"
             ]
           },
           "version": {
@@ -106186,6 +107790,745 @@
               "string",
               "null"
             ]
+          }
+        }
+      },
+      "MyShift": {
+        "type": "object",
+        "required": [
+          "id",
+          "startTime",
+          "endTime",
+          "role",
+          "assignedArea",
+          "status",
+          "version"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "facilityId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "startTime": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "endTime": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "role": {
+            "type": "string"
+          },
+          "assignedArea": {
+            "type": "string",
+            "description": "Ward / unit"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "scheduled",
+              "active",
+              "completed",
+              "absent",
+              "reassigned"
+            ]
+          },
+          "version": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "MyShiftPage": {
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MyShift"
+            }
+          },
+          "nextCursor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "ShiftAttendance": {
+        "type": "object",
+        "properties": {
+          "clockInDeviceAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "clockInServerAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "clockOutDeviceAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "clockOutServerAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          }
+        }
+      },
+      "ShiftAttendanceFlags": {
+        "type": "object",
+        "description": "null = the tenant set no grace period (flag not shown) or the event has not happened",
+        "properties": {
+          "late": {
+            "type": [
+              "boolean",
+              "null"
+            ]
+          },
+          "lateMinutes": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "earlyLeave": {
+            "type": [
+              "boolean",
+              "null"
+            ]
+          },
+          "earlyLeaveMinutes": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          }
+        }
+      },
+      "MyShiftDetail": {
+        "type": "object",
+        "required": [
+          "shift",
+          "flags",
+          "colleagues",
+          "clockEnabled",
+          "canClockIn",
+          "canClockOut"
+        ],
+        "properties": {
+          "shift": {
+            "$ref": "#/components/schemas/MyShift"
+          },
+          "attendance": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/ShiftAttendance"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "flags": {
+            "$ref": "#/components/schemas/ShiftAttendanceFlags"
+          },
+          "colleagues": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "description": "Display name only"
+            }
+          },
+          "clockEnabled": {
+            "type": "boolean"
+          },
+          "canClockIn": {
+            "type": "boolean"
+          },
+          "canClockOut": {
+            "type": "boolean"
+          }
+        }
+      },
+      "MyShiftToday": {
+        "type": "object",
+        "properties": {
+          "shift": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/MyShiftDetail"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        }
+      },
+      "MyShiftHours": {
+        "type": "object",
+        "required": [
+          "from",
+          "to",
+          "scheduledMinutes",
+          "workedMinutes",
+          "shiftCount"
+        ],
+        "properties": {
+          "from": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "to": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "scheduledMinutes": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "workedMinutes": {
+            "type": "integer",
+            "format": "int64",
+            "description": "From clock in/out server times"
+          },
+          "shiftCount": {
+            "type": "integer"
+          }
+        }
+      },
+      "ClockRequest": {
+        "type": "object",
+        "properties": {
+          "deviceTime": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "The device clock as reported; the server time is always recorded"
+          }
+        }
+      },
+      "SwapOptions": {
+        "type": "object",
+        "required": [
+          "colleagues"
+        ],
+        "properties": {
+          "colleagues": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "userId",
+                "name",
+                "shifts"
+              ],
+              "properties": {
+                "userId": {
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "shifts": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string"
+                      },
+                      "startTime": {
+                        "type": "string",
+                        "format": "date-time"
+                      },
+                      "endTime": {
+                        "type": "string",
+                        "format": "date-time"
+                      },
+                      "assignedArea": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "ShiftSwapRequestBody": {
+        "type": "object",
+        "required": [
+          "kind",
+          "targetUserId"
+        ],
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "swap",
+              "cover"
+            ]
+          },
+          "targetUserId": {
+            "type": "string"
+          },
+          "targetShiftId": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Required for a swap, absent for a cover"
+          },
+          "reason": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 500
+          }
+        }
+      },
+      "ShiftSwap": {
+        "type": "object",
+        "required": [
+          "id",
+          "kind",
+          "requesterShiftId",
+          "requesterName",
+          "targetUserName",
+          "status",
+          "createdAt",
+          "version"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "facilityId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "swap",
+              "cover"
+            ]
+          },
+          "requesterShiftId": {
+            "type": "string"
+          },
+          "requesterName": {
+            "type": "string"
+          },
+          "targetUserName": {
+            "type": "string"
+          },
+          "targetShiftId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "reason": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "pending_colleague",
+              "pending_approval",
+              "approved",
+              "rejected",
+              "declined",
+              "cancelled"
+            ]
+          },
+          "respondedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "decidedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "decisionNote": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "version": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "ShiftSwapPage": {
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ShiftSwap"
+            }
+          },
+          "nextCursor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "DecisionNote": {
+        "type": "object",
+        "properties": {
+          "note": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 500,
+            "description": "Required for a rejection"
+          }
+        }
+      },
+      "TimeOffRequestBody": {
+        "type": "object",
+        "required": [
+          "startDate",
+          "endDate"
+        ],
+        "properties": {
+          "startDate": {
+            "type": "string",
+            "format": "date"
+          },
+          "endDate": {
+            "type": "string",
+            "format": "date"
+          },
+          "reason": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 500
+          }
+        }
+      },
+      "TimeOffRequest": {
+        "type": "object",
+        "required": [
+          "id",
+          "startDate",
+          "endDate",
+          "status",
+          "createdAt",
+          "version"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "requesterName": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "startDate": {
+            "type": "string",
+            "format": "date"
+          },
+          "endDate": {
+            "type": "string",
+            "format": "date"
+          },
+          "reason": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "pending",
+              "approved",
+              "rejected",
+              "cancelled"
+            ]
+          },
+          "decidedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "decisionNote": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "version": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "TimeOffRequestPage": {
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TimeOffRequest"
+            }
+          },
+          "nextCursor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "UnavailabilityBody": {
+        "type": "object",
+        "required": [
+          "day"
+        ],
+        "properties": {
+          "day": {
+            "type": "string",
+            "format": "date"
+          },
+          "note": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 300
+          }
+        }
+      },
+      "Unavailability": {
+        "type": "object",
+        "required": [
+          "id",
+          "day",
+          "status",
+          "createdAt",
+          "version"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "day": {
+            "type": "string",
+            "format": "date"
+          },
+          "note": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "active",
+              "withdrawn"
+            ]
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "version": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "UnavailabilityList": {
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Unavailability"
+            }
+          }
+        }
+      },
+      "ShiftSelfServiceConfigBody": {
+        "type": "object",
+        "properties": {
+          "clockEnabled": {
+            "type": "boolean"
+          },
+          "clockInOpensMinutes": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 0,
+            "maximum": 1440,
+            "description": "null = clock-in any time before the shift ends"
+          },
+          "lateGraceMinutes": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 0,
+            "maximum": 720,
+            "description": "null = no late flag"
+          },
+          "earlyLeaveGraceMinutes": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 0,
+            "maximum": 720,
+            "description": "null = no early-leave flag"
+          },
+          "reminderLeadMinutes": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 1,
+            "maximum": 10080,
+            "description": "null = no reminder"
+          }
+        }
+      },
+      "ShiftSelfServiceConfig": {
+        "type": "object",
+        "required": [
+          "clockEnabled",
+          "version"
+        ],
+        "properties": {
+          "clockEnabled": {
+            "type": "boolean"
+          },
+          "clockInOpensMinutes": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 0,
+            "maximum": 1440,
+            "description": "null = clock-in any time before the shift ends"
+          },
+          "lateGraceMinutes": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 0,
+            "maximum": 720,
+            "description": "null = no late flag"
+          },
+          "earlyLeaveGraceMinutes": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 0,
+            "maximum": 720,
+            "description": "null = no early-leave flag"
+          },
+          "reminderLeadMinutes": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 1,
+            "maximum": 10080,
+            "description": "null = no reminder"
+          },
+          "updatedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "version": {
+            "type": "integer",
+            "format": "int64",
+            "description": "0 = never set (everything off)"
           }
         }
       },
