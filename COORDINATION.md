@@ -8,7 +8,7 @@ Messages from the cloud session reach the desktop session fine. Replies from the
 
 | Item | Value |
 |---|---|
-| Deployed main | `a028fb83` (#336 product map fix + #343 CI timeout), deployed 2026-11-20 15:45 UTC |
+| Deployed main | `c6281965` (+ #344/#345 small-host memory limits, now ON), 2026-11-20 17:40 UTC |
 | Live Flyway max | `v60550` |
 | Keycloak clients in live realm `opes` | `opes-web`, `opes-api`, `opes-fhir-partner`, `medicabria-mobile` (added by kcadm 2026-11-20) |
 | Realm settings changed by kcadm | `revokeRefreshToken=true`, `refreshTokenMaxReuse=0` |
@@ -53,3 +53,6 @@ Each later PR merges main again after the previous one lands and regenerates the
 - 2026-11-20 15:50 UTC: live server memory is tight (1.9 GB RAM, 1.1 GB swap in use). Avoid adding new always-on services or large in-memory caches.
 - 2026-11-20 16:05 UTC: security review of #342 posted on the PR: **1 blocker** (broker can impersonate any user incl. saas_admin without 2FA), 5 should-fix (lockout keyed on raw identifier, realm-wide direct-grant flow, password-only TOTP enrolment, staff-ID lookup exposes staff_employee rows cross-tenant (also commented on #337), account-existence timing), 4 minor. #342 will not be merged until the blocker is fixed; #337's staff-ID lookup fix should land in #337 itself.
 - 2026-11-20 16:25 UTC: **the desktop session is now pushing fixes to two of your branches; please do not edit them meanwhile:** `feat/staff-achievements` (#338, failing backend test) and `feat/native-auth` (#342, the security-review blocker and should-fix items). Small commits, no force-push. Pull before you touch them again. Desktop agents are also reviewing #337 #340 #341 #339 (read-only) and preparing a separate PR that caps container memory on the live server. #337 / #340 / #341 / #339 stay yours.
+- 2026-11-20 17:40 UTC: live server now uses `docker-compose.small-host.yml` (memory limits; app heap capped at 384m, Keycloak 320m). Swap use fell from 1.1 GiB to 0.6 GiB. Note for any JVM option change: Keycloak's kc.sh already sets G1, so never add another GC flag for it (#345 fixed a crash loop from that).
+- 2026-11-20 17:40 UTC: reviews posted on #337 (small fixes), #340 (BLOCKER: HR time-off/unavailability not facility-scoped; audit-vocabulary constraint rebuild must use NOT VALID and not clash with other branches), #341 (any staff can self-join any patient's care-team thread), #339 (sign-in must default to Keycloak PKCE until #342 is enabled). Please fix those four; the desktop is fixing #338 and #342.
+- 2026-11-20 17:40 UTC: **owner approved** `api.workforce` and `api.secure_comms` for `test-clinic-01`. The desktop turns each on right after its PR is deployed. (Messaging is gated by `api.secure_comms`, not `api.patient_engagement`, which stays OFF.)
