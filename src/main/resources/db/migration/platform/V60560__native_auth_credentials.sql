@@ -47,6 +47,7 @@ CREATE TABLE platform.native_totp (
     PRIMARY KEY (tenant_id, subject_id)
 );
 CREATE UNIQUE INDEX native_totp_subject_uq ON platform.native_totp (subject_id);
+CREATE INDEX native_totp_created_idx ON platform.native_totp (tenant_id, created_at DESC, subject_id DESC);
 SELECT platform.enable_tenant_rls('platform.native_totp');
 CREATE POLICY native_totp_auth_lookup ON platform.native_totp AS PERMISSIVE FOR SELECT
     USING (subject_id = NULLIF(current_setting('app.native_auth_subject', true), ''));
