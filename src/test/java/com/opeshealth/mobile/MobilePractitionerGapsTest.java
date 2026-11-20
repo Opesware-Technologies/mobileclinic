@@ -310,7 +310,7 @@ class MobilePractitionerGapsTest {
 
         // the ordering clinician names a covering clinician; another clinician cannot name covers for someone else
         assertThat(fail(() -> loop.createCover(other, new com.opeshealth.outpatient_clinical.application.mobile.ResultLoopService.CoverInput("u-clinician-ten_mp3", "cl-other", "covering", null, null), "cl-cv-x")))
-                .isEqualTo(Kind.FORBIDDEN);
+                .isEqualTo(Kind.UNPROCESSABLE);
         assertThat(fail(() -> loop.createCover(orderer, new com.opeshealth.outpatient_clinical.application.mobile.ResultLoopService.CoverInput(null, "u-clinician-ten_mp3", "covering", null, null), "cl-cv-s")))
                 .isEqualTo(Kind.INVALID);
         var cin = new com.opeshealth.outpatient_clinical.application.mobile.ResultLoopService.CoverInput(null, "cl-cover", "covering", java.time.Instant.now().minus(java.time.Duration.ofDays(1)), null);

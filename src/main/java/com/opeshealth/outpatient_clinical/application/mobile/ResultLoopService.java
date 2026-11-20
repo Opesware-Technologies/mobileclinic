@@ -113,7 +113,7 @@ public class ResultLoopService {
         if (in == null) throw new Failure(Kind.INVALID, "request body is required");
         boolean admin = ctx.hasRole("admin");
         String principal = in.principal() == null || in.principal().isBlank() ? ctx.actorId() : in.principal().trim();
-        if (!admin && !principal.equals(ctx.actorId())) throw new Failure(Kind.FORBIDDEN, "a clinician can name covers only for their own results");
+        if (!admin && !principal.equals(ctx.actorId())) throw new Failure(Kind.UNPROCESSABLE, "a clinician can name covers only for their own results");
         if (principal.length() > 120) throw new Failure(Kind.INVALID, "principal too long");
         if (in.coverActor() == null || in.coverActor().isBlank() || in.coverActor().length() > 120) throw new Failure(Kind.INVALID, "coverActor is required");
         String cover = in.coverActor().trim();

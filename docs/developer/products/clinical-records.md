@@ -5528,7 +5528,7 @@ Flag api.mobile_practitioner (default OFF => 404). The role check runs before an
 Operation: `createResultCover`  
 Tag: mobile_practitioner
 
-Flag api.mobile_practitioner (default OFF => 404). The role check runs before any header, path or body validation. admin|clinician. Names a covering clinician or delegate who may acknowledge the principal's results while active. A clinician may only name covers for themselves. Idempotency-Key required; audited.
+Flag api.mobile_practitioner (default OFF => 404). The role check runs before any header, path or body validation. admin|clinician. Names a covering clinician or delegate who may acknowledge the principal's results while active. A clinician may only name covers for themselves (422 otherwise). Idempotency-Key required; audited.
 
 | Parameter | In | Required | Type |
 |---|---|---|---|
@@ -5551,6 +5551,7 @@ Request body: `ResultCoverRequest`
 | 403 | RFC 9457 problem details | ProblemDetail |
 | 404 | RFC 9457 problem details | ProblemDetail |
 | 409 | RFC 9457 problem details | ProblemDetail |
+| 422 | RFC 9457 problem details | ProblemDetail |
 | default | RFC 9457 problem details | ProblemDetail |
 
 ### `POST /api/v1/outpatient-clinical/result-covers/{id}/end`

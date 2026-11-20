@@ -4147,8 +4147,8 @@ def typed_mobile_practitioner(paths, schemas, tags):
         "get": {**oc, "operationId": "listResultCovers", "description": fl + "admin|clinician. Admin: every cover; clinician: covers where they are principal or cover. Newest first (max 200).",
                 "responses": {**jok("200", "Covers", ref("ResultCoverList")), "403": pr, "404": pr, "default": pr}},
         "post": {**oc, "operationId": "createResultCover", "description": fl + "admin|clinician. Names a covering clinician or delegate who may acknowledge the principal's results while active. "
-                 "A clinician may only name covers for themselves. Idempotency-Key required; audited.", "parameters": [idp], "requestBody": jbody("ResultCoverRequest"),
-                 "responses": {**jok("201", "Created", ref("ResultCover")), "400": pr, "403": pr, "404": pr, "409": pr, "default": pr}}}
+                 "A clinician may only name covers for themselves (422 otherwise). Idempotency-Key required; audited.", "parameters": [idp], "requestBody": jbody("ResultCoverRequest"),
+                 "responses": {**jok("201", "Created", ref("ResultCover")), "400": pr, "403": pr, "404": pr, "409": pr, "422": pr, "default": pr}}}
     paths["/api/v1/outpatient-clinical/result-covers/{id}/end"] = {"post": {**oc, "operationId": "endResultCover", "description": fl + "admin|clinician (the principal). Ends a cover; If-Match required.",
         "parameters": [{"name": "id", "in": "path", "required": True, "schema": s_("string", maxLength=120)}, {"name": "If-Match", "in": "header", "required": True, "schema": s_("integer", format="int64")}],
         "responses": {**jok("200", "Ended", ref("ResultCover")), "400": pr, "403": pr, "404": pr, "409": pr, "412": pr, "default": pr}}}
