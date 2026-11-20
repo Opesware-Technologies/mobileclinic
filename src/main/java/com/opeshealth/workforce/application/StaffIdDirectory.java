@@ -12,10 +12,10 @@ public interface StaffIdDirectory {
 
     Optional<StaffLogin> resolve(String staffId);
 
-    /** Normalises user input: trims and upper-cases; null when it cannot be a staff ID. */
+    /** Normalises user input: case-insensitive, with or without the dash ("pharm000123" -> "PHARM-000123"); null when it cannot be a staff ID. */
     static String normalise(String raw) {
         if (raw == null) return null;
-        String s = raw.trim().toUpperCase(java.util.Locale.ROOT);
-        return s.matches("^[A-Z]{2,6}-[0-9]{6,12}$") ? s : null;
+        var m = java.util.regex.Pattern.compile("^([A-Z]{2,6})-?([0-9]{6,12})$").matcher(raw.strip().toUpperCase(java.util.Locale.ROOT));
+        return m.matches() ? m.group(1) + "-" + m.group(2) : null;
     }
 }

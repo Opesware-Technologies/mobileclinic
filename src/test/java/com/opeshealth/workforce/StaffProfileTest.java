@@ -195,6 +195,7 @@ class StaffProfileTest {
         assertThat(fail(() -> prof.updateAdmin(nurse, me.id(), upd.profile().version(), new StaffProfileService.AdminInput(null, null, null, null, null, null, null), null)).kind()).isEqualTo(Kind.FORBIDDEN);
         // login by staff ID (pre-auth)
         assertThat(dir.resolve(" " + me.staffId().toLowerCase() + " ")).contains(new StaffIdDirectory.StaffLogin(t, me.staffId(), "sub-me"));
+        assertThat(dir.resolve(me.staffId().replace("-", "").toLowerCase())).isPresent();   // without dash
         assertThat(dir.resolve(far.staffId())).isEmpty();                           // not linked
         assertThat(dir.resolve("DROP TABLE")).isEmpty();
         // outbox event for the Keycloak attribute sync
