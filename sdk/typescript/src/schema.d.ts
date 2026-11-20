@@ -23069,6 +23069,170 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/orders-medication/emar/administrations/{id}/safety-check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * getEmarSafetyCheck
+         * @description Standards: five rights of medication administration (ISMP; Joint Commission NPSG.03.06.01; WHO Medication Without Harm), administration windows per CMS 42 CFR 482.23(c) and ISMP timing guidelines (clinic-configurable), high-alert list per ISMP List of High-Alert Medications in Acute Care Settings (2024) held as clinic data. Nurse, clinician or admin. High-alert flag (clinic list) and the allergy check (none | warning needs allergyOverrideReason | stop) for this administration.
+         */
+        get: operations["getEmarSafetyCheck"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/orders-medication/emar/administrations/{id}/witness": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * witnessEmarTask
+         * @description Standards: five rights of medication administration (ISMP; Joint Commission NPSG.03.06.01; WHO Medication Without Harm), administration windows per CMS 42 CFR 482.23(c) and ISMP timing guidelines (clinic-configurable), high-alert list per ISMP List of High-Alert Medications in Acute Care Settings (2024) held as clinic data. Nurse, clinician or admin. The second checker authenticates with their own eMAR PIN on the giver's device; the server verifies an active member of the tenant with clinician, triage_nurse or pharmacist role at the task's facility, not the giver, and returns a one-time token (5 min) bound to the task and giver. 5 wrong PINs lock it for 15 minutes.
+         */
+        post: operations["witnessEmarTask"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/orders-medication/emar/witness-pin": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * setEmarWitnessPin
+         * @description Standards: five rights of medication administration (ISMP; Joint Commission NPSG.03.06.01; WHO Medication Without Harm), administration windows per CMS 42 CFR 482.23(c) and ISMP timing guidelines (clinic-configurable), high-alert list per ISMP List of High-Alert Medications in Acute Care Settings (2024) held as clinic data. Clinician, triage nurse or pharmacist sets their own second-checker PIN (current PIN required to change it).
+         */
+        put: operations["setEmarWitnessPin"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/orders-medication/emar/witness-pins/{subjectId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * resetEmarWitnessPin
+         * @description Standards: five rights of medication administration (ISMP; Joint Commission NPSG.03.06.01; WHO Medication Without Harm), administration windows per CMS 42 CFR 482.23(c) and ISMP timing guidelines (clinic-configurable), high-alert list per ISMP List of High-Alert Medications in Acute Care Settings (2024) held as clinic data. Admin only. Clears a user's second-checker PIN.
+         */
+        delete: operations["resetEmarWitnessPin"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/orders-medication/emar/product-barcodes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * listEmarProductBarcodes
+         * @description Standards: five rights of medication administration (ISMP; Joint Commission NPSG.03.06.01; WHO Medication Without Harm), administration windows per CMS 42 CFR 482.23(c) and ISMP timing guidelines (clinic-configurable), high-alert list per ISMP List of High-Alert Medications in Acute Care Settings (2024) held as clinic data. Admin, clinician, nurse or pharmacist.
+         */
+        get: operations["listEmarProductBarcodes"];
+        put?: never;
+        /**
+         * addEmarProductBarcode
+         * @description Standards: five rights of medication administration (ISMP; Joint Commission NPSG.03.06.01; WHO Medication Without Harm), administration windows per CMS 42 CFR 482.23(c) and ISMP timing guidelines (clinic-configurable), high-alert list per ISMP List of High-Alert Medications in Acute Care Settings (2024) held as clinic data. Admin or pharmacist. Maps a medication barcode (GS1 GTIN; EAN-13/UPC-A normalised to GTIN-14) to a drug code.
+         */
+        post: operations["addEmarProductBarcode"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/orders-medication/emar/product-barcodes/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * removeEmarProductBarcode
+         * @description Standards: five rights of medication administration (ISMP; Joint Commission NPSG.03.06.01; WHO Medication Without Harm), administration windows per CMS 42 CFR 482.23(c) and ISMP timing guidelines (clinic-configurable), high-alert list per ISMP List of High-Alert Medications in Acute Care Settings (2024) held as clinic data. Admin or pharmacist. By the mapping id.
+         */
+        delete: operations["removeEmarProductBarcode"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/orders-medication/emar/administrations/{id}/receipt": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * getEmarAdministrationReceipt
+         * @description Standards: five rights of medication administration (ISMP; Joint Commission NPSG.03.06.01; WHO Medication Without Harm), administration windows per CMS 42 CFR 482.23(c) and ISMP timing guidelines (clinic-configurable), high-alert list per ISMP List of High-Alert Medications in Acute Care Settings (2024) held as clinic data. Nurse, clinician or admin. Event time vs server receive time and device clock skew of a recorded administration (C-05).
+         */
+        get: operations["getEmarAdministrationReceipt"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/orders-medication/emar/offline-reviews": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * reportEmarOfflineReview
+         * @description Standards: five rights of medication administration (ISMP; Joint Commission NPSG.03.06.01; WHO Medication Without Harm), administration windows per CMS 42 CFR 482.23(c) and ISMP timing guidelines (clinic-configurable), high-alert list per ISMP List of High-Alert Medications in Acute Care Settings (2024) held as clinic data. Nurse, clinician or admin. A refused offline write the nurse resolved on the device (C-06); admins are notified.
+         */
+        post: operations["reportEmarOfflineReview"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/orders-medication/emar/administrations/{id}/not-given": {
         parameters: {
             query?: never;
@@ -39147,6 +39311,13 @@ export interface components {
             route: string;
             /** @default false */
             timeCritical: boolean;
+            /**
+             * @description As-needed order
+             * @default false
+             */
+            prn: boolean;
+            /** @description Prescriber's minimum interval between PRN doses; only on a PRN order; never defaulted */
+            prnMinIntervalMinutes?: number | null;
             scheduledTimes: string[];
         };
         EmarOrder: {
@@ -39163,6 +39334,9 @@ export interface components {
             orderedBy?: string;
             /** Format: date-time */
             createdAt?: string;
+            prn?: boolean;
+            /** @description As written by the prescriber; null when not on the order */
+            prnMinIntervalMinutes?: number | null;
         };
         EmarTask: {
             id: string;
@@ -39187,20 +39361,119 @@ export interface components {
             tasks: components["schemas"]["EmarTask"][];
         };
         EmarAdministerRequest: {
-            /** @description What was scanned/read at the bedside (right patient) */
-            patientId: string;
-            drugCode: string;
+            /**
+             * @description How the patient was identified (C-02). manual_override needs identificationOverrideReason and is audited
+             * @enum {string}
+             */
+            identificationMethod: "wristband_scan" | "manual_override";
+            /** @description The scanned wristband code; the server resolves it to the patient (wristband_scan) */
+            wristbandCode?: string | null;
+            /** @description Only with manual_override */
+            patientId?: string | null;
+            identificationOverrideReason?: string | null;
+            /** @description The nurse confirmed two identifiers (name + DOB or MRN) with the patient */
+            identityConfirmed: boolean;
+            /** @description Medication barcode as scanned (GS1 element string, GTIN, or the clinic's unit-dose code); the server maps it to a drug and refuses a mismatch */
+            productBarcode?: string | null;
+            /** @description Required when no productBarcode; audited */
+            productOverrideReason?: string | null;
+            /** @description Only with productOverrideReason */
+            drugCode?: string | null;
             doseValue: number;
             doseUnit: string;
             route: string;
-            /** @description Required for a high-alert drug; must differ from the administering user */
+            /** @description High-alert drug: one-time token from POST .../witness after the second checker authenticated */
+            witnessToken?: string | null;
+            /**
+             * @deprecated
+             * @description Ignored: a free-text checker is no longer accepted; use witnessToken
+             */
             secondCheckerId?: string | null;
             /** @description Required when outside the administration window */
             lateReason?: string | null;
+            /** @description Required when the server raised an allergy warning */
+            allergyOverrideReason?: string | null;
+            /**
+             * Format: date-time
+             * @description Bedside event time captured on the device (C-05)
+             */
+            givenAt?: string | null;
+            /** Format: date-time */
+            deviceSentAt?: string | null;
+            recordedOffline?: boolean | null;
+            /** @description Offline high-alert double check, only with recordedOffline=true: the second checker (doctor or nurse) typed their PIN on the giver's device at the bedside; the server verifies it at sync (PIN lockout applies). A refusal leaves a pending offline review and notifies admins. */
+            offlineWitness?: {
+                witnessUserId: string;
+                /** Format: password */
+                pin: string;
+                /**
+                 * Format: date-time
+                 * @description Bedside time of the double check
+                 */
+                witnessedAt?: string | null;
+            } | null;
+        };
+        EmarSafetyCheck: {
+            taskId: string;
+            patientId: string;
+            highAlert: boolean;
+            highAlertLabel?: string | null;
+            /** @enum {string} */
+            allergyLevel: "none" | "warning" | "stop";
+            allergyMatches: string[];
+            allergiesRecorded: boolean;
+        };
+        EmarWitnessRequest: {
+            witnessUserId: string;
+            /** Format: password */
+            pin: string;
+        };
+        EmarWitnessGrant: {
+            witnessToken: string;
+            witnessUserId: string;
+            /** Format: date-time */
+            expiresAt: string;
+        };
+        EmarWitnessPinRequest: {
+            /**
+             * Format: password
+             * @description 6-12 digits
+             */
+            pin: string;
+            /** @description Required when a PIN is already set */
+            currentPin?: string | null;
+        };
+        EmarProductBarcodeRequest: {
+            barcode: string;
+            drugCode: string;
+            label?: string | null;
+            lotNumber?: string | null;
+            /** Format: date */
+            expiry?: string | null;
+        };
+        EmarProductBarcode: {
+            id: string;
+            barcode: string;
+            drugCode: string;
+            label: string;
+            lotNumber?: string | null;
+            /** Format: date */
+            expiry?: string | null;
+            createdBy?: string;
+            /** Format: date-time */
+            createdAt?: string;
         };
         EmarNotGivenRequest: {
-            /** @enum {string} */
-            status: "held" | "refused" | "omitted";
+            /** Format: date-time */
+            recordedAt?: string | null;
+            /** Format: date-time */
+            deviceSentAt?: string | null;
+            recordedOffline?: boolean | null;
+            /**
+             * @description Optional: derived from reasonCode
+             * @enum {string}
+             */
+            status?: "held" | "refused" | "omitted";
             /** @enum {string} */
             reasonCode: "clinical_hold" | "patient_npo" | "adverse_reaction_suspected" | "patient_refused" | "drug_unavailable" | "patient_off_unit" | "other";
             /** @description Required when reasonCode is other */
@@ -39232,6 +39505,36 @@ export interface components {
         EmarIsmpImport: {
             added: number;
             source: string;
+        };
+        EmarReceipt: {
+            /** Format: date-time */
+            receivedAt: string;
+            recordedOffline: boolean;
+            /** Format: int64 */
+            deviceClockSkewSeconds?: number | null;
+            clockSkewFlagged: boolean;
+        };
+        EmarOfflineReviewRequest: {
+            taskId?: string | null;
+            /** @enum {string} */
+            writeKind: "emar_administer" | "emar_not_given" | "triage";
+            idempotencyKey: string;
+            errorStatus?: number | null;
+            errorDetail?: string | null;
+            /** @enum {string} */
+            resolution: "documented_elsewhere" | "not_given" | "entered_in_error" | "other";
+            note?: string | null;
+            /** Format: date-time */
+            eventAt?: string | null;
+        };
+        EmarOfflineReview: {
+            id: string;
+            taskId?: string | null;
+            writeKind: string;
+            resolution: string;
+            reportedBy: string;
+            /** Format: date-time */
+            reportedAt: string;
         };
         ReferralRequest: {
             patientId: string;
@@ -40157,6 +40460,11 @@ export interface components {
             /** @description The clinic number */
             mrn: string;
             nationalHealthId?: string | null;
+            /**
+             * Format: date
+             * @description Second identifier next to the name; null when only an age is recorded
+             */
+            dateOfBirth?: string | null;
             allergies: string[];
             /** @description false means none recorded, NOT 'no known allergies' */
             allergiesRecorded: boolean;
@@ -83493,6 +83801,262 @@ export interface operations {
             404: components["responses"]["Problem"];
             409: components["responses"]["Problem"];
             422: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getEmarSafetyCheck: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EmarSafetyCheck"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    witnessEmarTask: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EmarWitnessRequest"];
+            };
+        };
+        responses: {
+            /** @description Granted */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EmarWitnessGrant"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            422: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    setEmarWitnessPin: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EmarWitnessPinRequest"];
+            };
+        };
+        responses: {
+            /** @description Saved */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            422: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    resetEmarWitnessPin: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                subjectId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Reset */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    listEmarProductBarcodes: {
+        parameters: {
+            query?: {
+                drugCode?: string;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description List */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EmarProductBarcode"][];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    addEmarProductBarcode: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EmarProductBarcodeRequest"];
+            };
+        };
+        responses: {
+            /** @description Added */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EmarProductBarcode"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    removeEmarProductBarcode: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Removed */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getEmarAdministrationReceipt: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EmarReceipt"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    reportEmarOfflineReview: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EmarOfflineReviewRequest"];
+            };
+        };
+        responses: {
+            /** @description Recorded */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EmarOfflineReview"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
             default: components["responses"]["Problem"];
         };
     };

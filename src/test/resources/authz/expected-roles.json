@@ -2,6 +2,13 @@
  "DELETE /api/v1/orders-medication/emar/high-alert-drugs/{drugKey}": [
   "admin"
  ],
+ "DELETE /api/v1/orders-medication/emar/product-barcodes/{id}": [
+  "admin",
+  "pharmacist"
+ ],
+ "DELETE /api/v1/orders-medication/emar/witness-pins/{subjectId}": [
+  "admin"
+ ],
  "DELETE /api/v1/patient-access/gateway/nodes/{id}": [
   "admin"
  ],
@@ -1757,6 +1764,11 @@
   "clinician",
   "triage_nurse"
  ],
+ "GET /api/v1/orders-medication/emar/administrations/{id}/safety-check": [
+  "admin",
+  "clinician",
+  "triage_nurse"
+ ],
  "GET /api/v1/orders-medication/emar/config": [
   "admin",
   "clinician",
@@ -1775,6 +1787,12 @@
  "GET /api/v1/orders-medication/emar/orders/{id}": [
   "admin",
   "clinician",
+  "triage_nurse"
+ ],
+ "GET /api/v1/orders-medication/emar/product-barcodes": [
+  "admin",
+  "clinician",
+  "pharmacist",
   "triage_nurse"
  ],
  "GET /api/v1/orders-medication/medication-orders": [
@@ -4943,6 +4961,11 @@
   "clinician",
   "triage_nurse"
  ],
+ "POST /api/v1/orders-medication/emar/administrations/{id}/witness": [
+  "admin",
+  "clinician",
+  "triage_nurse"
+ ],
  "POST /api/v1/orders-medication/emar/high-alert-drugs": [
   "admin"
  ],
@@ -4957,6 +4980,10 @@
  "POST /api/v1/orders-medication/emar/orders": [
   "admin",
   "clinician"
+ ],
+ "POST /api/v1/orders-medication/emar/product-barcodes": [
+  "admin",
+  "pharmacist"
  ],
  "POST /api/v1/orders-medication/medication-orders": [
   "admin",
@@ -6489,6 +6516,10 @@
  ],
  "PUT /api/v1/orders-medication/emar/config": [
   "admin"
+ ],
+ "PUT /api/v1/orders-medication/emar/witness-pin": [
+  "clinician",
+  "triage_nurse"
  ],
  "PUT /api/v1/orders-medication/medication-orders/{id}": [
   "admin",

@@ -15,7 +15,7 @@ import org.springframework.jdbc.core.RowMapper;
 public class JdbcEmarRepository implements EmarRepository {
     private static Instant ts(java.sql.ResultSet rs, String c) throws java.sql.SQLException { Timestamp t = rs.getTimestamp(c); return t == null ? null : t.toInstant(); }
     private static final RowMapper<Order> OMAP = (rs, i) -> new Order(rs.getString("id"), rs.getString("facility_id"), rs.getString("patient_id"), rs.getString("drug_code"), rs.getString("drug_name"), rs.getString("drug_class"),
-            rs.getBigDecimal("dose_value"), rs.getString("dose_unit"), rs.getString("route"), rs.getBoolean("time_critical"), rs.getString("ordered_by"), ts(rs, "created_at"));
+            rs.getBigDecimal("dose_value"), rs.getString("dose_unit"), rs.getString("route"), rs.getBoolean("time_critical"), rs.getString("ordered_by"), ts(rs, "created_at"), rs.getBoolean("prn"), (Integer) rs.getObject("prn_min_interval_minutes", Integer.class));
     private static final RowMapper<Administration> AMAP = (rs, i) -> new Administration(rs.getString("id"), rs.getString("order_id"), rs.getString("facility_id"), rs.getString("patient_id"), ts(rs, "scheduled_at"), rs.getString("status"),
             rs.getString("reason_code"), rs.getString("reason_note"), ts(rs, "administered_at"), rs.getString("administered_by"), rs.getString("second_checker"), (Boolean) rs.getObject("within_window"), rs.getString("late_reason"));
     private final JdbcTemplate jdbc;
@@ -55,8 +55,8 @@ public class JdbcEmarRepository implements EmarRepository {
 
     @Override
     public void insertOrder(String t, Order o) {
-        jdbc.update("insert into orders_medication.emar_order (tenant_id, id, facility_id, patient_id, drug_code, drug_name, drug_class, dose_value, dose_unit, route, time_critical, ordered_by, created_at) values (?,?,?,?,?,?,?,?,?,?,?,?,?)",
-                t, o.id(), o.facilityId(), o.patientId(), o.drugCode(), o.drugName(), o.drugClass(), o.doseValue(), o.doseUnit(), o.route(), o.timeCritical(), o.orderedBy(), Timestamp.from(o.createdAt()));
+        jdbc.update("insert into orders_medication.emar_order (tenant_id, id, facility_id, patient_id, drug_code, drug_name, drug_class, dose_value, dose_unit, route, time_critical, ordered_by, created_at, prn, prn_min_interval_minutes) values (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+                t, o.id(), o.facilityId(), o.patientId(), o.drugCode(), o.drugName(), o.drugClass(), o.doseValue(), o.doseUnit(), o.route(), o.timeCritical(), o.orderedBy(), Timestamp.from(o.createdAt()), o.prn(), o.prnMinIntervalMinutes());
     }
 
     @Override
@@ -93,6 +93,76 @@ public class JdbcEmarRepository implements EmarRepository {
     public boolean decide(String t, Administration a) {
         return jdbc.update("update orders_medication.emar_administration set status = ?, reason_code = ?, reason_note = ?, administered_at = ?, administered_by = ?, second_checker = ?, within_window = ?, late_reason = ? where tenant_id = ? and id = ? and status = 'scheduled'",
                 a.status(), a.reasonCode(), a.reasonNote(), a.administeredAt() == null ? null : Timestamp.from(a.administeredAt()), a.administeredBy(), a.secondChecker(), a.withinWindow(), a.lateReason(), t, a.id()) == 1;
+    }
+
+    private static final RowMapper<ProductBarcode> BMAP = (rs, i) -> new ProductBarcode(rs.getString("id"), rs.getString("barcode"), rs.getString("drug_code"), rs.getString("label"), rs.getString("lot_number"),
+            rs.getObject("expiry", java.time.LocalDate.class), rs.getString("created_by"), ts(rs, "created_at"));
+
+    @Override
+    public Optional<ProductBarcode> productBarcode(String t, String barcode) {
+        return jdbc.query("select * from orders_medication.emar_product_barcode where tenant_id = ? and barcode = ?", BMAP, t, barcode).stream().findFirst();
+    }
+
+    @Override
+    public List<ProductBarcode> productBarcodes(String t, String drugCode, int limit) {
+        return jdbc.query("select * from orders_medication.emar_product_barcode where tenant_id = ? and (?::text is null or drug_code = ?) order by drug_code, barcode limit ?", BMAP, t, drugCode, drugCode, limit);
+    }
+
+    @Override
+    public boolean addProductBarcode(String t, ProductBarcode b) {
+        return jdbc.update("insert into orders_medication.emar_product_barcode (tenant_id, id, barcode, drug_code, label, lot_number, expiry, created_by, created_at) values (?,?,?,?,?,?,?,?,?) on conflict do nothing",
+                t, b.id(), b.barcode(), b.drugCode(), b.label(), b.lotNumber(), b.expiry(), b.createdBy(), Timestamp.from(b.createdAt())) == 1;
+    }
+
+    @Override
+    public boolean removeProductBarcode(String t, String id) { return jdbc.update("delete from orders_medication.emar_product_barcode where tenant_id = ? and id = ?", t, id) == 1; }
+
+    @Override
+    public void saveEvidence(String t, String taskId, Evidence e) {
+        // the decided-row guard trigger only allows updates while status = 'scheduled', so evidence is written BEFORE decide() in the same transaction
+        jdbc.update("update orders_medication.emar_administration set patient_id_method = ?, patient_id_reason = ?, identity_confirmed = ?, product_id_method = ?, product_id_reason = ?, product_barcode = ?, product_lot = ?, "
+                + "allergy_override_reason = ?, second_check_method = ?, witnessed_at = ? where tenant_id = ? and id = ? and status = 'scheduled'",
+                e.patientIdMethod(), e.patientIdReason(), e.identityConfirmed(), e.productIdMethod(), e.productIdReason(), e.productBarcode(), e.productLot(), e.allergyOverrideReason(), e.secondCheckMethod(), e.witnessedAt() == null ? null : Timestamp.from(e.witnessedAt()), t, taskId);
+    }
+
+    @Override
+    public Optional<Evidence> evidence(String t, String taskId) {
+        return jdbc.query("select patient_id_method, patient_id_reason, identity_confirmed, product_id_method, product_id_reason, product_barcode, product_lot, allergy_override_reason, second_check_method, witnessed_at "
+                + "from orders_medication.emar_administration where tenant_id = ? and id = ? and patient_id_method is not null",
+                (rs, i) -> new Evidence(rs.getString(1), rs.getString(2), rs.getBoolean(3), rs.getString(4), rs.getString(5), rs.getString(6), rs.getString(7), rs.getString(8), rs.getString(9), ts(rs, "witnessed_at")), t, taskId).stream().findFirst();
+    }
+
+    @Override
+    public Optional<WitnessPin> witnessPin(String t, String subjectId) {
+        return jdbc.query("select subject_id, pin_hash, failed_attempts, locked_until from orders_medication.emar_witness_pin where tenant_id = ? and subject_id = ?",
+                (rs, i) -> new WitnessPin(rs.getString(1), rs.getString(2), rs.getInt(3), ts(rs, "locked_until")), t, subjectId).stream().findFirst();
+    }
+
+    @Override
+    public void upsertWitnessPin(String t, String subjectId, String pinHash, Instant at) {
+        jdbc.update("insert into orders_medication.emar_witness_pin (tenant_id, subject_id, pin_hash, failed_attempts, locked_until, updated_at) values (?,?,?,0,null,?) "
+                + "on conflict (tenant_id, subject_id) do update set pin_hash = excluded.pin_hash, failed_attempts = 0, locked_until = null, updated_at = excluded.updated_at", t, subjectId, pinHash, Timestamp.from(at));
+    }
+
+    @Override
+    public boolean deleteWitnessPin(String t, String subjectId) { return jdbc.update("delete from orders_medication.emar_witness_pin where tenant_id = ? and subject_id = ?", t, subjectId) == 1; }
+
+    @Override
+    public void recordPinFailure(String t, String subjectId, int failed, Instant lockedUntil, Instant at) {
+        jdbc.update("update orders_medication.emar_witness_pin set failed_attempts = ?, locked_until = ?, updated_at = ? where tenant_id = ? and subject_id = ?",
+                failed, lockedUntil == null ? null : Timestamp.from(lockedUntil), Timestamp.from(at), t, subjectId);
+    }
+
+    @Override
+    public void insertWitnessToken(String t, String hash, String taskId, String witnessId, String giverId, Instant created, Instant expires) {
+        jdbc.update("insert into orders_medication.emar_witness_token (tenant_id, token_hash, task_id, witness_id, giver_id, created_at, expires_at) values (?,?,?,?,?,?,?)",
+                t, hash, taskId, witnessId, giverId, Timestamp.from(created), Timestamp.from(expires));
+    }
+
+    @Override
+    public Optional<String> consumeWitnessToken(String t, String hash, String taskId, String giverId, Instant now) {
+        return jdbc.query("update orders_medication.emar_witness_token set used_at = ? where tenant_id = ? and token_hash = ? and task_id = ? and giver_id = ? and used_at is null and expires_at > ? returning witness_id",
+                (rs, i) -> rs.getString(1), Timestamp.from(now), t, hash, taskId, giverId, Timestamp.from(now)).stream().findFirst();
     }
 
     @Override

@@ -5,11 +5,11 @@ import { useI18n, type StringKey } from '../i18n';
 import { T } from './components';
 import { colors, MIN_TOUCH, radius, space } from './theme';
 
-type BannerPatient = Pick<Patient, 'fullName' | 'age' | 'gender' | 'clinicNumber' | 'knownAllergies'> & { precautions?: string[]; allergiesRecorded?: boolean };
+type BannerPatient = Pick<Patient, 'fullName' | 'age' | 'gender' | 'clinicNumber' | 'knownAllergies'> & { precautions?: string[]; allergiesRecorded?: boolean; dateOfBirth?: string | null };
 
 /** Server banner (GET /patient-access/patients/{id}/banner) -> banner props. */
-export function bannerFrom(b: { fullName: string; ageYears: number; sex: string; mrn: string; allergies: string[]; allergiesRecorded: boolean; precautions?: string[] }): BannerPatient {
-  return { fullName: b.fullName, age: b.ageYears, gender: b.sex as Patient['gender'], clinicNumber: b.mrn, knownAllergies: b.allergies, precautions: b.precautions ?? [], allergiesRecorded: b.allergiesRecorded };
+export function bannerFrom(b: { fullName: string; ageYears: number; sex: string; mrn: string; allergies: string[]; allergiesRecorded: boolean; precautions?: string[]; dateOfBirth?: string | null }): BannerPatient {
+  return { dateOfBirth: b.dateOfBirth ?? null, fullName: b.fullName, age: b.ageYears, gender: b.sex as Patient['gender'], clinicNumber: b.mrn, knownAllergies: b.allergies, precautions: b.precautions ?? [], allergiesRecorded: b.allergiesRecorded };
 }
 
 /**
@@ -21,18 +21,20 @@ export function PatientBanner<V extends string>({ p, tabs, tab, onTab }: { p: Ba
   const allergies = p.knownAllergies ?? [];
   const precs = (p.precautions ?? []).map((x) => t(`prec_${x}` as StringKey) ?? x);
   const noAllergyText = p.allergiesRecorded === false ? t('allergiesNotRecorded') : t('noKnownAllergies');
+  // C-20: date of birth next to the age (name + DOB is the two-identifier pair); says so when only an age is recorded
+  const dob = p.dateOfBirth === undefined ? null : p.dateOfBirth ? `${t('dob')} ${p.dateOfBirth}` : t('dobNotRecorded');
   const initials = p.fullName.split(/\s+/).filter(Boolean).slice(0, 2).map((s) => s[0]!.toUpperCase()).join('');
   return (
     <View style={{ backgroundColor: colors.navy, borderRadius: radius.l, paddingTop: space.l, paddingHorizontal: space.l, overflow: 'hidden', paddingBottom: tabs ? 0 : space.l }}>
       <View accessible accessibilityRole="summary"
-        accessibilityLabel={`${p.fullName}, ${p.age}, ${p.gender}, ${t('clinicNumber')} ${p.clinicNumber}. ${allergies.length ? `${t('allergyLabel')}: ${allergies.join(', ')}` : noAllergyText}${precs.length ? `. ${precs.join(', ')}` : ''}`}>
+        accessibilityLabel={`${p.fullName}, ${dob ? dob + ', ' : ''}${p.age}, ${p.gender}, ${t('clinicNumber')} ${p.clinicNumber}. ${allergies.length ? `${t('allergyLabel')}: ${allergies.join(', ')}` : noAllergyText}${precs.length ? `. ${precs.join(', ')}` : ''}`}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.m }}>
           <View style={{ width: 48, height: 48, borderRadius: radius.pill, borderWidth: 1, borderColor: colors.onNavyBorder, alignItems: 'center', justifyContent: 'center' }}>
             <T variant="heading" maxFontSizeMultiplier={1.2} numberOfLines={1} style={{ color: colors.white }}>{initials}</T>
           </View>
           <View style={{ flex: 1 }}>
             <T variant="title" numberOfLines={2} style={{ color: colors.white }}>{p.fullName}</T>
-            <T variant="secondary" num style={{ color: colors.onNavyMuted }}>{p.age} · {p.gender} · {p.clinicNumber}</T>
+            <T variant="secondary" num style={{ color: colors.onNavyMuted }}>{dob ? `${dob} · ` : ''}{p.age} · {p.gender} · {p.clinicNumber}</T>
           </View>
         </View>
         <View style={{ flexDirection: 'row', gap: space.s, marginTop: space.m, flexWrap: 'wrap' }}>

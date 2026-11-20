@@ -46,6 +46,18 @@ export function stampBody(kind: QueuedKind, body: unknown, nowMs: number, record
   return { ...(body as Record<string, unknown>), deviceSentAt: new Date(nowMs).toISOString(), recordedOffline };
 }
 
+/**
+ * eMAR offline double check (W1): a queued high-alert dose carries the witness PIN inside the encrypted queue (the queue's storage is encrypted with the
+ * device data key). It is sent once; on success the item is deleted, and when the server refuses it the PIN is wiped here so it never lingers.
+ */
+export function wipeSecrets(body: unknown): unknown {
+  if (!body || typeof body !== 'object') return body;
+  const b = body as Record<string, unknown>;
+  const w = b.offlineWitness as Record<string, unknown> | undefined;
+  if (!w || typeof w !== 'object') return body;
+  return { ...b, offlineWitness: { ...w, pin: null, pinWiped: true } };
+}
+
 export function heldTaskIds(list: readonly QueuedWrite[]): ReadonlySet<string> {
   return new Set(list.filter((i) => i.refId && CLINICAL_TIMED.has(i.kind) && !(i.status === 'resolved' && (i.resolution === 'not_given' || i.resolution === 'entered_in_error'))).map((i) => i.refId!));
 }
@@ -170,7 +182,7 @@ export function createWriteQueue(storage: KeyValueStorage, now: () => number = D
             const info = toProblemInfo(e);
             if (info.kind === 'unauthorized') { stoppedBy = 'auth'; bump(item.id); break; }
             if (isTransient(info)) { stoppedBy = info.kind === 'network' ? 'offline' : 'server'; bump(item.id); break; }
-            items = items.map((i) => (i.id === item.id ? { ...i, attempts: i.attempts + 1, status: 'failed' as const, error: info.message, errorStatus: info.status } : i));
+            items = items.map((i) => (i.id === item.id ? { ...i, body: wipeSecrets(i.body), attempts: i.attempts + 1, status: 'failed' as const, error: info.message, errorStatus: info.status } : i));
             failed++;
           }
           await persist();

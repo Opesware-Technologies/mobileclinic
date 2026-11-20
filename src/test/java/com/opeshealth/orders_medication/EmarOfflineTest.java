@@ -62,7 +62,7 @@ class EmarOfflineTest {
     private static TenantContext ctx(String t, String role, String actor) { return new TenantContext(t, Set.of("*"), actor, Set.of(role), false); }
     private static StockException fail(Runnable r) { try { r.run(); } catch (StockException e) { return e; } throw new AssertionError("expected StockException"); }
     private static OrderInput order(String code, String cls, Instant at, boolean tc) { return new OrderInput("p1", code, "Drug", cls, new BigDecimal("500"), "mg", "oral", tc, List.of(at)); }
-    private static Presented ok(String code) { return new Presented("p1", code, new BigDecimal("500.0"), "MG", "ORAL", null, null); }
+    private static Presented ok(String code) { return new Presented("manual_override", null, "p1", "offline test: no band", true, null, "offline test: no pack scan", code, new BigDecimal("500.0"), "MG", "ORAL", null, null, null); }
 
     @Test
     void windowIsJudgedAgainstBedsideEventTimeAndBothTimesAreStored() {

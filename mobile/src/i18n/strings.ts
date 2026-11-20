@@ -1,4 +1,13 @@
 export const en = {
+  dob: 'DOB', dobNotRecorded: 'DOB not recorded',
+  emarPatient: 'Patient', emarConfirmIds: 'I confirmed name and date of birth (or MRN) with the patient', emarIdsConfirmed: 'Two identifiers confirmed',
+  emarScanBand: 'Scan wristband', emarBandScanned: 'Wristband scanned', emarManualId: 'Identify without scanning', emarManualIdReason: 'Why the wristband could not be scanned',
+  emarScanMed: 'Scan medication barcode', emarMedScanned: 'Medication scanned', emarManualMed: 'Cannot scan the pack', emarManualMedReason: 'Why the medication could not be scanned',
+  emarScanHintMed: 'Point the camera at the barcode on the medication pack or unit dose.', emarScanHintBand: 'Point the camera at the QR code on the patient wristband.',
+  emarCancelScan: 'Cancel scan', emarHighAlert: 'HIGH-ALERT DRUG: independent double check required', emarWitnessId: 'Second checker user ID', emarWitnessPin: 'Second checker PIN (they type it)',
+  emarWitnessConfirm: 'Second checker confirms', emarWitnessed: 'Double check by', emarAllergyWarning: 'Allergy warning: possible cross-reaction', emarAllergyStop: 'ALLERGY: do not give. Contact the prescriber.',
+  emarAllergyReason: 'Reason to give despite the allergy warning', emarSetPin: 'My second-checker PIN', emarNewPin: 'New PIN (6-12 digits)', emarCurrentPin: 'Current PIN (if already set)',
+  emarPinSaved: 'PIN saved', emarWitnessOffline: 'Offline: the PIN is kept encrypted on this device and checked by the server when it syncs. If it is wrong, the dose goes to Needs review.', emarDose: 'Dose', emarRoute: 'Route', emarScanned: 'Scanned', emarRescan: 'Scan again',
   appName: 'Medicabria',
   signIn: 'Sign in',
   signInHint: 'You sign in on the secure Medicabria page. Your password and verification code are never seen by this app.',
@@ -105,6 +114,15 @@ export const en = {
 export type StringKey = keyof typeof en;
 
 export const fr: Record<StringKey, string> = {
+  dob: 'Né(e) le', dobNotRecorded: 'Date de naissance non enregistrée',
+  emarPatient: 'Patient', emarConfirmIds: 'J’ai confirmé le nom et la date de naissance (ou le n° de dossier) avec le patient', emarIdsConfirmed: 'Deux identifiants confirmés',
+  emarScanBand: 'Scanner le bracelet', emarBandScanned: 'Bracelet scanné', emarManualId: 'Identifier sans scanner', emarManualIdReason: 'Pourquoi le bracelet n’a pas pu être scanné',
+  emarScanMed: 'Scanner le code-barres du médicament', emarMedScanned: 'Médicament scanné', emarManualMed: 'Impossible de scanner l’emballage', emarManualMedReason: 'Pourquoi le médicament n’a pas pu être scanné',
+  emarScanHintMed: 'Visez le code-barres de la boîte ou de la dose unitaire.', emarScanHintBand: 'Visez le QR code du bracelet du patient.',
+  emarCancelScan: 'Annuler le scan', emarHighAlert: 'MÉDICAMENT À HAUT RISQUE : double contrôle indépendant requis', emarWitnessId: 'ID utilisateur du second contrôleur', emarWitnessPin: 'Code PIN du second contrôleur (saisi par lui)',
+  emarWitnessConfirm: 'Le second contrôleur confirme', emarWitnessed: 'Double contrôle par', emarAllergyWarning: 'Alerte allergie : réaction croisée possible', emarAllergyStop: 'ALLERGIE : ne pas administrer. Contactez le prescripteur.',
+  emarAllergyReason: 'Motif pour administrer malgré l’alerte allergie', emarSetPin: 'Mon code PIN de second contrôleur', emarNewPin: 'Nouveau PIN (6 à 12 chiffres)', emarCurrentPin: 'PIN actuel (s’il existe)',
+  emarPinSaved: 'PIN enregistré', emarWitnessOffline: 'Hors ligne : le PIN est conservé chiffré sur cet appareil et vérifié par le serveur à la synchronisation. S’il est faux, la dose passe en « À revoir ».', emarDose: 'Dose', emarRoute: 'Voie', emarScanned: 'Scanné', emarRescan: 'Scanner à nouveau',
   appName: 'Medicabria',
   signIn: 'Se connecter',
   signInHint: 'Vous vous connectez sur la page sécurisée Medicabria. Votre mot de passe et votre code de vérification ne sont jamais vus par cette application.',
