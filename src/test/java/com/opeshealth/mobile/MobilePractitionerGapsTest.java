@@ -455,7 +455,7 @@ class MobilePractitionerGapsTest {
         mvc.perform(put("/api/v1/outpatient-clinical/result-escalation-settings").contentType(MediaType.APPLICATION_JSON).content("{bad")).andExpect(status().isForbidden());
         mvc.perform(post("/api/v1/outpatient-clinical/result-covers").contentType(MediaType.APPLICATION_JSON).content("{bad")).andExpect(status().isForbidden());
         mvc.perform(get("/api/v1/outpatient-clinical/lab-results/nope/loop")).andExpect(status().isForbidden());
-        TenantContextHolder.set(ctx("ten_mp1", "cashier", "f1"));
+        TenantContextHolder.set(ctx("ten_mp1", "accountant", "f1"));
         mvc.perform(put("/api/v1/platform/push-devices/bad id!").header("If-Match", "x").contentType(MediaType.APPLICATION_JSON).content("{bad")).andExpect(status().isForbidden());
         mvc.perform(post("/api/v1/patient-access/patients/nope/wristbands")).andExpect(status().isForbidden());
         mvc.perform(get("/api/v1/patient-access/patient-lookup")).andExpect(status().isForbidden());

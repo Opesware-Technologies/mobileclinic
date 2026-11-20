@@ -21,7 +21,7 @@ Every operation belongs to one product (`x-opes-product` in the OpenAPI document
 |---|---|---|
 | Billing and claims | 5 | [billing-claims](products/billing-claims.md) |
 | Clinical records | 394 | [clinical-records](products/clinical-records.md) |
-| HR and payroll | 104 | [hr-payroll](products/hr-payroll.md) |
+| HR and payroll | 131 | [hr-payroll](products/hr-payroll.md) |
 | Inpatient and ward management | 57 | [inpatient-ward-management](products/inpatient-ward-management.md) |
 | Lab and imaging results | 84 | [lab-imaging-results](products/lab-imaging-results.md) |
 | Patient and Health ID | 47 | [patient-health-id](products/patient-health-id.md) |

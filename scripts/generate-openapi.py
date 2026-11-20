@@ -3221,7 +3221,7 @@ def typed_staff_shifts(paths, schemas):
     s_ = lambda t, **k: {"type": t, **k}
     nul = lambda t, **k: {"type": [t, "null"], **k}
     arr = lambda items: {"type": "array", "items": items}
-    sst = ["scheduled", "active", "completed", "absent"]
+    sst = ["scheduled", "active", "completed", "absent", "reassigned"]
     schemas["StaffShiftRequest"] = {"type": "object", "required": ["userId", "userName", "startTime", "endTime", "role", "assignedArea"], "properties": {"facilityId": nul("string"), "userId": s_("string", minLength=1, description="The person the shift is for (TypeScript invented staff-NNNN in the UI)"),
         "userName": s_("string", minLength=1), "startTime": s_("string", format="date-time"), "endTime": s_("string", format="date-time", description="Must be after startTime"), "role": s_("string", minLength=1), "assignedArea": s_("string", minLength=1)}}
     schemas["StaffShift"] = {"type": "object", "required": ["id", "userId", "userName", "startTime", "endTime", "role", "assignedArea", "status", "version"], "properties": {"id": s_("string"), "facilityId": nul("string"), "userId": s_("string"), "userName": s_("string"),
@@ -3246,6 +3246,96 @@ def typed_staff_shifts(paths, schemas):
     for seg, op, desc in [("start", "startStaffShift", "scheduled -> active."), ("completion", "completeStaffShift", "active -> completed."),
                           ("absence", "markStaffShiftAbsent", "scheduled or active -> absent. Replaces deletion: the shift is kept and frees the person's slot.")]:
         paths[base + "/{id}/" + seg] = {"post": {"tags": tag, "operationId": op, "x-opes-product": prod, "description": "Admin only. " + desc, "parameters": [pid], "responses": {**jok("200", "Updated", ref("StaffShift")), **bad, **forb, **nf, **err}}}
+    my_shifts(paths, schemas, s_, nul, arr, sst, tag, prod, idp, pid, cl)
+
+
+def my_shifts(paths, schemas, s_, nul, arr, sst, tag, prod, idp, pid, cl):
+    """Staff self-service on the roster (V60590, "My shifts"). Flag api.workforce. Every staff login role on ITS OWN records (another person's shift answers 404); approvals admin or hr_payroll.
+    Role before headers, query and body. Writes: Idempotency-Key; transitions: If-Match (409 on mismatch). No threshold invented: grace periods, reminder lead and clock-in window are null (off) until set."""
+    P = {"$ref": "#/components/responses/Problem"}
+    err, bad, forb, nf = {"default": P}, {"400": P}, {"403": P, "409": P}, {"404": P}
+    ifm = {"name": "If-Match", "in": "header", "required": True, "schema": s_("string"), "description": "Current version (409 when it moved)"}
+    q = lambda n, **k: {"name": n, "in": "query", "schema": s_("string", **k)}
+    who = "Every staff role (admin, clinician, triage_nurse, pharmacist, cashier, lab_technician, radiographer, hr_payroll, accountant, research_officer), own records only. "
+    appr = "admin or hr_payroll (maker-checker: never a party to the request). "
+    dt = lambda: s_("string", format="date-time")
+    schemas["MyShift"] = {"type": "object", "required": ["id", "startTime", "endTime", "role", "assignedArea", "status", "version"], "properties": {"id": s_("string"), "facilityId": nul("string"),
+        "startTime": dt(), "endTime": dt(), "role": s_("string"), "assignedArea": s_("string", description="Ward / unit"), "status": s_("string", enum=sst), "version": s_("integer", format="int64")}}
+    schemas["MyShiftPage"] = {"type": "object", "required": ["items"], "properties": {"items": arr(ref("MyShift")), "nextCursor": nul("string")}}
+    schemas["ShiftAttendance"] = {"type": "object", "properties": {"clockInDeviceAt": nul("string", format="date-time"), "clockInServerAt": nul("string", format="date-time"),
+        "clockOutDeviceAt": nul("string", format="date-time"), "clockOutServerAt": nul("string", format="date-time")}}
+    schemas["ShiftAttendanceFlags"] = {"type": "object", "description": "null = the tenant set no grace period (flag not shown) or the event has not happened",
+        "properties": {"late": nul("boolean"), "lateMinutes": nul("integer"), "earlyLeave": nul("boolean"), "earlyLeaveMinutes": nul("integer")}}
+    schemas["MyShiftDetail"] = {"type": "object", "required": ["shift", "flags", "colleagues", "clockEnabled", "canClockIn", "canClockOut"], "properties": {"shift": ref("MyShift"),
+        "attendance": {"oneOf": [ref("ShiftAttendance"), {"type": "null"}]}, "flags": ref("ShiftAttendanceFlags"), "colleagues": arr(s_("string", description="Display name only")),
+        "clockEnabled": s_("boolean"), "canClockIn": s_("boolean"), "canClockOut": s_("boolean")}}
+    schemas["MyShiftToday"] = {"type": "object", "properties": {"shift": {"oneOf": [ref("MyShiftDetail"), {"type": "null"}]}}}
+    schemas["MyShiftHours"] = {"type": "object", "required": ["from", "to", "scheduledMinutes", "workedMinutes", "shiftCount"], "properties": {"from": dt(), "to": dt(),
+        "scheduledMinutes": s_("integer", format="int64"), "workedMinutes": s_("integer", format="int64", description="From clock in/out server times"), "shiftCount": s_("integer")}}
+    schemas["ClockRequest"] = {"type": "object", "properties": {"deviceTime": nul("string", format="date-time", description="The device clock as reported; the server time is always recorded")}}
+    schemas["SwapOptions"] = {"type": "object", "required": ["colleagues"], "properties": {"colleagues": arr({"type": "object", "required": ["userId", "name", "shifts"], "properties": {
+        "userId": s_("string"), "name": s_("string"), "shifts": arr({"type": "object", "properties": {"id": s_("string"), "startTime": dt(), "endTime": dt(), "assignedArea": s_("string")}})}})}}
+    schemas["ShiftSwapRequestBody"] = {"type": "object", "required": ["kind", "targetUserId"], "properties": {"kind": s_("string", enum=["swap", "cover"]), "targetUserId": s_("string"),
+        "targetShiftId": nul("string", description="Required for a swap, absent for a cover"), "reason": nul("string", maxLength=500)}}
+    swst = ["pending_colleague", "pending_approval", "approved", "rejected", "declined", "cancelled"]
+    schemas["ShiftSwap"] = {"type": "object", "required": ["id", "kind", "requesterShiftId", "requesterName", "targetUserName", "status", "createdAt", "version"], "properties": {"id": s_("string"),
+        "facilityId": nul("string"), "kind": s_("string", enum=["swap", "cover"]), "requesterShiftId": s_("string"), "requesterName": s_("string"), "targetUserName": s_("string"), "targetShiftId": nul("string"),
+        "reason": nul("string"), "status": s_("string", enum=swst), "respondedAt": nul("string", format="date-time"), "decidedAt": nul("string", format="date-time"), "decisionNote": nul("string"),
+        "createdAt": dt(), "version": s_("integer", format="int64")}}
+    schemas["ShiftSwapPage"] = {"type": "object", "required": ["items"], "properties": {"items": arr(ref("ShiftSwap")), "nextCursor": nul("string")}}
+    schemas["DecisionNote"] = {"type": "object", "properties": {"note": nul("string", maxLength=500, description="Required for a rejection")}}
+    schemas["TimeOffRequestBody"] = {"type": "object", "required": ["startDate", "endDate"], "properties": {"startDate": s_("string", format="date"), "endDate": s_("string", format="date"), "reason": nul("string", maxLength=500)}}
+    schemas["TimeOffRequest"] = {"type": "object", "required": ["id", "startDate", "endDate", "status", "createdAt", "version"], "properties": {"id": s_("string"), "requesterName": nul("string"),
+        "startDate": s_("string", format="date"), "endDate": s_("string", format="date"), "reason": nul("string"), "status": s_("string", enum=["pending", "approved", "rejected", "cancelled"]),
+        "decidedAt": nul("string", format="date-time"), "decisionNote": nul("string"), "createdAt": dt(), "version": s_("integer", format="int64")}}
+    schemas["TimeOffRequestPage"] = {"type": "object", "required": ["items"], "properties": {"items": arr(ref("TimeOffRequest")), "nextCursor": nul("string")}}
+    schemas["UnavailabilityBody"] = {"type": "object", "required": ["day"], "properties": {"day": s_("string", format="date"), "note": nul("string", maxLength=300)}}
+    schemas["Unavailability"] = {"type": "object", "required": ["id", "day", "status", "createdAt", "version"], "properties": {"id": s_("string"), "name": nul("string"), "day": s_("string", format="date"),
+        "note": nul("string"), "status": s_("string", enum=["active", "withdrawn"]), "createdAt": dt(), "version": s_("integer", format="int64")}}
+    schemas["UnavailabilityList"] = {"type": "object", "required": ["items"], "properties": {"items": arr(ref("Unavailability"))}}
+    mins = lambda lo, hi, d: nul("integer", minimum=lo, maximum=hi, description=d)
+    cfgp = {"clockEnabled": s_("boolean"), "clockInOpensMinutes": mins(0, 1440, "null = clock-in any time before the shift ends"), "lateGraceMinutes": mins(0, 720, "null = no late flag"),
+            "earlyLeaveGraceMinutes": mins(0, 720, "null = no early-leave flag"), "reminderLeadMinutes": mins(1, 10080, "null = no reminder")}
+    schemas["ShiftSelfServiceConfigBody"] = {"type": "object", "properties": cfgp}
+    schemas["ShiftSelfServiceConfig"] = {"type": "object", "required": ["clockEnabled", "version"], "properties": {**cfgp, "updatedAt": nul("string", format="date-time"), "version": s_("integer", format="int64", description="0 = never set (everything off)")}}
+    b = "/api/v1/workforce"
+    o = lambda op, desc, params=None, body=None, ok=None: {"tags": tag, "operationId": op, "x-opes-product": prod, "description": desc, "parameters": params or [],
+        **({"requestBody": jbody(body)} if body else {}), "responses": {**jok(*ok), **bad, **forb, **nf, **err}}
+    paths[b + "/my-shifts"] = {"get": o("listMyShifts", who + "when=upcoming (default, soonest first), past (newest first) or range (from/to required, at most 62 days, for the calendar). Cancelled and reassigned shifts are left out of upcoming and range.",
+        [q("when", enum=["upcoming", "past", "range"]), q("from", format="date-time"), q("to", format="date-time")] + cl, ok=("200", "Page", ref("MyShiftPage")))}
+    paths[b + "/my-shifts/today"] = {"get": o("getMyShiftToday", who + "The in-progress or next shift overlapping [from, to) (the device's local day), with colleagues on the same shift (names only).",
+        [q("from", format="date-time"), q("to", format="date-time")], ok=("200", "Today", ref("MyShiftToday")))}
+    paths[b + "/my-shifts/hours"] = {"get": o("getMyShiftHours", who + "Scheduled and worked minutes of shifts overlapping [from, to) (at most 62 days), clipped to the window.",
+        [q("from", format="date-time"), q("to", format="date-time")], ok=("200", "Totals", ref("MyShiftHours")))}
+    paths[b + "/my-shifts/{id}"] = {"get": o("getMyShift", who + "Detail with attendance, late / early flags (only when the tenant set grace periods) and colleagues (names only).", [pid], ok=("200", "Detail", ref("MyShiftDetail")))}
+    paths[b + "/my-shifts/{id}/clock-in"] = {"post": o("clockInMyShift", who + "Only when the tenant enabled clock in / out (409 otherwise). Records the device time and the server time; scheduled -> active. Audited CLOCK_IN_SHIFT.",
+        [pid, ifm, idp], "ClockRequest", ("200", "Updated", ref("MyShiftDetail")))}
+    paths[b + "/my-shifts/{id}/clock-out"] = {"post": o("clockOutMyShift", who + "active -> completed; device and server time. Audited CLOCK_OUT_SHIFT.", [pid, ifm, idp], "ClockRequest", ("200", "Updated", ref("MyShiftDetail")))}
+    paths[b + "/my-shifts/{id}/swap-options"] = {"get": o("listMyShiftSwapOptions", who + "Colleagues of the same role at the shift's facility (names only) and their upcoming scheduled shifts within 14 days.", [pid], ok=("200", "Options", ref("SwapOptions")))}
+    paths[b + "/my-shifts/{id}/swap-requests"] = {"post": o("requestMyShiftSwap", who + "Swap (with a colleague's shift) or cover request for an upcoming scheduled shift; same role only; one open request per shift. The colleague is notified. Audited REQUEST_SHIFT_SWAP.",
+        [pid, idp], "ShiftSwapRequestBody", ("201", "Requested", ref("ShiftSwap")))}
+    paths[b + "/shift-swaps"] = {"get": o("listShiftSwaps", who + "box=mine (default) or incoming; box=approvals: " + appr + "(default status pending_approval, within the caller's facilities).",
+        [q("box", enum=["mine", "incoming", "approvals"]), q("status", enum=swst)] + cl, ok=("200", "Page", ref("ShiftSwapPage")))}
+    paths[b + "/shift-swaps/{id}"] = {"get": o("getShiftSwap", who + "A party to the request, or an approver of its facility.", [pid], ok=("200", "Request", ref("ShiftSwap")))}
+    for seg, op, d in [("acceptance", "acceptShiftSwap", "The colleague accepts: pending_colleague -> pending_approval (approvers notified). Audited RESPOND_SHIFT_SWAP."),
+                       ("declination", "declineShiftSwap", "The colleague declines. Audited RESPOND_SHIFT_SWAP."),
+                       ("cancellation", "cancelShiftSwap", "The requester withdraws an open request. Audited CANCEL_SHIFT_SWAP.")]:
+        paths[b + "/shift-swaps/{id}/" + seg] = {"post": o(op, who + d, [pid, ifm, idp], ok=("200", "Updated", ref("ShiftSwap")))}
+    paths[b + "/shift-swaps/{id}/approval"] = {"post": o("approveShiftSwap", appr + "pending_approval -> approved: the original shift(s) become reassigned and the colleague's new shift(s) are created (409 on overlap). Audited APPROVE_SHIFT_SWAP.",
+        [pid, ifm, idp], "DecisionNote", ("200", "Updated", ref("ShiftSwap")))}
+    paths[b + "/shift-swaps/{id}/rejection"] = {"post": o("rejectShiftSwap", appr + "Rejects with a note. Audited REJECT_SHIFT_SWAP.", [pid, ifm, idp], "DecisionNote", ("200", "Updated", ref("ShiftSwap")))}
+    paths[b + "/my-time-off"] = {"get": o("listMyTimeOff", who + "Newest first. No leave module exists: requests are stored for HR approval.", cl, ok=("200", "Page", ref("TimeOffRequestPage"))),
+        "post": o("requestMyTimeOff", who + "Request time off (at most 366 days). HR notified. Audited REQUEST_TIME_OFF.", [idp], "TimeOffRequestBody", ("201", "Requested", ref("TimeOffRequest")))}
+    paths[b + "/my-time-off/{id}/cancellation"] = {"post": o("cancelMyTimeOff", who + "Cancels a pending request. Audited CANCEL_TIME_OFF.", [pid, ifm, idp], ok=("200", "Updated", ref("TimeOffRequest")))}
+    paths[b + "/time-off-requests"] = {"get": o("listTimeOffRequests", appr + "Newest first.", [q("status", enum=["pending", "approved", "rejected", "cancelled"])] + cl, ok=("200", "Page", ref("TimeOffRequestPage")))}
+    for seg, op in [("approval", "approveTimeOffRequest"), ("rejection", "rejectTimeOffRequest")]:
+        paths[b + "/time-off-requests/{id}/" + seg] = {"post": o(op, appr + "Decides a pending request (a rejection needs a note). Audited DECIDE_TIME_OFF.", [pid, ifm, idp], "DecisionNote", ("200", "Updated", ref("TimeOffRequest")))}
+    paths[b + "/my-unavailability"] = {"get": o("listMyUnavailability", who + "Active unavailable days in [from, to] (dates, at most 92 days).", [q("from", format="date"), q("to", format="date")], ok=("200", "Days", ref("UnavailabilityList"))),
+        "post": o("markMyUnavailability", who + "Marks a day unavailable for HR planning (one active per day). Audited RECORD_UNAVAILABILITY.", [idp], "UnavailabilityBody", ("201", "Recorded", ref("Unavailability")))}
+    paths[b + "/my-unavailability/{id}/withdrawal"] = {"post": o("withdrawMyUnavailability", who + "Withdraws (never deletes). Audited WITHDRAW_UNAVAILABILITY.", [pid, ifm, idp], ok=("200", "Updated", ref("Unavailability")))}
+    paths[b + "/staff-unavailability"] = {"get": o("listStaffUnavailability", appr + "Everyone's active unavailable days in [from, to] for planning.", [q("from", format="date"), q("to", format="date")], ok=("200", "Days", ref("UnavailabilityList")))}
+    paths[b + "/shift-self-service-config"] = {"get": o("getShiftSelfServiceConfig", who + "The tenant's settings (version 0 = never set: everything off).", ok=("200", "Settings", ref("ShiftSelfServiceConfig"))),
+        "put": o("setShiftSelfServiceConfig", "admin or hr_payroll. If-Match = current version (0 the first time). Audited UPDATE_SYSTEM_CONFIG.", [ifm, idp], "ShiftSelfServiceConfigBody", ("200", "Settings", ref("ShiftSelfServiceConfig")))}
 
 
 def typed_ops_remainders_10c(paths, schemas):

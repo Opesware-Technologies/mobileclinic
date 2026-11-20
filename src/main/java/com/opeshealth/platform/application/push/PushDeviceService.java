@@ -20,7 +20,7 @@ import java.util.regex.Pattern;
  * PUT is an upsert keyed by the device id (naturally idempotent); If-Match is optional and, when sent, must equal the current version (412 otherwise).
  */
 public class PushDeviceService {
-    public static final Set<String> ROLES = Set.of("admin", "clinician", "triage_nurse", "pharmacist", "lab_technician");
+    public static final Set<String> ROLES = Set.of("admin", "clinician", "triage_nurse", "pharmacist", "lab_technician", "cashier", "radiographer");   // + cashier, radiographer: shift notifications reach every mobile staff role
     static final Pattern DEVICE_ID = Pattern.compile("^[A-Za-z0-9._:-]{1,128}$");
     static final Pattern TOKEN = Pattern.compile("^Expo(nent)?PushToken\\[[A-Za-z0-9_-]{10,200}\\]$");
     static final Set<String> PLATFORMS = Set.of("ios", "android");
