@@ -1,6 +1,6 @@
 # Patient messaging
 
-Product slug: `patient-messaging`. 29 operations.
+Product slug: `patient-messaging`. 35 operations.
 
 | Method | Path | Operation |
 |---|---|---|
@@ -20,6 +20,12 @@ Product slug: `patient-messaging`. 29 operations.
 | GET | `/api/v1/patient-engagement/notifications/{id}` | getNotification |
 | GET | `/api/v1/patient-engagement/notifications/{id}/delivery` | getNotificationDelivery |
 | POST | `/api/v1/patient-engagement/notifications/{id}/receipt` | recordNotificationReceipt |
+| GET | `/api/v1/patient-engagement/portal-messages` | listClinicPortalMessages |
+| POST | `/api/v1/patient-engagement/portal-messages/{id}/replies` | replyToPortalMessage |
+| GET | `/api/v1/patient-engagement/portal/patients/{patientId}/messages` | listMyPortalMessages |
+| POST | `/api/v1/patient-engagement/portal/patients/{patientId}/messages` | sendMyPortalMessage |
+| POST | `/api/v1/patient-engagement/portal/patients/{patientId}/messages/{id}/read` | markMyPortalMessageRead |
+| GET | `/api/v1/patient-engagement/portal/patients/{patientId}/notifications` | listMyPortalNotifications |
 | GET | `/api/v1/patient-engagement/secure-comms/escalations` | listEscalations |
 | POST | `/api/v1/patient-engagement/secure-comms/escalations` | recordEscalation |
 | GET | `/api/v1/patient-engagement/secure-comms/escalations/{id}` | getEscalation |
@@ -381,6 +387,143 @@ Request body: `NotificationReceiptRequest`
 | 403 | RFC 9457 problem details | ProblemDetail |
 | 404 | RFC 9457 problem details | ProblemDetail |
 | 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/patient-engagement/portal-messages`
+
+Operation: `listClinicPortalMessages`  
+Tag: patient_engagement
+
+Admin or clinician: messages patients sent through the portal to the caller's facilities, newest first. Flag api.patient_engagement.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `cursor` | query | no | string |
+| `limit` | query | no | integer |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | PortalMessagePage |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/patient-engagement/portal-messages/{id}/replies`
+
+Operation: `replyToPortalMessage`  
+Tag: patient_engagement
+
+Admin or clinician: replies to a patient's portal message; idempotent; audited; outbox event.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+| `Idempotency-Key` | header | yes | string |
+
+Request body: `PortalMessageRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `body` | string | yes |
+| `subject` | string | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 201 | OK | PortalMessage |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/patient-engagement/portal/patients/{patientId}/messages`
+
+Operation: `listMyPortalMessages`  
+Tag: patient_engagement
+
+Role patient only (checked before any header or body); the patient must be linked to the caller's account, otherwise 404. Both directions, newest first.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `patientId` | path | yes | string |
+| `cursor` | query | no | string |
+| `limit` | query | no | integer |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | PortalMessagePage |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/patient-engagement/portal/patients/{patientId}/messages`
+
+Operation: `sendMyPortalMessage`  
+Tag: patient_engagement
+
+Role patient only (checked before any header or body); the patient must be linked to the caller's account, otherwise 404. Sends a secure message to the clinic; idempotent; audited; outbox event.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `patientId` | path | yes | string |
+| `Idempotency-Key` | header | yes | string |
+
+Request body: `PortalMessageRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `body` | string | yes |
+| `subject` | string | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 201 | OK | PortalMessage |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/patient-engagement/portal/patients/{patientId}/messages/{id}/read`
+
+Operation: `markMyPortalMessageRead`  
+Tag: patient_engagement
+
+Role patient only (checked before any header or body); the patient must be linked to the caller's account, otherwise 404. Marks a clinic message as read.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `patientId` | path | yes | string |
+| `id` | path | yes | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | PortalMessage |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/patient-engagement/portal/patients/{patientId}/notifications`
+
+Operation: `listMyPortalNotifications`  
+Tag: patient_engagement
+
+Role patient only (checked before any header or body); the patient must be linked to the caller's account, otherwise 404. Flag api.patient_engagement.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `patientId` | path | yes | string |
+| `cursor` | query | no | string |
+| `limit` | query | no | integer |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | PortalNotificationPage |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
 | default | RFC 9457 problem details | ProblemDetail |
 
 ### `GET /api/v1/patient-engagement/secure-comms/escalations`

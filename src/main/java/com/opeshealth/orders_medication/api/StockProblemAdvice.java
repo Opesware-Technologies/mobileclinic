@@ -23,6 +23,7 @@ public class StockProblemAdvice {
             case NOT_CONFIGURED -> HttpStatus.UNPROCESSABLE_ENTITY;      // clinic data not set (UNSET): never defaulted
             case PRECONDITION_FAILED -> HttpStatus.PRECONDITION_FAILED;
             case CONFLICT -> HttpStatus.CONFLICT;
+            case OVERRIDE_REQUIRED, WRONG_PRODUCT -> HttpStatus.UNPROCESSABLE_CONTENT;
         };
         ProblemDetail p = ProblemDetail.forStatusAndDetail(s, e.getMessage());
         p.setType(URI.create("https://opeshealth.example/problems/" + e.kind().name().toLowerCase().replace('_', '-')));

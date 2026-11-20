@@ -831,6 +831,7 @@ Request body: `News2EscalationRequest`
 
 | Field | Type | Required |
 |---|---|---|
+| `notifyResponsibleClinician` | boolean or null | no |
 | `responder` | string | yes |
 | `responseTime` | string | yes |
 | `signoffReference` | string | yes |

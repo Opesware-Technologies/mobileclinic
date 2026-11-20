@@ -21,12 +21,26 @@ import org.springframework.web.bind.annotation.*;
 @RequestMapping("/api/v1/orders-medication/emar")
 @ConditionalOnProperty(name = "opes.api.v1.enabled", havingValue = "true")
 public class EmarController {
-    public record OrderRequest(String patientId, String drugCode, String drugName, String drugClass, BigDecimal doseValue, String doseUnit, String route, Boolean timeCritical, List<String> scheduledTimes) {}
-    public record OrderView(String id, String facilityId, String patientId, String drugCode, String drugName, String drugClass, BigDecimal doseValue, String doseUnit, String route, boolean timeCritical, String orderedBy, String createdAt) {}
+    public record OrderRequest(String patientId, String drugCode, String drugName, String drugClass, BigDecimal doseValue, String doseUnit, String route, Boolean timeCritical, List<String> scheduledTimes, Boolean prn, Integer prnMinIntervalMinutes) {}
+    public record OrderView(String id, String facilityId, String patientId, String drugCode, String drugName, String drugClass, BigDecimal doseValue, String doseUnit, String route, boolean timeCritical, String orderedBy, String createdAt, boolean prn, Integer prnMinIntervalMinutes) {}
     public record TaskView(String id, String orderId, String facilityId, String patientId, String scheduledAt, String status, String reasonCode, String reasonNote, String administeredAt, String administeredBy, String secondChecker, Boolean withinWindow, String lateReason) {}
     public record OrderWithTasksView(OrderView order, List<TaskView> tasks) {}
-    public record AdministerRequest(String patientId, String drugCode, BigDecimal doseValue, String doseUnit, String route, String secondCheckerId, String lateReason) {}
-    public record NotGivenRequest(String status, String reasonCode, String note) {}
+    public record AdministerRequest(String identificationMethod, String wristbandCode, String patientId, String identificationOverrideReason, Boolean identityConfirmed,
+                                    String productBarcode, String productOverrideReason, String drugCode, BigDecimal doseValue, String doseUnit, String route,
+                                    String witnessToken, String lateReason, String allergyOverrideReason, String givenAt, String deviceSentAt, Boolean recordedOffline,
+                                    OfflineWitness offlineWitness) {}
+    /** Offline high-alert double check (owner decision): the second checker typed their PIN on the giver's device at the bedside; verified by the server at sync. */
+    public record OfflineWitness(String witnessUserId, String pin, String witnessedAt) {}
+    public record WitnessRequest(String witnessUserId, String pin) {}
+    public record WitnessView(String witnessToken, String witnessUserId, String expiresAt) {}
+    public record WitnessPinRequest(String pin, String currentPin) {}
+    public record ProductBarcodeRequest(String barcode, String drugCode, String label, String lotNumber, String expiry) {}
+    public record ProductBarcodeView(String id, String barcode, String drugCode, String label, String lotNumber, String expiry, String createdBy, String createdAt) {}
+    /** status is optional: the server derives it from reasonCode (C-08). */
+    public record NotGivenRequest(String status, String reasonCode, String note, String recordedAt, String deviceSentAt, Boolean recordedOffline) {}
+    public record ReceiptView(String receivedAt, boolean recordedOffline, Long deviceClockSkewSeconds, boolean clockSkewFlagged) {}
+    public record OfflineReviewRequest(String taskId, String writeKind, String idempotencyKey, Integer errorStatus, String errorDetail, String resolution, String note, String eventAt) {}
+    public record OfflineReviewView(String id, String taskId, String writeKind, String resolution, String reportedBy, String reportedAt) {}
     public record ConfigRequest(Integer windowMinutes, Integer timeCriticalWindowMinutes) {}
     public record ConfigView(long version, int windowMinutes, int timeCriticalWindowMinutes, boolean configured, String source) {}
     public record HighAlertRequest(String drugKey, String label, String source) {}
@@ -45,9 +59,14 @@ public class EmarController {
         return ctx;
     }
 
+    private static Instant instant(String v, String name) {
+        if (v == null || v.isBlank()) return null;
+        try { return Instant.parse(v); } catch (java.time.format.DateTimeParseException e) { throw new StockException(Kind.INVALID, name + " must be an ISO-8601 instant"); }
+    }
+
     private static String key(String k) { if (k == null || k.isBlank()) throw new StockException(Kind.INVALID, "Idempotency-Key header is required"); return k; }
 
-    static OrderView view(Order o) { return new OrderView(o.id(), o.facilityId(), o.patientId(), o.drugCode(), o.drugName(), o.drugClass(), o.doseValue(), o.doseUnit(), o.route(), o.timeCritical(), o.orderedBy(), o.createdAt().toString()); }
+    static OrderView view(Order o) { return new OrderView(o.id(), o.facilityId(), o.patientId(), o.drugCode(), o.drugName(), o.drugClass(), o.doseValue(), o.doseUnit(), o.route(), o.timeCritical(), o.orderedBy(), o.createdAt().toString(), o.prn(), o.prnMinIntervalMinutes()); }
 
     static TaskView view(Administration a) {
         return new TaskView(a.id(), a.orderId(), a.facilityId(), a.patientId(), a.scheduledAt().toString(), a.status(), a.reasonCode(), a.reasonNote(), a.administeredAt() == null ? null : a.administeredAt().toString(), a.administeredBy(), a.secondChecker(), a.withinWindow(), a.lateReason());
@@ -62,7 +81,7 @@ public class EmarController {
         key(k);
         List<Instant> times;
         try { times = in.scheduledTimes() == null ? null : in.scheduledTimes().stream().map(Instant::parse).toList(); } catch (java.time.format.DateTimeParseException e) { throw new StockException(Kind.INVALID, "scheduledTimes must be ISO-8601 instants"); }
-        var r = service.createOrder(ctx, new OrderInput(in.patientId(), in.drugCode(), in.drugName(), in.drugClass(), in.doseValue(), in.doseUnit(), in.route(), Boolean.TRUE.equals(in.timeCritical()), times), k);
+        var r = service.createOrder(ctx, new OrderInput(in.patientId(), in.drugCode(), in.drugName(), in.drugClass(), in.doseValue(), in.doseUnit(), in.route(), Boolean.TRUE.equals(in.timeCritical()), times, Boolean.TRUE.equals(in.prn()), in.prnMinIntervalMinutes()), k);
         return new OrderWithTasksView(view(r.order()), r.tasks().stream().map(EmarController::view).toList());
     }
 
@@ -82,15 +101,88 @@ public class EmarController {
     @PostMapping("/administrations/{id}/administer")
     public TaskView administer(@PathVariable String id, @RequestBody AdministerRequest in, @RequestHeader(value = "Idempotency-Key", required = false) String k) {
         var ctx = gate();
+        service.authorize(ctx, EmarService.GIVE_ROLES);
         key(k);
-        return view(service.administer(ctx, id, new Presented(in.patientId(), in.drugCode(), in.doseValue(), in.doseUnit(), in.route(), in.secondCheckerId(), in.lateReason()), k));
+        var timing = new Timing(instant(in.givenAt(), "givenAt"), instant(in.deviceSentAt(), "deviceSentAt"), Boolean.TRUE.equals(in.recordedOffline()));
+        var ow = in.offlineWitness() == null ? null : new EmarService.OfflineWitness(in.offlineWitness().witnessUserId(), in.offlineWitness().pin(), instant(in.offlineWitness().witnessedAt(), "offlineWitness.witnessedAt"));
+        return view(service.administer(ctx, id, new Presented(in.identificationMethod(), in.wristbandCode(), in.patientId(), in.identificationOverrideReason(), Boolean.TRUE.equals(in.identityConfirmed()),
+                in.productBarcode(), in.productOverrideReason(), in.drugCode(), in.doseValue(), in.doseUnit(), in.route(), in.witnessToken(), in.lateReason(), in.allergyOverrideReason()), k, timing, ow));
     }
+
+    @GetMapping("/administrations/{id}/safety-check")
+    public SafetyCheck safety(@PathVariable String id) { return service.safety(gate(), id); }
+
+    @PostMapping("/administrations/{id}/witness")
+    public WitnessView witness(@PathVariable String id, @RequestBody(required = false) WitnessRequest in, @RequestHeader(value = "Idempotency-Key", required = false) String k) {
+        var ctx = gate();
+        service.authorize(ctx, EmarService.GIVE_ROLES);
+        key(k);
+        if (in == null) throw new StockException(Kind.INVALID, "body is required");
+        var g = service.witness(ctx, id, in.witnessUserId(), in.pin());
+        return new WitnessView(g.witnessToken(), g.witnessUserId(), g.expiresAt().toString());
+    }
+
+    @PutMapping("/witness-pin")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void setWitnessPin(@RequestBody(required = false) WitnessPinRequest in) {
+        var ctx = gate();
+        service.authorize(ctx, EmarService.WITNESS_ROLES);
+        if (in == null) throw new StockException(Kind.INVALID, "body is required");
+        service.setWitnessPin(ctx, in.pin(), in.currentPin());
+    }
+
+    @DeleteMapping("/witness-pins/{subjectId}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void resetWitnessPin(@PathVariable String subjectId) { service.resetWitnessPin(gate(), subjectId); }
+
+    private static ProductBarcodeView view(ProductBarcode b) {
+        return new ProductBarcodeView(b.id(), b.barcode(), b.drugCode(), b.label(), b.lotNumber(), b.expiry() == null ? null : b.expiry().toString(), b.createdBy(), b.createdAt().toString());
+    }
+
+    @GetMapping("/product-barcodes")
+    public List<ProductBarcodeView> productBarcodes(@RequestParam(required = false) String drugCode, @RequestParam(defaultValue = "50") int limit) {
+        return service.productBarcodes(gate(), drugCode, limit).stream().map(EmarController::view).toList();
+    }
+
+    @PostMapping("/product-barcodes")
+    @ResponseStatus(HttpStatus.CREATED)
+    public ProductBarcodeView addProductBarcode(@RequestBody(required = false) ProductBarcodeRequest in, @RequestHeader(value = "Idempotency-Key", required = false) String k) {
+        var ctx = gate();
+        service.authorize(ctx, EmarService.BARCODE_ROLES);
+        key(k);
+        if (in == null) throw new StockException(Kind.INVALID, "body is required");
+        java.time.LocalDate exp;
+        try { exp = in.expiry() == null || in.expiry().isBlank() ? null : java.time.LocalDate.parse(in.expiry()); } catch (java.time.format.DateTimeParseException e) { throw new StockException(Kind.INVALID, "expiry must be YYYY-MM-DD"); }
+        return view(service.addProductBarcode(ctx, in.barcode(), in.drugCode(), in.label(), in.lotNumber(), exp));
+    }
+
+    @DeleteMapping("/product-barcodes/{id}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void removeProductBarcode(@PathVariable String id) { service.removeProductBarcode(gate(), id); }
 
     @PostMapping("/administrations/{id}/not-given")
     public TaskView notGiven(@PathVariable String id, @RequestBody NotGivenRequest in, @RequestHeader(value = "Idempotency-Key", required = false) String k) {
         var ctx = gate();
         key(k);
-        return view(service.notGiven(ctx, id, in.status(), in.reasonCode(), in.note()));
+        service.requireGiver(ctx);
+        var timing = new Timing(instant(in.recordedAt(), "recordedAt"), instant(in.deviceSentAt(), "deviceSentAt"), Boolean.TRUE.equals(in.recordedOffline()));
+        return view(service.notGiven(ctx, id, in.status(), in.reasonCode(), in.note(), k, timing));
+    }
+
+    @GetMapping("/administrations/{id}/receipt")
+    public ReceiptView receipt(@PathVariable String id) {
+        var r = service.receipt(gate(), id).orElseThrow(() -> new StockException(Kind.NOT_FOUND, "no receipt recorded for this administration"));
+        return new ReceiptView(r.receivedAt().toString(), r.recordedOffline(), r.deviceClockSkewSeconds(), r.clockSkewFlagged());
+    }
+
+    @PostMapping("/offline-reviews")
+    @ResponseStatus(HttpStatus.CREATED)
+    public OfflineReviewView offlineReview(@RequestBody OfflineReviewRequest in, @RequestHeader(value = "Idempotency-Key", required = false) String k) {
+        var ctx = gate();
+        key(k);
+        service.requireGiver(ctx);
+        var r = service.reportOfflineReview(ctx, new OfflineReviewInput(in.taskId(), in.writeKind(), in.idempotencyKey(), in.errorStatus(), in.errorDetail(), in.resolution(), in.note(), instant(in.eventAt(), "eventAt")));
+        return new OfflineReviewView(r.id(), r.taskId(), r.writeKind(), r.resolution(), r.reportedBy(), r.reportedAt().toString());
     }
 
     @GetMapping("/config")

@@ -207,11 +207,23 @@ describe('EmarPanel', () => {
     render(<EmarPanel />);
     expect(await screen.findByText('Amoxicillin')).toBeTruthy();
     type('Second checker ID (high-alert)', 'nurse2');
+    // C-02 bedside checks: without them the dose is refused in the browser and nothing is sent
+    fireEvent.click(screen.getByRole('button', { name: /Give\s*t1/ }));
+    expect((await screen.findByRole('alert')).textContent).toMatch(/Scan the wristband/);
+    type('Wristband code (scan)', 'WB-P1');
+    fireEvent.click(screen.getByRole('button', { name: /Give\s*t1/ }));
+    expect((await screen.findByRole('alert')).textContent).toMatch(/Confirm two patient identifiers/);
+    fireEvent.click(screen.getByLabelText('Two identifiers confirmed with the patient'));
+    fireEvent.click(screen.getByRole('button', { name: /Give\s*t1/ }));
+    expect((await screen.findByRole('alert')).textContent).toMatch(/Scan the medication barcode/);
+    expect(apiCalls(reqs).some((r) => r.path.endsWith('/administer'))).toBe(false);
+    type('Medication barcode (scan)', '0123456789012');
     fireEvent.click(screen.getByRole('button', { name: /Give\s*t1/ }));
     await waitFor(() => expect(apiCalls(reqs).some((r) => r.path.endsWith('/administer'))).toBe(true));
     const give = apiCalls(reqs).find((r) => r.path.endsWith('/administer'))!;
     expect(give.path).toBe('/api/v1/orders-medication/emar/administrations/t1/administer');
-    expect(give.body).toEqual({ patientId: 'p1', drugCode: 'AMOX', doseValue: 500, doseUnit: 'mg', route: 'oral', secondCheckerId: 'nurse2', lateReason: null });
+    expect(give.body).toEqual({ identificationMethod: 'wristband_scan', wristbandCode: 'WB-P1', patientId: 'p1', identificationOverrideReason: null, identityConfirmed: true,
+      productBarcode: '0123456789012', productOverrideReason: null, drugCode: 'AMOX', doseValue: 500, doseUnit: 'mg', route: 'oral', secondCheckerId: 'nurse2', lateReason: null });
     expect(give.headers['Idempotency-Key']).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: /Hold\s*t1/ }));
     expect((await screen.findByRole('alert')).textContent).toMatch(/Choose a reason/);
@@ -226,6 +238,9 @@ describe('EmarPanel', () => {
     installApi(['emar'], (r) => (r.method === 'POST' ? { status: 409, body: { status: 409, detail: 'second checker required' } } : r.path.includes('/administrations') ? { status: 200, body: [task] } : r.path.includes('/orders') ? { status: 200, body: [{ id: 'o1', drugCode: 'D', doseValue: 1, doseUnit: 'mg', route: 'iv', patientId: 'p1' }] } : { status: 200, body: [] }));
     render(<EmarPanel />);
     await screen.findByText('o1');
+    type('Reason wristband not scanned', 'band missing, re-banding requested');
+    fireEvent.click(screen.getByLabelText('Two identifiers confirmed with the patient'));
+    type('Reason medication not scanned', 'pack has no barcode');
     fireEvent.click(screen.getByRole('button', { name: /Give\s*t1/ }));
     expect((await screen.findByRole('alert')).textContent).toMatch(/second checker required/);
   });

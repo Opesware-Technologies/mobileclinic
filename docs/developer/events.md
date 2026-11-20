@@ -463,11 +463,17 @@ Envelope fields: `eventId`, `tenantId`, `facilityId`, `eventType`, `schemaVersio
 | `outpatient_clinical.encounter.recorded` | encounter | 1 |
 | `outpatient_clinical.follow_up.created` | follow_up | 1 |
 | `outpatient_clinical.follow_up.status_changed` | follow_up | 1 |
+| `outpatient_clinical.handover.acknowledged` | shift_handover | 1 |
+| `outpatient_clinical.handover.written` | shift_handover | 1 |
 | `outpatient_clinical.migration.completed` | migration_run | 1 |
+| `outpatient_clinical.news2.escalation_required` | triage_vitals | 1 |
 | `outpatient_clinical.preconsult.recorded` | preconsult | 1 |
+| `outpatient_clinical.progress_note.drafted` | progress_note | 1 |
+| `outpatient_clinical.progress_note.signed` | progress_note | 1 |
 | `outpatient_clinical.remote_consult.requested` | remote_consult | 1 |
 | `outpatient_clinical.remote_consult.status_changed` | remote_consult | 1 |
 | `outpatient_clinical.remote_consult_migration.completed` | migration_run | 1 |
+| `outpatient_clinical.result_acknowledgement.recorded` | result_acknowledgement | 1 |
 
 ## partner_ecosystem
 
@@ -485,6 +491,10 @@ Envelope fields: `eventId`, `tenantId`, `facilityId`, `eventType`, `schemaVersio
 |---|---|---|
 | `patient_access.appointment.created` | appointment | 1 |
 | `patient_access.appointment.updated` | appointment | 1 |
+| `patient_access.date_of_birth.set` | patient | 1 |
+| `patient_access.emergency_contact.added` | patient | 1 |
+| `patient_access.emergency_contact.removed` | patient | 1 |
+| `patient_access.emergency_contacts.recorded` | patient | 1 |
 | `patient_access.insurance_policy.enrolled` | insurance_policy | 1 |
 | `patient_access.insurance_policy.verified` | insurance_policy | 1 |
 | `patient_access.merge_request.created` | merge_request | 1 |
@@ -497,6 +507,10 @@ Envelope fields: `eventId`, `tenantId`, `facilityId`, `eventType`, `schemaVersio
 | `patient_access.patient.updated` | patient | 1 |
 | `patient_access.portal_link.created` | portal_link | 1 |
 | `patient_access.portal_link.revoked` | portal_link | 1 |
+| `patient_access.precaution.ended` | patient | 1 |
+| `patient_access.precaution.started` | patient | 1 |
+| `patient_access.wristband.issued` | patient | 1 |
+| `patient_access.wristband.revoked` | patient | 1 |
 
 ## patient_engagement
 
@@ -507,6 +521,8 @@ Envelope fields: `eventId`, `tenantId`, `facilityId`, `eventType`, `schemaVersio
 | `patient_engagement.notification.failed` | notification | 1 |
 | `patient_engagement.notification.queued` | notification | 1 |
 | `patient_engagement.notification.sent` | notification | 1 |
+| `patient_engagement.portal_message.received` | portal_message | 1 |
+| `patient_engagement.portal_message.replied` | portal_message | 1 |
 
 ## patient_relations
 
@@ -533,6 +549,8 @@ Envelope fields: `eventId`, `tenantId`, `facilityId`, `eventType`, `schemaVersio
 
 | Event type | Aggregate | Schema version |
 |---|---|---|
+| `platform.push_device.registered` | push_device | 1 |
+| `platform.push_device.removed` | push_device | 1 |
 | `platform.sync.review_queued` | sync_review | 1 |
 
 ## procedure_diagnostics

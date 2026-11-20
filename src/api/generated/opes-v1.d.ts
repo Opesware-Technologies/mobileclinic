@@ -1233,6 +1233,522 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/patient-access/portal-policy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * getPortalPolicy
+         * @description Admin only. The tenant's portal policy (age of majority for guardian links).
+         */
+        get: operations["getPortalPolicy"];
+        /**
+         * setPortalPolicy
+         * @description Admin only (checked before the body). Audited. New guardian links use the new age.
+         */
+        put: operations["setPortalPolicy"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/patient-access/portal/patients/{id}/links": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * listLinksOnMyRecord
+         * @description Role patient only; the caller must hold a self link and be an adult. Who else can see the record (no account ids).
+         */
+        get: operations["listLinksOnMyRecord"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/patient-access/portal/patients/{id}/links/{linkId}/revoke": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * revokeLinkOnMyRecord
+         * @description Role patient only; an adult patient revokes a guardian/caregiver link on their own record. Audited.
+         */
+        post: operations["revokeLinkOnMyRecord"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/outpatient-clinical/portal/patients/{patientId}/appointments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * listMyPortalAppointments
+         * @description Role patient only (checked before any header or body); the patient must be linked to the caller's account, otherwise 404. Keyset page, newest start first. Flag api.outpatient_clinical.
+         */
+        get: operations["listMyPortalAppointments"];
+        put?: never;
+        /**
+         * requestMyPortalAppointment
+         * @description Role patient only (checked before any header or body); the patient must be linked to the caller's account, otherwise 404. Asks for a visit: status requested, channel portal; the clinic confirms. Only at a facility where the patient is registered or has been seen (else 422 FACILITY_NOT_ALLOWED). Idempotent on the key.
+         */
+        post: operations["requestMyPortalAppointment"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/outpatient-clinical/portal/patients/{patientId}/visit-types": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * listMyPortalVisitTypes
+         * @description Role patient only (checked before any header or body); the patient must be linked to the caller's account, otherwise 404. The clinic's ACTIVE visit types (tenant-wide catalogue) a patient may request.
+         */
+        get: operations["listMyPortalVisitTypes"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/outpatient-clinical/portal/patients/{patientId}/appointments/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * getMyPortalAppointment
+         * @description Role patient only (checked before any header or body); the patient must be linked to the caller's account, otherwise 404. One of the patient's own appointments.
+         */
+        get: operations["getMyPortalAppointment"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/outpatient-clinical/portal/patients/{patientId}/appointments/{id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * cancelMyPortalAppointment
+         * @description Role patient only (checked before any header or body); the patient must be linked to the caller's account, otherwise 404. Cancels a requested or confirmed visit; reason required; audited.
+         */
+        post: operations["cancelMyPortalAppointment"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/outpatient-clinical/portal/patients/{patientId}/appointments/{id}/reschedule": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * rescheduleMyPortalAppointment
+         * @description Role patient only (checked before any header or body); the patient must be linked to the caller's account, otherwise 404. The old visit becomes rescheduled and a NEW requested visit is returned; audited.
+         */
+        post: operations["rescheduleMyPortalAppointment"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/diagnostics/portal/patients/{patientId}/lab-results": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * listMyPortalLabResults
+         * @description Role patient only (checked before any header or body); the patient must be linked to the caller's account, otherwise 404. RELEASED lab results only (latest signed version). Flag api.diagnostics.
+         */
+        get: operations["listMyPortalLabResults"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/diagnostics/portal/patients/{patientId}/imaging-results": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * listMyPortalImagingResults
+         * @description Role patient only (checked before any header or body); the patient must be linked to the caller's account, otherwise 404. Signed final imaging reports only. Flag api.diagnostics.
+         */
+        get: operations["listMyPortalImagingResults"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/diagnostics/portal/patients/{patientId}/lab-results/{id}/seen": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * markMyPortalLabResultSeen
+         * @description Role patient only (checked before any header or body); the patient must be linked to the caller's account, otherwise 404. Read receipt for a released lab result (idempotent; the first time is kept). Unreleased = 404.
+         */
+        post: operations["markMyPortalLabResultSeen"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/diagnostics/portal/patients/{patientId}/imaging-results/{id}/seen": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * markMyPortalImagingResultSeen
+         * @description Role patient only (checked before any header or body); the patient must be linked to the caller's account, otherwise 404. Read receipt for a signed imaging report (idempotent). Unsigned = 404.
+         */
+        post: operations["markMyPortalImagingResultSeen"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/orders-medication/portal/patients/{patientId}/prescriptions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * listMyPortalPrescriptions
+         * @description Role patient only (checked before any header or body); the patient must be linked to the caller's account, otherwise 404. ACTIVE prescriptions only. Flag api.orders_medication.
+         */
+        get: operations["listMyPortalPrescriptions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/revenue-cycle/portal/patients/{patientId}/invoices": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * listMyPortalInvoices
+         * @description Role patient only (checked before any header or body); the patient must be linked to the caller's account, otherwise 404. Issued invoices (drafts hidden). Flag api.revenue_cycle.
+         */
+        get: operations["listMyPortalInvoices"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/revenue-cycle/portal/patients/{patientId}/invoices/{invoiceId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * getMyPortalInvoice
+         * @description Role patient only (checked before any header or body); the patient must be linked to the caller's account, otherwise 404. One issued invoice with its lines and payments (drafts are 404).
+         */
+        get: operations["getMyPortalInvoice"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/revenue-cycle/portal/patients/{patientId}/invoices/{invoiceId}/mobile-money-payments/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * getMyPortalMobileMoneyPayment
+         * @description Role patient only (checked before any header or body); the patient must be linked to the caller's account, otherwise 404. Status of one of the patient's own mobile-money collections (pending until the provider confirms). Needs flags api.revenue_cycle and api.provider_adapters.
+         */
+        get: operations["getMyPortalMobileMoneyPayment"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/revenue-cycle/portal/patients/{patientId}/payments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * listMyPortalPayments
+         * @description Role patient only (checked before any header or body); the patient must be linked to the caller's account, otherwise 404. Payments recorded against the patient's invoices. Flag api.revenue_cycle.
+         */
+        get: operations["listMyPortalPayments"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/revenue-cycle/portal/patients/{patientId}/invoices/{invoiceId}/mobile-money-payments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * payMyPortalInvoiceByMobileMoney
+         * @description Role patient only (checked before any header or body); the patient must be linked to the caller's account, otherwise 404. Starts a mobile-money collection through the payment-provider port; 202 pending until the provider confirms. Needs flags api.revenue_cycle and api.provider_adapters. Idempotent on the key.
+         */
+        post: operations["payMyPortalInvoiceByMobileMoney"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/governance/portal/patients/{patientId}/documents": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * listMyPortalDocuments
+         * @description Role patient only (checked before any header or body); the patient must be linked to the caller's account, otherwise 404. Non-voided generated documents with their verification code. Flag api.governance.
+         */
+        get: operations["listMyPortalDocuments"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/patient-access/portal/patients/{id}/contact": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * getMyPortalContact
+         * @description Role patient only (checked before any header or body); the patient must be linked to the caller's account, otherwise 404. Own contact details with version. Flag api.patient_access.
+         */
+        get: operations["getMyPortalContact"];
+        /**
+         * updateMyPortalContact
+         * @description Role patient only (checked before any header or body); the patient must be linked to the caller's account, otherwise 404. Updates own contact details only (identity and clinical fields never change here); If-Match; audited; outbox event.
+         */
+        put: operations["updateMyPortalContact"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/patient-engagement/portal/patients/{patientId}/notifications": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * listMyPortalNotifications
+         * @description Role patient only (checked before any header or body); the patient must be linked to the caller's account, otherwise 404. Flag api.patient_engagement.
+         */
+        get: operations["listMyPortalNotifications"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/patient-engagement/portal/patients/{patientId}/messages": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * listMyPortalMessages
+         * @description Role patient only (checked before any header or body); the patient must be linked to the caller's account, otherwise 404. Both directions, newest first.
+         */
+        get: operations["listMyPortalMessages"];
+        put?: never;
+        /**
+         * sendMyPortalMessage
+         * @description Role patient only (checked before any header or body); the patient must be linked to the caller's account, otherwise 404. Sends a secure message to the clinic; idempotent; audited; outbox event.
+         */
+        post: operations["sendMyPortalMessage"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/patient-engagement/portal/patients/{patientId}/messages/{id}/read": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * markMyPortalMessageRead
+         * @description Role patient only (checked before any header or body); the patient must be linked to the caller's account, otherwise 404. Marks a clinic message as read.
+         */
+        post: operations["markMyPortalMessageRead"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/patient-engagement/portal-messages": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * listClinicPortalMessages
+         * @description Admin or clinician: messages patients sent through the portal to the caller's facilities, newest first. Flag api.patient_engagement.
+         */
+        get: operations["listClinicPortalMessages"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/patient-engagement/portal-messages/{id}/replies": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * replyToPortalMessage
+         * @description Admin or clinician: replies to a patient's portal message; idempotent; audited; outbox event.
+         */
+        post: operations["replyToPortalMessage"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/revenue-cycle/invoices": {
         parameters: {
             query?: never;
@@ -14696,7 +15212,7 @@ export interface paths {
         put?: never;
         /**
          * verifyPrescriptionOrder
-         * @description Only a pharmacist. ordered -> pharmacist_verified. Dispensing through the prescription workflow requires this state.
+         * @description Only a pharmacist. ordered -> pharmacist_verified. Dispensing through the prescription workflow requires this state. C-14: optional body {overrides:[{alertKey, reason}]}: every medication-safety alert of the dispense review that needs a reason must have one (422 OVERRIDE_REQUIRED); each override is stored and audited.
          */
         post: operations["verifyPrescriptionOrder"];
         delete?: never;
@@ -14783,6 +15299,106 @@ export interface paths {
          * @description Only a pharmacist, with a reason per item. The ONLY way dispensed stock is reversed: an append-only return movement on the stock ledger plus a return record, audited. Billing is not reversed here.
          */
         post: operations["returnPrescriptionDispensing"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/orders-medication/prescription-orders/{id}/dispense-review": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * getPrescriptionDispenseReview
+         * @description C-14. Pharmacist, admin or clinician. Patient banner (age, allergies as recorded), all active medications, medication-safety alerts from the clinic dataset with severity and whether an override reason is required, what was NOT checked, FEFO lot suggestion, tariff price and registered barcodes per line, dispensings still inside the undo window.
+         */
+        get: operations["getPrescriptionDispenseReview"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/orders-medication/prescription-orders/{id}/confirmed-dispensings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * dispensePrescriptionOrderConfirmed
+         * @description C-14 CLINICAL-RISK. Only a pharmacist. As dispensePrescriptionOrder, from the confirm sheet: each line needs the scanned product barcode (checked against the clinic's barcode register) or the reason the scan was skipped; an optional non-FEFO lot needs a reason (blocked lots refused). Idempotent.
+         */
+        post: operations["dispensePrescriptionOrderConfirmed"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/orders-medication/prescription-orders/{id}/dispensings/{dispensingId}/void": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * voidPrescriptionDispensing
+         * @description C-14. Only a pharmacist, with a reason, within the clinic's undo window (opes.pharmacy.void-window-minutes, default 10). In ONE transaction: stock goes back to the very lots it came from, the invoice line is reversed (refused when the invoice can no longer change: use a credit note), a void record points at the dispensing, the order state is recomputed. Audited, idempotent.
+         */
+        post: operations["voidPrescriptionDispensing"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/orders-medication/product-identifiers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * registerProductIdentifier
+         * @description C-14. Admin or pharmacist. Links a product barcode or a drug code (ATC / SNOMED CT) to a stock item, entered by the clinic (nothing seeded). Idempotent; audited.
+         */
+        post: operations["registerProductIdentifier"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/orders-medication/product-identifiers/barcodes/{code}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * getProductByBarcode
+         * @description C-14. Admin, clinician, triage_nurse or pharmacist. The product a scanned barcode names, within the caller's facilities.
+         */
+        get: operations["getProductByBarcode"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -22617,6 +23233,170 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/orders-medication/emar/administrations/{id}/safety-check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * getEmarSafetyCheck
+         * @description Standards: five rights of medication administration (ISMP; Joint Commission NPSG.03.06.01; WHO Medication Without Harm), administration windows per CMS 42 CFR 482.23(c) and ISMP timing guidelines (clinic-configurable), high-alert list per ISMP List of High-Alert Medications in Acute Care Settings (2024) held as clinic data. Nurse, clinician or admin. High-alert flag (clinic list) and the allergy check (none | warning needs allergyOverrideReason | stop) for this administration.
+         */
+        get: operations["getEmarSafetyCheck"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/orders-medication/emar/administrations/{id}/witness": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * witnessEmarTask
+         * @description Standards: five rights of medication administration (ISMP; Joint Commission NPSG.03.06.01; WHO Medication Without Harm), administration windows per CMS 42 CFR 482.23(c) and ISMP timing guidelines (clinic-configurable), high-alert list per ISMP List of High-Alert Medications in Acute Care Settings (2024) held as clinic data. Nurse, clinician or admin. The second checker authenticates with their own eMAR PIN on the giver's device; the server verifies an active member of the tenant with clinician, triage_nurse or pharmacist role at the task's facility, not the giver, and returns a one-time token (5 min) bound to the task and giver. 5 wrong PINs lock it for 15 minutes.
+         */
+        post: operations["witnessEmarTask"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/orders-medication/emar/witness-pin": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * setEmarWitnessPin
+         * @description Standards: five rights of medication administration (ISMP; Joint Commission NPSG.03.06.01; WHO Medication Without Harm), administration windows per CMS 42 CFR 482.23(c) and ISMP timing guidelines (clinic-configurable), high-alert list per ISMP List of High-Alert Medications in Acute Care Settings (2024) held as clinic data. Clinician, triage nurse or pharmacist sets their own second-checker PIN (current PIN required to change it).
+         */
+        put: operations["setEmarWitnessPin"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/orders-medication/emar/witness-pins/{subjectId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * resetEmarWitnessPin
+         * @description Standards: five rights of medication administration (ISMP; Joint Commission NPSG.03.06.01; WHO Medication Without Harm), administration windows per CMS 42 CFR 482.23(c) and ISMP timing guidelines (clinic-configurable), high-alert list per ISMP List of High-Alert Medications in Acute Care Settings (2024) held as clinic data. Admin only. Clears a user's second-checker PIN.
+         */
+        delete: operations["resetEmarWitnessPin"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/orders-medication/emar/product-barcodes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * listEmarProductBarcodes
+         * @description Standards: five rights of medication administration (ISMP; Joint Commission NPSG.03.06.01; WHO Medication Without Harm), administration windows per CMS 42 CFR 482.23(c) and ISMP timing guidelines (clinic-configurable), high-alert list per ISMP List of High-Alert Medications in Acute Care Settings (2024) held as clinic data. Admin, clinician, nurse or pharmacist.
+         */
+        get: operations["listEmarProductBarcodes"];
+        put?: never;
+        /**
+         * addEmarProductBarcode
+         * @description Standards: five rights of medication administration (ISMP; Joint Commission NPSG.03.06.01; WHO Medication Without Harm), administration windows per CMS 42 CFR 482.23(c) and ISMP timing guidelines (clinic-configurable), high-alert list per ISMP List of High-Alert Medications in Acute Care Settings (2024) held as clinic data. Admin or pharmacist. Maps a medication barcode (GS1 GTIN; EAN-13/UPC-A normalised to GTIN-14) to a drug code.
+         */
+        post: operations["addEmarProductBarcode"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/orders-medication/emar/product-barcodes/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * removeEmarProductBarcode
+         * @description Standards: five rights of medication administration (ISMP; Joint Commission NPSG.03.06.01; WHO Medication Without Harm), administration windows per CMS 42 CFR 482.23(c) and ISMP timing guidelines (clinic-configurable), high-alert list per ISMP List of High-Alert Medications in Acute Care Settings (2024) held as clinic data. Admin or pharmacist. By the mapping id.
+         */
+        delete: operations["removeEmarProductBarcode"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/orders-medication/emar/administrations/{id}/receipt": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * getEmarAdministrationReceipt
+         * @description Standards: five rights of medication administration (ISMP; Joint Commission NPSG.03.06.01; WHO Medication Without Harm), administration windows per CMS 42 CFR 482.23(c) and ISMP timing guidelines (clinic-configurable), high-alert list per ISMP List of High-Alert Medications in Acute Care Settings (2024) held as clinic data. Nurse, clinician or admin. Event time vs server receive time and device clock skew of a recorded administration (C-05).
+         */
+        get: operations["getEmarAdministrationReceipt"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/orders-medication/emar/offline-reviews": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * reportEmarOfflineReview
+         * @description Standards: five rights of medication administration (ISMP; Joint Commission NPSG.03.06.01; WHO Medication Without Harm), administration windows per CMS 42 CFR 482.23(c) and ISMP timing guidelines (clinic-configurable), high-alert list per ISMP List of High-Alert Medications in Acute Care Settings (2024) held as clinic data. Nurse, clinician or admin. A refused offline write the nurse resolved on the device (C-06); admins are notified.
+         */
+        post: operations["reportEmarOfflineReview"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/orders-medication/emar/administrations/{id}/not-given": {
         parameters: {
             query?: never;
@@ -24231,6 +25011,642 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/outpatient-clinical/practitioner-dashboard": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * getPractitionerDashboard
+         * @description Flag api.mobile_practitioner (default OFF => 404). The role check runs before any header, path or body validation. admin|clinician|triage_nurse|pharmacist|lab_technician. Counts only, one tile set per role the caller holds (admin: all). eMAR due = scheduled within the clinic's administration window either side of now, overdue = scheduled before now minus that window; without a configured window both are not_configured. early_warning_alerts is not_available (NEWS2 evaluations are not stored). Facility-scoped; facilityId narrows to one allowed facility.
+         */
+        get: operations["getPractitionerDashboard"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/outpatient-clinical/lab-results/{labOrderId}/acknowledgements": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * listLabResultAcknowledgements
+         * @description Flag api.mobile_practitioner (default OFF => 404). The role check runs before any header, path or body validation. admin|clinician. Newest first (max 200).
+         */
+        get: operations["listLabResultAcknowledgements"];
+        put?: never;
+        /**
+         * acknowledgeLabResult
+         * @description Flag api.mobile_practitioner (default OFF => 404). The role check runs before any header, path or body validation. clinician only. Acknowledges a COMPLETED lab result at the reviewed version; append-only, once per (version, clinician): 409 when already acknowledged or not completed. Idempotency-Key required.
+         */
+        post: operations["acknowledgeLabResult"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/outpatient-clinical/lab-results/{labOrderId}/loop": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * getLabResultLoop
+         * @description Flag api.mobile_practitioner (default OFF => 404). The role check runs before any header, path or body validation. admin|clinician. Closed-loop view of one result: ordering clinician, active covers, acknowledgements, whether the caller may acknowledge, the lab's critical-call log and the routing/escalation trail. Facility-scoped.
+         */
+        get: operations["getLabResultLoop"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/outpatient-clinical/result-covers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * listResultCovers
+         * @description Flag api.mobile_practitioner (default OFF => 404). The role check runs before any header, path or body validation. admin|clinician. Admin: every cover; clinician: covers where they are principal or cover. Newest first (max 200).
+         */
+        get: operations["listResultCovers"];
+        put?: never;
+        /**
+         * createResultCover
+         * @description Flag api.mobile_practitioner (default OFF => 404). The role check runs before any header, path or body validation. admin|clinician. Names a covering clinician or delegate who may acknowledge the principal's results while active. A clinician may only name covers for themselves (422 otherwise). Idempotency-Key required; audited.
+         */
+        post: operations["createResultCover"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/outpatient-clinical/result-covers/{id}/end": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * endResultCover
+         * @description Flag api.mobile_practitioner (default OFF => 404). The role check runs before any header, path or body validation. admin|clinician (the principal). Ends a cover; If-Match required.
+         */
+        post: operations["endResultCover"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/outpatient-clinical/result-escalation-settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * getResultEscalationSetting
+         * @description Flag api.mobile_practitioner (default OFF => 404). The role check runs before any header, path or body validation. admin|clinician. not_configured when the clinic has set no interval (then nothing escalates).
+         */
+        get: operations["getResultEscalationSetting"];
+        /**
+         * putResultEscalationSetting
+         * @description Flag api.mobile_practitioner (default OFF => 404). The role check runs before any header, path or body validation. admin only. Unacknowledged CRITICAL results escalate to escalateToActor (and active covers) as staff notifications criticalAckMinutes after release. Create without If-Match (or 0); change with If-Match = current version. Audited.
+         */
+        put: operations["putResultEscalationSetting"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/patient-access/patients/{id}/precautions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * listPatientPrecautions
+         * @description Flag api.mobile_practitioner (default OFF => 404). The role check runs before any header, path or body validation. admin|clinician|triage_nurse|pharmacist|lab_technician. Active and ended, newest first (max 100).
+         */
+        get: operations["listPatientPrecautions"];
+        put?: never;
+        /**
+         * startPatientPrecaution
+         * @description Flag api.mobile_practitioner (default OFF => 404). The role check runs before any header, path or body validation. clinician|triage_nurse (audited). Transmission-based (contact, droplet, airborne) or protective precaution; one active per type (409). Idempotency-Key required.
+         */
+        post: operations["startPatientPrecaution"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/patient-access/patients/{id}/precautions/{precautionId}/end": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * endPatientPrecaution
+         * @description Flag api.mobile_practitioner (default OFF => 404). The role check runs before any header, path or body validation. clinician|triage_nurse (audited). If-Match = precaution version (412); 409 when already ended.
+         */
+        post: operations["endPatientPrecaution"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/patient-access/patients/{id}/banner": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * getPatientBanner
+         * @description Flag api.mobile_practitioner (default OFF => 404). The role check runs before any header, path or body validation. admin|clinician|triage_nurse|pharmacist|lab_technician. Name, age, sex, MRN, allergies and isolation status in one call. Facility-scoped.
+         */
+        get: operations["getPatientBanner"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/patient-access/patients/{id}/wristbands": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * issuePatientWristband
+         * @description Flag api.mobile_practitioner (default OFF => 404). The role check runs before any header, path or body validation. admin|clinician|triage_nurse. Issues a new random QR code (not PHI) and revokes the patient's previous one. Idempotency-Key required.
+         */
+        post: operations["issuePatientWristband"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/patient-access/wristbands/{code}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * lookupPatientWristband
+         * @description Flag api.mobile_practitioner (default OFF => 404). The role check runs before any header, path or body validation. admin|clinician|triage_nurse|pharmacist|lab_technician. Resolves a scanned wristband code to the patient banner. 409 for a revoked code (a newer wristband exists). Facility-scoped.
+         */
+        get: operations["lookupPatientWristband"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/push-devices": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * listMyPushDevices
+         * @description Flag api.mobile_practitioner (default OFF => 404). The role check runs before any header, path or body validation. admin|clinician|triage_nurse|pharmacist|lab_technician; only the caller's OWN devices (actor from the token). Tokens are masked.
+         */
+        get: operations["listMyPushDevices"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/push-devices/{deviceId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * registerPushDevice
+         * @description Flag api.mobile_practitioner (default OFF => 404). The role check runs before any header, path or body validation. admin|clinician|triage_nurse|pharmacist|lab_technician; only the caller's OWN devices (actor from the token). Upsert by device id (naturally idempotent): 201 when created, 200 when replaced. If-Match optional; when sent it must equal the current version (412). Sending is a stub port until a provider is chosen (owner decision).
+         */
+        put: operations["registerPushDevice"];
+        post?: never;
+        /**
+         * removePushDevice
+         * @description Flag api.mobile_practitioner (default OFF => 404). The role check runs before any header, path or body validation. admin|clinician|triage_nurse|pharmacist|lab_technician; only the caller's OWN devices (actor from the token).
+         */
+        delete: operations["removePushDevice"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/patient-access/patient-lookup": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * lookupPatients
+         * @description Flag api.mobile_practitioner (default OFF => 404). The role check runs before any header, path or body validation. admin|clinician|triage_nurse|pharmacist|lab_technician|radiographer. Minimum-necessary patient search for floor and desk roles: identity fields only (no phone, address or clinical data), unarchived, facility-scoped, newest registered first. q is required (2-100 characters).
+         */
+        get: operations["lookupPatients"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/my-notifications": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * listMyNotifications
+         * @description Flag api.mobile_practitioner (default OFF => 404). The role check runs before any header, path or body validation. Every staff login role (admin, clinician, triage_nurse, pharmacist, cashier, lab_technician, radiographer, hr_payroll, accountant, research_officer, saas_admin, platform_admin); only the caller's OWN feed. Newest first.
+         */
+        get: operations["listMyNotifications"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/my-notifications/{id}/read": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * markMyNotificationRead
+         * @description Flag api.mobile_practitioner (default OFF => 404). The role check runs before any header, path or body validation. Every staff login role (admin, clinician, triage_nurse, pharmacist, cashier, lab_technician, radiographer, hr_payroll, accountant, research_officer, saas_admin, platform_admin); only the caller's OWN feed. Idempotent; If-Match optional (412 on mismatch).
+         */
+        post: operations["markMyNotificationRead"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/my-policy-acceptance": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * getMyPolicyAcceptance
+         * @description Flag api.mobile_practitioner (default OFF => 404). The role check runs before any header, path or body validation. Every staff login role and patient; only the caller's OWN acceptance (actor from the token). The current privacy-notice/terms version of the caller's audience (configuration) and whether it was accepted.
+         */
+        get: operations["getMyPolicyAcceptance"];
+        put?: never;
+        /**
+         * acceptMyPolicy
+         * @description Flag api.mobile_practitioner (default OFF => 404). The role check runs before any header, path or body validation. Every staff login role and patient; only the caller's OWN acceptance (actor from the token). Accepts the CURRENT version (409 for any other). Naturally idempotent: 201 the first time, 200 on a repeat. Audited.
+         */
+        post: operations["acceptMyPolicy"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/my-privacy-requests": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * listMyPrivacyRequests
+         * @description Flag api.mobile_practitioner (default OFF => 404). The role check runs before any header, path or body validation. patient only; the caller's OWN requests. Newest first (max 50).
+         */
+        get: operations["listMyPrivacyRequests"];
+        put?: never;
+        /**
+         * createMyPrivacyRequest
+         * @description Flag api.mobile_practitioner (default OFF => 404). The role check runs before any header, path or body validation. patient only; the caller's OWN requests. Records a data-export or account-deletion request for an administrator to process (nothing is exported or deleted by this call). One open request per type: a repeat answers the open one (200). Idempotency-Key required. Audited; outbox event (ids only).
+         */
+        post: operations["createMyPrivacyRequest"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/my-facilities": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * listMyFacilities
+         * @description Flag api.mobile_practitioner (default OFF => 404). The role check runs before any header, path or body validation. Every staff login role (admin, clinician, triage_nurse, pharmacist, cashier, lab_technician, radiographer, hr_payroll, accountant, research_officer, saas_admin, platform_admin); only the caller's OWN feed. The caller's allowed facilities with display names (every facility of the tenant for '*'), for the app's facility switcher.
+         */
+        get: operations["listMyFacilities"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/patient-access/registrations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * registerPatientWithDetails
+         * @description Flag api.mobile_practitioner (default OFF => 404). The role check runs before any header, path or body validation. admin|clinician. Registers a patient with date of birth (required; approximate = estimated year) and 1-5 emergency contacts in ONE transaction; the age is computed from the date of birth. Audited; Idempotency-Key required.
+         */
+        post: operations["registerPatientWithDetails"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/patient-access/patients/{id}/date-of-birth": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * setPatientDateOfBirth
+         * @description Flag api.mobile_practitioner (default OFF => 404). The role check runs before any header, path or body validation. admin|clinician. If-Match = patient version (412). Audited.
+         */
+        put: operations["setPatientDateOfBirth"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/patient-access/patients/{id}/emergency-contacts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * listEmergencyContacts
+         * @description Flag api.mobile_practitioner (default OFF => 404). The role check runs before any header, path or body validation. admin|clinician|triage_nurse|pharmacist|lab_technician. Active contacts, primary first (max 20). Facility-scoped.
+         */
+        get: operations["listEmergencyContacts"];
+        put?: never;
+        /**
+         * addEmergencyContact
+         * @description Flag api.mobile_practitioner (default OFF => 404). The role check runs before any header, path or body validation. admin|clinician|triage_nurse. At most 5 active; primary moves to this one when set (or when it is the first). Audited; Idempotency-Key required.
+         */
+        post: operations["addEmergencyContact"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/patient-access/patients/{id}/emergency-contacts/{contactId}/remove": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * removeEmergencyContact
+         * @description Flag api.mobile_practitioner (default OFF => 404). The role check runs before any header, path or body validation. admin|clinician|triage_nurse. Soft removal; If-Match = contact version (412). Audited.
+         */
+        post: operations["removeEmergencyContact"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/patient-access/portal/patients/{id}/emergency-contacts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * listMyPortalEmergencyContacts
+         * @description Flag api.patient_access. patient only, linked patients only (404 otherwise). The patient's own emergency contacts (read-only).
+         */
+        get: operations["listMyPortalEmergencyContacts"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/outpatient-clinical/handovers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * listShiftHandovers
+         * @description Flag api.mobile_practitioner (default OFF => 404). The role check runs before any header, path or body validation. clinician|triage_nurse (placeholders, D37). The ward/facility handover list, newest first, facility-scoped; facilityId narrows to one allowed facility; status open|acknowledged. Shows the patient name and clinic number snapshots.
+         */
+        get: operations["listShiftHandovers"];
+        put?: never;
+        /**
+         * writeShiftHandover
+         * @description Flag api.mobile_practitioner (default OFF => 404). The role check runs before any header, path or body validation. clinician|triage_nurse (placeholders, D37). The outgoing clinician or nurse writes Situation, Background, Assessment and Recommendation for one patient (WHO Patient Safety Solution 3). Audited; Idempotency-Key required.
+         */
+        post: operations["writeShiftHandover"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/outpatient-clinical/handovers/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * getShiftHandover
+         * @description Flag api.mobile_practitioner (default OFF => 404). The role check runs before any header, path or body validation. clinician|triage_nurse (placeholders, D37). Facility-scoped.
+         */
+        get: operations["getShiftHandover"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/outpatient-clinical/handovers/{id}/acknowledge": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * acknowledgeShiftHandover
+         * @description Flag api.mobile_practitioner (default OFF => 404). The role check runs before any header, path or body validation. clinician|triage_nurse (placeholders, D37). The incoming clinician or nurse acknowledges receipt, once (409 when already acknowledged; 422 when the caller wrote it). If-Match = handover version (412). Final afterwards. Audited.
+         */
+        post: operations["acknowledgeShiftHandover"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/outpatient-clinical/patients/{patientId}/progress-notes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * listProgressNotes
+         * @description Flag api.mobile_practitioner (default OFF => 404). The role check runs before any header, path or body validation. clinician|triage_nurse. Newest first (max 100). Facility-scoped.
+         */
+        get: operations["listProgressNotes"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/outpatient-clinical/progress-notes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * writeProgressNote
+         * @description Flag api.mobile_practitioner (default OFF => 404). The role check runs before any header, path or body validation. clinician only. Minimal structured progress note (template + S/O/A/P sections, at least one) saved as a draft. Prescribing and ordering are not on mobile in this phase. Audited; Idempotency-Key required.
+         */
+        post: operations["writeProgressNote"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/outpatient-clinical/progress-notes/{id}/sign": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * signProgressNote
+         * @description Flag api.mobile_practitioner (default OFF => 404). The role check runs before any header, path or body validation. clinician only; the author signs their own draft (422 otherwise); 409 when already signed; If-Match = note version (412). A signed note is final. Audited.
+         */
+        post: operations["signProgressNote"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/sync/push": {
         parameters: {
             query?: never;
@@ -24628,6 +26044,7 @@ export interface components {
             painScore: number;
             /** @description Acuity is computed by the server; it is never accepted from the client */
             vitals?: components["schemas"]["Vitals"] | null;
+            observations?: components["schemas"]["TriageObservations"];
         };
         TriageScore: {
             score: number;
@@ -24680,6 +26097,8 @@ export interface components {
             /** @enum {string} */
             acuity?: "emergency" | "urgent" | "routine";
             vitals?: components["schemas"]["Vitals"];
+            observations?: components["schemas"]["TriageObservations"];
+            news2?: components["schemas"]["TriageNews2"];
         } | null;
         TriageOutcome: {
             preconsult: components["schemas"]["Preconsult"];
@@ -24694,6 +26113,7 @@ export interface components {
             /** @description Rule policy version used for the alerts (0 = default legacy-ported) */
             alertsPolicyVersion: number;
             alertsPolicyLabel: string;
+            news2?: components["schemas"]["TriageNews2"];
         };
         QueueEntry: {
             preconsult: components["schemas"]["Preconsult"];
@@ -24856,6 +26276,8 @@ export interface components {
             /** Format: date-time */
             recordedAt: string;
             vitals: components["schemas"]["Vitals"];
+            observations?: components["schemas"]["TriageObservations"];
+            news2?: components["schemas"]["TriageNews2"];
         };
         VitalsHistoryPage: {
             items: components["schemas"]["VitalsHistoryPoint"][];
@@ -25253,6 +26675,41 @@ export interface components {
             patientId: string;
             /** @description The subject (sub) of the patient's token */
             accountId: string;
+            /**
+             * @description Default self. A guardian link on a minor ends at the tenant's age of majority; a caregiver link needs validUntil.
+             * @enum {string}
+             */
+            relationship?: "self" | "guardian" | "caregiver";
+            /** @description Portal areas the link may see; null = all (self links are never scoped) */
+            scopes?: ("demographics" | "contact" | "appointments" | "results" | "documents" | "medications" | "billing" | "messages")[] | null;
+            /** Format: date-time */
+            validUntil?: string | null;
+        };
+        PortalLinkSummary: {
+            id: string;
+            /** @enum {string} */
+            relationship: "self" | "guardian" | "caregiver";
+            scopes?: string[] | null;
+            /** @enum {string} */
+            status: "active" | "expired" | "revoked";
+            /** Format: date-time */
+            linkedAt: string;
+            /** Format: date-time */
+            validUntil?: string | null;
+            /** Format: date-time */
+            revokedAt?: string | null;
+            self: boolean;
+        };
+        PortalLinkSummaryList: {
+            items: components["schemas"]["PortalLinkSummary"][];
+        };
+        PortalPolicy: {
+            /** @description Default 21 when not configured (verification required per jurisdiction) */
+            ageOfMajority: number;
+            configured: boolean;
+        };
+        PortalPolicyRequest: {
+            ageOfMajority: number;
         };
         PortalLink: {
             id: string;
@@ -25266,6 +26723,11 @@ export interface components {
             revokedBy?: string | null;
             /** Format: date-time */
             revokedAt?: string | null;
+            /** @enum {string} */
+            relationship?: "self" | "guardian" | "caregiver";
+            scopes?: string[] | null;
+            /** Format: date-time */
+            validUntil?: string | null;
         };
         PortalLinkPage: {
             items: components["schemas"]["PortalLink"][];
@@ -25281,6 +26743,311 @@ export interface components {
         };
         PortalPatientList: {
             items: components["schemas"]["PortalPatient"][];
+        };
+        PortalAppointmentRequest: {
+            facilityId: string;
+            /** @description A code from listMyPortalVisitTypes */
+            visitTypeCode: string;
+            /** Format: date-time */
+            startsAt: string;
+            /** Format: date-time */
+            endsAt: string;
+            /** @description Optional reason for the visit; stored as the appointment's statusReason */
+            reason?: string | null;
+        };
+        PortalVisitType: {
+            code: string;
+            nameEn: string;
+            nameFr: string;
+            defaultMinutes?: number | null;
+        };
+        PortalVisitTypeList: components["schemas"]["PortalVisitType"][];
+        PortalAppointmentCancel: {
+            reason: string;
+        };
+        PortalAppointmentReschedule: {
+            /** Format: date-time */
+            startsAt: string;
+            /** Format: date-time */
+            endsAt: string;
+            reason?: string | null;
+        };
+        PortalAppointment: {
+            id: string;
+            facilityId?: string;
+            patientId: string;
+            visitTypeCode: string;
+            providerId?: string | null;
+            /** @description Display name and title from the staff directory; null when unknown */
+            clinicianName?: string | null;
+            roomId?: string | null;
+            /** @description Room / service point display name; null when unknown */
+            roomName?: string | null;
+            /** Format: date-time */
+            startsAt: string;
+            /** Format: date-time */
+            endsAt: string;
+            /** @enum {string} */
+            status: "requested" | "confirmed" | "checked_in" | "no_show" | "cancelled" | "rescheduled";
+            /** @enum {string} */
+            channel: "desk" | "phone" | "portal";
+            rescheduledTo?: string | null;
+            statusReason?: string | null;
+            /** Format: date-time */
+            createdAt?: string;
+            /** Format: date-time */
+            updatedAt?: string;
+            version: number;
+        };
+        PortalAppointmentPage: {
+            items: components["schemas"]["PortalAppointment"][];
+            nextCursor?: string | null;
+        };
+        /** @description A RELEASED lab result (a signed result version exists); unreleased results are never returned */
+        PortalLabResult: {
+            id: string;
+            accessionNumber: string;
+            testName: string;
+            testCategory?: string;
+            /** Format: date-time */
+            requestedAt?: string;
+            versionNo: number;
+            /** @enum {string} */
+            kind: "original" | "correction" | "addendum";
+            observations?: components["schemas"]["PortalObservation"][];
+            /** @description The clinician's released interpretation of the signed version */
+            note?: string | null;
+            hasCritical?: boolean;
+            /** Format: date-time */
+            releasedAt: string;
+            seen?: boolean;
+            /** Format: date-time */
+            seenAt?: string | null;
+        };
+        PortalObservation: {
+            name: string;
+            value: string;
+            unit?: string | null;
+            referenceRange?: string | null;
+            /** @description Parsed from a numeric 'low - high' range, else null */
+            refLow?: number | null;
+            refHigh?: number | null;
+            /** @enum {string|null} */
+            flag?: "normal" | "high" | "low" | "critical" | null;
+        };
+        PortalResultSeen: {
+            resultId: string;
+            /** @enum {string} */
+            kind: "lab" | "imaging";
+            /** Format: date-time */
+            seenAt: string;
+        };
+        /** @description A completed imaging study with a signed final report */
+        PortalImagingResult: {
+            id: string;
+            studyNumber: string;
+            studyType: string;
+            bodyPart?: string;
+            /** Format: date-time */
+            orderedAt?: string;
+            findings?: string | null;
+            note?: string | null;
+            /** Format: date-time */
+            signedAt: string;
+            seen?: boolean;
+            /** Format: date-time */
+            seenAt?: string | null;
+        };
+        PortalLabResultPage: {
+            items: components["schemas"]["PortalLabResult"][];
+            nextCursor?: string | null;
+        };
+        PortalImagingResultPage: {
+            items: components["schemas"]["PortalImagingResult"][];
+            nextCursor?: string | null;
+        };
+        PortalPrescriptionLine: {
+            lineNo: number;
+            medicationName: string;
+            dosage?: string;
+            frequency?: string;
+            durationDays?: number;
+            quantityOrdered?: number;
+            quantityDispensed?: number;
+            instructions?: string;
+        };
+        PortalPrescription: {
+            id: string;
+            facilityId?: string | null;
+            encounterId?: string;
+            /** @enum {string} */
+            state: "ordered" | "pharmacist_verified" | "partially_dispensed";
+            prescriberId?: string | null;
+            /** @description Display name and title from the staff directory; null when unknown */
+            prescriberName?: string | null;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            verifiedAt?: string | null;
+            lines: components["schemas"]["PortalPrescriptionLine"][];
+        };
+        PortalPrescriptionPage: {
+            items: components["schemas"]["PortalPrescription"][];
+            nextCursor?: string | null;
+        };
+        /** @description Amounts in minor units */
+        PortalInvoice: {
+            id: string;
+            facilityId?: string | null;
+            invoiceNumber: string;
+            /** Format: date-time */
+            issuedAt?: string;
+            /** Format: date */
+            dueDate?: string;
+            /** @enum {string} */
+            status: "unpaid" | "partial" | "paid" | "void";
+            subtotal?: number;
+            tax?: number;
+            discount?: number;
+            totalAmount: number;
+            balanceDue: number;
+        };
+        PortalPayment: {
+            id: string;
+            invoiceId: string;
+            invoiceNumber?: string;
+            paymentNumber?: string;
+            amount: number;
+            method: string;
+            provider?: string | null;
+            /** Format: date-time */
+            paidAt: string;
+        };
+        PortalMobileMoneyRequest: {
+            amount: number;
+            provider: string;
+            payerPhone: string;
+        };
+        PortalMobileMoneyCollection: {
+            id: string;
+            facilityId?: string | null;
+            invoiceId: string;
+            provider?: string;
+            amount?: number;
+            currency?: string;
+            payerMasked?: string;
+            status: string;
+            providerTransactionId?: string | null;
+            failureReason?: string | null;
+            paymentId?: string | null;
+            paymentUrl?: string | null;
+            requestedBy?: string;
+            requestedAt?: string;
+            updatedAt?: string;
+        };
+        PortalInvoicePage: {
+            items: components["schemas"]["PortalInvoice"][];
+            nextCursor?: string | null;
+        };
+        PortalPaymentPage: {
+            items: components["schemas"]["PortalPayment"][];
+            nextCursor?: string | null;
+        };
+        PortalInvoiceLine: {
+            position: number;
+            description: string;
+            quantity: number;
+            unitPrice: number;
+            total: number;
+            category: string;
+        };
+        /** @description Amounts in minor units */
+        PortalInvoiceDetail: {
+            id: string;
+            facilityId?: string | null;
+            invoiceNumber: string;
+            /** Format: date-time */
+            issuedAt?: string;
+            /** Format: date */
+            dueDate?: string;
+            /** @enum {string} */
+            status: "unpaid" | "partial" | "paid" | "void";
+            subtotal?: number;
+            tax?: number;
+            discount?: number;
+            totalAmount: number;
+            balanceDue: number;
+            lines: components["schemas"]["PortalInvoiceLine"][];
+            payments: components["schemas"]["PortalPayment"][];
+        };
+        PortalDocument: {
+            id: string;
+            templateType: string;
+            title: string;
+            issuedDate?: string;
+            facilityName?: string;
+            clinicianName?: string;
+            verificationCode: string;
+            /** Format: date-time */
+            createdAt?: string;
+        };
+        PortalDocumentPage: {
+            items: components["schemas"]["PortalDocument"][];
+            nextCursor?: string | null;
+        };
+        PortalContact: {
+            patientId: string;
+            phone: string;
+            village?: string | null;
+            region?: string | null;
+            emergencyContact?: string | null;
+            preferredLanguage?: string | null;
+            version: number;
+        };
+        PortalContactChange: {
+            phone: string;
+            village?: string | null;
+            region?: string | null;
+            emergencyContact?: string | null;
+            /** @enum {string|null} */
+            preferredLanguage?: "en" | "fr" | "es" | "pidgin" | "fulfulde" | null;
+        };
+        /** @description A notification sent to the patient; the destination number is never returned */
+        PortalNotification: {
+            id: string;
+            type: string;
+            channel: string;
+            message: string;
+            status: string;
+            /** Format: date-time */
+            createdAt: string;
+        };
+        PortalMessage: {
+            id: string;
+            /** @description The patient's registration facility */
+            facilityId?: string | null;
+            patientId: string;
+            /** @enum {string} */
+            direction: "patient_to_clinic" | "clinic_to_patient";
+            subject: string;
+            body: string;
+            inReplyTo?: string | null;
+            /** Format: date-time */
+            sentAt: string;
+            /** Format: date-time */
+            readAt?: string | null;
+        };
+        PortalMessageRequest: {
+            subject: string;
+            body: string;
+        };
+        PortalNotificationPage: {
+            items: components["schemas"]["PortalNotification"][];
+            nextCursor?: string | null;
+        };
+        PortalMessagePage: {
+            items: components["schemas"]["PortalMessage"][];
+            nextCursor?: string | null;
         };
         InvoiceLineRequest: {
             description: string;
@@ -33083,6 +34850,7 @@ export interface components {
             updatedAt: string;
             /** Format: int64 */
             version: number;
+            notifyResponsibleClinician?: boolean;
         };
         News2Result: {
             score: number;
@@ -33114,6 +34882,8 @@ export interface components {
             responder: string;
             responseTime: string;
             signoffReference: string;
+            /** @description true: a recorded vitals set reaching this trigger notifies the responsible clinician (default false) */
+            notifyResponsibleClinician?: boolean | null;
         };
         Refund: {
             id: string;
@@ -34597,7 +36367,7 @@ export interface components {
             orderId: string;
             lineNo: number;
             /** @enum {string} */
-            kind: "dispense" | "return";
+            kind: "dispense" | "return" | "void";
             /** @description The quantity ACTUALLY supplied (or returned) */
             quantity: number;
             /** @description What the pharmacist asked for; larger than quantity when stock ran short */
@@ -34637,6 +36407,112 @@ export interface components {
             unpriced: boolean;
             /** @description true when the same Idempotency-Key was already applied: nothing was supplied or billed again */
             replay: boolean;
+        };
+        DispenseReviewAlert: {
+            key: string;
+            type: string;
+            /** @description From the clinic's dataset; never invented */
+            severity: string;
+            message: string;
+            overrideRequired: boolean;
+        };
+        PrescriptionDispenseReview: {
+            order: components["schemas"]["PrescriptionOrder"];
+            patient?: {
+                patientId?: string;
+                fullName?: string;
+                ageYears?: number | null;
+                sex?: string;
+                mrn?: string;
+                allergies?: string[];
+                allergiesRecorded?: boolean;
+                /** @description null: no weight on the platform record (never estimated) */
+                weightKg?: number | null;
+            } | null;
+            activeMedications: {
+                orderId?: string;
+                state?: string;
+                medicationName?: string;
+                dosage?: string;
+                frequency?: string;
+                /** Format: date-time */
+                orderedAt?: string;
+            }[];
+            safety: {
+                /** @enum {string} */
+                status?: "checked" | "not_configured" | "not_enabled" | "not_permitted";
+                datasetId?: string | null;
+                datasetVersion?: number | null;
+                alerts?: components["schemas"]["DispenseReviewAlert"][];
+                notChecked?: string[];
+                review?: string;
+            };
+            lines: {
+                lineNo?: number;
+                itemName?: string | null;
+                unit?: string | null;
+                remaining?: number;
+                suggestedLot?: {
+                    lotId?: string;
+                    batchNumber?: string;
+                    /** Format: date */
+                    expiryDate?: string;
+                    onHand?: number;
+                } | null;
+                usableLots?: number;
+                /**
+                 * Format: int64
+                 * @description Clinic tariff; null = unpriced
+                 */
+                unitPriceXaf?: number | null;
+                barcodes?: string[];
+                drugCodes?: string[];
+            }[];
+            /** Format: int64 */
+            voidWindowMinutes: number;
+            overrides: {
+                alertKey?: string;
+                alertType?: string;
+                severity?: string;
+                message?: string;
+                reason?: string;
+                actor?: string;
+                /** Format: date-time */
+                occurredAt?: string;
+            }[];
+            voidable: components["schemas"]["PrescriptionDispensing"][];
+        };
+        PrescriptionConfirmedDispenseRequest: {
+            items: {
+                lineNo: number;
+                /** @description At most what is left on the line (partial allowed) */
+                quantity: number;
+                /** @description Scanned product barcode; must name the line's product (422 WRONG_PRODUCT) */
+                barcode?: string | null;
+                /** @description Required when no barcode is given */
+                scanSkippedReason?: string | null;
+                /** @description A lot other than the FEFO suggestion */
+                lotId?: string | null;
+                lotOverrideReason?: string | null;
+            }[];
+        };
+        ProductIdentifier: {
+            id: string;
+            facilityId: string;
+            itemName: string;
+            /** @enum {string} */
+            kind: "barcode" | "atc" | "snomed";
+            value: string;
+            createdBy?: string;
+            /** Format: date-time */
+            createdAt?: string;
+        };
+        ProductIdentifierRequest: {
+            facilityId: string;
+            itemName: string;
+            /** @enum {string} */
+            kind: "barcode" | "atc" | "snomed";
+            value: string;
         };
         PrescriptionMigrationRequest: {
             /**
@@ -38138,6 +40014,10 @@ export interface components {
             route: string;
             /** @default false */
             timeCritical: boolean;
+            /** @description As-needed order (absent = false; no schema default so generated clients keep it optional) */
+            prn?: boolean;
+            /** @description Prescriber's minimum interval between PRN doses; only on a PRN order; never defaulted */
+            prnMinIntervalMinutes?: number | null;
             scheduledTimes: string[];
         };
         EmarOrder: {
@@ -38154,6 +40034,9 @@ export interface components {
             orderedBy?: string;
             /** Format: date-time */
             createdAt?: string;
+            prn?: boolean;
+            /** @description As written by the prescriber; null when not on the order */
+            prnMinIntervalMinutes?: number | null;
         };
         EmarTask: {
             id: string;
@@ -38178,20 +40061,119 @@ export interface components {
             tasks: components["schemas"]["EmarTask"][];
         };
         EmarAdministerRequest: {
-            /** @description What was scanned/read at the bedside (right patient) */
-            patientId: string;
-            drugCode: string;
+            /**
+             * @description How the patient was identified (C-02). manual_override needs identificationOverrideReason and is audited
+             * @enum {string}
+             */
+            identificationMethod: "wristband_scan" | "manual_override";
+            /** @description The scanned wristband code; the server resolves it to the patient (wristband_scan) */
+            wristbandCode?: string | null;
+            /** @description Only with manual_override */
+            patientId?: string | null;
+            identificationOverrideReason?: string | null;
+            /** @description The nurse confirmed two identifiers (name + DOB or MRN) with the patient */
+            identityConfirmed: boolean;
+            /** @description Medication barcode as scanned (GS1 element string, GTIN, or the clinic's unit-dose code); the server maps it to a drug and refuses a mismatch */
+            productBarcode?: string | null;
+            /** @description Required when no productBarcode; audited */
+            productOverrideReason?: string | null;
+            /** @description Only with productOverrideReason */
+            drugCode?: string | null;
             doseValue: number;
             doseUnit: string;
             route: string;
-            /** @description Required for a high-alert drug; must differ from the administering user */
+            /** @description High-alert drug: one-time token from POST .../witness after the second checker authenticated */
+            witnessToken?: string | null;
+            /**
+             * @deprecated
+             * @description Ignored: a free-text checker is no longer accepted; use witnessToken
+             */
             secondCheckerId?: string | null;
             /** @description Required when outside the administration window */
             lateReason?: string | null;
+            /** @description Required when the server raised an allergy warning */
+            allergyOverrideReason?: string | null;
+            /**
+             * Format: date-time
+             * @description Bedside event time captured on the device (C-05)
+             */
+            givenAt?: string | null;
+            /** Format: date-time */
+            deviceSentAt?: string | null;
+            recordedOffline?: boolean | null;
+            /** @description Offline high-alert double check, only with recordedOffline=true: the second checker (doctor or nurse) typed their PIN on the giver's device at the bedside; the server verifies it at sync (PIN lockout applies). A refusal leaves a pending offline review and notifies admins. */
+            offlineWitness?: {
+                witnessUserId: string;
+                /** Format: password */
+                pin: string;
+                /**
+                 * Format: date-time
+                 * @description Bedside time of the double check
+                 */
+                witnessedAt?: string | null;
+            } | null;
+        };
+        EmarSafetyCheck: {
+            taskId: string;
+            patientId: string;
+            highAlert: boolean;
+            highAlertLabel?: string | null;
+            /** @enum {string} */
+            allergyLevel: "none" | "warning" | "stop";
+            allergyMatches: string[];
+            allergiesRecorded: boolean;
+        };
+        EmarWitnessRequest: {
+            witnessUserId: string;
+            /** Format: password */
+            pin: string;
+        };
+        EmarWitnessGrant: {
+            witnessToken: string;
+            witnessUserId: string;
+            /** Format: date-time */
+            expiresAt: string;
+        };
+        EmarWitnessPinRequest: {
+            /**
+             * Format: password
+             * @description 6-12 digits
+             */
+            pin: string;
+            /** @description Required when a PIN is already set */
+            currentPin?: string | null;
+        };
+        EmarProductBarcodeRequest: {
+            barcode: string;
+            drugCode: string;
+            label?: string | null;
+            lotNumber?: string | null;
+            /** Format: date */
+            expiry?: string | null;
+        };
+        EmarProductBarcode: {
+            id: string;
+            barcode: string;
+            drugCode: string;
+            label: string;
+            lotNumber?: string | null;
+            /** Format: date */
+            expiry?: string | null;
+            createdBy?: string;
+            /** Format: date-time */
+            createdAt?: string;
         };
         EmarNotGivenRequest: {
-            /** @enum {string} */
-            status: "held" | "refused" | "omitted";
+            /** Format: date-time */
+            recordedAt?: string | null;
+            /** Format: date-time */
+            deviceSentAt?: string | null;
+            recordedOffline?: boolean | null;
+            /**
+             * @description Optional: derived from reasonCode
+             * @enum {string}
+             */
+            status?: "held" | "refused" | "omitted";
             /** @enum {string} */
             reasonCode: "clinical_hold" | "patient_npo" | "adverse_reaction_suspected" | "patient_refused" | "drug_unavailable" | "patient_off_unit" | "other";
             /** @description Required when reasonCode is other */
@@ -38223,6 +40205,36 @@ export interface components {
         EmarIsmpImport: {
             added: number;
             source: string;
+        };
+        EmarReceipt: {
+            /** Format: date-time */
+            receivedAt: string;
+            recordedOffline: boolean;
+            /** Format: int64 */
+            deviceClockSkewSeconds?: number | null;
+            clockSkewFlagged: boolean;
+        };
+        EmarOfflineReviewRequest: {
+            taskId?: string | null;
+            /** @enum {string} */
+            writeKind: "emar_administer" | "emar_not_given" | "triage";
+            idempotencyKey: string;
+            errorStatus?: number | null;
+            errorDetail?: string | null;
+            /** @enum {string} */
+            resolution: "documented_elsewhere" | "not_given" | "entered_in_error" | "other";
+            note?: string | null;
+            /** Format: date-time */
+            eventAt?: string | null;
+        };
+        EmarOfflineReview: {
+            id: string;
+            taskId?: string | null;
+            writeKind: string;
+            resolution: string;
+            reportedBy: string;
+            /** Format: date-time */
+            reportedAt: string;
         };
         ReferralRequest: {
             patientId: string;
@@ -39096,6 +41108,452 @@ export interface components {
         BloodCompatibilityEvaluation: {
             [key: string]: unknown;
         };
+        PractitionerDashboardTile: {
+            /** @enum {string} */
+            key: "queue_waiting" | "worklist_triage_open" | "emar_doses_due" | "emar_doses_overdue" | "early_warning_alerts" | "worklist_doctor_open" | "critical_results_unacknowledged" | "inbox_unsigned_mine" | "worklist_pharmacy_open" | "worklist_pharmacy_urgent" | "lab_orders_pending" | "lab_orders_in_progress" | "lab_orders_stat_open" | "worklist_lab_open";
+            /** @enum {string} */
+            role: "triage_nurse" | "clinician" | "pharmacist" | "lab_technician";
+            /**
+             * Format: int64
+             * @description null when status is not ok
+             */
+            count?: number | null;
+            /** @enum {string} */
+            status: "ok" | "not_configured" | "not_available";
+            note?: string | null;
+        };
+        PractitionerDashboard: {
+            /** Format: date-time */
+            generatedAt: string;
+            facilityId?: string | null;
+            roles: ("triage_nurse" | "clinician" | "pharmacist" | "lab_technician")[];
+            /** @description The clinic's eMAR administration window; null when not configured */
+            emarWindowMinutes?: number | null;
+            tiles: components["schemas"]["PractitionerDashboardTile"][];
+        };
+        ResultAcknowledgementRequest: {
+            note?: string | null;
+        };
+        ResultAcknowledgement: {
+            id: string;
+            labOrderId: string;
+            /** Format: int64 */
+            orderVersion: number;
+            facilityId?: string | null;
+            patientId: string;
+            /** @description Verified actor from the token */
+            acknowledgedBy: string;
+            /** Format: date-time */
+            acknowledgedAt: string;
+            note?: string | null;
+            /**
+             * @description Capacity in which the clinician acknowledged (C-12)
+             * @enum {string|null}
+             */
+            actingAs?: "ordering" | "covering" | "delegate" | null;
+        };
+        ResultAcknowledgementList: {
+            items: components["schemas"]["ResultAcknowledgement"][];
+        };
+        ResultCover: {
+            id: string;
+            /** @description Clinician whose results are covered */
+            principal: string;
+            coverActor: string;
+            /** @enum {string} */
+            kind: "covering" | "delegate";
+            /** Format: date-time */
+            validFrom: string;
+            /** Format: date-time */
+            validTo?: string | null;
+            createdBy: string;
+            /** Format: date-time */
+            createdAt: string;
+            endedBy?: string | null;
+            /** Format: date-time */
+            endedAt?: string | null;
+            /** Format: int64 */
+            version: number;
+            active: boolean;
+        };
+        ResultCoverList: {
+            items: components["schemas"]["ResultCover"][];
+        };
+        ResultCoverRequest: {
+            /** @description Defaults to the caller; only an admin may name another clinician */
+            principal?: string | null;
+            coverActor: string;
+            /** @enum {string} */
+            kind: "covering" | "delegate";
+            /** Format: date-time */
+            validFrom?: string | null;
+            /** Format: date-time */
+            validTo?: string | null;
+        };
+        CriticalResultCommunication: {
+            id: string;
+            resultVersionNo: number;
+            recordedBy: string;
+            calledPersonName: string;
+            calledPersonRole: string;
+            /** @enum {string} */
+            method: "telephone" | "in_person" | "secure_message";
+            /** Format: date-time */
+            calledAt: string;
+            readBackConfirmed: boolean;
+            /** Format: date-time */
+            recordedAt: string;
+        };
+        ResultLoop: {
+            labOrderId: string;
+            /** Format: int64 */
+            orderVersion: number;
+            status: string;
+            critical: boolean;
+            testName?: string | null;
+            accessionNumber?: string | null;
+            patientId?: string;
+            facilityId?: string | null;
+            orderingClinician: string;
+            /** Format: date-time */
+            releasedAt?: string | null;
+            activeCovers: components["schemas"]["ResultCover"][];
+            acknowledgements: components["schemas"]["ResultAcknowledgement"][];
+            /** @description Acknowledged at the current version */
+            acknowledged: boolean;
+            /** @description The caller is the ordering clinician or an active cover/delegate and has not yet acknowledged this version */
+            canAcknowledge: boolean;
+            /** @enum {string|null} */
+            actingAs?: "ordering" | "covering" | "delegate" | null;
+            communications: components["schemas"]["CriticalResultCommunication"][];
+            /** @description A critical-result call with confirmed read-back is logged */
+            communicated: boolean;
+            escalation: {
+                /** @enum {string} */
+                status: "not_applicable" | "acknowledged" | "escalated" | "pending" | "not_configured";
+                /** Format: date-time */
+                dueAt?: string | null;
+            };
+            routings: {
+                /** Format: int64 */
+                orderVersion: number;
+                /** @enum {integer} */
+                level: 0 | 1;
+                recipient: string;
+                /** Format: date-time */
+                routedAt: string;
+            }[];
+        };
+        ResultEscalationSettingRequest: {
+            /** @description Clinic policy (verification required); no default is shipped */
+            criticalAckMinutes: number;
+            escalateToActor: string;
+            active: boolean;
+        };
+        ResultEscalationSetting: {
+            /** @enum {string} */
+            status: "not_configured" | "active" | "inactive";
+            criticalAckMinutes?: number | null;
+            escalateToActor?: string | null;
+            active?: boolean | null;
+            updatedBy?: string | null;
+            /** Format: date-time */
+            updatedAt?: string | null;
+            /** Format: int64 */
+            version?: number | null;
+        };
+        PatientBanner: {
+            patientId: string;
+            facilityId?: string | null;
+            fullName: string;
+            ageYears: number;
+            /** @enum {string} */
+            sex: "male" | "female" | "other";
+            /** @description The clinic number */
+            mrn: string;
+            nationalHealthId?: string | null;
+            /**
+             * Format: date
+             * @description null = not recorded
+             */
+            dateOfBirth?: string | null;
+            allergies: string[];
+            /** @description false means none recorded, NOT 'no known allergies' */
+            allergiesRecorded: boolean;
+            /**
+             * @description active when at least one precaution is active; none_recorded is NOT 'no isolation needed'
+             * @enum {string}
+             */
+            isolation: "none_recorded" | "active";
+            precautions: ("airborne" | "contact" | "droplet" | "protective")[];
+            /** Format: int64 */
+            version: number;
+            dateOfBirthApproximate?: boolean;
+            primaryEmergencyContact?: {
+                fullName?: string;
+                /** @enum {string} */
+                relationship?: "parent" | "spouse_partner" | "child" | "sibling" | "other_relative" | "guardian" | "friend" | "other";
+                phone?: string;
+            } | null;
+        };
+        PatientPrecautionRequest: {
+            /** @enum {string} */
+            type: "contact" | "droplet" | "airborne" | "protective";
+            note?: string | null;
+        };
+        PatientPrecaution: {
+            id: string;
+            patientId: string;
+            facilityId?: string | null;
+            /** @enum {string} */
+            type: "contact" | "droplet" | "airborne" | "protective";
+            note?: string | null;
+            /** Format: date-time */
+            startedAt: string;
+            startedBy: string;
+            /** Format: date-time */
+            endedAt?: string | null;
+            endedBy?: string | null;
+            active: boolean;
+            /** Format: int64 */
+            version: number;
+        };
+        PatientPrecautionList: {
+            items: components["schemas"]["PatientPrecaution"][];
+        };
+        PatientWristband: {
+            code: string;
+            patientId: string;
+            facilityId?: string | null;
+            issuedBy: string;
+            /** Format: date-time */
+            issuedAt: string;
+            active: boolean;
+            /** Format: date-time */
+            revokedAt?: string | null;
+        };
+        PatientWristbandLookup: {
+            wristband: components["schemas"]["PatientWristband"];
+            banner: components["schemas"]["PatientBanner"];
+        };
+        PushDeviceRequest: {
+            /** @enum {string} */
+            platform: "ios" | "android";
+            pushToken: string;
+            appVersion?: string | null;
+        };
+        PushDevice: {
+            deviceId: string;
+            /** @enum {string} */
+            platform: "ios" | "android";
+            pushTokenMasked: string;
+            appVersion?: string | null;
+            /** Format: date-time */
+            registeredAt: string;
+            /** Format: date-time */
+            updatedAt: string;
+            /** Format: int64 */
+            version: number;
+        };
+        PushDeviceList: {
+            items: components["schemas"]["PushDevice"][];
+        };
+        PatientLookupRow: {
+            patientId: string;
+            facilityId?: string | null;
+            fullName: string;
+            ageYears: number;
+            /** @enum {string} */
+            sex: "male" | "female" | "other";
+            mrn: string;
+        };
+        PatientLookupPage: {
+            items: components["schemas"]["PatientLookupRow"][];
+            nextCursor?: string | null;
+        };
+        StaffNotification: {
+            id: string;
+            facilityId?: string | null;
+            /** @enum {string} */
+            category: "result" | "medication" | "task" | "queue" | "system";
+            /** @description Generic key; the app renders the text and fetches details after sign-in. Never PHI. */
+            messageKey: string;
+            refType?: string | null;
+            refId?: string | null;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            readAt?: string | null;
+            /** Format: int64 */
+            version: number;
+        };
+        StaffNotificationPage: {
+            items: components["schemas"]["StaffNotification"][];
+            nextCursor?: string | null;
+            /** Format: int64 */
+            unread: number;
+        };
+        PolicyAcceptance: {
+            /** @enum {string} */
+            audience: "staff" | "patient";
+            currentVersion: string;
+            policyUrl?: string | null;
+            acceptedVersion?: string | null;
+            /** Format: date-time */
+            acceptedAt?: string | null;
+            /** @description true when the caller accepted the CURRENT version; false re-prompts the app */
+            accepted: boolean;
+        };
+        PolicyAcceptanceRequest: {
+            version: string;
+            appVersion?: string | null;
+        };
+        PrivacyRequest: {
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            type: "export" | "deletion";
+            /** @enum {string} */
+            status: "received" | "in_progress" | "completed" | "rejected";
+            note?: string | null;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            updatedAt: string;
+            /** Format: int64 */
+            version: number;
+        };
+        PrivacyRequestInput: {
+            /** @enum {string} */
+            type: "export" | "deletion";
+            note?: string | null;
+        };
+        PrivacyRequestList: {
+            items: components["schemas"]["PrivacyRequest"][];
+        };
+        MyFacility: {
+            facilityId: string;
+            name: string;
+        };
+        MyFacilityList: {
+            items: components["schemas"]["MyFacility"][];
+        };
+        EmergencyContactRequest: {
+            fullName: string;
+            phone: string;
+            /** @enum {string} */
+            relationship: "parent" | "spouse_partner" | "child" | "sibling" | "other_relative" | "guardian" | "friend" | "other";
+            primary?: boolean;
+        };
+        EmergencyContact: {
+            id: string;
+            patientId: string;
+            fullName: string;
+            phone: string;
+            /** @enum {string} */
+            relationship: "parent" | "spouse_partner" | "child" | "sibling" | "other_relative" | "guardian" | "friend" | "other";
+            primary: boolean;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: int64 */
+            version: number;
+        };
+        EmergencyContactList: {
+            items: components["schemas"]["EmergencyContact"][];
+        };
+        DateOfBirthRequest: {
+            /** Format: date */
+            dateOfBirth: string;
+            /** @description true = only an estimated year is known; stored as 1 January of that year */
+            approximate?: boolean;
+        };
+        DateOfBirth: {
+            /** Format: date */
+            dateOfBirth: string;
+            approximate: boolean;
+        };
+        MobileRegistrationRequest: {
+            patient: components["schemas"]["PatientInput"];
+            /** Format: date */
+            dateOfBirth: string;
+            dateOfBirthApproximate?: boolean;
+            emergencyContacts: components["schemas"]["EmergencyContactRequest"][];
+        };
+        MobileRegistration: {
+            patient: components["schemas"]["Patient"];
+            /** Format: date */
+            dateOfBirth: string;
+            dateOfBirthApproximate: boolean;
+            emergencyContacts: components["schemas"]["EmergencyContact"][];
+        };
+        ShiftHandoverRequest: {
+            patientId: string;
+            situation: string;
+            background: string;
+            assessment: string;
+            recommendation: string;
+        };
+        ShiftHandover: {
+            id: string;
+            facilityId?: string | null;
+            patientId: string;
+            /** @description Snapshot at write time */
+            patientName: string;
+            /** @description Snapshot at write time (second identifier) */
+            clinicNumber?: string | null;
+            situation: string;
+            background: string;
+            assessment: string;
+            recommendation: string;
+            writtenBy: string;
+            /** Format: date-time */
+            writtenAt: string;
+            acknowledgedBy?: string | null;
+            /** Format: date-time */
+            acknowledgedAt?: string | null;
+            /** @enum {string} */
+            status: "open" | "acknowledged";
+            /** Format: int64 */
+            version: number;
+        };
+        ShiftHandoverPage: {
+            items: components["schemas"]["ShiftHandover"][];
+            nextCursor?: string | null;
+        };
+        ProgressNoteRequest: {
+            patientId: string;
+            /** @enum {string} */
+            template: "soap" | "ward_round" | "procedure" | "free";
+            subjective?: string | null;
+            objective?: string | null;
+            assessment?: string | null;
+            plan?: string | null;
+        };
+        ProgressNote: {
+            id: string;
+            facilityId?: string | null;
+            patientId: string;
+            patientName: string;
+            clinicNumber?: string | null;
+            /** @enum {string} */
+            template: "soap" | "ward_round" | "procedure" | "free";
+            subjective?: string | null;
+            objective?: string | null;
+            assessment?: string | null;
+            plan?: string | null;
+            /** @enum {string} */
+            status: "draft" | "signed";
+            author: string;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            signedAt?: string | null;
+            /** Format: int64 */
+            version: number;
+        };
+        ProgressNoteList: {
+            items: components["schemas"]["ProgressNote"][];
+        };
         SyncChange: {
             opId: string;
             entity: string;
@@ -39123,6 +41581,44 @@ export interface components {
                 [key: string]: boolean;
             };
         };
+        /** @description NEWS2 inputs recorded with the vitals; every choice explicit (nothing assumed) */
+        TriageObservations: {
+            /**
+             * @description ACVPU; C = new confusion
+             * @enum {string|null}
+             */
+            consciousness?: "A" | "C" | "V" | "P" | "U" | null;
+            onSupplementalO2?: boolean | null;
+            /** @enum {string|null} */
+            o2Device?: "nasal_cannula" | "simple_mask" | "venturi_mask" | "non_rebreather" | "high_flow" | "other" | null;
+            o2FlowLPerMin?: number | null;
+            /** @enum {string|null} */
+            spo2Scale?: "SCALE_1" | "SCALE_2" | null;
+            /**
+             * @description as recorded; never inferred
+             * @enum {string|null}
+             */
+            pregnancyStatus?: "PREGNANT" | "NOT_PREGNANT" | null;
+        } | null;
+        /** @description NEWS2 computed by the server when the vitals were saved, stored with them */
+        TriageNews2: {
+            /** @enum {string} */
+            status: "computed" | "not_enabled" | "not_applicable" | "not_configured" | "not_requested";
+            reason?: string | null;
+            score?: number | null;
+            /** @enum {string|null} */
+            riskLevel?: "low" | "medium" | "high" | null;
+            /** @enum {string|null} */
+            triggerCode?: "LOW" | "RED_SINGLE_PARAMETER" | "MEDIUM" | "HIGH" | null;
+            redParameters: string[];
+            /** @description clinic-configured response for the trigger; null = UNSET */
+            escalationResponder?: string | null;
+            escalationResponseTime?: string | null;
+            responsibleClinicianNotified: boolean;
+            policyVersion?: number | null;
+            policyLabel?: string | null;
+            notice: string;
+        } | null;
     };
     responses: {
         /** @description RFC 9457 problem details */
@@ -41595,6 +44091,850 @@ export interface operations {
                     "application/json": components["schemas"]["PortalPatient"];
                 };
             };
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getPortalPolicy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PortalPolicy"];
+                };
+            };
+            403: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    setPortalPolicy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PortalPolicyRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PortalPolicy"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    listLinksOnMyRecord: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PortalLinkSummaryList"];
+                };
+            };
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    revokeLinkOnMyRecord: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                linkId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Revoked */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PortalLinkSummary"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    listMyPortalAppointments: {
+        parameters: {
+            query?: {
+                cursor?: components["parameters"]["Cursor"];
+                limit?: components["parameters"]["Limit"];
+            };
+            header?: never;
+            path: {
+                patientId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PortalAppointmentPage"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    requestMyPortalAppointment: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
+            };
+            path: {
+                patientId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PortalAppointmentRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PortalAppointment"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            422: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    listMyPortalVisitTypes: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                patientId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PortalVisitTypeList"];
+                };
+            };
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getMyPortalAppointment: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                patientId: string;
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PortalAppointment"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    cancelMyPortalAppointment: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Record version (optimistic concurrency) */
+                "If-Match": string;
+            };
+            path: {
+                patientId: string;
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PortalAppointmentCancel"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PortalAppointment"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            412: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    rescheduleMyPortalAppointment: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Record version (optimistic concurrency) */
+                "If-Match": string;
+            };
+            path: {
+                patientId: string;
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PortalAppointmentReschedule"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PortalAppointment"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            412: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    listMyPortalLabResults: {
+        parameters: {
+            query?: {
+                cursor?: components["parameters"]["Cursor"];
+                limit?: components["parameters"]["Limit"];
+            };
+            header?: never;
+            path: {
+                patientId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PortalLabResultPage"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    listMyPortalImagingResults: {
+        parameters: {
+            query?: {
+                cursor?: components["parameters"]["Cursor"];
+                limit?: components["parameters"]["Limit"];
+            };
+            header?: never;
+            path: {
+                patientId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PortalImagingResultPage"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    markMyPortalLabResultSeen: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                patientId: string;
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PortalResultSeen"];
+                };
+            };
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    markMyPortalImagingResultSeen: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                patientId: string;
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PortalResultSeen"];
+                };
+            };
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    listMyPortalPrescriptions: {
+        parameters: {
+            query?: {
+                cursor?: components["parameters"]["Cursor"];
+                limit?: components["parameters"]["Limit"];
+            };
+            header?: never;
+            path: {
+                patientId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PortalPrescriptionPage"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    listMyPortalInvoices: {
+        parameters: {
+            query?: {
+                cursor?: components["parameters"]["Cursor"];
+                limit?: components["parameters"]["Limit"];
+            };
+            header?: never;
+            path: {
+                patientId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PortalInvoicePage"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getMyPortalInvoice: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                patientId: string;
+                invoiceId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PortalInvoiceDetail"];
+                };
+            };
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getMyPortalMobileMoneyPayment: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                patientId: string;
+                invoiceId: string;
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PortalMobileMoneyCollection"];
+                };
+            };
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    listMyPortalPayments: {
+        parameters: {
+            query?: {
+                cursor?: components["parameters"]["Cursor"];
+                limit?: components["parameters"]["Limit"];
+            };
+            header?: never;
+            path: {
+                patientId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PortalPaymentPage"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    payMyPortalInvoiceByMobileMoney: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
+            };
+            path: {
+                patientId: string;
+                invoiceId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PortalMobileMoneyRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PortalMobileMoneyCollection"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            503: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    listMyPortalDocuments: {
+        parameters: {
+            query?: {
+                cursor?: components["parameters"]["Cursor"];
+                limit?: components["parameters"]["Limit"];
+            };
+            header?: never;
+            path: {
+                patientId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PortalDocumentPage"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getMyPortalContact: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PortalContact"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    updateMyPortalContact: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Record version (optimistic concurrency) */
+                "If-Match": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PortalContactChange"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PortalContact"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            412: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    listMyPortalNotifications: {
+        parameters: {
+            query?: {
+                cursor?: components["parameters"]["Cursor"];
+                limit?: components["parameters"]["Limit"];
+            };
+            header?: never;
+            path: {
+                patientId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PortalNotificationPage"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    listMyPortalMessages: {
+        parameters: {
+            query?: {
+                cursor?: components["parameters"]["Cursor"];
+                limit?: components["parameters"]["Limit"];
+            };
+            header?: never;
+            path: {
+                patientId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PortalMessagePage"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    sendMyPortalMessage: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
+            };
+            path: {
+                patientId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PortalMessageRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PortalMessage"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    markMyPortalMessageRead: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                patientId: string;
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PortalMessage"];
+                };
+            };
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    listClinicPortalMessages: {
+        parameters: {
+            query?: {
+                cursor?: components["parameters"]["Cursor"];
+                limit?: components["parameters"]["Limit"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PortalMessagePage"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    replyToPortalMessage: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PortalMessageRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PortalMessage"];
+                };
+            };
+            400: components["responses"]["Problem"];
             403: components["responses"]["Problem"];
             404: components["responses"]["Problem"];
             409: components["responses"]["Problem"];
@@ -66560,7 +69900,16 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody?: {
+            content: {
+                "application/json": {
+                    overrides?: {
+                        alertKey: string;
+                        reason: string;
+                    }[];
+                };
+            };
+        };
         responses: {
             /** @description Verified */
             200: {
@@ -66575,6 +69924,7 @@ export interface operations {
             404: components["responses"]["Problem"];
             409: components["responses"]["Problem"];
             412: components["responses"]["Problem"];
+            422: components["responses"]["Problem"];
             default: components["responses"]["Problem"];
         };
     };
@@ -66745,6 +70095,162 @@ export interface operations {
             404: components["responses"]["Problem"];
             409: components["responses"]["Problem"];
             412: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getPrescriptionDispenseReview: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Review */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PrescriptionDispenseReview"];
+                };
+            };
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            422: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    dispensePrescriptionOrderConfirmed: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Current version of the order (optimistic concurrency; 412 on mismatch) */
+                "If-Match": number;
+                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PrescriptionConfirmedDispenseRequest"];
+            };
+        };
+        responses: {
+            /** @description Dispensed */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PrescriptionDispenseOutcome"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            412: components["responses"]["Problem"];
+            422: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    voidPrescriptionDispensing: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Current version of the order (optimistic concurrency; 412 on mismatch) */
+                "If-Match": number;
+                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
+            };
+            path: {
+                id: string;
+                dispensingId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PrescriptionOrderReasonRequest"];
+            };
+        };
+        responses: {
+            /** @description Undone */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PrescriptionDispenseOutcome"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            412: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    registerProductIdentifier: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProductIdentifierRequest"];
+            };
+        };
+        responses: {
+            /** @description Registered */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProductIdentifier"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getProductByBarcode: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                code: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Product */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProductIdentifier"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
             default: components["responses"]["Problem"];
         };
     };
@@ -81587,6 +85093,262 @@ export interface operations {
             default: components["responses"]["Problem"];
         };
     };
+    getEmarSafetyCheck: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EmarSafetyCheck"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    witnessEmarTask: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EmarWitnessRequest"];
+            };
+        };
+        responses: {
+            /** @description Granted */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EmarWitnessGrant"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            422: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    setEmarWitnessPin: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EmarWitnessPinRequest"];
+            };
+        };
+        responses: {
+            /** @description Saved */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            422: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    resetEmarWitnessPin: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                subjectId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Reset */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    listEmarProductBarcodes: {
+        parameters: {
+            query?: {
+                drugCode?: string;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description List */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EmarProductBarcode"][];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    addEmarProductBarcode: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EmarProductBarcodeRequest"];
+            };
+        };
+        responses: {
+            /** @description Added */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EmarProductBarcode"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    removeEmarProductBarcode: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Removed */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getEmarAdministrationReceipt: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EmarReceipt"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    reportEmarOfflineReview: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EmarOfflineReviewRequest"];
+            };
+        };
+        responses: {
+            /** @description Recorded */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EmarOfflineReview"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
     markEmarTaskNotGiven: {
         parameters: {
             query?: never;
@@ -84500,6 +88262,1129 @@ export interface operations {
             400: components["responses"]["Problem"];
             403: components["responses"]["Problem"];
             404: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getPractitionerDashboard: {
+        parameters: {
+            query?: {
+                facilityId?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Dashboard */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PractitionerDashboard"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    listLabResultAcknowledgements: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                labOrderId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Acknowledgements */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ResultAcknowledgementList"];
+                };
+            };
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    acknowledgeLabResult: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The lab order version the clinician reviewed (412 when the result changed since) */
+                "If-Match": number;
+                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
+            };
+            path: {
+                labOrderId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["ResultAcknowledgementRequest"];
+            };
+        };
+        responses: {
+            /** @description Acknowledged */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ResultAcknowledgement"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            412: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getLabResultLoop: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                labOrderId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Result loop */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ResultLoop"];
+                };
+            };
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    listResultCovers: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Covers */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ResultCoverList"];
+                };
+            };
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    createResultCover: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ResultCoverRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ResultCover"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            422: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    endResultCover: {
+        parameters: {
+            query?: never;
+            header: {
+                "If-Match": number;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Ended */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ResultCover"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            412: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getResultEscalationSetting: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Setting */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ResultEscalationSetting"];
+                };
+            };
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    putResultEscalationSetting: {
+        parameters: {
+            query?: never;
+            header?: {
+                "If-Match"?: number;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ResultEscalationSettingRequest"];
+            };
+        };
+        responses: {
+            /** @description Saved */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ResultEscalationSetting"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            412: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    listPatientPrecautions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Precautions */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PatientPrecautionList"];
+                };
+            };
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    startPatientPrecaution: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PatientPrecautionRequest"];
+            };
+        };
+        responses: {
+            /** @description Started */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PatientPrecaution"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    endPatientPrecaution: {
+        parameters: {
+            query?: never;
+            header: {
+                "If-Match": number;
+            };
+            path: {
+                id: string;
+                precautionId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Ended */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PatientPrecaution"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            412: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getPatientBanner: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Banner */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PatientBanner"];
+                };
+            };
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    issuePatientWristband: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Issued */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PatientWristband"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    lookupPatientWristband: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                code: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Patient */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PatientWristbandLookup"];
+                };
+            };
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    listMyPushDevices: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Devices */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PushDeviceList"];
+                };
+            };
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    registerPushDevice: {
+        parameters: {
+            query?: never;
+            header?: {
+                "If-Match"?: number;
+            };
+            path: {
+                deviceId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PushDeviceRequest"];
+            };
+        };
+        responses: {
+            /** @description Replaced */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PushDevice"];
+                };
+            };
+            /** @description Registered */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PushDevice"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            412: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    removePushDevice: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                deviceId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Removed */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    lookupPatients: {
+        parameters: {
+            query: {
+                q: string;
+                cursor?: components["parameters"]["Cursor"];
+                limit?: components["parameters"]["Limit"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Page */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PatientLookupPage"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    listMyNotifications: {
+        parameters: {
+            query?: {
+                unread?: boolean;
+                cursor?: components["parameters"]["Cursor"];
+                limit?: components["parameters"]["Limit"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Feed */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StaffNotificationPage"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    markMyNotificationRead: {
+        parameters: {
+            query?: never;
+            header?: {
+                "If-Match"?: number;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Read */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StaffNotification"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            412: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getMyPolicyAcceptance: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Policy */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PolicyAcceptance"];
+                };
+            };
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    acceptMyPolicy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PolicyAcceptanceRequest"];
+            };
+        };
+        responses: {
+            /** @description Already accepted */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PolicyAcceptance"];
+                };
+            };
+            /** @description Accepted */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PolicyAcceptance"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    listMyPrivacyRequests: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Requests */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PrivacyRequestList"];
+                };
+            };
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    createMyPrivacyRequest: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PrivacyRequestInput"];
+            };
+        };
+        responses: {
+            /** @description Already open */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PrivacyRequest"];
+                };
+            };
+            /** @description Recorded */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PrivacyRequest"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    listMyFacilities: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Facilities */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MyFacilityList"];
+                };
+            };
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    registerPatientWithDetails: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MobileRegistrationRequest"];
+            };
+        };
+        responses: {
+            /** @description Registered */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MobileRegistration"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    setPatientDateOfBirth: {
+        parameters: {
+            query?: never;
+            header: {
+                "If-Match": number;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DateOfBirthRequest"];
+            };
+        };
+        responses: {
+            /** @description Set */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DateOfBirth"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            412: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    listEmergencyContacts: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Contacts */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EmergencyContactList"];
+                };
+            };
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    addEmergencyContact: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EmergencyContactRequest"];
+            };
+        };
+        responses: {
+            /** @description Added */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EmergencyContact"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    removeEmergencyContact: {
+        parameters: {
+            query?: never;
+            header: {
+                "If-Match": number;
+            };
+            path: {
+                id: string;
+                contactId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Removed */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        status?: "removed";
+                    };
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            412: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    listMyPortalEmergencyContacts: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Contacts */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EmergencyContactList"];
+                };
+            };
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    listShiftHandovers: {
+        parameters: {
+            query?: {
+                facilityId?: string;
+                status?: "open" | "acknowledged";
+                cursor?: components["parameters"]["Cursor"];
+                limit?: components["parameters"]["Limit"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Page */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ShiftHandoverPage"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    writeShiftHandover: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ShiftHandoverRequest"];
+            };
+        };
+        responses: {
+            /** @description Written */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ShiftHandover"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getShiftHandover: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Handover */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ShiftHandover"];
+                };
+            };
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    acknowledgeShiftHandover: {
+        parameters: {
+            query?: never;
+            header: {
+                "If-Match": number;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Acknowledged */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ShiftHandover"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            412: components["responses"]["Problem"];
+            422: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    listProgressNotes: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                patientId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Notes */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProgressNoteList"];
+                };
+            };
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    writeProgressNote: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProgressNoteRequest"];
+            };
+        };
+        responses: {
+            /** @description Drafted */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProgressNote"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    signProgressNote: {
+        parameters: {
+            query?: never;
+            header: {
+                "If-Match": number;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Signed */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProgressNote"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            412: components["responses"]["Problem"];
+            422: components["responses"]["Problem"];
             default: components["responses"]["Problem"];
         };
     };

@@ -9,7 +9,9 @@ public class StockException extends RuntimeException {
         /** Opening stock needs an approved, signed count record. */ COUNT_REQUIRED,
         /** W1: a clinical or prescribing control is not configured. */ NOT_CONFIGURED,
         /** W1: an If-Match version that no longer matches (HTTP 412, distinct from the 409 VERSION_CONFLICT of stock records). */ PRECONDITION_FAILED,
-        /** W1: a state conflict (for example an order that is not in the required state). */ CONFLICT }
+        /** W1: a state conflict (for example an order that is not in the required state). */ CONFLICT,
+        /** C-14: a medication-safety alert needs the pharmacist's override reason before verification (HTTP 422). */ OVERRIDE_REQUIRED,
+        /** C-14: the scanned product barcode is not the product on the prescription line (HTTP 422). */ WRONG_PRODUCT }
 
     private final Kind kind;
 

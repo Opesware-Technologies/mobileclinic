@@ -1,6 +1,6 @@
 # Platform
 
-Product slug: `platform`. 163 operations.
+Product slug: `platform`. 168 operations.
 
 | Method | Path | Operation |
 |---|---|---|
@@ -33,11 +33,16 @@ Product slug: `platform`. 163 operations.
 | GET | `/api/v1/orders-medication/prescription-orders/{id}` | getPrescriptionOrder |
 | PUT | `/api/v1/orders-medication/prescription-orders/{id}` | amendPrescriptionOrder |
 | POST | `/api/v1/orders-medication/prescription-orders/{id}/cancellation` | cancelPrescriptionOrder |
+| POST | `/api/v1/orders-medication/prescription-orders/{id}/confirmed-dispensings` | dispensePrescriptionOrderConfirmed |
+| GET | `/api/v1/orders-medication/prescription-orders/{id}/dispense-review` | getPrescriptionDispenseReview |
 | GET | `/api/v1/orders-medication/prescription-orders/{id}/dispensings` | listPrescriptionDispensings |
 | POST | `/api/v1/orders-medication/prescription-orders/{id}/dispensings` | dispensePrescriptionOrder |
+| POST | `/api/v1/orders-medication/prescription-orders/{id}/dispensings/{dispensingId}/void` | voidPrescriptionDispensing |
 | POST | `/api/v1/orders-medication/prescription-orders/{id}/rejection` | rejectPrescriptionOrder |
 | POST | `/api/v1/orders-medication/prescription-orders/{id}/returns` | returnPrescriptionDispensing |
 | POST | `/api/v1/orders-medication/prescription-orders/{id}/verification` | verifyPrescriptionOrder |
+| POST | `/api/v1/orders-medication/product-identifiers` | registerProductIdentifier |
+| GET | `/api/v1/orders-medication/product-identifiers/barcodes/{code}` | getProductByBarcode |
 | GET | `/api/v1/orders-medication/refill-requests` | listRefillRequests |
 | POST | `/api/v1/orders-medication/refill-requests` | createRefillRequest |
 | GET | `/api/v1/orders-medication/refill-requests/{id}` | getRefillRequest |
@@ -852,6 +857,55 @@ Request body: `PrescriptionOrderReasonRequest`
 | 412 | RFC 9457 problem details | ProblemDetail |
 | default | RFC 9457 problem details | ProblemDetail |
 
+### `POST /api/v1/orders-medication/prescription-orders/{id}/confirmed-dispensings`
+
+Operation: `dispensePrescriptionOrderConfirmed`  
+Tag: orders_medication
+
+C-14 CLINICAL-RISK. Only a pharmacist. As dispensePrescriptionOrder, from the confirm sheet: each line needs the scanned product barcode (checked against the clinic's barcode register) or the reason the scan was skipped; an optional non-FEFO lot needs a reason (blocked lots refused). Idempotent.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+| `If-Match` | header | yes | integer (int64) |
+| `Idempotency-Key` | header | yes | string |
+
+Request body: `PrescriptionConfirmedDispenseRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `items` | array of object | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Dispensed | PrescriptionDispenseOutcome |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| 422 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/orders-medication/prescription-orders/{id}/dispense-review`
+
+Operation: `getPrescriptionDispenseReview`  
+Tag: orders_medication
+
+C-14. Pharmacist, admin or clinician. Patient banner (age, allergies as recorded), all active medications, medication-safety alerts from the clinic dataset with severity and whether an override reason is required, what was NOT checked, FEFO lot suggestion, tariff price and registered barcodes per line, dispensings still inside the undo window.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Review | PrescriptionDispenseReview |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 422 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
 ### `GET /api/v1/orders-medication/prescription-orders/{id}/dispensings`
 
 Operation: `listPrescriptionDispensings`  
@@ -894,6 +948,36 @@ Request body: `PrescriptionDispenseRequest`
 | Response | Meaning | Schema |
 |---|---|---|
 | 200 | Dispensed | PrescriptionDispenseOutcome |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/orders-medication/prescription-orders/{id}/dispensings/{dispensingId}/void`
+
+Operation: `voidPrescriptionDispensing`  
+Tag: orders_medication
+
+C-14. Only a pharmacist, with a reason, within the clinic's undo window (opes.pharmacy.void-window-minutes, default 10). In ONE transaction: stock goes back to the very lots it came from, the invoice line is reversed (refused when the invoice can no longer change: use a credit note), a void record points at the dispensing, the order state is recomputed. Audited, idempotent.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+| `dispensingId` | path | yes | string |
+| `If-Match` | header | yes | integer (int64) |
+| `Idempotency-Key` | header | yes | string |
+
+Request body: `PrescriptionOrderReasonRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `reason` | string | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Undone | PrescriptionDispenseOutcome |
 | 400 | RFC 9457 problem details | ProblemDetail |
 | 403 | RFC 9457 problem details | ProblemDetail |
 | 404 | RFC 9457 problem details | ProblemDetail |
@@ -963,12 +1047,18 @@ Request body: `PrescriptionReturnRequest`
 Operation: `verifyPrescriptionOrder`  
 Tag: orders_medication
 
-Only a pharmacist. ordered -> pharmacist_verified. Dispensing through the prescription workflow requires this state.
+Only a pharmacist. ordered -> pharmacist_verified. Dispensing through the prescription workflow requires this state. C-14: optional body {overrides:[{alertKey, reason}]}: every medication-safety alert of the dispense review that needs a reason must have one (422 OVERRIDE_REQUIRED); each override is stored and audited.
 
 | Parameter | In | Required | Type |
 |---|---|---|---|
 | `id` | path | yes | string |
 | `If-Match` | header | yes | integer (int64) |
+
+Request body: `object`
+
+| Field | Type | Required |
+|---|---|---|
+| `overrides` | array of object | no |
 
 | Response | Meaning | Schema |
 |---|---|---|
@@ -977,6 +1067,54 @@ Only a pharmacist. ordered -> pharmacist_verified. Dispensing through the prescr
 | 404 | RFC 9457 problem details | ProblemDetail |
 | 409 | RFC 9457 problem details | ProblemDetail |
 | 412 | RFC 9457 problem details | ProblemDetail |
+| 422 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/orders-medication/product-identifiers`
+
+Operation: `registerProductIdentifier`  
+Tag: orders_medication
+
+C-14. Admin or pharmacist. Links a product barcode or a drug code (ATC / SNOMED CT) to a stock item, entered by the clinic (nothing seeded). Idempotent; audited.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `Idempotency-Key` | header | yes | string |
+
+Request body: `ProductIdentifierRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `facilityId` | string | yes |
+| `itemName` | string | yes |
+| `kind` | string (barcode, atc, snomed) | yes |
+| `value` | string | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 201 | Registered | ProductIdentifier |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/orders-medication/product-identifiers/barcodes/{code}`
+
+Operation: `getProductByBarcode`  
+Tag: orders_medication
+
+C-14. Admin, clinician, triage_nurse or pharmacist. The product a scanned barcode names, within the caller's facilities.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `code` | path | yes | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Product | ProductIdentifier |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
 | default | RFC 9457 problem details | ProblemDetail |
 
 ### `GET /api/v1/orders-medication/refill-requests`

@@ -316,6 +316,9 @@ class AuthorizationMatrixE2eTest extends E2eBase {
             post("/api/v1/inpatient-acute/census-signoffs", admin, "{\"facilityId\":\"fac_x\",\"reference\":\"AZ-CENSUS\"}", "azs-census").andExpect(status().isCreated());   // W3 D1063: the gate is ON for X, so the census is signed before the first admission
             post("/api/v1/inpatient-acute/admissions", clin, "{\"patientId\":\"" + pid + "\",\"bedId\":\"" + bed + "\",\"provisionalDiagnosis\":\"" + MARK + " Malaria\"}", "azs-adm").andExpect(status().isCreated());
             String res = id(json(post("/api/v1/hospital-operations/resources", admin, "{\"facilityId\":\"fac_x\",\"name\":\"" + MARK + " Room\",\"category\":\"ROOM\",\"description\":\"d\",\"status\":\"AVAILABLE\",\"location\":\"L\"}", "azs-res").andExpect(status().isCreated())));
+            // a product barcode only tenant X holds (natural-key route /product-identifiers/barcodes/{code}): the cross-tenant probe uses it, so tenant Y's own
+            // schema-seeded synthetic barcode can never be mistaken for X's (W1 eMAR barcodes + W5 product master share the "barcodes" segment)
+            post("/api/v1/orders-medication/product-identifiers", admin, "{\"facilityId\":\"fac_x\",\"itemName\":\"" + MARK + " ACT\",\"kind\":\"barcode\",\"value\":\"PID-ONLY-TENANT-X1\"}", "azs-pid").andExpect(status().isCreated());
             post("/api/v1/hospital-operations/bookings", clin, "{\"resourceId\":\"" + res + "\",\"purpose\":\"" + MARK + " booking\",\"patientId\":\"" + pid + "\",\"startsAt\":\"2030-01-15T09:00:00Z\",\"endsAt\":\"2030-01-15T10:00:00Z\"}", "azs-bk");
             // generic best-effort seeding: every collection POST (no path parameter) with its schema-derived body, so that every module has real rows to attack
             harvested = harvest();
@@ -380,6 +383,7 @@ class AuthorizationMatrixE2eTest extends E2eBase {
                 case "numbering", "licensing-agreements" -> "fac_x";          // keyed by facility
                 case "user-memberships" -> "SMPLx";                           // keyed by subject
                 case "stock-summaries" -> "current";       // the one summary is the literal id "current"
+                case "barcodes" -> op.path().startsWith("/api/v1/orders-medication/product-identifiers/") ? "PID-ONLY-TENANT-X1" : pick(d, "barcodes");   // tenant X's own product barcode (seeded above)
                 case "api-clients" -> pick(d, "api_client");
                 case "api-keys" -> pick(d, "api_key");
                 default -> pick(d, name.replace('-', '_'));

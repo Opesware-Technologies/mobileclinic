@@ -55,11 +55,90 @@ public class CollectionService {
 
     public CollectionService withAudit(AuditRecorder audit) { this.audit = java.util.Objects.requireNonNull(audit, "audit"); return this; }
 
+    /**
+     * S-07: portal mobile-money quotas, enforced in the database (hold across instances): collections started per patient ACCOUNT and per payer PHONE in
+     * a rolling 24 hours. Operational defaults (not clinical values), configurable: opes.payments.portal.per-account-per-day / per-phone-per-day.
+     */
+    public record PortalQuotas(int perAccountPerDay, int perPhonePerDay) {
+        public static final PortalQuotas DEFAULT = new PortalQuotas(10, 5);
+        public PortalQuotas { if (perAccountPerDay < 1 || perPhonePerDay < 1) throw new IllegalArgumentException("quotas must be >= 1"); }
+    }
+
+    private PortalQuotas quotas = PortalQuotas.DEFAULT;
+    private com.opeshealth.platform.application.ratelimit.RateLimiter portalBurst;
+
+    public CollectionService withPortalQuotas(PortalQuotas q) { this.quotas = java.util.Objects.requireNonNull(q); return this; }
+    /** S-07: short-window burst limit per patient account (in memory, per instance), checked right after the role check. */
+    public CollectionService withPortalBurstLimiter(com.opeshealth.platform.application.ratelimit.RateLimiter l) { this.portalBurst = l; return this; }
+
+    /** Hash of the national significant number (trailing 9 digits), so +237 / 00237 / national forms of one phone share one quota. */
+    static String payerHash(String tenantId, String msisdn) {
+        String d = msisdn.replaceAll("[^0-9]", "");
+        return IdempotencyKeys.sha256("payer|" + tenantId + "|" + (d.length() > 9 ? d.substring(d.length() - 9) : d));
+    }
+
+    /** Digits only; numbers are compared on their trailing 9 digits (national significant number) so +237/00237/national forms match. */
+    static boolean samePhone(String a, String b) {
+        if (a == null || b == null) return false;
+        String x = a.replaceAll("[^0-9]", ""), y = b.replaceAll("[^0-9]", "");
+        if (x.length() < 8 || y.length() < 8) return false;
+        int n = Math.min(9, Math.min(x.length(), y.length()));
+        return x.substring(x.length() - n).equals(y.substring(y.length() - n));
+    }
+
     private Instant now() { return Instant.now(clock).truncatedTo(ChronoUnit.MICROS); }
 
     /** Starts a collection. Returns it 'pending' (or 'failed' when the provider rejected it); success is never reported here. */
     public Collection request(TenantContext ctx, String invoiceId, long amount, String providerName, String payerMsisdn, String key) {
         if (ctx.roles().stream().noneMatch(ROLES::contains)) throw new RevenueException(Kind.FORBIDDEN, "role not permitted");
+        return start(ctx, invoiceId, amount, providerName, payerMsisdn, key, () -> {}, false, inv -> {
+            if (!ctx.canAccessFacility(inv.facilityId())) throw new RevenueException(Kind.FACILITY_FORBIDDEN, "facility not allowed");
+        });
+    }
+
+    public static final Set<String> PORTAL_ROLES = Set.of("patient");
+
+    /**
+     * Patient portal: the caller pays one of its OWN linked patient's invoices by mobile money (role patient; the portal link is checked inside the transaction and
+     * the invoice must belong to that patient, otherwise 404). Same pending-until-provider-confirms rules as the cashier path.
+     */
+    public Collection requestForPatient(TenantContext ctx, String patientId, String invoiceId, long amount, String providerName, String payerMsisdn, String key,
+                                        com.opeshealth.revenue_cycle.application.PortalLinks links) {
+        if (ctx.roles().stream().noneMatch(PORTAL_ROLES::contains)) throw new RevenueException(Kind.FORBIDDEN, "role not permitted");
+        if (portalBurst != null) portalBurst.acquireOrThrow(ctx.tenantId() + "|" + ctx.actorId());
+        java.util.function.Consumer<String> ownInvoice = invId -> {
+            Invoice inv = repo.findInvoice(ctx.tenantId(), invId, false).orElseThrow(() -> new RevenueException(Kind.NOT_FOUND, "invoice not found"));
+            if (!inv.patientId().equals(patientId)) throw new RevenueException(Kind.NOT_FOUND, "invoice not found");
+        };
+        return start(ctx, invoiceId, amount, providerName, payerMsisdn, key, () -> {
+            links.requireLinked(ctx, patientId);
+            ownInvoice.accept(invoiceId);
+            // S-07: no OTP provider exists, so the payer must be the patient's registered phone (no USSD prompts to arbitrary numbers)
+            String registered = links.registeredPhone(ctx, patientId).orElse(null);
+            if (!samePhone(registered, payerMsisdn)) throw new RevenueException(Kind.INVALID, "payerPhone must be the patient's registered phone number");
+        }, true, inv -> {
+            if (!inv.patientId().equals(patientId)) throw new RevenueException(Kind.NOT_FOUND, "invoice not found");
+        });
+    }
+
+    /** Patient portal: status of one of the caller's OWN collections (the collection must be for that invoice, the invoice the linked patient's), else 404. */
+    public Collection getForPatient(TenantContext ctx, String patientId, String invoiceId, String id, com.opeshealth.revenue_cycle.application.PortalLinks links) {
+        if (ctx.roles().stream().noneMatch(PORTAL_ROLES::contains)) throw new RevenueException(Kind.FORBIDDEN, "role not permitted");
+        Collection c = tx.execute(ctx, () -> {
+            links.requireLinked(ctx, patientId);
+            Invoice inv = repo.findInvoice(ctx.tenantId(), invoiceId, false).orElseThrow(() -> new RevenueException(Kind.NOT_FOUND, "collection not found"));
+            Collection x = find(ctx.tenantId(), id).orElseThrow(() -> new RevenueException(Kind.NOT_FOUND, "collection not found"));
+            if (!inv.patientId().equals(patientId) || !x.invoiceId().equals(invoiceId)) throw new RevenueException(Kind.NOT_FOUND, "collection not found");
+            return x;
+        });
+        // S-06: a pending collection is resolved by asking the provider (authoritative), so the one-pending-per-invoice rule cannot block the patient forever
+        if (!c.status().equals("pending")) return c;
+        try { return settle(ctx, c); }
+        catch (CollectionUnavailable | RevenueException e) { return c; }
+    }
+
+    private Collection start(TenantContext ctx, String invoiceId, long amount, String providerName, String payerMsisdn, String key, Runnable firstInTx,
+                             boolean portal, java.util.function.Consumer<Invoice> invoiceGuard) {
         if (key == null || key.isBlank()) throw new RevenueException(Kind.INVALID, "Idempotency-Key header is required");
         PaymentProvider provider = providers.get(providerName);
         if (provider == null) throw new RevenueException(Kind.INVALID, "no adapter is configured for provider " + providerName);
@@ -69,19 +148,42 @@ public class CollectionService {
         String hash = IdempotencyKeys.sha256("collection|" + invoiceId + "|" + amount + "|" + providerName + "|" + msisdn);
         String id = UUID.randomUUID().toString();
         Collection pending = tx.execute(ctx, () -> {
+            firstInTx.run();
             var prior = idempotency.find(ctx.tenantId(), key);
             if (prior.isPresent()) {
                 if (!prior.get().requestHash().equals(hash)) throw new RevenueException(Kind.IDEMPOTENCY_CONFLICT, "Idempotency-Key reused with a different request");
                 Collection c = find(ctx.tenantId(), prior.get().resultId()).orElseThrow();
-                if (!ctx.canAccessFacility(c.facilityId())) throw new RevenueException(Kind.FACILITY_FORBIDDEN, "facility not allowed");
+                // staff: facility re-check; portal: firstInTx already proved the link and that this invoice (part of the hash) is the patient's own
+                if (!portal && !ctx.canAccessFacility(c.facilityId())) throw new RevenueException(Kind.FACILITY_FORBIDDEN, "facility not allowed");
                 return c;
             }
             Invoice inv = repo.findInvoice(ctx.tenantId(), invoiceId, false).orElseThrow(() -> new RevenueException(Kind.NOT_FOUND, "invoice not found"));
-            if (!ctx.canAccessFacility(inv.facilityId())) throw new RevenueException(Kind.FACILITY_FORBIDDEN, "facility not allowed");
+            invoiceGuard.accept(inv);
             if (amount > inv.balanceDue()) throw new RevenueException(Kind.INVALID, "amount exceeds the balance due");
+            String payer = payerHash(ctx.tenantId(), msisdn);
+            // S-06: serialise starts per invoice, then allow ONE pending collection per invoice; with at most one pending and amount <= balance due, the pending total never exceeds the balance
+            jdbc.queryForList("select pg_advisory_xact_lock(hashtextextended(?, 0))", "collection|" + ctx.tenantId() + "|" + invoiceId);
+            var pendings = jdbc.query("select id, amount, requested_by, payer_hash, provider from revenue_cycle.payment_collection where tenant_id = ? and invoice_id = ? and status = 'pending' order by requested_at",
+                    (rs, i) -> new String[] {rs.getString(1), Long.toString(rs.getLong(2)), rs.getString(3), rs.getString(4), rs.getString(5)}, ctx.tenantId(), invoiceId);
+            if (!pendings.isEmpty()) {
+                String[] p = pendings.get(0);
+                // the same payer retrying the same payment with a lost key gets the SAME pending collection (no second USSD prompt)
+                if (ctx.actorId().equals(p[2]) && payer.equals(p[3]) && Long.toString(amount).equals(p[1]) && providerName.equals(p[4])) {
+                    idempotency.remember(ctx.tenantId(), key, hash, p[0]);
+                    return find(ctx.tenantId(), p[0]).orElseThrow();
+                }
+                throw new RevenueException(Kind.STATE_CONFLICT, "a mobile-money payment is already pending for this invoice; wait for it to complete");
+            }
             Instant at = now();
-            jdbc.update("insert into revenue_cycle.payment_collection (tenant_id, id, facility_id, invoice_id, provider, amount, currency, payer_masked, status, requested_by, requested_at, updated_at) values (?,?,?,?,?,?,?,?,'pending',?,?,?)",
-                    ctx.tenantId(), id, inv.facilityId(), invoiceId, providerName, amount, currency, com.opeshealth.revenue_cycle.domain.Gateways.maskPhone(msisdn), ctx.actorId(), Timestamp.from(at), Timestamp.from(at));
+            if (portal) {
+                Timestamp since = Timestamp.from(at.minus(1, ChronoUnit.DAYS));
+                Long byAccount = jdbc.queryForObject("select count(*) from revenue_cycle.payment_collection where tenant_id = ? and requested_by = ? and requested_at > ?", Long.class, ctx.tenantId(), ctx.actorId(), since);
+                if (byAccount != null && byAccount >= quotas.perAccountPerDay()) throw new com.opeshealth.platform.application.ratelimit.RateLimitedException("mobile_money_account", retryAfter(ctx.tenantId(), "requested_by", ctx.actorId(), quotas.perAccountPerDay(), at));
+                Long byPhone = jdbc.queryForObject("select count(*) from revenue_cycle.payment_collection where tenant_id = ? and payer_hash = ? and requested_at > ?", Long.class, ctx.tenantId(), payer, since);
+                if (byPhone != null && byPhone >= quotas.perPhonePerDay()) throw new com.opeshealth.platform.application.ratelimit.RateLimitedException("mobile_money_phone", retryAfter(ctx.tenantId(), "payer_hash", payer, quotas.perPhonePerDay(), at));
+            }
+            jdbc.update("insert into revenue_cycle.payment_collection (tenant_id, id, facility_id, invoice_id, provider, amount, currency, payer_masked, status, requested_by, requested_at, updated_at, payer_hash) values (?,?,?,?,?,?,?,?,'pending',?,?,?,?)",
+                    ctx.tenantId(), id, inv.facilityId(), invoiceId, providerName, amount, currency, com.opeshealth.revenue_cycle.domain.Gateways.maskPhone(msisdn), ctx.actorId(), Timestamp.from(at), Timestamp.from(at), payer);
             idempotency.remember(ctx.tenantId(), key, hash, id);
             audit.record(ctx, inv.facilityId(), "RECORD_PAYMENT", id, "Requested " + amount + " " + currency + " " + providerName + " collection " + id + " for invoice " + invoiceId + " (pending provider confirmation)");
             return find(ctx.tenantId(), id).orElseThrow();
@@ -97,6 +199,14 @@ public class CollectionService {
             throw new CollectionUnavailable(id);   // stays 'pending': a later refresh asks the provider what happened to this reference
         }
         return tx.execute(ctx, () -> find(ctx.tenantId(), id).orElseThrow());
+    }
+
+    /** Seconds until the oldest of the last {@code quota} requests leaves the 24-hour window. {@code column} is a constant chosen by this class. */
+    private long retryAfter(String tenantId, String column, String value, int quota, Instant now) {
+        var at = jdbc.queryForList("select requested_at from revenue_cycle.payment_collection where tenant_id = ? and " + column + " = ? and requested_at > ? order by requested_at desc offset ? limit 1",
+                Timestamp.class, tenantId, value, Timestamp.from(now.minus(1, ChronoUnit.DAYS)), quota - 1);
+        if (at.isEmpty()) return 60;
+        return Math.max(1, java.time.Duration.between(now, at.get(0).toInstant().plus(1, ChronoUnit.DAYS)).getSeconds());
     }
 
     /** Raised when the provider could not be reached; the collection {@code id} exists and remains pending. */

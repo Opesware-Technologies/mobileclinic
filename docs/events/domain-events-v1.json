@@ -82,6 +82,46 @@
         "eventType": "patient_access.portal_link.revoked",
         "aggregateType": "portal_link",
         "schemaVersion": 1
+      },
+      {
+        "eventType": "patient_access.wristband.issued",
+        "aggregateType": "patient",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "patient_access.wristband.revoked",
+        "aggregateType": "patient",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "patient_access.precaution.started",
+        "aggregateType": "patient",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "patient_access.precaution.ended",
+        "aggregateType": "patient",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "patient_access.emergency_contacts.recorded",
+        "aggregateType": "patient",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "patient_access.emergency_contact.added",
+        "aggregateType": "patient",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "patient_access.emergency_contact.removed",
+        "aggregateType": "patient",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "patient_access.date_of_birth.set",
+        "aggregateType": "patient",
+        "schemaVersion": 1
       }
     ],
     "outpatient_clinical": [
@@ -123,6 +163,36 @@
       {
         "eventType": "outpatient_clinical.remote_consult_migration.completed",
         "aggregateType": "migration_run",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "outpatient_clinical.result_acknowledgement.recorded",
+        "aggregateType": "result_acknowledgement",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "outpatient_clinical.news2.escalation_required",
+        "aggregateType": "triage_vitals",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "outpatient_clinical.handover.written",
+        "aggregateType": "shift_handover",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "outpatient_clinical.handover.acknowledged",
+        "aggregateType": "shift_handover",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "outpatient_clinical.progress_note.drafted",
+        "aggregateType": "progress_note",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "outpatient_clinical.progress_note.signed",
+        "aggregateType": "progress_note",
         "schemaVersion": 1
       }
     ],
@@ -320,6 +390,16 @@
       {
         "eventType": "patient_engagement.notification.delivered",
         "aggregateType": "notification",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "patient_engagement.portal_message.received",
+        "aggregateType": "portal_message",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "patient_engagement.portal_message.replied",
+        "aggregateType": "portal_message",
         "schemaVersion": 1
       },
       {
@@ -1900,6 +1980,16 @@
       {
         "eventType": "platform.sync.review_queued",
         "aggregateType": "sync_review",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "platform.push_device.registered",
+        "aggregateType": "push_device",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "platform.push_device.removed",
+        "aggregateType": "push_device",
         "schemaVersion": 1
       }
     ]

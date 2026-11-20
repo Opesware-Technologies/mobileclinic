@@ -74,7 +74,7 @@ public final class Rx {
         }
     }
 
-    public enum DispensingKind { DISPENSE, RETURN;
+    public enum DispensingKind { DISPENSE, RETURN, VOID;
         public String db() { return name().toLowerCase(); }
         public static DispensingKind fromDb(String s) { return valueOf(s.toUpperCase()); }
     }

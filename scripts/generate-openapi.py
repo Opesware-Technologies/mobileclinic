@@ -636,9 +636,20 @@ def typed_clinical_remainders(paths, schemas):
         "rassSedationScore": s_("integer"), "ventilatorMode": s_("string", enum=modes), "fio2Pct": s_("integer"), "peepCmH2o": s_("number"), "nicuPhototherapyActive": s_("boolean"), "kangarooMotherCare": s_("boolean"),
         "fluidBalanceMl24h": s_("integer"), "recordedAt": s_("string", format="date-time")}}
     page("IcuFlowsheetPage", "IcuFlowsheet")
-    schemas["PortalLinkRequest"] = {"type": "object", "required": ["patientId", "accountId"], "properties": {"patientId": s_("string"), "accountId": s_("string", minLength=1, description="The subject (sub) of the patient's token")}}
+    scopes_ = ["demographics", "contact", "appointments", "results", "documents", "medications", "billing", "messages"]
+    schemas["PortalLinkRequest"] = {"type": "object", "required": ["patientId", "accountId"], "properties": {"patientId": s_("string"), "accountId": s_("string", minLength=1, description="The subject (sub) of the patient's token"),
+        "relationship": s_("string", enum=["self", "guardian", "caregiver"], description="Default self. A guardian link on a minor ends at the tenant's age of majority; a caregiver link needs validUntil."),
+        "scopes": {"type": ["array", "null"], "items": s_("string", enum=scopes_), "description": "Portal areas the link may see; null = all (self links are never scoped)"},
+        "validUntil": nul("string", format="date-time")}}
+    schemas["PortalLinkSummary"] = {"type": "object", "required": ["id", "relationship", "status", "linkedAt", "self"], "properties": {"id": s_("string"), "relationship": s_("string", enum=["self", "guardian", "caregiver"]),
+        "scopes": {"type": ["array", "null"], "items": s_("string")}, "status": s_("string", enum=["active", "expired", "revoked"]), "linkedAt": s_("string", format="date-time"), "validUntil": nul("string", format="date-time"),
+        "revokedAt": nul("string", format="date-time"), "self": s_("boolean")}}
+    schemas["PortalLinkSummaryList"] = {"type": "object", "required": ["items"], "properties": {"items": arr(ref("PortalLinkSummary"))}}
+    schemas["PortalPolicy"] = {"type": "object", "required": ["ageOfMajority", "configured"], "properties": {"ageOfMajority": s_("integer", minimum=14, maximum=25, description="Default 21 when not configured (verification required per jurisdiction)"), "configured": s_("boolean")}}
+    schemas["PortalPolicyRequest"] = {"type": "object", "required": ["ageOfMajority"], "properties": {"ageOfMajority": s_("integer", minimum=14, maximum=25)}}
     schemas["PortalLink"] = {"type": "object", "required": ["id", "patientId", "accountId", "status", "linkedBy", "linkedAt"], "properties": {"id": s_("string"), "patientId": s_("string"), "accountId": s_("string"),
-        "status": s_("string", enum=["active", "revoked"]), "linkedBy": s_("string"), "linkedAt": s_("string", format="date-time"), "revokedBy": nul("string"), "revokedAt": nul("string", format="date-time")}}
+        "status": s_("string", enum=["active", "revoked"]), "linkedBy": s_("string"), "linkedAt": s_("string", format="date-time"), "revokedBy": nul("string"), "revokedAt": nul("string", format="date-time"),
+        "relationship": s_("string", enum=["self", "guardian", "caregiver"]), "scopes": {"type": ["array", "null"], "items": s_("string")}, "validUntil": nul("string", format="date-time")}}
     page("PortalLinkPage", "PortalLink")
     schemas["PortalPatient"] = {"type": "object", "required": ["id", "clinicNumber", "fullName", "ageYears", "gender"], "properties": {"id": s_("string"), "clinicNumber": s_("string"), "fullName": s_("string"),
         "ageYears": s_("integer"), "gender": s_("string"), "preferredLanguage": nul("string")}}
@@ -671,6 +682,139 @@ def typed_clinical_remainders(paths, schemas):
         "responses": {**jok("200", "OK", ref("PortalPatientList")), **forb, **err}}}
     paths[base + "/portal/patients/{id}"] = {"get": {"tags": tag, "operationId": "getMyPortalPatient", "x-opes-product": prod, "description": "Role patient only. A patient that is not linked to the caller answers 404, the same as one that does not exist.", "parameters": [pid],
         "responses": {**jok("200", "OK", ref("PortalPatient")), **forb, **nf, **err}}}
+    paths[base + "/portal-policy"] = {
+        "get": {"tags": tag, "operationId": "getPortalPolicy", "x-opes-product": prod, "description": "Admin only. The tenant's portal policy (age of majority for guardian links).", "responses": {**jok("200", "OK", ref("PortalPolicy")), **forb, **err}},
+        "put": {"tags": tag, "operationId": "setPortalPolicy", "x-opes-product": prod, "description": "Admin only (checked before the body). Audited. New guardian links use the new age.", "requestBody": jbody("PortalPolicyRequest"),
+                "responses": {**jok("200", "OK", ref("PortalPolicy")), **bad, **forb, **err}}}
+    lid = {"name": "linkId", "in": "path", "required": True, "schema": s_("string")}
+    paths[base + "/portal/patients/{id}/links"] = {"get": {"tags": tag, "operationId": "listLinksOnMyRecord", "x-opes-product": prod, "description": "Role patient only; the caller must hold a self link and be an adult. Who else can see the record (no account ids).", "parameters": [pid],
+        "responses": {**jok("200", "OK", ref("PortalLinkSummaryList")), **forb, **nf, **err}}}
+    paths[base + "/portal/patients/{id}/links/{linkId}/revoke"] = {"post": {"tags": tag, "operationId": "revokeLinkOnMyRecord", "x-opes-product": prod, "description": "Role patient only; an adult patient revokes a guardian/caregiver link on their own record. Audited.", "parameters": [pid, lid],
+        "responses": {**jok("200", "Revoked", ref("PortalLinkSummary")), **bad, **forb, **nf, **err}}}
+
+
+def patient_portal_backend(paths, schemas):
+    """Patient portal backend (Medicabria mobile app): role patient ONLY, every path scoped to one of the caller's linked patients (patient_access portal link,
+    D421) and forced RLS. Another patient's id answers 404 like an unknown one. Each path is gated by its module flag (default OFF)."""
+    s_ = lambda t, **k: {"type": t, **k}
+    nul = lambda t, **k: {"type": [t, "null"], **k}
+    arr = lambda items: {"type": "array", "items": items}
+    obj = lambda req, props, desc=None: {"type": "object", "required": req, "properties": props, **({"description": desc} if desc else {})}
+    page = lambda name, item: schemas.__setitem__(name, {"type": "object", "required": ["items"], "properties": {"items": arr(ref(item)), "nextCursor": nul("string")}})
+    dt = lambda: s_("string", format="date-time")
+    ndt = lambda: nul("string", format="date-time")
+    P = {"$ref": "#/components/responses/Problem"}
+    pp = {"name": "patientId", "in": "path", "required": True, "schema": s_("string")}
+    idp = {"name": "id", "in": "path", "required": True, "schema": s_("string")}
+    cl = [{"$ref": "#/components/parameters/Cursor"}, {"$ref": "#/components/parameters/Limit"}]
+    ikey = {"$ref": "#/components/parameters/IdempotencyKeyRequired"}
+    ifm = {"name": "If-Match", "in": "header", "required": True, "schema": s_("string"), "description": "Record version (optimistic concurrency)"}
+    pr = "Role patient only (checked before any header or body); the patient must be linked to the caller's account, otherwise 404. "
+
+    def op(method, path, oid, tag, prod, desc, params, out, code="200", body=None, errs=("400", "403", "404")):
+        o = {"tags": [tag], "operationId": oid, "x-opes-product": prod, "description": desc, "parameters": params,
+             "responses": {**jok(code, "OK", ref(out)), **{e: P for e in errs}, "default": P}}
+        if body: o["requestBody"] = jbody(body)
+        paths.setdefault(path, {})[method] = o
+
+    # outpatient_clinical: appointments
+    schemas["PortalAppointmentRequest"] = obj(["facilityId", "visitTypeCode", "startsAt", "endsAt"], {"facilityId": s_("string"), "visitTypeCode": s_("string", description="A code from listMyPortalVisitTypes"), "startsAt": dt(), "endsAt": dt(),
+        "reason": nul("string", maxLength=300, description="Optional reason for the visit; stored as the appointment's statusReason")})
+    schemas["PortalVisitType"] = obj(["code", "nameEn", "nameFr"], {"code": s_("string"), "nameEn": s_("string"), "nameFr": s_("string"), "defaultMinutes": nul("integer")})
+    schemas["PortalVisitTypeList"] = {"type": "array", "items": ref("PortalVisitType")}
+    schemas["PortalAppointmentCancel"] = obj(["reason"], {"reason": s_("string", minLength=1, maxLength=300)})
+    schemas["PortalAppointmentReschedule"] = obj(["startsAt", "endsAt"], {"startsAt": dt(), "endsAt": dt(), "reason": nul("string", maxLength=300)})
+    schemas["PortalAppointment"] = obj(["id", "patientId", "visitTypeCode", "startsAt", "endsAt", "status", "channel", "version"], {"id": s_("string"), "facilityId": s_("string"), "patientId": s_("string"),
+        "visitTypeCode": s_("string"), "providerId": nul("string"), "clinicianName": nul("string", description="Display name and title from the staff directory; null when unknown"), "roomId": nul("string"),
+        "roomName": nul("string", description="Room / service point display name; null when unknown"), "startsAt": dt(), "endsAt": dt(),
+        "status": s_("string", enum=["requested", "confirmed", "checked_in", "no_show", "cancelled", "rescheduled"]), "channel": s_("string", enum=["desk", "phone", "portal"]),
+        "rescheduledTo": nul("string"), "statusReason": nul("string"), "createdAt": dt(), "updatedAt": dt(), "version": s_("integer")})
+    page("PortalAppointmentPage", "PortalAppointment")
+    b, t, pr_ = "/api/v1/outpatient-clinical/portal/patients/{patientId}/appointments", "outpatient_clinical", "clinical-records"
+    op("get", b, "listMyPortalAppointments", t, pr_, pr + "Keyset page, newest start first. Flag api.outpatient_clinical.", [pp] + cl, "PortalAppointmentPage")
+    op("post", b, "requestMyPortalAppointment", t, pr_, pr + "Asks for a visit: status requested, channel portal; the clinic confirms. Only at a facility where the patient is registered or has been seen (else 422 FACILITY_NOT_ALLOWED). Idempotent on the key.", [pp, ikey], "PortalAppointment", code="201", body="PortalAppointmentRequest", errs=("400", "403", "404", "409", "422"))
+    op("get", "/api/v1/outpatient-clinical/portal/patients/{patientId}/visit-types", "listMyPortalVisitTypes", t, pr_, pr + "The clinic's ACTIVE visit types (tenant-wide catalogue) a patient may request.", [pp], "PortalVisitTypeList", errs=("403", "404"))
+    op("get", b + "/{id}", "getMyPortalAppointment", t, pr_, pr + "One of the patient's own appointments.", [pp, idp], "PortalAppointment")
+    op("post", b + "/{id}/cancel", "cancelMyPortalAppointment", t, pr_, pr + "Cancels a requested or confirmed visit; reason required; audited.", [pp, idp, ifm], "PortalAppointment", body="PortalAppointmentCancel", errs=("400", "403", "404", "409", "412"))
+    op("post", b + "/{id}/reschedule", "rescheduleMyPortalAppointment", t, pr_, pr + "The old visit becomes rescheduled and a NEW requested visit is returned; audited.", [pp, idp, ifm], "PortalAppointment", body="PortalAppointmentReschedule", errs=("400", "403", "404", "409", "412"))
+
+    # diagnostics: released results only
+    schemas["PortalLabResult"] = obj(["id", "accessionNumber", "testName", "versionNo", "kind", "results", "releasedAt"], {"id": s_("string"), "accessionNumber": s_("string"), "testName": s_("string"), "testCategory": s_("string"),
+        "requestedAt": dt(), "versionNo": s_("integer"), "kind": s_("string", enum=["original", "correction", "addendum"]), "observations": arr(ref("PortalObservation")),
+        "note": nul("string", description="The clinician's released interpretation of the signed version"), "hasCritical": s_("boolean"), "releasedAt": dt(), "seen": s_("boolean"), "seenAt": ndt()},
+        "A RELEASED lab result (a signed result version exists); unreleased results are never returned")
+    schemas["PortalObservation"] = obj(["name", "value"], {"name": s_("string"), "value": s_("string"), "unit": nul("string"), "referenceRange": nul("string"),
+        "refLow": nul("number", description="Parsed from a numeric 'low - high' range, else null"), "refHigh": nul("number"), "flag": nul("string", enum=["normal", "high", "low", "critical", None])})
+    schemas["PortalResultSeen"] = obj(["resultId", "kind", "seenAt"], {"resultId": s_("string"), "kind": s_("string", enum=["lab", "imaging"]), "seenAt": dt()})
+    schemas["PortalImagingResult"] = obj(["id", "studyNumber", "studyType", "signedAt"], {"id": s_("string"), "studyNumber": s_("string"), "studyType": s_("string"), "bodyPart": s_("string"), "orderedAt": dt(),
+        "findings": nul("string"), "note": nul("string"), "signedAt": dt(), "seen": s_("boolean"), "seenAt": ndt()}, "A completed imaging study with a signed final report")
+    page("PortalLabResultPage", "PortalLabResult"); page("PortalImagingResultPage", "PortalImagingResult")
+    b, t, pr_ = "/api/v1/diagnostics/portal/patients/{patientId}", "diagnostics", "lab-imaging-results"
+    op("get", b + "/lab-results", "listMyPortalLabResults", t, pr_, pr + "RELEASED lab results only (latest signed version). Flag api.diagnostics.", [pp] + cl, "PortalLabResultPage")
+    op("get", b + "/imaging-results", "listMyPortalImagingResults", t, pr_, pr + "Signed final imaging reports only. Flag api.diagnostics.", [pp] + cl, "PortalImagingResultPage")
+    op("post", b + "/lab-results/{id}/seen", "markMyPortalLabResultSeen", t, pr_, pr + "Read receipt for a released lab result (idempotent; the first time is kept). Unreleased = 404.", [pp, idp], "PortalResultSeen", errs=("403", "404"))
+    op("post", b + "/imaging-results/{id}/seen", "markMyPortalImagingResultSeen", t, pr_, pr + "Read receipt for a signed imaging report (idempotent). Unsigned = 404.", [pp, idp], "PortalResultSeen", errs=("403", "404"))
+
+    # orders_medication: active prescriptions
+    schemas["PortalPrescriptionLine"] = obj(["lineNo", "medicationName"], {"lineNo": s_("integer"), "medicationName": s_("string"), "dosage": s_("string"), "frequency": s_("string"), "durationDays": s_("integer"),
+        "quantityOrdered": s_("integer"), "quantityDispensed": s_("integer"), "instructions": s_("string")})
+    schemas["PortalPrescription"] = obj(["id", "state", "createdAt", "lines"], {"id": s_("string"), "facilityId": nul("string"), "encounterId": s_("string"), "state": s_("string", enum=["ordered", "pharmacist_verified", "partially_dispensed"]),
+        "prescriberId": nul("string"), "prescriberName": nul("string", description="Display name and title from the staff directory; null when unknown"),
+        "createdAt": dt(), "verifiedAt": ndt(), "lines": arr(ref("PortalPrescriptionLine"))})
+    page("PortalPrescriptionPage", "PortalPrescription")
+    op("get", "/api/v1/orders-medication/portal/patients/{patientId}/prescriptions", "listMyPortalPrescriptions", "orders_medication", "e-prescribing-pharmacy", pr + "ACTIVE prescriptions only. Flag api.orders_medication.", [pp] + cl, "PortalPrescriptionPage")
+
+    # revenue_cycle: invoices, payments, mobile money
+    schemas["PortalInvoice"] = obj(["id", "invoiceNumber", "status", "totalAmount", "balanceDue"], {"id": s_("string"), "facilityId": nul("string"), "invoiceNumber": s_("string"), "issuedAt": dt(), "dueDate": s_("string", format="date"),
+        "status": s_("string", enum=["unpaid", "partial", "paid", "void"]), "subtotal": s_("integer"), "tax": s_("integer"), "discount": s_("integer"), "totalAmount": s_("integer"), "balanceDue": s_("integer")}, "Amounts in minor units")
+    schemas["PortalPayment"] = obj(["id", "invoiceId", "amount", "method", "paidAt"], {"id": s_("string"), "invoiceId": s_("string"), "invoiceNumber": s_("string"), "paymentNumber": s_("string"), "amount": s_("integer"),
+        "method": s_("string"), "provider": nul("string"), "paidAt": dt()})
+    schemas["PortalMobileMoneyRequest"] = obj(["amount", "provider", "payerPhone"], {"amount": s_("integer", minimum=1), "provider": s_("string"), "payerPhone": s_("string", pattern="^\\+?[0-9]{8,15}$")})
+    schemas["PortalMobileMoneyCollection"] = obj(["id", "invoiceId", "status"], {"id": s_("string"), "facilityId": nul("string"), "invoiceId": s_("string"), "provider": s_("string"), "amount": s_("integer"), "currency": s_("string"),
+        "payerMasked": s_("string"), "status": s_("string"), "providerTransactionId": nul("string"), "failureReason": nul("string"), "paymentId": nul("string"), "paymentUrl": nul("string"),
+        "requestedBy": s_("string"), "requestedAt": s_("string"), "updatedAt": s_("string")})
+    page("PortalInvoicePage", "PortalInvoice"); page("PortalPaymentPage", "PortalPayment")
+    schemas["PortalInvoiceLine"] = obj(["position", "description", "quantity", "unitPrice", "total", "category"], {"position": s_("integer"), "description": s_("string"), "quantity": s_("integer"), "unitPrice": s_("integer"), "total": s_("integer"), "category": s_("string")})
+    schemas["PortalInvoiceDetail"] = {**schemas["PortalInvoice"], "required": schemas["PortalInvoice"]["required"] + ["lines", "payments"],
+        "properties": {**schemas["PortalInvoice"]["properties"], "lines": arr(ref("PortalInvoiceLine")), "payments": arr(ref("PortalPayment"))}}
+    b, t, pr_ = "/api/v1/revenue-cycle/portal/patients/{patientId}", "revenue_cycle", "billing-payments"
+    op("get", b + "/invoices", "listMyPortalInvoices", t, pr_, pr + "Issued invoices (drafts hidden). Flag api.revenue_cycle.", [pp] + cl, "PortalInvoicePage")
+    op("get", b + "/invoices/{invoiceId}", "getMyPortalInvoice", t, pr_, pr + "One issued invoice with its lines and payments (drafts are 404).", [pp, {"name": "invoiceId", "in": "path", "required": True, "schema": s_("string")}], "PortalInvoiceDetail", errs=("403", "404"))
+    op("get", b + "/invoices/{invoiceId}/mobile-money-payments/{id}", "getMyPortalMobileMoneyPayment", t, pr_, pr + "Status of one of the patient's own mobile-money collections (pending until the provider confirms). Needs flags api.revenue_cycle and api.provider_adapters.",
+       [pp, {"name": "invoiceId", "in": "path", "required": True, "schema": s_("string")}, idp], "PortalMobileMoneyCollection", errs=("403", "404"))
+    op("get", b + "/payments", "listMyPortalPayments", t, pr_, pr + "Payments recorded against the patient's invoices. Flag api.revenue_cycle.", [pp] + cl, "PortalPaymentPage")
+    op("post", b + "/invoices/{invoiceId}/mobile-money-payments", "payMyPortalInvoiceByMobileMoney", t, pr_, pr + "Starts a mobile-money collection through the payment-provider port; 202 pending until the provider confirms. Needs flags api.revenue_cycle and api.provider_adapters. Idempotent on the key.",
+       [pp, {"name": "invoiceId", "in": "path", "required": True, "schema": s_("string")}, ikey], "PortalMobileMoneyCollection", code="202", body="PortalMobileMoneyRequest", errs=("400", "403", "404", "409", "503"))
+
+    # governance: documents
+    schemas["PortalDocument"] = obj(["id", "templateType", "title", "verificationCode"], {"id": s_("string"), "templateType": s_("string"), "title": s_("string"), "issuedDate": s_("string"), "facilityName": s_("string"),
+        "clinicianName": s_("string"), "verificationCode": s_("string"), "createdAt": dt()})
+    page("PortalDocumentPage", "PortalDocument")
+    op("get", "/api/v1/governance/portal/patients/{patientId}/documents", "listMyPortalDocuments", "governance", "platform-governance", pr + "Non-voided generated documents with their verification code. Flag api.governance.", [pp] + cl, "PortalDocumentPage")
+
+    # patient_access: contact details
+    schemas["PortalContact"] = obj(["patientId", "phone", "version"], {"patientId": s_("string"), "phone": s_("string"), "village": nul("string"), "region": nul("string"), "emergencyContact": nul("string"),
+        "preferredLanguage": nul("string"), "version": s_("integer")})
+    schemas["PortalContactChange"] = obj(["phone"], {"phone": s_("string", minLength=1, maxLength=60), "village": nul("string", maxLength=200), "region": nul("string", maxLength=200), "emergencyContact": nul("string", maxLength=300),
+        "preferredLanguage": nul("string", enum=["en", "fr", "es", "pidgin", "fulfulde", None])})
+    b, t, pr_ = "/api/v1/patient-access/portal/patients/{id}/contact", "patient_access", "patient-health-id"
+    op("get", b, "getMyPortalContact", t, pr_, pr + "Own contact details with version. Flag api.patient_access.", [idp], "PortalContact")
+    op("put", b, "updateMyPortalContact", t, pr_, pr + "Updates own contact details only (identity and clinical fields never change here); If-Match; audited; outbox event.", [idp, ifm], "PortalContact", body="PortalContactChange", errs=("400", "403", "404", "409", "412"))
+
+    # patient_engagement: inbox
+    schemas["PortalNotification"] = obj(["id", "type", "channel", "message", "status", "createdAt"], {"id": s_("string"), "type": s_("string"), "channel": s_("string"), "message": s_("string"), "status": s_("string"), "createdAt": dt()},
+        "A notification sent to the patient; the destination number is never returned")
+    schemas["PortalMessage"] = obj(["id", "patientId", "direction", "subject", "body", "sentAt"], {"id": s_("string"), "facilityId": nul("string", description="The patient's registration facility"), "patientId": s_("string"), "direction": s_("string", enum=["patient_to_clinic", "clinic_to_patient"]),
+        "subject": s_("string"), "body": s_("string"), "inReplyTo": nul("string"), "sentAt": dt(), "readAt": ndt()})
+    schemas["PortalMessageRequest"] = obj(["subject", "body"], {"subject": s_("string", minLength=1, maxLength=200), "body": s_("string", minLength=1, maxLength=4000)})
+    page("PortalNotificationPage", "PortalNotification"); page("PortalMessagePage", "PortalMessage")
+    b, t, pr_ = "/api/v1/patient-engagement", "patient_engagement", "patient-messaging"
+    op("get", b + "/portal/patients/{patientId}/notifications", "listMyPortalNotifications", t, pr_, pr + "Flag api.patient_engagement.", [pp] + cl, "PortalNotificationPage")
+    op("get", b + "/portal/patients/{patientId}/messages", "listMyPortalMessages", t, pr_, pr + "Both directions, newest first.", [pp] + cl, "PortalMessagePage")
+    op("post", b + "/portal/patients/{patientId}/messages", "sendMyPortalMessage", t, pr_, pr + "Sends a secure message to the clinic; idempotent; audited; outbox event.", [pp, ikey], "PortalMessage", code="201", body="PortalMessageRequest", errs=("400", "403", "404", "409"))
+    op("post", b + "/portal/patients/{patientId}/messages/{id}/read", "markMyPortalMessageRead", t, pr_, pr + "Marks a clinic message as read.", [pp, idp], "PortalMessage", errs=("403", "404", "409"))
+    op("get", b + "/portal-messages", "listClinicPortalMessages", t, pr_, "Admin or clinician: messages patients sent through the portal to the caller's facilities, newest first. Flag api.patient_engagement.", cl, "PortalMessagePage", errs=("400", "403"))
+    op("post", b + "/portal-messages/{id}/replies", "replyToPortalMessage", t, pr_, "Admin or clinician: replies to a patient's portal message; idempotent; audited; outbox event.", [idp, ikey], "PortalMessage", code="201", body="PortalMessageRequest", errs=("400", "403", "404", "409"))
 
 
 def typed_care_workflow(paths, schemas):
@@ -1298,17 +1442,36 @@ def typed_modules_pack(paths, schemas, tags):
     t, prod, base = "emar", "e-prescribing-pharmacy", "/api/v1/orders-medication/emar"
     desc = "Standards: five rights of medication administration (ISMP; Joint Commission NPSG.03.06.01; WHO Medication Without Harm), administration windows per CMS 42 CFR 482.23(c) and ISMP timing guidelines (clinic-configurable), high-alert list per ISMP List of High-Alert Medications in Acute Care Settings (2024) held as clinic data. "
     schemas["EmarOrderRequest"] = {"type": "object", "required": ["patientId", "drugCode", "drugName", "doseValue", "doseUnit", "route", "scheduledTimes"], "properties": {"patientId": s_("string"), "drugCode": s_("string"), "drugName": s_("string"), "drugClass": nul("string"),
-        "doseValue": s_("number"), "doseUnit": s_("string"), "route": s_("string"), "timeCritical": s_("boolean", default=False), "scheduledTimes": {**arr(s_("string", format="date-time")), "minItems": 1, "maxItems": 200}}}
+        "doseValue": s_("number"), "doseUnit": s_("string"), "route": s_("string"), "timeCritical": s_("boolean", default=False), "prn": s_("boolean", description="As-needed order (absent = false; no schema default so generated clients keep it optional)"), "prnMinIntervalMinutes": nul("integer", minimum=1, maximum=10080, description="Prescriber's minimum interval between PRN doses; only on a PRN order; never defaulted"), "scheduledTimes": {**arr(s_("string", format="date-time")), "minItems": 1, "maxItems": 200}}}
     schemas["EmarOrder"] = {"type": "object", "required": ["id", "patientId", "drugCode", "doseValue", "doseUnit", "route"], "properties": {"id": s_("string"), "facilityId": nul("string"), "patientId": s_("string"), "drugCode": s_("string"), "drugName": s_("string"), "drugClass": nul("string"),
-        "doseValue": s_("number"), "doseUnit": s_("string"), "route": s_("string"), "timeCritical": s_("boolean"), "orderedBy": s_("string"), "createdAt": s_("string", format="date-time")}}
+        "doseValue": s_("number"), "doseUnit": s_("string"), "route": s_("string"), "timeCritical": s_("boolean"), "orderedBy": s_("string"), "createdAt": s_("string", format="date-time"), "prn": s_("boolean"), "prnMinIntervalMinutes": nul("integer", description="As written by the prescriber; null when not on the order")}}
     schemas["EmarTask"] = {"type": "object", "required": ["id", "orderId", "patientId", "scheduledAt", "status"], "properties": {"id": s_("string"), "orderId": s_("string"), "facilityId": nul("string"), "patientId": s_("string"), "scheduledAt": s_("string", format="date-time"),
         "status": s_("string", enum=["scheduled", "given", "held", "refused", "omitted"]), "reasonCode": nul("string"), "reasonNote": nul("string"), "administeredAt": nul("string", format="date-time"), "administeredBy": nul("string"), "secondChecker": nul("string"),
         "withinWindow": nul("boolean"), "lateReason": nul("string")}}
     schemas["EmarOrderWithTasks"] = {"type": "object", "required": ["order", "tasks"], "properties": {"order": ref("EmarOrder"), "tasks": arr(ref("EmarTask"))}}
-    schemas["EmarAdministerRequest"] = {"type": "object", "required": ["patientId", "drugCode", "doseValue", "doseUnit", "route"], "properties": {"patientId": s_("string", description="What was scanned/read at the bedside (right patient)"), "drugCode": s_("string"), "doseValue": s_("number"), "doseUnit": s_("string"), "route": s_("string"),
-        "secondCheckerId": nul("string", description="Required for a high-alert drug; must differ from the administering user"), "lateReason": nul("string", description="Required when outside the administration window")}}
+    schemas["EmarAdministerRequest"] = {"type": "object", "required": ["identificationMethod", "identityConfirmed", "doseValue", "doseUnit", "route"], "properties": {
+        "identificationMethod": s_("string", enum=["wristband_scan", "manual_override"], description="How the patient was identified (C-02). manual_override needs identificationOverrideReason and is audited"),
+        "wristbandCode": nul("string", description="The scanned wristband code; the server resolves it to the patient (wristband_scan)"),
+        "patientId": nul("string", description="Only with manual_override"), "identificationOverrideReason": nul("string", maxLength=300),
+        "identityConfirmed": s_("boolean", description="The nurse confirmed two identifiers (name + DOB or MRN) with the patient"),
+        "productBarcode": nul("string", description="Medication barcode as scanned (GS1 element string, GTIN, or the clinic's unit-dose code); the server maps it to a drug and refuses a mismatch"),
+        "productOverrideReason": nul("string", maxLength=300, description="Required when no productBarcode; audited"), "drugCode": nul("string", description="Only with productOverrideReason"),
+        "doseValue": s_("number"), "doseUnit": s_("string"), "route": s_("string"),
+        "witnessToken": nul("string", description="High-alert drug: one-time token from POST .../witness after the second checker authenticated"),
+        "secondCheckerId": nul("string", deprecated=True, description="Ignored: a free-text checker is no longer accepted; use witnessToken"),
+        "lateReason": nul("string", description="Required when outside the administration window"), "allergyOverrideReason": nul("string", maxLength=300, description="Required when the server raised an allergy warning"),
+        "givenAt": nul("string", format="date-time", description="Bedside event time captured on the device (C-05)"), "deviceSentAt": nul("string", format="date-time"), "recordedOffline": nul("boolean"),
+        "offlineWitness": {"type": ["object", "null"], "description": "Offline high-alert double check, only with recordedOffline=true: the second checker (doctor or nurse) typed their PIN on the giver's device at the bedside; the server verifies it at sync (PIN lockout applies). A refusal leaves a pending offline review and notifies admins.",
+            "required": ["witnessUserId", "pin"], "properties": {"witnessUserId": s_("string"), "pin": s_("string", format="password"), "witnessedAt": nul("string", format="date-time", description="Bedside time of the double check")}}}}
+    schemas["EmarSafetyCheck"] = {"type": "object", "required": ["taskId", "patientId", "highAlert", "allergyLevel", "allergyMatches", "allergiesRecorded"], "properties": {"taskId": s_("string"), "patientId": s_("string"),
+        "highAlert": s_("boolean"), "highAlertLabel": nul("string"), "allergyLevel": s_("string", enum=["none", "warning", "stop"]), "allergyMatches": arr(s_("string")), "allergiesRecorded": s_("boolean")}}
+    schemas["EmarWitnessRequest"] = {"type": "object", "required": ["witnessUserId", "pin"], "properties": {"witnessUserId": s_("string"), "pin": s_("string", format="password")}}
+    schemas["EmarWitnessGrant"] = {"type": "object", "required": ["witnessToken", "witnessUserId", "expiresAt"], "properties": {"witnessToken": s_("string"), "witnessUserId": s_("string"), "expiresAt": s_("string", format="date-time")}}
+    schemas["EmarWitnessPinRequest"] = {"type": "object", "required": ["pin"], "properties": {"pin": s_("string", format="password", description="6-12 digits"), "currentPin": nul("string", description="Required when a PIN is already set")}}
+    schemas["EmarProductBarcodeRequest"] = {"type": "object", "required": ["barcode", "drugCode"], "properties": {"barcode": s_("string"), "drugCode": s_("string"), "label": nul("string"), "lotNumber": nul("string"), "expiry": nul("string", format="date")}}
+    schemas["EmarProductBarcode"] = {"type": "object", "required": ["id", "barcode", "drugCode", "label"], "properties": {"id": s_("string"), "barcode": s_("string"), "drugCode": s_("string"), "label": s_("string"), "lotNumber": nul("string"), "expiry": nul("string", format="date"), "createdBy": s_("string"), "createdAt": s_("string", format="date-time")}}
     rc = ["clinical_hold", "patient_npo", "adverse_reaction_suspected", "patient_refused", "drug_unavailable", "patient_off_unit", "other"]
-    schemas["EmarNotGivenRequest"] = {"type": "object", "required": ["status", "reasonCode"], "properties": {"status": s_("string", enum=["held", "refused", "omitted"]), "reasonCode": s_("string", enum=rc), "note": nul("string", maxLength=500, description="Required when reasonCode is other")}}
+    schemas["EmarNotGivenRequest"] = {"type": "object", "required": ["reasonCode"], "properties": {"recordedAt": nul("string", format="date-time"), "deviceSentAt": nul("string", format="date-time"), "recordedOffline": nul("boolean"), "status": s_("string", enum=["held", "refused", "omitted"], description="Optional: derived from reasonCode"), "reasonCode": s_("string", enum=rc), "note": nul("string", maxLength=500, description="Required when reasonCode is other")}}
     schemas["EmarConfigRequest"] = {"type": "object", "required": ["windowMinutes", "timeCriticalWindowMinutes"], "properties": {"windowMinutes": s_("integer", minimum=0, maximum=720), "timeCriticalWindowMinutes": s_("integer", minimum=0, maximum=720)}}
     schemas["EmarConfig"] = {"type": "object", "required": ["version", "windowMinutes", "timeCriticalWindowMinutes", "configured"], "properties": {"version": s_("integer", format="int64"), "windowMinutes": s_("integer"), "timeCriticalWindowMinutes": s_("integer"), "configured": s_("boolean"), "source": s_("string")}}
     schemas["EmarHighAlertRequest"] = {"type": "object", "required": ["drugKey"], "properties": {"drugKey": s_("string", maxLength=120, description="Drug code or drug class, case-insensitive"), "label": nul("string"), "source": nul("string")}}
@@ -1321,6 +1484,20 @@ def typed_modules_pack(paths, schemas, tags):
     paths[base + "/administrations"] = {"get": op(t, prod, "listEmarAdministrations", desc + ro, [q("patientId"), q("status", enum=["scheduled", "given", "held", "refused", "omitted"]), q("dueBefore", format="date-time")] + lim, ok=("200", "List", arr(ref("EmarTask"))))}
     paths[base + "/administrations/{id}/administer"] = {"post": op(t, prod, "administerEmarTask", desc + ro + "The server verifies the five rights against the order; a mismatch is refused with 422 naming the failed rights and nothing is recorded as given. Outside the window a lateReason is required; a high-alert drug needs a different second checker.",
         [pid, idp], "EmarAdministerRequest", ("200", "Given", ref("EmarTask")), {"422": pr})}
+    paths[base + "/administrations/{id}/safety-check"] = {"get": op(t, prod, "getEmarSafetyCheck", desc + ro + "High-alert flag (clinic list) and the allergy check (none | warning needs allergyOverrideReason | stop) for this administration.", [pid], ok=("200", "OK", ref("EmarSafetyCheck")))}
+    paths[base + "/administrations/{id}/witness"] = {"post": op(t, prod, "witnessEmarTask", desc + ro + "The second checker authenticates with their own eMAR PIN on the giver's device; the server verifies an active member of the tenant with clinician, triage_nurse or pharmacist role at the task's facility, not the giver, and returns a one-time token (5 min) bound to the task and giver. 5 wrong PINs lock it for 15 minutes.",
+        [pid, idp], "EmarWitnessRequest", ("200", "Granted", ref("EmarWitnessGrant")), {"422": pr})}
+    paths[base + "/witness-pin"] = {"put": op(t, prod, "setEmarWitnessPin", desc + "Clinician, triage nurse or pharmacist sets their own second-checker PIN (current PIN required to change it).", [], "EmarWitnessPinRequest", ("204", "Saved", None), {"422": pr})}
+    paths[base + "/witness-pins/{subjectId}"] = {"delete": op(t, prod, "resetEmarWitnessPin", desc + "Admin only. Clears a user's second-checker PIN.", [{"name": "subjectId", "in": "path", "required": True, "schema": s_("string")}], ok=("204", "Reset", None))}
+    paths[base + "/product-barcodes"] = {"get": op(t, prod, "listEmarProductBarcodes", desc + "Admin, clinician, nurse or pharmacist.", [q("drugCode")] + lim, ok=("200", "List", arr(ref("EmarProductBarcode")))),
+                                         "post": op(t, prod, "addEmarProductBarcode", desc + "Admin or pharmacist. Maps a medication barcode (GS1 GTIN; EAN-13/UPC-A normalised to GTIN-14) to a drug code.", [idp], "EmarProductBarcodeRequest", ("201", "Added", ref("EmarProductBarcode")))}
+    paths[base + "/product-barcodes/{id}"] = {"delete": op(t, prod, "removeEmarProductBarcode", desc + "Admin or pharmacist. By the mapping id.", [pid], ok=("204", "Removed", None))}
+    schemas["EmarReceipt"] = {"type": "object", "required": ["receivedAt", "recordedOffline", "clockSkewFlagged"], "properties": {"receivedAt": s_("string", format="date-time"), "recordedOffline": s_("boolean"), "deviceClockSkewSeconds": nul("integer", format="int64"), "clockSkewFlagged": s_("boolean")}}
+    schemas["EmarOfflineReviewRequest"] = {"type": "object", "required": ["writeKind", "idempotencyKey", "resolution"], "properties": {"taskId": nul("string"), "writeKind": s_("string", enum=["emar_administer", "emar_not_given", "triage"]), "idempotencyKey": s_("string", maxLength=200),
+        "errorStatus": nul("integer"), "errorDetail": nul("string"), "resolution": s_("string", enum=["documented_elsewhere", "not_given", "entered_in_error", "other"]), "note": nul("string", maxLength=500), "eventAt": nul("string", format="date-time")}}
+    schemas["EmarOfflineReview"] = {"type": "object", "required": ["id", "writeKind", "resolution", "reportedBy", "reportedAt"], "properties": {"id": s_("string"), "taskId": nul("string"), "writeKind": s_("string"), "resolution": s_("string"), "reportedBy": s_("string"), "reportedAt": s_("string", format="date-time")}}
+    paths[base + "/administrations/{id}/receipt"] = {"get": op(t, prod, "getEmarAdministrationReceipt", desc + ro + "Event time vs server receive time and device clock skew of a recorded administration (C-05).", [pid], ok=("200", "OK", ref("EmarReceipt")))}
+    paths[base + "/offline-reviews"] = {"post": op(t, prod, "reportEmarOfflineReview", desc + ro + "A refused offline write the nurse resolved on the device (C-06); admins are notified.", [idp], "EmarOfflineReviewRequest", ("201", "Recorded", ref("EmarOfflineReview")))}
     paths[base + "/administrations/{id}/not-given"] = {"post": op(t, prod, "markEmarTaskNotGiven", desc + ro + "Hold, refuse or omit with a mandatory reason code.", [pid, idp], "EmarNotGivenRequest", ("200", "Recorded", ref("EmarTask")))}
     paths[base + "/config"] = {"get": op(t, prod, "getEmarConfig", desc + ro + "Defaults (60 and 30 minutes) apply until the clinic configures its own.", ok=("200", "OK", ref("EmarConfig"))),
                                "put": op(t, prod, "putEmarConfig", desc + "Admin only. Optimistic concurrency by If-Match (0 on first set); 412 on mismatch.", [ifm], "EmarConfigRequest", ("200", "Saved", ref("EmarConfig")), {"412": pr})}
@@ -2500,6 +2677,51 @@ def typed_w1_rx(paths, schemas):
     paths[base + "/{id}/returns"] = {"post": {"tags": tag, "operationId": "returnPrescriptionDispensing", "x-opes-product": prod,
         "description": "Only a pharmacist, with a reason per item. The ONLY way dispensed stock is reversed: an append-only return movement on the stock ledger plus a return record, audited. Billing is not reversed here.",
         "parameters": [pid, ifm, idp], "requestBody": jbody("PrescriptionReturnRequest"), "responses": {**jok("200", "Returned", ref("PrescriptionDispenseOutcome")), **bad, **forb, **nf, **conf, **pre, **err}}}
+    # C-14 (mobile wave W5): pharmacist dispense review, verification overrides, confirmed (scanned) dispensing, undo window, product identifiers
+    paths[base + "/{id}/verification"]["post"]["description"] += " C-14: optional body {overrides:[{alertKey, reason}]}: every medication-safety alert of the dispense review that needs a reason must have one (422 OVERRIDE_REQUIRED); each override is stored and audited."
+    paths[base + "/{id}/verification"]["post"]["requestBody"] = {"required": False, "content": {"application/json": {"schema": {"type": "object", "properties": {"overrides": arr({"type": "object", "required": ["alertKey", "reason"],
+        "properties": {"alertKey": s_("string"), "reason": s_("string", minLength=1, maxLength=500)}})}}}}}
+    paths[base + "/{id}/verification"]["post"]["responses"]["422"] = P
+    schemas["PrescriptionDispensing"]["properties"]["kind"] = s_("string", enum=["dispense", "return", "void"])
+    obj = lambda props: {"type": "object", "properties": props}
+    schemas["DispenseReviewAlert"] = {"type": "object", "required": ["key", "type", "severity", "message", "overrideRequired"], "properties": {"key": s_("string"), "type": s_("string"), "severity": s_("string", description="From the clinic's dataset; never invented"),
+        "message": s_("string"), "overrideRequired": s_("boolean")}}
+    schemas["PrescriptionDispenseReview"] = {"type": "object", "required": ["order", "activeMedications", "safety", "lines", "voidWindowMinutes", "overrides", "voidable"], "properties": {
+        "order": ref("PrescriptionOrder"),
+        "patient": {"type": ["object", "null"], "properties": {"patientId": s_("string"), "fullName": s_("string"), "ageYears": nul("integer"), "sex": s_("string"), "mrn": s_("string"), "allergies": arr(s_("string")),
+                    "allergiesRecorded": s_("boolean"), "weightKg": nul("number", description="null: no weight on the platform record (never estimated)")}},
+        "activeMedications": arr(obj({"orderId": s_("string"), "state": s_("string"), "medicationName": s_("string"), "dosage": s_("string"), "frequency": s_("string"), "orderedAt": s_("string", format="date-time")})),
+        "safety": {"type": "object", "properties": {"status": s_("string", enum=["checked", "not_configured", "not_enabled", "not_permitted"]), "datasetId": nul("string"), "datasetVersion": nul("integer"),
+                   "alerts": arr(ref("DispenseReviewAlert")), "notChecked": arr(s_("string")), "review": s_("string")}},
+        "lines": arr(obj({"lineNo": s_("integer"), "itemName": nul("string"), "unit": nul("string"), "remaining": s_("integer"),
+                          "suggestedLot": {"type": ["object", "null"], "properties": {"lotId": s_("string"), "batchNumber": s_("string"), "expiryDate": s_("string", format="date"), "onHand": s_("integer")}},
+                          "usableLots": s_("integer"), "unitPriceXaf": nul("integer", format="int64", description="Clinic tariff; null = unpriced"), "barcodes": arr(s_("string")), "drugCodes": arr(s_("string"))})),
+        "voidWindowMinutes": s_("integer", format="int64"),
+        "overrides": arr(obj({"alertKey": s_("string"), "alertType": s_("string"), "severity": s_("string"), "message": s_("string"), "reason": s_("string"), "actor": s_("string"), "occurredAt": s_("string", format="date-time")})),
+        "voidable": arr(ref("PrescriptionDispensing"))}}
+    paths[base + "/{id}/dispense-review"] = {"get": {"tags": tag, "operationId": "getPrescriptionDispenseReview", "x-opes-product": prod,
+        "description": "C-14. Pharmacist, admin or clinician. Patient banner (age, allergies as recorded), all active medications, medication-safety alerts from the clinic dataset with severity and whether an override reason is required, what was NOT checked, FEFO lot suggestion, tariff price and registered barcodes per line, dispensings still inside the undo window.",
+        "parameters": [pid], "responses": {**jok("200", "Review", ref("PrescriptionDispenseReview")), **forb, **nf, "422": P, **err}}}
+    schemas["PrescriptionConfirmedDispenseRequest"] = {"type": "object", "required": ["items"], "properties": {"items": {"type": "array", "minItems": 1, "maxItems": 50, "items": {"type": "object", "required": ["lineNo", "quantity"],
+        "properties": {"lineNo": s_("integer", minimum=0), "quantity": s_("integer", minimum=1, description="At most what is left on the line (partial allowed)"), "barcode": nul("string", description="Scanned product barcode; must name the line's product (422 WRONG_PRODUCT)"),
+                       "scanSkippedReason": nul("string", maxLength=500, description="Required when no barcode is given"), "lotId": nul("string", description="A lot other than the FEFO suggestion"), "lotOverrideReason": nul("string", maxLength=500)}}}}}
+    paths[base + "/{id}/confirmed-dispensings"] = {"post": {"tags": tag, "operationId": "dispensePrescriptionOrderConfirmed", "x-opes-product": prod,
+        "description": "C-14 CLINICAL-RISK. Only a pharmacist. As dispensePrescriptionOrder, from the confirm sheet: each line needs the scanned product barcode (checked against the clinic's barcode register) or the reason the scan was skipped; an optional non-FEFO lot needs a reason (blocked lots refused). Idempotent.",
+        "parameters": [pid, ifm, idp], "requestBody": jbody("PrescriptionConfirmedDispenseRequest"), "responses": {**jok("200", "Dispensed", ref("PrescriptionDispenseOutcome")), **bad, **forb, **nf, **conf, **pre, "422": P, **err}}}
+    paths[base + "/{id}/dispensings/{dispensingId}/void"] = {"post": {"tags": tag, "operationId": "voidPrescriptionDispensing", "x-opes-product": prod,
+        "description": "C-14. Only a pharmacist, with a reason, within the clinic's undo window (opes.pharmacy.void-window-minutes, default 10). In ONE transaction: stock goes back to the very lots it came from, the invoice line is reversed (refused when the invoice can no longer change: use a credit note), a void record points at the dispensing, the order state is recomputed. Audited, idempotent.",
+        "parameters": [pid, {"name": "dispensingId", "in": "path", "required": True, "schema": s_("string")}, ifm, idp], "requestBody": jbody("PrescriptionOrderReasonRequest"),
+        "responses": {**jok("200", "Undone", ref("PrescriptionDispenseOutcome")), **bad, **forb, **nf, **conf, **pre, **err}}}
+    schemas["ProductIdentifier"] = {"type": "object", "required": ["id", "facilityId", "itemName", "kind", "value"], "properties": {"id": s_("string"), "facilityId": s_("string"), "itemName": s_("string"),
+        "kind": s_("string", enum=["barcode", "atc", "snomed"]), "value": s_("string"), "createdBy": s_("string"), "createdAt": s_("string", format="date-time")}}
+    schemas["ProductIdentifierRequest"] = {"type": "object", "required": ["facilityId", "itemName", "kind", "value"], "properties": {"facilityId": s_("string"), "itemName": s_("string", maxLength=200),
+        "kind": s_("string", enum=["barcode", "atc", "snomed"]), "value": s_("string", maxLength=64)}}
+    paths["/api/v1/orders-medication/product-identifiers"] = {"post": {"tags": tag, "operationId": "registerProductIdentifier", "x-opes-product": prod,
+        "description": "C-14. Admin or pharmacist. Links a product barcode or a drug code (ATC / SNOMED CT) to a stock item, entered by the clinic (nothing seeded). Idempotent; audited.",
+        "parameters": [idp], "requestBody": jbody("ProductIdentifierRequest"), "responses": {**jok("201", "Registered", ref("ProductIdentifier")), **bad, **forb, "409": P, **err}}}
+    paths["/api/v1/orders-medication/product-identifiers/barcodes/{code}"] = {"get": {"tags": tag, "operationId": "getProductByBarcode", "x-opes-product": prod,
+        "description": "C-14. Admin, clinician, triage_nurse or pharmacist. The product a scanned barcode names, within the caller's facilities.",
+        "parameters": [{"name": "code", "in": "path", "required": True, "schema": s_("string")}], "responses": {**jok("200", "Product", ref("ProductIdentifier")), **bad, **forb, **nf, **err}}}
     schemas["PrescriptionMigrationRequest"] = {"type": "object", "properties": {"dryRun": s_("boolean", default=False, description="Validate and report only; writes nothing")}}
     paths["/api/v1/orders-medication/migrations/prescription-orders"] = {"post": {"tags": tag, "operationId": "runPrescriptionOrderMigration", "x-opes-product": "e-prescribing-pharmacy",
         "description": "Admin only. Maps the two old generic prescription tables (prescriptions, medication_orders) into order records with provenance (origin, legacy id). An unmappable record is rejected with the reason, never guessed. Imported orders are closed history: they cannot be dispensed or returned and move no stock. Idempotent.",
@@ -3948,6 +4170,278 @@ def typed_11a_a(paths, schemas):
     extend(schemas)
     extend(paths)
 
+
+
+def typed_mobile_practitioner(paths, schemas, tags):
+    """Mobile practitioner app gaps (flag api.mobile_practitioner, default OFF => 404): role home dashboard, lab-result acknowledgement, patient banner,
+    QR wristband issue/lookup and the caller's own Expo push-device registrations. Roles are placeholders (D37). No clinical threshold is defined here:
+    eMAR due/overdue use the clinic's own eMAR administration window; NEWS2 alerts are reported not_available (evaluations are not stored)."""
+    s_ = lambda t, **k: {"type": t, **k}
+    nul = lambda t, **k: {"type": [t, "null"], **k}
+    arr = lambda items: {"type": "array", "items": items}
+    pr = {"$ref": "#/components/responses/Problem"}
+    idp = {"$ref": "#/components/parameters/IdempotencyKeyRequired"}
+    tag = "mobile_practitioner"
+    tags.append({"name": tag})
+    fl = "Flag api.mobile_practitioner (default OFF => 404). The role check runs before any header, path or body validation. "
+    oc = {"tags": [tag], "x-opes-product": "clinical-records"}
+    pa = {"tags": [tag], "x-opes-product": "patient-health-id"}
+    pl = {"tags": [tag]}
+    tiles = ["queue_waiting", "worklist_triage_open", "emar_doses_due", "emar_doses_overdue", "early_warning_alerts", "worklist_doctor_open", "critical_results_unacknowledged",
+             "inbox_unsigned_mine", "worklist_pharmacy_open", "worklist_pharmacy_urgent", "lab_orders_pending", "lab_orders_in_progress", "lab_orders_stat_open", "worklist_lab_open"]
+    roles = ["triage_nurse", "clinician", "pharmacist", "lab_technician"]
+    schemas["PractitionerDashboardTile"] = {"type": "object", "required": ["key", "role", "status"], "properties": {"key": s_("string", enum=tiles), "role": s_("string", enum=roles),
+        "count": nul("integer", format="int64", description="null when status is not ok"), "status": s_("string", enum=["ok", "not_configured", "not_available"]), "note": nul("string")}}
+    schemas["PractitionerDashboard"] = {"type": "object", "required": ["generatedAt", "roles", "tiles"], "properties": {"generatedAt": s_("string", format="date-time"),
+        "facilityId": nul("string"), "roles": arr(s_("string", enum=roles)), "emarWindowMinutes": nul("integer", description="The clinic's eMAR administration window; null when not configured"),
+        "tiles": arr(ref("PractitionerDashboardTile"))}}
+    paths["/api/v1/outpatient-clinical/practitioner-dashboard"] = {"get": {**oc, "operationId": "getPractitionerDashboard",
+        "description": fl + "admin|clinician|triage_nurse|pharmacist|lab_technician. Counts only, one tile set per role the caller holds (admin: all). eMAR due = scheduled within the clinic's "
+        "administration window either side of now, overdue = scheduled before now minus that window; without a configured window both are not_configured. early_warning_alerts is not_available "
+        "(NEWS2 evaluations are not stored). Facility-scoped; facilityId narrows to one allowed facility.",
+        "parameters": [{"name": "facilityId", "in": "query", "schema": s_("string", maxLength=64)}],
+        "responses": {**jok("200", "Dashboard", ref("PractitionerDashboard")), "400": pr, "403": pr, "404": pr, "default": pr}}}
+    schemas["ResultAcknowledgementRequest"] = {"type": "object", "properties": {"note": nul("string", maxLength=1000)}}
+    schemas["ResultAcknowledgement"] = {"type": "object", "required": ["id", "labOrderId", "orderVersion", "patientId", "acknowledgedBy", "acknowledgedAt"], "properties": {
+        "id": s_("string"), "labOrderId": s_("string"), "orderVersion": s_("integer", format="int64"), "facilityId": nul("string"), "patientId": s_("string"),
+        "acknowledgedBy": s_("string", description="Verified actor from the token"), "acknowledgedAt": s_("string", format="date-time"), "note": nul("string")}}
+    schemas["ResultAcknowledgementList"] = {"type": "object", "required": ["items"], "properties": {"items": arr(ref("ResultAcknowledgement"))}}
+    lid = {"name": "labOrderId", "in": "path", "required": True, "schema": s_("string", maxLength=120)}
+    ifm = {"name": "If-Match", "in": "header", "required": True, "schema": s_("integer", format="int64"), "description": "The lab order version the clinician reviewed (412 when the result changed since)"}
+    ab = "/api/v1/outpatient-clinical/lab-results/{labOrderId}/acknowledgements"
+    paths[ab] = {
+        "post": {**oc, "operationId": "acknowledgeLabResult", "description": fl + "clinician only. Acknowledges a COMPLETED lab result at the reviewed version; append-only, once per (version, clinician): 409 when "
+                 "already acknowledged or not completed. Idempotency-Key required.", "parameters": [lid, ifm, idp], "requestBody": {"required": False, "content": {"application/json": {"schema": ref("ResultAcknowledgementRequest")}}},
+                 "responses": {**jok("201", "Acknowledged", ref("ResultAcknowledgement")), "400": pr, "403": pr, "404": pr, "409": pr, "412": pr, "default": pr}},
+        "get": {**oc, "operationId": "listLabResultAcknowledgements", "description": fl + "admin|clinician. Newest first (max 200).", "parameters": [lid],
+                "responses": {**jok("200", "Acknowledgements", ref("ResultAcknowledgementList")), "403": pr, "404": pr, "default": pr}}}
+    schemas["ResultAcknowledgement"]["properties"]["actingAs"] = nul("string", enum=["ordering", "covering", "delegate", None], description="Capacity in which the clinician acknowledged (C-12)")
+    # ---- closed-loop results (audit C-12/C-13) ----
+    schemas["ResultCover"] = {"type": "object", "required": ["id", "principal", "coverActor", "kind", "validFrom", "createdBy", "createdAt", "version", "active"], "properties": {
+        "id": s_("string"), "principal": s_("string", description="Clinician whose results are covered"), "coverActor": s_("string"), "kind": s_("string", enum=["covering", "delegate"]),
+        "validFrom": s_("string", format="date-time"), "validTo": nul("string", format="date-time"), "createdBy": s_("string"), "createdAt": s_("string", format="date-time"),
+        "endedBy": nul("string"), "endedAt": nul("string", format="date-time"), "version": s_("integer", format="int64"), "active": s_("boolean")}}
+    schemas["ResultCoverList"] = {"type": "object", "required": ["items"], "properties": {"items": arr(ref("ResultCover"))}}
+    schemas["ResultCoverRequest"] = {"type": "object", "required": ["coverActor", "kind"], "properties": {"principal": nul("string", maxLength=120, description="Defaults to the caller; only an admin may name another clinician"),
+        "coverActor": s_("string", maxLength=120), "kind": s_("string", enum=["covering", "delegate"]), "validFrom": nul("string", format="date-time"), "validTo": nul("string", format="date-time")}}
+    schemas["CriticalResultCommunication"] = {"type": "object", "required": ["id", "resultVersionNo", "recordedBy", "calledPersonName", "calledPersonRole", "method", "calledAt", "readBackConfirmed", "recordedAt"], "properties": {
+        "id": s_("string"), "resultVersionNo": s_("integer"), "recordedBy": s_("string"), "calledPersonName": s_("string"), "calledPersonRole": s_("string"),
+        "method": s_("string", enum=["telephone", "in_person", "secure_message"]), "calledAt": s_("string", format="date-time"), "readBackConfirmed": s_("boolean"), "recordedAt": s_("string", format="date-time")}}
+    schemas["ResultLoop"] = {"type": "object", "required": ["labOrderId", "orderVersion", "status", "critical", "orderingClinician", "activeCovers", "acknowledgements", "acknowledged", "canAcknowledge",
+        "communications", "communicated", "escalation", "routings"], "properties": {
+        "labOrderId": s_("string"), "orderVersion": s_("integer", format="int64"), "status": s_("string"), "critical": s_("boolean"), "testName": nul("string"), "accessionNumber": nul("string"),
+        "patientId": s_("string"), "facilityId": nul("string"), "orderingClinician": s_("string"), "releasedAt": nul("string", format="date-time"),
+        "activeCovers": arr(ref("ResultCover")), "acknowledgements": arr(ref("ResultAcknowledgement")), "acknowledged": s_("boolean", description="Acknowledged at the current version"),
+        "canAcknowledge": s_("boolean", description="The caller is the ordering clinician or an active cover/delegate and has not yet acknowledged this version"),
+        "actingAs": nul("string", enum=["ordering", "covering", "delegate", None]), "communications": arr(ref("CriticalResultCommunication")),
+        "communicated": s_("boolean", description="A critical-result call with confirmed read-back is logged"),
+        "escalation": {"type": "object", "required": ["status"], "properties": {"status": s_("string", enum=["not_applicable", "acknowledged", "escalated", "pending", "not_configured"]), "dueAt": nul("string", format="date-time")}},
+        "routings": arr({"type": "object", "required": ["orderVersion", "level", "recipient", "routedAt"], "properties": {"orderVersion": s_("integer", format="int64"), "level": s_("integer", enum=[0, 1]),
+            "recipient": s_("string"), "routedAt": s_("string", format="date-time")}})}}
+    paths["/api/v1/outpatient-clinical/lab-results/{labOrderId}/loop"] = {"get": {**oc, "operationId": "getLabResultLoop", "description": fl + "admin|clinician. Closed-loop view of one result: "
+        "ordering clinician, active covers, acknowledgements, whether the caller may acknowledge, the lab's critical-call log and the routing/escalation trail. Facility-scoped.",
+        "parameters": [lid], "responses": {**jok("200", "Result loop", ref("ResultLoop")), "403": pr, "404": pr, "default": pr}}}
+    paths["/api/v1/outpatient-clinical/result-covers"] = {
+        "get": {**oc, "operationId": "listResultCovers", "description": fl + "admin|clinician. Admin: every cover; clinician: covers where they are principal or cover. Newest first (max 200).",
+                "responses": {**jok("200", "Covers", ref("ResultCoverList")), "403": pr, "404": pr, "default": pr}},
+        "post": {**oc, "operationId": "createResultCover", "description": fl + "admin|clinician. Names a covering clinician or delegate who may acknowledge the principal's results while active. "
+                 "A clinician may only name covers for themselves (422 otherwise). Idempotency-Key required; audited.", "parameters": [idp], "requestBody": jbody("ResultCoverRequest"),
+                 "responses": {**jok("201", "Created", ref("ResultCover")), "400": pr, "403": pr, "404": pr, "409": pr, "422": pr, "default": pr}}}
+    paths["/api/v1/outpatient-clinical/result-covers/{id}/end"] = {"post": {**oc, "operationId": "endResultCover", "description": fl + "admin|clinician (the principal). Ends a cover; If-Match required.",
+        "parameters": [{"name": "id", "in": "path", "required": True, "schema": s_("string", maxLength=120)}, {"name": "If-Match", "in": "header", "required": True, "schema": s_("integer", format="int64")}],
+        "responses": {**jok("200", "Ended", ref("ResultCover")), "400": pr, "403": pr, "404": pr, "409": pr, "412": pr, "default": pr}}}
+    schemas["ResultEscalationSettingRequest"] = {"type": "object", "required": ["criticalAckMinutes", "escalateToActor", "active"], "properties": {
+        "criticalAckMinutes": s_("integer", minimum=1, maximum=10080, description="Clinic policy (verification required); no default is shipped"), "escalateToActor": s_("string", maxLength=120), "active": s_("boolean")}}
+    schemas["ResultEscalationSetting"] = {"type": "object", "required": ["status"], "properties": {"status": s_("string", enum=["not_configured", "active", "inactive"]),
+        "criticalAckMinutes": nul("integer"), "escalateToActor": nul("string"), "active": nul("boolean"), "updatedBy": nul("string"), "updatedAt": nul("string", format="date-time"), "version": nul("integer", format="int64")}}
+    paths["/api/v1/outpatient-clinical/result-escalation-settings"] = {
+        "get": {**oc, "operationId": "getResultEscalationSetting", "description": fl + "admin|clinician. not_configured when the clinic has set no interval (then nothing escalates).",
+                "responses": {**jok("200", "Setting", ref("ResultEscalationSetting")), "403": pr, "404": pr, "default": pr}},
+        "put": {**oc, "operationId": "putResultEscalationSetting", "description": fl + "admin only. Unacknowledged CRITICAL results escalate to escalateToActor (and active covers) as staff notifications "
+                "criticalAckMinutes after release. Create without If-Match (or 0); change with If-Match = current version. Audited.",
+                "parameters": [{"name": "If-Match", "in": "header", "required": False, "schema": s_("integer", format="int64")}], "requestBody": jbody("ResultEscalationSettingRequest"),
+                "responses": {**jok("200", "Saved", ref("ResultEscalationSetting")), "400": pr, "403": pr, "404": pr, "412": pr, "default": pr}}}
+    schemas["PatientBanner"] = {"type": "object", "required": ["patientId", "fullName", "ageYears", "sex", "mrn", "allergies", "allergiesRecorded", "isolation", "precautions", "version"], "properties": {
+        "patientId": s_("string"), "facilityId": nul("string"), "fullName": s_("string"), "ageYears": s_("integer"), "sex": s_("string", enum=["male", "female", "other"]),
+        "mrn": s_("string", description="The clinic number"), "nationalHealthId": nul("string"), "dateOfBirth": nul("string", format="date", description="Second identifier next to the name; null when only an age is recorded"), "allergies": arr(s_("string")),
+        "allergiesRecorded": s_("boolean", description="false means none recorded, NOT 'no known allergies'"),
+        "isolation": s_("string", enum=["none_recorded", "active"], description="active when at least one precaution is active; none_recorded is NOT 'no isolation needed'"),
+        "precautions": arr(s_("string", enum=["airborne", "contact", "droplet", "protective"])), "version": s_("integer", format="int64")}}
+    rr = "admin|clinician|triage_nurse|pharmacist|lab_technician. "
+    ptypes = ["contact", "droplet", "airborne", "protective"]
+    schemas["PatientPrecautionRequest"] = {"type": "object", "required": ["type"], "properties": {"type": s_("string", enum=ptypes), "note": nul("string", maxLength=500)}}
+    schemas["PatientPrecaution"] = {"type": "object", "required": ["id", "patientId", "type", "startedAt", "startedBy", "active", "version"], "properties": {"id": s_("string"), "patientId": s_("string"),
+        "facilityId": nul("string"), "type": s_("string", enum=ptypes), "note": nul("string"), "startedAt": s_("string", format="date-time"), "startedBy": s_("string"),
+        "endedAt": nul("string", format="date-time"), "endedBy": nul("string"), "active": s_("boolean"), "version": s_("integer", format="int64")}}
+    schemas["PatientPrecautionList"] = {"type": "object", "required": ["items"], "properties": {"items": arr(ref("PatientPrecaution"))}}
+    pcb = "/api/v1/patient-access/patients/{id}/precautions"
+    pwr = "clinician|triage_nurse (audited). "
+    paths[pcb] = {
+        "get": {**pa, "operationId": "listPatientPrecautions", "description": fl + rr + "Active and ended, newest first (max 100).", "parameters": [{"name": "id", "in": "path", "required": True, "schema": s_("string", maxLength=120)}],
+                "responses": {**jok("200", "Precautions", ref("PatientPrecautionList")), "403": pr, "404": pr, "default": pr}},
+        "post": {**pa, "operationId": "startPatientPrecaution", "description": fl + pwr + "Transmission-based (contact, droplet, airborne) or protective precaution; one active per type (409). Idempotency-Key required.",
+                 "parameters": [{"name": "id", "in": "path", "required": True, "schema": s_("string", maxLength=120)}, idp], "requestBody": jbody("PatientPrecautionRequest"),
+                 "responses": {**jok("201", "Started", ref("PatientPrecaution")), "400": pr, "403": pr, "404": pr, "409": pr, "default": pr}}}
+    paths[pcb + "/{precautionId}/end"] = {"post": {**pa, "operationId": "endPatientPrecaution", "description": fl + pwr + "If-Match = precaution version (412); 409 when already ended.",
+        "parameters": [{"name": "id", "in": "path", "required": True, "schema": s_("string", maxLength=120)}, {"name": "precautionId", "in": "path", "required": True, "schema": s_("string", maxLength=120)},
+                       {"name": "If-Match", "in": "header", "required": True, "schema": s_("integer", format="int64")}],
+        "responses": {**jok("200", "Ended", ref("PatientPrecaution")), "400": pr, "403": pr, "404": pr, "409": pr, "412": pr, "default": pr}}}
+    schemas["PatientWristband"] = {"type": "object", "required": ["code", "patientId", "issuedBy", "issuedAt", "active"], "properties": {"code": s_("string", pattern="^WB-[A-Z2-7]{26}$"),
+        "patientId": s_("string"), "facilityId": nul("string"), "issuedBy": s_("string"), "issuedAt": s_("string", format="date-time"), "active": s_("boolean"), "revokedAt": nul("string", format="date-time")}}
+    schemas["PatientWristbandLookup"] = {"type": "object", "required": ["wristband", "banner"], "properties": {"wristband": ref("PatientWristband"), "banner": ref("PatientBanner")}}
+    pid = {"name": "id", "in": "path", "required": True, "schema": s_("string", maxLength=120)}
+    paths["/api/v1/patient-access/patients/{id}/banner"] = {"get": {**pa, "operationId": "getPatientBanner", "description": fl + rr + "Name, age, sex, MRN, allergies and isolation status in one call. Facility-scoped.",
+        "parameters": [pid], "responses": {**jok("200", "Banner", ref("PatientBanner")), "403": pr, "404": pr, "default": pr}}}
+    paths["/api/v1/patient-access/patients/{id}/wristbands"] = {"post": {**pa, "operationId": "issuePatientWristband", "description": fl + "admin|clinician|triage_nurse. Issues a new random QR code "
+        "(not PHI) and revokes the patient's previous one. Idempotency-Key required.", "parameters": [pid, idp],
+        "responses": {**jok("201", "Issued", ref("PatientWristband")), "400": pr, "403": pr, "404": pr, "409": pr, "default": pr}}}
+    paths["/api/v1/patient-access/wristbands/{code}"] = {"get": {**pa, "operationId": "lookupPatientWristband", "description": fl + rr + "Resolves a scanned wristband code to the patient banner. "
+        "409 for a revoked code (a newer wristband exists). Facility-scoped.", "parameters": [{"name": "code", "in": "path", "required": True, "schema": s_("string", maxLength=40)}],
+        "responses": {**jok("200", "Patient", ref("PatientWristbandLookup")), "403": pr, "404": pr, "409": pr, "default": pr}}}
+    schemas["PushDeviceRequest"] = {"type": "object", "required": ["platform", "pushToken"], "properties": {"platform": s_("string", enum=["ios", "android"]),
+        "pushToken": s_("string", pattern="^Expo(nent)?PushToken\\[[A-Za-z0-9_-]{10,200}\\]$"), "appVersion": nul("string", maxLength=40)}}
+    schemas["PushDevice"] = {"type": "object", "required": ["deviceId", "platform", "pushTokenMasked", "registeredAt", "updatedAt", "version"], "properties": {"deviceId": s_("string"),
+        "platform": s_("string", enum=["ios", "android"]), "pushTokenMasked": s_("string"), "appVersion": nul("string"), "registeredAt": s_("string", format="date-time"),
+        "updatedAt": s_("string", format="date-time"), "version": s_("integer", format="int64")}}
+    schemas["PushDeviceList"] = {"type": "object", "required": ["items"], "properties": {"items": arr(ref("PushDevice"))}}
+    did = {"name": "deviceId", "in": "path", "required": True, "schema": s_("string", pattern="^[A-Za-z0-9._:-]{1,128}$")}
+    prr = "admin|clinician|triage_nurse|pharmacist|lab_technician; only the caller's OWN devices (actor from the token). "
+    paths["/api/v1/platform/push-devices"] = {"get": {**pl, "operationId": "listMyPushDevices", "description": fl + prr + "Tokens are masked.",
+        "responses": {**jok("200", "Devices", ref("PushDeviceList")), "403": pr, "404": pr, "default": pr}}}
+    paths["/api/v1/platform/push-devices/{deviceId}"] = {
+        "put": {**pl, "operationId": "registerPushDevice", "description": fl + prr + "Upsert by device id (naturally idempotent): 201 when created, 200 when replaced. If-Match optional; when sent it must equal "
+                "the current version (412). Sending is a stub port until a provider is chosen (owner decision).",
+                "parameters": [did, {"name": "If-Match", "in": "header", "required": False, "schema": s_("integer", format="int64")}], "requestBody": jbody("PushDeviceRequest"),
+                "responses": {**jok("200", "Replaced", ref("PushDevice")), **jok("201", "Registered", ref("PushDevice")), "400": pr, "403": pr, "404": pr, "412": pr, "default": pr}},
+        "delete": {**pl, "operationId": "removePushDevice", "description": fl + prr, "parameters": [did], "responses": {"204": {"description": "Removed"}, "403": pr, "404": pr, "default": pr}}}
+    schemas["PatientLookupRow"] = {"type": "object", "required": ["patientId", "fullName", "ageYears", "sex", "mrn"], "properties": {"patientId": s_("string"), "facilityId": nul("string"),
+        "fullName": s_("string"), "ageYears": s_("integer"), "sex": s_("string", enum=["male", "female", "other"]), "mrn": s_("string")}}
+    schemas["PatientLookupPage"] = {"type": "object", "required": ["items"], "properties": {"items": arr(ref("PatientLookupRow")), "nextCursor": nul("string")}}
+    paths["/api/v1/patient-access/patient-lookup"] = {"get": {**pa, "operationId": "lookupPatients", "description": fl + "admin|clinician|triage_nurse|pharmacist|lab_technician|radiographer. "
+        "Minimum-necessary patient search for floor and desk roles: identity fields only (no phone, address or clinical data), unarchived, facility-scoped, newest registered first. q is required (2-100 characters).",
+        "parameters": [{"name": "q", "in": "query", "required": True, "schema": s_("string", minLength=2, maxLength=100)},
+                       {"$ref": "#/components/parameters/Cursor"}, {"$ref": "#/components/parameters/Limit"}],
+        "responses": {**jok("200", "Page", ref("PatientLookupPage")), "400": pr, "403": pr, "404": pr, "default": pr}}}
+    cats = ["result", "medication", "task", "queue", "system"]
+    schemas["StaffNotification"] = {"type": "object", "required": ["id", "category", "messageKey", "createdAt", "version"], "properties": {"id": s_("string"), "facilityId": nul("string"),
+        "category": s_("string", enum=cats), "messageKey": s_("string", description="Generic key; the app renders the text and fetches details after sign-in. Never PHI."),
+        "refType": nul("string"), "refId": nul("string"), "createdAt": s_("string", format="date-time"), "readAt": nul("string", format="date-time"), "version": s_("integer", format="int64")}}
+    schemas["StaffNotificationPage"] = {"type": "object", "required": ["items", "unread"], "properties": {"items": arr(ref("StaffNotification")), "nextCursor": nul("string"),
+        "unread": s_("integer", format="int64")}}
+    sr = "Every staff login role (admin, clinician, triage_nurse, pharmacist, cashier, lab_technician, radiographer, hr_payroll, accountant, research_officer, saas_admin, platform_admin); only the caller's OWN feed. "
+    paths["/api/v1/platform/my-notifications"] = {"get": {**pl, "operationId": "listMyNotifications", "description": fl + sr + "Newest first.",
+        "parameters": [{"name": "unread", "in": "query", "schema": s_("boolean")}, {"$ref": "#/components/parameters/Cursor"}, {"$ref": "#/components/parameters/Limit"}],
+        "responses": {**jok("200", "Feed", ref("StaffNotificationPage")), "400": pr, "403": pr, "404": pr, "default": pr}}}
+    paths["/api/v1/platform/my-notifications/{id}/read"] = {"post": {**pl, "operationId": "markMyNotificationRead", "description": fl + sr + "Idempotent; If-Match optional (412 on mismatch).",
+        "parameters": [{"name": "id", "in": "path", "required": True, "schema": s_("string", maxLength=120)}, {"name": "If-Match", "in": "header", "required": False, "schema": s_("integer", format="int64")}],
+        "responses": {**jok("200", "Read", ref("StaffNotification")), "400": pr, "403": pr, "404": pr, "412": pr, "default": pr}}}
+    # mobile app shell (D-20 / S-22): versioned policy acceptance, patient privacy-rights requests, facility names for the switcher
+    schemas["PolicyAcceptance"] = {"type": "object", "required": ["audience", "currentVersion", "accepted"], "properties": {"audience": s_("string", enum=["staff", "patient"]),
+        "currentVersion": s_("string"), "policyUrl": nul("string"), "acceptedVersion": nul("string"), "acceptedAt": nul("string", format="date-time"),
+        "accepted": s_("boolean", description="true when the caller accepted the CURRENT version; false re-prompts the app")}}
+    schemas["PolicyAcceptanceRequest"] = {"type": "object", "required": ["version"], "properties": {"version": s_("string", pattern="^[A-Za-z0-9._-]{1,40}$"), "appVersion": nul("string", maxLength=40)}}
+    ar = "Every staff login role and patient; only the caller's OWN acceptance (actor from the token). "
+    paths["/api/v1/platform/my-policy-acceptance"] = {
+        "get": {**pl, "operationId": "getMyPolicyAcceptance", "description": fl + ar + "The current privacy-notice/terms version of the caller's audience (configuration) and whether it was accepted.",
+                "responses": {**jok("200", "Policy", ref("PolicyAcceptance")), "403": pr, "404": pr, "default": pr}},
+        "post": {**pl, "operationId": "acceptMyPolicy", "description": fl + ar + "Accepts the CURRENT version (409 for any other). Naturally idempotent: 201 the first time, 200 on a repeat. Audited.",
+                 "requestBody": jbody("PolicyAcceptanceRequest"), "responses": {**jok("201", "Accepted", ref("PolicyAcceptance")), **jok("200", "Already accepted", ref("PolicyAcceptance")), "400": pr, "403": pr, "404": pr, "409": pr, "default": pr}}}
+    schemas["PrivacyRequest"] = {"type": "object", "required": ["id", "type", "status", "createdAt", "updatedAt", "version"], "properties": {"id": s_("string", format="uuid"),
+        "type": s_("string", enum=["export", "deletion"]), "status": s_("string", enum=["received", "in_progress", "completed", "rejected"]), "note": nul("string"),
+        "createdAt": s_("string", format="date-time"), "updatedAt": s_("string", format="date-time"), "version": s_("integer", format="int64")}}
+    schemas["PrivacyRequestInput"] = {"type": "object", "required": ["type"], "properties": {"type": s_("string", enum=["export", "deletion"]), "note": nul("string", maxLength=500)}}
+    schemas["PrivacyRequestList"] = {"type": "object", "required": ["items"], "properties": {"items": arr(ref("PrivacyRequest"))}}
+    qr = "patient only; the caller's OWN requests. "
+    paths["/api/v1/platform/my-privacy-requests"] = {
+        "get": {**pl, "operationId": "listMyPrivacyRequests", "description": fl + qr + "Newest first (max 50).", "responses": {**jok("200", "Requests", ref("PrivacyRequestList")), "403": pr, "404": pr, "default": pr}},
+        "post": {**pl, "operationId": "createMyPrivacyRequest", "description": fl + qr + "Records a data-export or account-deletion request for an administrator to process (nothing is exported or deleted by this call). "
+                 "One open request per type: a repeat answers the open one (200). Idempotency-Key required. Audited; outbox event (ids only).",
+                 "parameters": [idp], "requestBody": jbody("PrivacyRequestInput"), "responses": {**jok("201", "Recorded", ref("PrivacyRequest")), **jok("200", "Already open", ref("PrivacyRequest")), "400": pr, "403": pr, "404": pr, "409": pr, "default": pr}}}
+    schemas["MyFacility"] = {"type": "object", "required": ["facilityId", "name"], "properties": {"facilityId": s_("string"), "name": s_("string")}}
+    schemas["MyFacilityList"] = {"type": "object", "required": ["items"], "properties": {"items": arr(ref("MyFacility"))}}
+    paths["/api/v1/platform/my-facilities"] = {"get": {**pl, "operationId": "listMyFacilities", "description": fl + sr + "The caller's allowed facilities with display names (every facility of the tenant for '*'), for the app's facility switcher.",
+        "responses": {**jok("200", "Facilities", ref("MyFacilityList")), "403": pr, "404": pr, "default": pr}}}
+    # Owner decision: date of birth + structured emergency contacts (patient_access.patient_emergency_contact)
+    rels = ["parent", "spouse_partner", "child", "sibling", "other_relative", "guardian", "friend", "other"]
+    schemas["EmergencyContactRequest"] = {"type": "object", "required": ["fullName", "phone", "relationship"], "properties": {"fullName": s_("string", minLength=1, maxLength=200),
+        "phone": s_("string", pattern="^\\+?[0-9][0-9 ()-]{5,28}$"), "relationship": s_("string", enum=rels), "primary": s_("boolean")}}
+    schemas["EmergencyContact"] = {"type": "object", "required": ["id", "patientId", "fullName", "phone", "relationship", "primary", "createdAt", "version"], "properties": {
+        "id": s_("string"), "patientId": s_("string"), "fullName": s_("string"), "phone": s_("string"), "relationship": s_("string", enum=rels), "primary": s_("boolean"),
+        "createdAt": s_("string", format="date-time"), "version": s_("integer", format="int64")}}
+    schemas["EmergencyContactList"] = {"type": "object", "required": ["items"], "properties": {"items": arr(ref("EmergencyContact"))}}
+    schemas["DateOfBirthRequest"] = {"type": "object", "required": ["dateOfBirth"], "properties": {"dateOfBirth": s_("string", format="date"),
+        "approximate": s_("boolean", description="true = only an estimated year is known; stored as 1 January of that year")}}
+    schemas["DateOfBirth"] = {"type": "object", "required": ["dateOfBirth", "approximate"], "properties": {"dateOfBirth": s_("string", format="date"), "approximate": s_("boolean")}}
+    schemas["MobileRegistrationRequest"] = {"type": "object", "required": ["patient", "dateOfBirth", "emergencyContacts"], "properties": {"patient": ref("PatientInput"),
+        "dateOfBirth": s_("string", format="date"), "dateOfBirthApproximate": s_("boolean"), "emergencyContacts": {"type": "array", "minItems": 1, "maxItems": 5, "items": ref("EmergencyContactRequest")}}}
+    schemas["MobileRegistration"] = {"type": "object", "required": ["patient", "dateOfBirth", "dateOfBirthApproximate", "emergencyContacts"], "properties": {"patient": ref("Patient"),
+        "dateOfBirth": s_("string", format="date"), "dateOfBirthApproximate": s_("boolean"), "emergencyContacts": arr(ref("EmergencyContact"))}}
+    schemas["PatientBanner"]["properties"].update({"dateOfBirth": nul("string", format="date", description="null = not recorded"), "dateOfBirthApproximate": s_("boolean"),
+        "primaryEmergencyContact": {"type": ["object", "null"], "properties": {"fullName": s_("string"), "relationship": s_("string", enum=rels), "phone": s_("string")}}})
+    ppid = {"name": "id", "in": "path", "required": True, "schema": s_("string", maxLength=120)}
+    paths["/api/v1/patient-access/registrations"] = {"post": {**pa, "operationId": "registerPatientWithDetails", "description": fl + "admin|clinician. Registers a patient with date of birth "
+        "(required; approximate = estimated year) and 1-5 emergency contacts in ONE transaction; the age is computed from the date of birth. Audited; Idempotency-Key required.",
+        "parameters": [idp], "requestBody": jbody("MobileRegistrationRequest"), "responses": {**jok("201", "Registered", ref("MobileRegistration")), "400": pr, "403": pr, "404": pr, "409": pr, "default": pr}}}
+    paths["/api/v1/patient-access/patients/{id}/date-of-birth"] = {"put": {**pa, "operationId": "setPatientDateOfBirth", "description": fl + "admin|clinician. If-Match = patient version (412). Audited.",
+        "parameters": [ppid, {"name": "If-Match", "in": "header", "required": True, "schema": s_("integer", format="int64")}], "requestBody": jbody("DateOfBirthRequest"),
+        "responses": {**jok("200", "Set", ref("DateOfBirth")), "400": pr, "403": pr, "404": pr, "412": pr, "default": pr}}}
+    ecb = "/api/v1/patient-access/patients/{id}/emergency-contacts"
+    paths[ecb] = {
+        "get": {**pa, "operationId": "listEmergencyContacts", "description": fl + rr + "Active contacts, primary first (max 20). Facility-scoped.", "parameters": [ppid],
+                "responses": {**jok("200", "Contacts", ref("EmergencyContactList")), "403": pr, "404": pr, "default": pr}},
+        "post": {**pa, "operationId": "addEmergencyContact", "description": fl + "admin|clinician|triage_nurse. At most 5 active; primary moves to this one when set (or when it is the first). "
+                 "Audited; Idempotency-Key required.", "parameters": [ppid, idp], "requestBody": jbody("EmergencyContactRequest"),
+                 "responses": {**jok("201", "Added", ref("EmergencyContact")), "400": pr, "403": pr, "404": pr, "409": pr, "default": pr}}}
+    paths[ecb + "/{contactId}/remove"] = {"post": {**pa, "operationId": "removeEmergencyContact", "description": fl + "admin|clinician|triage_nurse. Soft removal; If-Match = contact version (412). Audited.",
+        "parameters": [ppid, {"name": "contactId", "in": "path", "required": True, "schema": s_("string", maxLength=120)}, {"name": "If-Match", "in": "header", "required": True, "schema": s_("integer", format="int64")}],
+        "responses": {**jok("200", "Removed", {"type": "object", "properties": {"status": s_("string", enum=["removed"])}}), "400": pr, "403": pr, "404": pr, "412": pr, "default": pr}}}
+    paths["/api/v1/patient-access/portal/patients/{id}/emergency-contacts"] = {"get": {"tags": ["patient_access"], "x-opes-product": "patient-health-id", "operationId": "listMyPortalEmergencyContacts",
+        "description": "Flag api.patient_access. patient only, linked patients only (404 otherwise). The patient's own emergency contacts (read-only).", "parameters": [ppid],
+        "responses": {**jok("200", "Contacts", ref("EmergencyContactList")), "403": pr, "404": pr, "default": pr}}}
+    # C-16 shift handover (SBAR) and C-15 mobile progress notes (outpatient_clinical.shift_handover / progress_note)
+    hr = "clinician|triage_nurse (placeholders, D37). "
+    schemas["ShiftHandoverRequest"] = {"type": "object", "required": ["patientId", "situation", "background", "assessment", "recommendation"], "properties": {
+        "patientId": s_("string", maxLength=120), "situation": s_("string", minLength=1, maxLength=2000), "background": s_("string", minLength=1, maxLength=2000),
+        "assessment": s_("string", minLength=1, maxLength=2000), "recommendation": s_("string", minLength=1, maxLength=2000)}}
+    schemas["ShiftHandover"] = {"type": "object", "required": ["id", "patientId", "patientName", "situation", "background", "assessment", "recommendation", "writtenBy", "writtenAt", "status", "version"],
+        "properties": {"id": s_("string"), "facilityId": nul("string"), "patientId": s_("string"), "patientName": s_("string", description="Snapshot at write time"),
+        "clinicNumber": nul("string", description="Snapshot at write time (second identifier)"), "situation": s_("string"), "background": s_("string"), "assessment": s_("string"),
+        "recommendation": s_("string"), "writtenBy": s_("string"), "writtenAt": s_("string", format="date-time"), "acknowledgedBy": nul("string"),
+        "acknowledgedAt": nul("string", format="date-time"), "status": s_("string", enum=["open", "acknowledged"]), "version": s_("integer", format="int64")}}
+    schemas["ShiftHandoverPage"] = {"type": "object", "required": ["items"], "properties": {"items": arr(ref("ShiftHandover")), "nextCursor": nul("string")}}
+    hid = {"name": "id", "in": "path", "required": True, "schema": s_("string", maxLength=120)}
+    ifv = {"name": "If-Match", "in": "header", "required": True, "schema": s_("integer", format="int64")}
+    paths["/api/v1/outpatient-clinical/handovers"] = {
+        "get": {**oc, "operationId": "listShiftHandovers", "description": fl + hr + "The ward/facility handover list, newest first, facility-scoped; facilityId narrows to one allowed facility; "
+                "status open|acknowledged. Shows the patient name and clinic number snapshots.",
+                "parameters": [{"name": "facilityId", "in": "query", "schema": s_("string", maxLength=64)}, {"name": "status", "in": "query", "schema": s_("string", enum=["open", "acknowledged"])},
+                               {"$ref": "#/components/parameters/Cursor"}, {"$ref": "#/components/parameters/Limit"}],
+                "responses": {**jok("200", "Page", ref("ShiftHandoverPage")), "400": pr, "403": pr, "404": pr, "default": pr}},
+        "post": {**oc, "operationId": "writeShiftHandover", "description": fl + hr + "The outgoing clinician or nurse writes Situation, Background, Assessment and Recommendation for one patient "
+                 "(WHO Patient Safety Solution 3). Audited; Idempotency-Key required.", "parameters": [idp], "requestBody": jbody("ShiftHandoverRequest"),
+                 "responses": {**jok("201", "Written", ref("ShiftHandover")), "400": pr, "403": pr, "404": pr, "409": pr, "default": pr}}}
+    paths["/api/v1/outpatient-clinical/handovers/{id}"] = {"get": {**oc, "operationId": "getShiftHandover", "description": fl + hr + "Facility-scoped.", "parameters": [hid],
+        "responses": {**jok("200", "Handover", ref("ShiftHandover")), "403": pr, "404": pr, "default": pr}}}
+    paths["/api/v1/outpatient-clinical/handovers/{id}/acknowledge"] = {"post": {**oc, "operationId": "acknowledgeShiftHandover", "description": fl + hr + "The incoming clinician or nurse "
+        "acknowledges receipt, once (409 when already acknowledged; 422 when the caller wrote it). If-Match = handover version (412). Final afterwards. Audited.", "parameters": [hid, ifv],
+        "responses": {**jok("200", "Acknowledged", ref("ShiftHandover")), "400": pr, "403": pr, "404": pr, "409": pr, "412": pr, "422": pr, "default": pr}}}
+    tpl = ["soap", "ward_round", "procedure", "free"]
+    schemas["ProgressNoteRequest"] = {"type": "object", "required": ["patientId", "template"], "properties": {"patientId": s_("string", maxLength=120), "template": s_("string", enum=tpl),
+        "subjective": nul("string", maxLength=4000), "objective": nul("string", maxLength=4000), "assessment": nul("string", maxLength=4000), "plan": nul("string", maxLength=4000)}}
+    schemas["ProgressNote"] = {"type": "object", "required": ["id", "patientId", "patientName", "template", "status", "author", "createdAt", "version"], "properties": {
+        "id": s_("string"), "facilityId": nul("string"), "patientId": s_("string"), "patientName": s_("string"), "clinicNumber": nul("string"), "template": s_("string", enum=tpl),
+        "subjective": nul("string"), "objective": nul("string"), "assessment": nul("string"), "plan": nul("string"), "status": s_("string", enum=["draft", "signed"]),
+        "author": s_("string"), "createdAt": s_("string", format="date-time"), "signedAt": nul("string", format="date-time"), "version": s_("integer", format="int64")}}
+    schemas["ProgressNoteList"] = {"type": "object", "required": ["items"], "properties": {"items": arr(ref("ProgressNote"))}}
+    paths["/api/v1/outpatient-clinical/patients/{patientId}/progress-notes"] = {"get": {**oc, "operationId": "listProgressNotes", "description": fl + "clinician|triage_nurse. Newest first (max 100). Facility-scoped.",
+        "parameters": [{"name": "patientId", "in": "path", "required": True, "schema": s_("string", maxLength=120)}],
+        "responses": {**jok("200", "Notes", ref("ProgressNoteList")), "403": pr, "404": pr, "default": pr}}}
+    paths["/api/v1/outpatient-clinical/progress-notes"] = {"post": {**oc, "operationId": "writeProgressNote", "description": fl + "clinician only. Minimal structured progress note (template + "
+        "S/O/A/P sections, at least one) saved as a draft. Prescribing and ordering are not on mobile in this phase. Audited; Idempotency-Key required.", "parameters": [idp],
+        "requestBody": jbody("ProgressNoteRequest"), "responses": {**jok("201", "Drafted", ref("ProgressNote")), "400": pr, "403": pr, "404": pr, "409": pr, "default": pr}}}
+    paths["/api/v1/outpatient-clinical/progress-notes/{id}/sign"] = {"post": {**oc, "operationId": "signProgressNote", "description": fl + "clinician only; the author signs their own draft "
+        "(422 otherwise); 409 when already signed; If-Match = note version (412). A signed note is final. Audited.", "parameters": [hid, ifv],
+        "responses": {**jok("200", "Signed", ref("ProgressNote")), "400": pr, "403": pr, "404": pr, "409": pr, "412": pr, "422": pr, "default": pr}}}
 
 def typed_m29_ckd(paths, schemas):
     """Module 29 KDIGO CKD classification calculator (stateless). Flag api.nephrology (default OFF => 404); roles admin|clinician (placeholders)."""
@@ -7404,6 +7898,30 @@ def typed_rule_policies(paths, schemas):
     schemas["DosingSuggestion"]["properties"]["policyLabel"] = s_("string")
 
 
+def typed_c10_news2_triage(schemas):
+    """C-10: NEWS2 inputs on triage, the evaluation stored with the vitals, and the per-trigger 'notify the responsible clinician' choice."""
+    s_ = lambda t, **k: {"type": t, **k}
+    nul = lambda t, **k: {"type": [t, "null"], **k}
+    arr = lambda items: {"type": "array", "items": items}
+    schemas["TriageObservations"] = {"type": ["object", "null"], "description": "NEWS2 inputs recorded with the vitals; every choice explicit (nothing assumed)", "properties": {
+        "consciousness": nul("string", enum=["A", "C", "V", "P", "U", None], description="ACVPU; C = new confusion"), "onSupplementalO2": nul("boolean"),
+        "o2Device": nul("string", enum=["nasal_cannula", "simple_mask", "venturi_mask", "non_rebreather", "high_flow", "other", None]), "o2FlowLPerMin": nul("number", minimum=0, maximum=100),
+        "spo2Scale": nul("string", enum=["SCALE_1", "SCALE_2", None]), "pregnancyStatus": nul("string", enum=["PREGNANT", "NOT_PREGNANT", None], description="as recorded; never inferred")}}
+    schemas["TriageNews2"] = {"type": ["object", "null"], "required": ["status", "redParameters", "responsibleClinicianNotified", "notice"], "description": "NEWS2 computed by the server when the vitals were saved, stored with them", "properties": {
+        "status": s_("string", enum=["computed", "not_enabled", "not_applicable", "not_configured", "not_requested"]), "reason": nul("string"), "score": nul("integer"),
+        "riskLevel": nul("string", enum=["low", "medium", "high", None]), "triggerCode": nul("string", enum=["LOW", "RED_SINGLE_PARAMETER", "MEDIUM", "HIGH", None]), "redParameters": arr(s_("string")),
+        "escalationResponder": nul("string", description="clinic-configured response for the trigger; null = UNSET"), "escalationResponseTime": nul("string"),
+        "responsibleClinicianNotified": s_("boolean"), "policyVersion": nul("integer"), "policyLabel": nul("string"), "notice": s_("string")}}
+    schemas["TriageRequest"]["properties"]["observations"] = ref("TriageObservations")
+    schemas["TriageVitals"]["properties"]["observations"] = ref("TriageObservations")
+    schemas["TriageVitals"]["properties"]["news2"] = ref("TriageNews2")
+    schemas["TriageOutcome"]["properties"]["news2"] = ref("TriageNews2")
+    schemas["VitalsHistoryPoint"]["properties"]["observations"] = ref("TriageObservations")
+    schemas["VitalsHistoryPoint"]["properties"]["news2"] = ref("TriageNews2")
+    schemas["News2EscalationRequest"]["properties"]["notifyResponsibleClinician"] = nul("boolean", description="true: a recorded vitals set reaching this trigger notifies the responsible clinician (default false)")
+    schemas["News2EscalationLevel"]["properties"]["notifyResponsibleClinician"] = s_("boolean")
+
+
 def build():
     paths, schemas, tags = {}, {}, []
     for mod, resources in MODULES.items():
@@ -7489,6 +8007,7 @@ def build():
     typed_diagnostics(paths, schemas)
     typed_inpatient_acute(paths, schemas)
     typed_clinical_remainders(paths, schemas)
+    patient_portal_backend(paths, schemas)
     typed_revenue_cycle(paths, schemas)
     typed_cash(paths, schemas)
     typed_tariff_ledger(paths, schemas)
@@ -7606,6 +8125,7 @@ def build():
     typed_rule_policies(paths, schemas)
     typed_export_jobs(paths, schemas, tags)
     typed_standards_pack(paths, schemas)
+    typed_mobile_practitioner(paths, schemas, tags)
     # platform sync
     schemas["SyncChange"] = {"type": "object", "required": ["opId", "entity", "recordId", "baseVersion", "action"],
                              "properties": {"opId": {"type": "string"}, "entity": {"type": "string"},
@@ -7714,6 +8234,7 @@ def build():
     events["modules"]["hospital_operations"] += [{"eventType": e, "aggregateType": a, "schemaVersion": 1} for e, a in [("hospital_operations.worklist.completed", "worklist_item"), ("hospital_operations.worklist.dispensed", "worklist_item"), ("hospital_operations.administration.recorded", "administration")]]
     events["modules"]["inpatient_acute"] += [{"eventType": "inpatient_acute.icu_flowsheet.recorded", "aggregateType": "icu_flowsheet", "schemaVersion": 1}]
     events["modules"]["patient_access"] += [{"eventType": e, "aggregateType": "portal_link", "schemaVersion": 1} for e in ["patient_access.portal_link.created", "patient_access.portal_link.revoked"]]
+    events["modules"]["patient_engagement"] += [{"eventType": e, "aggregateType": "portal_message", "schemaVersion": 1} for e in ["patient_engagement.portal_message.received", "patient_engagement.portal_message.replied"]]
     events["modules"]["revenue_cycle"] += [{"eventType": "revenue_cycle.charge.posted", "aggregateType": "invoice", "schemaVersion": 1}]
     events["modules"]["revenue_cycle"] += [{"eventType": "revenue_cycle.line.priced", "aggregateType": "invoice", "schemaVersion": 1}]   # D764
     for m, n in [("outpatient_clinical", "outpatient_clinical"), ("orders_medication", "orders_medication"), ("revenue_cycle", "revenue_cycle"), ("diagnostics", "diagnostics"), ("inpatient_acute", "inpatient_acute"), ("specialties", "specialties"), ("public_health", "public_health")]:
@@ -7755,6 +8276,14 @@ def build():
     for _m in OPS_PACK_MODULES:   # D5400
         events["modules"].setdefault(_m[0], []).extend({"eventType": _m[0] + e, "aggregateType": "operations_pack_assessment", "schemaVersion": 1} for e in (".assessment.recorded", ".assessment.reviewed"))
     events["modules"]["platform"] = [{"eventType": "platform.sync.review_queued", "aggregateType": "sync_review", "schemaVersion": 1}]
+    events["modules"]["platform"] += [{"eventType": e, "aggregateType": "push_device", "schemaVersion": 1} for e in ("platform.push_device.registered", "platform.push_device.removed")]
+    events["modules"].setdefault("outpatient_clinical", []).append({"eventType": "outpatient_clinical.result_acknowledgement.recorded", "aggregateType": "result_acknowledgement", "schemaVersion": 1})
+    events["modules"].setdefault("patient_access", []).extend({"eventType": e, "aggregateType": "patient", "schemaVersion": 1} for e in ("patient_access.wristband.issued", "patient_access.wristband.revoked", "patient_access.precaution.started", "patient_access.precaution.ended"))
+    typed_c10_news2_triage(spec["components"]["schemas"])
+    events["modules"].setdefault("outpatient_clinical", []).append({"eventType": "outpatient_clinical.news2.escalation_required", "aggregateType": "triage_vitals", "schemaVersion": 1})
+    events["modules"].setdefault("patient_access", []).extend({"eventType": e, "aggregateType": "patient", "schemaVersion": 1} for e in ("patient_access.wristband.issued", "patient_access.precaution.started", "patient_access.precaution.ended", "patient_access.emergency_contacts.recorded", "patient_access.emergency_contact.added", "patient_access.emergency_contact.removed", "patient_access.date_of_birth.set"))
+    events["modules"].setdefault("outpatient_clinical", []).extend([{"eventType": e, "aggregateType": "shift_handover", "schemaVersion": 1} for e in ("outpatient_clinical.handover.written", "outpatient_clinical.handover.acknowledged")]
+        + [{"eventType": e, "aggregateType": "progress_note", "schemaVersion": 1} for e in ("outpatient_clinical.progress_note.drafted", "outpatient_clinical.progress_note.signed")])
     for m, evs in events["modules"].items():   # one entry per event type (earlier merges left the workforce block duplicated)
         seen, uniq = set(), []
         for e in evs:
@@ -7772,6 +8301,7 @@ if __name__ == "__main__":
         elif isinstance(node, list):
             if "visitor_security" in node and "webhooks" in node and all(isinstance(x, str) for x in node):
                 if "provider_adapters" not in node: node.append("provider_adapters")
+                if "mobile_practitioner" not in node: node.append("mobile_practitioner")
             else:
                 for v in node: _flag_enum(v)
     _flag_enum(spec)   # api.provider_adapters (ApiModules.ALL, platform.cp_flag_modules())

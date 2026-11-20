@@ -36,4 +36,18 @@ public interface RxRepository {
 
     /** Orders of a consultation that may still be dispensed and contain this medication with something left to supply (oldest first), for the pharmacy worklist hand-off. */
     List<Rx.Order> dispensableFor(String tenantId, String encounterId, String medicationId);
+
+    // ---- C-14 (W5) ------------------------------------------------------------------------------------------------------------
+    /** A dispensing with its scan outcome, or a void pointing at the dispensing it reverses. */
+    default void insertDispensing(String tenantId, Rx.Dispensing d, String scanBarcode, String scanSkippedReason, String voidsDispensingId) { insertDispensing(tenantId, d); }
+
+    /** The void of a dispensing, if any. */
+    default Optional<Rx.Dispensing> findVoidOf(String tenantId, String dispensingId) { return Optional.empty(); }
+
+    record OverrideRecord(String id, String orderId, long orderVersion, String facilityId, String alertKey, String alertType, String severity, String message, String datasetId, String reason,
+                          String actor, Instant occurredAt) {}
+
+    default void insertOverride(String tenantId, OverrideRecord o) { throw new UnsupportedOperationException("overrides are not stored by this repository"); }
+
+    default List<OverrideRecord> overrides(String tenantId, String orderId) { return List.of(); }
 }

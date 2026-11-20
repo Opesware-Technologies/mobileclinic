@@ -169,4 +169,32 @@ public class JdbcRxRepository implements RxRepository {
         for (String id : ids) find(t, id, true).ifPresent(out::add);
         return out;
     }
+
+    // ---- C-14 (W5) ------------------------------------------------------------------------------------------------------------
+    @Override
+    public void insertDispensing(String t, Rx.Dispensing d, String scanBarcode, String scanSkippedReason, String voidsDispensingId) {
+        jdbc.update("insert into orders_medication.rx_dispensing (tenant_id, " + DISP + ", scan_barcode, scan_skipped_reason, voids_dispensing_id) values (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)", t, d.id(), d.orderId(),
+                d.lineNo(), d.facilityId(), d.kind().db(), d.quantity(), d.requested(), d.lotId(), d.stockRef(), d.billingRef(), d.reason(), d.actor(), Timestamp.from(d.occurredAt()), scanBarcode,
+                scanSkippedReason, voidsDispensingId);
+    }
+
+    @Override
+    public Optional<Rx.Dispensing> findVoidOf(String t, String dispensingId) {
+        return jdbc.query("select " + DISP + " from orders_medication.rx_dispensing where tenant_id = ? and voids_dispensing_id = ?", (rs, n) -> dispensing(rs), t, dispensingId).stream().findFirst();
+    }
+
+    @Override
+    public void insertOverride(String t, OverrideRecord o) {
+        jdbc.update("insert into orders_medication.rx_verification_override (tenant_id, id, order_id, order_version, facility_id, alert_key, alert_type, severity, message, dataset_id, reason, actor, occurred_at)"
+                + " values (?,?,?,?,?,?,?,?,?,?,?,?,?)", t, o.id(), o.orderId(), o.orderVersion(), o.facilityId(), o.alertKey(), o.alertType(), o.severity(), o.message(), o.datasetId(), o.reason(), o.actor(),
+                Timestamp.from(o.occurredAt()));
+    }
+
+    @Override
+    public List<OverrideRecord> overrides(String t, String orderId) {
+        return jdbc.query("select id, order_id, order_version, facility_id, alert_key, alert_type, severity, message, dataset_id, reason, actor, occurred_at from orders_medication.rx_verification_override"
+                + " where tenant_id = ? and order_id = ? order by occurred_at, id", (rs, n) -> new OverrideRecord(rs.getString("id"), rs.getString("order_id"), rs.getLong("order_version"), rs.getString("facility_id"),
+                rs.getString("alert_key"), rs.getString("alert_type"), rs.getString("severity"), rs.getString("message"), rs.getString("dataset_id"), rs.getString("reason"), rs.getString("actor"),
+                ts(rs, "occurred_at")), t, orderId);
+    }
 }

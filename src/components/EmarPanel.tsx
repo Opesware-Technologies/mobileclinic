@@ -7,7 +7,7 @@
  */
 import React, { useState } from 'react';
 import { useModuleApi } from '../api/moduleSource';
-import { createEmarApi, type EmarTask, type EmarNotGivenRequest } from '../api/clinicalWiringApi';
+import { createEmarApi, type EmarTask, type EmarNotGivenRequest, type EmarAdministerRequest } from '../api/clinicalWiringApi';
 import { tr } from '../i18n/wiringScreens';
 import { Btn, Feedback, Field, Shell, nonEmpty, num, useAction, type PanelProps, useList } from './wiring/kit.tsx';
 
@@ -22,6 +22,12 @@ export const EmarPanel: React.FC<PanelProps & { patientId?: string }> = ({ langu
   const [late, setLate] = useState('');
   const [reasonCode, setReasonCode] = useState('');
   const [note, setNote] = useState('');
+  // Bedside checks (C-02, server-enforced): wristband scan or an audited reason; two identifiers confirmed; product barcode or an audited reason.
+  const [wristband, setWristband] = useState('');
+  const [idOverride, setIdOverride] = useState('');
+  const [idConfirmed, setIdConfirmed] = useState('false');
+  const [productBarcode, setProductBarcode] = useState('');
+  const [productOverride, setProductOverride] = useState('');
   const [o, setO] = useState<Record<string, string>>({ patientId: patientId ?? '' });
   const a = useAction(language);
   if (!api) return null;
@@ -32,9 +38,24 @@ export const EmarPanel: React.FC<PanelProps & { patientId?: string }> = ({ langu
   const give = (task: EmarTask) => async () => {
     const ord = orderOf(task.orderId);
     if (!ord) { a.setNotice(null); a.setError(t('The order for this dose is not loaded; reload and try again.', 'La prescription de cette dose n’est pas chargée ; actualisez et réessayez.')); return; }
-    const body = { patientId: task.patientId, drugCode: ord.drugCode, doseValue: ord.doseValue, doseUnit: ord.doseUnit, route: ord.route, secondCheckerId: nonEmpty(second) ?? null, lateReason: nonEmpty(late) ?? null };
+    const scanned = nonEmpty(wristband);
+    const fail = (en: string, fr: string) => { a.setNotice(null); a.setError(t(en, fr)); };
+    if (!scanned && !nonEmpty(idOverride)) { fail('Scan the wristband, or give the reason it cannot be scanned.', 'Scannez le bracelet, ou indiquez pourquoi il ne peut pas l’être.'); return; }
+    if (idConfirmed !== 'true') { fail('Confirm two patient identifiers (name and date of birth or MRN) first.', 'Confirmez d’abord deux identifiants du patient (nom et date de naissance ou numéro de dossier).'); return; }
+    if (!nonEmpty(productBarcode) && !nonEmpty(productOverride)) { fail('Scan the medication barcode, or give the reason it cannot be scanned.', 'Scannez le code-barres du médicament, ou indiquez pourquoi il ne peut pas l’être.'); return; }
+    const body: EmarAdministerRequest = {
+      identificationMethod: scanned ? 'wristband_scan' : 'manual_override',
+      wristbandCode: scanned ?? null,
+      patientId: task.patientId,
+      identificationOverrideReason: scanned ? null : nonEmpty(idOverride) ?? null,
+      identityConfirmed: true,
+      productBarcode: nonEmpty(productBarcode) ?? null,
+      productOverrideReason: nonEmpty(productBarcode) ? null : nonEmpty(productOverride) ?? null,
+      drugCode: ord.drugCode, doseValue: ord.doseValue, doseUnit: ord.doseUnit, route: ord.route,
+      secondCheckerId: nonEmpty(second) ?? null, lateReason: nonEmpty(late) ?? null,
+    };
     const out = await a.run(t('Dose not recorded', 'Dose non enregistrée'), { id: task.id, body }, (key) => api.administer(task.id, body, key), t('Dose recorded as given.', 'Dose enregistrée comme administrée.'));
-    if (out) tasks.reload();
+    if (out) { tasks.reload(); setWristband(''); setIdOverride(''); setIdConfirmed('false'); setProductBarcode(''); setProductOverride(''); }
   };
   const hold = (task: EmarTask, status: EmarNotGivenRequest['status']) => async () => {
     if (!reasonCode) { a.setNotice(null); a.setError(t('Choose a reason first.', 'Choisissez d’abord un motif.')); return; }
@@ -56,6 +77,13 @@ export const EmarPanel: React.FC<PanelProps & { patientId?: string }> = ({ langu
     <Shell testId="emar-panel" language={language} title={t('eMAR: medication administration (server)', 'eMAR : administration des médicaments (serveur)')}
       hint={t('Doses outside the clinic’s time window or high-alert drugs without a second checker are refused by the server.', 'Les doses hors de la fenêtre de la clinique ou les médicaments à haut risque sans second contrôleur sont refusés par le serveur.')}>
       {(tasks.loadError || orders.loadError) && <div role="alert" className="p-2 rounded border border-red-300 bg-red-50 text-red-900">{t('Could not load eMAR data', 'Impossible de charger les données eMAR')}: {tasks.loadError ?? orders.loadError}</div>}
+      <div className="grid gap-2 sm:grid-cols-3" data-testid="emar-bedside-checks">
+        <Field label={t('Wristband code (scan)', 'Code du bracelet (scan)')} value={wristband} onChange={setWristband} />
+        <Field label={t('Reason wristband not scanned', 'Motif si bracelet non scanné')} value={idOverride} onChange={setIdOverride} />
+        <Field type="checkbox" label={t('Two identifiers confirmed with the patient', 'Deux identifiants confirmés avec le patient')} value={idConfirmed} onChange={setIdConfirmed} />
+        <Field label={t('Medication barcode (scan)', 'Code-barres du médicament (scan)')} value={productBarcode} onChange={setProductBarcode} />
+        <Field label={t('Reason medication not scanned', 'Motif si médicament non scanné')} value={productOverride} onChange={setProductOverride} />
+      </div>
       <div className="grid gap-2 sm:grid-cols-4">
         <Field label={t('Second checker ID (high-alert)', 'ID du second contrôleur (haut risque)')} value={second} onChange={setSecond} />
         <Field label={t('Late reason (if outside window)', 'Motif de retard (hors fenêtre)')} value={late} onChange={setLate} />

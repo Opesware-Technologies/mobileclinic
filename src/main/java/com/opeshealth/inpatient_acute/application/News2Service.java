@@ -26,7 +26,12 @@ public class News2Service {
     public static final Set<String> PREGNANCY_STATUSES = Set.of("PREGNANT", "NOT_PREGNANT");
     public static final List<String> TRIGGER_CODES = List.of("LOW", "RED_SINGLE_PARAMETER", "MEDIUM", "HIGH");
 
-    public record Level(String triggerCode, String responder, String responseTime, String signoffReference, String updatedBy, Instant updatedAt, long version) {}
+    /** {@code notifyResponsibleClinician}: the clinic chose that a recorded vitals set reaching this trigger raises a staff notification to the responsible clinician (C-10; default false). */
+    public record Level(String triggerCode, String responder, String responseTime, String signoffReference, String updatedBy, Instant updatedAt, long version, boolean notifyResponsibleClinician) {
+        public Level(String triggerCode, String responder, String responseTime, String signoffReference, String updatedBy, Instant updatedAt, long version) {
+            this(triggerCode, responder, responseTime, signoffReference, updatedBy, updatedAt, version, false);
+        }
+    }
 
     public interface LevelRepository {
         Optional<Level> find(String tenantId, String triggerCode);
@@ -57,6 +62,38 @@ public class News2Service {
     public Evaluation evaluate(TenantContext ctx, Input in) {
         requireRole(ctx, USE_ROLES);
         gates.require(ctx, ClinicalGate.NEWS2_SCORING);
+        return compute(ctx, in);
+    }
+
+    /**
+     * Outcome of scoring a vitals set that was just recorded (C-10). {@code status}: {@code computed}; {@code not_enabled} (gate news2_scoring OFF); {@code not_applicable}
+     * (child, pregnancy, pregnancy status not recorded, a parameter missing: {@code reason} says which); {@code not_configured} (SpO2 scale 2 thresholds UNSET).
+     * Nothing is invented: when not computed every score field is null. {@code escalation} carries the clinic's configured response for the trigger, or null (UNSET).
+     */
+    public record RecordedScore(String status, String reason, Integer score, String riskLevel, String triggerCode, Boolean singleParameterRed, List<String> redParameters,
+                                boolean responseConfigured, String responder, String responseTime, boolean notifyResponsibleClinician, Integer policyVersion, String policyLabel, String notice) {
+        static RecordedScore not(String status, String reason) { return new RecordedScore(status, reason, null, null, null, null, List.of(), false, null, null, false, null, null, NOTICE); }
+    }
+
+    /**
+     * Scores a vitals set recorded by another module's write flow (outpatient triage). No endpoint: the CALLER authorised the write (role, facility, Idempotency-Key) before calling
+     * this in-process; the clinical gate is still honoured here. Never throws for clinical inapplicability: the vitals are saved and the reason is stored with them.
+     */
+    public RecordedScore scoreRecordedVitals(TenantContext ctx, Input in) {
+        if (!gates.isOn(ctx, ClinicalGate.NEWS2_SCORING)) return RecordedScore.not("not_enabled", "NEWS2 scoring is not enabled for this clinic (gate news2_scoring)");
+        Evaluation e;
+        try {
+            e = compute(ctx, in);
+        } catch (InpatientException x) {
+            return RecordedScore.not(x.kind() == Kind.NOT_CONFIGURED ? "not_configured" : "not_applicable", x.getMessage());
+        }
+        var d = e.detail();
+        Level r = e.response();
+        return new RecordedScore("computed", null, d.score(), d.riskLevel().db(), e.triggerCode(), d.singleParameterRed(), d.redParameters(), r != null, r == null ? null : r.responder(),
+                r == null ? null : r.responseTime(), r != null && r.notifyResponsibleClinician(), e.policyVersion(), e.policyLabel(), NOTICE);
+    }
+
+    private Evaluation compute(TenantContext ctx, Input in) {
         if (in.ageYears() == null || in.ageYears() < 0 || in.ageYears() > 150) throw new InpatientException(Kind.INVALID, "age in years is required");
         if (in.ageYears() < ADULT_AGE_YEARS) throw new InpatientException(Kind.INVALID, "NEWS2 is for adults (16 years and over) only; it is not used for children");
         if (in.pregnancyStatus() == null || !PREGNANCY_STATUSES.contains(in.pregnancyStatus()))
@@ -71,11 +108,12 @@ public class News2Service {
         if (scale == null) throw new InpatientException(Kind.INVALID, "spo2Scale (SCALE_1 or SCALE_2) must be chosen explicitly by the clinician");
         News2.Avpu avpu;
         try {
-            avpu = in.avpu() == null ? null : News2.Avpu.valueOf(in.avpu());
+            // ACVPU: "C" (new confusion) is a not-Alert level and scores exactly like V, P and U (the configured notAlertScore); no new number is introduced
+            avpu = in.avpu() == null ? null : News2.Avpu.valueOf("C".equals(in.avpu()) ? "V" : in.avpu());
         } catch (IllegalArgumentException e) {
             avpu = null;
         }
-        if (avpu == null || in.onSupplementalO2() == null) throw new InpatientException(Kind.INVALID, "avpu (A, V, P, U) and onSupplementalO2 are required");
+        if (avpu == null || in.onSupplementalO2() == null) throw new InpatientException(Kind.INVALID, "avpu (A, C, V, P, U) and onSupplementalO2 are required");
         for (Double d : new Double[] {in.respiratoryRate(), in.spo2Pct(), in.systolicBp(), in.heartRate(), in.temperatureCelsius()})
             if (d == null || d.isNaN() || d.isInfinite() || d < 0) throw new InpatientException(Kind.INVALID, "every NEWS2 parameter must be recorded (a missing value is never assumed normal)");
         var rules = News2RulePolicy.resolve(policies, ctx, Instant.now(clock));          // D1205: the tenant's approved, effective version (default = legacy-ported)
@@ -96,6 +134,10 @@ public class News2Service {
     }
 
     public Level putLevel(TenantContext ctx, String triggerCode, String responder, String responseTime, String signoffReference, long ifMatch) {
+        return putLevel(ctx, triggerCode, responder, responseTime, signoffReference, false, ifMatch);
+    }
+
+    public Level putLevel(TenantContext ctx, String triggerCode, String responder, String responseTime, String signoffReference, boolean notifyResponsibleClinician, long ifMatch) {
         requireRole(ctx, CONFIG_ROLES);
         if (!TRIGGER_CODES.contains(triggerCode)) throw new InpatientException(Kind.INVALID, "triggerCode must be one of " + TRIGGER_CODES);
         if (blank(responder) || blank(responseTime) || blank(signoffReference) || responder.length() > 200 || responseTime.length() > 200 || signoffReference.length() > 300)
@@ -103,9 +145,9 @@ public class News2Service {
         return tx.execute(ctx, () -> {
             long have = levels.find(ctx.tenantId(), triggerCode).map(Level::version).orElse(0L);
             if (have != ifMatch) throw new InpatientException(Kind.VERSION_CONFLICT, "the escalation level was changed by someone else (version " + have + ")");
-            Level next = new Level(triggerCode, responder.trim(), responseTime.trim(), signoffReference.trim(), ctx.actorId(), Instant.now(clock).truncatedTo(ChronoUnit.MICROS), have + 1);
+            Level next = new Level(triggerCode, responder.trim(), responseTime.trim(), signoffReference.trim(), ctx.actorId(), Instant.now(clock).truncatedTo(ChronoUnit.MICROS), have + 1, notifyResponsibleClinician);
             if (!levels.save(ctx.tenantId(), next, have)) throw new InpatientException(Kind.VERSION_CONFLICT, "the escalation level was changed by someone else");
-            audit.record(ctx, null, "UPDATE_SYSTEM_CONFIG", triggerCode, "NEWS2 escalation level " + triggerCode + " configured; sign-off reference " + next.signoffReference());
+            audit.record(ctx, null, "UPDATE_SYSTEM_CONFIG", triggerCode, "NEWS2 escalation level " + triggerCode + " configured; sign-off reference " + next.signoffReference() + (notifyResponsibleClinician ? "; notifies the responsible clinician" : ""));
             return next;
         });
     }

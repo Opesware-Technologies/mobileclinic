@@ -81,7 +81,11 @@ public class PatientAccessConfig {
     @Bean com.opeshealth.patient_access.application.PortalRepository portalRepository(JdbcTemplate jdbc) { return new JdbcPortalRepository(jdbc); }
 
     @Bean
-    com.opeshealth.patient_access.application.PortalService portalService(TenantScopedTransactions tx, com.opeshealth.patient_access.application.PortalRepository repo, PatientRepository patients, PatientService.Events events, Clock clock) {
-        return new com.opeshealth.patient_access.application.PortalService(tx, repo, patients, events, clock).withAudit(auditRecorder);
+    com.opeshealth.patient_access.application.PortalService portalService(TenantScopedTransactions tx, com.opeshealth.patient_access.application.PortalRepository repo, PatientRepository patients, PatientService.Events events, Clock clock,
+            org.springframework.beans.factory.ObjectProvider<com.opeshealth.platform.application.PatientReadAudit> reads,
+            @org.springframework.beans.factory.annotation.Value("${opes.portal.age-of-majority:21}") int ageOfMajority) {
+        return new com.opeshealth.patient_access.application.PortalService(tx, repo, patients, events, clock).withAudit(auditRecorder)
+                .withReadAudit(reads.getIfAvailable(() -> com.opeshealth.platform.application.PatientReadAudit.NONE))
+                .withAccess(new HttpPortalAccess()).withDefaultAgeOfMajority(ageOfMajority);
     }
 }

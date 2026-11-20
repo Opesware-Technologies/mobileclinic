@@ -106,4 +106,11 @@ public class JdbcSchedulingRepository implements SchedulingRepository {
         if (rows.size() > limit) { rows = new ArrayList<>(rows.subList(0, limit)); WaitlistEntry l = rows.get(rows.size() - 1); next = cursor(l.createdAt(), l.id()); }
         return new Page<>(rows, next);
     }
+
+    @Override
+    public boolean patientSeenAt(String t, String patientId, String facilityId) {
+        Boolean b = jdbc.queryForObject("select exists (select 1 from outpatient_clinical.appointment where tenant_id = ? and patient_id = ? and facility_id = ? and status = 'checked_in')"
+                + " or exists (select 1 from outpatient_clinical.encounter where tenant_id = ? and patient_id = ? and facility_id = ?)", Boolean.class, t, patientId, facilityId, t, patientId, facilityId);
+        return Boolean.TRUE.equals(b);
+    }
 }

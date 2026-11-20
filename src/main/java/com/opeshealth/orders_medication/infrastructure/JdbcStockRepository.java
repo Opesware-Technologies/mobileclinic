@@ -88,6 +88,14 @@ public class JdbcStockRepository implements StockRepository {
         return Boolean.TRUE.equals(jdbc.queryForObject("select exists (select 1 from orders_medication.stock_movement where tenant_id = ? and lot_id = ? and reference = ? and kind = 'dispense')", Boolean.class, t, lotId, reference));
     }
 
+    @Override
+    public java.util.Map<String, Integer> deductions(String t, String reference) {
+        java.util.Map<String, Integer> out = new java.util.LinkedHashMap<>();
+        jdbc.query("select lot_id, -sum(quantity) as units from orders_medication.stock_movement where tenant_id = ? and reference = ? and kind = 'dispense' group by lot_id order by lot_id",
+                rs -> { out.put(rs.getString("lot_id"), rs.getInt("units")); }, t, reference);
+        return out;
+    }
+
     private static void scope(StringBuilder sql, List<Object> args, Set<String> scope) {
         if (scope.contains(TenantContext.ALL_FACILITIES)) return;
         if (scope.isEmpty()) { sql.append(" and facility_id is null"); return; }

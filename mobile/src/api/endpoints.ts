@@ -1,0 +1,190 @@
+/**
+ * The /api/v1 operations the app uses. Every path here exists in openapi/opes-v1.json; screens whose endpoint does
+ * not exist render "Not available yet" instead (see src/ui/NotAvailable.tsx).
+ */
+import type { ApiClient } from './client';
+import type {
+  ClinicianInboxSummary, ClinicianInboxTask, EmarAdministerRequest, EmarNotGivenRequest, EmarSafetyCheck, EmarWitnessGrant, EmarOrderWithTasks, EmarTask,
+  Encounter, IdentityMe, Invoice, LabOrder, Page, Patient, PatientInput, PortalPatient, PortalPatientList, QueueTicket,
+  TicketAction, TriageRequest, WorkItem,
+} from './types';
+import type { WorkQueue } from '../auth/roles';
+
+const e = encodeURIComponent;
+
+export const paths = {
+  me: '/api/v1/platform/identity/me',
+  patients: '/api/v1/patient-access/patients',
+  patient: (id: string) => `/api/v1/patient-access/patients/${e(id)}`,
+  encounters: '/api/v1/outpatient-clinical/encounters',
+  encounter: (id: string) => `/api/v1/outpatient-clinical/encounters/${e(id)}`,
+  vitalsHistory: (patientId: string) => `/api/v1/outpatient-clinical/patients/${e(patientId)}/vitals-history`,
+  tickets: '/api/v1/outpatient-clinical/patient-queue/tickets',
+  ticketTransition: (id: string) => `/api/v1/outpatient-clinical/patient-queue/tickets/${e(id)}/transitions`,
+  nursingPreconsults: '/api/v1/outpatient-clinical/nursing/preconsults',
+  emarTasks: '/api/v1/orders-medication/emar/administrations',
+  emarOrder: (id: string) => `/api/v1/orders-medication/emar/orders/${e(id)}`,
+  emarAdminister: (id: string) => `/api/v1/orders-medication/emar/administrations/${e(id)}/administer`,
+  emarNotGiven: (id: string) => `/api/v1/orders-medication/emar/administrations/${e(id)}/not-given`,
+  emarSafety: (id: string) => `/api/v1/orders-medication/emar/administrations/${e(id)}/safety-check`,
+  emarWitness: (id: string) => `/api/v1/orders-medication/emar/administrations/${e(id)}/witness`,
+  emarWitnessPin: '/api/v1/orders-medication/emar/witness-pin',
+  labOrders: '/api/v1/diagnostics/lab-orders',
+  labOrder: (id: string) => `/api/v1/diagnostics/lab-orders/${e(id)}`,
+  workQueue: (q: WorkQueue) => `/api/v1/hospital-operations/queues/${e(q)}`,
+  dispense: (id: string) => `/api/v1/hospital-operations/worklist-items/${e(id)}/dispense`,
+  inboxTasks: '/api/v1/outpatient-clinical/clinician-inbox-tasks',
+  inboxSummary: '/api/v1/outpatient-clinical/clinician-inbox-tasks/summary',
+  inboxSign: (id: string) => `/api/v1/outpatient-clinical/clinician-inbox-tasks/${e(id)}/sign`,
+  notifications: '/api/v1/patient-engagement/notifications',
+  invoices: '/api/v1/revenue-cycle/invoices',
+  portalPatients: '/api/v1/patient-access/portal/patients',
+  portalPatient: (id: string) => `/api/v1/patient-access/portal/patients/${e(id)}`,
+  // mobile practitioner backend (flag api.mobile_practitioner)
+  practitionerDashboard: '/api/v1/outpatient-clinical/practitioner-dashboard',
+  banner: (id: string) => `/api/v1/patient-access/patients/${e(id)}/banner`,
+  patientLookup: '/api/v1/patient-access/patient-lookup',
+  wristbands: (patientId: string) => `/api/v1/patient-access/patients/${e(patientId)}/wristbands`,
+  precautions: (patientId: string) => `/api/v1/patient-access/patients/${e(patientId)}/precautions`,
+  precautionEnd: (patientId: string, id: string) => `/api/v1/patient-access/patients/${e(patientId)}/precautions/${e(id)}/end`,
+  wristband: (code: string) => `/api/v1/patient-access/wristbands/${e(code)}`,
+  resultAcks: (labOrderId: string) => `/api/v1/outpatient-clinical/lab-results/${e(labOrderId)}/acknowledgements`,
+  resultLoop: (labOrderId: string) => `/api/v1/outpatient-clinical/lab-results/${e(labOrderId)}/loop`,
+  labSpecimen: (id: string) => `/api/v1/diagnostics/lab-orders/${e(id)}/specimen`,
+  labRelease: (id: string) => `/api/v1/diagnostics/lab-orders/${e(id)}/release`,
+  labCriticalCalls: (id: string) => `/api/v1/diagnostics/lab-orders/${e(id)}/critical-escalations`,
+  pushDevice: (deviceId: string) => `/api/v1/platform/push-devices/${e(deviceId)}`,
+  myNotifications: '/api/v1/platform/my-notifications',
+  myNotificationRead: (id: string) => `/api/v1/platform/my-notifications/${e(id)}/read`,
+} as const;
+
+/** DTOs of the mobile practitioner backend (controllers on feat/mobile-backend-gaps). */
+export type TileStatus = 'ok' | 'not_configured' | 'not_available';
+export interface DashboardTile { key: string; role: string; count: number | null; status: TileStatus; note: string | null }
+export interface PractitionerDashboard { generatedAt: string; facilityId: string | null; roles: string[]; emarWindowMinutes: number | null; tiles: DashboardTile[] }
+export interface Banner {
+  patientId: string; facilityId: string; fullName: string; ageYears: number; sex: string; mrn: string; nationalHealthId: string | null;
+  /** C-20: ISO date of birth when the server banner provides it (second identifier beside the name); null when only an age is recorded. */
+  dateOfBirth?: string | null;
+  allergies: string[]; allergiesRecorded: boolean;
+  /** 'active' when at least one precaution is running, 'none_recorded' otherwise (never a guess). */
+  isolation: 'active' | 'none_recorded' | string | null;
+  precautions?: PrecautionType[]; version: number;
+  /** W10: approximate = estimated year (dateOfBirth above, null = not recorded) and the primary emergency contact (patient_access V60531). */
+  dateOfBirthApproximate?: boolean;
+  primaryEmergencyContact?: { fullName: string; relationship: string; phone: string } | null;
+}
+export type PrecautionType = 'contact' | 'droplet' | 'airborne' | 'protective';
+export interface Precaution { id: string; patientId: string; facilityId: string; type: PrecautionType; note: string | null; startedAt: string; startedBy: string; endedAt: string | null; endedBy: string | null; active: boolean; version: number }
+export interface LookupRow { patientId: string; facilityId: string; fullName: string; ageYears: number; sex: string; mrn: string }
+export interface Wristband { code: string; patientId: string; facilityId: string; issuedBy: string; issuedAt: string; active: boolean; revokedAt: string | null }
+export interface WristbandLookup { wristband: Wristband; banner: Banner }
+export interface ResultAck { id: string; labOrderId: string; orderVersion: number; facilityId: string; patientId: string; acknowledgedBy: string; acknowledgedAt: string; note: string | null }
+export interface CriticalCall { id: string; resultVersionNo: number; recordedBy: string; calledPersonName: string; calledPersonRole: string; method: string; calledAt: string; readBackConfirmed: boolean; recordedAt: string; note?: string | null }
+export interface ResultCover { id: string; principal: string; coverActor: string; kind: 'covering' | 'delegate'; validFrom: string; validTo: string | null; active: boolean; version: number }
+/** Closed-loop view of one result (GET lab-results/{id}/loop). */
+export interface ResultLoop {
+  labOrderId: string; orderVersion: number; status: string; critical: boolean; testName: string; accessionNumber: string; patientId: string; facilityId: string | null;
+  orderingClinician: string; releasedAt: string | null; activeCovers: ResultCover[]; acknowledgements: ResultAck[]; acknowledged: boolean; canAcknowledge: boolean;
+  actingAs: 'ordering' | 'covering' | 'delegate' | null; communications: CriticalCall[]; communicated: boolean;
+  escalation: { status: 'not_applicable' | 'acknowledged' | 'escalated' | 'pending' | 'not_configured'; dueAt: string | null };
+  routings: { orderVersion: number; level: number; recipient: string; routedAt: string }[];
+}
+export interface CriticalCallInput { calledPersonName: string; calledPersonRole: string; method: 'telephone' | 'in_person' | 'secure_message'; calledAt: string; readBackConfirmed: boolean; note: string | null }
+export interface PushDevice { deviceId: string; platform: string; pushTokenMasked: string; appVersion: string | null; registeredAt: string; updatedAt: string; version: number }
+export interface StaffNotification { id: string; facilityId: string | null; category: string; messageKey: string; refType: string | null; refId: string | null; createdAt: string; readAt: string | null; version: number }
+export interface FeedPage { items: StaffNotification[]; nextCursor: string | null; unread: number }
+
+export interface VitalsHistoryPoint { recordedAt?: string; source?: string; vitals: Record<string, number | string | null | undefined>; news2?: import('../news2/news2').News2 | null; [k: string]: unknown }
+
+export function endpoints(c: ApiClient) {
+  return {
+    me: () => c.get<IdentityMe>(paths.me),
+
+    searchPatients: (q: string, cursor?: string) => c.get<Page<Patient>>(paths.patients, { q, cursor, limit: 25 }),
+    getPatient: (id: string) => c.get<Patient>(paths.patient(id)),
+    registerPatient: (input: PatientInput, key: string) => c.create<Patient>(paths.patients, input, key),
+    patientEncounters: (patientId: string) => c.get<Page<Encounter>>(paths.encounters, { patientId, limit: 20 }),
+    getEncounter: (id: string) => c.get<Encounter>(paths.encounter(id)),
+    vitalsHistory: (patientId: string) => c.get<Page<VitalsHistoryPoint>>(paths.vitalsHistory(patientId), { limit: 20 }),
+
+    tickets: (q: { facilityId?: string; status?: string } = {}) => c.get<Page<QueueTicket>>(paths.tickets, { ...q, limit: 50 }),
+    transitionTicket: (id: string, action: TicketAction, version: number) =>
+      c.post<QueueTicket>(paths.ticketTransition(id), { action }, { ifMatch: version }),
+
+    emarDue: (dueBefore: string) => c.get<EmarTask[]>(paths.emarTasks, { status: 'scheduled', dueBefore, limit: 100 }),
+    emarOrder: (id: string) => c.get<EmarOrderWithTasks>(paths.emarOrder(id)),
+    emarAdminister: (id: string, body: EmarAdministerRequest, key: string) => c.create<EmarTask>(paths.emarAdminister(id), body, key),
+    emarNotGiven: (id: string, body: EmarNotGivenRequest) => c.post<EmarTask>(paths.emarNotGiven(id), body),
+    emarSafety: (id: string) => c.get<EmarSafetyCheck>(paths.emarSafety(id)),
+    emarWitness: (id: string, witnessUserId: string, pin: string, key: string) => c.create<EmarWitnessGrant>(paths.emarWitness(id), { witnessUserId, pin }, key),
+    setWitnessPin: (pin: string, currentPin: string | null) => c.put<void>(paths.emarWitnessPin, { pin, currentPin }),
+
+    labOrders: (status?: string) => c.get<Page<LabOrder>>(paths.labOrders, { status, limit: 50 }),
+    labOrder: (id: string) => c.get<LabOrder>(paths.labOrder(id)),
+    labOrdersFor: (patientId: string) => c.get<Page<LabOrder>>(paths.labOrders, { patientId, limit: 50 }),
+    emarFor: (patientId: string) => c.get<EmarTask[]>(paths.emarTasks, { patientId, limit: 100 }),
+    invoicesFor: (patientId: string) => c.get<Page<Invoice>>(paths.invoices, { patientId, limit: 50 }),
+
+    workQueue: (q: WorkQueue) => c.get<Page<WorkItem>>(paths.workQueue(q), { status: 'open', limit: 50 }),
+    dispense: (id: string) => c.post<WorkItem>(paths.dispense(id)),
+
+    inboxTasks: () => c.get<Page<ClinicianInboxTask>>(paths.inboxTasks, { status: 'pending', limit: 50 }),
+    inboxSummary: () => c.get<ClinicianInboxSummary>(paths.inboxSummary),
+    notifications: () => c.get<Page<Record<string, unknown>>>(paths.notifications, { limit: 50 }),
+    invoices: (status?: string) => c.get<Page<Invoice>>(paths.invoices, { status, limit: 50 }),
+
+    practitionerDashboard: (facilityId?: string) => c.get<PractitionerDashboard>(paths.practitionerDashboard, { facilityId }),
+    banner: (id: string) => c.get<Banner>(paths.banner(id)),
+    lookupPatients: (q: string, cursor?: string) => c.get<{ items: LookupRow[]; nextCursor: string | null }>(paths.patientLookup, { q, cursor, limit: 25 }),
+    issueWristband: (patientId: string, key: string) => c.request<Wristband>('POST', paths.wristbands(patientId), { idempotencyKey: key }),
+    precautions: (patientId: string) => c.get<{ items: Precaution[] }>(paths.precautions(patientId)),
+    startPrecaution: (patientId: string, type: PrecautionType, note: string | null, key: string) =>
+      c.request<Precaution>('POST', paths.precautions(patientId), { body: { type, note }, idempotencyKey: key }),
+    endPrecaution: (patientId: string, id: string, version: number) => c.post<Precaution>(paths.precautionEnd(patientId, id), undefined, { ifMatch: version }),
+    scanWristband: (code: string) => c.get<WristbandLookup>(paths.wristband(code)),
+    resultAcks: (labOrderId: string) => c.get<{ items: ResultAck[] }>(paths.resultAcks(labOrderId)),
+    acknowledgeResult: (labOrderId: string, orderVersion: number, key: string, note?: string) =>
+      c.request<ResultAck>('POST', paths.resultAcks(labOrderId), { body: { note: note ?? null }, ifMatch: orderVersion, idempotencyKey: key }),
+    resultLoop: (labOrderId: string) => c.get<ResultLoop>(paths.resultLoop(labOrderId)),
+    labSpecimen: (id: string, specimenStatus: 'collected' | 'received', note?: string) => c.post<LabOrder>(paths.labSpecimen(id), { specimenStatus, note: note ?? null }),
+    labRelease: (id: string, version: number, key: string) => c.request<LabOrder>('POST', paths.labRelease(id), { ifMatch: version, idempotencyKey: key }),
+    labCriticalCalls: (id: string) => c.get<{ items: CriticalCall[] }>(paths.labCriticalCalls(id)),
+    logCriticalCall: (id: string, body: CriticalCallInput, key: string) => c.request<CriticalCall>('POST', paths.labCriticalCalls(id), { body, idempotencyKey: key }),
+    signInboxTask: (id: string, version: number) => c.post<ClinicianInboxTask>(paths.inboxSign(id), undefined, { ifMatch: version }),
+    registerPushDevice: (deviceId: string, body: { platform: 'ios' | 'android'; pushToken: string; appVersion: string | null }) => c.put<PushDevice>(paths.pushDevice(deviceId), body),
+    removePushDevice: (deviceId: string) => c.request<void>('DELETE', paths.pushDevice(deviceId)),
+    myNotifications: (unread?: boolean) => c.get<FeedPage>(paths.myNotifications, { unread: unread ? 'true' : undefined, limit: 50 }),
+    markNotificationRead: (id: string, version: number) => c.post<StaffNotification>(paths.myNotificationRead(id), undefined, { ifMatch: version }),
+
+    portalPatients: () => c.get<PortalPatientList>(paths.portalPatients),
+    portalPatient: (id: string) => c.get<PortalPatient>(paths.portalPatient(id)),
+  };
+}
+export type Endpoints = ReturnType<typeof endpoints>;
+
+/** Body of POST nursing/preconsults (acuity is computed by the server, never sent). */
+export type TriageInput = TriageRequest;
+
+/**
+ * Patient-portal reads. Each is scoped server-side to patients linked to the caller's account (PortalService.requireLinkedJoined):
+ * an unlinked id answers 404. Shapes are kept loose here; the screens read only display fields.
+ */
+export type PortalRow = Record<string, unknown> & { id: string };
+export const portalPaths = {
+  appointments: (pid: string) => `/api/v1/patient-access/portal/patients/${e(pid)}/appointments`,
+  labResults: (pid: string) => `/api/v1/diagnostics/portal/patients/${e(pid)}/lab-results`,
+  prescriptions: (pid: string) => `/api/v1/orders-medication/portal/patients/${e(pid)}/prescriptions`,
+  invoices: (pid: string) => `/api/v1/revenue-cycle/portal/patients/${e(pid)}/invoices`,
+  documents: (pid: string) => `/api/v1/governance/portal/patients/${e(pid)}/documents`,
+};
+export function portalEndpoints(c: ApiClient) {
+  const list = (p: string) => c.get<{ items: PortalRow[] }>(p);
+  return {
+    appointments: (pid: string) => list(portalPaths.appointments(pid)),
+    labResults: (pid: string) => list(portalPaths.labResults(pid)),
+    prescriptions: (pid: string) => list(portalPaths.prescriptions(pid)),
+    invoices: (pid: string) => list(portalPaths.invoices(pid)),
+    documents: (pid: string) => list(portalPaths.documents(pid)),
+  };
+}

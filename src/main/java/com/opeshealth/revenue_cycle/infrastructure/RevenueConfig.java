@@ -26,6 +26,9 @@ public class RevenueConfig {
     @org.springframework.beans.factory.annotation.Autowired private com.opeshealth.platform.application.AuditRecorder auditRecorder;
 
     @Bean @ConditionalOnMissingBean Clock revenueClock() { return Clock.systemUTC(); }
+    @Bean com.opeshealth.revenue_cycle.application.BillingPortalService billingPortalService(TenantScopedTransactions tx, JdbcTemplate jdbc, com.opeshealth.patient_access.application.PortalService portal) {
+        return new com.opeshealth.revenue_cycle.application.BillingPortalService(tx, new JdbcBillingPortalReads(jdbc), new PatientAccessPortalLinks(portal));
+    }
     @Bean @ConditionalOnMissingBean(IdempotencyKeys.class) IdempotencyKeys revenueIdempotencyKeys(JdbcTemplate jdbc) { return new JdbcIdempotencyKeys(jdbc); }
     @Bean @ConditionalOnMissingBean(com.opeshealth.platform.application.migration.MigrationRuns.class)
     com.opeshealth.platform.application.migration.MigrationRuns migrationRuns(JdbcTemplate jdbc) { return new com.opeshealth.platform.infrastructure.persistence.JdbcMigrationRuns(jdbc); }
@@ -75,6 +78,13 @@ public class RevenueConfig {
     com.opeshealth.revenue_cycle.application.ChargePostingService chargePostingService(TenantScopedTransactions tx, RevenueRepository repo, com.opeshealth.revenue_cycle.application.TariffRepository tariffs,
             com.opeshealth.revenue_cycle.application.CatalogueRepository catalogue, @Qualifier("revenuePatientDirectory") PatientDirectory dir, RevenueEvents events, Clock clock, @Value("${opes.revenue.invoice-start:81}") long invoiceStart) {
         return new com.opeshealth.revenue_cycle.application.ChargePostingService(tx, repo, tariffs, catalogue, dir, events, clock, invoiceStart).withAudit(auditRecorder);
+    }
+
+    /** C-14 (W5): tariff quote and charge reversal for the pharmacy confirm/undo flow (public API used by orders_medication). */
+    @Bean
+    com.opeshealth.revenue_cycle.application.ChargeAdjustmentService chargeAdjustmentService(TenantScopedTransactions tx, JdbcTemplate jdbc, com.opeshealth.revenue_cycle.application.TariffRepository tariffs,
+            com.opeshealth.revenue_cycle.application.CatalogueRepository catalogue, RevenueEvents events, Clock clock) {
+        return new com.opeshealth.revenue_cycle.application.ChargeAdjustmentService(tx, jdbc, tariffs, catalogue, events, clock).withAudit(auditRecorder);
     }
 
     @Bean com.opeshealth.revenue_cycle.application.PricingRepository pricingRepository(JdbcTemplate jdbc) { return new JdbcPricingRepository(jdbc); }
