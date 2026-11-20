@@ -3107,7 +3107,7 @@ def typed_staff_profiles(paths, schemas):
     eid = {"name": "employeeId", "in": "path", "required": True, "schema": s_("string")}
     ifm = {"name": "If-Match", "in": "header", "required": True, "schema": s_("string"), "description": "Profile version (ETag); 409 on mismatch"}
     idk = {"name": "Idempotency-Key", "in": "header", "required": False, "schema": s_("string")}
-    ifv = {"name": "If-Match", "in": "header", "required": True, "schema": s_("string"), "description": "Current version (ETag; 0 when not yet configured); 412 on mismatch"}
+    ifv = {"name": "If-Match", "in": "header", "required": True, "schema": s_("string"), "description": "Current version (ETag; 0 when not yet configured); 409 on mismatch"}
     img = {"content": {"image/jpeg": {"schema": s_("string", format="binary")}, "image/png": {"schema": s_("string", format="binary")}}}
     photo_body = {"required": True, "description": "JPEG or PNG, at most 2 MB and 4096 px per side; re-encoded server side (EXIF/GPS dropped).", **img}
     def o(oid, desc, params=(), body=None, ok=None, codes=("400", "403", "404", "409")):
@@ -3127,9 +3127,9 @@ def typed_staff_profiles(paths, schemas):
     paths[base + "/staff-profiles/{employeeId}/admin"] = {"put": o("updateStaffProfileAdmin", "admin or hr_payroll. Department, specialty, date of birth, licence, role code; a department change keeps the staff ID and is recorded. Audited.", [eid, ifm, idk], jbody("StaffProfileAdminRequest"), jok("200", "Updated", ref("StaffProfile")))}
     paths[base + "/staff-profiles/{employeeId}/assignment-history"] = {"get": o("getStaffAssignmentHistory", "admin or hr_payroll.", [eid], ok=jok("200", "History", ref("StaffAssignmentHistory")))}
     paths[base + "/staff-id-prefixes"] = {"get": o("listStaffIdPrefixes", "admin or hr_payroll. Effective role code -> prefix mapping (defaults + tenant overrides).", ok=jok("200", "Prefixes", ref("StaffIdPrefixList")))}
-    paths[base + "/staff-id-prefixes/{roleCode}"] = {"put": o("setStaffIdPrefix", "admin or hr_payroll. Applies to staff IDs issued from now on; issued IDs never change. Audited.", [{"name": "roleCode", "in": "path", "required": True, "schema": s_("string")}, ifv, idk], jbody("StaffIdPrefixRequest"), jok("200", "Prefixes", ref("StaffIdPrefixList")), codes=("400", "403", "404", "409", "412"))}
+    paths[base + "/staff-id-prefixes/{roleCode}"] = {"put": o("setStaffIdPrefix", "admin or hr_payroll. Applies to staff IDs issued from now on; issued IDs never change. Audited.", [{"name": "roleCode", "in": "path", "required": True, "schema": s_("string")}, ifv, idk], jbody("StaffIdPrefixRequest"), jok("200", "Prefixes", ref("StaffIdPrefixList")))}
     paths[base + "/staff-profile-settings"] = {"get": o("getStaffProfileSettings", "admin or hr_payroll.", ok=jok("200", "Settings", ref("StaffProfileSettings"))),
-        "put": o("saveStaffProfileSettings", "admin or hr_payroll. Licence-expiry reminder window to HR (1-365 days; no default). Audited.", [ifv, idk], body=jbody("StaffProfileSettingsRequest"), ok=jok("200", "Settings", ref("StaffProfileSettings")), codes=("400", "403", "404", "409", "412"))}
+        "put": o("saveStaffProfileSettings", "admin or hr_payroll. Licence-expiry reminder window to HR (1-365 days; no default). Audited.", [ifv, idk], body=jbody("StaffProfileSettingsRequest"), ok=jok("200", "Settings", ref("StaffProfileSettings")))}
 
 
 def typed_staff_shifts(paths, schemas):

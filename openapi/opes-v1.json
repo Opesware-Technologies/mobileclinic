@@ -20154,7 +20154,7 @@
             "schema": {
               "type": "string"
             },
-            "description": "Current version (ETag; 0 when not yet configured); 412 on mismatch"
+            "description": "Current version (ETag; 0 when not yet configured); 409 on mismatch"
           },
           {
             "name": "Idempotency-Key",
@@ -20186,9 +20186,6 @@
             "$ref": "#/components/responses/Problem"
           },
           "409": {
-            "$ref": "#/components/responses/Problem"
-          },
-          "412": {
             "$ref": "#/components/responses/Problem"
           },
           "default": {
@@ -20261,7 +20258,7 @@
             "schema": {
               "type": "string"
             },
-            "description": "Current version (ETag; 0 when not yet configured); 412 on mismatch"
+            "description": "Current version (ETag; 0 when not yet configured); 409 on mismatch"
           },
           {
             "name": "Idempotency-Key",
@@ -20293,9 +20290,6 @@
             "$ref": "#/components/responses/Problem"
           },
           "409": {
-            "$ref": "#/components/responses/Problem"
-          },
-          "412": {
             "$ref": "#/components/responses/Problem"
           },
           "default": {

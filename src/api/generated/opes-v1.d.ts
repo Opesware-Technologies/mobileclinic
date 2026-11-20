@@ -52946,7 +52946,7 @@ export interface operations {
         parameters: {
             query?: never;
             header: {
-                /** @description Current version (ETag; 0 when not yet configured); 412 on mismatch */
+                /** @description Current version (ETag; 0 when not yet configured); 409 on mismatch */
                 "If-Match": string;
                 "Idempotency-Key"?: string;
             };
@@ -52974,7 +52974,6 @@ export interface operations {
             403: components["responses"]["Problem"];
             404: components["responses"]["Problem"];
             409: components["responses"]["Problem"];
-            412: components["responses"]["Problem"];
             default: components["responses"]["Problem"];
         };
     };
@@ -53007,7 +53006,7 @@ export interface operations {
         parameters: {
             query?: never;
             header: {
-                /** @description Current version (ETag; 0 when not yet configured); 412 on mismatch */
+                /** @description Current version (ETag; 0 when not yet configured); 409 on mismatch */
                 "If-Match": string;
                 "Idempotency-Key"?: string;
             };
@@ -53033,7 +53032,6 @@ export interface operations {
             403: components["responses"]["Problem"];
             404: components["responses"]["Problem"];
             409: components["responses"]["Problem"];
-            412: components["responses"]["Problem"];
             default: components["responses"]["Problem"];
         };
     };

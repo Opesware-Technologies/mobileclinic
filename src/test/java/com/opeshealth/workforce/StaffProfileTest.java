@@ -273,10 +273,12 @@ class StaffProfileTest {
         // HR settings and prefixes need If-Match and return an ETag
         TenantContextHolder.set(ctx(t, "hr_payroll", "hr-x", "f2"));
         mvc.perform(put("/api/v1/workforce/staff-profile-settings").contentType("application/json").content("{\"licenseReminderDays\":20}")).andExpect(status().isBadRequest());
-        mvc.perform(put("/api/v1/workforce/staff-profile-settings").header("If-Match", "\"0\"").header("Idempotency-Key", "set-1").contentType("application/json")
-                .content("{\"licenseReminderDays\":20}")).andExpect(status().isOk()).andExpect(r -> assertThat(r.getResponse().getHeader("ETag")).isEqualTo("\"1\""));
-        mvc.perform(put("/api/v1/workforce/staff-profile-settings").header("If-Match", "\"0\"").contentType("application/json").content("{\"licenseReminderDays\":25}"))
-                .andExpect(status().isPreconditionFailed());
+        String etag = mvc.perform(get("/api/v1/workforce/staff-profile-settings")).andExpect(status().isOk()).andReturn().getResponse().getHeader("ETag");
+        long cur = Long.parseLong(etag.replace("\"", ""));
+        mvc.perform(put("/api/v1/workforce/staff-profile-settings").header("If-Match", etag).header("Idempotency-Key", "set-1").contentType("application/json")
+                .content("{\"licenseReminderDays\":20}")).andExpect(status().isOk()).andExpect(r -> assertThat(r.getResponse().getHeader("ETag")).isEqualTo("\"" + (cur + 1) + "\""));
+        mvc.perform(put("/api/v1/workforce/staff-profile-settings").header("If-Match", etag).contentType("application/json").content("{\"licenseReminderDays\":25}"))
+                .andExpect(status().isConflict());   // workforce maps a stale version to 409
         mvc.perform(put("/api/v1/workforce/staff-id-prefixes/cashier").contentType("application/json").content("{\"prefix\":\"CSH\"}")).andExpect(status().isBadRequest());
         mvc.perform(put("/api/v1/workforce/staff-id-prefixes/cashier").header("If-Match", "\"0\"").contentType("application/json").content("{\"prefix\":\"CSH\"}"))
                 .andExpect(status().isOk()).andExpect(r -> assertThat(r.getResponse().getHeader("ETag")).isEqualTo("\"1\""));
