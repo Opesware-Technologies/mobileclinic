@@ -20,7 +20,9 @@
   "clinician",
   "lab_technician",
   "pharmacist",
-  "triage_nurse"
+  "triage_nurse",
+  "cashier",
+  "radiographer"
  ],
  "GET /api/v1/adr-reporting/adr-reports": [
   "admin",
@@ -2710,7 +2712,9 @@
   "clinician",
   "lab_technician",
   "pharmacist",
-  "triage_nurse"
+  "triage_nurse",
+  "cashier",
+  "radiographer"
  ],
  "GET /api/v1/platform/roles": [
   "admin"
@@ -3959,6 +3963,76 @@
   "admin",
   "clinician"
  ],
+ "GET /api/v1/workforce/my-shifts": [
+  "admin",
+  "clinician",
+  "triage_nurse",
+  "pharmacist",
+  "cashier",
+  "lab_technician",
+  "radiographer",
+  "hr_payroll"
+ ],
+ "GET /api/v1/workforce/my-shifts/hours": [
+  "admin",
+  "clinician",
+  "triage_nurse",
+  "pharmacist",
+  "cashier",
+  "lab_technician",
+  "radiographer",
+  "hr_payroll"
+ ],
+ "GET /api/v1/workforce/my-shifts/today": [
+  "admin",
+  "clinician",
+  "triage_nurse",
+  "pharmacist",
+  "cashier",
+  "lab_technician",
+  "radiographer",
+  "hr_payroll"
+ ],
+ "GET /api/v1/workforce/my-shifts/{id}": [
+  "admin",
+  "clinician",
+  "triage_nurse",
+  "pharmacist",
+  "cashier",
+  "lab_technician",
+  "radiographer",
+  "hr_payroll"
+ ],
+ "GET /api/v1/workforce/my-shifts/{id}/swap-options": [
+  "admin",
+  "clinician",
+  "triage_nurse",
+  "pharmacist",
+  "cashier",
+  "lab_technician",
+  "radiographer",
+  "hr_payroll"
+ ],
+ "GET /api/v1/workforce/my-time-off": [
+  "admin",
+  "clinician",
+  "triage_nurse",
+  "pharmacist",
+  "cashier",
+  "lab_technician",
+  "radiographer",
+  "hr_payroll"
+ ],
+ "GET /api/v1/workforce/my-unavailability": [
+  "admin",
+  "clinician",
+  "triage_nurse",
+  "pharmacist",
+  "cashier",
+  "lab_technician",
+  "radiographer",
+  "hr_payroll"
+ ],
  "GET /api/v1/workforce/pay-changes": [
   "admin",
   "hr_payroll"
@@ -4039,6 +4113,36 @@
  "GET /api/v1/workforce/payslips/{payslipId}/adjustments": [
   "accountant",
   "admin",
+  "hr_payroll"
+ ],
+ "GET /api/v1/workforce/shift-self-service-config": [
+  "admin",
+  "clinician",
+  "triage_nurse",
+  "pharmacist",
+  "cashier",
+  "lab_technician",
+  "radiographer",
+  "hr_payroll"
+ ],
+ "GET /api/v1/workforce/shift-swaps": [
+  "admin",
+  "clinician",
+  "triage_nurse",
+  "pharmacist",
+  "cashier",
+  "lab_technician",
+  "radiographer",
+  "hr_payroll"
+ ],
+ "GET /api/v1/workforce/shift-swaps/{id}": [
+  "admin",
+  "clinician",
+  "triage_nurse",
+  "pharmacist",
+  "cashier",
+  "lab_technician",
+  "radiographer",
   "hr_payroll"
  ],
  "GET /api/v1/workforce/staff-credentials": [
@@ -4134,6 +4238,14 @@
  "GET /api/v1/workforce/staff-shifts/{id}": [
   "admin",
   "clinician",
+  "hr_payroll"
+ ],
+ "GET /api/v1/workforce/staff-unavailability": [
+  "admin",
+  "hr_payroll"
+ ],
+ "GET /api/v1/workforce/time-off-requests": [
+  "admin",
   "hr_payroll"
  ],
  "PATCH /api/v1/analytics-bi/records/{id}": [
@@ -6581,6 +6693,76 @@
  "POST /api/v1/workforce/migrations/staff-shifts": [
   "admin"
  ],
+ "POST /api/v1/workforce/my-shifts/{id}/clock-in": [
+  "admin",
+  "clinician",
+  "triage_nurse",
+  "pharmacist",
+  "cashier",
+  "lab_technician",
+  "radiographer",
+  "hr_payroll"
+ ],
+ "POST /api/v1/workforce/my-shifts/{id}/clock-out": [
+  "admin",
+  "clinician",
+  "triage_nurse",
+  "pharmacist",
+  "cashier",
+  "lab_technician",
+  "radiographer",
+  "hr_payroll"
+ ],
+ "POST /api/v1/workforce/my-shifts/{id}/swap-requests": [
+  "admin",
+  "clinician",
+  "triage_nurse",
+  "pharmacist",
+  "cashier",
+  "lab_technician",
+  "radiographer",
+  "hr_payroll"
+ ],
+ "POST /api/v1/workforce/my-time-off": [
+  "admin",
+  "clinician",
+  "triage_nurse",
+  "pharmacist",
+  "cashier",
+  "lab_technician",
+  "radiographer",
+  "hr_payroll"
+ ],
+ "POST /api/v1/workforce/my-time-off/{id}/cancellation": [
+  "admin",
+  "clinician",
+  "triage_nurse",
+  "pharmacist",
+  "cashier",
+  "lab_technician",
+  "radiographer",
+  "hr_payroll"
+ ],
+ "POST /api/v1/workforce/my-unavailability": [
+  "admin",
+  "clinician",
+  "triage_nurse",
+  "pharmacist",
+  "cashier",
+  "lab_technician",
+  "radiographer",
+  "hr_payroll"
+ ],
+ "POST /api/v1/workforce/my-unavailability/{id}/withdrawal": [
+  "admin",
+  "clinician",
+  "triage_nurse",
+  "pharmacist",
+  "cashier",
+  "lab_technician",
+  "radiographer",
+  "hr_payroll"
+ ],
  "POST /api/v1/workforce/pay-changes/{id}/approve": [
   "admin",
   "hr_payroll"
@@ -6645,6 +6827,44 @@
   "admin",
   "hr_payroll"
  ],
+ "POST /api/v1/workforce/shift-swaps/{id}/acceptance": [
+  "admin",
+  "clinician",
+  "triage_nurse",
+  "pharmacist",
+  "cashier",
+  "lab_technician",
+  "radiographer",
+  "hr_payroll"
+ ],
+ "POST /api/v1/workforce/shift-swaps/{id}/approval": [
+  "admin",
+  "hr_payroll"
+ ],
+ "POST /api/v1/workforce/shift-swaps/{id}/cancellation": [
+  "admin",
+  "clinician",
+  "triage_nurse",
+  "pharmacist",
+  "cashier",
+  "lab_technician",
+  "radiographer",
+  "hr_payroll"
+ ],
+ "POST /api/v1/workforce/shift-swaps/{id}/declination": [
+  "admin",
+  "clinician",
+  "triage_nurse",
+  "pharmacist",
+  "cashier",
+  "lab_technician",
+  "radiographer",
+  "hr_payroll"
+ ],
+ "POST /api/v1/workforce/shift-swaps/{id}/rejection": [
+  "admin",
+  "hr_payroll"
+ ],
  "POST /api/v1/workforce/staff-credentials": [
   "admin",
   "hr_payroll"
@@ -6678,6 +6898,14 @@
   "hr_payroll"
  ],
  "POST /api/v1/workforce/staff-shifts/{id}/start": [
+  "admin",
+  "hr_payroll"
+ ],
+ "POST /api/v1/workforce/time-off-requests/{id}/approval": [
+  "admin",
+  "hr_payroll"
+ ],
+ "POST /api/v1/workforce/time-off-requests/{id}/rejection": [
   "admin",
   "hr_payroll"
  ],
@@ -7016,7 +7244,9 @@
   "clinician",
   "lab_technician",
   "pharmacist",
-  "triage_nurse"
+  "triage_nurse",
+  "cashier",
+  "radiographer"
  ],
  "PUT /api/v1/platform/roles/{roleKey}/permissions/{code}": [
   "admin"
@@ -7155,6 +7385,10 @@
   "hr_payroll"
  ],
  "PUT /api/v1/workforce/pay-scales/{gradeCode}": [
+  "admin",
+  "hr_payroll"
+ ],
+ "PUT /api/v1/workforce/shift-self-service-config": [
   "admin",
   "hr_payroll"
  ],

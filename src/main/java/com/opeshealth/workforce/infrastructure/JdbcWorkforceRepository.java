@@ -304,9 +304,9 @@ public class JdbcWorkforceRepository implements WorkforceRepository {
     }
 
     // ---- shifts ----------------------------------------------------------------------------------------------------------
-    private static final String SH = "id, facility_id, user_id, user_name, start_time, end_time, role, assigned_area, status, created_by_actor, created_at, version";
+    static final String SH = "id, facility_id, user_id, user_name, start_time, end_time, role, assigned_area, status, created_by_actor, created_at, version";
 
-    private static Shift shift(ResultSet rs, int n) throws SQLException {
+    static Shift shift(ResultSet rs, int n) throws SQLException {
         return new Shift(rs.getString("id"), rs.getString("facility_id"), rs.getString("user_id"), rs.getString("user_name"), rs.getTimestamp("start_time").toInstant(), rs.getTimestamp("end_time").toInstant(), rs.getString("role"),
                 rs.getString("assigned_area"), ShiftStatus.fromDb(rs.getString("status")), rs.getString("created_by_actor"), rs.getTimestamp("created_at").toInstant(), rs.getLong("version"));
     }
@@ -329,7 +329,7 @@ public class JdbcWorkforceRepository implements WorkforceRepository {
 
     @Override
     public boolean overlappingShiftExists(String t, String userId, Instant start, Instant end) {
-        Integer n = jdbc.queryForObject("select count(*) from workforce.shift where tenant_id = ? and user_id = ? and status <> 'absent' and tstzrange(start_time, end_time) && tstzrange(?::timestamptz, ?::timestamptz)", Integer.class, t, userId, ts(start), ts(end));
+        Integer n = jdbc.queryForObject("select count(*) from workforce.shift where tenant_id = ? and user_id = ? and status not in ('absent', 'reassigned') and tstzrange(start_time, end_time) && tstzrange(?::timestamptz, ?::timestamptz)", Integer.class, t, userId, ts(start), ts(end));
         return n != null && n > 0;
     }
 

@@ -7,6 +7,7 @@ import { useI18n } from '../../../src/i18n';
 import { Avatar, Grid, Hero, HeroPill, Row, Screen, Section, Stat } from '../../../src/ui/components';
 import { tileRoute, TileStat, UnavailableTiles } from '../../../src/ui/DashboardTiles';
 import { SyncBanner } from '../../../src/ui/SyncBanner';
+import { TodayShiftTile } from '../../../src/shifts/ui';
 import { headerFacility } from '../../../src/shell/api';
 import { useFacilityNames } from '../../../src/shell/hooks';
 
@@ -46,6 +47,7 @@ export default function Dashboard() {
         right={<HeroPill icon={online ? (waiting ? 'cloud-upload-outline' : 'cloud-done-outline') : 'cloud-offline-outline'} text={online ? (waiting ? `${waiting} ${t('syncPending')}` : t('online')) : t('offline')} />} />}
       onRefresh={refetchAll} refreshing={false} footer>
       <SyncBanner />
+      <TodayShiftTile />
       <Grid>
         {dash.data?.tiles.map((tile) => <TileStat key={tile.key} tile={tile} onPress={tileRoute(tile.key) ? () => router.push(tileRoute(tile.key)!) : undefined} />)}
         {legacy ? <>
