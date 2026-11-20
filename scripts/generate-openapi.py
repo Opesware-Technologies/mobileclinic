@@ -7861,6 +7861,124 @@ def typed_w4_sensitive_reads(paths, schemas):
                 "parameters": [idp], "requestBody": jbody("SensitiveCategoryRequest"), "responses": {**jok("200", "Saved", ref("SensitiveCategory")), "400": P, "403": P, "409": P, "default": P}}}
 
 
+def typed_audit_trail(paths, schemas):
+    """feat/audit-trail: structured audit fields, activity history (audit + read log), audit settings, patient access log, Health Chat disclosure log and
+    reports, client telemetry. Roles are checked before any parameter or body is used."""
+    s_ = lambda t, **k: {"type": t, **k}
+    nul = lambda t, **k: {"type": [t, "null"], **k}
+    arr = lambda items: {"type": "array", "items": items}
+    P = {"$ref": "#/components/responses/Problem"}
+    idp = {"$ref": "#/components/parameters/IdempotencyKeyRequired"}
+    cl = [{"$ref": "#/components/parameters/Cursor"}, {"$ref": "#/components/parameters/Limit"}]
+    q = lambda n, d=None, **k: {"name": n, "in": "query", "schema": s_("string", **k), **({"description": d} if d else {})}
+    pp = lambda n: {"name": n, "in": "path", "required": True, "schema": s_("string", maxLength=200)}
+    new_actions = ["CHAT_CREATE", "CHAT_SEND", "CHAT_ACK", "CHAT_HIDE", "CHAT_MEMBER_ADD", "CHAT_ESCALATE", "CHAT_SAVE_TO_CHART", "CHAT_SHARE_PATIENT_DATA", "CHAT_DISCLOSURE_RESOLVE",
+                   "CHAT_SCREENSHOT_DETECTED", "BREAK_GLASS_ACCESS", "RESULT_ACK", "WORKLIST_START", "WORKLIST_COMPLETE", "WORKLIST_REASSIGN", "LOGIN_FAILED", "ACCOUNT_LOCKED",
+                   "TOKEN_REUSE_DETECTED", "DEVICE_REGISTER", "DEVICE_REMOVE", "SESSION_SWITCH_USER", "EMERGENCY_BROADCAST", "EMERGENCY_ACK", "HANDOFF_PAIR_REQUEST", "HANDOFF_PAIR_CLAIM",
+                   "HANDOFF_PAIR_APPROVE", "HANDOFF_PAIR_DENY", "HANDOFF_TRANSFER_SEND", "HANDOFF_TRANSFER_ACCEPT", "DEVICE_LINK_REVOKE",
+                   "CLOCK_IN_SHIFT", "CLOCK_OUT_SHIFT", "REQUEST_SHIFT_SWAP", "RESPOND_SHIFT_SWAP", "APPROVE_SHIFT_SWAP", "REJECT_SHIFT_SWAP", "CANCEL_SHIFT_SWAP",
+                   "REQUEST_TIME_OFF", "DECIDE_TIME_OFF", "CANCEL_TIME_OFF", "RECORD_UNAVAILABILITY", "WITHDRAW_UNAVAILABILITY", "CREATE_PAYROLL_RUN", "SUBMIT_PAYROLL_RUN",
+                   "APPROVE_PAYROLL_RUN", "REJECT_PAYROLL_RUN", "PAY_PAYROLL_RUN", "ADD_PAYROLL_ADJUSTMENT", "REMOVE_PAYROLL_ADJUSTMENT"]
+    ae = schemas["AuditEntry"]["properties"]
+    for a in new_actions:
+        if a not in ae["action"]["enum"]: ae["action"]["enum"].append(a)
+    ae["hashVersion"] = s_("integer", enum=[1, 2], description="1 = original canonical form; 2 = also covers before/after/purpose/deviceId/appVersion/clientTime")
+    ae["before"] = nul("string", description="JSON object: changed fields before (ids and codes only)")
+    ae["after"] = nul("string", description="JSON object: changed fields after (ids and codes only)")
+    ae["purpose"] = nul("string", maxLength=500, description="Stated purpose (required for BREAK_GLASS_ACCESS)")
+    ae["deviceId"] = nul("string"); ae["appVersion"] = nul("string"); ae["clientTime"] = nul("string", format="date-time")
+
+    tag, prod = ["governance"], "platform-governance"
+    who = "Roles: admin, auditor (checked first). Flag api.governance. "
+    schemas["AuditActivityItem"] = {"type": "object", "required": ["source", "id", "at", "action", "actorId"], "properties": {
+        "source": s_("string", enum=["audit", "read"]), "id": s_("string"), "at": s_("string", format="date-time"), "action": s_("string", description="Audit action, or READ_RECORD for a sensitive read"),
+        "actorId": s_("string"), "actorRoles": nul("string"), "facilityId": nul("string"), "entityId": nul("string"), "patientId": nul("string"), "recordKind": nul("string"),
+        "access": nul("string", enum=["view", "list", None]), "status": nul("string"), "details": nul("string"), "sequence": nul("integer", format="int64"), "before": nul("string"),
+        "after": nul("string"), "purpose": nul("string"), "deviceId": nul("string"), "appVersion": nul("string"), "clientTime": nul("string", format="date-time")}}
+    schemas["AuditActivityPage"] = {"type": "object", "required": ["items"], "properties": {"items": arr(ref("AuditActivityItem")), "nextCursor": nul("string")}}
+    afilt = [q("from", "ISO instant, inclusive", format="date-time"), q("to", "ISO instant, exclusive", format="date-time"), q("action", "Comma-separated actions; READ_RECORD selects sensitive reads"),
+             q("source", enum=["all", "audit", "read"]), q("format", "csv: up to 1000 rows as text/csv (next page in X-Next-Cursor), audited EXPORT_DATA", enum=["json", "csv"])] + cl
+    csvok = {"200": {"description": "Page (JSON) or CSV export", "content": {"application/json": {"schema": ref("AuditActivityPage")}, "text/csv": {"schema": s_("string")}}}}
+    paths["/api/v1/governance/audit/entities/{type}/{id}/activity"] = {"get": {"tags": tag, "operationId": "getEntityActivity", "x-opes-product": prod,
+        "description": who + "One entity's timeline merging the hash-chained audit trail and the sensitive-read log, newest first. type patient also matches reads of the patient's records. Caller's facilities only.",
+        "parameters": [{"name": "type", "in": "path", "required": True, "schema": s_("string", pattern="^[a-z][a-z0-9_]{1,39}$")}, pp("id")] + afilt,
+        "responses": {**csvok, "400": P, "403": P, "404": P, "default": P}}}
+    paths["/api/v1/governance/audit/actors/{actorId}/activity"] = {"get": {"tags": tag, "operationId": "getActorActivity", "x-opes-product": prod,
+        "description": who + "Everything one actor did or viewed (audit trail + sensitive-read log), newest first, caller's facilities only.", "parameters": [pp("actorId")] + afilt,
+        "responses": {**csvok, "400": P, "403": P, "404": P, "default": P}}}
+    schemas["AuditSettings"] = {"type": "object", "required": ["patientAccessLogVisible", "version"], "properties": {"patientAccessLogVisible": s_("boolean"), "updatedBy": nul("string"),
+        "updatedAt": nul("string", format="date-time"), "version": s_("integer")}}
+    schemas["AuditSettingsRequest"] = {"type": "object", "required": ["patientAccessLogVisible"], "properties": {"patientAccessLogVisible": s_("boolean", description="Patients see who viewed their record (role, facility, time). Default false")}}
+    ifm = {"name": "If-Match", "in": "header", "required": True, "schema": s_("string"), "description": "Current version (0 = never set)"}
+    paths["/api/v1/governance/audit/settings"] = {
+        "get": {"tags": tag, "operationId": "getAuditSettings", "x-opes-product": prod, "description": who + "ETag = version.", "responses": {**jok("200", "Settings", ref("AuditSettings")), "403": P, "404": P, "default": P}},
+        "put": {"tags": tag, "operationId": "putAuditSettings", "x-opes-product": prod, "description": "Roles: admin. If-Match. Audited (before/after).", "parameters": [ifm], "requestBody": jbody("AuditSettingsRequest"),
+                "responses": {**jok("200", "Saved", ref("AuditSettings")), "400": P, "403": P, "404": P, "409": P, "default": P}}}
+    schemas["ChatDisclosure"] = {"type": "object", "required": ["id", "facilityId", "conversationId", "messageId", "discloserActor", "recipientActor", "patientId", "itemType", "purposeCode", "sharedAt", "resolutionStatus"], "properties": {
+        "id": s_("string", format="uuid"), "facilityId": s_("string"), "conversationId": s_("string"), "messageId": s_("string"), "discloserActor": s_("string"), "discloserRole": nul("string"),
+        "recipientActor": s_("string"), "recipientRole": nul("string"), "patientId": s_("string"), "itemType": s_("string", description="Quoted item type, or conversation_context"), "itemId": nul("string"),
+        "purposeCode": s_("string"), "purposeText": nul("string"), "sharedAt": s_("string", format="date-time"), "deliveredAt": nul("string", format="date-time"), "firstViewedAt": nul("string", format="date-time"),
+        "acknowledgedAt": nul("string", format="date-time"), "resolutionStatus": s_("string", enum=["open", "resolved", "not_needed"]), "resolvedAt": nul("string", format="date-time"), "resolvedBy": nul("string"),
+        "resolutionNote": nul("string")}}
+    schemas["ChatDisclosurePage"] = {"type": "object", "required": ["items"], "properties": {"items": arr(ref("ChatDisclosure")), "nextCursor": nul("string")}}
+    dfilt = [q("from", format="date-time"), q("to", format="date-time"), q("purpose"), q("status", enum=["open", "resolved", "not_needed"]), q("format", enum=["json", "csv"])] + cl
+    dok = {"200": {"description": "Page (JSON) or CSV export (audited EXPORT_DATA)", "content": {"application/json": {"schema": ref("ChatDisclosurePage")}, "text/csv": {"schema": s_("string")}}}}
+    ddesc = who + "Health Chat disclosure log: whose data was shared with whom, when, why, and whether the purpose was resolved. Caller's facilities only. "
+    paths["/api/v1/governance/disclosures"] = {"get": {"tags": tag, "operationId": "listChatDisclosures", "x-opes-product": prod, "description": ddesc,
+        "parameters": [q("practitionerId", "Discloser or recipient"), q("patientId")] + dfilt, "responses": {**dok, "400": P, "403": P, "404": P, "default": P}}}
+    paths["/api/v1/governance/patients/{patientId}/disclosures"] = {"get": {"tags": tag, "operationId": "listPatientChatDisclosures", "x-opes-product": prod, "description": ddesc,
+        "parameters": [pp("patientId"), q("practitionerId")] + dfilt, "responses": {**dok, "400": P, "403": P, "404": P, "default": P}}}
+    paths["/api/v1/governance/actors/{actorId}/disclosures"] = {"get": {"tags": tag, "operationId": "listActorChatDisclosures", "x-opes-product": prod, "description": ddesc + "Actor = discloser or recipient.",
+        "parameters": [pp("actorId"), q("patientId")] + dfilt, "responses": {**dok, "400": P, "403": P, "404": P, "default": P}}}
+    schemas["PatientAccessLogItem"] = {"type": "object", "required": ["at", "kind"], "properties": {"at": s_("string", format="date-time"), "kind": s_("string", enum=["viewed", "recorded", "shared"]),
+        "role": nul("string"), "facilityId": nul("string"), "purposeCode": nul("string"), "resolution": nul("string")}}
+    schemas["PatientAccessLogPage"] = {"type": "object", "required": ["items"], "properties": {"items": arr(ref("PatientAccessLogItem")), "nextCursor": nul("string")}}
+    paths["/api/v1/patient-access/portal/patients/{id}/access-log"] = {"get": {"tags": ["patient_access"], "operationId": "getMyPatientAccessLog", "x-opes-product": "patient-health-id",
+        "description": "Role patient, linked to the patient. Who viewed or recorded on my record and with whom it was shared in Health Chats: role, facility and time only, never staff names or ids. "
+        "404 unless the tenant setting patient_access_log_visible is on (default off). Flag api.patient_access.", "parameters": [{"name": "id", "in": "path", "required": True, "schema": s_("string")}] + cl,
+        "responses": {**jok("200", "Page", ref("PatientAccessLogPage")), "400": P, "403": P, "404": P, "default": P}}}
+    schemas["ClientTelemetryRequest"] = {"type": "object", "required": ["eventType", "deviceId", "appVersion"], "additionalProperties": False, "properties": {
+        "eventType": s_("string", enum=["push_opened", "ota_applied", "app_version", "screenshot_detected"]), "deviceId": s_("string", pattern="^[A-Za-z0-9._:-]{1,128}$"),
+        "appVersion": s_("string", pattern="^[A-Za-z0-9.+_-]{1,40}$"), "platform": s_("string", enum=["ios", "android"]), "clientTime": s_("string", format="date-time"),
+        "messageKey": s_("string", pattern="^[a-z][a-z0-9_.]{0,79}$", description="push_opened only"), "updateId": s_("string", pattern="^[A-Za-z0-9-]{1,64}$", description="ota_applied only (required)"),
+        "runtimeVersion": s_("string", pattern="^[A-Za-z0-9.+_-]{1,40}$", description="ota_applied only (required)"), "channel": s_("string", pattern="^[a-z0-9_.-]{1,40}$", description="ota_applied only (required)"),
+        "screen": s_("string", pattern="^[a-z0-9_./-]{1,80}$", description="screenshot_detected only (required)"), "conversationId": s_("string", pattern="^[A-Za-z0-9_:-]{1,120}$", description="screenshot_detected only")}}
+    schemas["ClientTelemetryAccepted"] = {"type": "object", "required": ["id", "eventType", "receivedAt"], "properties": {"id": s_("string", format="uuid"), "eventType": s_("string"), "receivedAt": s_("string", format="date-time")}}
+    paths["/api/v1/platform/my-telemetry"] = {"post": {"tags": ["mobile_practitioner"], "operationId": "postMyTelemetry",
+        "description": "Any staff role or patient; the caller's OWN registered device only (404 otherwise). Flag api.mobile_practitioner. Strict per-type schema, no free text; rate-limited per actor (429). "
+        "Stored as source=client, NOT in the audit hash chain; screenshot_detected is also audited as CHAT_SCREENSHOT_DETECTED. Idempotent on the key (replay 200).",
+        "parameters": [idp], "requestBody": jbody("ClientTelemetryRequest"), "responses": {**jok("201", "Accepted", ref("ClientTelemetryAccepted")), **jok("200", "Replay", ref("ClientTelemetryAccepted")),
+        "400": P, "403": P, "404": P, "409": P, "429": P, "default": P}}}
+    sr = paths["/api/v1/platform/sensitive-reads"]["get"]
+    sr["description"] = sr["description"].replace("Roles: admin, platform_admin. ", "Roles: admin, platform_admin, auditor. ")
+    cm = "/api/v1/patient-engagement/clinical-messaging"
+    sc = {"tags": ["patient_engagement"], "x-opes-product": "patient-messaging"}
+    cmr = "Roles admin, clinician, triage_nurse, pharmacist, lab_technician, radiographer, cashier (checked first). Flag api.secure_comms. "
+    send = schemas["CmSendRequest"]["properties"]
+    send["purposeCode"] = nul("string", pattern="^[a-z_]{2,40}$", description="Required (400 otherwise) when the message shares patient data: a quoted item of a patient, or any message in a patient conversation. A code of the tenant purpose list")
+    send["purposeText"] = nul("string", maxLength=500, description="Optional free text (required for codes that say so, e.g. other); kept in the disclosure log only, the audit chain records its length and SHA-256")
+    schemas["CmDisclosure"] = {"type": "object", "required": ["id", "recipientActor", "patientId", "itemType", "purposeCode", "sharedAt", "resolutionStatus"], "properties": {"id": s_("string"),
+        "recipientActor": s_("string"), "recipientRole": nul("string"), "patientId": s_("string"), "itemType": s_("string"), "itemId": nul("string"), "purposeCode": s_("string"), "sharedAt": s_("string", format="date-time"),
+        "deliveredAt": nul("string", format="date-time"), "firstViewedAt": nul("string", format="date-time"), "acknowledgedAt": nul("string", format="date-time"),
+        "resolutionStatus": s_("string", enum=["open", "resolved", "not_needed"]), "resolvedAt": nul("string", format="date-time"), "resolvedBy": nul("string")}}
+    schemas["CmDisclosureList"] = {"type": "object", "required": ["items"], "properties": {"items": arr(ref("CmDisclosure"))}}
+    schemas["CmResolutionRequest"] = {"type": "object", "properties": {"status": s_("string", enum=["resolved", "not_needed"]), "note": nul("string", maxLength=500)}}
+    schemas["CmPurpose"] = {"type": "object", "required": ["code", "label", "requiresText", "active"], "properties": {"code": s_("string", pattern="^[a-z_]{2,40}$"), "label": s_("string", maxLength=120),
+        "requiresText": s_("boolean"), "active": s_("boolean")}}
+    schemas["CmPurposes"] = {"type": "object", "required": ["purposes", "version", "configured"], "properties": {"purposes": arr(ref("CmPurpose")), "version": s_("integer"), "configured": s_("boolean")}}
+    schemas["CmPurposesRequest"] = {"type": "object", "required": ["purposes"], "properties": {"purposes": {"type": "array", "minItems": 1, "maxItems": 30, "items": ref("CmPurpose")}}}
+    paths[cm + "/messages/{id}/disclosures/resolution"] = {"post": {**sc, "operationId": "resolveMessagingDisclosure", "description": cmr + "The sender (every recipient row) or a recipient (own row) marks the purpose "
+        "of a patient-data share resolved or not needed, optional note. Members only (404). 409 when already resolved. Audited CHAT_DISCLOSURE_RESOLVE.",
+        "parameters": [{"name": "id", "in": "path", "required": True, "schema": s_("string")}], "requestBody": {"required": False, "content": {"application/json": {"schema": ref("CmResolutionRequest")}}},
+        "responses": {**jok("200", "Disclosures of the message", ref("CmDisclosureList")), "400": P, "403": P, "404": P, "409": P, "default": P}}}
+    paths[cm + "/disclosure-purposes"] = {
+        "get": {**sc, "operationId": "getMessagingDisclosurePurposes", "description": cmr + "The purpose list senders choose from (tenant list, or the built-in one). ETag = version.",
+                "responses": {**jok("200", "Purposes", ref("CmPurposes")), "403": P, "404": P, "default": P}},
+        "put": {**sc, "operationId": "putMessagingDisclosurePurposes", "description": "Admin only. Replaces the tenant purpose list. If-Match (0 = never configured). Audited.",
+                "parameters": [{"name": "If-Match", "in": "header", "required": True, "schema": s_("string")}], "requestBody": jbody("CmPurposesRequest"),
+                "responses": {**jok("200", "Saved", ref("CmPurposes")), "400": P, "403": P, "404": P, "409": P, "default": P}}}
+
+
 def typed_w4_money_rules(paths, schemas):
     """W4 (D1110-D1119): money rules. Off-list price refusal with a supervisor override, manual mobile-money proof and finance reconciliation, refunds with dual control, per-tenant switch. No value is defined here."""
     s_ = lambda t, **k: {"type": t, **k}
@@ -8297,6 +8415,7 @@ def build():
     typed_g1_flow(paths, schemas)
     typed_w4_billing_standing(paths, schemas)
     typed_w4_sensitive_reads(paths, schemas)
+    typed_audit_trail(paths, schemas)
     typed_op_registers(paths, schemas)
     typed_registers(paths, schemas)
     typed_w1_rx(paths, schemas)

@@ -68,6 +68,9 @@ class ClinicalMessagingTest {
     private static ClinicalMessagingService svc;
     private static PortalInboxService portal;
     private static MockMvc mvc;
+    private static MockMvc reportsMvc;
+    private static RlsTenantScopedTransactions TX;
+    private static com.opeshealth.patient_engagement.application.messaging.ChatDisclosureReports reports;
     private static final List<String> AUDITED = new CopyOnWriteArrayList<>();
     private static final List<String> READS = new CopyOnWriteArrayList<>();
     private static final List<String> PUSHED = new CopyOnWriteArrayList<>();
@@ -102,11 +105,12 @@ class ClinicalMessagingTest {
         try (Connection c = pg.getPostgresDatabase().getConnection(); Statement s = c.createStatement()) {
             s.execute("CREATE ROLE cm_login LOGIN PASSWORD 'x' IN ROLE opes_app NOSUPERUSER NOBYPASSRLS");
             s.execute("INSERT INTO platform.tenants (tenant_id, display_name) SELECT 'ten_m' || g, 'M' || g FROM generate_series(1, 3) g");
-            s.execute("INSERT INTO platform.tenant_feature_flags (tenant_id, flag, enabled) VALUES ('ten_m1','api.secure_comms',true), ('ten_m1','api.diagnostics',true)");
+            s.execute("INSERT INTO platform.tenant_feature_flags (tenant_id, flag, enabled) VALUES ('ten_m1','api.secure_comms',true), ('ten_m1','api.diagnostics',true), ('ten_m1','api.governance',true)");
         }
         DriverManagerDataSource ds = new DriverManagerDataSource(pg.getJdbcUrl("cm_login", "postgres"), "cm_login", "x");
         app = new JdbcTemplate(ds);
         var tx = new RlsTenantScopedTransactions(new DataSourceTransactionManager(ds), app);
+        TX = tx;
         var flags = new JdbcTenantFeatureFlags(tx, app);
         AuditRecorder rec = (ctx, fac, action, entity, details) -> AUDITED.add(action + "|" + entity + "|" + details);
         PatientReadAudit reads = (ctx, r) -> READS.add(ctx.actorId() + "|" + r.recordKind() + "|" + r.recordId() + "|" + r.purpose());
@@ -134,7 +138,12 @@ class ClinicalMessagingTest {
         };
         svc = new ClinicalMessagingService(tx, new com.opeshealth.patient_engagement.infrastructure.JdbcClinicalMessagingRepository(app), new JdbcSecureCommsRepository(app), patients, quotes,
                 new JdbcIdempotencyKeys(app), clock).withAudit(rec).withPush((ctx, actors, key) -> PUSHED.add(key + "|" + String.join(",", actors)))
-                .withChart((ctx, patientId, text, key) -> "note-" + patientId).withStaff(STAFF);
+                .withChart((ctx, patientId, text, key) -> "note-" + patientId).withStaff(STAFF).withDisclosures(new com.opeshealth.patient_engagement.infrastructure.JdbcChatDisclosures(app));
+        reports = new com.opeshealth.patient_engagement.application.messaging.ChatDisclosureReports(tx, new com.opeshealth.patient_engagement.infrastructure.JdbcChatDisclosures(app));
+        var govAudit = new com.opeshealth.governance.application.AuditService(tx, new com.opeshealth.governance.infrastructure.JdbcAuditRepository(app), Clock.systemUTC());
+        var activity = new com.opeshealth.governance.application.AuditActivityService(govAudit, new com.opeshealth.platform.application.SensitiveReadAudit(tx, app, new JdbcIdempotencyKeys(app), Clock.systemUTC()));
+        reportsMvc = MockMvcBuilders.standaloneSetup(new com.opeshealth.governance.api.DisclosureReportsController(reports, activity, flags))
+                .setControllerAdvice(new com.opeshealth.governance.api.GovernanceProblemAdvice()).build();
         PortalLinks links = new PortalLinks() {
             public void requireLinked(TenantContext ctx, String patientId) { if (!patientId.equals(LINKS.get(ctx.actorId()))) throw new EngagementException(Kind.NOT_FOUND, "patient not found"); }
             public String requireLinkedFacility(TenantContext ctx, String patientId) { requireLinked(ctx, patientId); return "pat1".equals(patientId) ? "f1" : "f2"; }
@@ -247,14 +256,14 @@ class ClinicalMessagingTest {
         assertThat(d.members()).extracting(m -> m.actorId()).contains("dr-cardio");
         assertThat(fail(() -> svc.send(doc, d.conversation().id(), new SendInput(null, "routine", "consult_request", Map.of("question", "q"), null), key())).kind()).isEqualTo(Kind.INVALID);
         assertThat(fail(() -> svc.send(doc, d.conversation().id(), new SendInput(null, "routine", "sbar", Map.of("situation", "s", "recommendation", "r", "bogus", "x"), null), key())).kind()).isEqualTo(Kind.INVALID);
-        var v = svc.send(doc, d.conversation().id(), new SendInput(null, "routine", "consult_request", Map.of("question", "Synthetic: rate control?", "urgency", "urgent", "reason", "Synthetic AF"), null), key());
+        var v = svc.send(doc, d.conversation().id(), new SendInput(null, "routine", "consult_request", Map.of("question", "Synthetic: rate control?", "urgency", "urgent", "reason", "Synthetic AF"), null, "consult", null), key());
         assertThat(v.message().priority()).isEqualTo("urgent");            // the consult urgency raises the priority
         assertThat(v.message().requiresAck()).isTrue();
         assertThat(v.fields()).containsEntry("question", "Synthetic: rate control?");
         // save to chart: clinician only, patient conversation, once
         var charted = svc.saveToChart(doc, v.message().id(), key());
         assertThat(charted.message().chartedNoteId()).isEqualTo("note-pat1");
-        assertThat(AUDITED).anyMatch(a -> a.startsWith("UPDATE_PATIENT|pat1|") && a.contains(v.message().id()));
+        assertThat(AUDITED).anyMatch(a -> a.startsWith("CHAT_SAVE_TO_CHART|pat1|") && a.contains(v.message().id()));
         assertThat(fail(() -> svc.saveToChart(doc, v.message().id(), key())).kind()).isEqualTo(Kind.CONFLICT);
         assertThat(fail(() -> svc.saveToChart(ctx("rn-c", "triage_nurse", "f1"), v.message().id(), key())).kind()).isEqualTo(Kind.FORBIDDEN);
     }
@@ -265,7 +274,7 @@ class ClinicalMessagingTest {
         var cashier = ctx("cash-q", "cashier", "f1");
         var otherFacilityDoc = ctx("dr-q2", "clinician", "f2");
         var d = svc.create(doc, new ConversationInput("group", "Synthetic team", null, null, null, null, members("cash-q", "dr-q2")), key());
-        var sent = svc.send(doc, d.conversation().id(), new SendInput("see result", "routine", null, null, List.of(new RefInput("lab_result", "lab1"))), key());
+        var sent = svc.send(doc, d.conversation().id(), new SendInput("see result", "routine", null, null, List.of(new RefInput("lab_result", "lab1")), "result_review", null), key());
         assertThat(sent.message().items()).singleElement().satisfies(r -> { assertThat(r.label()).isEqualTo("Lab result"); assertThat(r.version()).isEqualTo("3"); });
         // the message row stores ONLY the reference + generic label, never content
         assertThat(app.queryForObject("select count(*) from patient_engagement.cm_message where body like '%12.1%' or structured::text like '%12.1%'", Integer.class)).isZero();
@@ -283,8 +292,8 @@ class ClinicalMessagingTest {
         assertThat(denied.type()).isNull(); assertThat(denied.id()).isNull(); assertThat(denied.content()).isNull(); assertThat(denied.title()).isNull();
         assertThat(AUDITED).anyMatch(a -> a.contains("not cleared") && a.contains(mid));
         assertThat(READS).anyMatch(r -> r.startsWith("cash-q|quoted_item_denied|"));
-        // cross-facility clinician: denied too
-        assertThat(svc.openItem(otherFacilityDoc, mid, 0).cleared()).isFalse();
+        // cross-facility: the chat is bound to f1, so a member acting with f2 access only cannot even open it (internal-only, one facility)
+        assertThat(fail(() -> svc.openItem(otherFacilityDoc, mid, 0)).kind()).isEqualTo(Kind.FACILITY_FORBIDDEN);
         // the sender can only quote what they can read: cashier cannot quote a lab result; nobody can quote another facility's item
         assertThat(fail(() -> svc.send(cashier, d.conversation().id(), new SendInput("x", "routine", null, null, List.of(new RefInput("lab_result", "lab1"))), key())).getMessage())
                 .contains("only quote items you can read");
@@ -309,7 +318,7 @@ class ClinicalMessagingTest {
         var doc = ctx("dr-n", "clinician", "f1");
         var care = svc.create(doc, new ConversationInput("care_team", null, null, "pat1", "enc-n", null, List.of()), key());
         String id = care.conversation().id();
-        var before = svc.send(doc, id, new SendInput("Synthetic: earlier plan", "urgent", null, null, null), key());
+        var before = svc.send(doc, id, new SendInput("Synthetic: earlier plan", "urgent", null, null, null, "handover", null), key());
         NOW.set(NOW.get().plusSeconds(60));
         // an unrelated nurse at the same facility (can read the patient) cannot self-join: 403, attempt audited, no membership created
         AUDITED.clear();
@@ -326,7 +335,7 @@ class ClinicalMessagingTest {
         assertThat(d1.members()).filteredOn(m -> m.actorId().equals("rn-invited")).singleElement().satisfies(m -> assertThat(m.historyFrom()).isEqualTo(NOW.get()));
         var invited = ctx("rn-invited", "triage_nurse", "f1");
         NOW.set(NOW.get().plusSeconds(60));
-        svc.send(doc, id, new SendInput("Synthetic: after invite", "routine", null, null, null), key());
+        svc.send(doc, id, new SendInput("Synthetic: after invite", "routine", null, null, null, "handover", null), key());
         assertThat(svc.messages(invited, id, null, null, 50).items()).extracting(v -> v.message().body()).containsExactly("Synthetic: after invite");
         assertThat(svc.conversations(invited, null, 50).items()).filteredOn(x -> x.conversation().id().equals(id)).singleElement().satisfies(x -> {
             assertThat(x.unread()).isEqualTo(1); assertThat(x.unreadUrgent()).isZero(); });
@@ -343,7 +352,7 @@ class ClinicalMessagingTest {
         var entered = svc.create(bg, new ConversationInput("care_team", null, null, "pat1", "enc-n", null, List.of(), "Synthetic: cardiac arrest call, team unreachable"), key());
         assertThat(entered.conversation().id()).isEqualTo(id);
         assertThat(entered.members()).filteredOn(m -> m.actorId().equals("rn-emergency")).singleElement().satisfies(m -> assertThat(m.joinedReason()).isEqualTo("break_glass"));
-        assertThat(AUDITED).anyMatch(a -> a.contains("BREAK-GLASS") && a.contains("cardiac arrest call") && a.contains("pat1"));
+        assertThat(AUDITED).anyMatch(a -> a.startsWith("BREAK_GLASS_ACCESS|" + id + "|BREAK-GLASS") && a.contains("pat1") && !a.contains("cardiac arrest"));   // purpose: structured column only
         assertThat(PUSHED).singleElement().satisfies(p -> { assertThat(p).startsWith("message.break_glass|"); assertThat(p).contains("dr-n", "rn-invited", "rn-history"); assertThat(p).doesNotContain("rn-emergency"); });
         assertThat(new JdbcTemplate(pg.getPostgresDatabase()).queryForObject("select purpose from patient_engagement.cm_break_glass where conversation_id = ? and actor_id = 'rn-emergency'",
                 String.class, id)).contains("cardiac arrest");
@@ -367,9 +376,132 @@ class ClinicalMessagingTest {
         var d = svc.create(doc, new ConversationInput("group", "Synthetic v", "f1", null, null, null, members("rn-v")), key());
         assertThat(d.members()).filteredOn(m -> m.actorId().equals("rn-v")).singleElement().satisfies(m -> assertThat(m.displayName()).isEqualTo("rn-v (synthetic)"));   // directory name, not the client's
         assertThat(fail(() -> svc.addMembers(doc, d.conversation().id(), d.conversation().version(), members("portal-pat1"))).kind()).isEqualTo(Kind.INVALID);
-        // a caller who covers f2 may add the f2-bound nurse
+        // internal-only: a Health Chat belongs to ONE facility. A caller who covers f2 may add the f2-bound nurse to an f2 chat, never to an f1 chat
         var both = ctx("dr-v2", "clinician", "f1", "f2");
-        assertThat(svc.create(both, new ConversationInput("group", "Synthetic v2", "f1", null, null, null, members("rn-f2only")), key()).members()).extracting(m -> m.actorId()).contains("rn-f2only");
+        assertThat(svc.create(both, new ConversationInput("group", "Synthetic v2", "f2", null, null, null, members("rn-f2only")), key()).members()).extracting(m -> m.actorId()).contains("rn-f2only");
+        assertThat(fail(() -> svc.create(both, new ConversationInput("group", "Synthetic v3", "f1", null, null, null, members("rn-f2only")), key())).getMessage()).contains("does not work at this conversation's facility");
+        var f1chat = svc.create(both, new ConversationInput("group", "Synthetic v4", "f1", null, null, null, members("rn-v")), key());
+        assertThat(fail(() -> svc.addMembers(both, f1chat.conversation().id(), f1chat.conversation().version(), members("rn-f2only"))).getMessage()).contains("does not work at this conversation's facility");
+        // a caller with several facilities must name the one facility
+        assertThat(fail(() -> svc.create(both, new ConversationInput("group", "Synthetic v5", null, null, null, null, members("rn-v")), key())).getMessage()).contains("exactly one facility");
+        // a patient chat belongs to the patient's facility
+        assertThat(fail(() -> svc.create(both, new ConversationInput("care_team", null, "f2", "pat1", null, null, List.of()), key())).getMessage()).contains("patient's facility");
+    }
+
+    @Test
+    void crossFacilitySendIsRefused() {
+        var doc = ctx("dr-xf", "clinician", "f1");
+        var d = svc.create(doc, new ConversationInput("group", "Synthetic xf", "f1", null, null, null, members("rn-xf")), key());
+        assertThat(d.conversation().facilityId()).isEqualTo("f1");
+        // the same member, acting with access to another facility only, cannot send into the f1 chat
+        assertThat(fail(() -> svc.send(ctx("rn-xf", "triage_nurse", "f2"), d.conversation().id(), new SendInput("x", "routine", null, null, null), key())).kind()).isEqualTo(Kind.FACILITY_FORBIDDEN);
+        assertThat(svc.send(ctx("rn-xf", "triage_nurse", "f1"), d.conversation().id(), new SendInput("ok", "routine", null, null, null), key()).message().body()).isEqualTo("ok");
+    }
+
+    @Test
+    void patientDataSharesNeedAPurposeAndAreLoggedPerRecipient() throws Exception {
+        var doc = ctx("dr-dl", "clinician", "f1");
+        var care = svc.create(doc, new ConversationInput("care_team", null, null, "pat1", "enc-dl", null, List.of()), key());
+        String cid = care.conversation().id();
+        var c2 = svc.addMembers(doc, cid, care.conversation().version(), members("rn-dl", "dr-dl2"));
+        // missing purpose -> 400; unknown -> 400; other without text -> 400; a purpose on a non-patient message -> 400
+        assertThat(fail(() -> svc.send(doc, cid, new SendInput("Synthetic: plan", "routine", null, null, null), key())).getMessage()).contains("purposeCode is required");
+        assertThat(fail(() -> svc.send(doc, cid, new SendInput("Synthetic: plan", "routine", null, null, null, "gossip", null), key())).getMessage()).contains("not a known purpose");
+        assertThat(fail(() -> svc.send(doc, cid, new SendInput("Synthetic: plan", "routine", null, null, null, "other", null), key())).getMessage()).contains("purposeText is required");
+        var plain = svc.create(doc, new ConversationInput("group", "Synthetic plain", "f1", null, null, null, members("rn-dl")), key());
+        assertThat(fail(() -> svc.send(doc, plain.conversation().id(), new SendInput("x", "routine", null, null, null, "consult", null), key())).getMessage()).contains("only when a message shares patient data");
+        TenantContextHolder.set(doc);
+        mvc.perform(post("/api/v1/patient-engagement/clinical-messaging/conversations/" + cid + "/messages").header("Idempotency-Key", key()).contentType(MediaType.APPLICATION_JSON)
+                .content("{\"body\":\"Synthetic\",\"priority\":\"routine\"}")).andExpect(status().isBadRequest());
+        TenantContextHolder.clear();
+        // a share with a quoted lab result: one row per recipient per item; audit CHAT_SHARE_PATIENT_DATA with only the length and hash of the free text
+        AUDITED.clear();
+        var m = svc.send(doc, cid, new SendInput("Synthetic: see result", "urgent", null, null, List.of(new RefInput("lab_result", "lab1")), "other", "Synthetic: prepare for theatre"), key());
+        String mid = m.message().id();
+        var rows = app.queryForList("select recipient_actor, item_type, item_id, purpose_code, purpose_text, resolution_status from patient_engagement.chat_disclosure where message_id = ?", mid);
+        assertThat(rows).isEmpty();   // RLS: no tenant context, nothing visible
+        var owner = new JdbcTemplate(pg.getPostgresDatabase());
+        rows = owner.queryForList("select recipient_actor, item_type, item_id, purpose_code, purpose_text, resolution_status, discloser_actor, patient_id, facility_id from patient_engagement.chat_disclosure where message_id = ? order by recipient_actor", mid);
+        assertThat(rows).extracting(r -> r.get("recipient_actor") + "|" + r.get("item_type") + "|" + r.get("item_id") + "|" + r.get("purpose_code") + "|" + r.get("resolution_status") + "|" + r.get("discloser_actor") + "|" + r.get("patient_id") + "|" + r.get("facility_id"))
+                .containsExactly("dr-dl2|lab_result|lab1|other|open|dr-dl|pat1|f1", "rn-dl|lab_result|lab1|other|open|dr-dl|pat1|f1");
+        assertThat(AUDITED).anyMatch(a -> a.startsWith("CHAT_SHARE_PATIENT_DATA|pat1|") && a.contains(mid) && !a.contains("theatre"));
+        assertThat(AUDITED).anyMatch(a -> a.startsWith("CHAT_SEND|" + mid));
+        // a plain care-team message (no quoted item) is logged as the conversation context
+        var ctxMsg = svc.send(doc, cid, new SendInput("Synthetic: handover", "routine", null, null, null, "handover", null), key());
+        assertThat(owner.queryForList("select item_type from patient_engagement.chat_disclosure where message_id = ?", String.class, ctxMsg.message().id())).containsOnly("conversation_context").hasSize(2);
+        // lifecycle: delivered on fetch, viewed on read, acknowledged
+        var rn = ctx("rn-dl", "triage_nurse", "f1");
+        svc.messages(rn, cid, null, null, 50);
+        assertThat(owner.queryForObject("select delivered_at is not null from patient_engagement.chat_disclosure where message_id = ? and recipient_actor = 'rn-dl'", Boolean.class, mid)).isTrue();
+        svc.openItem(rn, mid, 0);
+        svc.acknowledge(rn, mid);
+        assertThat(owner.queryForObject("select first_viewed_at is not null and acknowledged_at is not null from patient_engagement.chat_disclosure where message_id = ? and recipient_actor = 'rn-dl'", Boolean.class, mid)).isTrue();
+        assertThat(owner.queryForObject("select acknowledged_at is null from patient_engagement.chat_disclosure where message_id = ? and recipient_actor = 'dr-dl2'", Boolean.class, mid)).isTrue();
+        // resolution: a non-member is 404; a recipient resolves their own row; the sender resolves the rest; twice is 409
+        assertThat(fail(() -> svc.resolveDisclosure(ctx("dr-out", "clinician", "f1"), mid, "resolved", null)).kind()).isEqualTo(Kind.NOT_FOUND);
+        assertThat(fail(() -> svc.resolveDisclosure(rn, mid, "closed", null)).kind()).isEqualTo(Kind.INVALID);
+        var after = svc.resolveDisclosure(rn, mid, "resolved", "Synthetic: done");
+        assertThat(after).extracting(d -> d.recipientActor() + "|" + d.resolutionStatus()).containsExactlyInAnyOrder("rn-dl|resolved", "dr-dl2|open");
+        assertThat(fail(() -> svc.resolveDisclosure(rn, mid, "resolved", null)).kind()).isEqualTo(Kind.CONFLICT);
+        TenantContextHolder.set(doc);
+        mvc.perform(post("/api/v1/patient-engagement/clinical-messaging/messages/" + mid + "/disclosures/resolution").contentType(MediaType.APPLICATION_JSON).content("{\"status\":\"not_needed\"}"))
+                .andExpect(status().isOk());
+        TenantContextHolder.clear();
+        assertThat(owner.queryForList("select resolution_status from patient_engagement.chat_disclosure where message_id = ? order by recipient_actor", String.class, mid)).containsExactly("not_needed", "resolved");
+        assertThat(AUDITED).anyMatch(a -> a.startsWith("CHAT_DISCLOSURE_RESOLVE|" + mid));
+        // append-only: the app role cannot change who/what/why, re-resolve, or delete
+        var tx2 = TX;
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> tx2.execute(doc, () -> app.update("update patient_engagement.chat_disclosure set purpose_code = 'consult' where message_id = ?", mid)))
+                .hasStackTraceContaining("permission denied");
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> tx2.execute(doc, () -> app.update("update patient_engagement.chat_disclosure set resolution_status = 'open', resolved_at = null, resolved_by = null where message_id = ?", mid)))
+                .hasStackTraceContaining("resolved once");
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> tx2.execute(doc, () -> app.update("delete from patient_engagement.chat_disclosure where message_id = ?", mid)))
+                .hasStackTraceContaining("permission denied");
+        // a member invited WITH history becomes a recipient of the earlier shares
+        svc.addMembers(doc, cid, c2.conversation().version(), members("rn-dl3"), true);
+        assertThat(owner.queryForObject("select count(*) from patient_engagement.chat_disclosure where recipient_actor = 'rn-dl3'", Integer.class)).isEqualTo(2);
+        // worklist link: a completed worklist item from this chat message resolves the open shares (outbox contract)
+        var m2 = svc.send(doc, cid, new SendInput("Synthetic: task", "routine", null, null, null, "consult", null), key());
+        owner.update("insert into platform.outbox_events (event_id, tenant_id, facility_id, aggregate_type, aggregate_id, event_type, payload) values (gen_random_uuid(), 'ten_m1', 'f1', "
+                + "'clinician_inbox_task', 'task-1', 'outpatient_clinical.clinician_inbox_task.completed', ?::jsonb)", "{\"source\":\"chat_message\",\"sourceRef\":\"" + m2.message().id() + "\",\"completedBy\":\"rn-dl\"}");
+        assertThat(svc.resolveFromWorklist(new TenantContext("ten_m1", Set.of("*"), "system:jobs", Set.of(), false), 50)).isEqualTo(3);
+        assertThat(svc.resolveFromWorklist(new TenantContext("ten_m1", Set.of("*"), "system:jobs", Set.of(), false), 50)).isZero();   // cursor
+        assertThat(owner.queryForList("select distinct resolution_status from patient_engagement.chat_disclosure where message_id = ?", String.class, m2.message().id())).containsExactly("resolved");
+        // the purpose list is tenant-configurable (admin, If-Match)
+        assertThat(svc.purposes(doc).configured()).isFalse();
+        assertThat(fail(() -> svc.putPurposes(doc, 0, List.of(new com.opeshealth.patient_engagement.application.messaging.ChatDisclosures.Purpose("audit_review", "Audit review", false, true, 0)))).kind())
+                .isEqualTo(Kind.FORBIDDEN);
+        var adm = ctx("adm-dl", "admin", "f1");
+        svc.putPurposes(adm, 0, List.of(new com.opeshealth.patient_engagement.application.messaging.ChatDisclosures.Purpose("handover", "Handover", false, true, 0)));
+        assertThat(fail(() -> svc.send(doc, cid, new SendInput("x", "routine", null, null, null, "consult", null), key())).getMessage()).contains("not a known purpose");
+        assertThat(fail(() -> svc.putPurposes(adm, 0, List.of(new com.opeshealth.patient_engagement.application.messaging.ChatDisclosures.Purpose("consult", "Consult", false, true, 0)))).kind())
+                .isEqualTo(Kind.IDEMPOTENCY_CONFLICT);
+    }
+
+    @Test
+    void disclosureReportsAreForAdminAndAuditorWithFiltersCursorAndAuditedCsv() throws Exception {
+        var doc = ctx("dr-rep", "clinician", "f1");
+        var care = svc.create(doc, new ConversationInput("care_team", null, null, "pat1", "enc-rep", null, List.of()), key());
+        svc.addMembers(doc, care.conversation().id(), care.conversation().version(), members("rn-rep"));
+        for (int i = 0; i < 3; i++) svc.send(doc, care.conversation().id(), new SendInput("Synthetic " + i, "routine", null, null, null, i == 0 ? "referral" : "consult", null), key());
+        for (String role : List.of("clinician", "triage_nurse", "patient", "cashier")) {
+            TenantContextHolder.set(ctx("x-" + role, role, "*"));
+            reportsMvc.perform(get("/api/v1/governance/disclosures")).andExpect(status().isForbidden());
+        }
+        TenantContextHolder.set(ctx("aud-rep", "auditor", "*"));
+        var n = tools.jackson.databind.json.JsonMapper.builder().build().readTree(reportsMvc.perform(get("/api/v1/governance/actors/dr-rep/disclosures?limit=2")).andExpect(status().isOk()).andReturn().getResponse().getContentAsString());
+        assertThat(n.get("items")).hasSize(2);
+        String cursor = n.get("nextCursor").asString();
+        var n2 = tools.jackson.databind.json.JsonMapper.builder().build().readTree(reportsMvc.perform(get("/api/v1/governance/actors/dr-rep/disclosures?limit=2&cursor=" + cursor)).andReturn().getResponse().getContentAsString());
+        assertThat(n2.get("items")).hasSize(1);
+        assertThat(n2.get("nextCursor").isNull()).isTrue();
+        var byPurpose = tools.jackson.databind.json.JsonMapper.builder().build().readTree(reportsMvc.perform(get("/api/v1/governance/patients/pat1/disclosures?purpose=referral&practitionerId=dr-rep")).andReturn().getResponse().getContentAsString());
+        assertThat(byPurpose.get("items")).hasSize(1);
+        reportsMvc.perform(get("/api/v1/governance/disclosures?status=bogus")).andExpect(status().isBadRequest());
+        var csv = reportsMvc.perform(get("/api/v1/governance/patients/pat1/disclosures?format=csv&practitionerId=dr-rep")).andExpect(status().isOk()).andReturn().getResponse();
+        assertThat(csv.getContentType()).startsWith("text/csv");
+        assertThat(csv.getContentAsString().lines().count()).isEqualTo(4);
+        assertThat(new JdbcTemplate(pg.getPostgresDatabase()).queryForObject("select count(*) from governance.audit_entry where tenant_id = 'ten_m1' and action = 'EXPORT_DATA' and actor_id = 'aud-rep'", Integer.class)).isEqualTo(1);
     }
 
     @Test
@@ -453,7 +585,7 @@ class ClinicalMessagingTest {
         assertThat(svc.messages(doc, d.conversation().id(), null, null, 50).items()).hasSize(1);   // hidden for the nurse only
         assertThat(new JdbcTemplate(pg.getPostgresDatabase()).queryForObject("select count(*) from patient_engagement.cm_message where id = ?", Integer.class, a.message().id())).isEqualTo(1);
         // the app role cannot hard-delete (retention / legal hold)
-        org.assertj.core.api.Assertions.assertThatThrownBy(() -> app.update("delete from patient_engagement.cm_message where id = ?", a.message().id())).rootCause().hasMessageContaining("permission denied");
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> app.update("delete from patient_engagement.cm_message where id = ?", a.message().id())).rootCause().hasStackTraceContaining("permission denied");
     }
 
     @Test

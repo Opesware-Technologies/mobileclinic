@@ -13,6 +13,25 @@ import com.opeshealth.platform.domain.TenantContext;
 public interface AuditRecorder {
     void record(TenantContext ctx, String facilityId, String action, String entityId, String details);
 
+    /**
+     * Structured, PHI-free context of an entry (hashed into the chain, hash version 2). {@code beforeJson}/{@code afterJson}: changed fields only as a JSON object
+     * of ids and codes (no free text: string values must be short tokens); {@code purpose}: stated reason (required for BREAK_GLASS_ACCESS); device, app version
+     * and client time as reported by the client. {@code refused}: the attempt was refused (entry status FAILURE).
+     */
+    record Structured(String beforeJson, String afterJson, String purpose, String deviceId, String appVersion, java.time.Instant clientTime, boolean refused) {
+        public static Structured after(String afterJson) { return new Structured(null, afterJson, null, null, null, null, false); }
+        public static Structured change(String beforeJson, String afterJson) { return new Structured(beforeJson, afterJson, null, null, null, null, false); }
+        public Structured refusedAttempt() { return new Structured(beforeJson, afterJson, purpose, deviceId, appVersion, clientTime, true); }
+    }
+
+    /** As {@link #record(TenantContext, String, String, String, String)} with structured fields. Without a structured-capable trail it records the plain entry. */
+    default void record(TenantContext ctx, String facilityId, String action, String entityId, String details, Structured structured) {
+        record(ctx, facilityId, action, entityId, details);
+    }
+
     /** For tests and tools that construct services without a Spring context; production beans are always wired with the governance recorder. */
-    AuditRecorder NONE = (ctx, facilityId, action, entityId, details) -> { };
+    AuditRecorder NONE = new AuditRecorder() {
+        @Override public void record(TenantContext ctx, String facilityId, String action, String entityId, String details) { }
+        @Override public void record(TenantContext ctx, String facilityId, String action, String entityId, String details, Structured structured) { }
+    };
 }

@@ -3033,7 +3033,7 @@ Request body: `SensitiveCategoryRequest`
 Operation: `listSensitiveReads`  
 Tag: platform
 
-Roles: admin, platform_admin. Who viewed which sensitive record and when, newest first (ids only, no clinical content). Append-only.
+Roles: admin, platform_admin, auditor. Who viewed which sensitive record and when, newest first (ids only, no clinical content). Append-only.
 
 | Parameter | In | Required | Type |
 |---|---|---|---|

@@ -828,11 +828,27 @@
  "GET /api/v1/governance/access-reviews/report": [
   "admin"
  ],
+ "GET /api/v1/governance/actors/{actorId}/disclosures": [
+  "admin",
+  "auditor"
+ ],
  "GET /api/v1/governance/audit-log-entries": [
   "admin"
  ],
  "GET /api/v1/governance/audit-log-entries/{id}": [
   "admin"
+ ],
+ "GET /api/v1/governance/audit/actors/{actorId}/activity": [
+  "admin",
+  "auditor"
+ ],
+ "GET /api/v1/governance/audit/entities/{type}/{id}/activity": [
+  "admin",
+  "auditor"
+ ],
+ "GET /api/v1/governance/audit/settings": [
+  "admin",
+  "auditor"
  ],
  "GET /api/v1/governance/change-requests": [
   "saas_admin",
@@ -841,6 +857,10 @@
  "GET /api/v1/governance/change-requests/{id}": [
   "saas_admin",
   "admin"
+ ],
+ "GET /api/v1/governance/disclosures": [
+  "admin",
+  "auditor"
  ],
  "GET /api/v1/governance/document-branding": [
   "admin",
@@ -917,6 +937,10 @@
   "saas_admin",
   "admin",
   "clinician"
+ ],
+ "GET /api/v1/governance/patients/{patientId}/disclosures": [
+  "admin",
+  "auditor"
  ],
  "GET /api/v1/governance/platform-audit-entries": [
   "saas_admin"
@@ -2319,6 +2343,9 @@
  "GET /api/v1/patient-access/portal/patients/{id}": [
   "patient"
  ],
+ "GET /api/v1/patient-access/portal/patients/{id}/access-log": [
+  "patient"
+ ],
  "GET /api/v1/patient-access/portal/patients/{id}/contact": [
   "patient"
  ],
@@ -2370,6 +2397,15 @@
   "pharmacist",
   "radiographer",
   "triage_nurse"
+ ],
+ "GET /api/v1/patient-engagement/clinical-messaging/disclosure-purposes": [
+  "admin",
+  "clinician",
+  "triage_nurse",
+  "pharmacist",
+  "lab_technician",
+  "radiographer",
+  "cashier"
  ],
  "GET /api/v1/patient-engagement/clinical-messaging/item-types": [
   "admin",
@@ -2550,7 +2586,8 @@
   "lab_technician",
   "radiographer",
   "hr_payroll",
-  "accountant"
+  "accountant",
+  "auditor"
  ],
  "GET /api/v1/platform/api-usage": [
   "admin"
@@ -2656,7 +2693,8 @@
   "lab_technician",
   "radiographer",
   "hr_payroll",
-  "accountant"
+  "accountant",
+  "auditor"
  ],
  "GET /api/v1/platform/my-facilities": [
   "accountant",
@@ -2752,7 +2790,8 @@
  ],
  "GET /api/v1/platform/sensitive-reads": [
   "admin",
-  "platform_admin"
+  "platform_admin",
+  "auditor"
  ],
  "GET /api/v1/platform/sync-recovery/operations": [
   "admin"
@@ -2820,7 +2859,8 @@
   "lab_technician",
   "radiographer",
   "hr_payroll",
-  "accountant"
+  "accountant",
+  "auditor"
  ],
  "GET /api/v1/platform/webhooks/subscriptions": [
   "admin"
@@ -5796,6 +5836,15 @@
  "POST /api/v1/patient-engagement/clinical-messaging/messages/{id}/chart-entries": [
   "clinician"
  ],
+ "POST /api/v1/patient-engagement/clinical-messaging/messages/{id}/disclosures/resolution": [
+  "admin",
+  "clinician",
+  "triage_nurse",
+  "pharmacist",
+  "lab_technician",
+  "radiographer",
+  "cashier"
+ ],
  "POST /api/v1/patient-engagement/clinical-messaging/messages/{id}/hide": [
   "admin",
   "cashier",
@@ -5958,7 +6007,8 @@
   "lab_technician",
   "radiographer",
   "hr_payroll",
-  "accountant"
+  "accountant",
+  "auditor"
  ],
  "POST /api/v1/platform/my-notifications/{id}/read": [
   "accountant",
@@ -5990,6 +6040,19 @@
   "patient"
  ],
  "POST /api/v1/platform/my-privacy-requests": [
+  "patient"
+ ],
+ "POST /api/v1/platform/my-telemetry": [
+  "admin",
+  "clinician",
+  "triage_nurse",
+  "pharmacist",
+  "lab_technician",
+  "cashier",
+  "radiographer",
+  "hr_payroll",
+  "accountant",
+  "auditor",
   "patient"
  ],
  "POST /api/v1/platform/roles/assignments/grant": [
@@ -6976,6 +7039,9 @@
   "admin",
   "clinician"
  ],
+ "PUT /api/v1/governance/audit/settings": [
+  "admin"
+ ],
  "PUT /api/v1/governance/document-branding/{facilityId}": [
   "admin"
  ],
@@ -7199,6 +7265,9 @@
   "pharmacist",
   "radiographer",
   "triage_nurse"
+ ],
+ "PUT /api/v1/patient-engagement/clinical-messaging/disclosure-purposes": [
+  "admin"
  ],
  "PUT /api/v1/patient-engagement/clinical-messaging/settings": [
   "admin"

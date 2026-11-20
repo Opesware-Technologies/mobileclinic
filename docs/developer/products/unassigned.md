@@ -1,6 +1,6 @@
 # Unassigned operations (generic resources)
 
-Product slug: `unassigned`. 39 operations.
+Product slug: `unassigned`. 40 operations.
 
 These operations are generic module resources that are not assigned to an API product yet.
 
@@ -40,6 +40,7 @@ These operations are generic module resources that are not assigned to an API pr
 | POST | `/api/v1/platform/my-policy-acceptance` | acceptMyPolicy |
 | GET | `/api/v1/platform/my-privacy-requests` | listMyPrivacyRequests |
 | POST | `/api/v1/platform/my-privacy-requests` | createMyPrivacyRequest |
+| POST | `/api/v1/platform/my-telemetry` | postMyTelemetry |
 | GET | `/api/v1/platform/push-devices` | listMyPushDevices |
 | PUT | `/api/v1/platform/push-devices/{deviceId}` | registerPushDevice |
 | DELETE | `/api/v1/platform/push-devices/{deviceId}` | removePushDevice |
@@ -780,6 +781,44 @@ Request body: `PrivacyRequestInput`
 | 403 | RFC 9457 problem details | ProblemDetail |
 | 404 | RFC 9457 problem details | ProblemDetail |
 | 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/platform/my-telemetry`
+
+Operation: `postMyTelemetry`  
+Tag: mobile_practitioner
+
+Any staff role or patient; the caller's OWN registered device only (404 otherwise). Flag api.mobile_practitioner. Strict per-type schema, no free text; rate-limited per actor (429). Stored as source=client, NOT in the audit hash chain; screenshot_detected is also audited as CHAT_SCREENSHOT_DETECTED. Idempotent on the key (replay 200).
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `Idempotency-Key` | header | yes | string |
+
+Request body: `ClientTelemetryRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `appVersion` | string | yes |
+| `channel` | string | no |
+| `clientTime` | string (date-time) | no |
+| `conversationId` | string | no |
+| `deviceId` | string | yes |
+| `eventType` | string (push_opened, ota_applied, app_version, screenshot_detected) | yes |
+| `messageKey` | string | no |
+| `platform` | string (ios, android) | no |
+| `runtimeVersion` | string | no |
+| `screen` | string | no |
+| `updateId` | string | no |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Replay | ClientTelemetryAccepted |
+| 201 | Accepted | ClientTelemetryAccepted |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 429 | RFC 9457 problem details | ProblemDetail |
 | default | RFC 9457 problem details | ProblemDetail |
 
 ### `GET /api/v1/platform/push-devices`

@@ -99,9 +99,31 @@ public class GovernanceConfig {
     @ConditionalOnProperty(name = "opes.jobs.enabled", havingValue = "true")
     com.opeshealth.governance.application.AuditChainVerifyJob auditChainVerifyJob(AuditService audit, TenantScopedTransactions tx, JdbcTemplate jdbc, Clock clock,
             org.springframework.beans.factory.ObjectProvider<com.opeshealth.platform.application.OpesMetrics> metrics,
-            @org.springframework.beans.factory.annotation.Value("${opes.jobs.audit-verify.interval-hours:24}") long intervalHours) {
-        return new com.opeshealth.governance.application.AuditChainVerifyJob(audit, new com.opeshealth.platform.infrastructure.persistence.JdbcAuditVerificationLog(tx, jdbc),
+            @org.springframework.beans.factory.annotation.Value("${opes.jobs.audit-verify.interval-hours:24}") long intervalHours,
+            @org.springframework.beans.factory.annotation.Value("${opes.audit.anchor.key:}") String anchorKey,
+            @org.springframework.beans.factory.annotation.Value("${opes.audit.anchor.key-id:k1}") String anchorKeyId) {
+        var job = new com.opeshealth.governance.application.AuditChainVerifyJob(audit, new com.opeshealth.platform.infrastructure.persistence.JdbcAuditVerificationLog(tx, jdbc),
                 metrics.getIfAvailable(() -> com.opeshealth.platform.application.OpesMetrics.NOOP), clock, java.time.Duration.ofHours(intervalHours));
+        // OPES_AUDIT_ANCHOR_KEY: base64 of >= 32 random bytes; unset = no daily anchor (verification still runs)
+        if (anchorKey != null && !anchorKey.isBlank()) job.withAnchorKey(java.util.Base64.getDecoder().decode(anchorKey.strip()), anchorKeyId);
+        return job;
+    }
+
+    @Bean
+    com.opeshealth.governance.application.AuditActivityService auditActivityService(AuditService audit, com.opeshealth.platform.application.SensitiveReadAudit reads) {
+        return new com.opeshealth.governance.application.AuditActivityService(audit, reads);
+    }
+
+    @Bean
+    com.opeshealth.governance.application.AuditSettingsService auditSettingsService(TenantScopedTransactions tx, JdbcTemplate jdbc, AuditService audit, Clock clock) {
+        return new com.opeshealth.governance.application.AuditSettingsService(tx, jdbc, audit, clock);
+    }
+
+    @Bean
+    com.opeshealth.governance.application.PatientAccessLogService patientAccessLogService(com.opeshealth.patient_access.application.PortalService portal, AuditService audit,
+            com.opeshealth.governance.application.AuditSettingsService settings, com.opeshealth.platform.application.SensitiveReadAudit reads,
+            org.springframework.beans.factory.ObjectProvider<com.opeshealth.patient_engagement.application.messaging.ChatDisclosureReports> disclosures) {
+        return new com.opeshealth.governance.application.PatientAccessLogService(portal, audit, settings, reads, disclosures.getIfAvailable());
     }
 
     @Bean

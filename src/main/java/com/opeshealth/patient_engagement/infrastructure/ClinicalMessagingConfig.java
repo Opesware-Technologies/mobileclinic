@@ -37,7 +37,7 @@ public class ClinicalMessagingConfig {
             QuotedItems quotes, IdempotencyKeys idem, Clock clock, ObjectProvider<AuditRecorder> audit, ObjectProvider<com.opeshealth.workforce.application.StaffDirectory> staff,
             ObjectProvider<MessagingPorts.ChartFiling> chart, ObjectProvider<com.opeshealth.platform.application.push.StaffNotificationService> notifications) {
         var svc = new ClinicalMessagingService(tx, new JdbcClinicalMessagingRepository(jdbc), comms, patients, quotes, idem, clock)
-                .withAudit(audit.getIfAvailable(() -> AuditRecorder.NONE)).withChart(chart.getIfAvailable());
+                .withAudit(audit.getIfAvailable(() -> AuditRecorder.NONE)).withChart(chart.getIfAvailable()).withDisclosures(new JdbcChatDisclosures(jdbc));
         var dir = staff.getIfAvailable();
         if (dir != null) svc.withStaff(new MessagingPorts.StaffLookup() {
             public List<MessagingPorts.StaffEntry> search(TenantContext ctx, String q, String d, String t, int l) {
@@ -55,6 +55,21 @@ public class ClinicalMessagingConfig {
         var push = notifications.getIfAvailable();
         if (push != null) svc.withPush(push::push);
         return svc;
+    }
+
+    @Bean
+    com.opeshealth.patient_engagement.application.messaging.ChatDisclosureReports chatDisclosureReports(TenantScopedTransactions tx, JdbcTemplate jdbc) {
+        return new com.opeshealth.patient_engagement.application.messaging.ChatDisclosureReports(tx, new JdbcChatDisclosures(jdbc));
+    }
+
+    /** Health Chat disclosure log: a completed worklist item from a chat message (outbox outpatient_clinical.clinician_inbox_task.completed, source chat_message) resolves the share. */
+    @Bean
+    @ConditionalOnProperty(name = "opes.jobs.enabled", havingValue = "true")
+    TenantJob chatDisclosureResolutionJob(ClinicalMessagingService service, TenantFeatureFlags flags) {
+        return new TenantJob() {
+            public String name() { return "patient_engagement.chat_disclosure_resolution"; }
+            public int run(TenantContext ctx) { return flags.isEnabled(ctx, "api.secure_comms") ? service.resolveFromWorklist(ctx, 200) : 0; }
+        };
     }
 
     /** Escalates unacknowledged urgent/STAT messages after the tenant-configured interval (runs only when opes.jobs.enabled; flag api.secure_comms). */

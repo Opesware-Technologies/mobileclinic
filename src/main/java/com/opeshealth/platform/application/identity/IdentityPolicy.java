@@ -20,10 +20,10 @@ public record IdentityPolicy(Set<String> blockedTenantStatuses, String platformA
 
     public static final String PLATFORM_ADMIN = "platform_admin";
     public static final Set<String> DEFAULT_BLOCKED = Set.of("deprovisioned");
-    public static final Set<String> DEFAULT_GRANTABLE = Set.of("admin", "clinician", "triage_nurse", "pharmacist", "cashier", "lab_technician", "radiographer", "hr_payroll", "accountant");   // D760: + the five desk roles
+    public static final Set<String> DEFAULT_GRANTABLE = Set.of("admin", "clinician", "triage_nurse", "pharmacist", "cashier", "lab_technician", "radiographer", "hr_payroll", "accountant", "auditor");   // D760: + the five desk roles
     /** Same staff set as KeycloakJwtConverter: platform_admin carries no MFA flag until its MFA policy is decided (D200, I6). */
     private static final Set<String> STAFF = Set.of("saas_admin", "research_officer", "admin", "clinician",
-            "triage_nurse", "pharmacist", "cashier", "lab_technician", "radiographer", "hr_payroll", "accountant");
+            "triage_nurse", "pharmacist", "cashier", "lab_technician", "radiographer", "hr_payroll", "accountant", "auditor");
 
     public IdentityPolicy {
         blockedTenantStatuses = blockedTenantStatuses == null || blockedTenantStatuses.isEmpty() ? DEFAULT_BLOCKED : Set.copyOf(blockedTenantStatuses);
