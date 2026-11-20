@@ -36,6 +36,8 @@ public final class Staff {
         Department(String l) { label = l; }
         public String db() { return label; }
         public static Department fromDb(String s) { for (Department r : values()) if (r.label.equals(s)) return r; throw new IllegalArgumentException("unknown department"); }
+        /** As {@link #fromDb} but reports a validation error. */
+        public static Department fromDbChecked(String s) { try { return fromDb(s); } catch (IllegalArgumentException e) { throw new StaffValidationException("unknown department"); } }
     }
 
     public enum Contract { PERMANENT_CDI("Permanent (CDI)"), FIXED_TERM_CDD("Fixed-Term (CDD)"), MINISTRY_CIVIL_SERVANT("Ministry Civil Servant"), COMMUNITY_VOLUNTEER("Community Volunteer");
@@ -57,7 +59,21 @@ public final class Staff {
 
     public record Employee(String id, String facilityId, String employeeNumber, String fullName, Role role, SystemRole systemRole, Department department, Contract contract, String onmcLicenseNumber,
                            LocalDate licenseExpiryDate, LocalDate hireDate, String phone, String email, Lifecycle status, String emergencyContact, Integer lastAppraisalScore, int annualLeaveDaysRemaining,
-                           String assignedWard, String cnpsMatricule, String createdByActor, Instant createdAt, long version) {
+                           String assignedWard, String cnpsMatricule, String createdByActor, Instant createdAt, long version, String staffId, String staffRoleCode) {
+        /** Before issuance (the database assigns the staff ID on insert) or where the staff ID is not needed. */
+        public Employee(String id, String facilityId, String employeeNumber, String fullName, Role role, SystemRole systemRole, Department department, Contract contract, String onmcLicenseNumber,
+                        LocalDate licenseExpiryDate, LocalDate hireDate, String phone, String email, Lifecycle status, String emergencyContact, Integer lastAppraisalScore, int annualLeaveDaysRemaining,
+                        String assignedWard, String cnpsMatricule, String createdByActor, Instant createdAt, long version) {
+            this(id, facilityId, employeeNumber, fullName, role, systemRole, department, contract, onmcLicenseNumber, licenseExpiryDate, hireDate, phone, email, status, emergencyContact, lastAppraisalScore,
+                    annualLeaveDaysRemaining, assignedWard, cnpsMatricule, createdByActor, createdAt, version, null, null);
+        }
+
+        public Employee withStaffRoleCode(String code) {
+            if (code != null && !code.matches("^[a-z][a-z0-9_]{1,38}$")) throw new StaffValidationException("invalid staff role code");
+            return new Employee(id, facilityId, employeeNumber, fullName, role, systemRole, department, contract, onmcLicenseNumber, licenseExpiryDate, hireDate, phone, email, status, emergencyContact,
+                    lastAppraisalScore, annualLeaveDaysRemaining, assignedWard, cnpsMatricule, createdByActor, createdAt, version, staffId, code);
+        }
+
         public Employee {
             req(fullName, "full name"); req(phone, "phone"); req(email, "email"); req(onmcLicenseNumber, "licence number");
             if (role == null || systemRole == null || department == null || contract == null) throw new StaffValidationException("role, system role, department and contract type are required");
@@ -73,13 +89,13 @@ public final class Staff {
             if (status == Lifecycle.OFFBOARDED) throw new StaffValidationException("an offboarded record cannot be changed");
             return new Employee(id, facilityId, employeeNumber, updated.fullName(), updated.role(), updated.systemRole(), updated.department(), updated.contract(), updated.onmcLicenseNumber(), updated.licenseExpiryDate(),
                     updated.hireDate(), updated.phone(), updated.email(), updated.status(), updated.emergencyContact(), updated.lastAppraisalScore(), updated.annualLeaveDaysRemaining(), updated.assignedWard(),
-                    updated.cnpsMatricule(), createdByActor, createdAt, version);
+                    updated.cnpsMatricule(), createdByActor, createdAt, version, staffId, updated.staffRoleCode() != null ? updated.staffRoleCode() : staffRoleCode);
         }
 
         public Employee offboarded() {
             if (status == Lifecycle.OFFBOARDED) throw new StaffValidationException("already offboarded");
             return new Employee(id, facilityId, employeeNumber, fullName, role, systemRole, department, contract, onmcLicenseNumber, licenseExpiryDate, hireDate, phone, email, Lifecycle.OFFBOARDED, emergencyContact,
-                    lastAppraisalScore, annualLeaveDaysRemaining, assignedWard, cnpsMatricule, createdByActor, createdAt, version);
+                    lastAppraisalScore, annualLeaveDaysRemaining, assignedWard, cnpsMatricule, createdByActor, createdAt, version, staffId, staffRoleCode);
         }
     }
 

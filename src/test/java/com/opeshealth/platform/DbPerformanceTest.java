@@ -318,9 +318,9 @@ class DbPerformanceTest {
     private static void loadRemainingModules() throws Exception {
         String ago = "now() - (g || ' minutes')::interval";
         // workforce: 500 staff, 6,000 payslips (500 x 12 months), 10,000 shifts (50 users, non-overlapping hourly starts)
-        exec("insert into workforce.staff_employee (tenant_id, id, facility_id, employee_number, full_name, role, system_app_role, department, contract_type, onmc_license_number, hire_date, phone, email, status, annual_leave_days_remaining, created_by_actor, created_at) "
+        exec("insert into workforce.staff_employee (tenant_id, id, facility_id, employee_number, full_name, role, system_app_role, department, contract_type, onmc_license_number, hire_date, phone, email, status, annual_leave_days_remaining, created_by_actor, created_at, staff_role_code, staff_id) "
                 + "select t, 'st-' || t || '-' || g, case when g % 10 = 0 then null else 'f-' || t end, 'EMP-' || g, 'Staff ' || md5(g::text), 'Triage Nurse', 'clinician', 'Clinical OPD', 'Permanent (CDI)', 'LIC-SYN-' || g, current_date, '+000' || g, 'staff' || g || '@example.test', "
-                + "(array['onboarding','active','leave','appraisal','offboarded'])[1 + g % 5], 10, 'seed', " + ago + " from tn, generate_series(1, 500) g");
+                + "(array['onboarding','active','leave','appraisal','offboarded'])[1 + g % 5], 10, 'seed', " + ago + ", 'triage_nurse', 'NURS-' || lpad(g::text, 6, '0') from tn, generate_series(1, 500) g");  // triggers are off (replica) here
         exec("insert into workforce.payslip (tenant_id, id, payslip_number, employee_id, employee_number, employee_name, role, department, contract_type, period_month, base_salary_xaf, on_call_allowance_xaf, clinical_risk_allowance_xaf, transport_housing_allowance_xaf, "
                 + "gross_salary_xaf, cnps_pvid_employee_xaf, irpp_tax_xaf, cac_surtax_xaf, credit_foncier_employee_xaf, rav_tax_xaf, tdl_tax_xaf, total_employee_deductions_xaf, cnps_family_allowance_employer_xaf, cnps_pvid_employer_xaf, cnps_work_injury_employer_xaf, "
                 + "total_employer_cnps_xaf, net_payable_xaf, payment_method, status, generated_by_actor, approved_by_actor, paid_at, generated_at) "

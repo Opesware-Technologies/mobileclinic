@@ -1686,6 +1686,20 @@ Roles tested: saas_admin, research_officer, admin, clinician, patient, fhir_part
 | `GET /api/v1/workforce/staff-employees/{id}` | hr-payroll | api.workforce | admin, hr_payroll | scope hr-payroll:read |  |
 | `PUT /api/v1/workforce/staff-employees/{id}` | hr-payroll | api.workforce | admin, hr_payroll | scope hr-payroll:write |  |
 | `POST /api/v1/workforce/staff-employees/{id}/offboard` | hr-payroll | api.workforce | admin, hr_payroll | scope hr-payroll:write |  |
+| `GET /api/v1/workforce/staff-id-prefixes` | hr-payroll | api.workforce | admin, hr_payroll | scope hr-payroll:read |  |
+| `PUT /api/v1/workforce/staff-id-prefixes/{roleCode}` | hr-payroll | api.workforce | admin, hr_payroll | scope hr-payroll:write |  |
+| `GET /api/v1/workforce/staff-profile-settings` | hr-payroll | api.workforce | admin, hr_payroll | scope hr-payroll:read |  |
+| `PUT /api/v1/workforce/staff-profile-settings` | hr-payroll | api.workforce | admin, hr_payroll | scope hr-payroll:write |  |
+| `GET /api/v1/workforce/staff-profiles` | hr-payroll | api.workforce | admin, clinician, triage_nurse, pharmacist, cashier, lab_technician, radiographer, hr_payroll | scope hr-payroll:read |  |
+| `GET /api/v1/workforce/staff-profiles/me` | hr-payroll | api.workforce | admin, clinician, triage_nurse, pharmacist, cashier, lab_technician, radiographer, hr_payroll | scope hr-payroll:read |  |
+| `PUT /api/v1/workforce/staff-profiles/me` | hr-payroll | api.workforce | admin, clinician, triage_nurse, pharmacist, cashier, lab_technician, radiographer, hr_payroll | scope hr-payroll:write |  |
+| `GET /api/v1/workforce/staff-profiles/me/photo` | hr-payroll | api.workforce | admin, clinician, triage_nurse, pharmacist, cashier, lab_technician, radiographer, hr_payroll | scope hr-payroll:read |  |
+| `PUT /api/v1/workforce/staff-profiles/me/photo` | hr-payroll | api.workforce | admin, clinician, triage_nurse, pharmacist, cashier, lab_technician, radiographer, hr_payroll | scope hr-payroll:write |  |
+| `GET /api/v1/workforce/staff-profiles/{employeeId}` | hr-payroll | api.workforce | admin, clinician, triage_nurse, pharmacist, cashier, lab_technician, radiographer, hr_payroll | scope hr-payroll:read |  |
+| `PUT /api/v1/workforce/staff-profiles/{employeeId}/admin` | hr-payroll | api.workforce | admin, hr_payroll | scope hr-payroll:write |  |
+| `GET /api/v1/workforce/staff-profiles/{employeeId}/assignment-history` | hr-payroll | api.workforce | admin, hr_payroll | scope hr-payroll:read |  |
+| `GET /api/v1/workforce/staff-profiles/{employeeId}/photo` | hr-payroll | api.workforce | admin, clinician, triage_nurse, pharmacist, cashier, lab_technician, radiographer, hr_payroll | scope hr-payroll:read |  |
+| `PUT /api/v1/workforce/staff-profiles/{employeeId}/photo` | hr-payroll | api.workforce | admin, hr_payroll | scope hr-payroll:write |  |
 | `GET /api/v1/workforce/staff-shifts` | hr-payroll | api.workforce | admin, clinician, hr_payroll | scope hr-payroll:read |  |
 | `POST /api/v1/workforce/staff-shifts` | hr-payroll | api.workforce | admin, hr_payroll | scope hr-payroll:write |  |
 | `GET /api/v1/workforce/staff-shifts/{id}` | hr-payroll | api.workforce | admin, clinician, hr_payroll | scope hr-payroll:read |  |
@@ -1695,17 +1709,17 @@ Roles tested: saas_admin, research_officer, admin, clinician, patient, fhir_part
 
 ## Operations reachable per role
 
-- saas_admin: 478 of 1677
-- research_officer: 36 of 1677
-- admin: 1463 of 1677
-- clinician: 1110 of 1677
-- patient: 41 of 1677
-- fhir_partner: 13 of 1677
-- platform_admin: 70 of 1677
-- triage_nurse: 151 of 1677
-- pharmacist: 91 of 1677
-- cashier: 60 of 1677
-- lab_technician: 70 of 1677
-- radiographer: 52 of 1677
-- hr_payroll: 57 of 1677
-- accountant: 55 of 1677
+- saas_admin: 478 of 1691
+- research_officer: 36 of 1691
+- admin: 1477 of 1691
+- clinician: 1117 of 1691
+- patient: 41 of 1691
+- fhir_partner: 13 of 1691
+- platform_admin: 70 of 1691
+- triage_nurse: 158 of 1691
+- pharmacist: 98 of 1691
+- cashier: 67 of 1691
+- lab_technician: 77 of 1691
+- radiographer: 59 of 1691
+- hr_payroll: 71 of 1691
+- accountant: 55 of 1691
