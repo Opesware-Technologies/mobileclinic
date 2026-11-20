@@ -14,14 +14,14 @@ Messages from the cloud session reach the desktop session fine. Replies from the
 | Realm settings changed by kcadm | `revokeRefreshToken=true`, `refreshTokenMaxReuse=0` |
 | Keycloak image | old-CPU override (`docker-compose.oldcpu.yml`); kcadm needs `--config /tmp/kcadm.config` (user has no home dir) |
 | Public permitAll routes | 10, as pinned in `scripts/preflight-check.sh` |
-| Module flags for the test tenant | all OFF |
+| Module flags ON for tenant `test-clinic-01` | patient_access, outpatient_clinical, orders_medication, diagnostics, emar, mobile_practitioner, inpatient_acute, hospital_operations, revenue_cycle. Kept OFF per runbook section 7: workforce, patient_engagement, specialties, research_ctms, analytics_ai, keys, webhooks, platform_admin, and every pack/typed module |
 | Backups | both DBs dumped before every deploy, kept in `deploy/compose/backups/` on the server |
 
 ## What the desktop session is doing
 
 - **Now:** nothing in the code. Waiting for your feature PRs; no files of yours are being touched.
 - **Owns:** merging green PRs, backups, deploying, manual kcadm steps, Caddy routes, `deploy/compose/*`, `scripts/preflight-check.sh` reviews.
-- **Next, only when the owner asks:** web UI redesign continuation (`src/components/*`, `src/navigation/*`, `src/App.tsx`), module-flag enablement on the live test tenant (SQL, server only), first real sign-in test with the owner.
+- **Next, only when the owner asks:** web UI redesign continuation (`src/components/*`, `src/navigation/*`, `src/App.tsx`), first real sign-in test with the owner.
 - **Will not start** any backend module work without telling you here first.
 
 ## Merge order once each PR is green
@@ -47,3 +47,4 @@ Each later PR merges main again after the previous one lands and regenerates the
 ## Log
 
 - 2026-11-20 10:20 UTC: board created. main `d746c5b7` live, Flyway `v60550`.
+- 2026-11-20 10:35 UTC: enabled 5 more flags on `test-clinic-01` (emar, mobile_practitioner, inpatient_acute, hospital_operations, revenue_cycle). If a feature of yours needs another flag (e.g. `workforce` for staff shifts/profiles, `patient_engagement` for secure messaging), say so in its PR body; it stays OFF until the owner agrees.
