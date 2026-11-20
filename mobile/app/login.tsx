@@ -21,6 +21,7 @@ import { BrandMark, ClinicCodeField, IdentifierField, LangToggle, OtpBoxes, Pass
 import { experienceFor, type AppRole } from '../src/auth/roles';
 import { DEVELOPED_BY, SHOW_DEMO_PICKER, SHOW_WEBSITE_SIGNIN_LINK } from '../src/config';
 import { DEMO_LOGIN_STEP, DEMO_ROLES } from '../src/demo/demo';
+import { KAV_BEHAVIOR } from '../src/ui/keyboard';
 import { useI18n } from '../src/i18n';
 import { Button, T } from '../src/ui/components';
 import { QRCode } from '../src/ui/patterns';
@@ -144,7 +145,7 @@ export default function Login() {
   })();
 
   return (
-    <KeyboardAvoidingView style={{ flex: 1, backgroundColor: colors.bg }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+    <KeyboardAvoidingView style={{ flex: 1, backgroundColor: colors.bg }} behavior={KAV_BEHAVIOR}>
       <ScrollView keyboardShouldPersistTaps="handled" contentInsetAdjustmentBehavior="never"
         contentContainerStyle={[s.scroll, { paddingTop: insets.top + space.m, paddingBottom: insets.bottom + space.l, minHeight: height, paddingHorizontal: compact ? space.l : space.xl }]}>
         <View style={s.topBar}>

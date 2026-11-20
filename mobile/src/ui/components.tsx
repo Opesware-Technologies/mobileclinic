@@ -18,6 +18,7 @@ import { BRAND_FOOTER } from '../config';
 import { formatDate, formatTime } from './format';
 import { FreshnessNote } from '../offline/FreshnessNote';
 import { useHeaderAccessory } from './headerAccessory';
+import { KeyboardFrame, useBottomBarPadding } from './keyboard';
 
 export const useWide = () => useWindowDimensions().width >= WIDE_BREAKPOINT;
 /** < 360 compact · 360–767 phone · >= 768 tablet. */
@@ -51,13 +52,14 @@ export function Screen({ children, onRefresh, refreshing, footer, title, subtitl
   const wide = bp === 'tablet';
   const pad = bp === 'compact' ? space.m : wide ? space.xl : space.l;
   const accessory = useHeaderAccessory();
+  const barPad = useBottomBarPadding();
   return (
-    <View style={styles.screen}>
+    <KeyboardFrame style={styles.screen}>
       {stickyHeader ? <View style={[wide && styles.innerWide, { width: '100%', alignSelf: 'center', paddingHorizontal: pad, paddingTop: space.m }]}>{stickyHeader}</View> : null}
       <ScrollView
         style={styles.screen}
         contentInsetAdjustmentBehavior="automatic"
-        contentContainerStyle={{ paddingBottom: (actionBar ? 96 : 0) + insets.bottom + space.xxl }}
+        contentContainerStyle={{ paddingBottom: (actionBar ? 96 + barPad : insets.bottom) + space.xxl }}
         keyboardShouldPersistTaps="handled"
         refreshControl={onRefresh ? <RefreshControl refreshing={!!refreshing} onRefresh={onRefresh} tintColor={colors.navy} /> : undefined}
       >
@@ -77,15 +79,15 @@ export function Screen({ children, onRefresh, refreshing, footer, title, subtitl
         </View>
       </ScrollView>
       {actionBar ? <ActionBar>{actionBar}</ActionBar> : null}
-    </View>
+    </KeyboardFrame>
   );
 }
 
 /** Sticky bottom bar on glass chrome. */
 export function ActionBar({ children }: { children: ReactNode }) {
-  const insets = useSafeAreaInsets();
+  const pad = useBottomBarPadding();
   return (
-    <View style={[styles.actionBar, { paddingBottom: Math.max(insets.bottom, space.m) }]}>
+    <View style={[styles.actionBar, { paddingBottom: pad }]} testID="action-bar">
       <GlassBackground />
       <View style={{ width: '100%', maxWidth: 720, alignSelf: 'center', flexDirection: 'row', flexWrap: 'wrap', gap: space.s }}>{children}</View>
     </View>
