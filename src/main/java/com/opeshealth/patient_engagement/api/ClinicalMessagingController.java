@@ -38,7 +38,7 @@ public class ClinicalMessagingController extends EngagementApi {
     public record MuteRequest(boolean muted) {}
     public record ItemDto(String type, String id) {}
     public record SendRequest(String body, String priority, String template, Map<String, String> fields, List<ItemDto> items) {}
-    public record SettingsRequest(Integer urgentEscalateMinutes, Integer statEscalateMinutes) {}
+    public record SettingsRequest(Integer urgentEscalateMinutes, Integer statEscalateMinutes, Boolean chatAckCountsAsResultAck) {}
     /** {@code historyFrom}: null = sees the whole history; otherwise only messages sent from then on. */
     public record MemberView(String actorId, String displayName, String joinedAt, String joinedReason, boolean muted, String historyFrom) {}
     public record OnCallView(String id, String facilityId, String roleLabel, String staffActor, String staffName, String startsAt, String endsAt) {}
@@ -51,9 +51,16 @@ public class ClinicalMessagingController extends EngagementApi {
     public record AckView(String actorId, String name, String ackAt) {}
     public record MessageView(String id, String conversationId, long seq, String senderActor, String senderName, String kind, String body, String priority, String template,
                               Map<String, String> fields, boolean requiresAck, String sentAt, boolean mine, int readCount, List<AckView> acks, String myReadAt, String myAckAt,
-                              boolean escalated, String chartedNoteId, String chartedAt, List<ItemRefView> items) {}
+                              boolean escalated, String chartedNoteId, String chartedAt, List<ItemRefView> items,
+                              /* acknowledgement response only: the acknowledger's worklist item(s); null for an FYI / plain message and on every other response */
+                              String worklistItemId, List<String> worklistItemIds) {
+        MessageView withWorklist(List<String> ids) {
+            return new MessageView(id, conversationId, seq, senderActor, senderName, kind, body, priority, template, fields, requiresAck, sentAt, mine, readCount, acks, myReadAt, myAckAt,
+                    escalated, chartedNoteId, chartedAt, items, ids.isEmpty() ? null : ids.get(0), ids.isEmpty() ? null : ids);
+        }
+    }
     public record MessagePageView(List<MessageView> items, Long oldestSeq, Long newestSeq) {}
-    public record SettingsView(Integer urgentEscalateMinutes, Integer statEscalateMinutes, String updatedBy, String updatedAt, int version) {}
+    public record SettingsView(Integer urgentEscalateMinutes, Integer statEscalateMinutes, String updatedBy, String updatedAt, int version, boolean chatAckCountsAsResultAck) {}
 
     private final ClinicalMessagingService service;
     private final TenantFeatureFlags flagService;
@@ -94,9 +101,9 @@ public class ClinicalMessagingController extends EngagementApi {
         var m = v.message();
         return new MessageView(m.id(), m.conversationId(), m.seq(), m.senderActor(), m.senderName(), m.kind(), m.body(), m.priority(), m.template(), v.fields(), m.requiresAck(), s(m.sentAt()),
                 v.mine(), v.readCount(), v.acks().stream().map(a -> new AckView(a.actorId(), a.name(), s(a.ackAt()))).toList(), s(v.myReadAt()), s(v.myAckAt()), m.escalatedAt() != null,
-                m.chartedNoteId(), s(m.chartedAt()), m.items().stream().map(r -> new ItemRefView(r.position(), r.label())).toList());
+                m.chartedNoteId(), s(m.chartedAt()), m.items().stream().map(r -> new ItemRefView(r.position(), r.label())).toList(), null, null);
     }
-    static SettingsView view(ClinicalMessagingRepository.Settings x) { return new SettingsView(x.urgentEscalateMinutes(), x.statEscalateMinutes(), x.updatedBy(), s(x.updatedAt()), x.version()); }
+    static SettingsView view(ClinicalMessagingRepository.Settings x) { return new SettingsView(x.urgentEscalateMinutes(), x.statEscalateMinutes(), x.updatedBy(), s(x.updatedAt()), x.version(), x.chatAckCountsAsResultAck()); }
 
     // ---- directory / on-call / item types ----
     @GetMapping("/directory")
@@ -182,7 +189,8 @@ public class ClinicalMessagingController extends EngagementApi {
     @PostMapping("/messages/{id}/acknowledgements")
     public MessageView acknowledge(@PathVariable String id) {
         TenantContext ctx = staff();
-        return view(service.acknowledge(ctx, id));
+        var r = service.acknowledgeWithWorklist(ctx, id);
+        return view(r.view()).withWorklist(r.worklistItemIds());
     }
 
     /** Delete for me: hides the message for the caller; the record is retained (no hard delete). */
@@ -221,7 +229,7 @@ public class ClinicalMessagingController extends EngagementApi {
         TenantContext ctx = gate();
         service.authorizeAdmin(ctx);
         int v = version(ifMatch);
-        var x = service.putSettings(ctx, v, in == null ? null : in.urgentEscalateMinutes(), in == null ? null : in.statEscalateMinutes());
+        var x = service.putSettings(ctx, v, in == null ? null : in.urgentEscalateMinutes(), in == null ? null : in.statEscalateMinutes(), in == null ? null : in.chatAckCountsAsResultAck());
         return ResponseEntity.ok().eTag("\"" + x.version() + "\"").body(view(x));
     }
 }
