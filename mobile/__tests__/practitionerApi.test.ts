@@ -127,7 +127,7 @@ describe('precautions and notification keys', () => {
     const { messageTitle, routeFor } = require('../src/ui/notifications') as typeof import('../src/ui/notifications');
     // eslint-disable-next-line @typescript-eslint/no-require-imports
     const { translate } = require('../src/i18n') as typeof import('../src/i18n');
-    const keys = ['result.critical_available', 'result.available', 'imaging.result_available', 'task.assigned', 'referral.received', 'payroll.submitted', 'medication.dose_overdue'];
+    const keys = ['result.critical_available', 'result.available', 'imaging.result_available', 'task.assigned', 'referral.received', 'payroll.submitted', 'medication.dose_overdue', 'result.routed_to_cover', 'result.critical_unacknowledged'];
     for (const lang of ['en', 'fr'] as const) {
       for (const k of keys) {
         const title = messageTitle(k, (x) => translate(lang, x));
@@ -135,11 +135,35 @@ describe('precautions and notification keys', () => {
         expect(title).not.toContain('_');
       }
     }
-    expect(routeFor({ refType: 'lab_order', refId: 'l1', messageKey: 'result.available' })).toBe('/(staff)/lab');
+    expect(routeFor({ refType: 'lab_order', refId: 'l1', messageKey: 'result.available' })).toBe('/(staff)/result/l1');   // C-12: a result notification opens the result detail (ack there)
+    expect(routeFor({ refType: 'lab_order', refId: null, messageKey: 'result.available' })).toBe('/(staff)/lab');
     expect(routeFor({ refType: 'radiology_study', refId: 's', messageKey: 'imaging.result_available' })).toBe('/(staff)/worklist/imaging');
     expect(routeFor({ refType: 'clinician_inbox_task', refId: 'i', messageKey: 'task.assigned' })).toBe('/(staff)/(tabs)/inbox');
     expect(routeFor({ refType: 'emar_administration', refId: 'm', messageKey: 'medication.dose_overdue' })).toBe('/(staff)/emar');
     expect(routeFor({ refType: 'referral', refId: 'r', messageKey: 'referral.received' })).toBeNull();
     expect(routeFor({ refType: 'payslip', refId: 'p', messageKey: 'payroll.submitted' })).toBeNull();
+  });
+});
+
+describe('closed-loop results (C-12/C-13)', () => {
+  it('builds the loop, specimen, release, critical-call and inbox-sign requests', async () => {
+    const calls: { method: string; path: string; opts: unknown }[] = [];
+    const fake = {
+      get: async (path: string) => { calls.push({ method: 'GET', path, opts: undefined }); return {}; },
+      post: async (path: string, body: unknown, opts: unknown) => { calls.push({ method: 'POST', path, opts: { body, ...(opts as object) } }); return {}; },
+      request: async (method: string, path: string, opts: unknown) => { calls.push({ method, path, opts }); return {}; },
+    };
+    const { endpoints } = require('../src/api/endpoints') as typeof import('../src/api/endpoints');
+    const ep = endpoints(fake as never);
+    await ep.resultLoop('lo/1');
+    await ep.labSpecimen('lo1', 'collected');
+    await ep.labRelease('lo1', 3, 'k1');
+    await ep.logCriticalCall('lo1', { calledPersonName: 'Synthetic Dr', calledPersonRole: 'clinician', method: 'telephone', calledAt: '2026-01-01T00:00:00Z', readBackConfirmed: true, note: null }, 'k2');
+    await ep.signInboxTask('t1', 4);
+    expect(calls[0]?.path).toBe('/api/v1/outpatient-clinical/lab-results/lo%2F1/loop');
+    expect(calls[1]).toMatchObject({ path: '/api/v1/diagnostics/lab-orders/lo1/specimen', opts: { body: { specimenStatus: 'collected' } } });
+    expect(calls[2]).toMatchObject({ method: 'POST', path: '/api/v1/diagnostics/lab-orders/lo1/release', opts: { ifMatch: 3, idempotencyKey: 'k1' } });
+    expect(calls[3]).toMatchObject({ method: 'POST', path: '/api/v1/diagnostics/lab-orders/lo1/critical-escalations', opts: { idempotencyKey: 'k2', body: { readBackConfirmed: true } } });
+    expect(calls[4]).toMatchObject({ path: '/api/v1/outpatient-clinical/clinician-inbox-tasks/t1/sign', opts: { ifMatch: 4 } });
   });
 });

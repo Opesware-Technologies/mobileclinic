@@ -4215,6 +4215,52 @@ def typed_mobile_practitioner(paths, schemas, tags):
                  "responses": {**jok("201", "Acknowledged", ref("ResultAcknowledgement")), "400": pr, "403": pr, "404": pr, "409": pr, "412": pr, "default": pr}},
         "get": {**oc, "operationId": "listLabResultAcknowledgements", "description": fl + "admin|clinician. Newest first (max 200).", "parameters": [lid],
                 "responses": {**jok("200", "Acknowledgements", ref("ResultAcknowledgementList")), "403": pr, "404": pr, "default": pr}}}
+    schemas["ResultAcknowledgement"]["properties"]["actingAs"] = nul("string", enum=["ordering", "covering", "delegate", None], description="Capacity in which the clinician acknowledged (C-12)")
+    # ---- closed-loop results (audit C-12/C-13) ----
+    schemas["ResultCover"] = {"type": "object", "required": ["id", "principal", "coverActor", "kind", "validFrom", "createdBy", "createdAt", "version", "active"], "properties": {
+        "id": s_("string"), "principal": s_("string", description="Clinician whose results are covered"), "coverActor": s_("string"), "kind": s_("string", enum=["covering", "delegate"]),
+        "validFrom": s_("string", format="date-time"), "validTo": nul("string", format="date-time"), "createdBy": s_("string"), "createdAt": s_("string", format="date-time"),
+        "endedBy": nul("string"), "endedAt": nul("string", format="date-time"), "version": s_("integer", format="int64"), "active": s_("boolean")}}
+    schemas["ResultCoverList"] = {"type": "object", "required": ["items"], "properties": {"items": arr(ref("ResultCover"))}}
+    schemas["ResultCoverRequest"] = {"type": "object", "required": ["coverActor", "kind"], "properties": {"principal": nul("string", maxLength=120, description="Defaults to the caller; only an admin may name another clinician"),
+        "coverActor": s_("string", maxLength=120), "kind": s_("string", enum=["covering", "delegate"]), "validFrom": nul("string", format="date-time"), "validTo": nul("string", format="date-time")}}
+    schemas["CriticalResultCommunication"] = {"type": "object", "required": ["id", "resultVersionNo", "recordedBy", "calledPersonName", "calledPersonRole", "method", "calledAt", "readBackConfirmed", "recordedAt"], "properties": {
+        "id": s_("string"), "resultVersionNo": s_("integer"), "recordedBy": s_("string"), "calledPersonName": s_("string"), "calledPersonRole": s_("string"),
+        "method": s_("string", enum=["telephone", "in_person", "secure_message"]), "calledAt": s_("string", format="date-time"), "readBackConfirmed": s_("boolean"), "recordedAt": s_("string", format="date-time")}}
+    schemas["ResultLoop"] = {"type": "object", "required": ["labOrderId", "orderVersion", "status", "critical", "orderingClinician", "activeCovers", "acknowledgements", "acknowledged", "canAcknowledge",
+        "communications", "communicated", "escalation", "routings"], "properties": {
+        "labOrderId": s_("string"), "orderVersion": s_("integer", format="int64"), "status": s_("string"), "critical": s_("boolean"), "testName": nul("string"), "accessionNumber": nul("string"),
+        "patientId": s_("string"), "facilityId": nul("string"), "orderingClinician": s_("string"), "releasedAt": nul("string", format="date-time"),
+        "activeCovers": arr(ref("ResultCover")), "acknowledgements": arr(ref("ResultAcknowledgement")), "acknowledged": s_("boolean", description="Acknowledged at the current version"),
+        "canAcknowledge": s_("boolean", description="The caller is the ordering clinician or an active cover/delegate and has not yet acknowledged this version"),
+        "actingAs": nul("string", enum=["ordering", "covering", "delegate", None]), "communications": arr(ref("CriticalResultCommunication")),
+        "communicated": s_("boolean", description="A critical-result call with confirmed read-back is logged"),
+        "escalation": {"type": "object", "required": ["status"], "properties": {"status": s_("string", enum=["not_applicable", "acknowledged", "escalated", "pending", "not_configured"]), "dueAt": nul("string", format="date-time")}},
+        "routings": arr({"type": "object", "required": ["orderVersion", "level", "recipient", "routedAt"], "properties": {"orderVersion": s_("integer", format="int64"), "level": s_("integer", enum=[0, 1]),
+            "recipient": s_("string"), "routedAt": s_("string", format="date-time")}})}}
+    paths["/api/v1/outpatient-clinical/lab-results/{labOrderId}/loop"] = {"get": {**oc, "operationId": "getLabResultLoop", "description": fl + "admin|clinician. Closed-loop view of one result: "
+        "ordering clinician, active covers, acknowledgements, whether the caller may acknowledge, the lab's critical-call log and the routing/escalation trail. Facility-scoped.",
+        "parameters": [lid], "responses": {**jok("200", "Result loop", ref("ResultLoop")), "403": pr, "404": pr, "default": pr}}}
+    paths["/api/v1/outpatient-clinical/result-covers"] = {
+        "get": {**oc, "operationId": "listResultCovers", "description": fl + "admin|clinician. Admin: every cover; clinician: covers where they are principal or cover. Newest first (max 200).",
+                "responses": {**jok("200", "Covers", ref("ResultCoverList")), "403": pr, "404": pr, "default": pr}},
+        "post": {**oc, "operationId": "createResultCover", "description": fl + "admin|clinician. Names a covering clinician or delegate who may acknowledge the principal's results while active. "
+                 "A clinician may only name covers for themselves (422 otherwise). Idempotency-Key required; audited.", "parameters": [idp], "requestBody": jbody("ResultCoverRequest"),
+                 "responses": {**jok("201", "Created", ref("ResultCover")), "400": pr, "403": pr, "404": pr, "409": pr, "422": pr, "default": pr}}}
+    paths["/api/v1/outpatient-clinical/result-covers/{id}/end"] = {"post": {**oc, "operationId": "endResultCover", "description": fl + "admin|clinician (the principal). Ends a cover; If-Match required.",
+        "parameters": [{"name": "id", "in": "path", "required": True, "schema": s_("string", maxLength=120)}, {"name": "If-Match", "in": "header", "required": True, "schema": s_("integer", format="int64")}],
+        "responses": {**jok("200", "Ended", ref("ResultCover")), "400": pr, "403": pr, "404": pr, "409": pr, "412": pr, "default": pr}}}
+    schemas["ResultEscalationSettingRequest"] = {"type": "object", "required": ["criticalAckMinutes", "escalateToActor", "active"], "properties": {
+        "criticalAckMinutes": s_("integer", minimum=1, maximum=10080, description="Clinic policy (verification required); no default is shipped"), "escalateToActor": s_("string", maxLength=120), "active": s_("boolean")}}
+    schemas["ResultEscalationSetting"] = {"type": "object", "required": ["status"], "properties": {"status": s_("string", enum=["not_configured", "active", "inactive"]),
+        "criticalAckMinutes": nul("integer"), "escalateToActor": nul("string"), "active": nul("boolean"), "updatedBy": nul("string"), "updatedAt": nul("string", format="date-time"), "version": nul("integer", format="int64")}}
+    paths["/api/v1/outpatient-clinical/result-escalation-settings"] = {
+        "get": {**oc, "operationId": "getResultEscalationSetting", "description": fl + "admin|clinician. not_configured when the clinic has set no interval (then nothing escalates).",
+                "responses": {**jok("200", "Setting", ref("ResultEscalationSetting")), "403": pr, "404": pr, "default": pr}},
+        "put": {**oc, "operationId": "putResultEscalationSetting", "description": fl + "admin only. Unacknowledged CRITICAL results escalate to escalateToActor (and active covers) as staff notifications "
+                "criticalAckMinutes after release. Create without If-Match (or 0); change with If-Match = current version. Audited.",
+                "parameters": [{"name": "If-Match", "in": "header", "required": False, "schema": s_("integer", format="int64")}], "requestBody": jbody("ResultEscalationSettingRequest"),
+                "responses": {**jok("200", "Saved", ref("ResultEscalationSetting")), "400": pr, "403": pr, "404": pr, "412": pr, "default": pr}}}
     schemas["PatientBanner"] = {"type": "object", "required": ["patientId", "fullName", "ageYears", "sex", "mrn", "allergies", "allergiesRecorded", "isolation", "precautions", "version"], "properties": {
         "patientId": s_("string"), "facilityId": nul("string"), "fullName": s_("string"), "ageYears": s_("integer"), "sex": s_("string", enum=["male", "female", "other"]),
         "mrn": s_("string", description="The clinic number"), "nationalHealthId": nul("string"), "dateOfBirth": nul("string", format="date", description="Second identifier next to the name; null when only an age is recorded"), "allergies": arr(s_("string")),

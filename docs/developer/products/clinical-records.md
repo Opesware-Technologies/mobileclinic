@@ -1,6 +1,6 @@
 # Clinical records
 
-Product slug: `clinical-records`. 381 operations.
+Product slug: `clinical-records`. 387 operations.
 
 | Method | Path | Operation |
 |---|---|---|
@@ -180,6 +180,7 @@ Product slug: `clinical-records`. 381 operations.
 | POST | `/api/v1/outpatient-clinical/follow-ups/{id}/status` | updateFollowUpStatus |
 | GET | `/api/v1/outpatient-clinical/lab-results/{labOrderId}/acknowledgements` | listLabResultAcknowledgements |
 | POST | `/api/v1/outpatient-clinical/lab-results/{labOrderId}/acknowledgements` | acknowledgeLabResult |
+| GET | `/api/v1/outpatient-clinical/lab-results/{labOrderId}/loop` | getLabResultLoop |
 | POST | `/api/v1/outpatient-clinical/migrations` | runOutpatientMigration |
 | POST | `/api/v1/outpatient-clinical/migrations/remote-consults` | runRemoteConsultMigration |
 | POST | `/api/v1/outpatient-clinical/nursing/follow-ups/{id}/status` | updateNursingFollowUpStatus |
@@ -226,6 +227,11 @@ Product slug: `clinical-records`. 381 operations.
 | POST | `/api/v1/outpatient-clinical/remote-consults` | createRemoteConsult |
 | GET | `/api/v1/outpatient-clinical/remote-consults/{id}` | getRemoteConsult |
 | POST | `/api/v1/outpatient-clinical/remote-consults/{id}/status` | updateRemoteConsultStatus |
+| GET | `/api/v1/outpatient-clinical/result-covers` | listResultCovers |
+| POST | `/api/v1/outpatient-clinical/result-covers` | createResultCover |
+| POST | `/api/v1/outpatient-clinical/result-covers/{id}/end` | endResultCover |
+| GET | `/api/v1/outpatient-clinical/result-escalation-settings` | getResultEscalationSetting |
+| PUT | `/api/v1/outpatient-clinical/result-escalation-settings` | putResultEscalationSetting |
 | GET | `/api/v1/outpatient-clinical/scheduling/appointments` | listSchedulingAppointments |
 | POST | `/api/v1/outpatient-clinical/scheduling/appointments` | createSchedulingAppointment |
 | POST | `/api/v1/outpatient-clinical/scheduling/appointments/series` | createSchedulingAppointmentSeries |
@@ -4407,6 +4413,24 @@ Request body: `ResultAcknowledgementRequest`
 | 412 | RFC 9457 problem details | ProblemDetail |
 | default | RFC 9457 problem details | ProblemDetail |
 
+### `GET /api/v1/outpatient-clinical/lab-results/{labOrderId}/loop`
+
+Operation: `getLabResultLoop`  
+Tag: mobile_practitioner
+
+Flag api.mobile_practitioner (default OFF => 404). The role check runs before any header, path or body validation. admin|clinician. Closed-loop view of one result: ordering clinician, active covers, acknowledgements, whether the caller may acknowledge, the lab's critical-call log and the routing/escalation trail. Facility-scoped.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `labOrderId` | path | yes | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Result loop | ResultLoop |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
 ### `POST /api/v1/outpatient-clinical/migrations`
 
 Operation: `runOutpatientMigration`  
@@ -5483,6 +5507,115 @@ Request body: `RemoteConsultStatusRequest`
 | 200 | Updated | RemoteConsult |
 | 400 | RFC 9457 problem details | ProblemDetail |
 | 404 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/outpatient-clinical/result-covers`
+
+Operation: `listResultCovers`  
+Tag: mobile_practitioner
+
+Flag api.mobile_practitioner (default OFF => 404). The role check runs before any header, path or body validation. admin|clinician. Admin: every cover; clinician: covers where they are principal or cover. Newest first (max 200).
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Covers | ResultCoverList |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/outpatient-clinical/result-covers`
+
+Operation: `createResultCover`  
+Tag: mobile_practitioner
+
+Flag api.mobile_practitioner (default OFF => 404). The role check runs before any header, path or body validation. admin|clinician. Names a covering clinician or delegate who may acknowledge the principal's results while active. A clinician may only name covers for themselves (422 otherwise). Idempotency-Key required; audited.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `Idempotency-Key` | header | yes | string |
+
+Request body: `ResultCoverRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `coverActor` | string | yes |
+| `kind` | string (covering, delegate) | yes |
+| `principal` | string or null | no |
+| `validFrom` | string or null (date-time) | no |
+| `validTo` | string or null (date-time) | no |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 201 | Created | ResultCover |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 422 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/outpatient-clinical/result-covers/{id}/end`
+
+Operation: `endResultCover`  
+Tag: mobile_practitioner
+
+Flag api.mobile_practitioner (default OFF => 404). The role check runs before any header, path or body validation. admin|clinician (the principal). Ends a cover; If-Match required.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+| `If-Match` | header | yes | integer (int64) |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Ended | ResultCover |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/outpatient-clinical/result-escalation-settings`
+
+Operation: `getResultEscalationSetting`  
+Tag: mobile_practitioner
+
+Flag api.mobile_practitioner (default OFF => 404). The role check runs before any header, path or body validation. admin|clinician. not_configured when the clinic has set no interval (then nothing escalates).
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Setting | ResultEscalationSetting |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `PUT /api/v1/outpatient-clinical/result-escalation-settings`
+
+Operation: `putResultEscalationSetting`  
+Tag: mobile_practitioner
+
+Flag api.mobile_practitioner (default OFF => 404). The role check runs before any header, path or body validation. admin only. Unacknowledged CRITICAL results escalate to escalateToActor (and active covers) as staff notifications criticalAckMinutes after release. Create without If-Match (or 0); change with If-Match = current version. Audited.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `If-Match` | header | no | integer (int64) |
+
+Request body: `ResultEscalationSettingRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `active` | boolean | yes |
+| `criticalAckMinutes` | integer | yes |
+| `escalateToActor` | string | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Saved | ResultEscalationSetting |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
 | default | RFC 9457 problem details | ProblemDetail |
 
 ### `GET /api/v1/outpatient-clinical/scheduling/appointments`

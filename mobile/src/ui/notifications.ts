@@ -4,7 +4,7 @@ import type { StringKey } from '../i18n';
 /** Where a staff notification leads, from its record type and id (the app then fetches the details itself). */
 export function routeFor(n: Pick<StaffNotification, 'refType' | 'refId' | 'messageKey'>): string | null {
   switch (n.refType) {
-    case 'lab_order': return '/(staff)/lab';
+    case 'lab_order': return n.refId ? `/(staff)/result/${n.refId}` : '/(staff)/lab';
     case 'radiology_study': return '/(staff)/worklist/imaging';
     case 'clinician_inbox_task': return '/(staff)/(tabs)/inbox';
     case 'emar_administration': case 'emar_task': return '/(staff)/emar';

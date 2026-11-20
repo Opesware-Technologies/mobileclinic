@@ -25055,6 +25055,94 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/outpatient-clinical/lab-results/{labOrderId}/loop": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * getLabResultLoop
+         * @description Flag api.mobile_practitioner (default OFF => 404). The role check runs before any header, path or body validation. admin|clinician. Closed-loop view of one result: ordering clinician, active covers, acknowledgements, whether the caller may acknowledge, the lab's critical-call log and the routing/escalation trail. Facility-scoped.
+         */
+        get: operations["getLabResultLoop"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/outpatient-clinical/result-covers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * listResultCovers
+         * @description Flag api.mobile_practitioner (default OFF => 404). The role check runs before any header, path or body validation. admin|clinician. Admin: every cover; clinician: covers where they are principal or cover. Newest first (max 200).
+         */
+        get: operations["listResultCovers"];
+        put?: never;
+        /**
+         * createResultCover
+         * @description Flag api.mobile_practitioner (default OFF => 404). The role check runs before any header, path or body validation. admin|clinician. Names a covering clinician or delegate who may acknowledge the principal's results while active. A clinician may only name covers for themselves (422 otherwise). Idempotency-Key required; audited.
+         */
+        post: operations["createResultCover"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/outpatient-clinical/result-covers/{id}/end": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * endResultCover
+         * @description Flag api.mobile_practitioner (default OFF => 404). The role check runs before any header, path or body validation. admin|clinician (the principal). Ends a cover; If-Match required.
+         */
+        post: operations["endResultCover"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/outpatient-clinical/result-escalation-settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * getResultEscalationSetting
+         * @description Flag api.mobile_practitioner (default OFF => 404). The role check runs before any header, path or body validation. admin|clinician. not_configured when the clinic has set no interval (then nothing escalates).
+         */
+        get: operations["getResultEscalationSetting"];
+        /**
+         * putResultEscalationSetting
+         * @description Flag api.mobile_practitioner (default OFF => 404). The role check runs before any header, path or body validation. admin only. Unacknowledged CRITICAL results escalate to escalateToActor (and active covers) as staff notifications criticalAckMinutes after release. Create without If-Match (or 0); change with If-Match = current version. Audited.
+         */
+        put: operations["putResultEscalationSetting"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/patient-access/patients/{id}/precautions": {
         parameters: {
             query?: never;
@@ -40756,9 +40844,121 @@ export interface components {
             /** Format: date-time */
             acknowledgedAt: string;
             note?: string | null;
+            /**
+             * @description Capacity in which the clinician acknowledged (C-12)
+             * @enum {string|null}
+             */
+            actingAs?: "ordering" | "covering" | "delegate" | null;
         };
         ResultAcknowledgementList: {
             items: components["schemas"]["ResultAcknowledgement"][];
+        };
+        ResultCover: {
+            id: string;
+            /** @description Clinician whose results are covered */
+            principal: string;
+            coverActor: string;
+            /** @enum {string} */
+            kind: "covering" | "delegate";
+            /** Format: date-time */
+            validFrom: string;
+            /** Format: date-time */
+            validTo?: string | null;
+            createdBy: string;
+            /** Format: date-time */
+            createdAt: string;
+            endedBy?: string | null;
+            /** Format: date-time */
+            endedAt?: string | null;
+            /** Format: int64 */
+            version: number;
+            active: boolean;
+        };
+        ResultCoverList: {
+            items: components["schemas"]["ResultCover"][];
+        };
+        ResultCoverRequest: {
+            /** @description Defaults to the caller; only an admin may name another clinician */
+            principal?: string | null;
+            coverActor: string;
+            /** @enum {string} */
+            kind: "covering" | "delegate";
+            /** Format: date-time */
+            validFrom?: string | null;
+            /** Format: date-time */
+            validTo?: string | null;
+        };
+        CriticalResultCommunication: {
+            id: string;
+            resultVersionNo: number;
+            recordedBy: string;
+            calledPersonName: string;
+            calledPersonRole: string;
+            /** @enum {string} */
+            method: "telephone" | "in_person" | "secure_message";
+            /** Format: date-time */
+            calledAt: string;
+            readBackConfirmed: boolean;
+            /** Format: date-time */
+            recordedAt: string;
+        };
+        ResultLoop: {
+            labOrderId: string;
+            /** Format: int64 */
+            orderVersion: number;
+            status: string;
+            critical: boolean;
+            testName?: string | null;
+            accessionNumber?: string | null;
+            patientId?: string;
+            facilityId?: string | null;
+            orderingClinician: string;
+            /** Format: date-time */
+            releasedAt?: string | null;
+            activeCovers: components["schemas"]["ResultCover"][];
+            acknowledgements: components["schemas"]["ResultAcknowledgement"][];
+            /** @description Acknowledged at the current version */
+            acknowledged: boolean;
+            /** @description The caller is the ordering clinician or an active cover/delegate and has not yet acknowledged this version */
+            canAcknowledge: boolean;
+            /** @enum {string|null} */
+            actingAs?: "ordering" | "covering" | "delegate" | null;
+            communications: components["schemas"]["CriticalResultCommunication"][];
+            /** @description A critical-result call with confirmed read-back is logged */
+            communicated: boolean;
+            escalation: {
+                /** @enum {string} */
+                status: "not_applicable" | "acknowledged" | "escalated" | "pending" | "not_configured";
+                /** Format: date-time */
+                dueAt?: string | null;
+            };
+            routings: {
+                /** Format: int64 */
+                orderVersion: number;
+                /** @enum {integer} */
+                level: 0 | 1;
+                recipient: string;
+                /** Format: date-time */
+                routedAt: string;
+            }[];
+        };
+        ResultEscalationSettingRequest: {
+            /** @description Clinic policy (verification required); no default is shipped */
+            criticalAckMinutes: number;
+            escalateToActor: string;
+            active: boolean;
+        };
+        ResultEscalationSetting: {
+            /** @enum {string} */
+            status: "not_configured" | "active" | "inactive";
+            criticalAckMinutes?: number | null;
+            escalateToActor?: string | null;
+            active?: boolean | null;
+            updatedBy?: string | null;
+            /** Format: date-time */
+            updatedAt?: string | null;
+            /** Format: int64 */
+            version?: number | null;
         };
         PatientBanner: {
             patientId: string;
@@ -87640,6 +87840,170 @@ export interface operations {
             403: components["responses"]["Problem"];
             404: components["responses"]["Problem"];
             409: components["responses"]["Problem"];
+            412: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getLabResultLoop: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                labOrderId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Result loop */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ResultLoop"];
+                };
+            };
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    listResultCovers: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Covers */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ResultCoverList"];
+                };
+            };
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    createResultCover: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ResultCoverRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ResultCover"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            422: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    endResultCover: {
+        parameters: {
+            query?: never;
+            header: {
+                "If-Match": number;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Ended */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ResultCover"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            412: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getResultEscalationSetting: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Setting */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ResultEscalationSetting"];
+                };
+            };
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    putResultEscalationSetting: {
+        parameters: {
+            query?: never;
+            header?: {
+                "If-Match"?: number;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ResultEscalationSettingRequest"];
+            };
+        };
+        responses: {
+            /** @description Saved */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ResultEscalationSetting"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
             412: components["responses"]["Problem"];
             default: components["responses"]["Problem"];
         };
