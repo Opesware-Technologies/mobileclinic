@@ -465,7 +465,7 @@ class PatientPortalBackendTest {
         assertThatThrownBy(() -> collections.requestForPatient(pt, p.id(), "inv-s07-0", 100, "MTN MoMo", "+237699999999", "s07-x", links)).hasMessageContaining("registered phone");
         assertThat(tx.execute(pt, () -> app.queryForObject("select count(*) from revenue_cycle.payment_collection where invoice_id = 'inv-s07-0'", Integer.class))).isZero();
         // national format of the same number is accepted
-        String national = p.phone().replace("+237", "");
+        String national = "00" + p.phone().substring(1);   // international-prefix form of the same number
         collections.withPortalQuotas(new com.opeshealth.revenue_cycle.application.payments.CollectionService.PortalQuotas(10, 2));
         try {
             collections.requestForPatient(pt, p.id(), "inv-s07-0", 100, "MTN MoMo", national, "s07-0", links);

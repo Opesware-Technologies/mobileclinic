@@ -36,6 +36,7 @@ public class AsyncPatientReadAudit implements PatientReadAudit, AutoCloseable {
     private final BlockingQueue<Entry> queue;
     private final Thread worker;
     private volatile boolean running = true;
+    private final java.util.concurrent.atomic.AtomicInteger inFlight = new java.util.concurrent.atomic.AtomicInteger();
 
     public AsyncPatientReadAudit(TenantScopedTransactions tx, JdbcTemplate jdbc, Clock clock, int capacity) {
         this.tx = tx; this.jdbc = jdbc; this.clock = clock;
@@ -50,7 +51,9 @@ public class AsyncPatientReadAudit implements PatientReadAudit, AutoCloseable {
         if (ctx == null || read == null || read.recordId() == null) return;
         String[] client = clientHeaders();
         Entry e = new Entry(ctx, read, client[0], client[1], client[2], Instant.now(clock).truncatedTo(ChronoUnit.MICROS));
+        inFlight.incrementAndGet();
         if (!queue.offer(e)) {
+            inFlight.decrementAndGet();
             try { write(List.of(e)); } catch (RuntimeException ex) { LOG.error("patient read audit: synchronous write failed ({})", ex.getClass().getSimpleName()); }
         }
     }
@@ -91,6 +94,10 @@ public class AsyncPatientReadAudit implements PatientReadAudit, AutoCloseable {
     }
 
     private void writeSafely(List<Entry> batch) {
+        try { writeOnce(batch); } finally { inFlight.addAndGet(-batch.size()); }
+    }
+
+    private void writeOnce(List<Entry> batch) {
         try { write(batch); }
         catch (RuntimeException ex) {
             // one retry per entry, so one bad row cannot lose the batch
@@ -127,6 +134,10 @@ public class AsyncPatientReadAudit implements PatientReadAudit, AutoCloseable {
         List<Entry> rest = new ArrayList<>();
         queue.drainTo(rest);
         if (!rest.isEmpty()) writeSafely(rest);
+        long until = System.nanoTime() + TimeUnit.SECONDS.toNanos(5);
+        while (inFlight.get() > 0 && System.nanoTime() < until) {   // the worker is writing a batch it already took
+            try { Thread.sleep(5); } catch (InterruptedException ie) { Thread.currentThread().interrupt(); return; }
+        }
     }
 
     @Override

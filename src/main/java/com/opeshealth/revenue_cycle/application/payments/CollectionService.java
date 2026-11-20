@@ -71,7 +71,11 @@ public class CollectionService {
     /** S-07: short-window burst limit per patient account (in memory, per instance), checked right after the role check. */
     public CollectionService withPortalBurstLimiter(com.opeshealth.platform.application.ratelimit.RateLimiter l) { this.portalBurst = l; return this; }
 
-    static String payerHash(String tenantId, String msisdn) { return IdempotencyKeys.sha256("payer|" + tenantId + "|" + msisdn); }
+    /** Hash of the national significant number (trailing 9 digits), so +237 / 00237 / national forms of one phone share one quota. */
+    static String payerHash(String tenantId, String msisdn) {
+        String d = msisdn.replaceAll("[^0-9]", "");
+        return IdempotencyKeys.sha256("payer|" + tenantId + "|" + (d.length() > 9 ? d.substring(d.length() - 9) : d));
+    }
 
     /** Digits only; numbers are compared on their trailing 9 digits (national significant number) so +237/00237/national forms match. */
     static boolean samePhone(String a, String b) {
