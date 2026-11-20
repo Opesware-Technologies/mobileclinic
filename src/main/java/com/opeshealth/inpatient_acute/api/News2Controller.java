@@ -18,11 +18,11 @@ import org.springframework.web.bind.annotation.*;
 public class News2Controller extends InpatientApi {
     public record News2Request(Integer ageYears, Double respiratoryRate, Double spo2Pct, String spo2Scale, Boolean onSupplementalO2, Double systolicBp, Double heartRate,
                                Double temperatureCelsius, String avpu, String pregnancyStatus) {}
-    public record EscalationView(String triggerCode, String responder, String responseTime, String signoffReference, String updatedBy, Instant updatedAt, long version) {}
+    public record EscalationView(String triggerCode, String responder, String responseTime, String signoffReference, String updatedBy, Instant updatedAt, long version, boolean notifyResponsibleClinician) {}
     public record News2Result(int score, String riskLevel, boolean sepsisScreeningRequired, boolean singleParameterRed, List<String> redParameters, Map<String, Integer> parameterScores,
                               String triggerCode, boolean responseConfigured, EscalationView response, String notice, int policyVersion, String policyLabel) {}
     public record EscalationLevelsView(List<EscalationView> items) {}
-    public record EscalationRequest(String triggerCode, String responder, String responseTime, String signoffReference) {}
+    public record EscalationRequest(String triggerCode, String responder, String responseTime, String signoffReference, Boolean notifyResponsibleClinician) {}
 
     private final News2Service service;
 
@@ -45,10 +45,10 @@ public class News2Controller extends InpatientApi {
 
     @PutMapping("/escalation-levels")
     public EscalationView put(@RequestHeader("If-Match") long ifMatch, @RequestBody EscalationRequest in) {
-        return view(service.putLevel(gate(), in.triggerCode(), in.responder(), in.responseTime(), in.signoffReference(), ifMatch));
+        return view(service.putLevel(gate(), in.triggerCode(), in.responder(), in.responseTime(), in.signoffReference(), Boolean.TRUE.equals(in.notifyResponsibleClinician()), ifMatch));
     }
 
     private static EscalationView view(News2Service.Level l) {
-        return new EscalationView(l.triggerCode(), l.responder(), l.responseTime(), l.signoffReference(), l.updatedBy(), l.updatedAt(), l.version());
+        return new EscalationView(l.triggerCode(), l.responder(), l.responseTime(), l.signoffReference(), l.updatedBy(), l.updatedAt(), l.version(), l.notifyResponsibleClinician());
     }
 }

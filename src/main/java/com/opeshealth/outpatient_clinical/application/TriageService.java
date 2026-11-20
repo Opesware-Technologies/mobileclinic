@@ -54,11 +54,27 @@ public class TriageService {
         return this;
     }
 
+    /** NEWS2 scorer for recorded vitals (C-10). Default {@link EarlyWarningScores#NONE}: nothing computed, reason stored. */
+    private EarlyWarningScores earlyWarning = EarlyWarningScores.NONE;
+
+    public TriageService withEarlyWarning(EarlyWarningScores earlyWarning) {
+        this.earlyWarning = java.util.Objects.requireNonNull(earlyWarning, "earlyWarning");
+        return this;
+    }
+
+    public static final String NEWS2_ESCALATION_EVENT = "outpatient_clinical.news2.escalation_required";
+
     public static final Set<String> READ_ROLES = Set.of("admin", "clinician", "saas_admin");
     public static final Set<String> CLINICAL_WRITE_ROLES = Set.of("clinician");
 
     public record TriageInput(String patientId, String reasonForVisit, List<String> symptoms, String symptomNotes, int durationValue, Preconsult.DurationUnit durationUnit,
-                              boolean tookPriorMedication, String priorMedicationDetails, int painScore, VitalSigns vitals) {}
+                              boolean tookPriorMedication, String priorMedicationDetails, int painScore, VitalSigns vitals,
+                              com.opeshealth.outpatient_clinical.domain.News2Observations observations) {
+        public TriageInput(String patientId, String reasonForVisit, List<String> symptoms, String symptomNotes, int durationValue, Preconsult.DurationUnit durationUnit,
+                           boolean tookPriorMedication, String priorMedicationDetails, int painScore, VitalSigns vitals) {
+            this(patientId, reasonForVisit, symptoms, symptomNotes, durationValue, durationUnit, tookPriorMedication, priorMedicationDetails, painScore, vitals, null);
+        }
+    }
 
     /** {@code alertsEnabled=false}: the gate decision_support_alerts is OFF, so {@code alerts} is empty because the rule did not run (not because nothing was found). */
     public record TriageOutcome(Preconsult preconsult, TriageVitals vitals, TriageScoring.Result score, List<ClinicalDecisionSupport.Alert> alerts, boolean alertsEnabled,
@@ -114,8 +130,13 @@ public class TriageService {
             repo.insertPreconsult(ctx.tenantId(), p);
             TriageVitals tv = null;
             if (in.vitals() != null) {
-                tv = new TriageVitals(UUID.randomUUID().toString(), p.id(), pt.id(), in.vitals(), score.acuity(), ctx.actorId(), now);
+                var n2 = news2(ctx, pt, in);                                  // C-10: NEWS2 computed server-side on every vitals save, stored with the vitals
+                tv = new TriageVitals(UUID.randomUUID().toString(), p.id(), pt.id(), in.vitals(), score.acuity(), ctx.actorId(), now, in.observations(), n2);
                 repo.insertVitals(ctx.tenantId(), pt.facilityId(), tv);
+                if (n2.notified())                                             // the clinic configured this trigger to alert the responsible clinician
+                    events.publish(ctx, pt.facilityId(), tv.id(), "triage_vitals", NEWS2_ESCALATION_EVENT,
+                            "{\"vitalsId\":\"" + tv.id() + "\",\"preconsultId\":\"" + p.id() + "\",\"patientId\":\"" + pt.id() + "\",\"triggerCode\":\"" + n2.triggerCode()
+                                    + "\",\"score\":" + n2.score() + ",\"recordedBy\":\"" + ctx.actorId().replace("\"", "") + "\"}");
             }
             events.publish(ctx, pt.facilityId(), p.id(), "preconsult", "outpatient_clinical.preconsult.recorded",
                     "{\"preconsultId\":\"" + p.id() + "\",\"patientId\":\"" + pt.id() + "\",\"acuity\":\"" + score.acuity().db() + "\"}");
@@ -123,6 +144,16 @@ public class TriageService {
             if (hash != null) idempotency.remember(ctx.tenantId(), idempotencyKey, hash, p.id());
             return new TriageOutcome(p, tv, score, alertsOn ? alertsFor(in.vitals(), pt.ageYears(), cds.params()) : List.of(), alertsOn, rules.versionNo(), rules.label(), cds.versionNo(), cds.label());
         });
+    }
+
+    private com.opeshealth.outpatient_clinical.domain.News2Outcome news2(TenantContext ctx, PatientSummary pt, TriageInput in) {
+        var o = in.observations();
+        if (o == null || o.consciousness() == null || o.onSupplementalO2() == null || o.spo2Scale() == null)
+            return com.opeshealth.outpatient_clinical.domain.News2Outcome.notComputed("not_requested", "consciousness (ACVPU), supplemental oxygen and the SpO2 scale were not all recorded");
+        var r = earlyWarning.score(ctx, new EarlyWarningScores.Request(pt.ageYears(), in.vitals(), o));
+        if (!"computed".equals(r.status())) return com.opeshealth.outpatient_clinical.domain.News2Outcome.notComputed(r.status(), r.reason());
+        return new com.opeshealth.outpatient_clinical.domain.News2Outcome(r.status(), null, r.score(), r.riskLevel(), r.triggerCode(), r.redParameters(), r.responder(), r.responseTime(),
+                r.responseConfigured() && r.notifyResponsibleClinician(), r.policyVersion(), r.policyLabel());
     }
 
     /** The waiting queue, newest first, with each visit's latest vitals (TypeScript getPreconsultQueue / searchPreconsultQueue). */

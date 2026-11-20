@@ -149,6 +149,11 @@
         "eventType": "outpatient_clinical.result_acknowledgement.recorded",
         "aggregateType": "result_acknowledgement",
         "schemaVersion": 1
+      },
+      {
+        "eventType": "outpatient_clinical.news2.escalation_required",
+        "aggregateType": "triage_vitals",
+        "schemaVersion": 1
       }
     ],
     "orders_medication": [

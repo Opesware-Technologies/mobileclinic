@@ -9,6 +9,8 @@ import com.opeshealth.outpatient_clinical.domain.ClinicalDecisionSupport;
 import com.opeshealth.outpatient_clinical.domain.ClinicalValidationException;
 import com.opeshealth.outpatient_clinical.domain.Encounter;
 import com.opeshealth.outpatient_clinical.domain.FollowUp;
+import com.opeshealth.outpatient_clinical.domain.News2Observations;
+import com.opeshealth.outpatient_clinical.domain.News2Outcome;
 import com.opeshealth.outpatient_clinical.domain.Preconsult;
 import com.opeshealth.outpatient_clinical.domain.TriageScoring;
 import com.opeshealth.outpatient_clinical.domain.TriageVitals;
@@ -24,7 +26,14 @@ public final class OutpatientDtos {
     public record VitalsDto(Double systolicBp, Double diastolicBp, Double heartRate, Double respiratoryRate, Double temperatureC, Double spO2Percent, Double bloodGlucoseMgDl, Double weightKg) {}
 
     public record TriageRequest(String patientId, String reasonForVisit, List<String> symptoms, String symptomNotes, Integer durationValue, String durationUnit, Boolean tookPriorMedication,
-                                String priorMedicationDetails, Integer painScore, VitalsDto vitals) {}
+                                String priorMedicationDetails, Integer painScore, VitalsDto vitals, ObservationsDto observations) {}
+
+    /** C-10: NEWS2 inputs recorded with the triage vitals. consciousness = ACVPU (A, C, V, P, U); spo2Scale SCALE_1 | SCALE_2 (chosen, never defaulted); pregnancyStatus as recorded. */
+    public record ObservationsDto(String consciousness, Boolean onSupplementalO2, String o2Device, Double o2FlowLPerMin, String spo2Scale, String pregnancyStatus) {}
+
+    /** C-10: the NEWS2 evaluation stored with the vitals. escalationResponder/escalationResponseTime = the clinic's configured response for the trigger (null = UNSET). */
+    public record News2View(String status, String reason, Integer score, String riskLevel, String triggerCode, List<String> redParameters, String escalationResponder,
+                            String escalationResponseTime, boolean responsibleClinicianNotified, Integer policyVersion, String policyLabel, String notice) {}
 
     public record ScoreView(int score, String acuity, String label, List<String> triggers, String rationale, String recommendedAction) {}
 
@@ -34,9 +43,9 @@ public final class OutpatientDtos {
                                  int durationValue, String durationUnit, boolean tookPriorMedication, String priorMedicationDetails, int painScore, String triageAcuity, String status,
                                  String createdAt) {}
 
-    public record TriageVitalsView(String id, String recordedBy, String recordedAt, String acuity, VitalsDto vitals) {}
+    public record TriageVitalsView(String id, String recordedBy, String recordedAt, String acuity, VitalsDto vitals, ObservationsDto observations, News2View news2) {}
 
-    public record TriageOutcomeView(PreconsultView preconsult, TriageVitalsView vitals, ScoreView score, List<AlertView> alerts, boolean alertsEnabled, int scorePolicyVersion, String scorePolicyLabel, int alertsPolicyVersion, String alertsPolicyLabel) {}
+    public record TriageOutcomeView(PreconsultView preconsult, TriageVitalsView vitals, ScoreView score, List<AlertView> alerts, boolean alertsEnabled, int scorePolicyVersion, String scorePolicyLabel, int alertsPolicyVersion, String alertsPolicyLabel, News2View news2) {}
 
     public record QueueEntryView(PreconsultView preconsult, TriageVitalsView latestVitals) {}
 
@@ -58,7 +67,7 @@ public final class OutpatientDtos {
                                 String date, String chiefComplaint, String examinationNotes, String primaryDiagnosis, String secondaryDiagnosis, VitalsDto vitals, List<LabTestDto> labTests,
                                 List<PrescribedItemDto> prescriptions, boolean followUpRequired, String followUpDate, String followUpReason, String encounterNotes, String createdAt) {}
 
-    public record VitalsHistoryPointView(String source, String id, String facilityId, String patientId, String recordedBy, String recordedByRole, String recordedAt, VitalsDto vitals) {}
+    public record VitalsHistoryPointView(String source, String id, String facilityId, String patientId, String recordedBy, String recordedByRole, String recordedAt, VitalsDto vitals, ObservationsDto observations, News2View news2) {}
 
     public record VitalsHistoryPage(List<VitalsHistoryPointView> items, String nextCursor) {}
 
@@ -94,7 +103,9 @@ public final class OutpatientDtos {
         }
         try {
             return new TriageService.TriageInput(r.patientId(), r.reasonForVisit(), r.symptoms(), r.symptomNotes(), r.durationValue(), Preconsult.DurationUnit.fromDb(r.durationUnit()),
-                    r.tookPriorMedication(), r.priorMedicationDetails(), r.painScore(), vitals(r.vitals()));
+                    r.tookPriorMedication(), r.priorMedicationDetails(), r.painScore(), vitals(r.vitals()), observations(r.observations()));
+        } catch (ClinicalValidationException e) {
+            throw new OutpatientException(Kind.INVALID, e.getMessage());
         } catch (IllegalArgumentException e) {
             throw new OutpatientException(Kind.INVALID, "invalid durationUnit");
         }
@@ -116,6 +127,21 @@ public final class OutpatientDtos {
         }
     }
 
+    static News2Observations observations(ObservationsDto d) {
+        return d == null ? null : new News2Observations(d.consciousness(), d.onSupplementalO2(), d.o2Device(), d.o2FlowLPerMin(), d.spo2Scale(), d.pregnancyStatus());
+    }
+
+    static ObservationsDto dto(News2Observations o) {
+        return o == null ? null : new ObservationsDto(o.consciousness(), o.onSupplementalO2(), o.o2Device(), o.o2FlowLPerMin(), o.spo2Scale(), o.pregnancyStatus());
+    }
+
+    static final String NEWS2_NOTICE = "Clinician review required. NEWS2 is a decision-support score, not an order.";
+
+    static News2View view(News2Outcome n) {
+        return n == null ? null : new News2View(n.status(), n.reason(), n.score(), n.riskLevel(), n.triggerCode(), n.redParameters(), n.responder(), n.responseTime(), n.notified(),
+                n.policyVersion(), n.policyLabel(), NEWS2_NOTICE);
+    }
+
     // ---- output mapping -------------------------------------------------------------------------------------------------------
     static VitalsDto dto(VitalSigns v) { return v == null ? null : new VitalsDto(v.systolicBp(), v.diastolicBp(), v.heartRate(), v.respiratoryRate(), v.temperatureC(), v.spO2Percent(), v.bloodGlucoseMgDl(), v.weightKg()); }
 
@@ -128,10 +154,11 @@ public final class OutpatientDtos {
                 p.tookPriorMedication(), p.priorMedicationDetails(), p.painScore(), p.acuity().db(), p.status().db(), p.createdAt().toString());
     }
 
-    static TriageVitalsView view(TriageVitals v) { return v == null ? null : new TriageVitalsView(v.id(), v.recordedBy(), v.recordedAt().toString(), v.acuity().db(), dto(v.vitals())); }
+    static TriageVitalsView view(TriageVitals v) { return v == null ? null : new TriageVitalsView(v.id(), v.recordedBy(), v.recordedAt().toString(), v.acuity().db(), dto(v.vitals()), dto(v.observations()), view(v.news2())); }
 
     static TriageOutcomeView view(TriageService.TriageOutcome o) {
-        return new TriageOutcomeView(view(o.preconsult()), view(o.vitals()), view(o.score()), o.alerts().stream().map(OutpatientDtos::view).toList(), o.alertsEnabled(), o.scorePolicyVersion(), o.scorePolicyLabel(), o.alertsPolicyVersion(), o.alertsPolicyLabel());
+        return new TriageOutcomeView(view(o.preconsult()), view(o.vitals()), view(o.score()), o.alerts().stream().map(OutpatientDtos::view).toList(), o.alertsEnabled(), o.scorePolicyVersion(), o.scorePolicyLabel(), o.alertsPolicyVersion(), o.alertsPolicyLabel(),
+                o.vitals() == null ? null : view(o.vitals().news2()));
     }
 
     static QueuePage view(OutpatientRepository.Page<OutpatientRepository.QueueEntry> p) {

@@ -23,6 +23,8 @@ import java.util.UUID;
  * referral requested            -> clinicians of the receiving facility
  * payslip submitted             -> admin and accountant approvers (never the submitter)
  * eMAR dose overdue             -> nurses of the dose's facility (clinic eMAR window; nothing when unconfigured)
+ * NEWS2 escalation (C-10)       -> responsible clinician: the admitting clinician when the patient is admitted, else the clinicians of the facility
+ *                                  (only for the triggers the clinic configured to notify; never the nurse who recorded the vitals)
  * </pre>
  * Exactly one entry per (recipient, source fact): dedupe key + unique index, so re-reading a lookback window is harmless and only NEW entries are pushed.
  */

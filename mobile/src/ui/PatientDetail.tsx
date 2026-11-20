@@ -12,6 +12,8 @@ import { Wristband } from './Wristband';
 import { Precautions } from './Precautions';
 import { space } from './theme';
 import { formatDate } from './format';
+import { News2Trend } from '../news2/News2View';
+import { bandTone } from '../news2/news2';
 
 type Tab = 'summary' | 'vitals' | 'notes' | 'orders' | 'results' | 'meds' | 'billing';
 
@@ -73,9 +75,11 @@ export function PatientDetail({ id, page }: { id: string; page?: boolean }) {
       {tab === 'billing' && !canOpen(roles, 'billing') ? <ProblemView error={new ApiProblem(403, { status: 403 })} /> : null}
       {full && tab === 'vitals' ? (
         <Section title={t('vitalsHistory')}>
+          {vit.data ? <News2Trend items={vit.data.items} /> : null}
           <QueryView q={vit}>{(d) => d.items.length === 0 ? <Empty text={t('noResults')} /> : <>{d.items.map((v, i) => (
             <Row key={i} last={i === d.items.length - 1} leading={<Avatar icon="pulse-outline" tone="teal" />} title={formatDate(v.recordedAt as string | undefined, lang, 'dateTime')}
-              subtitle={Object.entries(v.vitals ?? {}).filter(([, x]) => x != null).map(([k, x]) => `${t(`v_${k}` as never) || k} ${x}`).join(' · ')} />
+              subtitle={Object.entries(v.vitals ?? {}).filter(([, x]) => x != null).map(([k, x]) => `${t(`v_${k}` as never) || k} ${x}`).join(' · ')}
+              right={v.news2?.status === 'computed' ? <Badge text={`NEWS2 ${v.news2.score}`} tone={bandTone(v.news2)} /> : undefined} />
           ))}</>}</QueryView>
         </Section>
       ) : null}

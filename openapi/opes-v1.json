@@ -88476,6 +88476,9 @@
               }
             ],
             "description": "Acuity is computed by the server; it is never accepted from the client"
+          },
+          "observations": {
+            "$ref": "#/components/schemas/TriageObservations"
           }
         }
       },
@@ -88687,6 +88690,12 @@
           },
           "vitals": {
             "$ref": "#/components/schemas/Vitals"
+          },
+          "observations": {
+            "$ref": "#/components/schemas/TriageObservations"
+          },
+          "news2": {
+            "$ref": "#/components/schemas/TriageNews2"
           }
         }
       },
@@ -88736,6 +88745,9 @@
           },
           "alertsPolicyLabel": {
             "type": "string"
+          },
+          "news2": {
+            "$ref": "#/components/schemas/TriageNews2"
           }
         }
       },
@@ -89382,6 +89394,12 @@
           },
           "vitals": {
             "$ref": "#/components/schemas/Vitals"
+          },
+          "observations": {
+            "$ref": "#/components/schemas/TriageObservations"
+          },
+          "news2": {
+            "$ref": "#/components/schemas/TriageNews2"
           }
         }
       },
@@ -120574,6 +120592,9 @@
           "version": {
             "type": "integer",
             "format": "int64"
+          },
+          "notifyResponsibleClinician": {
+            "type": "boolean"
           }
         }
       },
@@ -120701,6 +120722,13 @@
           "signoffReference": {
             "type": "string",
             "maxLength": 300
+          },
+          "notifyResponsibleClinician": {
+            "type": [
+              "boolean",
+              "null"
+            ],
+            "description": "true: a recorded vitals set reaching this trigger notifies the responsible clinician (default false)"
           }
         }
       },
@@ -145328,6 +145356,181 @@
               "type": "boolean"
             },
             "description": "api.<module> switches of the caller's own tenant, keyed by module name (patient_access, ...). false = off."
+          }
+        }
+      },
+      "TriageObservations": {
+        "type": [
+          "object",
+          "null"
+        ],
+        "description": "NEWS2 inputs recorded with the vitals; every choice explicit (nothing assumed)",
+        "properties": {
+          "consciousness": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "A",
+              "C",
+              "V",
+              "P",
+              "U",
+              null
+            ],
+            "description": "ACVPU; C = new confusion"
+          },
+          "onSupplementalO2": {
+            "type": [
+              "boolean",
+              "null"
+            ]
+          },
+          "o2Device": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "nasal_cannula",
+              "simple_mask",
+              "venturi_mask",
+              "non_rebreather",
+              "high_flow",
+              "other",
+              null
+            ]
+          },
+          "o2FlowLPerMin": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "minimum": 0,
+            "maximum": 100
+          },
+          "spo2Scale": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "SCALE_1",
+              "SCALE_2",
+              null
+            ]
+          },
+          "pregnancyStatus": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "PREGNANT",
+              "NOT_PREGNANT",
+              null
+            ],
+            "description": "as recorded; never inferred"
+          }
+        }
+      },
+      "TriageNews2": {
+        "type": [
+          "object",
+          "null"
+        ],
+        "required": [
+          "status",
+          "redParameters",
+          "responsibleClinicianNotified",
+          "notice"
+        ],
+        "description": "NEWS2 computed by the server when the vitals were saved, stored with them",
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "computed",
+              "not_enabled",
+              "not_applicable",
+              "not_configured",
+              "not_requested"
+            ]
+          },
+          "reason": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "score": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "riskLevel": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "low",
+              "medium",
+              "high",
+              null
+            ]
+          },
+          "triggerCode": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "LOW",
+              "RED_SINGLE_PARAMETER",
+              "MEDIUM",
+              "HIGH",
+              null
+            ]
+          },
+          "redParameters": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "escalationResponder": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "clinic-configured response for the trigger; null = UNSET"
+          },
+          "escalationResponseTime": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "responsibleClinicianNotified": {
+            "type": "boolean"
+          },
+          "policyVersion": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "policyLabel": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "notice": {
+            "type": "string"
           }
         }
       }

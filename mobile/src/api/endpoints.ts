@@ -63,6 +63,8 @@ export type TileStatus = 'ok' | 'not_configured' | 'not_available';
 export interface DashboardTile { key: string; role: string; count: number | null; status: TileStatus; note: string | null }
 export interface PractitionerDashboard { generatedAt: string; facilityId: string | null; roles: string[]; emarWindowMinutes: number | null; tiles: DashboardTile[] }
 export interface Banner {
+  /** C-20: ISO date of birth when the server banner provides it (second identifier beside the name). */
+  dateOfBirth?: string | null;
   patientId: string; facilityId: string; fullName: string; ageYears: number; sex: string; mrn: string; nationalHealthId: string | null;
   /** ISO date; null when only an age is recorded (C-20). */
   dateOfBirth?: string | null;
@@ -92,7 +94,7 @@ export interface PushDevice { deviceId: string; platform: string; pushTokenMaske
 export interface StaffNotification { id: string; facilityId: string | null; category: string; messageKey: string; refType: string | null; refId: string | null; createdAt: string; readAt: string | null; version: number }
 export interface FeedPage { items: StaffNotification[]; nextCursor: string | null; unread: number }
 
-export interface VitalsHistoryPoint { recordedAt?: string; source?: string; vitals: Record<string, number | string | null | undefined>; [k: string]: unknown }
+export interface VitalsHistoryPoint { recordedAt?: string; source?: string; vitals: Record<string, number | string | null | undefined>; news2?: import('../news2/news2').News2 | null; [k: string]: unknown }
 
 export function endpoints(c: ApiClient) {
   return {

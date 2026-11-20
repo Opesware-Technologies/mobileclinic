@@ -464,6 +464,7 @@ Envelope fields: `eventId`, `tenantId`, `facilityId`, `eventType`, `schemaVersio
 | `outpatient_clinical.follow_up.created` | follow_up | 1 |
 | `outpatient_clinical.follow_up.status_changed` | follow_up | 1 |
 | `outpatient_clinical.migration.completed` | migration_run | 1 |
+| `outpatient_clinical.news2.escalation_required` | triage_vitals | 1 |
 | `outpatient_clinical.preconsult.recorded` | preconsult | 1 |
 | `outpatient_clinical.remote_consult.requested` | remote_consult | 1 |
 | `outpatient_clinical.remote_consult.status_changed` | remote_consult | 1 |

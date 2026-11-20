@@ -28,6 +28,32 @@ public class JdbcOutpatientRepository implements OutpatientRepository {
     public JdbcOutpatientRepository(JdbcTemplate jdbc) { this.jdbc = jdbc; }
 
     // ---- helpers ---------------------------------------------------------------------------------------------------
+    /** C-10 columns of triage_vitals: the NEWS2 inputs and the stored evaluation. */
+    static final String N2_COLS = "consciousness, on_supplemental_o2, o2_device, o2_flow_l_min, spo2_scale, pregnancy_status, news2_status, news2_reason, news2_score, news2_risk, "
+            + "news2_trigger, news2_red_parameters, news2_responder, news2_response_time, news2_notified, news2_policy_version, news2_policy_label";
+
+    /** The C-10 columns as typed nulls, for the encounter half of the vitals-history union (encounter vitals carry no NEWS2 inputs). */
+    static final String N2_NULLS = "null::varchar, null::boolean, null::varchar, null::numeric, null::varchar, null::varchar, null::varchar, null::varchar, null::integer, null::varchar, "
+            + "null::varchar, null::varchar, null::varchar, null::varchar, null::boolean, null::integer, null::varchar";
+
+    private static Integer integer(ResultSet rs, String c) throws SQLException { int i = rs.getInt(c); return rs.wasNull() ? null : i; }
+    private static Boolean bool(ResultSet rs, String c) throws SQLException { boolean b = rs.getBoolean(c); return rs.wasNull() ? null : b; }
+
+    static com.opeshealth.outpatient_clinical.domain.News2Observations observations(ResultSet rs) throws SQLException {
+        String c = rs.getString("consciousness"); Boolean o2 = bool(rs, "on_supplemental_o2"); String sc = rs.getString("spo2_scale"); String pg = rs.getString("pregnancy_status");
+        if (c == null && o2 == null && sc == null && pg == null) return null;
+        return new com.opeshealth.outpatient_clinical.domain.News2Observations(c, o2, rs.getString("o2_device"), dbl(rs, "o2_flow_l_min"), sc, pg);
+    }
+
+    static com.opeshealth.outpatient_clinical.domain.News2Outcome news2(ResultSet rs) throws SQLException {
+        String st = rs.getString("news2_status");
+        if (st == null) return null;
+        String red = rs.getString("news2_red_parameters");
+        return new com.opeshealth.outpatient_clinical.domain.News2Outcome(st, rs.getString("news2_reason"), integer(rs, "news2_score"), rs.getString("news2_risk"), rs.getString("news2_trigger"),
+                red == null || red.isBlank() ? List.of() : List.of(red.split(",")), rs.getString("news2_responder"), rs.getString("news2_response_time"), rs.getBoolean("news2_notified"),
+                integer(rs, "news2_policy_version"), rs.getString("news2_policy_label"));
+    }
+
     private static BigDecimal bd(Double d) { return d == null ? null : BigDecimal.valueOf(d); }
     private static Double dbl(ResultSet rs, String c) throws SQLException { BigDecimal b = rs.getBigDecimal(c); return b == null ? null : b.doubleValue(); }
 
@@ -68,10 +94,17 @@ public class JdbcOutpatientRepository implements OutpatientRepository {
     @Override
     public void insertVitals(String t, String facilityId, TriageVitals v) {
         VitalSigns s = v.vitals();
+        var o = v.observations();
+        var n = v.news2();
         jdbc.update("insert into outpatient_clinical.triage_vitals (tenant_id, id, facility_id, preconsult_id, patient_id, systolic_bp, diastolic_bp, heart_rate, respiratory_rate, temperature_c, "
-                        + "spo2_percent, blood_glucose_mg_dl, weight_kg, acuity, recorded_by, recorded_at) values (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+                        + "spo2_percent, blood_glucose_mg_dl, weight_kg, acuity, recorded_by, recorded_at, " + N2_COLS + ") values (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
                 t, v.id(), facilityId, v.preconsultId(), v.patientId(), bd(s.systolicBp()), bd(s.diastolicBp()), bd(s.heartRate()), bd(s.respiratoryRate()), bd(s.temperatureC()),
-                bd(s.spO2Percent()), bd(s.bloodGlucoseMgDl()), bd(s.weightKg()), v.acuity().db(), v.recordedBy(), Timestamp.from(v.recordedAt()));
+                bd(s.spO2Percent()), bd(s.bloodGlucoseMgDl()), bd(s.weightKg()), v.acuity().db(), v.recordedBy(), Timestamp.from(v.recordedAt()),
+                o == null ? null : o.consciousness(), o == null ? null : o.onSupplementalO2(), o == null ? null : o.o2Device(), o == null ? null : bd(o.o2FlowLPerMin()),
+                o == null ? null : o.spo2Scale(), o == null ? null : o.pregnancyStatus(),
+                n == null ? null : n.status(), n == null ? null : n.reason(), n == null ? null : n.score(), n == null ? null : n.riskLevel(), n == null ? null : n.triggerCode(),
+                n == null || n.redParameters().isEmpty() ? null : String.join(",", n.redParameters()), n == null ? null : n.responder(), n == null ? null : n.responseTime(),
+                n != null && n.notified(), n == null ? null : n.policyVersion(), n == null ? null : n.policyLabel());
     }
 
     private static final String PRE_COLS = "id, facility_id, patient_id, patient_name, clinic_number, reason_for_visit, symptom_notes, duration_value, duration_unit, took_prior_medication, "
@@ -93,17 +126,17 @@ public class JdbcOutpatientRepository implements OutpatientRepository {
 
     @Override
     public Optional<TriageVitals> findVitals(String t, String id) {
-        return jdbc.query("select id, preconsult_id, patient_id, systolic_bp, diastolic_bp, heart_rate, respiratory_rate, temperature_c, spo2_percent, blood_glucose_mg_dl, weight_kg, acuity, recorded_by, recorded_at "
+        return jdbc.query("select id, preconsult_id, patient_id, systolic_bp, diastolic_bp, heart_rate, respiratory_rate, temperature_c, spo2_percent, blood_glucose_mg_dl, weight_kg, acuity, recorded_by, recorded_at, " + N2_COLS + " "
                         + "from outpatient_clinical.triage_vitals where tenant_id = ? and id = ?",
                 (rs, i) -> new TriageVitals(rs.getString("id"), rs.getString("preconsult_id"), rs.getString("patient_id"), vitals(rs), Acuity.valueOf(rs.getString("acuity").toUpperCase()),
-                        rs.getString("recorded_by"), rs.getTimestamp("recorded_at").toInstant()), t, id).stream().findFirst();
+                        rs.getString("recorded_by"), rs.getTimestamp("recorded_at").toInstant(), observations(rs), news2(rs)), t, id).stream().findFirst();
     }
 
     private Optional<TriageVitals> latestVitals(String t, String preconsultId) {
-        return jdbc.query("select id, preconsult_id, patient_id, systolic_bp, diastolic_bp, heart_rate, respiratory_rate, temperature_c, spo2_percent, blood_glucose_mg_dl, weight_kg, acuity, recorded_by, recorded_at "
+        return jdbc.query("select id, preconsult_id, patient_id, systolic_bp, diastolic_bp, heart_rate, respiratory_rate, temperature_c, spo2_percent, blood_glucose_mg_dl, weight_kg, acuity, recorded_by, recorded_at, " + N2_COLS + " "
                         + "from outpatient_clinical.triage_vitals where tenant_id = ? and preconsult_id = ? order by recorded_at desc, id desc limit 1",
                 (rs, i) -> new TriageVitals(rs.getString("id"), rs.getString("preconsult_id"), rs.getString("patient_id"), vitals(rs), Acuity.valueOf(rs.getString("acuity").toUpperCase()),
-                        rs.getString("recorded_by"), rs.getTimestamp("recorded_at").toInstant()), t, preconsultId).stream().findFirst();
+                        rs.getString("recorded_by"), rs.getTimestamp("recorded_at").toInstant(), observations(rs), news2(rs)), t, preconsultId).stream().findFirst();
     }
 
     @Override
@@ -188,11 +221,11 @@ public class JdbcOutpatientRepository implements OutpatientRepository {
     public Page<com.opeshealth.outpatient_clinical.domain.VitalsHistoryPoint> vitalsHistory(String t, String patientId, Set<String> facilityScope, String cursor, int limit) {
         StringBuilder sql = new StringBuilder("select * from (");
         List<Object> args = new ArrayList<>();
-        sql.append("select 'triage' as source, id, facility_id, patient_id, recorded_at as ts, recorded_by as by_who, 'triage' as by_role, " + VCOLS
+        sql.append("select 'triage' as source, id, facility_id, patient_id, recorded_at as ts, recorded_by as by_who, 'triage' as by_role, " + VCOLS + ", " + N2_COLS
                 + " from outpatient_clinical.triage_vitals where tenant_id = ? and patient_id = ?");
         args.add(t); args.add(patientId);
         scope(sql, args, facilityScope);
-        sql.append(" union all select 'encounter', id, facility_id, patient_id, created_at, clinician_name, clinician_role, " + VCOLS
+        sql.append(" union all select 'encounter', id, facility_id, patient_id, created_at, clinician_name, clinician_role, " + VCOLS + ", " + N2_NULLS
                 + " from outpatient_clinical.encounter where tenant_id = ? and patient_id = ?");
         args.add(t); args.add(patientId);
         scope(sql, args, facilityScope);
@@ -203,7 +236,7 @@ public class JdbcOutpatientRepository implements OutpatientRepository {
         args.add(limit + 1);
         List<com.opeshealth.outpatient_clinical.domain.VitalsHistoryPoint> rows = new ArrayList<>(jdbc.query(sql.toString(), (rs, i) -> new com.opeshealth.outpatient_clinical.domain.VitalsHistoryPoint(
                 rs.getString("source"), rs.getString("id"), rs.getString("facility_id"), rs.getString("patient_id"), vitals(rs), rs.getString("by_who"), rs.getString("by_role"),
-                rs.getTimestamp("ts").toInstant()), args.toArray()));
+                rs.getTimestamp("ts").toInstant(), observations(rs), news2(rs)), args.toArray()));
         String next = null;
         if (rows.size() > limit) {
             rows = new ArrayList<>(rows.subList(0, limit));
