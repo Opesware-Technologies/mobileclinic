@@ -1,10 +1,14 @@
 import { Stack } from 'expo-router';
 import { useI18n } from '../../src/i18n';
 import { stackOptions } from '../../src/ui/nav';
+import { IncomingTransfers } from '../../src/handoff/ui';
+import { hoText } from '../../src/handoff/strings';
 
 export default function StaffLayout() {
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
   return (
+    <>
+    <IncomingTransfers />
     <Stack screenOptions={stackOptions}>
       <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
       <Stack.Screen name="patient/[id]" options={{ title: t('patients') }} />
@@ -21,6 +25,8 @@ export default function StaffLayout() {
       <Stack.Screen name="scan" options={{ title: t('scanWristband'), presentation: 'modal' }} />
       <Stack.Screen name="queue" options={{ title: t('queueTitle') }} />
       <Stack.Screen name="notifications" options={{ title: t('notifications') }} />
+      <Stack.Screen name="linked-devices" options={{ title: hoText(lang, 'linkedDevices') }} />
     </Stack>
+    </>
   );
 }

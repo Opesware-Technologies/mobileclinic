@@ -61,7 +61,19 @@ const banner = (id: string) => {
 };
 const DEMO_RX = { id: 'rx1', facilityId: 'FAC-DEMO-1', patientId: 'p2', encounterId: 'e2', state: 'pharmacist_verified', verifiedBy: 'demo-pharmacist', verifiedAt: iso(30), version: 2,
   lines: [{ lineNo: 1, medicationId: 'med1', medicationName: 'Amoxicillin (demo)', dosage: '500 mg', frequency: '3× daily', durationDays: 7, quantityOrdered: 21, quantityDispensed: 0, quantityReturned: 0, instructions: 'Synthetic demo instructions' }] };
+// "Continue on another device" (synthetic): one linked PC; the demo note is being edited on it, so the banner and "Take over here" show
+const DEMO_LINK = { linkId: '0b6f1c1e-0000-4000-8000-00000000d001', pcLabel: 'Chrome · Windows', pcBrowser: 'Chrome', pcOs: 'Windows', phoneLabel: 'Demo phone',
+  createdAt: iso(30), expiresAt: iso(-600), revokedAt: null, currentSession: false, version: 1 };
+const DEMO_LEASE = { deviceLinkId: DEMO_LINK.linkId, device: 'pc', deviceLabel: 'Chrome · Windows', expiresAt: iso(-1) };
+const demoDraft = (kind: string) => ({ kind, id: 'pn1', patientId: 'p1', facilityId: 'FAC-DEMO-1', step: null, status: 'open', updatedAt: iso(2), version: 3, lease: DEMO_LEASE,
+  form: { template: 'soap', subjective: 'Synthetic: feels better today.', objective: 'Synthetic: afebrile.', assessment: null, plan: null } });
+const DEMO_TRANSFER = { transferId: '0b6f1c1e-0000-4000-8000-00000000d002', linkId: DEMO_LINK.linkId, target: 'pc', resource: { type: 'progress_note', id: 'pn1', version: 3 }, step: null,
+  facilityId: 'FAC-DEMO-1', createdAt: iso(0), expiresAt: iso(-5), acceptedAt: null, version: 1 };
 const routes: [RegExp, () => unknown][] = [
+  [/handoff\/links$/, () => ({ items: [DEMO_LINK] })],
+  [/handoff\/transfers\/pending$/, () => ({ items: [] })],
+  [/progress-notes\/[^/]+\/draft$/, () => demoDraft('progress_note')],
+  [/(encounters|treatments)\/[^/]+\/draft$/, () => ({ ...demoDraft('encounter'), form: {}, lease: null })],
   // patient portal: own emergency contacts (synthetic)
   [/portal\/patients\/[^/]+\/emergency-contacts$/, () => ({ items: [{ id: 'ec1', patientId: 'p1', fullName: 'Marie Exemple (demo)', phone: '+237 600 000 001', relationship: 'sibling', primary: true, createdAt: iso(9000), version: 1 }] })],
   // shift handover (SBAR) and progress notes (synthetic)
@@ -146,7 +158,16 @@ export const demoFetch: typeof fetch = async (input, init) => {
   await new Promise((r) => setTimeout(r, 150));
   if (init?.method === 'DELETE') return new Response(null, { status: 204 });
   if (init?.method && init.method !== 'GET') {
-    const body = /\/wristbands$/.test(path) ? { code: 'WB-DEMO-2', patientId: 'p1', facilityId: 'FAC-DEMO-1', issuedBy: 'demo', issuedAt: iso(0), active: true, revokedAt: null }
+    const body = /\/pairings\/claim$/.test(path) ? { pairingId: '0b6f1c1e-0000-4000-8000-00000000d003', expiresAt: iso(-2), choices: [27, 64, 81],
+        pc: { browser: 'Chrome', os: 'Windows', label: 'Chrome · Windows', ip: '192.0.2.10', requestedAt: iso(0) } }
+      : /\/approve$/.test(path) ? DEMO_LINK
+      : /\/deny$/.test(path) ? { pairingId: '0b6f1c1e-0000-4000-8000-00000000d003', status: 'denied', expiresAt: iso(-2), phoneLabel: 'Demo phone', linkId: null, version: 3 }
+      : /\/revocation-all$/.test(path) ? { revoked: 1 }
+      : /\/revocation$/.test(path) ? { ...DEMO_LINK, revokedAt: iso(0), version: 2 }
+      : /\/draft\/lease$/.test(path) ? { ...DEMO_LEASE, device: 'phone', deviceLabel: 'Demo phone' }
+      : /\/draft$/.test(path) ? { ...demoDraft('progress_note'), lease: null, version: 4 }
+      : /handoff\/transfers$/.test(path) || /\/acceptance$/.test(path) ? DEMO_TRANSFER
+      : /\/wristbands$/.test(path) ? { code: 'WB-DEMO-2', patientId: 'p1', facilityId: 'FAC-DEMO-1', issuedBy: 'demo', issuedAt: iso(0), active: true, revokedAt: null }
       : /\/precautions$/.test(path) ? { id: 'pr2', patientId: 'p1', facilityId: 'FAC-DEMO-1', type: 'droplet', note: null, startedAt: iso(0), startedBy: 'demo', endedAt: null, endedBy: null, active: true, version: 1 }
       : /acknowledgements$/.test(path) ? { id: 'ack1', labOrderId: 'l2', orderVersion: 3, facilityId: 'FAC-DEMO-1', patientId: 'p1', acknowledgedBy: 'demo-user', acknowledgedAt: iso(0), note: null }
       : { id: 'demo', status: 'ok' };

@@ -69,6 +69,7 @@ function Gate() {
       <Stack.Screen name="about" options={{ title: t('about') }} />
       <Stack.Screen name="sync" options={{ title: t('sync') }} />
       <Stack.Screen name="verify" options={{ title: t('verifyDocument') }} />
+      <Stack.Screen name="pair" options={{ title: '' }} />
       <Stack.Screen name="onboarding" options={{ headerShown: false, gestureEnabled: false }} />
       <Stack.Screen name="consent/index" options={{ title: st('consentTitle'), headerBackVisible: false, gestureEnabled: false }} />
       <Stack.Screen name="consent/rights" options={{ title: st('privacyRights') }} />

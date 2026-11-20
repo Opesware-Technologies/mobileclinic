@@ -9,6 +9,7 @@ import { useFacilityNames } from '../../../src/shell/hooks';
 import { useST } from '../../../src/shell/strings';
 import { shiftText } from '../../../src/shifts/strings';
 import { staffText } from '../../../src/staff/strings';
+import { hoText } from '../../../src/handoff/strings';
 
 export default function More() {
   const { t, lang } = useI18n();
@@ -29,6 +30,7 @@ export default function More() {
         <Row leading={<Avatar icon="business-outline" />} title={st('facilityTitle')} subtitle={fac ?? st('allFacilities')} onPress={() => router.push('/facility')} />
         {canOpen(roles, 'handover') ? <Row leading={<Avatar icon="swap-horizontal-outline" />} title={flowText(lang, 'handovers')} onPress={() => router.push('/(staff)/handovers')} /> : null}
         <Row leading={<Avatar icon="notifications-outline" />} title={t('notifications')} onPress={() => router.push('/(staff)/notifications')} />
+        {canOpen(roles, 'handoff') ? <Row leading={<Avatar icon="desktop-outline" />} title={hoText(lang, 'linkedDevices')} onPress={() => router.push('/(staff)/linked-devices')} /> : null}
         {canOpen(roles, 'verifyDocument') ? <Row leading={<Avatar icon="qr-code-outline" />} title={t('verifyDocument')} onPress={() => router.push('/verify')} /> : null}
         <Row last leading={<Avatar icon="sync-outline" />} title={t('sync')} onPress={() => router.push('/sync')} />
       </Section>
