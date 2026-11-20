@@ -13,7 +13,7 @@ public record FollowUp(String id, String facilityId, String patientId, String pa
         public static Status fromDb(String s) { return valueOf(s.toUpperCase()); }
     }
 
-    public enum Origin { ENCOUNTER, BULK;
+    public enum Origin { ENCOUNTER, BULK, CARE_PLAN;
         public String db() { return name().toLowerCase(); }
         public static Origin fromDb(String s) { return valueOf(s.toUpperCase()); }
     }

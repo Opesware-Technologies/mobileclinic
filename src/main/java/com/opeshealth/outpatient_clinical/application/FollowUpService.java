@@ -53,15 +53,28 @@ public class FollowUpService {
         return tx.execute(ctx, () -> load(ctx, id));
     }
 
-    public FollowUp updateStatus(TenantContext ctx, String id, FollowUp.Status status, String note) { return updateStatus(ctx, id, status, note, writeRoles(ctx)); }
+    public FollowUp updateStatus(TenantContext ctx, String id, FollowUp.Status status, String note) { return updateStatus(ctx, id, status, note, writeRoles(ctx), null); }
+
+    /** With If-Match (version): 409 when the follow-up moved. Required for care-plan follow-ups (origin care_plan); optional for the older origins (clients without it keep working). */
+    public FollowUp updateStatus(TenantContext ctx, String id, FollowUp.Status status, String note, Long ifMatch) { return updateStatus(ctx, id, status, note, writeRoles(ctx), ifMatch); }
+
+    public FollowUp updateStatus(TenantContext ctx, String id, FollowUp.Status status, String note, Set<String> roles) { return updateStatus(ctx, id, status, note, roles, null); }
 
     /** Same for an explicit role set: the nursing follow-up route (D1072). */
-    public FollowUp updateStatus(TenantContext ctx, String id, FollowUp.Status status, String note, Set<String> roles) {
+    private FollowUp updateStatus(TenantContext ctx, String id, FollowUp.Status status, String note, Set<String> roles, Long ifMatch) {
         requireRole(ctx, roles);
         if (status == null) throw new OutpatientException(Kind.INVALID, "status is required");
+        if (ifMatch != null && ifMatch < 0) throw new OutpatientException(Kind.INVALID, "invalid If-Match");
         return tx.execute(ctx, () -> {
             FollowUp cur = load(ctx, id);
-            repo.updateFollowUpStatus(ctx.tenantId(), id, status, Instant.now(clock).truncatedTo(java.time.temporal.ChronoUnit.MICROS), note, ctx.actorId());
+            Instant at = Instant.now(clock).truncatedTo(java.time.temporal.ChronoUnit.MICROS);
+            if (ifMatch == null && cur.origin() == FollowUp.Origin.CARE_PLAN) throw new OutpatientException(Kind.INVALID, "If-Match header (version) is required for a care-plan follow-up");
+            if (ifMatch != null) {
+                if (cur.version() != ifMatch || !repo.updateFollowUpStatusIfVersion(ctx.tenantId(), id, ifMatch, status, at, note, ctx.actorId()))
+                    throw new OutpatientException(Kind.VERSION_CONFLICT, "follow-up changed concurrently");
+            } else {
+                repo.updateFollowUpStatus(ctx.tenantId(), id, status, at, note, ctx.actorId());
+            }
             events.publish(ctx, cur.facilityId(), id, "follow_up", "outpatient_clinical.follow_up.status_changed", "{\"followUpId\":\"" + id + "\",\"status\":\"" + status.db() + "\"}");
             return load(ctx, id);
         });
@@ -98,6 +111,32 @@ public class FollowUpService {
                 created.add(fu);
             }
             return created;
+        });
+    }
+
+    /** Roles that may raise a care-plan follow-up: the clinical writers, or the care-plan escalation job (role system). */
+    public static final Set<String> CARE_PLAN_ROLES = Set.of("clinician", "admin", "triage_nurse", "system");
+
+    /**
+     * Care plans (missed-visit escalation, monthly review): a pending follow-up with origin care_plan linked to the enrolment. Joins the caller's transaction.
+     * The caller makes it idempotent (it stores the returned id on its visit / review row and never asks twice).
+     */
+    public String createForCarePlan(TenantContext ctx, String enrolmentId, String patientId, java.time.LocalDate dueDate, String reason, String assignedStaff) {
+        requireRole(ctx, CARE_PLAN_ROLES);
+        if (enrolmentId == null || enrolmentId.isBlank()) throw new OutpatientException(Kind.INVALID, "enrolmentId is required");
+        return tx.execute(ctx, () -> {
+            var pt = patients.find(ctx, patientId).orElseThrow(() -> new OutpatientException(Kind.NOT_FOUND, "patient not found"));
+            Instant now = Instant.now(clock).truncatedTo(java.time.temporal.ChronoUnit.MICROS);
+            FollowUp fu;
+            try {
+                fu = new FollowUp(UUID.randomUUID().toString(), pt.facilityId(), pt.id(), pt.fullName(), pt.phone() == null ? "" : pt.phone(), null, FollowUp.Origin.CARE_PLAN, dueDate,
+                        reason, assignedStaff == null || assignedStaff.isBlank() ? "care team" : assignedStaff, FollowUp.Status.PENDING, null, List.of(new FollowUp.Note("Raised by care plan " + enrolmentId, ctx.actorId(), now)), 1);
+            } catch (ClinicalValidationException e) {
+                throw new OutpatientException(Kind.INVALID, e.getMessage());
+            }
+            repo.insertCarePlanFollowUp(ctx.tenantId(), fu, ctx.actorId(), enrolmentId);
+            events.publish(ctx, fu.facilityId(), fu.id(), "follow_up", "outpatient_clinical.follow_up.created", "{\"followUpId\":\"" + fu.id() + "\",\"origin\":\"care_plan\"}");
+            return fu.id();
         });
     }
 

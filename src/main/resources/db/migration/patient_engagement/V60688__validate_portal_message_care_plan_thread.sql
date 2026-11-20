@@ -1,0 +1,2 @@
+ALTER TABLE patient_engagement.portal_message VALIDATE CONSTRAINT portal_message_scope_ck;
+ALTER TABLE patient_engagement.portal_message VALIDATE CONSTRAINT portal_message_share_ck;

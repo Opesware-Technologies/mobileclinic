@@ -9,6 +9,7 @@ import { useAppointments, useInvoices, useMessages, useResults, useSelection, us
 import { usePT, type PKey } from '../strings';
 import { AmountDue, ApptBadge, DateLeaf, EqualRows, LeadIcon } from '../ui';
 import { totalDue } from './Bills';
+import { CarePlansHomeCard } from '../../careplans/ui';
 
 function greeting(): PKey {
   const h = new Date().getHours();
@@ -71,6 +72,8 @@ export function HomeScreen() {
           </Pressable>
         ) : <T muted>{t('noUpcoming')}</T>}
       </Card>
+
+      <CarePlansHomeCard patientId={p.id} />
 
       {!wide ? <AmountDue label={t('amountDue')} value={due === undefined ? '—' : money(due, lang)} owing={!!due} paidText={t('allPaid')} onPress={() => router.push('/(patient)/(tabs)/bills')} /> : null}
       <EqualRows per={wide ? 3 : 2}>{wide ? [

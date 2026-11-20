@@ -65,6 +65,7 @@ class AuthorizationMatrixE2eTest extends E2eBase {
             Map.entry("POST /api/v1/revenue-cycle/refunds/{id}/decision", "dual control"),   // the probe's admin also requested the refund (W4 dual control), not a role refusal
             Map.entry("POST /api/v1/diagnostics/radiology-studies/{id}/final-report", "authorised radiologist or responsible doctor"),   // W3 D1058: a clinician must also be in the clinic's signer list (empty by default)
             Map.entry("POST /api/v1/telehealth/join", "join token is invalid"),
+            Map.entry("POST /api/v1/care-plans/templates/{id}/versions/{versionNo}/verification", "clinician who also holds admin rights"),   // D3: a clinician-only token is refused for that reason, not the role
             Map.entry("POST /api/v1/telehealth/sessions/{id}/signals", "has not joined"),
             Map.entry("GET /api/v1/telehealth/sessions/{id}/signals", "has not joined"),
             Map.entry("POST /api/v1/analytics-ai/ai-services/suggestions", "AI is disabled for this tenant"));

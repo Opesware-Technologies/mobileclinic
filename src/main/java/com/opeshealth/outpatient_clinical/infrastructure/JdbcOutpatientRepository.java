@@ -325,4 +325,25 @@ public class JdbcOutpatientRepository implements OutpatientRepository {
             jdbc.update("insert into outpatient_clinical.follow_up_note (tenant_id, follow_up_id, facility_id, note, noted_by, noted_at) values (?,?,?,?,?,?)", t, id, fac, note.trim(), actor, Timestamp.from(at));
         }
     }
+
+    @Override
+    public boolean updateFollowUpStatusIfVersion(String t, String id, long expectedVersion, FollowUp.Status status, Instant at, String note, String actor) {
+        int n = jdbc.update("update outpatient_clinical.follow_up set status = ?, last_contacted_at = ?, version = version + 1 where tenant_id = ? and id = ? and version = ?", status.db(), Timestamp.from(at), t, id, expectedVersion);
+        if (n == 0) return false;
+        if (note != null && !note.isBlank()) {
+            String fac = jdbc.queryForObject("select facility_id from outpatient_clinical.follow_up where tenant_id = ? and id = ?", String.class, t, id);
+            jdbc.update("insert into outpatient_clinical.follow_up_note (tenant_id, follow_up_id, facility_id, note, noted_by, noted_at) values (?,?,?,?,?,?)", t, id, fac, note.trim(), actor, Timestamp.from(at));
+        }
+        return true;
+    }
+
+    @Override
+    public void insertCarePlanFollowUp(String t, FollowUp f, String createdBy, String enrolmentId) {
+        jdbc.update("insert into outpatient_clinical.follow_up (tenant_id, id, facility_id, patient_id, patient_name, patient_phone, encounter_id, origin, due_date, reason, assigned_staff, status, last_contacted_at, version, care_plan_enrolment_id) "
+                        + "values (?,?,?,?,?,?,null,'care_plan',?,?,?,?,null,1,?)",
+                t, f.id(), f.facilityId(), f.patientId(), f.patientName(), f.patientPhone(), java.sql.Date.valueOf(f.dueDate()), f.reason(), f.assignedStaff(), f.status().db(), enrolmentId);
+        for (FollowUp.Note n : f.notes()) {
+            jdbc.update("insert into outpatient_clinical.follow_up_note (tenant_id, follow_up_id, facility_id, note, noted_by, noted_at) values (?,?,?,?,?,?)", t, f.id(), f.facilityId(), n.text(), n.notedBy(), Timestamp.from(n.notedAt()));
+        }
+    }
 }

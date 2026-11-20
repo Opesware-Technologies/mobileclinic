@@ -8,6 +8,7 @@ import { Avatar, Grid, Hero, HeroPill, Row, Screen, Section, Stat } from '../../
 import { tileRoute, TileStat, UnavailableTiles } from '../../../src/ui/DashboardTiles';
 import { SyncBanner } from '../../../src/ui/SyncBanner';
 import { TodayShiftTile } from '../../../src/shifts/ui';
+import { CarePlanStaffTile } from '../../../src/careplans/ui';
 import { headerFacility } from '../../../src/shell/api';
 import { useFacilityNames } from '../../../src/shell/hooks';
 
@@ -48,6 +49,7 @@ export default function Dashboard() {
       onRefresh={refetchAll} refreshing={false} footer>
       <SyncBanner />
       <TodayShiftTile />
+      <CarePlanStaffTile roles={roles} />
       <Grid>
         {dash.data?.tiles.map((tile) => <TileStat key={tile.key} tile={tile} onPress={tileRoute(tile.key) ? () => router.push(tileRoute(tile.key)!) : undefined} />)}
         {legacy ? <>
