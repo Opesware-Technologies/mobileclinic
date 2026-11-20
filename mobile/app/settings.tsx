@@ -5,12 +5,16 @@ import { useApp, useQueueState } from '../src/AppProvider';
 import { useI18n } from '../src/i18n';
 import { Button, Card, Row, Screen, Section, Segmented, T } from '../src/ui/components';
 import { colors, space } from '../src/ui/theme';
+import { router } from 'expo-router';
+import { facilityLabel } from '../src/shell/api';
+import { useFacilityNames } from '../src/shell/hooks';
 
 const LOCK_OPTIONS = [1, 2, 5, 10, 15];
 
 export default function Settings() {
   const { t } = useI18n();
-  const { session, signOut, ep, user, facilityId, setFacilityId } = useApp();
+  const { session, signOut, ep, user, facilityId } = useApp();
+  const names = useFacilityNames(user?.roles.includes('patient') !== true);
   const prefs = useSyncExternalStore(session.subscribe, session.getPrefs, session.getPrefs);
   const queue = useQueueState();
   const [bioMsg, setBioMsg] = useState<string | null>(null);
@@ -47,10 +51,7 @@ export default function Settings() {
       </Card>
       {facilities.length > 1 || facilities.includes('*') ? (
         <Section title={t('facility')}>
-          <Row title={t('allFacilities')} right={facilityId === null ? <T style={{ color: colors.tealText }}>✓</T> : undefined} onPress={() => setFacilityId(null)} />
-          {facilities.filter((f) => f !== '*').map((f) => (
-            <Row key={f} title={f} right={facilityId === f ? <T style={{ color: colors.tealText }}>✓</T> : undefined} onPress={() => setFacilityId(f)} />
-          ))}
+          <Row last title={facilityLabel(facilityId, names.data, t('allFacilities'))} onPress={() => router.push('/facility')} />
         </Section>
       ) : null}
       <View style={{ gap: space.s }}>

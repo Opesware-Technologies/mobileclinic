@@ -7,21 +7,25 @@ import { useI18n } from '../../../src/i18n';
 import { Avatar, Grid, Hero, HeroPill, Row, Screen, Section, Stat } from '../../../src/ui/components';
 import { tileRoute, TileStat, UnavailableTiles } from '../../../src/ui/DashboardTiles';
 import { SyncBanner } from '../../../src/ui/SyncBanner';
+import { headerFacility } from '../../../src/shell/api';
+import { useFacilityNames } from '../../../src/shell/hooks';
 
 const count = (n: number | undefined, more?: boolean) => (n === undefined ? '–' : `${n}${more ? '+' : ''}`);
 
 /** Role home: the web dashboard widgets that have an endpoint for this role, then the role's next actions. */
 export default function Dashboard() {
   const { t, lang } = useI18n();
-  const { user, ep, online, queue: wq } = useApp();
+  const { user, ep, online, queue: wq, facilityId } = useApp();
+  const names = useFacilityNames();
+  const facilityName = headerFacility(facilityId, user?.facilityIds ?? [], names.data);
   const waiting = wq.pendingCount();
   const roles = user?.roles ?? [];
   const role = primaryRole(roles);
   const [in4h] = useState(() => new Date(Date.now() + 4 * 3600_000).toISOString());
 
-  const dash = useQuery({ queryKey: ['practitionerDashboard'], queryFn: () => ep.practitionerDashboard(), enabled: canOpen(roles, 'roleDashboard'), retry: false });
+  const dash = useQuery({ queryKey: ['practitionerDashboard', facilityId], queryFn: () => ep.practitionerDashboard(facilityId ?? undefined), enabled: canOpen(roles, 'roleDashboard'), retry: false });
   const legacy = !dash.data;
-  const queue = useQuery({ queryKey: ['tickets', 'waiting'], queryFn: () => ep.tickets({ status: 'waiting' }), enabled: canOpen(roles, 'queue') && legacy });
+  const queue = useQuery({ queryKey: ['tickets', 'waiting', facilityId], queryFn: () => ep.tickets({ status: 'waiting', facilityId: facilityId ?? undefined }), enabled: canOpen(roles, 'queue') && legacy });
   const emar = useQuery({ queryKey: ['emar', 'due'], queryFn: () => ep.emarDue(in4h), enabled: canOpen(roles, 'emar') && legacy });
   const inbox = useQuery({ queryKey: ['inbox', 'summary'], queryFn: ep.inboxSummary, enabled: canOpen(roles, 'inbox') && legacy });
   const lab = useQuery({ queryKey: ['lab', 'open'], queryFn: () => ep.labOrders(), enabled: canOpen(roles, 'labWorklist') && roles.includes('lab_technician') && legacy });
@@ -38,7 +42,7 @@ export default function Dashboard() {
 
   return (
     <Screen
-      hero={<Hero title={`${t('hello')}, ${user?.name ?? ''}`} subtitle={[role ? ROLE_LABELS[role][lang] : null, user?.facilityIds[0] && user.facilityIds[0] !== '*' ? user.facilityIds[0] : null].filter(Boolean).join(' · ')}
+      hero={<Hero title={`${t('hello')}, ${user?.name ?? ''}`} subtitle={[role ? ROLE_LABELS[role][lang] : null, facilityName].filter(Boolean).join(' · ')}
         right={<HeroPill icon={online ? (waiting ? 'cloud-upload-outline' : 'cloud-done-outline') : 'cloud-offline-outline'} text={online ? (waiting ? `${waiting} ${t('syncPending')}` : t('online')) : t('offline')} />} />}
       onRefresh={refetchAll} refreshing={false} footer>
       <SyncBanner />

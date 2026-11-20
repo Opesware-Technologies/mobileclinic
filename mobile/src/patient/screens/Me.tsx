@@ -8,10 +8,12 @@ import { normaliseMsisdn } from '../format';
 import { useContact, useSelection, useUpdateContact } from '../hooks';
 import { usePT, type PKey } from '../strings';
 import { isUnavailable, LeadIcon } from '../ui';
+import { useST } from '../../shell/strings';
 
 
 export function MeScreen() {
   const { t } = usePT();
+  const st = useST().t;
   const { patient, q } = useSelection();
   const contact = useContact();
   const upd = useUpdateContact();
@@ -60,7 +62,9 @@ export function MeScreen() {
 
       <Section>
         <Row title={t('messages')} leading={<LeadIcon name="mail-outline" />} onPress={() => router.push('/(patient)/messages')} />
-        <Row title={t('settings')} leading={<LeadIcon name="settings-outline" />} onPress={() => router.push('/(patient)/preferences')} last />
+        <Row title={t('settings')} leading={<LeadIcon name="settings-outline" />} onPress={() => router.push('/(patient)/preferences')} />
+        <Row title={st('privacyRights')} leading={<LeadIcon name="shield-checkmark-outline" />} onPress={() => router.push('/consent/rights')} />
+        <Row title={st('help')} leading={<LeadIcon name="help-circle-outline" />} onPress={() => router.push('/help')} last />
       </Section>
     </Screen>
   );

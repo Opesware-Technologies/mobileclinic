@@ -1,6 +1,6 @@
 # Unassigned operations (generic resources)
 
-Product slug: `unassigned`. 34 operations.
+Product slug: `unassigned`. 39 operations.
 
 These operations are generic module resources that are not assigned to an API product yet.
 
@@ -33,8 +33,13 @@ These operations are generic module resources that are not assigned to an API pr
 | PUT | `/api/v1/patient-access/consent-records/{id}` | updateConsentRecord |
 | POST | `/api/v1/patient-access/consent-records/{id}/advance` | advanceConsentRecord |
 | POST | `/api/v1/patient-access/consent-records/{id}/withdraw` | withdrawConsentRecord |
+| GET | `/api/v1/platform/my-facilities` | listMyFacilities |
 | GET | `/api/v1/platform/my-notifications` | listMyNotifications |
 | POST | `/api/v1/platform/my-notifications/{id}/read` | markMyNotificationRead |
+| GET | `/api/v1/platform/my-policy-acceptance` | getMyPolicyAcceptance |
+| POST | `/api/v1/platform/my-policy-acceptance` | acceptMyPolicy |
+| GET | `/api/v1/platform/my-privacy-requests` | listMyPrivacyRequests |
+| POST | `/api/v1/platform/my-privacy-requests` | createMyPrivacyRequest |
 | GET | `/api/v1/platform/push-devices` | listMyPushDevices |
 | PUT | `/api/v1/platform/push-devices/{deviceId}` | registerPushDevice |
 | DELETE | `/api/v1/platform/push-devices/{deviceId}` | removePushDevice |
@@ -641,6 +646,20 @@ Request body: `ConsentRecordWithdrawRequest`
 | 412 | RFC 9457 problem details | ProblemDetail |
 | default | RFC 9457 problem details | ProblemDetail |
 
+### `GET /api/v1/platform/my-facilities`
+
+Operation: `listMyFacilities`  
+Tag: mobile_practitioner
+
+Flag api.mobile_practitioner (default OFF => 404). The role check runs before any header, path or body validation. Every staff login role (admin, clinician, triage_nurse, pharmacist, cashier, lab_technician, radiographer, hr_payroll, accountant, research_officer, saas_admin, platform_admin); only the caller's OWN feed. The caller's allowed facilities with display names (every facility of the tenant for '*'), for the app's facility switcher.
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Facilities | MyFacilityList |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
 ### `GET /api/v1/platform/my-notifications`
 
 Operation: `listMyNotifications`  
@@ -681,6 +700,86 @@ Flag api.mobile_practitioner (default OFF => 404). The role check runs before an
 | 403 | RFC 9457 problem details | ProblemDetail |
 | 404 | RFC 9457 problem details | ProblemDetail |
 | 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/platform/my-policy-acceptance`
+
+Operation: `getMyPolicyAcceptance`  
+Tag: mobile_practitioner
+
+Flag api.mobile_practitioner (default OFF => 404). The role check runs before any header, path or body validation. Every staff login role and patient; only the caller's OWN acceptance (actor from the token). The current privacy-notice/terms version of the caller's audience (configuration) and whether it was accepted.
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Policy | PolicyAcceptance |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/platform/my-policy-acceptance`
+
+Operation: `acceptMyPolicy`  
+Tag: mobile_practitioner
+
+Flag api.mobile_practitioner (default OFF => 404). The role check runs before any header, path or body validation. Every staff login role and patient; only the caller's OWN acceptance (actor from the token). Accepts the CURRENT version (409 for any other). Naturally idempotent: 201 the first time, 200 on a repeat. Audited.
+
+Request body: `PolicyAcceptanceRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `appVersion` | string or null | no |
+| `version` | string | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Already accepted | PolicyAcceptance |
+| 201 | Accepted | PolicyAcceptance |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/platform/my-privacy-requests`
+
+Operation: `listMyPrivacyRequests`  
+Tag: mobile_practitioner
+
+Flag api.mobile_practitioner (default OFF => 404). The role check runs before any header, path or body validation. patient only; the caller's OWN requests. Newest first (max 50).
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Requests | PrivacyRequestList |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/platform/my-privacy-requests`
+
+Operation: `createMyPrivacyRequest`  
+Tag: mobile_practitioner
+
+Flag api.mobile_practitioner (default OFF => 404). The role check runs before any header, path or body validation. patient only; the caller's OWN requests. Records a data-export or account-deletion request for an administrator to process (nothing is exported or deleted by this call). One open request per type: a repeat answers the open one (200). Idempotency-Key required. Audited; outbox event (ids only).
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `Idempotency-Key` | header | yes | string |
+
+Request body: `PrivacyRequestInput`
+
+| Field | Type | Required |
+|---|---|---|
+| `note` | string or null | no |
+| `type` | string (export, deletion) | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Already open | PrivacyRequest |
+| 201 | Recorded | PrivacyRequest |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
 | default | RFC 9457 problem details | ProblemDetail |
 
 ### `GET /api/v1/platform/push-devices`

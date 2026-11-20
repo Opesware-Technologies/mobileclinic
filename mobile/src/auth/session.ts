@@ -86,6 +86,8 @@ export function createSession(deps: SessionDeps) {
   let user: SessionUser | null = null;
   let prefs: Prefs = { ...DEFAULT_PREFS };
   let inflight: Promise<string | null> | null = null;
+  /** Why the last session ended without an explicit sign-out (drives the session-expired screen); null after sign-in or sign-out. */
+  let endReason: 'expired' | 'inactive' | null = null;
   const listeners = new Set<() => void>();
   const emit = () => listeners.forEach((l) => l());
   const set = (s: SessionStatus) => { status = s; emit(); };
@@ -116,6 +118,7 @@ export function createSession(deps: SessionDeps) {
     user = userFromAccessToken(t.accessToken);
     await storeRefresh(t.refreshToken);
     await savePrefs({ lastUserName: user.name || user.username || null, lastSubject: user.subject || null });
+    endReason = null;
     set('signedIn');
   }
 
@@ -134,6 +137,7 @@ export function createSession(deps: SessionDeps) {
       await clearLocal();
       user = null;
       await savePrefs({ biometricEnabled: false });
+      endReason = 'expired';
       set('signedOut');
       return null;
     }
@@ -143,6 +147,8 @@ export function createSession(deps: SessionDeps) {
     getStatus: () => status,
     getUser: () => user,
     getPrefs: () => prefs,
+    getEndReason: () => endReason,
+    clearEndReason() { if (endReason !== null) { endReason = null; emit(); } },
     subscribe(fn: () => void) { listeners.add(fn); return () => { listeners.delete(fn); }; },
 
     /** App start: read prefs; with biometrics enabled and a stored refresh token, start LOCKED (unlock needs biometrics). */
@@ -169,6 +175,7 @@ export function createSession(deps: SessionDeps) {
     lock() {
       if (status !== 'signedIn') return;
       tokens = null;
+      if (!prefs.biometricEnabled) endReason = 'inactive';
       set(prefs.biometricEnabled ? 'locked' : 'signedOut');
     },
 
@@ -180,7 +187,7 @@ export function createSession(deps: SessionDeps) {
       }
       let rt: string | null = null;
       try { rt = await deps.store.getItemAsync(K_REFRESH, secureAuthOpts()); } catch { return 'cancelled'; }
-      if (!rt) { await savePrefs({ biometricEnabled: false }); set('signedOut'); return 'expired'; }
+      if (!rt) { await savePrefs({ biometricEnabled: false }); endReason = 'expired'; set('signedOut'); return 'expired'; }
       tokens = { accessToken: '', refreshToken: rt, idToken: null, expiresAt: 0 };
       status = 'signedIn';
       const at = await this.refresh();
@@ -246,6 +253,7 @@ export function createSession(deps: SessionDeps) {
       await clearLocal();
       user = null;
       await savePrefs({ biometricEnabled: false, lastUserName: null, lastSubject: null });
+    endReason = null;
       set('signedOut');
     },
   };

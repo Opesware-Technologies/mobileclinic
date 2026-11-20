@@ -30,6 +30,7 @@ public class SecurityConfig {
     static final String PROVIDER_CALLBACKS = "/api/v1/provider-callbacks/**";
     /** Public verification of a printed document code (GET only; answers no patient data, rate limited in the controller). */
     static final String PUBLIC_DOCUMENT_VERIFY = "/api/v1/public/documents/verify/*";
+    static final String PUBLIC_MOBILE_APP_CONFIG = com.opeshealth.platform.api.MobileAppConfigController.PATH;
 
 
     @Bean
@@ -79,6 +80,7 @@ public class SecurityConfig {
                         a.requestMatchers("/actuator/health/**").permitAll();
                         a.requestMatchers(PROVIDER_CALLBACKS).permitAll();   // provider webhooks authenticate by signature/token in the receiver, never by a user token
                         a.requestMatchers(org.springframework.http.HttpMethod.GET, PUBLIC_DOCUMENT_VERIFY).permitAll();   // QR verification of printed documents, no PHI
+                        a.requestMatchers(org.springframework.http.HttpMethod.GET, PUBLIC_MOBILE_APP_CONFIG).permitAll();   // mobile min/latest version + maintenance notice, configuration only, no PHI
                         // Option B: the exchange route authenticates by the upstream token in its body.
                         if (exchange) a.requestMatchers(org.springframework.http.HttpMethod.POST, com.opeshealth.platform.api.TokenExchangeController.PATH).permitAll();
                         a.anyRequest().authenticated();
@@ -119,6 +121,7 @@ public class SecurityConfig {
                         .requestMatchers("/actuator/health/**").permitAll()
                         .requestMatchers(PROVIDER_CALLBACKS).permitAll()   // provider webhooks authenticate by signature/token in the receiver, never by a user token
                         .requestMatchers(org.springframework.http.HttpMethod.GET, PUBLIC_DOCUMENT_VERIFY).permitAll()   // QR verification of printed documents, no PHI
+                        .requestMatchers(org.springframework.http.HttpMethod.GET, PUBLIC_MOBILE_APP_CONFIG).permitAll()   // mobile min/latest version + maintenance notice, configuration only, no PHI
                         .anyRequest().authenticated())
                 .oauth2ResourceServer(o -> o.jwt(j -> j.jwtAuthenticationConverter(conv)))
                 .addFilterAfter(new TenantContextFilter(mapper), BearerTokenAuthenticationFilter.class);
