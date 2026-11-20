@@ -26,6 +26,7 @@ export const LICENCES: Licence[] = [
   { name: 'expo-network', licence: 'MIT' },
   { name: 'expo-notifications', licence: 'MIT' },
   { name: 'expo-router', licence: 'MIT' },
+  { name: 'expo-screen-capture', licence: 'MIT' },
   { name: 'expo-secure-store', licence: 'MIT' },
   { name: 'expo-splash-screen', licence: 'MIT' },
   { name: 'expo-status-bar', licence: 'MIT' },

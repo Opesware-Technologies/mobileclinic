@@ -24,7 +24,7 @@ import { createEncryptedStorage } from './offline/encryptedStorage';
 import { createSessionGuard, queueEntry, queueKeyName } from './auth/sessionGuard';
 import { privacyCover } from './auth/privacy';
 import { createWriteQueue, type WriteQueue } from './offline/queue';
-import { expoPushToken, registerPush, unregisterLocalPush, unregisterPush } from './push';
+import { deviceId as loadDeviceId, expoPushToken, registerPush, unregisterLocalPush, unregisterPush } from './push';
 import * as Application from 'expo-application';
 import { newIdempotencyKey } from './api/client';
 
@@ -131,13 +131,18 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const deviceLang: Lang = getLocales()[0]?.languageCode === 'fr' ? 'fr' : 'en';
   const lang: Lang = prefs.language ?? deviceLang;
 
+  // X-Device-Id / X-App-Version on every API call (W7 audit columns), from the W3 per-install secure device id
+  const devId = useMemo(() => ({ current: null as string | null }), []);
+  useEffect(() => { loadDeviceId(secureStore, newIdempotencyKey).then((id) => { devId.current = id; }).catch(() => undefined); }, [devId]);
   const api = useMemo(() => createApiClient({
     baseUrl: API_BASE_URL,
     getAccessToken: () => session.getAccessToken(),
     refreshAccessToken: () => session.refresh(),
     fetchImpl,
     acceptLanguage: () => lang,
-  }), [lang]);
+    deviceId: () => devId.current,
+    appVersion: Application.nativeApplicationVersion ?? null,
+  }), [lang, devId]);
   const ep = useMemo(() => endpoints(api), [api]);
 
   useEffect(() => {

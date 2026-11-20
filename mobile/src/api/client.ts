@@ -18,7 +18,13 @@ export interface ClientDeps {
   fetchImpl?: typeof fetch;
   acceptLanguage?: () => string;
   timeoutMs?: number;
+  /** Per-install CSPRNG device id (W3, SecureStore; not a hardware id) sent as X-Device-Id for the server's read audit / sync log (W7). Null until loaded. */
+  deviceId?: () => string | null;
+  /** App version sent as X-App-Version (W7 audit columns). */
+  appVersion?: string | null;
 }
+
+const DEVICE_ID_RE = /^[A-Za-z0-9._:-]{1,128}$/;
 
 export interface RequestOptions {
   body?: unknown;
@@ -48,6 +54,9 @@ export function createApiClient(deps: ClientDeps) {
     if (opts.ifMatch !== undefined) headers['If-Match'] = String(opts.ifMatch);
     const lang = deps.acceptLanguage?.();
     if (lang) headers['Accept-Language'] = lang;
+    const dev = deps.deviceId?.();
+    if (dev && DEVICE_ID_RE.test(dev)) headers['X-Device-Id'] = dev;
+    if (deps.appVersion) headers['X-App-Version'] = deps.appVersion.slice(0, 40);
     const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
     const timer = ctrl ? setTimeout(() => ctrl.abort(), deps.timeoutMs ?? 30000) : null;
     try {

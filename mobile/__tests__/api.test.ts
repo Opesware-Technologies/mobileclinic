@@ -16,6 +16,23 @@ describe('API client and problem handling', () => {
     expect((calls[1]![1].headers as Record<string, string>)['If-Match']).toBe('7');
   });
 
+  it('sends X-Device-Id (secure per-install id) and X-App-Version when known, and drops a malformed device id', async () => {
+    const calls: RequestInit[] = [];
+    let dev: string | null = null;
+    const c = createApiClient({ baseUrl: '', getAccessToken: async () => 'AT', refreshAccessToken: async () => null, deviceId: () => dev, appVersion: '1.4.0',
+      fetchImpl: (async (_u: string, i: RequestInit) => { calls.push(i); return json(200, {}); }) as unknown as typeof fetch });
+    await c.get('/a');
+    dev = '3f1c2d4e-0000-4000-8000-000000000001';
+    await c.get('/b');
+    dev = 'bad id with spaces';
+    await c.get('/c');
+    const h = (i: number) => calls[i]!.headers as Record<string, string>;
+    expect(h(0)['X-Device-Id']).toBeUndefined();
+    expect(h(0)['X-App-Version']).toBe('1.4.0');
+    expect(h(1)['X-Device-Id']).toBe('3f1c2d4e-0000-4000-8000-000000000001');
+    expect(h(2)['X-Device-Id']).toBeUndefined();
+  });
+
   it('refreshes once on 401 and retries', async () => {
     let n = 0;
     const refresh = jest.fn(async () => 'NEW');

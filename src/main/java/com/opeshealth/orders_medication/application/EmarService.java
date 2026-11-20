@@ -1,6 +1,7 @@
 package com.opeshealth.orders_medication.application;
 
 import com.opeshealth.orders_medication.application.StockException.Kind;
+import com.opeshealth.orders_medication.domain.DispenseSafety;
 import com.opeshealth.orders_medication.domain.Emar;
 import com.opeshealth.orders_medication.domain.Emar.*;
 import com.opeshealth.platform.application.AuditRecorder;
@@ -95,6 +96,48 @@ public class EmarService {
 
     public EmarService(TenantScopedTransactions tx, EmarRepository repo, PatientLookup lookup, IdempotencyKeys idempotency, Clock clock) {
         this.tx = tx; this.repo = repo; this.lookup = lookup; this.idempotency = idempotency; this.clock = clock;
+    }
+
+    /**
+     * Product master (W5, orders_medication.product_identifier): a scanned barcode resolves to a facility stock item, whose ATC / SNOMED identifiers
+     * are its drug codes. eMAR checks this first and falls back to the legacy eMAR barcode table (emar_product_barcode, W1) when the barcode is not
+     * registered there or its item carries no drug code. Follow-up: retire emar_product_barcode once every row has been carried over (see V60550).
+     */
+    private ProductIdentifierRepository products;
+    public EmarService withProductIdentifiers(ProductIdentifierRepository r) { this.products = r; return this; }
+
+    /** The product a scan names: label for messages, the drug codes it satisfies, and a registered expiry (legacy table only). */
+    record ResolvedProduct(String label, List<String> drugCodes, java.time.LocalDate expiry) {}
+
+    /** Candidate spellings of one scan in the product master: GTIN-14, the shorter GTIN-13/12/8 forms, and the raw (symbology-stripped) text. */
+    static List<String> barcodeCandidates(String raw, Scanned scan) {
+        java.util.LinkedHashSet<String> c = new java.util.LinkedHashSet<>();
+        if (scan.key() != null && !scan.key().isEmpty()) {
+            c.add(scan.key());
+            if (scan.key().matches("\\d{14}")) {
+                String k = scan.key();
+                if (k.startsWith("0")) c.add(k.substring(1));
+                if (k.startsWith("00")) c.add(k.substring(2));
+                if (k.startsWith("000000")) c.add(k.substring(6));
+            }
+        }
+        String n = DispenseSafety.normaliseBarcode(raw);
+        if (n != null) c.add(n);
+        return List.copyOf(c);
+    }
+
+    private Optional<ResolvedProduct> resolveProduct(TenantContext ctx, String facilityId, String raw, Scanned scan) {
+        if (products != null && facilityId != null) {
+            for (String code : barcodeCandidates(raw, scan)) {
+                var hit = products.findBarcode(ctx.tenantId(), Set.of(facilityId), code);
+                if (hit.isEmpty()) continue;
+                List<String> drugCodes = products.forItem(ctx.tenantId(), hit.get().facilityId(), hit.get().itemName()).stream()
+                        .filter(i -> !"barcode".equals(i.kind())).map(ProductIdentifierRepository.Identifier::value).toList();
+                if (!drugCodes.isEmpty()) return Optional.of(new ResolvedProduct(hit.get().itemName(), drugCodes, null));
+                break;   // the item has no drug code yet: the legacy eMAR table may still map it
+            }
+        }
+        return repo.productBarcode(ctx.tenantId(), scan.key()).map(pb -> new ResolvedProduct(pb.label(), List.of(pb.drugCode()), pb.expiry()));
     }
 
     public EmarService withAudit(AuditRecorder a) { this.audit = java.util.Objects.requireNonNull(a); return this; }
@@ -425,9 +468,9 @@ public class EmarService {
                 if (blank(in.drugCode()) || !in.drugCode().trim().equalsIgnoreCase(o.drugCode())) failed.add("drug");
             } else {
                 scan = Emar.parseScan(in.productBarcode());
-                ProductBarcode pb = repo.productBarcode(ctx.tenantId(), scan.key()).orElse(null);
+                ResolvedProduct pb = resolveProduct(ctx, a.facilityId(), in.productBarcode(), scan).orElse(null);
                 if (pb == null) throw new StockException(Kind.RESOLUTION_REFUSED, "scanned medication barcode is not registered for this clinic: wrong drug cannot be excluded; nothing was recorded as given");
-                if (!pb.drugCode().equalsIgnoreCase(o.drugCode())) throw new StockException(Kind.RESOLUTION_REFUSED, "five-rights check failed: wrong drug (scanned " + pb.label() + ", ordered " + o.drugName() + "); nothing was recorded as given");
+                if (pb.drugCodes().stream().noneMatch(c -> c.equalsIgnoreCase(o.drugCode()))) throw new StockException(Kind.RESOLUTION_REFUSED, "five-rights check failed: wrong drug (scanned " + pb.label() + ", ordered " + o.drugName() + "); nothing was recorded as given");
                 java.time.LocalDate exp = scan.expiry() != null ? scan.expiry() : pb.expiry();
                 if (exp != null && exp.isBefore(java.time.LocalDate.ofInstant(now(), java.time.ZoneOffset.UTC))) throw new StockException(Kind.RESOLUTION_REFUSED, "scanned medication is expired (" + exp + "); nothing was recorded as given");
             }

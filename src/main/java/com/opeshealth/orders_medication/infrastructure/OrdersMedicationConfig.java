@@ -48,7 +48,7 @@ public class OrdersMedicationConfig {
             org.springframework.beans.factory.ObjectProvider<com.opeshealth.patient_access.application.mobile.PatientBannerService> banners,
             org.springframework.beans.factory.ObjectProvider<com.opeshealth.platform.application.identity.LoginRoleRepository> memberships,
             @org.springframework.beans.factory.annotation.Value("${opes.emar.offline.max-age-minutes:720}") long maxOfflineMinutes,
-            @org.springframework.beans.factory.annotation.Value("${opes.emar.offline.clock-skew-tolerance-seconds:300}") long skewSeconds) {
+            @org.springframework.beans.factory.annotation.Value("${opes.emar.offline.clock-skew-tolerance-seconds:300}") long skewSeconds, JdbcTemplate jdbcForProducts) {
         var lookup = new com.opeshealth.orders_medication.application.EmarService.PatientLookup() {
             @Override public java.util.Optional<com.opeshealth.orders_medication.application.EmarService.PatientRef> find(com.opeshealth.platform.domain.TenantContext ctx, String id) {
                 try { return patients.summary(ctx, id).map(p -> new com.opeshealth.orders_medication.application.EmarService.PatientRef(p.id(), p.facilityId())); }
@@ -67,7 +67,7 @@ public class OrdersMedicationConfig {
                 catch (com.opeshealth.platform.application.forms.FormRegister.Failure e) { return null; }
             }
         };
-        return new com.opeshealth.orders_medication.application.EmarService(tx, repo, lookup, idem, clock).withAudit(auditRecorder).withOfflinePolicy(java.time.Duration.ofMinutes(maxOfflineMinutes), java.time.Duration.ofSeconds(skewSeconds))
+        return new com.opeshealth.orders_medication.application.EmarService(tx, repo, lookup, idem, clock).withAudit(auditRecorder).withProductIdentifiers(new JdbcProductIdentifierRepository(jdbcForProducts)).withOfflinePolicy(java.time.Duration.ofMinutes(maxOfflineMinutes), java.time.Duration.ofSeconds(skewSeconds))
                 .withStaff((ctx, subject) -> {
                     var m = memberships.getIfAvailable();
                     if (m == null) return java.util.Optional.empty();
