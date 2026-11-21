@@ -8,6 +8,7 @@
 import { useSyncExternalStore } from 'react';
 import type { AppRole } from '../auth/roles';
 import type { TokenEndpoint, TokenSet } from '../auth/session';
+import { messagingDemoRoutes } from '../messaging/demo';
 import { demoShare, demoSummary } from '../achievements/fixtures';
 
 export const DEMO = process.env.EXPO_PUBLIC_DEMO === '1';
@@ -109,6 +110,8 @@ const DEMO_SHIFTS = () => [
 const shiftDetail = (id: string) => ({ shift: DEMO_SHIFTS().find((x) => x.id === id) ?? DEMO_SHIFTS()[0]!, attendance: null,
   flags: { late: null, lateMinutes: null, earlyLeave: null, earlyLeaveMinutes: null }, colleagues: ['Colleague Example A (demo)', 'Colleague Example B (demo)'], clockEnabled: true, canClockIn: true, canClockOut: false });
 const routes: [RegExp, () => unknown][] = [
+  // secure messaging (synthetic)
+  ...messagingDemoRoutes,
   // staff profile / staff ID (synthetic)
   [/workforce\/staff-profiles\/me$/, () => DEMO_PROFILE()],
   [/workforce\/staff-profiles$/, () => ({ items: [{ ...DEMO_PROFILE(), employeeId: 'emp-demo-2', staffId: 'MB-000215', fullName: 'Colleague Example (demo)', full: false, about: null, education: null, workHistory: null, languages: null, licenseNumber: null, licenseIssuingBody: null, licenseExpiresOn: null, yearsOfExperience: null, version: null }] })],
