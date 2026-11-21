@@ -982,6 +982,23 @@ Roles tested: saas_admin, research_officer, admin, clinician, patient, fhir_part
 | `POST /api/v1/patient-access/portal/patients/{id}/links/{linkId}/revoke` | patient-health-id | api.patient_access | patient | scope patient-health-id:write |  |
 | `POST /api/v1/patient-access/registrations` | patient-health-id | api.mobile_practitioner | admin, clinician | scope patient-health-id:write |  |
 | `GET /api/v1/patient-access/wristbands/{code}` | patient-health-id | api.mobile_practitioner | admin, clinician, lab_technician, pharmacist, triage_nurse | scope patient-health-id:read |  |
+| `GET /api/v1/patient-engagement/clinical-messaging/conversations` | patient-messaging | api.patient_engagement | admin, cashier, clinician, lab_technician, pharmacist, radiographer, triage_nurse | scope patient-messaging:read |  |
+| `POST /api/v1/patient-engagement/clinical-messaging/conversations` | patient-messaging | api.patient_engagement | admin, cashier, clinician, lab_technician, pharmacist, radiographer, triage_nurse | scope patient-messaging:write |  |
+| `GET /api/v1/patient-engagement/clinical-messaging/conversations/{id}` | patient-messaging | api.patient_engagement | admin, cashier, clinician, lab_technician, pharmacist, radiographer, triage_nurse | scope patient-messaging:read |  |
+| `POST /api/v1/patient-engagement/clinical-messaging/conversations/{id}/members` | patient-messaging | api.patient_engagement | admin, cashier, clinician, lab_technician, pharmacist, radiographer, triage_nurse | scope patient-messaging:write |  |
+| `GET /api/v1/patient-engagement/clinical-messaging/conversations/{id}/messages` | patient-messaging | api.patient_engagement | admin, cashier, clinician, lab_technician, pharmacist, radiographer, triage_nurse | scope patient-messaging:read |  |
+| `POST /api/v1/patient-engagement/clinical-messaging/conversations/{id}/messages` | patient-messaging | api.patient_engagement | admin, cashier, clinician, lab_technician, pharmacist, radiographer, triage_nurse | scope patient-messaging:write |  |
+| `PUT /api/v1/patient-engagement/clinical-messaging/conversations/{id}/mute` | patient-messaging | api.patient_engagement | admin, cashier, clinician, lab_technician, pharmacist, radiographer, triage_nurse | scope patient-messaging:write |  |
+| `POST /api/v1/patient-engagement/clinical-messaging/conversations/{id}/read` | patient-messaging | api.patient_engagement | admin, cashier, clinician, lab_technician, pharmacist, radiographer, triage_nurse | scope patient-messaging:write |  |
+| `GET /api/v1/patient-engagement/clinical-messaging/directory` | patient-messaging | api.patient_engagement | admin, cashier, clinician, lab_technician, pharmacist, radiographer, triage_nurse | scope patient-messaging:read |  |
+| `GET /api/v1/patient-engagement/clinical-messaging/item-types` | patient-messaging | api.patient_engagement | admin, cashier, clinician, lab_technician, pharmacist, radiographer, triage_nurse | scope patient-messaging:read |  |
+| `POST /api/v1/patient-engagement/clinical-messaging/messages/{id}/acknowledgements` | patient-messaging | api.patient_engagement | admin, cashier, clinician, lab_technician, pharmacist, radiographer, triage_nurse | scope patient-messaging:write |  |
+| `POST /api/v1/patient-engagement/clinical-messaging/messages/{id}/chart-entries` | patient-messaging | api.patient_engagement | clinician | scope patient-messaging:write |  |
+| `POST /api/v1/patient-engagement/clinical-messaging/messages/{id}/hide` | patient-messaging | api.patient_engagement | admin, cashier, clinician, lab_technician, pharmacist, radiographer, triage_nurse | scope patient-messaging:write |  |
+| `GET /api/v1/patient-engagement/clinical-messaging/messages/{id}/items/{position}` | patient-messaging | api.patient_engagement | admin, cashier, clinician, lab_technician, pharmacist, radiographer, triage_nurse | scope patient-messaging:read |  |
+| `GET /api/v1/patient-engagement/clinical-messaging/on-call` | patient-messaging | api.patient_engagement | admin, cashier, clinician, lab_technician, pharmacist, radiographer, triage_nurse | scope patient-messaging:read |  |
+| `GET /api/v1/patient-engagement/clinical-messaging/settings` | patient-messaging | api.patient_engagement | admin, cashier, clinician, lab_technician, pharmacist, radiographer, triage_nurse | scope patient-messaging:read |  |
+| `PUT /api/v1/patient-engagement/clinical-messaging/settings` | patient-messaging | api.patient_engagement | admin | scope patient-messaging:write |  |
 | `GET /api/v1/patient-engagement/contact-opt-outs` | patient-messaging | api.patient_engagement | admin, clinician | scope patient-messaging:read |  |
 | `POST /api/v1/patient-engagement/contact-opt-outs` | patient-messaging | api.patient_engagement | admin, clinician | scope patient-messaging:write |  |
 | `GET /api/v1/patient-engagement/contact-opt-outs/{id}` | patient-messaging | api.patient_engagement | admin, clinician | scope patient-messaging:read |  |
@@ -999,9 +1016,13 @@ Roles tested: saas_admin, research_officer, admin, clinician, patient, fhir_part
 | `GET /api/v1/patient-engagement/notifications/{id}/delivery` | patient-messaging | api.patient_engagement | admin | scope patient-messaging:read |  |
 | `POST /api/v1/patient-engagement/notifications/{id}/receipt` | patient-messaging | api.patient_engagement | admin | scope patient-messaging:write |  |
 | `GET /api/v1/patient-engagement/portal-messages` | patient-messaging | api.patient_engagement | admin, clinician | scope patient-messaging:read |  |
+| `GET /api/v1/patient-engagement/portal-messages/{id}/items/{position}` | patient-messaging | api.patient_engagement | admin, clinician | scope patient-messaging:read |  |
 | `POST /api/v1/patient-engagement/portal-messages/{id}/replies` | patient-messaging | api.patient_engagement | admin, clinician | scope patient-messaging:write |  |
+| `PUT /api/v1/patient-engagement/portal-messages/{id}/triage` | patient-messaging | api.patient_engagement | admin, clinician | scope patient-messaging:write |  |
+| `GET /api/v1/patient-engagement/portal/patients/{patientId}/message-item-types` | patient-messaging | api.patient_engagement | patient | scope patient-messaging:read |  |
 | `GET /api/v1/patient-engagement/portal/patients/{patientId}/messages` | patient-messaging | api.patient_engagement | patient | scope patient-messaging:read |  |
 | `POST /api/v1/patient-engagement/portal/patients/{patientId}/messages` | patient-messaging | api.patient_engagement | patient | scope patient-messaging:write |  |
+| `GET /api/v1/patient-engagement/portal/patients/{patientId}/messages/{id}/items/{position}` | patient-messaging | api.patient_engagement | patient | scope patient-messaging:read |  |
 | `POST /api/v1/patient-engagement/portal/patients/{patientId}/messages/{id}/read` | patient-messaging | api.patient_engagement | patient | scope patient-messaging:write |  |
 | `GET /api/v1/patient-engagement/portal/patients/{patientId}/notifications` | patient-messaging | api.patient_engagement | patient | scope patient-messaging:read |  |
 | `GET /api/v1/patient-engagement/secure-comms/escalations` | patient-messaging | api.patient_engagement | admin, clinician | scope patient-messaging:read |  |
@@ -1104,9 +1125,9 @@ Roles tested: saas_admin, research_officer, admin, clinician, patient, fhir_part
 | `GET /api/v1/platform/my-privacy-requests` | (none) | api.mobile_practitioner | patient | never |  |
 | `POST /api/v1/platform/my-privacy-requests` | (none) | api.mobile_practitioner | patient | never |  |
 | `GET /api/v1/platform/my-subscription` | platform | api.platform_subscription | admin | never |  |
-| `GET /api/v1/platform/push-devices` | (none) | api.mobile_practitioner | admin, clinician, lab_technician, pharmacist, triage_nurse | never |  |
-| `DELETE /api/v1/platform/push-devices/{deviceId}` | (none) | api.mobile_practitioner | admin, clinician, lab_technician, pharmacist, triage_nurse | never |  |
-| `PUT /api/v1/platform/push-devices/{deviceId}` | (none) | api.mobile_practitioner | admin, clinician, lab_technician, pharmacist, triage_nurse | never |  |
+| `GET /api/v1/platform/push-devices` | (none) | api.mobile_practitioner | admin, clinician, lab_technician, pharmacist, triage_nurse, cashier, radiographer | never |  |
+| `DELETE /api/v1/platform/push-devices/{deviceId}` | (none) | api.mobile_practitioner | admin, clinician, lab_technician, pharmacist, triage_nurse, cashier, radiographer | never |  |
+| `PUT /api/v1/platform/push-devices/{deviceId}` | (none) | api.mobile_practitioner | admin, clinician, lab_technician, pharmacist, triage_nurse, cashier, radiographer | never |  |
 | `GET /api/v1/platform/roles` | platform | - | admin | never |  |
 | `GET /api/v1/platform/roles/assignment-history` | platform | - | admin | never |  |
 | `GET /api/v1/platform/roles/assignments` | platform | - | admin | never |  |
@@ -1617,6 +1638,24 @@ Roles tested: saas_admin, research_officer, admin, clinician, patient, fhir_part
 | `GET /api/v1/visitor-security/reports/summary` | resource-scheduling | api.visitor_security | saas_admin, admin, clinician | scope resource-scheduling:read |  |
 | `POST /api/v1/workforce/migrations` | hr-payroll | api.workforce | admin | scope hr-payroll:write |  |
 | `POST /api/v1/workforce/migrations/staff-shifts` | hr-payroll | api.workforce | admin | scope hr-payroll:write |  |
+| `GET /api/v1/workforce/my-achievements` | hr-payroll | api.mobile_practitioner | admin, clinician, triage_nurse, pharmacist, lab_technician, radiographer, cashier, accountant, hr_payroll | scope hr-payroll:read |  |
+| `GET /api/v1/workforce/my-achievements/shares` | hr-payroll | api.mobile_practitioner | admin, clinician, triage_nurse, pharmacist, lab_technician, radiographer, cashier, accountant, hr_payroll | scope hr-payroll:read |  |
+| `POST /api/v1/workforce/my-achievements/shares` | hr-payroll | api.mobile_practitioner | admin, clinician, triage_nurse, pharmacist, lab_technician, radiographer, cashier, accountant, hr_payroll | scope hr-payroll:write |  |
+| `POST /api/v1/workforce/my-achievements/shares/{id}/revocation` | hr-payroll | api.mobile_practitioner | admin, clinician, triage_nurse, pharmacist, lab_technician, radiographer, cashier, accountant, hr_payroll | scope hr-payroll:write |  |
+| `GET /api/v1/workforce/my-shifts` | hr-payroll | api.workforce | admin, clinician, triage_nurse, pharmacist, cashier, lab_technician, radiographer, hr_payroll | scope hr-payroll:read |  |
+| `GET /api/v1/workforce/my-shifts/hours` | hr-payroll | api.workforce | admin, clinician, triage_nurse, pharmacist, cashier, lab_technician, radiographer, hr_payroll | scope hr-payroll:read |  |
+| `GET /api/v1/workforce/my-shifts/today` | hr-payroll | api.workforce | admin, clinician, triage_nurse, pharmacist, cashier, lab_technician, radiographer, hr_payroll | scope hr-payroll:read |  |
+| `GET /api/v1/workforce/my-shifts/{id}` | hr-payroll | api.workforce | admin, clinician, triage_nurse, pharmacist, cashier, lab_technician, radiographer, hr_payroll | scope hr-payroll:read |  |
+| `POST /api/v1/workforce/my-shifts/{id}/clock-in` | hr-payroll | api.workforce | admin, clinician, triage_nurse, pharmacist, cashier, lab_technician, radiographer, hr_payroll | scope hr-payroll:write |  |
+| `POST /api/v1/workforce/my-shifts/{id}/clock-out` | hr-payroll | api.workforce | admin, clinician, triage_nurse, pharmacist, cashier, lab_technician, radiographer, hr_payroll | scope hr-payroll:write |  |
+| `GET /api/v1/workforce/my-shifts/{id}/swap-options` | hr-payroll | api.workforce | admin, clinician, triage_nurse, pharmacist, cashier, lab_technician, radiographer, hr_payroll | scope hr-payroll:read |  |
+| `POST /api/v1/workforce/my-shifts/{id}/swap-requests` | hr-payroll | api.workforce | admin, clinician, triage_nurse, pharmacist, cashier, lab_technician, radiographer, hr_payroll | scope hr-payroll:write |  |
+| `GET /api/v1/workforce/my-time-off` | hr-payroll | api.workforce | admin, clinician, triage_nurse, pharmacist, cashier, lab_technician, radiographer, hr_payroll | scope hr-payroll:read |  |
+| `POST /api/v1/workforce/my-time-off` | hr-payroll | api.workforce | admin, clinician, triage_nurse, pharmacist, cashier, lab_technician, radiographer, hr_payroll | scope hr-payroll:write |  |
+| `POST /api/v1/workforce/my-time-off/{id}/cancellation` | hr-payroll | api.workforce | admin, clinician, triage_nurse, pharmacist, cashier, lab_technician, radiographer, hr_payroll | scope hr-payroll:write |  |
+| `GET /api/v1/workforce/my-unavailability` | hr-payroll | api.workforce | admin, clinician, triage_nurse, pharmacist, cashier, lab_technician, radiographer, hr_payroll | scope hr-payroll:read |  |
+| `POST /api/v1/workforce/my-unavailability` | hr-payroll | api.workforce | admin, clinician, triage_nurse, pharmacist, cashier, lab_technician, radiographer, hr_payroll | scope hr-payroll:write |  |
+| `POST /api/v1/workforce/my-unavailability/{id}/withdrawal` | hr-payroll | api.workforce | admin, clinician, triage_nurse, pharmacist, cashier, lab_technician, radiographer, hr_payroll | scope hr-payroll:write |  |
 | `GET /api/v1/workforce/pay-changes` | hr-payroll | api.workforce | admin, hr_payroll | scope hr-payroll:read |  |
 | `GET /api/v1/workforce/pay-changes/{id}` | hr-payroll | api.workforce | admin, hr_payroll | scope hr-payroll:read |  |
 | `POST /api/v1/workforce/pay-changes/{id}/approve` | hr-payroll | api.workforce | admin, hr_payroll | scope hr-payroll:write |  |
@@ -1654,6 +1693,15 @@ Roles tested: saas_admin, research_officer, admin, clinician, patient, fhir_part
 | `GET /api/v1/workforce/payslips/{payslipId}/adjustments` | hr-payroll | api.workforce | accountant, admin, hr_payroll | scope hr-payroll:read |  |
 | `POST /api/v1/workforce/payslips/{payslipId}/adjustments` | hr-payroll | api.workforce | admin, hr_payroll | scope hr-payroll:write |  |
 | `POST /api/v1/workforce/payslips/{payslipId}/adjustments/{adjustmentId}/removal` | hr-payroll | api.workforce | admin, hr_payroll | scope hr-payroll:write |  |
+| `GET /api/v1/workforce/shift-self-service-config` | hr-payroll | api.workforce | admin, clinician, triage_nurse, pharmacist, cashier, lab_technician, radiographer, hr_payroll | scope hr-payroll:read |  |
+| `PUT /api/v1/workforce/shift-self-service-config` | hr-payroll | api.workforce | admin, hr_payroll | scope hr-payroll:write |  |
+| `GET /api/v1/workforce/shift-swaps` | hr-payroll | api.workforce | admin, clinician, triage_nurse, pharmacist, cashier, lab_technician, radiographer, hr_payroll | scope hr-payroll:read |  |
+| `GET /api/v1/workforce/shift-swaps/{id}` | hr-payroll | api.workforce | admin, clinician, triage_nurse, pharmacist, cashier, lab_technician, radiographer, hr_payroll | scope hr-payroll:read |  |
+| `POST /api/v1/workforce/shift-swaps/{id}/acceptance` | hr-payroll | api.workforce | admin, clinician, triage_nurse, pharmacist, cashier, lab_technician, radiographer, hr_payroll | scope hr-payroll:write |  |
+| `POST /api/v1/workforce/shift-swaps/{id}/approval` | hr-payroll | api.workforce | admin, hr_payroll | scope hr-payroll:write |  |
+| `POST /api/v1/workforce/shift-swaps/{id}/cancellation` | hr-payroll | api.workforce | admin, clinician, triage_nurse, pharmacist, cashier, lab_technician, radiographer, hr_payroll | scope hr-payroll:write |  |
+| `POST /api/v1/workforce/shift-swaps/{id}/declination` | hr-payroll | api.workforce | admin, clinician, triage_nurse, pharmacist, cashier, lab_technician, radiographer, hr_payroll | scope hr-payroll:write |  |
+| `POST /api/v1/workforce/shift-swaps/{id}/rejection` | hr-payroll | api.workforce | admin, hr_payroll | scope hr-payroll:write |  |
 | `GET /api/v1/workforce/staff-credentials` | hr-payroll | api.workforce | admin, clinician, hr_payroll | scope hr-payroll:read |  |
 | `POST /api/v1/workforce/staff-credentials` | hr-payroll | api.workforce | admin, hr_payroll | scope hr-payroll:write |  |
 | `GET /api/v1/workforce/staff-credentials/expiring` | hr-payroll | api.workforce | admin, clinician, hr_payroll | scope hr-payroll:read |  |
@@ -1685,20 +1733,24 @@ Roles tested: saas_admin, research_officer, admin, clinician, patient, fhir_part
 | `POST /api/v1/workforce/staff-shifts/{id}/absence` | hr-payroll | api.workforce | admin, hr_payroll | scope hr-payroll:write |  |
 | `POST /api/v1/workforce/staff-shifts/{id}/completion` | hr-payroll | api.workforce | admin, hr_payroll | scope hr-payroll:write |  |
 | `POST /api/v1/workforce/staff-shifts/{id}/start` | hr-payroll | api.workforce | admin, hr_payroll | scope hr-payroll:write |  |
+| `GET /api/v1/workforce/staff-unavailability` | hr-payroll | api.workforce | admin, hr_payroll | scope hr-payroll:read |  |
+| `GET /api/v1/workforce/time-off-requests` | hr-payroll | api.workforce | admin, hr_payroll | scope hr-payroll:read |  |
+| `POST /api/v1/workforce/time-off-requests/{id}/approval` | hr-payroll | api.workforce | admin, hr_payroll | scope hr-payroll:write |  |
+| `POST /api/v1/workforce/time-off-requests/{id}/rejection` | hr-payroll | api.workforce | admin, hr_payroll | scope hr-payroll:write |  |
 
 ## Operations reachable per role
 
-- saas_admin: 478 of 1670
-- research_officer: 36 of 1670
-- admin: 1459 of 1670
-- clinician: 1099 of 1670
-- patient: 39 of 1670
-- fhir_partner: 13 of 1670
-- platform_admin: 70 of 1670
-- triage_nurse: 143 of 1670
-- pharmacist: 83 of 1670
-- cashier: 52 of 1670
-- lab_technician: 62 of 1670
-- radiographer: 44 of 1670
-- hr_payroll: 71 of 1670
-- accountant: 55 of 1670
+- saas_admin: 478 of 1722
+- research_officer: 36 of 1722
+- admin: 1508 of 1722
+- clinician: 1141 of 1722
+- patient: 41 of 1722
+- fhir_partner: 13 of 1722
+- platform_admin: 70 of 1722
+- triage_nurse: 182 of 1722
+- pharmacist: 122 of 1722
+- cashier: 94 of 1722
+- lab_technician: 101 of 1722
+- radiographer: 86 of 1722
+- hr_payroll: 102 of 1722
+- accountant: 59 of 1722

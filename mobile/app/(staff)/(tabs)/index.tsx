@@ -9,8 +9,8 @@ import { alertStrip, homeRole, PLAN, resolveSections, type Tile } from '../../..
 import { ActiveEmergencies, useActiveBroadcasts } from '../../../src/emergency/ui';
 import { useHt } from '../../../src/home/strings';
 import { Avatar, Badge, Empty, Hero, HeroPill, Row, Screen, Section } from '../../../src/ui/components';
-import { TodayShiftTile } from '../../../src/shifts/ui';
 import { SyncBanner } from '../../../src/ui/SyncBanner';
+import { TodayShiftTile } from '../../../src/shifts/ui';
 import { headerFacility } from '../../../src/shell/api';
 import { useFacilityNames } from '../../../src/shell/hooks';
 import { flowText } from '../../../src/flows/strings';

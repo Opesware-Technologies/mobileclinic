@@ -46,7 +46,9 @@ export const ResourcePlanner: React.FC<{ language?: 'en' | 'fr' }> = ({ language
   const staffRead = useApiRead(workforce, async (a) =>
     (await collectAll((cursor) => a.listStaffEmployees({ cursor, limit: 200 }))).filter((e) => e.status !== 'offboarded'));
   const shiftRead = useApiRead(workforce, async (a) =>
-    (await collectAll((cursor) => a.listStaffShifts({ cursor, limit: 200 }))).map((x): StaffShift => ({
+    (await collectAll((cursor) => a.listStaffShifts({ cursor, limit: 200 })))
+      // a 'reassigned' shift was handed to a colleague through an approved swap/cover; the colleague's new shift replaces it
+      .flatMap((x) => (x.status === 'reassigned' ? [] : [{ ...x, status: x.status }])).map((x): StaffShift => ({
       id: x.id, userId: x.userId, userName: x.userName, startTime: x.startTime, endTime: x.endTime, role: x.role, assignedArea: x.assignedArea, status: x.status,
     })));
   const shiftWrite = useIdempotentWrite();
