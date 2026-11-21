@@ -292,7 +292,7 @@ class CarePlanServiceTest {
         assertThat(rows).extracting(r -> r.get("recipient_actor")).containsExactly("doc-1", "nurse-7");
         assertThat(rows).allSatisfy(r -> { assertThat(r.get("item_id")).isEqualTo("lab-1"); assertThat(r.get("discloser_actor")).isEqualTo("acct-7"); });
         // append-only
-        org.assertj.core.api.Assertions.assertThatThrownBy(() -> owner.update("delete from care_plans.chat_disclosure where tenant_id = ?", t)).hasMessageContaining("append-only");
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> owner.update("delete from care_plans.chat_disclosure where tenant_id = ?", t)).rootCause().hasMessageContaining("append-only");
         // the care team sees the share and its first view is stamped once
         var staff = svc.chatThread(doc(t), e.enrolment().id(), null, 50);
         assertThat(staff.shares()).hasSize(2);

@@ -75,8 +75,10 @@ public class CarePlansController {
     }
 
     @PostMapping("/templates/{id}/versions/{versionNo}/verification")
-    public TemplateVersion verify(@PathVariable String id, @PathVariable int versionNo, @RequestBody(required = false) String raw) {
-        var ctx = gate(CarePlanService.VERIFY_ROLES);
+    public TemplateVersion verify(@PathVariable String id, @PathVariable("versionNo") String versionNoRaw, @RequestBody(required = false) String raw) {
+        var ctx = gate(CarePlanService.VERIFY_ROLES);   // role before the path is parsed
+        int versionNo;
+        try { versionNo = Integer.parseInt(versionNoRaw); } catch (NumberFormatException e) { throw new com.opeshealth.care_plans.application.CarePlanException(com.opeshealth.care_plans.application.CarePlanException.Kind.NOT_FOUND, "template version not found"); }
         NoteBody b = raw == null || raw.isBlank() ? new NoteBody(null) : body(raw, NoteBody.class);
         return service.verify(ctx, id, versionNo, b.note());
     }

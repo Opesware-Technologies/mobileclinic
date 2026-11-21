@@ -71,7 +71,7 @@ public class FollowUpService {
             if (ifMatch == null && cur.origin() == FollowUp.Origin.CARE_PLAN) throw new OutpatientException(Kind.INVALID, "If-Match header (version) is required for a care-plan follow-up");
             if (ifMatch != null) {
                 if (cur.version() != ifMatch || !repo.updateFollowUpStatusIfVersion(ctx.tenantId(), id, ifMatch, status, at, note, ctx.actorId()))
-                    throw new OutpatientException(Kind.VERSION_CONFLICT, "follow-up changed concurrently");
+                    throw new OutpatientException(Kind.CONFLICT, "follow-up changed concurrently");
             } else {
                 repo.updateFollowUpStatus(ctx.tenantId(), id, status, at, note, ctx.actorId());
             }

@@ -187,7 +187,7 @@ public class CarePlanService {
 
     public List<Offering> offerings(TenantContext ctx, String templateId) {
         authorize(ctx, READ_ROLES);
-        return tx.execute(ctx, () -> store.offerings(ctx.tenantId(), ctx.allowedFacilityIds(), templateId));
+        return tx.execute(ctx, () -> store.offerings(ctx.tenantId(), ctx.allowedFacilityIds(), loadTemplate(ctx, templateId, false).id()));
     }
 
     /** Upsert of the facility's offering of a template. If-Match: 0 to create, else the offering version. Price NULL = no charge (blank until the facility sets it). */
