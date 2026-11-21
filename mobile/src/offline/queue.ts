@@ -5,7 +5,7 @@
  */
 import { isTransient, toProblemInfo } from '../api/problem';
 
-export type QueuedKind = 'triage' | 'emar_administer' | 'emar_not_given' | 'emar_offline_review';
+export type QueuedKind = 'triage' | 'emar_administer' | 'emar_not_given' | 'emar_offline_review' | 'message_send';
 /** pending -> sent (removed) | failed (refused; needs the user) -> pending (retry) | resolved (confirmed + reason; kept in "needs review"). */
 export type QueuedStatus = 'pending' | 'failed' | 'resolved';
 export type Resolution = 'documented_elsewhere' | 'not_given' | 'entered_in_error' | 'other';
