@@ -56,3 +56,7 @@ Backend environment: `OPES_NATIVE_AUTH_ENABLED=true` (`opes.native-auth.enabled`
 `opes.native-auth.webauthn.rp-id` (default `medicabria.com`), `opes.native-auth.webauthn.android-apk-key-hashes` (base64url SHA-256 of each
 release signing certificate). Known gap: tokens from the app-TOTP or passkey paths carry no `amr=otp` (Keycloak did not run the OTP step), so
 routes that demand step-up MFA from the token still need the step-up flow.
+
+## `profile` client scope (mobile sign-in)
+
+The mobile app requests `scope=openid profile`. The realm defines its own client scopes, so Keycloak's built-in `profile` scope does not exist unless declared; without it every mobile sign-in fails with `Invalid scopes: openid profile`. The export declares `profile` (name, username, given/family name) and allows it as an OPTIONAL scope on `medicabria-mobile` only. On an existing realm, create it with kcadm (`create client-scopes`, then `update clients/<id>/optional-client-scopes/<scopeId>`; on the old-CPU Keycloak image add `--config /tmp/kcadm.config`).
