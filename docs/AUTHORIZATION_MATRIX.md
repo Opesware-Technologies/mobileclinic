@@ -1072,7 +1072,7 @@ Roles tested: saas_admin, research_officer, admin, clinician, patient, fhir_part
 | `GET /api/v1/platform/api-clients/{id}/keys` | platform | api.keys | admin | never |  |
 | `POST /api/v1/platform/api-clients/{id}/keys` | platform | api.keys | admin | never |  |
 | `POST /api/v1/platform/api-clients/{id}/revoke` | platform | api.keys | admin | never |  |
-| `GET /api/v1/platform/api-flags` | platform | - | saas_admin, research_officer, admin, clinician, patient, fhir_partner, platform_admin, triage_nurse, pharmacist, cashier, lab_technician, radiographer, hr_payroll, accountant | never | the caller's own tenant's module switches, so any client knows which modules to call |
+| `GET /api/v1/platform/api-flags` | platform | - | saas_admin, research_officer, admin, clinician, patient, fhir_partner, platform_admin, triage_nurse, pharmacist, cashier, lab_technician, radiographer, hr_payroll, accountant, auditor | never | the caller's own tenant's module switches, so any client knows which modules to call |
 | `POST /api/v1/platform/api-keys/{id}/revoke` | platform | api.keys | admin | never |  |
 | `POST /api/v1/platform/api-keys/{id}/rotate` | platform | api.keys | admin | never |  |
 | `GET /api/v1/platform/api-usage` | platform | api.keys | admin | never |  |
@@ -1126,8 +1126,8 @@ Roles tested: saas_admin, research_officer, admin, clinician, patient, fhir_part
 | `GET /api/v1/platform/control-plane/tenants/{id}/usage` | platform | api.platform_admin | platform_admin | never |  |
 | `GET /api/v1/platform/control-plane/trial-campaigns` | platform | api.platform_admin | platform_admin | never |  |
 | `POST /api/v1/platform/control-plane/trial-campaigns` | platform | api.platform_admin | platform_admin | never |  |
-| `GET /api/v1/platform/identity/me` | platform | - | saas_admin, research_officer, admin, clinician, patient, fhir_partner, platform_admin, triage_nurse, pharmacist, cashier, lab_technician, radiographer, hr_payroll, accountant | never | who the server says the caller is; any authenticated caller (the SPA's source for tenant, facilities and permissions) |
-| `POST /api/v1/platform/identity/token-exchange` | platform | - | saas_admin, research_officer, admin, clinician, patient, fhir_partner, platform_admin, triage_nurse, pharmacist, cashier, lab_technician, radiographer, hr_payroll, accountant | never | firebase mode with opes.security.identity.exchange.enabled only: then it is the one public route (it validates the presented identity token itself and answers a short bearer); in this keycloak-mode run it is not mapped and is 401 without credentials |
+| `GET /api/v1/platform/identity/me` | platform | - | saas_admin, research_officer, admin, clinician, patient, fhir_partner, platform_admin, triage_nurse, pharmacist, cashier, lab_technician, radiographer, hr_payroll, accountant, auditor | never | who the server says the caller is; any authenticated caller (the SPA's source for tenant, facilities and permissions) |
+| `POST /api/v1/platform/identity/token-exchange` | platform | - | saas_admin, research_officer, admin, clinician, patient, fhir_partner, platform_admin, triage_nurse, pharmacist, cashier, lab_technician, radiographer, hr_payroll, accountant, auditor | never | firebase mode with opes.security.identity.exchange.enabled only: then it is the one public route (it validates the presented identity token itself and answers a short bearer); in this keycloak-mode run it is not mapped and is 401 without credentials |
 | `GET /api/v1/platform/my-facilities` | (none) | api.mobile_practitioner | accountant, admin, cashier, clinician, hr_payroll, lab_technician, pharmacist, platform_admin, radiographer, research_officer, saas_admin, triage_nurse | never |  |
 | `GET /api/v1/platform/my-notifications` | (none) | api.mobile_practitioner | accountant, admin, cashier, clinician, hr_payroll, lab_technician, pharmacist, platform_admin, radiographer, research_officer, saas_admin, triage_nurse | never |  |
 | `POST /api/v1/platform/my-notifications/{id}/read` | (none) | api.mobile_practitioner | accountant, admin, cashier, clinician, hr_payroll, lab_technician, pharmacist, platform_admin, radiographer, research_officer, saas_admin, triage_nurse | never |  |
@@ -1183,7 +1183,7 @@ Roles tested: saas_admin, research_officer, admin, clinician, patient, fhir_part
 | `GET /api/v1/platform/webhooks/deliveries` | platform | api.webhooks | admin | never |  |
 | `GET /api/v1/platform/webhooks/deliveries/{id}` | platform | api.webhooks | admin | never |  |
 | `POST /api/v1/platform/webhooks/deliveries/{id}/redeliver` | platform | api.webhooks | admin | never |  |
-| `GET /api/v1/platform/webhooks/event-types` | platform | api.webhooks | saas_admin, research_officer, admin, clinician, patient, fhir_partner, platform_admin, triage_nurse, pharmacist, cashier, lab_technician, radiographer, hr_payroll, accountant | never | static catalogue of event names (no tenant data); the subscription routes themselves are admin only |
+| `GET /api/v1/platform/webhooks/event-types` | platform | api.webhooks | saas_admin, research_officer, admin, clinician, patient, fhir_partner, platform_admin, triage_nurse, pharmacist, cashier, lab_technician, radiographer, hr_payroll, accountant, auditor | never | static catalogue of event names (no tenant data); the subscription routes themselves are admin only |
 | `GET /api/v1/platform/webhooks/subscriptions` | platform | api.webhooks | admin | never |  |
 | `POST /api/v1/platform/webhooks/subscriptions` | platform | api.webhooks | admin | never |  |
 | `GET /api/v1/platform/webhooks/subscriptions/{id}` | platform | api.webhooks | admin | never |  |
@@ -1762,4 +1762,4 @@ Roles tested: saas_admin, research_officer, admin, clinician, patient, fhir_part
 - radiographer: 85 of 1730
 - hr_payroll: 99 of 1730
 - accountant: 56 of 1730
-- auditor: 8 of 1730
+- auditor: 12 of 1730

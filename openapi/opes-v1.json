@@ -107639,6 +107639,7 @@
               "HANDOFF_TRANSFER_SEND",
               "HANDOFF_TRANSFER_ACCEPT",
               "DEVICE_LINK_REVOKE",
+              "HANDOFF_LEASE_TAKEOVER",
               "CLOCK_IN_SHIFT",
               "CLOCK_OUT_SHIFT",
               "REQUEST_SHIFT_SWAP",

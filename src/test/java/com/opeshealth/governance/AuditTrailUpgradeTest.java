@@ -123,7 +123,7 @@ class AuditTrailUpgradeTest {
         patients = new PatientService(tx, pr, new OutboxPatientEvents(app), ClinicNumberFormat.legacy(clock), clock);
         portal = new PortalService(tx, new JdbcPortalRepository(app), pr, new OutboxPatientEvents(app), clock);
         accessLog = new PatientAccessLogService(portal, audit, settings, reads, null);
-        telemetry = new ClientTelemetryService(tx, app, clock, new RateLimiter("t", RateLimiter.Config.of(9, 3600), clock)).withAudit(new GovernanceAuditRecorder(audit));
+        telemetry = new ClientTelemetryService(tx, app, clock, new RateLimiter("t", RateLimiter.Config.of(8, 3600), clock)).withAudit(new GovernanceAuditRecorder(audit));
         mvc = MockMvcBuilders.standaloneSetup(new AuditActivityController(activity, settings, flags), new PatientAccessLogController(accessLog, flags), new MyTelemetryController(telemetry, flags))
                 .setControllerAdvice(new GovernanceProblemAdvice(), new FormRegisterProblemAdvice(), new com.opeshealth.platform.api.ProblemAdvice()).build();
     }
@@ -215,7 +215,7 @@ class AuditTrailUpgradeTest {
         Set<String> required = Set.of("CHAT_CREATE", "CHAT_SEND", "CHAT_ACK", "CHAT_HIDE", "CHAT_MEMBER_ADD", "CHAT_ESCALATE", "CHAT_SAVE_TO_CHART", "CHAT_SHARE_PATIENT_DATA",
                 "CHAT_SCREENSHOT_DETECTED", "BREAK_GLASS_ACCESS", "RESULT_ACK", "WORKLIST_START", "WORKLIST_COMPLETE", "WORKLIST_REASSIGN", "LOGIN_FAILED", "ACCOUNT_LOCKED",
                 "TOKEN_REUSE_DETECTED", "DEVICE_REGISTER", "DEVICE_REMOVE", "SESSION_SWITCH_USER", "EMERGENCY_BROADCAST", "EMERGENCY_ACK", "HANDOFF_PAIR_REQUEST", "HANDOFF_PAIR_CLAIM",
-                "HANDOFF_PAIR_APPROVE", "HANDOFF_PAIR_DENY", "HANDOFF_TRANSFER_SEND", "HANDOFF_TRANSFER_ACCEPT", "DEVICE_LINK_REVOKE", "EXPORT_DATA");
+                "HANDOFF_PAIR_APPROVE", "HANDOFF_PAIR_DENY", "HANDOFF_TRANSFER_SEND", "HANDOFF_TRANSFER_ACCEPT", "DEVICE_LINK_REVOKE", "HANDOFF_LEASE_TAKEOVER", "EXPORT_DATA");
         assertThat(AuditEntries.TENANT_ACTIONS).containsAll(required);
         // the migration list is exactly the Java list (nothing dropped: the previous migration's list is a subset)
         String latest = Files.readString(Path.of("src/main/resources/db/migration/governance/V60640__audit_actions_trail_upgrade.sql"));
@@ -351,7 +351,7 @@ class AuditTrailUpgradeTest {
             mvc.perform(post("/api/v1/platform/my-telemetry").header("Idempotency-Key", "kb-" + bad.hashCode()).contentType(MediaType.APPLICATION_JSON).content(bad)).andExpect(status().isBadRequest());
         mvc.perform(post("/api/v1/platform/my-telemetry").header("Idempotency-Key", "k3").contentType(MediaType.APPLICATION_JSON)
                 .content("{\"eventType\":\"app_version\",\"deviceId\":\"someone-elses\",\"appVersion\":\"1.4.0\"}")).andExpect(status().isNotFound());
-        // rate limited per actor (capacity 9 in this test, already spent)
+        // rate limited per actor (capacity 8 in this test, already spent: the non-string body is refused by the controller before the limiter)
         mvc.perform(post("/api/v1/platform/my-telemetry").header("Idempotency-Key", "k4").contentType(MediaType.APPLICATION_JSON)
                 .content("{\"eventType\":\"app_version\",\"deviceId\":\"dev-tel\",\"appVersion\":\"1.4.0\"}")).andExpect(status().isTooManyRequests());
         // a role outside the list is refused before the body is read
