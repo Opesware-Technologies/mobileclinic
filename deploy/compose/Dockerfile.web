@@ -16,4 +16,7 @@ RUN npm run build
 
 FROM caddy:2-alpine
 COPY --from=build /w/dist /srv
+# Android App Links (S-05): the SPA handle's file_server serves it as application/json with no redirect. The iOS
+# apple-app-site-association file is NOT copied while it still holds REPLACE_WITH_TEAM_ID (deploy/mobile-app-links/README.md).
+COPY deploy/mobile-app-links/.well-known/assetlinks.json /srv/.well-known/assetlinks.json
 COPY deploy/compose/Caddyfile /etc/caddy/Caddyfile
