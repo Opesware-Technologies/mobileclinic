@@ -146,8 +146,11 @@ public final class ExportJobs {
     private static void walk(Object v, Set<String> lowerNeedles, long[] hits) {
         if (v instanceof String s) {
             if (TOKEN.matcher(s).matches() || UUID.matcher(s).matches()) return;
-            for (Pattern p : List.of(EMAIL, PHONE, NATIONAL_ID, DATE)) { var m = p.matcher(s); while (m.find()) hits[0]++; }
-            String ls = s.toLowerCase(Locale.ROOT);
+            // tokens and UUIDs embedded in a larger string (a serialized FHIR bundle, a "Patient/PT-SH-..." reference) are masked too:
+            // scanned whole, a random job id such as "...-804276301079" matched PHONE and failed jobs intermittently
+            String masked = UUID.matcher(TOKEN.matcher(s).replaceAll(" ")).replaceAll(" ");
+            for (Pattern p : List.of(EMAIL, PHONE, NATIONAL_ID, DATE)) { var m = p.matcher(masked); while (m.find()) hits[0]++; }
+            String ls = masked.toLowerCase(Locale.ROOT);
             for (String n : lowerNeedles) if (ls.contains(n)) hits[0]++;
         } else if (v instanceof Map<?, ?> m) {
             m.values().forEach(x -> walk(x, lowerNeedles, hits));
