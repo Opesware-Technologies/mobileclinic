@@ -265,7 +265,7 @@ class MyShiftsServiceTest {
         expo.send("t", List.of("ExponentPushToken[a]"), "shift.reminder");
         expo.send("t", List.of("ExponentPushToken[a]"), "result.available");
         assertThat(bodies.get(0)).contains("\"channelId\":\"shifts\"").contains("\"sound\":\"default\"").contains("\"priority\":\"high\"").contains("You have an upcoming shift");
-        assertThat(bodies.get(1)).contains("\"channelId\":\"default\"");
+        assertThat(bodies.get(1)).contains("\"channelId\":\"important\"");   // alerting standard: results use the important channel
         assertThat(bodies.get(0)).doesNotContain("Ward").doesNotContain("Name ");
     }
 }

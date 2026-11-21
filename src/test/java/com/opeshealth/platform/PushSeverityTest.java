@@ -62,10 +62,14 @@ class PushSeverityTest {
         assertThat(withEntitlement.message("ExpoPushToken[aaaaaaaaaaaa]", "emergency.code_called", Severity.EMERGENCY, false).path("interruptionLevel").asString()).isEqualTo("time-sensitive");
         assertThat(without.message("ExpoPushToken[aaaaaaaaaaaa]", "emergency.code_called", Severity.EMERGENCY, true).path("interruptionLevel").asString()).isEqualTo("time-sensitive");
         assertThat(without.message("ExpoPushToken[aaaaaaaaaaaa]", "emergency.code_called", Severity.EMERGENCY, true).path("sound").asString()).isEqualTo("default");
-        JsonNode routine = without.message("ExpoPushToken[aaaaaaaaaaaa]", "shift.reminder", Severity.ROUTINE, false);
+        JsonNode routine = without.message("ExpoPushToken[aaaaaaaaaaaa]", "payroll.submitted", Severity.ROUTINE, false);
         assertThat(routine.path("interruptionLevel").asString()).isEqualTo("passive");
         assertThat(routine.path("sound").isNull()).isTrue();
-        assertThat(routine.path("channelId").asString()).isEqualTo("shifts");
+        assertThat(routine.path("channelId").asString()).isEqualTo("default");
+        JsonNode shift = without.message("ExpoPushToken[aaaaaaaaaaaa]", "shift.reminder", Severity.ROUTINE, false);   // roster keys keep their sounded behaviour
+        assertThat(shift.path("interruptionLevel").asString()).isEqualTo("active");
+        assertThat(shift.path("sound").asString()).isEqualTo("default");
+        assertThat(shift.path("channelId").asString()).isEqualTo("shifts");
     }
 
     /** No PHI: only the fixed field set; data holds only the generic key and severity; the visible text is the generic text for the key. */

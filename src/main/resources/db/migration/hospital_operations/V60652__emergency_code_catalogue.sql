@@ -23,6 +23,7 @@ CREATE TABLE hospital_operations.emergency_code (
 );
 CREATE UNIQUE INDEX emergency_code_code_uq ON hospital_operations.emergency_code (tenant_id, lower(code));
 CREATE INDEX emergency_code_page_idx ON hospital_operations.emergency_code (tenant_id, code, id);
+CREATE INDEX emergency_code_time_idx ON hospital_operations.emergency_code (tenant_id, created_at DESC, id DESC);
 SELECT platform.enable_tenant_rls('hospital_operations.emergency_code');
 GRANT SELECT, INSERT, UPDATE ON hospital_operations.emergency_code TO opes_app;   -- disabled, never deleted (broadcasts reference it)
 

@@ -75,17 +75,19 @@ public class ExpoPushNotificationSender implements PushNotificationSender {
     /** One Expo message (PHI-free: generic title/body, data = {key, severity} only). Package-visible for the payload tests. */
     public ObjectNode message(String token, String messageKey, Severity severity, boolean iosCriticalAllowed) {
         Severity sev = severity == null ? PushNotificationSender.severity(messageKey) : severity;
+        boolean shifts = sev == Severity.ROUTINE && "shifts".equals(PushNotificationSender.channel(messageKey, sev));
         boolean critical = sev == Severity.EMERGENCY && iosCriticalAllowed && iosCriticalEntitlement;
         ObjectNode m = JSON.createObjectNode();
         m.put("to", token);
         m.put("title", "Medicabria");
         m.put("body", PushNotificationSender.text(messageKey));
         if (critical) m.putObject("sound").put("critical", true).put("name", "default").put("volume", 1.0);
-        else if (sev == Severity.ROUTINE) m.putNull("sound");          // iOS passive: delivered silently (Android sound comes from the channel)
+        else if (sev == Severity.ROUTINE && !shifts) m.putNull("sound");          // iOS passive: delivered silently (Android sound comes from the channel)
         else m.put("sound", "default");
-        m.put("interruptionLevel", PushNotificationSender.iosInterruptionLevel(sev, iosCriticalAllowed && iosCriticalEntitlement));
+        // roster keys keep their existing sounded behaviour (the "shifts" channel): iOS active, not passive
+        m.put("interruptionLevel", shifts ? "active" : PushNotificationSender.iosInterruptionLevel(sev, iosCriticalAllowed && iosCriticalEntitlement));
         m.put("channelId", PushNotificationSender.channel(messageKey, sev));
-        m.put("priority", sev == Severity.ROUTINE ? "normal" : "high");
+        m.put("priority", sev == Severity.ROUTINE && !shifts ? "normal" : "high");
         ObjectNode data = m.putObject("data");
         data.put("key", messageKey);
         data.put("severity", sev.db());

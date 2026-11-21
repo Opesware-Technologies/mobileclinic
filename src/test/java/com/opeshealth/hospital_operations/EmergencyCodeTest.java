@@ -128,7 +128,7 @@ class EmergencyCodeTest {
         var doc = ctx("ten_ec1", "ec-doc-f1", "clinician", "f1");
         var nurse = ctx("ten_ec1", "ec-nurse-f1", "triage_nurse", "f1");
         var cashier = ctx("ten_ec1", "ec-cash-f1", "cashier", "f1");
-        assertThat(owner.queryForObject("select count(*) from hospital_operations.emergency_code", Long.class)).isZero();   // nothing seeded
+        assertThat(owner.queryForObject("select count(*) from hospital_operations.emergency_code where created_by not like 'ec-%'", Long.class)).isZero();   // nothing seeded
 
         // catalogue: admin only, validated, idempotent create, If-Match replace, unique code
         assertThat(fail(() -> service.create(doc, input("EX-A", List.of("clinician"), null, true), "k1"))).isEqualTo(Kind.FORBIDDEN);

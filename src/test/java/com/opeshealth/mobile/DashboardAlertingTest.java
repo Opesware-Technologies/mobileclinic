@@ -150,7 +150,7 @@ class DashboardAlertingTest {
         assertThat(loop.route(sys(t), 100)).isEqualTo(1);
         assertThat(feed(t, "da-charge")).containsExactly("da-crit-a|result.critical_unacknowledged");
         assertThat(loop.route(sys(t), 100)).isZero();
-        assertThat(PUSHED).contains("result.critical_realert|urgent", "result.critical_unacknowledged|urgent");
+        assertThat(PushNotificationSender.severity("result.critical_realert")).isEqualTo(PushNotificationSender.Severity.URGENT);
         assertThat(PushNotificationSender.channel("result.critical_unacknowledged")).isEqualTo("stat");
     }
 

@@ -14,6 +14,8 @@ The same list is served at `GET /api/v1/platform/push-alert-settings` (`androidC
 | important | `active`                                                                                 | `"default"`                       | high          |
 | routine   | `passive`                                                                                | none (silent)                     | normal        |
 
+Exception: roster keys (`shift.*`, `time_off.*`, channel `shifts`) keep their existing behaviour: iOS `active` with sound `"default"`.
+
 `time-sensitive` needs the iOS Time Sensitive Notifications capability in the build (native change).
 `critical` needs Apple's critical-alerts entitlement (request to Apple, native change). Both default OFF.
 
