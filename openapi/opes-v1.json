@@ -90339,6 +90339,195 @@
         "summary": "signProgressNote"
       }
     },
+    "/api/v1/platform/workspace": {
+      "get": {
+        "tags": [
+          "platform"
+        ],
+        "x-opes-product": "platform",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "operationId": "getMyWorkspace",
+        "description": "Every staff login role (saas_admin, research_officer, admin, clinician, triage_nurse, pharmacist, pharmacy_assistant, cashier, lab_technician, radiographer, hr_payroll, accountant). The caller's workspace at a facility they may access: common services + the facility's enabled services, intersected with the caller's roles (screens, tabs, queues, home sections in order, quick actions). Hides only, never blocks: module flags and RBAC remain the enforcement of every endpoint. ETag; If-None-Match answers 304. No feature flag (kernel).",
+        "parameters": [
+          {
+            "name": "facilityId",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "maxLength": 64
+            }
+          },
+          {
+            "name": "If-None-Match",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Workspace",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Workspace"
+                }
+              }
+            }
+          },
+          "304": {
+            "description": "Not modified"
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "getMyWorkspace"
+      }
+    },
+    "/api/v1/platform/facilities/{id}/services": {
+      "get": {
+        "tags": [
+          "platform"
+        ],
+        "x-opes-product": "platform",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "operationId": "getFacilityServices",
+        "description": "admin only. The facility's type, enabled services, the type's defaults and every available service. ETag = version.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "maxLength": 64
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Services",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FacilityServices"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "getFacilityServices"
+      },
+      "put": {
+        "tags": [
+          "platform"
+        ],
+        "x-opes-product": "platform",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "operationId": "setFacilityServices",
+        "description": "admin only. Enables/disables optional services (and may set the type). Turning a service off HIDES it; nothing is deleted. If-Match (current version) and Idempotency-Key required. Audited (UPDATE_FACILITY); outbox platform.facility.services_changed (ids only).",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "maxLength": 64
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/IdempotencyKeyRequired"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FacilityServicesRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Saved",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FacilityServices"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "412": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "setFacilityServices"
+      }
+    },
     "/api/v1/sync/push": {
       "post": {
         "tags": [
@@ -112798,7 +112987,12 @@
               "Sub-Divisional (CMA)",
               "Integrated Health Centre (CSI)",
               "Mobile Outreach Fleet",
-              "Faith-Based Mission"
+              "Faith-Based Mission",
+              "Clinic",
+              "Pharmacy",
+              "Laboratory",
+              "Imaging Centre",
+              "Diagnostic Centre"
             ]
           },
           "region": {
@@ -112879,6 +113073,33 @@
               "annual",
               null
             ]
+          },
+          "facilityType": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "hospital",
+              "health_centre",
+              "clinic",
+              "pharmacy",
+              "laboratory",
+              "imaging_centre",
+              "diagnostic_centre",
+              null
+            ],
+            "description": "Workspace type of the first facility; default: derived from the category"
+          },
+          "services": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "type": "string"
+            },
+            "description": "Enabled optional services; default: the type's defaults. Common services are always on. Drives only what apps show."
           }
         }
       },
@@ -150470,6 +150691,260 @@
             "items": {
               "$ref": "#/components/schemas/ProgressNote"
             }
+          }
+        }
+      },
+      "WorkspaceEntry": {
+        "type": "object",
+        "required": [
+          "id"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "route": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "Workspace": {
+        "type": "object",
+        "required": [
+          "facilityId",
+          "facilityType",
+          "services",
+          "commonServices",
+          "roles",
+          "modules",
+          "web",
+          "mobile",
+          "home",
+          "quickActions",
+          "catalogueVersion"
+        ],
+        "properties": {
+          "facilityId": {
+            "type": "string"
+          },
+          "facilityType": {
+            "type": "string",
+            "enum": [
+              "hospital",
+              "health_centre",
+              "clinic",
+              "pharmacy",
+              "laboratory",
+              "imaging_centre",
+              "diagnostic_centre"
+            ]
+          },
+          "services": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "commonServices": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "roles": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "modules": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "web": {
+            "type": "object",
+            "required": [
+              "screens"
+            ],
+            "properties": {
+              "screens": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "landing": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            }
+          },
+          "mobile": {
+            "type": "object",
+            "required": [
+              "tabs",
+              "screens",
+              "queues"
+            ],
+            "properties": {
+              "tabs": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "screens": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "queues": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "home": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WorkspaceEntry"
+            }
+          },
+          "quickActions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WorkspaceEntry"
+            }
+          },
+          "catalogueVersion": {
+            "type": "integer"
+          }
+        }
+      },
+      "FacilityServiceOption": {
+        "type": "object",
+        "required": [
+          "key",
+          "common",
+          "labelEn",
+          "labelFr"
+        ],
+        "properties": {
+          "key": {
+            "type": "string"
+          },
+          "common": {
+            "type": "boolean"
+          },
+          "labelEn": {
+            "type": "string"
+          },
+          "labelFr": {
+            "type": "string"
+          }
+        }
+      },
+      "FacilityServices": {
+        "type": "object",
+        "required": [
+          "facilityId",
+          "facilityType",
+          "services",
+          "commonServices",
+          "typeDefaults",
+          "available",
+          "version"
+        ],
+        "properties": {
+          "facilityId": {
+            "type": "string"
+          },
+          "facilityType": {
+            "type": "string",
+            "enum": [
+              "hospital",
+              "health_centre",
+              "clinic",
+              "pharmacy",
+              "laboratory",
+              "imaging_centre",
+              "diagnostic_centre"
+            ]
+          },
+          "services": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "commonServices": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "typeDefaults": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "available": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FacilityServiceOption"
+            }
+          },
+          "version": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "FacilityServicesRequest": {
+        "type": "object",
+        "required": [
+          "services"
+        ],
+        "properties": {
+          "services": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "facilityType": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "hospital",
+              "health_centre",
+              "clinic",
+              "pharmacy",
+              "laboratory",
+              "imaging_centre",
+              "diagnostic_centre",
+              null
+            ]
+          },
+          "reason": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 300
           }
         }
       },

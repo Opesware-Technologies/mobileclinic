@@ -26355,6 +26355,50 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/platform/workspace": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * getMyWorkspace
+         * @description Every staff login role (saas_admin, research_officer, admin, clinician, triage_nurse, pharmacist, pharmacy_assistant, cashier, lab_technician, radiographer, hr_payroll, accountant). The caller's workspace at a facility they may access: common services + the facility's enabled services, intersected with the caller's roles (screens, tabs, queues, home sections in order, quick actions). Hides only, never blocks: module flags and RBAC remain the enforcement of every endpoint. ETag; If-None-Match answers 304. No feature flag (kernel).
+         */
+        get: operations["getMyWorkspace"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/facilities/{id}/services": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * getFacilityServices
+         * @description admin only. The facility's type, enabled services, the type's defaults and every available service. ETag = version.
+         */
+        get: operations["getFacilityServices"];
+        /**
+         * setFacilityServices
+         * @description admin only. Enables/disables optional services (and may set the type). Turning a service off HIDES it; nothing is deleted. If-Match (current version) and Idempotency-Key required. Audited (UPDATE_FACILITY); outbox platform.facility.services_changed (ids only).
+         */
+        put: operations["setFacilityServices"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/sync/push": {
         parameters: {
             query?: never;
@@ -32478,7 +32522,7 @@ export interface components {
             /** @description Unique (case-insensitive) */
             minsanteCode: string;
             /** @enum {string} */
-            category: "National Referral" | "Regional Hospital" | "District Hospital" | "Sub-Divisional (CMA)" | "Integrated Health Centre (CSI)" | "Mobile Outreach Fleet" | "Faith-Based Mission";
+            category: "National Referral" | "Regional Hospital" | "District Hospital" | "Sub-Divisional (CMA)" | "Integrated Health Centre (CSI)" | "Mobile Outreach Fleet" | "Faith-Based Mission" | "Clinic" | "Pharmacy" | "Laboratory" | "Imaging Centre" | "Diagnostic Centre";
             region: string;
             district: string;
             address: string;
@@ -32499,6 +32543,13 @@ export interface components {
             monthlyFeeXaf?: number | null;
             /** @enum {string|null} */
             billingCycle?: "monthly" | "quarterly" | "annual" | null;
+            /**
+             * @description Workspace type of the first facility; default: derived from the category
+             * @enum {string|null}
+             */
+            facilityType?: "hospital" | "health_centre" | "clinic" | "pharmacy" | "laboratory" | "imaging_centre" | "diagnostic_centre" | null;
+            /** @description Enabled optional services; default: the type's defaults. Common services are always on. Drives only what apps show. */
+            services?: string[] | null;
         };
         /** @description At least one field. 'deprovisioned' is final and needs a reason (soft: the tenant row is kept). */
         CpSubscriptionRequest: {
@@ -42565,6 +42616,54 @@ export interface components {
         };
         ProgressNoteList: {
             items: components["schemas"]["ProgressNote"][];
+        };
+        WorkspaceEntry: {
+            id: string;
+            route?: string | null;
+        };
+        Workspace: {
+            facilityId: string;
+            /** @enum {string} */
+            facilityType: "hospital" | "health_centre" | "clinic" | "pharmacy" | "laboratory" | "imaging_centre" | "diagnostic_centre";
+            services: string[];
+            commonServices: string[];
+            roles: string[];
+            modules: string[];
+            web: {
+                screens: string[];
+                landing?: string | null;
+            };
+            mobile: {
+                tabs: string[];
+                screens: string[];
+                queues: string[];
+            };
+            home: components["schemas"]["WorkspaceEntry"][];
+            quickActions: components["schemas"]["WorkspaceEntry"][];
+            catalogueVersion: number;
+        };
+        FacilityServiceOption: {
+            key: string;
+            common: boolean;
+            labelEn: string;
+            labelFr: string;
+        };
+        FacilityServices: {
+            facilityId: string;
+            /** @enum {string} */
+            facilityType: "hospital" | "health_centre" | "clinic" | "pharmacy" | "laboratory" | "imaging_centre" | "diagnostic_centre";
+            services: string[];
+            commonServices: string[];
+            typeDefaults: string[];
+            available: components["schemas"]["FacilityServiceOption"][];
+            /** Format: int64 */
+            version: number;
+        };
+        FacilityServicesRequest: {
+            services: string[];
+            /** @enum {string|null} */
+            facilityType?: "hospital" | "health_centre" | "clinic" | "pharmacy" | "laboratory" | "imaging_centre" | "diagnostic_centre" | null;
+            reason?: string | null;
         };
         SyncChange: {
             opId: string;
@@ -91645,6 +91744,102 @@ export interface operations {
             409: components["responses"]["Problem"];
             412: components["responses"]["Problem"];
             422: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getMyWorkspace: {
+        parameters: {
+            query: {
+                facilityId: string;
+            };
+            header?: {
+                "If-None-Match"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Workspace */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Workspace"];
+                };
+            };
+            /** @description Not modified */
+            304: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getFacilityServices: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Services */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FacilityServices"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    setFacilityServices: {
+        parameters: {
+            query?: never;
+            header: {
+                "If-Match": string;
+                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FacilityServicesRequest"];
+            };
+        };
+        responses: {
+            /** @description Saved */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FacilityServices"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            412: components["responses"]["Problem"];
             default: components["responses"]["Problem"];
         };
     };

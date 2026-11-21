@@ -1991,6 +1991,11 @@
         "eventType": "platform.push_device.removed",
         "aggregateType": "push_device",
         "schemaVersion": 1
+      },
+      {
+        "eventType": "platform.facility.services_changed",
+        "aggregateType": "facility",
+        "schemaVersion": 1
       }
     ]
   }

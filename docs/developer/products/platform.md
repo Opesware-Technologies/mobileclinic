@@ -1,6 +1,6 @@
 # Platform
 
-Product slug: `platform`. 168 operations.
+Product slug: `platform`. 171 operations.
 
 | Method | Path | Operation |
 |---|---|---|
@@ -112,6 +112,8 @@ Product slug: `platform`. 168 operations.
 | GET | `/api/v1/platform/control-plane/tenants/{id}/usage` | getCpTenantUsage |
 | GET | `/api/v1/platform/control-plane/trial-campaigns` | listCpTrialCampaigns |
 | POST | `/api/v1/platform/control-plane/trial-campaigns` | proposeCpTrialCampaign |
+| GET | `/api/v1/platform/facilities/{id}/services` | getFacilityServices |
+| PUT | `/api/v1/platform/facilities/{id}/services` | setFacilityServices |
 | GET | `/api/v1/platform/identity/me` | getIdentityMe |
 | POST | `/api/v1/platform/identity/token-exchange` | exchangeIdentityToken |
 | GET | `/api/v1/platform/my-subscription` | getMySubscription |
@@ -164,6 +166,7 @@ Product slug: `platform`. 168 operations.
 | GET | `/api/v1/platform/webhooks/subscriptions/{id}` | getWebhookSubscription |
 | PUT | `/api/v1/platform/webhooks/subscriptions/{id}` | updateWebhookSubscription |
 | POST | `/api/v1/platform/webhooks/subscriptions/{id}/rotate-secret` | rotateWebhookSecret |
+| GET | `/api/v1/platform/workspace` | getMyWorkspace |
 | GET | `/api/v1/research-ctms/export-jobs` | listCategoryExportJobs |
 | POST | `/api/v1/research-ctms/export-jobs` | submitCategoryExportJob |
 | GET | `/api/v1/research-ctms/export-jobs/privacy-config` | getExportPrivacyConfig |
@@ -2077,7 +2080,7 @@ Request body: `CpProvisionRequest`
 | `adminName` | string | yes |
 | `bedCapacity` | integer | yes |
 | `billingCycle` | string or null (monthly, quarterly, annual, None) | no |
-| `category` | string (National Referral, Regional Hospital, District Hospital, Sub-Divisional (CMA), Integrated Health Centre (CSI), Mobile Outreach Fleet, Faith-Based Mission) | yes |
+| `category` | string (National Referral, Regional Hospital, District Hospital, Sub-Divisional (CMA), Integrated Health Centre (CSI), Mobile Outreach Fleet, Faith-Based Mission, Clinic, Pharmacy, Laboratory, Imaging Centre, Diagnostic Centre) | yes |
 | `demo` | boolean | no |
 | `directorEmail` | string or null | no |
 | `directorName` | string or null | no |
@@ -2087,11 +2090,13 @@ Request body: `CpProvisionRequest`
 | `facilityId` | string | no |
 | `facilityLevel` | string or null | no |
 | `facilityName` | string or null | no |
+| `facilityType` | string or null (hospital, health_centre, clinic, pharmacy, laboratory, imaging_centre, diagnostic_centre, None) | no |
 | `legalEntity` | string or null | no |
 | `minsanteCode` | string | yes |
 | `monthlyFeeXaf` | integer or null (int64) | no |
 | `planId` | string | yes |
 | `region` | string | yes |
+| `services` | array or null | no |
 | `status` | string or null (active, trial, pending, None) | no |
 | `tenantId` | string | yes |
 
@@ -2652,6 +2657,56 @@ Request body: `CpTrialCampaignRequest`
 | 400 | RFC 9457 problem details | ProblemDetail |
 | 403 | RFC 9457 problem details | ProblemDetail |
 | 404 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/platform/facilities/{id}/services`
+
+Operation: `getFacilityServices`  
+Tag: platform
+
+admin only. The facility's type, enabled services, the type's defaults and every available service. ETag = version.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Services | FacilityServices |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `PUT /api/v1/platform/facilities/{id}/services`
+
+Operation: `setFacilityServices`  
+Tag: platform
+
+admin only. Enables/disables optional services (and may set the type). Turning a service off HIDES it; nothing is deleted. If-Match (current version) and Idempotency-Key required. Audited (UPDATE_FACILITY); outbox platform.facility.services_changed (ids only).
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+| `If-Match` | header | yes | string |
+| `Idempotency-Key` | header | yes | string |
+
+Request body: `FacilityServicesRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `facilityType` | string or null (hospital, health_centre, clinic, pharmacy, laboratory, imaging_centre, diagnostic_centre, None) | no |
+| `reason` | string or null | no |
+| `services` | array of string | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Saved | FacilityServices |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
 | default | RFC 9457 problem details | ProblemDetail |
 
 ### `GET /api/v1/platform/identity/me`
@@ -3765,6 +3820,27 @@ The old secret stops signing immediately; the new one is returned once.
 | 403 | RFC 9457 problem details | ProblemDetail |
 | 404 | RFC 9457 problem details | ProblemDetail |
 | 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/platform/workspace`
+
+Operation: `getMyWorkspace`  
+Tag: platform
+
+Every staff login role (saas_admin, research_officer, admin, clinician, triage_nurse, pharmacist, pharmacy_assistant, cashier, lab_technician, radiographer, hr_payroll, accountant). The caller's workspace at a facility they may access: common services + the facility's enabled services, intersected with the caller's roles (screens, tabs, queues, home sections in order, quick actions). Hides only, never blocks: module flags and RBAC remain the enforcement of every endpoint. ETag; If-None-Match answers 304. No feature flag (kernel).
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `facilityId` | query | yes | string |
+| `If-None-Match` | header | no | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Workspace | Workspace |
+| 304 | Not modified |  |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
 | default | RFC 9457 problem details | ProblemDetail |
 
 ### `GET /api/v1/research-ctms/export-jobs`

@@ -2468,7 +2468,8 @@
   "lab_technician",
   "radiographer",
   "hr_payroll",
-  "accountant"
+  "accountant",
+  "pharmacy_assistant"
  ],
  "GET /api/v1/platform/api-usage": [
   "admin"
@@ -2560,6 +2561,9 @@
  "GET /api/v1/platform/control-plane/trial-campaigns": [
   "platform_admin"
  ],
+ "GET /api/v1/platform/facilities/{id}/services": [
+  "admin"
+ ],
  "GET /api/v1/platform/identity/me": [
   "saas_admin",
   "research_officer",
@@ -2574,7 +2578,8 @@
   "lab_technician",
   "radiographer",
   "hr_payroll",
-  "accountant"
+  "accountant",
+  "pharmacy_assistant"
  ],
  "GET /api/v1/platform/my-facilities": [
   "accountant",
@@ -2738,13 +2743,28 @@
   "lab_technician",
   "radiographer",
   "hr_payroll",
-  "accountant"
+  "accountant",
+  "pharmacy_assistant"
  ],
  "GET /api/v1/platform/webhooks/subscriptions": [
   "admin"
  ],
  "GET /api/v1/platform/webhooks/subscriptions/{id}": [
   "admin"
+ ],
+ "GET /api/v1/platform/workspace": [
+  "saas_admin",
+  "research_officer",
+  "admin",
+  "clinician",
+  "triage_nurse",
+  "pharmacist",
+  "cashier",
+  "lab_technician",
+  "radiographer",
+  "hr_payroll",
+  "accountant",
+  "pharmacy_assistant"
  ],
  "GET /api/v1/policy-control/policy-documents": [
   "admin",
@@ -5819,7 +5839,8 @@
   "lab_technician",
   "radiographer",
   "hr_payroll",
-  "accountant"
+  "accountant",
+  "pharmacy_assistant"
  ],
  "POST /api/v1/platform/my-notifications/{id}/read": [
   "accountant",
@@ -7083,6 +7104,9 @@
  ],
  "PUT /api/v1/platform/control-plane/tenants/{id}/subscription": [
   "platform_admin"
+ ],
+ "PUT /api/v1/platform/facilities/{id}/services": [
+  "admin"
  ],
  "PUT /api/v1/platform/push-devices/{deviceId}": [
   "admin",

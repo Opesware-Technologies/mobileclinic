@@ -208,6 +208,33 @@ class ControlPlaneServiceTest {
         owner.update("update platform.cp_plans set monthly_fee_xaf = null where plan_id = 'standard-clinic-tier'");
     }
 
+    // ---- workspaces (feat/workspaces): pharmacy provisioning, facility type and services ---------------------------------------------
+    @Test
+    void provisioningAPharmacyWorksAndSetsTypeAndDefaultServices() {
+        var ph = new ProvisionInput("ten_ph1", "Pharmacie Synthetique", false, "main", null, null, null, "MIN-PH-1", "Pharmacy", "Centre", "Mfoundi", "Rue 2",
+                null, null, null, "owner@example.invalid", "Synthetic Owner", 0, null, "plan-pharmacy", "trial", 7_500L, "monthly");
+        TenantView v = svc.provision(platform(), ph);
+        assertThat(v.category()).isEqualTo("Pharmacy");
+        assertThat(owner.queryForObject("select facility_type from platform.facilities where tenant_id = 'ten_ph1' and facility_id = 'main'", String.class)).isEqualTo("pharmacy");
+        assertThat(owner.queryForObject("select array_to_string(services, ',') from platform.facilities where tenant_id = 'ten_ph1'", String.class)).isEqualTo("pharmacy_dispensing");
+        // explicit type + services win; common services are dropped (always on); unknown services / types are refused
+        var lab = new ProvisionInput("ten_dx1", "Diagnostic Synthetique", false, "main", null, null, null, "MIN-DX-1", "Diagnostic Centre", "Centre", "Mfoundi", "Rue 3",
+                null, null, null, "owner@example.invalid", "Synthetic Owner", 0, null, "plan-diagnostic-centre", "trial", 10_000L, "monthly", "diagnostic_centre",
+                List.of("laboratory", "imaging", "billing", "telehealth"));
+        svc.provision(platform(), lab);
+        assertThat(owner.queryForObject("select array_to_string(services, ',') from platform.facilities where tenant_id = 'ten_dx1'", String.class)).isEqualTo("laboratory,imaging,telehealth");
+        for (String c : List.of("Clinic", "Laboratory", "Imaging Centre")) {
+            String id = "ten_c" + Math.abs(c.hashCode() % 1000);
+            svc.provision(platform(), new ProvisionInput(id, "Synthetic " + c, false, "main", null, null, null, "MIN-" + id, c, "Centre", "Mfoundi", "Rue 4",
+                    null, null, null, "owner@example.invalid", "Synthetic Owner", 0, null, "plan-clinic", "trial", 5_000L, "monthly"));
+        }
+        assertThat(fail(() -> svc.provision(platform(), new ProvisionInput("ten_bad1", "Bad", false, "main", null, null, null, "MIN-BAD-1", "Clinic", "C", "M", "R",
+                null, null, null, "o@example.invalid", "O", 0, null, "plan-clinic", "trial", 5_000L, "monthly", "spaceport", null))).kind()).isEqualTo(Kind.INVALID);
+        assertThat(fail(() -> svc.provision(platform(), new ProvisionInput("ten_bad2", "Bad", false, "main", null, null, null, "MIN-BAD-2", "Clinic", "C", "M", "R",
+                null, null, null, "o@example.invalid", "O", 0, null, "plan-clinic", "trial", 5_000L, "monthly", "clinic", List.of("wards")))).kind()).isEqualTo(Kind.INVALID);
+        assertThat(owner.queryForList("select plan_id from platform.cp_plans where facility_type is not null and monthly_fee_xaf is not null")).as("no per-type price is shipped").isEmpty();
+    }
+
     @Test
     void statusAndPlanChangesAreAuditedDeprovisioningIsSoftAndFinalAndOwnTenantIsProtected() {
         provision("ten_s1", "MIN-S-1", 1000);

@@ -47,7 +47,7 @@ class AuthorizationMatrixE2eTest extends E2eBase {
     static final String Y = "ten_y";   // the attacker tenant, every module flag ON too (so the flag gate is NOT what keeps X's data away)
     static final String MARK = "AZMX";
     static final List<String> ROLES = List.of("saas_admin", "research_officer", "admin", "clinician", "patient", "fhir_partner", "platform_admin",
-            "triage_nurse", "pharmacist", "cashier", "lab_technician", "radiographer", "hr_payroll", "accountant");   // + accountant (finance read-only); D831: + hr_payroll; D760: + the five DESK login roles; each is refused on every route its desk does not own (step 3)
+            "triage_nurse", "pharmacist", "cashier", "lab_technician", "radiographer", "hr_payroll", "accountant", "pharmacy_assistant");   // feat/workspaces D6: + pharmacy_assistant; + accountant (finance read-only); D831: + hr_payroll; D760: + the five DESK login roles; each is refused on every route its desk does not own (step 3)
     /** The ONLY routes reachable without credentials. Spec operations: none. Outside the spec: the actuator health probe. */
     static final Set<String> PUBLIC_ROUTES = Set.of("GET /actuator/health");
     /** Operations whose body is validated BEFORE the role is checked (known, no write, recorded in docs/BLOCKERS.md AUTHZ-2): a refused role may see 400 instead of 403 there. */

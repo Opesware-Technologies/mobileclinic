@@ -28,7 +28,7 @@ public class ControlPlaneController {
     public record ProvisionRequest(String tenantId, String displayName, Boolean demo, String facilityId, String facilityName, String facilityLevel, String legalEntity,
                                    String minsanteCode, String category, String region, String district, String address, String directorName, String directorEmail,
                                    String directorPhone, String adminEmail, String adminName, Integer bedCapacity, List<String> activeModules, String planId,
-                                   String status, Long monthlyFeeXaf, String billingCycle) {}
+                                   String status, Long monthlyFeeXaf, String billingCycle, String facilityType, List<String> services) {}
 
     public record SubscriptionRequest(String planId, String status, Long monthlyFeeXaf, String billingCycle, String reason) {}
 
@@ -73,7 +73,7 @@ public class ControlPlaneController {
         body(r);
         return service.provision(ctx, new ProvisionInput(r.tenantId(), r.displayName(), Boolean.TRUE.equals(r.demo()), r.facilityId(), r.facilityName(), r.facilityLevel(), r.legalEntity(),
                 r.minsanteCode(), r.category(), r.region(), r.district(), r.address(), r.directorName(), r.directorEmail(), r.directorPhone(), r.adminEmail(), r.adminName(),
-                r.bedCapacity(), r.activeModules(), r.planId(), r.status(), r.monthlyFeeXaf(), r.billingCycle()));
+                r.bedCapacity(), r.activeModules(), r.planId(), r.status(), r.monthlyFeeXaf(), r.billingCycle(), r.facilityType(), r.services()));
     }
 
     public record FirstAdminRequest(String subjectId, String displayName, List<String> facilityIds, String reason) {}

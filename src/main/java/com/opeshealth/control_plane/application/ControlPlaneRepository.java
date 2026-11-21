@@ -22,6 +22,9 @@ public interface ControlPlaneRepository {
                      String category, String region, String district, String address, String directorName, String directorEmail, String directorPhone, String adminEmail,
                      String adminName, int bedCapacity, List<String> activeModules, String planId, String status, long monthlyFeeXaf, String billingCycle, Instant now) {}
 
+    /** Sets the provisioned facility's workspace type and services (null = the type's defaults); returns the services stored. */
+    List<String> setFacilityProfile(String tenantId, String facilityId, String facilityType, List<String> services, Instant now);
+
     /** Plan with its configurable entitlements (D360-D369); null limit = unlimited. */
     record PlanDetail(String planId, String displayName, Long monthlyFeeXaf, Integer maxBeds, Integer maxActiveStaffUsers, Integer maxFacilities, List<String> apiModules) {}
 

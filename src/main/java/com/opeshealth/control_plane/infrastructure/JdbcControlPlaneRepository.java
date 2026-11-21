@@ -187,6 +187,22 @@ public class JdbcControlPlaneRepository implements ControlPlaneRepository {
     }
 
     @Override
+    public List<String> setFacilityProfile(String tenantId, String facilityId, String facilityType, List<String> services, Instant now) {
+        return jdbc.execute((java.sql.Connection c) -> {
+            try (var ps = c.prepareStatement("select platform.cp_set_facility_profile(?, ?, ?, ?, ?::timestamptz)")) {
+                ps.setString(1, tenantId); ps.setString(2, facilityId); ps.setString(3, facilityType);
+                ps.setArray(4, services == null ? null : c.createArrayOf("text", services.toArray()));
+                ps.setTimestamp(5, Timestamp.from(now));
+                try (var rs = ps.executeQuery()) {
+                    rs.next();
+                    java.sql.Array a = rs.getArray(1);
+                    return a == null ? List.<String>of() : List.of((String[]) a.getArray());
+                }
+            }
+        });
+    }
+
+    @Override
     public Optional<String> updateSubscription(String tenantId, String planId, String status, Long fee, String cycle, Instant now) {
         try {
             return Optional.ofNullable(jdbc.queryForObject("select platform.cp_update_subscription(?, ?, ?, ?, ?, ?::timestamptz)", String.class, tenantId, planId, status, fee, cycle, Timestamp.from(now)));
