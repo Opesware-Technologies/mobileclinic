@@ -8,6 +8,7 @@
 import { useSyncExternalStore } from 'react';
 import type { AppRole } from '../auth/roles';
 import type { TokenEndpoint, TokenSet } from '../auth/session';
+import { demoShare, demoSummary } from '../achievements/fixtures';
 
 export const DEMO = process.env.EXPO_PUBLIC_DEMO === '1';
 
@@ -121,6 +122,9 @@ const routes: [RegExp, () => unknown][] = [
   [/workforce\/my-time-off$/, () => ({ items: [{ id: 'to1', requesterName: null, startDate: day(20, 0).slice(0, 10), endDate: day(22, 0).slice(0, 10), reason: 'Synthetic leave', status: 'pending', decisionNote: null, createdAt: iso(3000), version: 1 }], nextCursor: null })],
   [/workforce\/my-unavailability$/, () => ({ items: [] })],
   [/workforce\/shift-self-service-config$/, () => ({ clockEnabled: true, lateGraceMinutes: 10, earlyLeaveGraceMinutes: 10, reminderLeadMinutes: 60, version: 1 })],
+  // my achievements (synthetic counts)
+  [/workforce\/my-achievements\/shares$/, () => ({ items: [demoShare] })],
+  [/workforce\/my-achievements$/, () => demoSummary('month')],
   // patient portal: own emergency contacts (synthetic)
   [/portal\/patients\/[^/]+\/emergency-contacts$/, () => ({ items: [{ id: 'ec1', patientId: 'p1', fullName: 'Marie Exemple (demo)', phone: '+237 600 000 001', relationship: 'sibling', primary: true, createdAt: iso(9000), version: 1 }] })],
   // shift handover (SBAR) and progress notes (synthetic)
@@ -208,6 +212,7 @@ export const demoFetch: typeof fetch = async (input, init) => {
   if (init?.method && init.method !== 'GET') {
     const body = /\/wristbands$/.test(path) ? { code: 'WB-DEMO-2', patientId: 'p1', facilityId: 'FAC-DEMO-1', issuedBy: 'demo', issuedAt: iso(0), active: true, revokedAt: null }
       : /\/precautions$/.test(path) ? { id: 'pr2', patientId: 'p1', facilityId: 'FAC-DEMO-1', type: 'droplet', note: null, startedAt: iso(0), startedBy: 'demo', endedAt: null, endedBy: null, active: true, version: 1 }
+      : /my-achievements\/shares$/.test(path) ? demoShare
       : /acknowledgements$/.test(path) ? { id: 'ack1', labOrderId: 'l2', orderVersion: 3, facilityId: 'FAC-DEMO-1', patientId: 'p1', acknowledgedBy: 'demo-user', acknowledgedAt: iso(0), note: null }
       : { id: 'demo', status: 'ok' };
     return new Response(JSON.stringify(body), { status: 201, headers: { 'Content-Type': 'application/json' } });

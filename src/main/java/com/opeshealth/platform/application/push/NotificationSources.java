@@ -9,7 +9,8 @@ import java.util.List;
  * category and a generic message key leave it.
  */
 public interface NotificationSources {
-    List<String> SOURCES = List.of("lab_result", "imaging_result", "inbox_task", "referral", "payroll", "emar_overdue", "emar_offline_review", "early_warning", "license_expiry");
+    List<String> SOURCES = List.of("lab_result", "imaging_result", "inbox_task", "referral", "payroll", "emar_overdue", "emar_offline_review", "early_warning",
+            "shift_roster", "shift_swap", "time_off", "shift_reminder", "clock_in_reminder", "license_expiry");
 
     record Signal(String dedupeKey, String category, String messageKey, String refType, String refId, String facilityId, List<String> recipients) {}
     /** One source item at (at, id) and the signals it produced (possibly none). */

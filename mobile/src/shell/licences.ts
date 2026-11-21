@@ -30,6 +30,7 @@ export const LICENCES: Licence[] = [
   { name: 'expo-router', licence: 'MIT' },
   { name: 'expo-screen-capture', licence: 'MIT' },
   { name: 'expo-secure-store', licence: 'MIT' },
+  { name: 'expo-sharing', licence: 'MIT' },
   { name: 'expo-splash-screen', licence: 'MIT' },
   { name: 'expo-status-bar', licence: 'MIT' },
   { name: 'expo-system-ui', licence: 'MIT' },
@@ -41,6 +42,8 @@ export const LICENCES: Licence[] = [
   { name: 'react-native-passkeys', licence: 'MIT' },
   { name: 'react-native-safe-area-context', licence: 'MIT' },
   { name: 'react-native-screens', licence: 'MIT' },
+  { name: 'react-native-svg', licence: 'MIT' },
+  { name: 'react-native-view-shot', licence: 'MIT' },
   { name: 'react-native-web', licence: 'MIT' },
   { name: 'toqr', licence: 'MIT' },
 ];
