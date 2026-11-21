@@ -14,15 +14,17 @@ public final class Shifts {
     }
 
     public enum ShiftStatus {
-        SCHEDULED, ACTIVE, COMPLETED, ABSENT;
+        SCHEDULED, ACTIVE, COMPLETED, ABSENT,
+        /** V60590: the shift went to a colleague through an approved swap or cover request (kept, frees the slot; the colleague gets a new shift). */
+        REASSIGNED;
         public String db() { return name().toLowerCase(); }
         public static ShiftStatus fromDb(String s) { return valueOf(s.toUpperCase()); }
 
         public boolean canMoveTo(ShiftStatus next) {
             return switch (this) {
-                case SCHEDULED -> next == ACTIVE || next == ABSENT;
+                case SCHEDULED -> next == ACTIVE || next == ABSENT || next == REASSIGNED;
                 case ACTIVE -> next == COMPLETED || next == ABSENT;
-                case COMPLETED, ABSENT -> false;
+                case COMPLETED, ABSENT, REASSIGNED -> false;
             };
         }
     }

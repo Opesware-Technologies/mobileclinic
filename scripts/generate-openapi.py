@@ -815,6 +815,24 @@ def patient_portal_backend(paths, schemas):
     op("post", b + "/portal/patients/{patientId}/messages/{id}/read", "markMyPortalMessageRead", t, pr_, pr + "Marks a clinic message as read.", [pp, idp], "PortalMessage", errs=("403", "404", "409"))
     op("get", b + "/portal-messages", "listClinicPortalMessages", t, pr_, "Admin or clinician: messages patients sent through the portal to the caller's facilities, newest first. Flag api.patient_engagement.", cl, "PortalMessagePage", errs=("400", "403"))
     op("post", b + "/portal-messages/{id}/replies", "replyToPortalMessage", t, pr_, "Admin or clinician: replies to a patient's portal message; idempotent; audited; outbox event.", [idp, ikey], "PortalMessage", code="201", body="PortalMessageRequest", errs=("400", "403", "404", "409"))
+    # secure messaging extension: quoted in-app items (references only, re-authorised per reader) + clinician triage
+    posp = {"name": "position", "in": "path", "required": True, "schema": s_("integer", minimum=0, maximum=9)}
+    schemas["QuotedItemRef"] = obj(["type", "id"], {"type": s_("string", maxLength=40), "id": s_("string", maxLength=300)})
+    schemas["PortalMessageRequest"]["properties"]["items"] = {"type": "array", "maxItems": 5, "items": ref("QuotedItemRef"), "description": "Quoted in-app items (references only). Patient: own released records; staff: items the sender can read, of this patient, portal-visible types."}
+    schemas["PortalMessage"]["properties"]["items"] = {"type": "array", "items": obj(["position", "label"], {"position": s_("integer"), "label": s_("string")})}
+    schemas["PortalMessage"]["properties"]["triage"] = {"type": ["object", "null"], "properties": {"status": s_("string", enum=["new", "in_review", "actioned", "closed"]), "priority": s_("string", enum=["routine", "urgent", "stat"]),
+        "assignedActor": nul("string"), "note": nul("string"), "triagedBy": s_("string"), "triagedAt": dt(), "version": s_("integer")}}
+    schemas["OpenedQuotedItem"] = obj(["cleared", "label"], {"cleared": s_("boolean"), "type": nul("string"), "label": s_("string", description="Generic 'Clinical item' when not cleared"), "id": nul("string"),
+        "quotedVersion": nul("string"), "currentVersion": nul("string"), "changedSinceQuoted": {"type": ["boolean", "null"]}, "title": nul("string"), "content": {"type": ["object", "null"], "additionalProperties": True}},
+        "A quoted item opened by its reader. Not cleared: only the generic label, the denied attempt is audited.")
+    schemas["PortalTriageRequest"] = obj(["status"], {"status": s_("string", enum=["new", "in_review", "actioned", "closed"]), "priority": nul("string", enum=["routine", "urgent", "stat", None]), "assignedActor": nul("string", maxLength=120), "note": nul("string", maxLength=300)})
+    schemas["QuotedItemType"] = obj(["type", "label"], {"type": s_("string"), "label": s_("string")})
+    schemas["QuotedItemTypeList"] = {"type": "array", "items": ref("QuotedItemType")}
+    op("get", b + "/portal/patients/{patientId}/messages/{id}/items/{position}", "openMyPortalQuotedItem", t, pr_, pr + "Opens a quoted item of one of the patient's own messages, re-authorised as the patient (own linked patient, released data only).", [pp, idp, posp], "OpenedQuotedItem", errs=("403", "404"))
+    op("get", b + "/portal/patients/{patientId}/message-item-types", "listMyPortalQuotableTypes", t, pr_, pr + "Record types a patient can quote from their own records.", [pp], "QuotedItemTypeList", errs=("403",))
+    op("get", b + "/portal-messages/{id}/items/{position}", "openClinicPortalQuotedItem", t, pr_, "Admin or clinician: opens a quoted item of a portal message of the caller's facilities, re-authorised for the caller by the source module.", [idp, posp], "OpenedQuotedItem", errs=("403", "404"))
+    op("put", b + "/portal-messages/{id}/triage", "triagePortalMessage", t, pr_, "Admin or clinician: clinician triage of a patient message (status, priority, assignee). If-Match: triage version, 0 before the first triage. Audited.",
+       [idp, {"name": "If-Match", "in": "header", "required": True, "schema": s_("string")}], "PortalMessage", body="PortalTriageRequest", errs=("400", "403", "404", "409"))
 
 
 def typed_care_workflow(paths, schemas):
@@ -1376,6 +1394,72 @@ def typed_patient_engagement(paths, schemas):
         "post": {"tags": sc_tag, "operationId": "recordEscalation", "x-opes-product": sc_prod, "description": sc_desc + " Records who was paged and when; it does not page anyone.", "parameters": [idp], "requestBody": jbody("EscalationRequest"), "responses": {**jok("201", "Recorded", ref("Escalation")), **bad, **forb, **nf, **err}}}
     paths[sc_base + "/escalations/{id}"] = {"get": {"tags": sc_tag, "operationId": "getEscalation", "x-opes-product": sc_prod, "description": "ETag carries the version for If-Match.", "parameters": [pid], "responses": {**jok("200", "OK", ref("Escalation")), **forb, **nf, **err}}}
     paths[sc_base + "/escalations/{id}/acknowledgements"] = {"post": {"tags": sc_tag, "operationId": "acknowledgeEscalation", "x-opes-product": sc_prod, "description": "The paged person or an admin.", "parameters": [pid, sc_ifm], "requestBody": jbody("AcknowledgeRequest"), "responses": {**jok("200", "Acknowledged", ref("Escalation")), **bad, **forb, **nf, **err}}}
+
+    # clinical secure messaging (extends module 74): flag api.secure_comms. References to in-app items only; re-authorised per reader at read.
+    cm = base + "/clinical-messaging"
+    cm_roles = "Roles admin, clinician, triage_nurse, pharmacist, lab_technician, radiographer, cashier (checked before any header or body). "
+    cm_ifm = {"name": "If-Match", "in": "header", "required": True, "schema": s_("string"), "description": "Version (optimistic concurrency)"}
+    inm = {"name": "If-None-Match", "in": "header", "schema": s_("string"), "description": "Polling: 304 when unchanged"}
+    posp = {"name": "position", "in": "path", "required": True, "schema": s_("integer", minimum=0, maximum=9)}
+    pri = s_("string", enum=["routine", "urgent", "stat"])
+    notm = {"304": {"description": "Not modified (ETag matched)"}}
+    schemas["CmMember"] = {"type": "object", "required": ["actorId", "displayName"], "properties": {"actorId": s_("string"), "displayName": s_("string"), "joinedAt": s_("string", format="date-time"), "joinedReason": s_("string", enum=["creator", "added", "care_team", "on_call", "escalation", "break_glass"]), "muted": s_("boolean"),
+        "historyFrom": {"type": ["string", "null"], "format": "date-time", "description": "null = sees the whole history; otherwise only messages sent from then on"}}}
+    schemas["CmMemberInput"] = {"type": "object", "required": ["actorId"], "properties": {"actorId": s_("string", maxLength=120), "displayName": nul("string", maxLength=200)}}
+    schemas["CmOnCall"] = {"type": "object", "required": ["id", "roleLabel", "staffActor", "staffName"], "properties": {"id": s_("string"), "facilityId": nul("string"), "roleLabel": s_("string"), "staffActor": s_("string"), "staffName": s_("string"), "startsAt": s_("string", format="date-time"), "endsAt": s_("string", format="date-time")}}
+    schemas["CmConversationRequest"] = {"type": "object", "required": ["kind"], "properties": {"kind": s_("string", enum=["direct", "group", "care_team", "department", "consult"]), "title": nul("string", maxLength=200), "facilityId": nul("string"),
+        "patientId": nul("string"), "encounterId": nul("string"), "department": nul("string", maxLength=120), "members": arr(ref("CmMemberInput")),
+        "breakGlassPurpose": {"type": ["string", "null"], "minLength": 10, "maxLength": 500, "description": "care_team only: emergency access to an existing care team you were not invited to; recorded, audited and alerted to every member"}}}
+    schemas["CmConversation"] = {"type": "object", "required": ["id", "kind", "title", "version", "members"], "properties": {"id": s_("string"), "facilityId": nul("string"), "kind": s_("string"), "title": s_("string"), "patientId": nul("string"), "encounterId": nul("string"),
+        "department": nul("string"), "createdBy": s_("string"), "createdAt": s_("string", format="date-time"), "lastMessageAt": s_("string", format="date-time"), "version": s_("integer"), "muted": s_("boolean"), "members": arr(ref("CmMember")), "routedTo": arr(ref("CmOnCall"))}}
+    schemas["CmConversationSummary"] = {"type": "object", "required": ["id", "kind", "title", "unread"], "properties": {"id": s_("string"), "kind": s_("string"), "title": s_("string"), "patientId": nul("string"), "department": nul("string"),
+        "lastMessageAt": s_("string", format="date-time"), "unread": s_("integer"), "unreadUrgent": s_("integer"), "muted": s_("boolean"), "lastSenderName": nul("string"), "lastPriority": nul("string")}}
+    schemas["CmConversationPage"] = {"type": "object", "required": ["items", "totalUnread"], "properties": {"items": arr(ref("CmConversationSummary")), "nextCursor": nul("string"), "totalUnread": s_("integer")}}
+    schemas["CmMembersRequest"] = {"type": "object", "required": ["members"], "properties": {"members": arr(ref("CmMemberInput")), "includeHistory": {"type": ["boolean", "null"], "description": "Invited members also see earlier messages (default false)"}}}
+    schemas["CmMuteRequest"] = {"type": "object", "required": ["muted"], "properties": {"muted": s_("boolean")}}
+    schemas["CmItemRef"] = {"type": "object", "required": ["type", "id"], "properties": {"type": s_("string", maxLength=40), "id": s_("string", maxLength=300)}}
+    schemas["CmSendRequest"] = {"type": "object", "properties": {"body": nul("string", maxLength=4000), "priority": pri, "template": nul("string", enum=["sbar", "consult_request", "result_notification", "handover_note", "callback_request", None]),
+        "fields": {"type": ["object", "null"], "additionalProperties": s_("string", maxLength=2000)}, "items": {"type": "array", "maxItems": 5, "items": ref("CmItemRef"), "description": "Quoted in-app items: the SENDER must be able to read each now; only the reference is stored"}}}
+    schemas["CmAck"] = {"type": "object", "required": ["actorId", "name", "ackAt"], "properties": {"actorId": s_("string"), "name": s_("string"), "ackAt": s_("string", format="date-time")}}
+    schemas["CmMessage"] = {"type": "object", "required": ["id", "conversationId", "seq", "senderActor", "kind", "priority", "requiresAck", "sentAt", "items"], "properties": {"id": s_("string"), "conversationId": s_("string"), "seq": s_("integer", format="int64"),
+        "senderActor": s_("string"), "senderName": s_("string"), "kind": s_("string", enum=["user", "system"]), "body": nul("string"), "priority": pri, "template": nul("string"), "fields": {"type": ["object", "null"], "additionalProperties": s_("string")},
+        "requiresAck": s_("boolean"), "sentAt": s_("string", format="date-time"), "mine": s_("boolean"), "readCount": s_("integer"), "acks": arr(ref("CmAck")), "myReadAt": nul("string", format="date-time"), "myAckAt": nul("string", format="date-time"),
+        "escalated": s_("boolean"), "chartedNoteId": nul("string"), "chartedAt": nul("string", format="date-time"), "items": arr({"type": "object", "required": ["position", "label"], "properties": {"position": s_("integer"), "label": s_("string")}})}}
+    schemas["CmMessagePage"] = {"type": "object", "required": ["items"], "properties": {"items": arr(ref("CmMessage")), "oldestSeq": {"type": ["integer", "null"], "format": "int64"}, "newestSeq": {"type": ["integer", "null"], "format": "int64"}}}
+    schemas["CmOpenedItem"] = {"type": "object", "required": ["cleared", "label"], "properties": {"cleared": s_("boolean"), "type": nul("string"), "label": s_("string"), "id": nul("string"), "quotedVersion": nul("string"), "currentVersion": nul("string"),
+        "changedSinceQuoted": {"type": ["boolean", "null"]}, "title": nul("string"), "content": {"type": ["object", "null"], "additionalProperties": True}}}
+    schemas["CmStaffEntry"] = {"type": "object", "required": ["actorId", "displayName"], "properties": {"actorId": s_("string"), "displayName": s_("string"), "title": nul("string"), "department": nul("string"), "staffNumber": nul("string"), "facilityId": nul("string")}}
+    schemas["CmItemType"] = {"type": "object", "required": ["type", "label"], "properties": {"type": s_("string"), "label": s_("string")}}
+    schemas["CmSettings"] = {"type": "object", "required": ["version"], "properties": {"urgentEscalateMinutes": {"type": ["integer", "null"]}, "statEscalateMinutes": {"type": ["integer", "null"]}, "updatedBy": nul("string"), "updatedAt": nul("string", format="date-time"), "version": s_("integer")}}
+    schemas["CmSettingsRequest"] = {"type": "object", "properties": {"urgentEscalateMinutes": {"type": ["integer", "null"], "minimum": 1, "maximum": 1440}, "statEscalateMinutes": {"type": ["integer", "null"], "minimum": 1, "maximum": 1440}}}
+    schemas["CmReadResult"] = {"type": "object", "required": ["marked"], "properties": {"marked": s_("integer")}}
+    def cmop(oid, desc, params=None, body=None, ok=("200", "OK", None), extra=None):
+        o = {"tags": sc_tag, "operationId": oid, "x-opes-product": sc_prod, "description": cm_roles + desc}
+        if params: o["parameters"] = params
+        if body: o["requestBody"] = jbody(body)
+        o["responses"] = {**(jok(ok[0], ok[1], ok[2]) if ok[2] else {ok[0]: {"description": ok[1]}}), **bad, **forb, **nf, **err, **(extra or {})}
+        return o
+    q_ = lambda n: {"name": n, "in": "query", "schema": s_("string")}
+    paths[cm + "/directory"] = {"get": cmop("searchMessagingDirectory", "Facility/tenant-scoped staff directory (name, staff ID, department, role); staff with a login only; no contact or HR fields.", [q_("q"), q_("department"), q_("title"), {"$ref": "#/components/parameters/Limit"}], ok=("200", "OK", arr(ref("CmStaffEntry"))))}
+    paths[cm + "/on-call"] = {"get": cmop("lookupMessagingOnCall", "Current clinic-entered on-call (module 74 roster), optionally per department.", [q_("department")], ok=("200", "OK", arr(ref("CmOnCall"))))}
+    paths[cm + "/item-types"] = {"get": cmop("listQuotableItemTypes", "Item types that can be quoted (registered by their source modules).", ok=("200", "OK", arr(ref("CmItemType"))))}
+    paths[cm + "/conversations"] = {
+        "get": cmop("listMessagingConversations", "The caller's conversations with unread counts, newest activity first. ETag; 304 on If-None-Match (polling, no websockets).", cl + [inm], ok=("200", "Page", ref("CmConversationPage")), extra=notm),
+        "post": cmop("createMessagingConversation", "direct (get-or-create per pair), group, department, consult (routed to the department's current on-call), care_team (get-or-create per patient/encounter; caller must reach the patient's facility; an EXISTING care team admits only invited members, else 403 unless breakGlassPurpose is given). Members must be messageable staff (400 otherwise).", [idp], "CmConversationRequest", ("201", "Created", ref("CmConversation")))}
+    paths[cm + "/conversations/{id}"] = {"get": cmop("getMessagingConversation", "Members only (404 otherwise). ETag = version.", [pid], ok=("200", "OK", ref("CmConversation")))}
+    paths[cm + "/conversations/{id}/members"] = {"post": cmop("addMessagingMembers", "Members add members (not to direct). If-Match.", [pid, cm_ifm], "CmMembersRequest", ("200", "OK", ref("CmConversation")))}
+    paths[cm + "/conversations/{id}/mute"] = {"put": cmop("muteMessagingConversation", "Per-member mute; urgent and STAT still notify.", [pid], "CmMuteRequest", ("200", "OK", ref("CmConversation")))}
+    paths[cm + "/conversations/{id}/read"] = {"post": cmop("markMessagingConversationRead", "Read receipts for everything up to now.", [pid], ok=("200", "OK", ref("CmReadResult")))}
+    paths[cm + "/conversations/{id}/messages"] = {
+        "get": cmop("listMessagingMessages", "Newest first; hidden-for-me excluded. beforeSeq pages back, afterSeq polls. ETag; 304 on If-None-Match.", [pid, {"name": "beforeSeq", "in": "query", "schema": s_("integer", format="int64")}, {"name": "afterSeq", "in": "query", "schema": s_("integer", format="int64")}, {"$ref": "#/components/parameters/Limit"}, inm], ok=("200", "Page", ref("CmMessagePage")), extra=notm),
+        "post": cmop("sendMessagingMessage", "Priority routine|urgent|stat; urgent/STAT and consult requests require acknowledgement and escalate to the next on-call after the tenant interval (null = never). Structured templates validated. No free-text orders. Push with a generic key only.", [pid, idp], "CmSendRequest", ("201", "Sent", ref("CmMessage")))}
+    paths[cm + "/messages/{id}/acknowledgements"] = {"post": cmop("acknowledgeMessagingMessage", "A recipient (not the sender) acknowledges; stops escalation.", [pid], ok=("200", "OK", ref("CmMessage")))}
+    paths[cm + "/messages/{id}/hide"] = {"post": cmop("hideMessagingMessage", "Delete for me: hidden for the caller only; the record is retained (retention, legal hold).", [pid], ok=("204", "Hidden", None))}
+    paths[cm + "/messages/{id}/items/{position}"] = {"get": cmop("openMessagingQuotedItem", "Opens a quoted item, re-authorised for THIS reader by its source module (role, facility, patient). Permitted: live content + sensitive-read audit. Not permitted: generic 'Clinical item' only, denied attempt audited.", [pid, posp], ok=("200", "OK", ref("CmOpenedItem")))}
+    paths[cm + "/messages/{id}/chart-entries"] = {"post": {**cmop("saveMessagingMessageToChart", "Clinician only: files the message into the patient's record as a progress-note draft (links back); audited.", [pid, idp], ok=("201", "Saved", ref("CmMessage"))), "description": "Clinician only: files the message of a patient conversation into the patient's record as a progress-note draft (links back both ways); audited."}}
+    paths[cm + "/settings"] = {
+        "get": cmop("getMessagingSettings", "Escalation intervals (null = no escalation). ETag = version.", ok=("200", "OK", ref("CmSettings"))),
+        "put": {**cmop("putMessagingSettings", "", [cm_ifm], "CmSettingsRequest", ("200", "OK", ref("CmSettings"))), "description": "Admin only. Escalation interval in minutes for unacknowledged urgent / STAT messages; null = no escalation. If-Match."}}
 
 
 def typed_modules_pack(paths, schemas, tags):
@@ -3137,7 +3221,7 @@ def typed_staff_shifts(paths, schemas):
     s_ = lambda t, **k: {"type": t, **k}
     nul = lambda t, **k: {"type": [t, "null"], **k}
     arr = lambda items: {"type": "array", "items": items}
-    sst = ["scheduled", "active", "completed", "absent"]
+    sst = ["scheduled", "active", "completed", "absent", "reassigned"]
     schemas["StaffShiftRequest"] = {"type": "object", "required": ["userId", "userName", "startTime", "endTime", "role", "assignedArea"], "properties": {"facilityId": nul("string"), "userId": s_("string", minLength=1, description="The person the shift is for (TypeScript invented staff-NNNN in the UI)"),
         "userName": s_("string", minLength=1), "startTime": s_("string", format="date-time"), "endTime": s_("string", format="date-time", description="Must be after startTime"), "role": s_("string", minLength=1), "assignedArea": s_("string", minLength=1)}}
     schemas["StaffShift"] = {"type": "object", "required": ["id", "userId", "userName", "startTime", "endTime", "role", "assignedArea", "status", "version"], "properties": {"id": s_("string"), "facilityId": nul("string"), "userId": s_("string"), "userName": s_("string"),
@@ -3162,6 +3246,96 @@ def typed_staff_shifts(paths, schemas):
     for seg, op, desc in [("start", "startStaffShift", "scheduled -> active."), ("completion", "completeStaffShift", "active -> completed."),
                           ("absence", "markStaffShiftAbsent", "scheduled or active -> absent. Replaces deletion: the shift is kept and frees the person's slot.")]:
         paths[base + "/{id}/" + seg] = {"post": {"tags": tag, "operationId": op, "x-opes-product": prod, "description": "Admin only. " + desc, "parameters": [pid], "responses": {**jok("200", "Updated", ref("StaffShift")), **bad, **forb, **nf, **err}}}
+    my_shifts(paths, schemas, s_, nul, arr, sst, tag, prod, idp, pid, cl)
+
+
+def my_shifts(paths, schemas, s_, nul, arr, sst, tag, prod, idp, pid, cl):
+    """Staff self-service on the roster (V60590, "My shifts"). Flag api.workforce. Every staff login role on ITS OWN records (another person's shift answers 404); approvals admin or hr_payroll.
+    Role before headers, query and body. Writes: Idempotency-Key; transitions: If-Match (409 on mismatch). No threshold invented: grace periods, reminder lead and clock-in window are null (off) until set."""
+    P = {"$ref": "#/components/responses/Problem"}
+    err, bad, forb, nf = {"default": P}, {"400": P}, {"403": P, "409": P}, {"404": P}
+    ifm = {"name": "If-Match", "in": "header", "required": True, "schema": s_("string"), "description": "Current version (409 when it moved)"}
+    q = lambda n, **k: {"name": n, "in": "query", "schema": s_("string", **k)}
+    who = "Every staff role (admin, clinician, triage_nurse, pharmacist, cashier, lab_technician, radiographer, hr_payroll, accountant, research_officer), own records only. "
+    appr = "admin or hr_payroll (maker-checker: never a party to the request). "
+    dt = lambda: s_("string", format="date-time")
+    schemas["MyShift"] = {"type": "object", "required": ["id", "startTime", "endTime", "role", "assignedArea", "status", "version"], "properties": {"id": s_("string"), "facilityId": nul("string"),
+        "startTime": dt(), "endTime": dt(), "role": s_("string"), "assignedArea": s_("string", description="Ward / unit"), "status": s_("string", enum=sst), "version": s_("integer", format="int64")}}
+    schemas["MyShiftPage"] = {"type": "object", "required": ["items"], "properties": {"items": arr(ref("MyShift")), "nextCursor": nul("string")}}
+    schemas["ShiftAttendance"] = {"type": "object", "properties": {"clockInDeviceAt": nul("string", format="date-time"), "clockInServerAt": nul("string", format="date-time"),
+        "clockOutDeviceAt": nul("string", format="date-time"), "clockOutServerAt": nul("string", format="date-time")}}
+    schemas["ShiftAttendanceFlags"] = {"type": "object", "description": "null = the tenant set no grace period (flag not shown) or the event has not happened",
+        "properties": {"late": nul("boolean"), "lateMinutes": nul("integer"), "earlyLeave": nul("boolean"), "earlyLeaveMinutes": nul("integer")}}
+    schemas["MyShiftDetail"] = {"type": "object", "required": ["shift", "flags", "colleagues", "clockEnabled", "canClockIn", "canClockOut"], "properties": {"shift": ref("MyShift"),
+        "attendance": {"oneOf": [ref("ShiftAttendance"), {"type": "null"}]}, "flags": ref("ShiftAttendanceFlags"), "colleagues": arr(s_("string", description="Display name only")),
+        "clockEnabled": s_("boolean"), "canClockIn": s_("boolean"), "canClockOut": s_("boolean")}}
+    schemas["MyShiftToday"] = {"type": "object", "properties": {"shift": {"oneOf": [ref("MyShiftDetail"), {"type": "null"}]}}}
+    schemas["MyShiftHours"] = {"type": "object", "required": ["from", "to", "scheduledMinutes", "workedMinutes", "shiftCount"], "properties": {"from": dt(), "to": dt(),
+        "scheduledMinutes": s_("integer", format="int64"), "workedMinutes": s_("integer", format="int64", description="From clock in/out server times"), "shiftCount": s_("integer")}}
+    schemas["ClockRequest"] = {"type": "object", "properties": {"deviceTime": nul("string", format="date-time", description="The device clock as reported; the server time is always recorded")}}
+    schemas["SwapOptions"] = {"type": "object", "required": ["colleagues"], "properties": {"colleagues": arr({"type": "object", "required": ["userId", "name", "shifts"], "properties": {
+        "userId": s_("string"), "name": s_("string"), "shifts": arr({"type": "object", "properties": {"id": s_("string"), "startTime": dt(), "endTime": dt(), "assignedArea": s_("string")}})}})}}
+    schemas["ShiftSwapRequestBody"] = {"type": "object", "required": ["kind", "targetUserId"], "properties": {"kind": s_("string", enum=["swap", "cover"]), "targetUserId": s_("string"),
+        "targetShiftId": nul("string", description="Required for a swap, absent for a cover"), "reason": nul("string", maxLength=500)}}
+    swst = ["pending_colleague", "pending_approval", "approved", "rejected", "declined", "cancelled"]
+    schemas["ShiftSwap"] = {"type": "object", "required": ["id", "kind", "requesterShiftId", "requesterName", "targetUserName", "status", "createdAt", "version"], "properties": {"id": s_("string"),
+        "facilityId": nul("string"), "kind": s_("string", enum=["swap", "cover"]), "requesterShiftId": s_("string"), "requesterName": s_("string"), "targetUserName": s_("string"), "targetShiftId": nul("string"),
+        "reason": nul("string"), "status": s_("string", enum=swst), "respondedAt": nul("string", format="date-time"), "decidedAt": nul("string", format="date-time"), "decisionNote": nul("string"),
+        "createdAt": dt(), "version": s_("integer", format="int64")}}
+    schemas["ShiftSwapPage"] = {"type": "object", "required": ["items"], "properties": {"items": arr(ref("ShiftSwap")), "nextCursor": nul("string")}}
+    schemas["DecisionNote"] = {"type": "object", "properties": {"note": nul("string", maxLength=500, description="Required for a rejection")}}
+    schemas["TimeOffRequestBody"] = {"type": "object", "required": ["startDate", "endDate"], "properties": {"startDate": s_("string", format="date"), "endDate": s_("string", format="date"), "reason": nul("string", maxLength=500)}}
+    schemas["TimeOffRequest"] = {"type": "object", "required": ["id", "startDate", "endDate", "status", "createdAt", "version"], "properties": {"id": s_("string"), "requesterName": nul("string"),
+        "startDate": s_("string", format="date"), "endDate": s_("string", format="date"), "reason": nul("string"), "status": s_("string", enum=["pending", "approved", "rejected", "cancelled"]),
+        "decidedAt": nul("string", format="date-time"), "decisionNote": nul("string"), "createdAt": dt(), "version": s_("integer", format="int64")}}
+    schemas["TimeOffRequestPage"] = {"type": "object", "required": ["items"], "properties": {"items": arr(ref("TimeOffRequest")), "nextCursor": nul("string")}}
+    schemas["UnavailabilityBody"] = {"type": "object", "required": ["day"], "properties": {"day": s_("string", format="date"), "note": nul("string", maxLength=300)}}
+    schemas["Unavailability"] = {"type": "object", "required": ["id", "day", "status", "createdAt", "version"], "properties": {"id": s_("string"), "name": nul("string"), "day": s_("string", format="date"),
+        "note": nul("string"), "status": s_("string", enum=["active", "withdrawn"]), "createdAt": dt(), "version": s_("integer", format="int64")}}
+    schemas["UnavailabilityList"] = {"type": "object", "required": ["items"], "properties": {"items": arr(ref("Unavailability"))}}
+    mins = lambda lo, hi, d: nul("integer", minimum=lo, maximum=hi, description=d)
+    cfgp = {"clockEnabled": s_("boolean"), "clockInOpensMinutes": mins(0, 1440, "null = clock-in any time before the shift ends"), "lateGraceMinutes": mins(0, 720, "null = no late flag"),
+            "earlyLeaveGraceMinutes": mins(0, 720, "null = no early-leave flag"), "reminderLeadMinutes": mins(1, 10080, "null = no reminder")}
+    schemas["ShiftSelfServiceConfigBody"] = {"type": "object", "properties": cfgp}
+    schemas["ShiftSelfServiceConfig"] = {"type": "object", "required": ["clockEnabled", "version"], "properties": {**cfgp, "updatedAt": nul("string", format="date-time"), "version": s_("integer", format="int64", description="0 = never set (everything off)")}}
+    b = "/api/v1/workforce"
+    o = lambda op, desc, params=None, body=None, ok=None: {"tags": tag, "operationId": op, "x-opes-product": prod, "description": desc, "parameters": params or [],
+        **({"requestBody": jbody(body)} if body else {}), "responses": {**jok(*ok), **bad, **forb, **nf, **err}}
+    paths[b + "/my-shifts"] = {"get": o("listMyShifts", who + "when=upcoming (default, soonest first), past (newest first) or range (from/to required, at most 62 days, for the calendar). Cancelled and reassigned shifts are left out of upcoming and range.",
+        [q("when", enum=["upcoming", "past", "range"]), q("from", format="date-time"), q("to", format="date-time")] + cl, ok=("200", "Page", ref("MyShiftPage")))}
+    paths[b + "/my-shifts/today"] = {"get": o("getMyShiftToday", who + "The in-progress or next shift overlapping [from, to) (the device's local day), with colleagues on the same shift (names only).",
+        [q("from", format="date-time"), q("to", format="date-time")], ok=("200", "Today", ref("MyShiftToday")))}
+    paths[b + "/my-shifts/hours"] = {"get": o("getMyShiftHours", who + "Scheduled and worked minutes of shifts overlapping [from, to) (at most 62 days), clipped to the window.",
+        [q("from", format="date-time"), q("to", format="date-time")], ok=("200", "Totals", ref("MyShiftHours")))}
+    paths[b + "/my-shifts/{id}"] = {"get": o("getMyShift", who + "Detail with attendance, late / early flags (only when the tenant set grace periods) and colleagues (names only).", [pid], ok=("200", "Detail", ref("MyShiftDetail")))}
+    paths[b + "/my-shifts/{id}/clock-in"] = {"post": o("clockInMyShift", who + "Only when the tenant enabled clock in / out (409 otherwise). Records the device time and the server time; scheduled -> active. Audited CLOCK_IN_SHIFT.",
+        [pid, ifm, idp], "ClockRequest", ("200", "Updated", ref("MyShiftDetail")))}
+    paths[b + "/my-shifts/{id}/clock-out"] = {"post": o("clockOutMyShift", who + "active -> completed; device and server time. Audited CLOCK_OUT_SHIFT.", [pid, ifm, idp], "ClockRequest", ("200", "Updated", ref("MyShiftDetail")))}
+    paths[b + "/my-shifts/{id}/swap-options"] = {"get": o("listMyShiftSwapOptions", who + "Colleagues of the same role at the shift's facility (names only) and their upcoming scheduled shifts within 14 days.", [pid], ok=("200", "Options", ref("SwapOptions")))}
+    paths[b + "/my-shifts/{id}/swap-requests"] = {"post": o("requestMyShiftSwap", who + "Swap (with a colleague's shift) or cover request for an upcoming scheduled shift; same role only; one open request per shift. The colleague is notified. Audited REQUEST_SHIFT_SWAP.",
+        [pid, idp], "ShiftSwapRequestBody", ("201", "Requested", ref("ShiftSwap")))}
+    paths[b + "/shift-swaps"] = {"get": o("listShiftSwaps", who + "box=mine (default) or incoming; box=approvals: " + appr + "(default status pending_approval, within the caller's facilities).",
+        [q("box", enum=["mine", "incoming", "approvals"]), q("status", enum=swst)] + cl, ok=("200", "Page", ref("ShiftSwapPage")))}
+    paths[b + "/shift-swaps/{id}"] = {"get": o("getShiftSwap", who + "A party to the request, or an approver of its facility.", [pid], ok=("200", "Request", ref("ShiftSwap")))}
+    for seg, op, d in [("acceptance", "acceptShiftSwap", "The colleague accepts: pending_colleague -> pending_approval (approvers notified). Audited RESPOND_SHIFT_SWAP."),
+                       ("declination", "declineShiftSwap", "The colleague declines. Audited RESPOND_SHIFT_SWAP."),
+                       ("cancellation", "cancelShiftSwap", "The requester withdraws an open request. Audited CANCEL_SHIFT_SWAP.")]:
+        paths[b + "/shift-swaps/{id}/" + seg] = {"post": o(op, who + d, [pid, ifm, idp], ok=("200", "Updated", ref("ShiftSwap")))}
+    paths[b + "/shift-swaps/{id}/approval"] = {"post": o("approveShiftSwap", appr + "pending_approval -> approved: the original shift(s) become reassigned and the colleague's new shift(s) are created (409 on overlap). Audited APPROVE_SHIFT_SWAP.",
+        [pid, ifm, idp], "DecisionNote", ("200", "Updated", ref("ShiftSwap")))}
+    paths[b + "/shift-swaps/{id}/rejection"] = {"post": o("rejectShiftSwap", appr + "Rejects with a note. Audited REJECT_SHIFT_SWAP.", [pid, ifm, idp], "DecisionNote", ("200", "Updated", ref("ShiftSwap")))}
+    paths[b + "/my-time-off"] = {"get": o("listMyTimeOff", who + "Newest first. No leave module exists: requests are stored for HR approval.", cl, ok=("200", "Page", ref("TimeOffRequestPage"))),
+        "post": o("requestMyTimeOff", who + "Request time off (at most 366 days). HR notified. Audited REQUEST_TIME_OFF.", [idp], "TimeOffRequestBody", ("201", "Requested", ref("TimeOffRequest")))}
+    paths[b + "/my-time-off/{id}/cancellation"] = {"post": o("cancelMyTimeOff", who + "Cancels a pending request. Audited CANCEL_TIME_OFF.", [pid, ifm, idp], ok=("200", "Updated", ref("TimeOffRequest")))}
+    paths[b + "/time-off-requests"] = {"get": o("listTimeOffRequests", appr + "Newest first.", [q("status", enum=["pending", "approved", "rejected", "cancelled"])] + cl, ok=("200", "Page", ref("TimeOffRequestPage")))}
+    for seg, op in [("approval", "approveTimeOffRequest"), ("rejection", "rejectTimeOffRequest")]:
+        paths[b + "/time-off-requests/{id}/" + seg] = {"post": o(op, appr + "Decides a pending request (a rejection needs a note). Audited DECIDE_TIME_OFF.", [pid, ifm, idp], "DecisionNote", ("200", "Updated", ref("TimeOffRequest")))}
+    paths[b + "/my-unavailability"] = {"get": o("listMyUnavailability", who + "Active unavailable days in [from, to] (dates, at most 92 days).", [q("from", format="date"), q("to", format="date")], ok=("200", "Days", ref("UnavailabilityList"))),
+        "post": o("markMyUnavailability", who + "Marks a day unavailable for HR planning (one active per day). Audited RECORD_UNAVAILABILITY.", [idp], "UnavailabilityBody", ("201", "Recorded", ref("Unavailability")))}
+    paths[b + "/my-unavailability/{id}/withdrawal"] = {"post": o("withdrawMyUnavailability", who + "Withdraws (never deletes). Audited WITHDRAW_UNAVAILABILITY.", [pid, ifm, idp], ok=("200", "Updated", ref("Unavailability")))}
+    paths[b + "/staff-unavailability"] = {"get": o("listStaffUnavailability", appr + "Everyone's active unavailable days in [from, to] for planning.", [q("from", format="date"), q("to", format="date")], ok=("200", "Days", ref("UnavailabilityList")))}
+    paths[b + "/shift-self-service-config"] = {"get": o("getShiftSelfServiceConfig", who + "The tenant's settings (version 0 = never set: everything off).", ok=("200", "Settings", ref("ShiftSelfServiceConfig"))),
+        "put": o("setShiftSelfServiceConfig", "admin or hr_payroll. If-Match = current version (0 the first time). Audited UPDATE_SYSTEM_CONFIG.", [ifm, idp], "ShiftSelfServiceConfigBody", ("200", "Settings", ref("ShiftSelfServiceConfig")))}
 
 
 def typed_ops_remainders_10c(paths, schemas):
@@ -4496,6 +4670,47 @@ def typed_mobile_practitioner(paths, schemas, tags):
     paths["/api/v1/outpatient-clinical/progress-notes/{id}/sign"] = {"post": {**oc, "operationId": "signProgressNote", "description": fl + "clinician only; the author signs their own draft "
         "(422 otherwise); 409 when already signed; If-Match = note version (412). A signed note is final. Audited.", "parameters": [hid, ifv],
         "responses": {**jok("200", "Signed", ref("ProgressNote")), "400": pr, "403": pr, "404": pr, "409": pr, "412": pr, "422": pr, "default": pr}}}
+    # "My achievements" (workforce): counts of the CALLER's own recorded work, self only, every staff role; share-card snapshots (public verify route is
+    # deliberately NOT in this spec, like document verification: no spec operation is public).
+    wf = {"tags": [tag], "x-opes-product": "hr-payroll"}
+    ar = "admin|clinician|triage_nurse|pharmacist|lab_technician|radiographer|cashier|accountant|hr_payroll (every staff role; self only, no parameter names another person). "
+    bil = {"type": "object", "required": ["en", "fr"], "properties": {"en": s_("string"), "fr": s_("string")}}
+    schemas["AchievementMetric"] = {"type": "object", "required": ["key", "kind", "roles", "source", "count", "previousCount"], "properties": {
+        "key": s_("string", description="Stable metric key, e.g. vitals.temperature"), "kind": s_("string", enum=["action", "detail", "patients"]), "roles": arr(s_("string")),
+        "source": s_("string", description="Data source schema.table.actor_column"), "count": s_("integer", format="int64"), "previousCount": s_("integer", format="int64")}}
+    schemas["AchievementSummary"] = {"type": "object", "required": ["generatedAt", "zone", "period", "roles", "metrics", "distinctPatients", "previousDistinctPatients", "tasks",
+        "previousTasks", "streak", "milestones", "thankYou"], "properties": {"generatedAt": s_("string", format="date-time"), "zone": s_("string"),
+        "period": {"type": "object", "required": ["key", "from", "to", "previousFrom", "previousTo"], "properties": {"key": s_("string", enum=["week", "month", "quarter", "year"]),
+            "from": s_("string", format="date-time"), "to": s_("string", format="date-time"), "previousFrom": s_("string", format="date-time"), "previousTo": s_("string", format="date-time")}},
+        "roles": arr(s_("string")), "staff": {"type": ["object", "null"], "properties": {"displayName": s_("string"), "roleLabel": nul("string"), "department": nul("string"), "staffNumber": nul("string")}},
+        "metrics": arr(ref("AchievementMetric")), "distinctPatients": s_("integer", format="int64", description="Aggregate count only"), "previousDistinctPatients": s_("integer", format="int64"),
+        "tasks": s_("integer", format="int64"), "previousTasks": s_("integer", format="int64"),
+        "streak": {"type": "object", "required": ["currentDays", "activeDaysInPeriod"], "properties": {"currentDays": s_("integer"), "activeDaysInPeriod": s_("integer")}},
+        "milestones": arr({"type": "object", "required": ["kind", "threshold", "reachedInPeriod", "message"], "properties": {"kind": s_("string", enum=["patients", "tasks", "streak"]),
+            "threshold": s_("integer", format="int64"), "reachedInPeriod": s_("boolean"), "message": bil}}), "thankYou": bil}}
+    schemas["AchievementShareRequest"] = {"type": "object", "required": ["metricKeys"], "properties": {"period": s_("string", enum=["week", "month", "quarter", "year"]),
+        "metricKeys": arr(s_("string", maxLength=60)) | {"minItems": 1, "maxItems": 6}, "includeStaffNumber": s_("boolean"), "includeOrganisation": s_("boolean"),
+        "displayName": nul("string", maxLength=200, description="Only used when no staff record is linked to the login (then nameVerified is false)")}}
+    schemas["AchievementShare"] = {"type": "object", "required": ["id", "code", "verificationUrl", "displayName", "nameVerified", "period", "periodFrom", "periodTo", "zone", "metrics",
+        "message", "createdAt", "status", "version"], "properties": {"id": s_("string"), "code": s_("string", pattern="^[A-Z2-7]{20}$"), "verificationUrl": s_("string"),
+        "displayName": s_("string"), "nameVerified": s_("boolean"), "roleLabel": nul("string"), "department": nul("string"), "staffNumber": nul("string"), "organisationName": nul("string"),
+        "period": s_("string"), "periodFrom": s_("string", format="date-time"), "periodTo": s_("string", format="date-time"), "zone": s_("string"),
+        "metrics": arr({"type": "object", "required": ["key", "count"], "properties": {"key": s_("string"), "count": s_("integer", format="int64")}}), "message": bil,
+        "createdAt": s_("string", format="date-time"), "status": s_("string", enum=["active", "revoked"]), "revokedAt": nul("string", format="date-time"), "version": s_("integer", format="int64")}}
+    schemas["AchievementShareList"] = {"type": "object", "required": ["items"], "properties": {"items": arr(ref("AchievementShare"))}}
+    paths["/api/v1/workforce/my-achievements"] = {"get": {**wf, "operationId": "getMyAchievements", "description": fl + ar + "Counts only of records attributed to the caller "
+        "(actor columns) in each module, via read-only ports; current period (week|month|quarter|year in the clinic time zone) vs the previous full period; distinct patients as one "
+        "aggregate number; streak; milestones with templated EN/FR thank-you messages.", "parameters": [{"name": "period", "in": "query", "schema": s_("string", enum=["week", "month", "quarter", "year"])}],
+        "responses": {**jok("200", "Summary", ref("AchievementSummary")), "400": pr, "403": pr, "404": pr, "default": pr}}}
+    paths["/api/v1/workforce/my-achievements/shares"] = {
+        "get": {**wf, "operationId": "listMyAchievementShares", "description": fl + ar + "The caller's own share cards, newest first (max 50).",
+                "responses": {**jok("200", "Shares", ref("AchievementShareList")), "403": pr, "404": pr, "default": pr}},
+        "post": {**wf, "operationId": "createMyAchievementShare", "description": fl + ar + "Freezes 1-6 of the caller's counts (recomputed by the server) with display name, role/department, "
+                 "optional staff number and organisation name under a signed code for the QR (https://medicabria.com/verify/achievement/<code>). No patient data. Audited; Idempotency-Key required.",
+                 "parameters": [idp], "requestBody": jbody("AchievementShareRequest"), "responses": {**jok("201", "Created", ref("AchievementShare")), "400": pr, "403": pr, "404": pr, "409": pr, "422": pr, "default": pr}}}
+    paths["/api/v1/workforce/my-achievements/shares/{id}/revocation"] = {"post": {**wf, "operationId": "revokeMyAchievementShare", "description": fl + ar + "The owner revokes their card "
+        "(404 for anyone else's); If-Match = version (412); 409 when already revoked. The public verification then answers revoked. Audited.",
+        "parameters": [hid, ifv], "responses": {**jok("200", "Revoked", ref("AchievementShare")), "400": pr, "403": pr, "404": pr, "409": pr, "412": pr, "default": pr}}}
 
 def typed_m29_ckd(paths, schemas):
     """Module 29 KDIGO CKD classification calculator (stateless). Flag api.nephrology (default OFF => 404); roles admin|clinician (placeholders)."""
@@ -8337,6 +8552,7 @@ def build():
     typed_c10_news2_triage(spec["components"]["schemas"])
     events["modules"].setdefault("outpatient_clinical", []).append({"eventType": "outpatient_clinical.news2.escalation_required", "aggregateType": "triage_vitals", "schemaVersion": 1})
     events["modules"].setdefault("patient_access", []).extend({"eventType": e, "aggregateType": "patient", "schemaVersion": 1} for e in ("patient_access.wristband.issued", "patient_access.precaution.started", "patient_access.precaution.ended", "patient_access.emergency_contacts.recorded", "patient_access.emergency_contact.added", "patient_access.emergency_contact.removed", "patient_access.date_of_birth.set"))
+    events["modules"].setdefault("workforce", []).extend({"eventType": e, "aggregateType": "achievement_share", "schemaVersion": 1} for e in ("workforce.achievement_share.created", "workforce.achievement_share.revoked"))
     events["modules"].setdefault("outpatient_clinical", []).extend([{"eventType": e, "aggregateType": "shift_handover", "schemaVersion": 1} for e in ("outpatient_clinical.handover.written", "outpatient_clinical.handover.acknowledged")]
         + [{"eventType": e, "aggregateType": "progress_note", "schemaVersion": 1} for e in ("outpatient_clinical.progress_note.drafted", "outpatient_clinical.progress_note.signed")])
     for m, evs in events["modules"].items():   # one entry per event type (earlier merges left the workforce block duplicated)

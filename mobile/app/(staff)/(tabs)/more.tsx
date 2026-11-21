@@ -10,6 +10,7 @@ import { Avatar, Row, Screen, Section } from '../../../src/ui/components';
 import { headerFacility } from '../../../src/shell/api';
 import { useFacilityNames } from '../../../src/shell/hooks';
 import { useST } from '../../../src/shell/strings';
+import { achText } from '../../../src/achievements/strings';
 import { shiftText } from '../../../src/shifts/strings';
 import { staffText } from '../../../src/staff/strings';
 
@@ -41,6 +42,7 @@ export default function More() {
       <Group title={n('grpMyWork')} items={[
         { key: 'shifts', icon: 'calendar-outline', title: shiftText(lang, 'myShifts'), to: '/(staff)/shifts' },
         { key: 'handovers', icon: 'swap-horizontal-outline', title: flowText(lang, 'handovers'), to: '/(staff)/handovers', show: canOpen(roles, 'handover') && quickActionInWorkspace(ws, 'qa_handovers') },
+        { key: 'achievements', icon: 'ribbon-outline', title: achText(lang, 'title'), to: '/(staff)/achievements', show: canOpen(roles, 'achievements') },
         { key: 'sync', icon: 'sync-outline', title: t('sync'), to: '/sync' },
       ]} />
       <Group title={n('grpClinical')} items={[
