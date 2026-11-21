@@ -92376,6 +92376,203 @@
         "summary": "signProgressNote"
       }
     },
+    "/api/v1/workforce/my-achievements": {
+      "get": {
+        "tags": [
+          "mobile_practitioner"
+        ],
+        "x-opes-product": "hr-payroll",
+        "operationId": "getMyAchievements",
+        "description": "Flag api.mobile_practitioner (default OFF => 404). The role check runs before any header, path or body validation. admin|clinician|triage_nurse|pharmacist|lab_technician|radiographer|cashier|accountant|hr_payroll (every staff role; self only, no parameter names another person). Counts only of records attributed to the caller (actor columns) in each module, via read-only ports; current period (week|month|quarter|year in the clinic time zone) vs the previous full period; distinct patients as one aggregate number; streak; milestones with templated EN/FR thank-you messages.",
+        "parameters": [
+          {
+            "name": "period",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "week",
+                "month",
+                "quarter",
+                "year"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Summary",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AchievementSummary"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "getMyAchievements"
+      }
+    },
+    "/api/v1/workforce/my-achievements/shares": {
+      "get": {
+        "tags": [
+          "mobile_practitioner"
+        ],
+        "x-opes-product": "hr-payroll",
+        "operationId": "listMyAchievementShares",
+        "description": "Flag api.mobile_practitioner (default OFF => 404). The role check runs before any header, path or body validation. admin|clinician|triage_nurse|pharmacist|lab_technician|radiographer|cashier|accountant|hr_payroll (every staff role; self only, no parameter names another person). The caller's own share cards, newest first (max 50).",
+        "responses": {
+          "200": {
+            "description": "Shares",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AchievementShareList"
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "listMyAchievementShares"
+      },
+      "post": {
+        "tags": [
+          "mobile_practitioner"
+        ],
+        "x-opes-product": "hr-payroll",
+        "operationId": "createMyAchievementShare",
+        "description": "Flag api.mobile_practitioner (default OFF => 404). The role check runs before any header, path or body validation. admin|clinician|triage_nurse|pharmacist|lab_technician|radiographer|cashier|accountant|hr_payroll (every staff role; self only, no parameter names another person). Freezes 1-6 of the caller's counts (recomputed by the server) with display name, role/department, optional staff number and organisation name under a signed code for the QR (https://medicabria.com/verify/achievement/<code>). No patient data. Audited; Idempotency-Key required.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdempotencyKeyRequired"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AchievementShareRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AchievementShare"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "422": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "createMyAchievementShare"
+      }
+    },
+    "/api/v1/workforce/my-achievements/shares/{id}/revocation": {
+      "post": {
+        "tags": [
+          "mobile_practitioner"
+        ],
+        "x-opes-product": "hr-payroll",
+        "operationId": "revokeMyAchievementShare",
+        "description": "Flag api.mobile_practitioner (default OFF => 404). The role check runs before any header, path or body validation. admin|clinician|triage_nurse|pharmacist|lab_technician|radiographer|cashier|accountant|hr_payroll (every staff role; self only, no parameter names another person). The owner revokes their card (404 for anyone else's); If-Match = version (412); 409 when already revoked. The public verification then answers revoked. Audited.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "maxLength": 120
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Revoked",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AchievementShare"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "412": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "revokeMyAchievementShare"
+      }
+    },
     "/api/v1/sync/push": {
       "post": {
         "tags": [
@@ -154287,6 +154484,429 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/ProgressNote"
+            }
+          }
+        }
+      },
+      "AchievementMetric": {
+        "type": "object",
+        "required": [
+          "key",
+          "kind",
+          "roles",
+          "source",
+          "count",
+          "previousCount"
+        ],
+        "properties": {
+          "key": {
+            "type": "string",
+            "description": "Stable metric key, e.g. vitals.temperature"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "action",
+              "detail",
+              "patients"
+            ]
+          },
+          "roles": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "source": {
+            "type": "string",
+            "description": "Data source schema.table.actor_column"
+          },
+          "count": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "previousCount": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "AchievementSummary": {
+        "type": "object",
+        "required": [
+          "generatedAt",
+          "zone",
+          "period",
+          "roles",
+          "metrics",
+          "distinctPatients",
+          "previousDistinctPatients",
+          "tasks",
+          "previousTasks",
+          "streak",
+          "milestones",
+          "thankYou"
+        ],
+        "properties": {
+          "generatedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "zone": {
+            "type": "string"
+          },
+          "period": {
+            "type": "object",
+            "required": [
+              "key",
+              "from",
+              "to",
+              "previousFrom",
+              "previousTo"
+            ],
+            "properties": {
+              "key": {
+                "type": "string",
+                "enum": [
+                  "week",
+                  "month",
+                  "quarter",
+                  "year"
+                ]
+              },
+              "from": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "to": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "previousFrom": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "previousTo": {
+                "type": "string",
+                "format": "date-time"
+              }
+            }
+          },
+          "roles": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "staff": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "displayName": {
+                "type": "string"
+              },
+              "roleLabel": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "department": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "staffNumber": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            }
+          },
+          "metrics": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AchievementMetric"
+            }
+          },
+          "distinctPatients": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Aggregate count only"
+          },
+          "previousDistinctPatients": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "tasks": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "previousTasks": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "streak": {
+            "type": "object",
+            "required": [
+              "currentDays",
+              "activeDaysInPeriod"
+            ],
+            "properties": {
+              "currentDays": {
+                "type": "integer"
+              },
+              "activeDaysInPeriod": {
+                "type": "integer"
+              }
+            }
+          },
+          "milestones": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "kind",
+                "threshold",
+                "reachedInPeriod",
+                "message"
+              ],
+              "properties": {
+                "kind": {
+                  "type": "string",
+                  "enum": [
+                    "patients",
+                    "tasks",
+                    "streak"
+                  ]
+                },
+                "threshold": {
+                  "type": "integer",
+                  "format": "int64"
+                },
+                "reachedInPeriod": {
+                  "type": "boolean"
+                },
+                "message": {
+                  "type": "object",
+                  "required": [
+                    "en",
+                    "fr"
+                  ],
+                  "properties": {
+                    "en": {
+                      "type": "string"
+                    },
+                    "fr": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "thankYou": {
+            "type": "object",
+            "required": [
+              "en",
+              "fr"
+            ],
+            "properties": {
+              "en": {
+                "type": "string"
+              },
+              "fr": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      },
+      "AchievementShareRequest": {
+        "type": "object",
+        "required": [
+          "metricKeys"
+        ],
+        "properties": {
+          "period": {
+            "type": "string",
+            "enum": [
+              "week",
+              "month",
+              "quarter",
+              "year"
+            ]
+          },
+          "metricKeys": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "maxLength": 60
+            },
+            "minItems": 1,
+            "maxItems": 6
+          },
+          "includeStaffNumber": {
+            "type": "boolean"
+          },
+          "includeOrganisation": {
+            "type": "boolean"
+          },
+          "displayName": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 200,
+            "description": "Only used when no staff record is linked to the login (then nameVerified is false)"
+          }
+        }
+      },
+      "AchievementShare": {
+        "type": "object",
+        "required": [
+          "id",
+          "code",
+          "verificationUrl",
+          "displayName",
+          "nameVerified",
+          "period",
+          "periodFrom",
+          "periodTo",
+          "zone",
+          "metrics",
+          "message",
+          "createdAt",
+          "status",
+          "version"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "code": {
+            "type": "string",
+            "pattern": "^[A-Z2-7]{20}$"
+          },
+          "verificationUrl": {
+            "type": "string"
+          },
+          "displayName": {
+            "type": "string"
+          },
+          "nameVerified": {
+            "type": "boolean"
+          },
+          "roleLabel": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "department": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "staffNumber": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "organisationName": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "period": {
+            "type": "string"
+          },
+          "periodFrom": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "periodTo": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "zone": {
+            "type": "string"
+          },
+          "metrics": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "key",
+                "count"
+              ],
+              "properties": {
+                "key": {
+                  "type": "string"
+                },
+                "count": {
+                  "type": "integer",
+                  "format": "int64"
+                }
+              }
+            }
+          },
+          "message": {
+            "type": "object",
+            "required": [
+              "en",
+              "fr"
+            ],
+            "properties": {
+              "en": {
+                "type": "string"
+              },
+              "fr": {
+                "type": "string"
+              }
+            }
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "active",
+              "revoked"
+            ]
+          },
+          "revokedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "version": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "AchievementShareList": {
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AchievementShare"
             }
           }
         }

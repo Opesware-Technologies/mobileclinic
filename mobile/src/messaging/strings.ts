@@ -1,12 +1,12 @@
 /**
- * Strings of secure clinical messaging (staff Messages tab, patient portal attachments). Kept beside the shared dictionary so parallel work on
+ * Strings of secure clinical messaging (staff Health Chats tab, patient portal attachments). Kept beside the shared dictionary so parallel work on
  * src/i18n/strings.ts does not collide; EN and FR are always both present (type-checked).
  */
 import { useI18n, type Lang } from '../i18n';
 
 export const msgEn = {
-  messages: 'Messages', newConversation: 'New conversation', newGroup: 'New group', directory: 'Directory', search: 'Search',
-  searchStaff: 'Name, staff ID, department or role', noConversations: 'No conversations yet.', noMessages: 'No messages yet.',
+  messages: 'Health Chats', newConversation: 'New health chat', newGroup: 'New group', directory: 'Directory', search: 'Search',
+  searchStaff: 'Name, staff ID, department or role', noConversations: 'No health chats yet.', noMessages: 'No messages yet.',
   unread: 'unread', muted: 'Muted', mute: 'Mute', unmute: 'Unmute', members: 'Members', addMembers: 'Add members',
   kind_direct: 'Direct', kind_group: 'Group', kind_care_team: 'Care team', kind_department: 'Department', kind_consult: 'Consult',
   title: 'Title', department: 'Department / specialty', create: 'Create', start: 'Start conversation', chooseKind: 'Conversation type',
@@ -38,8 +38,8 @@ export const msgEn = {
 export type MsgKey = keyof typeof msgEn;
 
 export const msgFr: Record<MsgKey, string> = {
-  messages: 'Messages', newConversation: 'Nouvelle conversation', newGroup: 'Nouveau groupe', directory: 'Annuaire', search: 'Rechercher',
-  searchStaff: 'Nom, matricule, service ou rôle', noConversations: 'Aucune conversation.', noMessages: 'Aucun message.',
+  messages: 'Discussions santé', newConversation: 'Nouvelle discussion santé', newGroup: 'Nouveau groupe', directory: 'Annuaire', search: 'Rechercher',
+  searchStaff: 'Nom, matricule, service ou rôle', noConversations: 'Aucune discussion santé.', noMessages: 'Aucun message.',
   unread: 'non lu(s)', muted: 'En sourdine', mute: 'Mettre en sourdine', unmute: 'Réactiver', members: 'Membres', addMembers: 'Ajouter des membres',
   kind_direct: 'Direct', kind_group: 'Groupe', kind_care_team: 'Équipe de soins', kind_department: 'Service', kind_consult: 'Avis spécialisé',
   title: 'Titre', department: 'Service / spécialité', create: 'Créer', start: 'Démarrer la conversation', chooseKind: 'Type de conversation',

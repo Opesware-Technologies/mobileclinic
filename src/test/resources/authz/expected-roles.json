@@ -4003,6 +4003,28 @@
   "admin",
   "clinician"
  ],
+ "GET /api/v1/workforce/my-achievements": [
+  "admin",
+  "clinician",
+  "triage_nurse",
+  "pharmacist",
+  "lab_technician",
+  "radiographer",
+  "cashier",
+  "accountant",
+  "hr_payroll"
+ ],
+ "GET /api/v1/workforce/my-achievements/shares": [
+  "admin",
+  "clinician",
+  "triage_nurse",
+  "pharmacist",
+  "lab_technician",
+  "radiographer",
+  "cashier",
+  "accountant",
+  "hr_payroll"
+ ],
  "GET /api/v1/workforce/my-shifts": [
   "admin",
   "clinician",
@@ -6755,6 +6777,28 @@
  ],
  "POST /api/v1/workforce/migrations/staff-shifts": [
   "admin"
+ ],
+ "POST /api/v1/workforce/my-achievements/shares": [
+  "admin",
+  "clinician",
+  "triage_nurse",
+  "pharmacist",
+  "lab_technician",
+  "radiographer",
+  "cashier",
+  "accountant",
+  "hr_payroll"
+ ],
+ "POST /api/v1/workforce/my-achievements/shares/{id}/revocation": [
+  "admin",
+  "clinician",
+  "triage_nurse",
+  "pharmacist",
+  "lab_technician",
+  "radiographer",
+  "cashier",
+  "accountant",
+  "hr_payroll"
  ],
  "POST /api/v1/workforce/my-shifts/{id}/clock-in": [
   "admin",

@@ -4670,6 +4670,47 @@ def typed_mobile_practitioner(paths, schemas, tags):
     paths["/api/v1/outpatient-clinical/progress-notes/{id}/sign"] = {"post": {**oc, "operationId": "signProgressNote", "description": fl + "clinician only; the author signs their own draft "
         "(422 otherwise); 409 when already signed; If-Match = note version (412). A signed note is final. Audited.", "parameters": [hid, ifv],
         "responses": {**jok("200", "Signed", ref("ProgressNote")), "400": pr, "403": pr, "404": pr, "409": pr, "412": pr, "422": pr, "default": pr}}}
+    # "My achievements" (workforce): counts of the CALLER's own recorded work, self only, every staff role; share-card snapshots (public verify route is
+    # deliberately NOT in this spec, like document verification: no spec operation is public).
+    wf = {"tags": [tag], "x-opes-product": "hr-payroll"}
+    ar = "admin|clinician|triage_nurse|pharmacist|lab_technician|radiographer|cashier|accountant|hr_payroll (every staff role; self only, no parameter names another person). "
+    bil = {"type": "object", "required": ["en", "fr"], "properties": {"en": s_("string"), "fr": s_("string")}}
+    schemas["AchievementMetric"] = {"type": "object", "required": ["key", "kind", "roles", "source", "count", "previousCount"], "properties": {
+        "key": s_("string", description="Stable metric key, e.g. vitals.temperature"), "kind": s_("string", enum=["action", "detail", "patients"]), "roles": arr(s_("string")),
+        "source": s_("string", description="Data source schema.table.actor_column"), "count": s_("integer", format="int64"), "previousCount": s_("integer", format="int64")}}
+    schemas["AchievementSummary"] = {"type": "object", "required": ["generatedAt", "zone", "period", "roles", "metrics", "distinctPatients", "previousDistinctPatients", "tasks",
+        "previousTasks", "streak", "milestones", "thankYou"], "properties": {"generatedAt": s_("string", format="date-time"), "zone": s_("string"),
+        "period": {"type": "object", "required": ["key", "from", "to", "previousFrom", "previousTo"], "properties": {"key": s_("string", enum=["week", "month", "quarter", "year"]),
+            "from": s_("string", format="date-time"), "to": s_("string", format="date-time"), "previousFrom": s_("string", format="date-time"), "previousTo": s_("string", format="date-time")}},
+        "roles": arr(s_("string")), "staff": {"type": ["object", "null"], "properties": {"displayName": s_("string"), "roleLabel": nul("string"), "department": nul("string"), "staffNumber": nul("string")}},
+        "metrics": arr(ref("AchievementMetric")), "distinctPatients": s_("integer", format="int64", description="Aggregate count only"), "previousDistinctPatients": s_("integer", format="int64"),
+        "tasks": s_("integer", format="int64"), "previousTasks": s_("integer", format="int64"),
+        "streak": {"type": "object", "required": ["currentDays", "activeDaysInPeriod"], "properties": {"currentDays": s_("integer"), "activeDaysInPeriod": s_("integer")}},
+        "milestones": arr({"type": "object", "required": ["kind", "threshold", "reachedInPeriod", "message"], "properties": {"kind": s_("string", enum=["patients", "tasks", "streak"]),
+            "threshold": s_("integer", format="int64"), "reachedInPeriod": s_("boolean"), "message": bil}}), "thankYou": bil}}
+    schemas["AchievementShareRequest"] = {"type": "object", "required": ["metricKeys"], "properties": {"period": s_("string", enum=["week", "month", "quarter", "year"]),
+        "metricKeys": arr(s_("string", maxLength=60)) | {"minItems": 1, "maxItems": 6}, "includeStaffNumber": s_("boolean"), "includeOrganisation": s_("boolean"),
+        "displayName": nul("string", maxLength=200, description="Only used when no staff record is linked to the login (then nameVerified is false)")}}
+    schemas["AchievementShare"] = {"type": "object", "required": ["id", "code", "verificationUrl", "displayName", "nameVerified", "period", "periodFrom", "periodTo", "zone", "metrics",
+        "message", "createdAt", "status", "version"], "properties": {"id": s_("string"), "code": s_("string", pattern="^[A-Z2-7]{20}$"), "verificationUrl": s_("string"),
+        "displayName": s_("string"), "nameVerified": s_("boolean"), "roleLabel": nul("string"), "department": nul("string"), "staffNumber": nul("string"), "organisationName": nul("string"),
+        "period": s_("string"), "periodFrom": s_("string", format="date-time"), "periodTo": s_("string", format="date-time"), "zone": s_("string"),
+        "metrics": arr({"type": "object", "required": ["key", "count"], "properties": {"key": s_("string"), "count": s_("integer", format="int64")}}), "message": bil,
+        "createdAt": s_("string", format="date-time"), "status": s_("string", enum=["active", "revoked"]), "revokedAt": nul("string", format="date-time"), "version": s_("integer", format="int64")}}
+    schemas["AchievementShareList"] = {"type": "object", "required": ["items"], "properties": {"items": arr(ref("AchievementShare"))}}
+    paths["/api/v1/workforce/my-achievements"] = {"get": {**wf, "operationId": "getMyAchievements", "description": fl + ar + "Counts only of records attributed to the caller "
+        "(actor columns) in each module, via read-only ports; current period (week|month|quarter|year in the clinic time zone) vs the previous full period; distinct patients as one "
+        "aggregate number; streak; milestones with templated EN/FR thank-you messages.", "parameters": [{"name": "period", "in": "query", "schema": s_("string", enum=["week", "month", "quarter", "year"])}],
+        "responses": {**jok("200", "Summary", ref("AchievementSummary")), "400": pr, "403": pr, "404": pr, "default": pr}}}
+    paths["/api/v1/workforce/my-achievements/shares"] = {
+        "get": {**wf, "operationId": "listMyAchievementShares", "description": fl + ar + "The caller's own share cards, newest first (max 50).",
+                "responses": {**jok("200", "Shares", ref("AchievementShareList")), "403": pr, "404": pr, "default": pr}},
+        "post": {**wf, "operationId": "createMyAchievementShare", "description": fl + ar + "Freezes 1-6 of the caller's counts (recomputed by the server) with display name, role/department, "
+                 "optional staff number and organisation name under a signed code for the QR (https://medicabria.com/verify/achievement/<code>). No patient data. Audited; Idempotency-Key required.",
+                 "parameters": [idp], "requestBody": jbody("AchievementShareRequest"), "responses": {**jok("201", "Created", ref("AchievementShare")), "400": pr, "403": pr, "404": pr, "409": pr, "422": pr, "default": pr}}}
+    paths["/api/v1/workforce/my-achievements/shares/{id}/revocation"] = {"post": {**wf, "operationId": "revokeMyAchievementShare", "description": fl + ar + "The owner revokes their card "
+        "(404 for anyone else's); If-Match = version (412); 409 when already revoked. The public verification then answers revoked. Audited.",
+        "parameters": [hid, ifv], "responses": {**jok("200", "Revoked", ref("AchievementShare")), "400": pr, "403": pr, "404": pr, "409": pr, "412": pr, "default": pr}}}
 
 def typed_m29_ckd(paths, schemas):
     """Module 29 KDIGO CKD classification calculator (stateless). Flag api.nephrology (default OFF => 404); roles admin|clinician (placeholders)."""
@@ -8630,6 +8671,7 @@ def build():
     typed_c10_news2_triage(spec["components"]["schemas"])
     events["modules"].setdefault("outpatient_clinical", []).append({"eventType": "outpatient_clinical.news2.escalation_required", "aggregateType": "triage_vitals", "schemaVersion": 1})
     events["modules"].setdefault("patient_access", []).extend({"eventType": e, "aggregateType": "patient", "schemaVersion": 1} for e in ("patient_access.wristband.issued", "patient_access.precaution.started", "patient_access.precaution.ended", "patient_access.emergency_contacts.recorded", "patient_access.emergency_contact.added", "patient_access.emergency_contact.removed", "patient_access.date_of_birth.set"))
+    events["modules"].setdefault("workforce", []).extend({"eventType": e, "aggregateType": "achievement_share", "schemaVersion": 1} for e in ("workforce.achievement_share.created", "workforce.achievement_share.revoked"))
     events["modules"].setdefault("outpatient_clinical", []).extend([{"eventType": e, "aggregateType": "shift_handover", "schemaVersion": 1} for e in ("outpatient_clinical.handover.written", "outpatient_clinical.handover.acknowledged")]
         + [{"eventType": e, "aggregateType": "progress_note", "schemaVersion": 1} for e in ("outpatient_clinical.progress_note.drafted", "outpatient_clinical.progress_note.signed")])
     for m, evs in events["modules"].items():   # one entry per event type (earlier merges left the workforce block duplicated)
