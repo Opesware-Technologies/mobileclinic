@@ -10,9 +10,9 @@ import { Modal, Pressable, ScrollView, TextInput, View } from 'react-native';
 import { Badge, Button, Empty, Field, Row, Segmented, T } from '../ui/components';
 import { formatDate } from '../ui/format';
 import { colors, MIN_TOUCH, radius, space } from '../ui/theme';
-import type { ChatMessage, ItemInput, OpenedItem, Priority, Template } from './api';
-import { awaitingMyAck, canSend, PRIORITIES, systemText, TEMPLATE_FIELDS, TEMPLATES } from './logic';
-import { itemLabel, useMt, type MsgKey } from './strings';
+import type { ChatMessage, DisclosurePurpose, ItemInput, OpenedItem, Priority, Template } from './api';
+import { activePurposes, awaitingMyAck, canSend, needsPurpose, PRIORITIES, purposeOk, systemText, TEMPLATE_FIELDS, TEMPLATES } from './logic';
+import { itemLabel, purposeLabel, useMt, type MsgKey } from './strings';
 
 type IconName = keyof typeof Ionicons.glyphMap;
 const ITEM_ICON: Record<string, IconName> = {
@@ -87,8 +87,10 @@ function ContentView({ value, depth = 0 }: { value: unknown; depth?: number }): 
 const humanize = (k: string) => k.replace(/([A-Z])/g, ' $1').replace(/_/g, ' ').replace(/^./, (c) => c.toUpperCase());
 
 /** One message. Structured templates render as a card of labelled fields. */
-export function MessageBubble({ m, onOpenItem, onAck, onLongPress, onChart, canChart }: {
+export function MessageBubble({ m, onOpenItem, onAck, onLongPress, onChart, canChart, onResolve, resolving }: {
   m: ChatMessage; onOpenItem: (pos: number) => void; onAck: () => void; onLongPress: () => void; onChart: () => void; canChart: boolean;
+  /** Shared patient data: "Mark purpose resolved" / "Not needed" (disclosure log). Omitted = no actions. */
+  onResolve?: (status: 'resolved' | 'not_needed') => void; resolving?: boolean;
 }) {
   const { lang, mt } = useMt();
   const sys = m.kind === 'system' ? systemText(m.body) : null;
@@ -124,6 +126,12 @@ export function MessageBubble({ m, onOpenItem, onAck, onLongPress, onChart, canC
       </View>
       {awaitingMyAck(m) ? <Button title={mt('acknowledge')} onPress={onAck} compact style={{ marginTop: space.s }} /> : null}
       {canChart && !m.chartedNoteId ? <Button title={mt('saveToChart')} kind="secondary" onPress={onChart} compact style={{ marginTop: space.s }} /> : null}
+      {onResolve ? (
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.s, marginTop: space.s }}>
+          <Button title={mt('purposeResolve')} kind="secondary" icon="checkmark-done-outline" compact busy={resolving} onPress={() => onResolve('resolved')} />
+          <Button title={mt('purposeNotNeeded')} kind="tertiary" compact disabled={resolving} onPress={() => onResolve('not_needed')} />
+        </View>
+      ) : null}
     </Pressable>
   );
 }
@@ -131,9 +139,13 @@ export function MessageBubble({ m, onOpenItem, onAck, onLongPress, onChart, canC
 export interface PickedItem extends ItemInput { label: string }
 
 /** Composer: notice (no orders by chat), priority, template fields, attachments, "+" picker. */
-export function Composer({ onSend, busy, picker, allowPriority = true }: {
-  onSend: (x: { text: string; priority: Priority; template: Template | null; fields: Record<string, string>; items: PickedItem[] }) => Promise<boolean>;
+export interface ComposerOutput { text: string; priority: Priority; template: Template | null; fields: Record<string, string>; items: PickedItem[]; purposeCode: string | null; purposeText: string | null }
+
+export function Composer({ onSend, busy, picker, allowPriority = true, purposes, patientId, configuredPurposes = false }: {
+  onSend: (x: ComposerOutput) => Promise<boolean>;
   busy?: boolean; picker: (close: () => void, pick: (it: PickedItem) => void) => ReactNode; allowPriority?: boolean;
+  /** Disclosure purposes (staff chats). The picker shows when the chat has a patient or an item is quoted; omitted = never (patient portal). */
+  purposes?: DisclosurePurpose[]; patientId?: string | null; configuredPurposes?: boolean;
 }) {
   const { lang, mt } = useMt();
   const [text, setText] = useState('');
@@ -143,10 +155,17 @@ export function Composer({ onSend, busy, picker, allowPriority = true }: {
   const [items, setItems] = useState<PickedItem[]>([]);
   const [showPicker, setShowPicker] = useState(false);
   const [showTpl, setShowTpl] = useState(false);
-  const ready = canSend(text, template, fields, items.length) && !busy;
+  const [purposeCode, setPurposeCode] = useState<string | null>(null);
+  const [purposeText, setPurposeText] = useState('');
+  const plist = purposes ? activePurposes(purposes) : [];
+  const askPurpose = !!purposes && needsPurpose(patientId, items.length);
+  const chosen = plist.find((p) => p.code === purposeCode);
+  const ready = canSend(text, template, fields, items.length) && purposeOk(askPurpose, purposeCode, plist, purposeText) && !busy;
   const send = async () => {
     if (!ready) return;
-    if (await onSend({ text: text.trim(), priority, template, fields, items })) { setText(''); setFields({}); setTemplate(null); setItems([]); setPriority('routine'); }
+    const out: ComposerOutput = { text: text.trim(), priority, template, fields, items,
+      purposeCode: askPurpose ? purposeCode : null, purposeText: askPurpose && chosen?.requiresText ? purposeText.trim() : null };
+    if (await onSend(out)) { setText(''); setFields({}); setTemplate(null); setItems([]); setPriority('routine'); setPurposeCode(null); setPurposeText(''); }
   };
   return (
     <View style={{ borderTopWidth: 1, borderTopColor: colors.hairline, backgroundColor: colors.white, padding: space.s, gap: space.s }}>
@@ -171,6 +190,19 @@ export function Composer({ onSend, busy, picker, allowPriority = true }: {
       ) : (
         <Field key={k} label={mt(`f_${k}` as MsgKey)} value={fields[k] ?? ''} onChangeText={(v) => setFields({ ...fields, [k]: v })} multiline maxLength={2000} />
       )) : null}
+      {askPurpose ? (
+        <View style={{ gap: space.xs }} testID="purpose-picker">
+          <T variant="small" style={{ fontWeight: '600' }}>{mt('purpose')}</T>
+          <T variant="small" muted>{mt('purposeHint')}</T>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: space.s }}>
+            {plist.map((p) => (
+              <Button key={p.code} compact kind={p.code === purposeCode ? 'primary' : 'secondary'} title={purposeLabel(lang, p.code, configuredPurposes ? p.label : null)}
+                accessibilityHint={p.code === purposeCode ? `${mt('purpose')} ✓` : mt('purpose')} onPress={() => setPurposeCode(p.code)} />
+            ))}
+          </ScrollView>
+          {chosen?.requiresText ? <Field label={mt('purposeText')} value={purposeText} onChangeText={setPurposeText} maxLength={500} /> : null}
+        </View>
+      ) : null}
       {items.map((it, i) => (
         <Row key={`${it.type}:${it.id}`} leading={<Ionicons name={itemIcon(it.type)} size={20} color={colors.navy} />} title={itemLabel(lang, it.type)} subtitle={it.label}
           right={<Button compact kind="tertiary" title={mt('remove')} onPress={() => setItems(items.filter((_, j) => j !== i))} />} last={i === items.length - 1} />
