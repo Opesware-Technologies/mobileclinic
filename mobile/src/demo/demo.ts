@@ -87,6 +87,31 @@ const TILES: Record<string, [string, number | null, string?, string?][]> = {
   pharmacist: [['worklist_pharmacy_open', 2], ['worklist_pharmacy_urgent', 1]],
   lab_technician: [['lab_orders_pending', 1], ['lab_orders_in_progress', 1], ['lab_orders_stat_open', 0], ['worklist_lab_open', 2]],
 };
+// tile order / severity (feat/alerting): clinical order, lower first
+const TILE_SEV: Record<string, [number, string]> = {
+  critical_results_unacknowledged: [10, 'urgent'], early_warning_alerts: [20, 'urgent'], emar_doses_overdue: [30, 'urgent'], worklist_pharmacy_urgent: [30, 'urgent'], lab_orders_stat_open: [30, 'urgent'],
+  queue_waiting: [50, 'important'], worklist_doctor_open: [55, 'important'], inbox_unsigned_mine: [60, 'routine'],
+};
+/** Emergency codes: SYNTHETIC catalogue, clearly labelled examples (meanings are set per facility, nothing is built in). */
+const DEMO_CODES = [
+  { id: 'ec-demo-1', code: 'EX-ARREST', labelEn: 'Example: cardiac arrest (demo)', labelFr: 'Exemple : arrêt cardiaque (démo)', colourToken: 'danger', severity: 'emergency',
+    audienceRoles: ['admin', 'clinician', 'triage_nurse', 'pharmacist', 'lab_technician', 'radiographer', 'cashier'], triggerRoles: ['admin', 'clinician', 'triage_nurse'],
+    responseEn: 'Demo text: follow your facility procedure.', responseFr: 'Texte de démo : suivez la procédure de votre établissement.', enabled: true, version: 1 },
+  { id: 'ec-demo-2', code: 'EX-FIRE', labelEn: 'Example: fire (demo)', labelFr: 'Exemple : incendie (démo)', colourToken: 'danger', severity: 'emergency',
+    audienceRoles: ['admin', 'clinician', 'triage_nurse', 'pharmacist', 'lab_technician', 'radiographer', 'cashier'], triggerRoles: ['admin', 'clinician', 'triage_nurse', 'pharmacist', 'lab_technician', 'radiographer', 'cashier'],
+    responseEn: '', responseFr: '', enabled: true, version: 1 },
+  { id: 'ec-demo-3', code: 'EX-OFF', labelEn: 'Example: disabled code (demo)', labelFr: 'Exemple : code désactivé (démo)', colourToken: 'danger', severity: 'emergency',
+    audienceRoles: ['admin'], triggerRoles: ['admin'], responseEn: '', responseFr: '', enabled: false, version: 1 },
+];
+const demoAcked = new Set<string>();
+const demoBroadcast = (id: string, codeIdx: number, minsAgo: number, locationText: string) => {
+  const c = DEMO_CODES[codeIdx]!;
+  return { id, codeId: c.id, code: c.code, labelEn: c.labelEn, labelFr: c.labelFr, colourToken: c.colourToken, severity: c.severity, responseEn: c.responseEn, responseFr: c.responseFr,
+    facilityId: 'FAC-DEMO-1', locationText, raisedBy: 'colleague-demo', raisedAt: iso(minsAgo), recipients: 12, status: 'active', endedBy: null, endedAt: null,
+    acknowledgements: 4 + (demoAcked.has(id) ? 1 : 0), acknowledgedByMe: demoAcked.has(id), version: 1 };
+};
+const DEMO_BROADCASTS = () => [demoBroadcast('eb-demo-1', 0, 2, 'Ward B, bay 3 (demo)')];
+export const demoEmergency = { codes: DEMO_CODES, broadcasts: DEMO_BROADCASTS, acked: demoAcked };
 const banner = (id: string) => {
   const p = patients.find((x) => x.id === id) ?? patients[0]!;
   return { patientId: p.id, facilityId: 'FAC-DEMO-1', fullName: p.fullName, ageYears: p.age, sex: p.gender, mrn: p.clinicNumber, nationalHealthId: null,
@@ -130,7 +155,14 @@ const routes: [RegExp, () => unknown][] = [
   ], nextCursor: null })],
   [/progress-notes$/, () => ({ items: [{ id: 'pn1', facilityId: 'FAC-DEMO-1', patientId: 'p1', patientName: 'Amina Test', clinicNumber: 'DEMO-0001', template: 'soap', subjective: 'Synthetic: feels better.', objective: 'Synthetic: afebrile.', assessment: null, plan: 'Synthetic: continue.', status: 'signed', author: 'demo', createdAt: iso(300), signedAt: iso(290), version: 2 }] })],
   [/practitioner-dashboard$/, () => ({ generatedAt: iso(0), facilityId: null, roles: [demoRole()], emarWindowMinutes: 60,
-    tiles: (TILES[demoRole()] ?? []).map(([key, count, status, note]) => ({ key, role: demoRole(), count, status: status ?? 'ok', note: note ?? null })) })],
+    tiles: (TILES[demoRole()] ?? []).map(([key, count, status, note]) => ({ key, role: demoRole(), count, status: status ?? 'ok', note: note ?? null, order: TILE_SEV[key]?.[0] ?? 90, severity: TILE_SEV[key]?.[1] ?? 'routine' })),
+    alerts: [
+      ...DEMO_BROADCASTS().filter((b) => !b.acknowledgedByMe).map((b) => ({ kind: 'emergency_code', severity: 'emergency', refType: 'emergency_code_broadcast', refId: b.id, facilityId: b.facilityId, at: b.raisedAt })),
+      ...(demoRole() === 'clinician' ? [{ kind: 'critical_result_unacknowledged', severity: 'urgent', refType: 'lab_order', refId: 'l2', facilityId: 'FAC-DEMO-1', at: iso(12) }] : []),
+    ] })],
+  // emergency codes (synthetic, flag api.hospital_operations)
+  [/emergency-codes\/broadcasts\/active$/, () => ({ items: DEMO_BROADCASTS() })],
+  [/emergency-codes$/, () => ({ items: DEMO_CODES, nextCursor: null })],
   [/patients\/(p\d)\/banner$/, () => banner(lastPath.split('/').slice(-2)[0]!)],
   [/patients\/p2\/precautions$/, () => ({ items: [
     { id: 'pr1', patientId: 'p2', facilityId: 'FAC-DEMO-1', type: 'contact', note: 'Synthetic example', startedAt: iso(600), startedBy: 'demo', endedAt: null, endedBy: null, active: true, version: 1 },
@@ -211,7 +243,12 @@ export const demoFetch: typeof fetch = async (input, init) => {
   if (init?.method === 'DELETE') return new Response(null, { status: 204 });
   if (init?.method === 'POST' && /\/auth\/native\//.test(path)) return demoNativeAuth(path, init.body);
   if (init?.method && init.method !== 'GET') {
-    const body = /\/wristbands$/.test(path) ? { code: 'WB-DEMO-2', patientId: 'p1', facilityId: 'FAC-DEMO-1', issuedBy: 'demo', issuedAt: iso(0), active: true, revokedAt: null }
+    const ackEm = /emergency-codes\/broadcasts\/([^/]+)\/acknowledgements$/.exec(path);
+    if (ackEm) demoAcked.add(ackEm[1]!);
+    const raiseEm = /emergency-codes\/([^/]+)\/broadcasts$/.exec(path);
+    const body = ackEm ? DEMO_BROADCASTS().find((b) => b.id === ackEm[1]) ?? DEMO_BROADCASTS()[0]
+      : raiseEm ? { ...demoBroadcast('eb-demo-new', Math.max(0, DEMO_CODES.findIndex((c) => c.id === raiseEm[1])), 0, String((JSON.parse(String(init.body ?? '{}')) as { locationText?: string }).locationText ?? '')), raisedBy: 'demo-user', acknowledgements: 1, acknowledgedByMe: true }
+      : /\/wristbands$/.test(path) ? { code: 'WB-DEMO-2', patientId: 'p1', facilityId: 'FAC-DEMO-1', issuedBy: 'demo', issuedAt: iso(0), active: true, revokedAt: null }
       : /\/precautions$/.test(path) ? { id: 'pr2', patientId: 'p1', facilityId: 'FAC-DEMO-1', type: 'droplet', note: null, startedAt: iso(0), startedBy: 'demo', endedAt: null, endedBy: null, active: true, version: 1 }
       : /acknowledgements$/.test(path) ? { id: 'ack1', labOrderId: 'l2', orderVersion: 3, facilityId: 'FAC-DEMO-1', patientId: 'p1', acknowledgedBy: 'demo-user', acknowledgedAt: iso(0), note: null }
       : { id: 'demo', status: 'ok' };

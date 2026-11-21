@@ -64,7 +64,7 @@ export type ScreenId =
   | 'dashboard' | 'patients' | 'patientRegister' | 'patientDetail' | 'queue' | 'triage' | 'encounter' | 'emar'
   | 'labWorklist' | 'pharmacyQueue' | 'worklist' | 'inbox' | 'notifications' | 'verifyDocument'
   | 'patientLookup' | 'patientBanner' | 'wristbandIssue' | 'wristbandScan' | 'resultAck' | 'roleDashboard' | 'myNotifications' | 'pushDevices' | 'billing' | 'precautionWrite'
-  | 'handover' | 'progressNotes' | 'progressNoteWrite';
+  | 'handover' | 'progressNotes' | 'progressNoteWrite' | 'emergencyCodes';
 
 /** Roles allowed per practitioner screen (server role sets of the endpoints each screen calls). */
 export const SCREEN_ROLES: Record<ScreenId, AppRole[]> = {
@@ -111,6 +111,8 @@ export const SCREEN_ROLES: Record<ScreenId, AppRole[]> = {
   myNotifications: ['admin', 'clinician', 'triage_nurse', 'pharmacist', 'cashier', 'lab_technician', 'radiographer'],
   // PUT /platform/push-devices/{id}
   pushDevices: ['admin', 'clinician', 'triage_nurse', 'pharmacist', 'lab_technician', 'cashier', 'radiographer'],
+  // GET /hospital-operations/emergency-codes (+ broadcasts/active, acknowledgements); raising is limited per code to its triggerRoles
+  emergencyCodes: ['admin', 'clinician', 'triage_nurse', 'pharmacist', 'lab_technician', 'radiographer', 'cashier'],
   // POST /patient-access/patients/{id}/precautions and /end
   precautionWrite: ['clinician', 'triage_nurse'],
   // GET /revenue-cycle/invoices

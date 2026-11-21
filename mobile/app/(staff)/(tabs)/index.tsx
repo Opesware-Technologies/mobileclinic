@@ -5,7 +5,8 @@ import { useApp } from '../../../src/AppProvider';
 import { canOpen, ROLE_LABELS, primaryRole, workQueuesFor } from '../../../src/auth/roles';
 import { useI18n } from '../../../src/i18n';
 import { AlertStrip } from '../../../src/home/AlertStrip';
-import { alertStrip, homeRole, PLAN, resolveSections, type ServerAlert, type Tile } from '../../../src/home/plan';
+import { alertStrip, homeRole, PLAN, resolveSections, type Tile } from '../../../src/home/plan';
+import { ActiveEmergencies, useActiveBroadcasts } from '../../../src/emergency/ui';
 import { useHt } from '../../../src/home/strings';
 import { Avatar, Badge, Empty, Hero, HeroPill, Row, Screen, Section } from '../../../src/ui/components';
 import { TodayShiftTile } from '../../../src/shifts/ui';
@@ -33,6 +34,7 @@ export default function Dashboard() {
 
   const dash = useQuery({ queryKey: ['practitionerDashboard', facilityId], queryFn: () => ep.practitionerDashboard(facilityId ?? undefined), enabled: canOpen(roles, 'roleDashboard'), retry: false });
   const feed = useQuery({ queryKey: ['myNotifications'], queryFn: () => ep.myNotifications(), enabled: canOpen(roles, 'myNotifications'), retry: false });
+  const em = useActiveBroadcasts();
   const legacy = !dash.data;
   const queue = useQuery({ queryKey: ['tickets', 'waiting', facilityId], queryFn: () => ep.tickets({ status: 'waiting', facilityId: facilityId ?? undefined }), enabled: canOpen(roles, 'queue') });
   const emar = useQuery({ queryKey: ['emar', 'due'], queryFn: () => ep.emarDue(in4h), enabled: canOpen(roles, 'emar') && legacy });
@@ -40,7 +42,7 @@ export default function Dashboard() {
   const myQueue = workQueuesFor(roles).filter((q) => q !== 'admission')[0];
   const work = useQuery({ queryKey: ['work', myQueue], queryFn: () => ep.workQueue(myQueue!), enabled: !!myQueue && (legacy || !roleHasTiles(hr)) });
   const inv = useQuery({ queryKey: ['invoices', 'issued'], queryFn: () => ep.invoices('issued'), enabled: roles.includes('cashier') });
-  const refetchAll = () => { [dash, feed, queue, emar, lab, work, inv].forEach((q) => q.refetch()); };
+  const refetchAll = () => { [dash, feed, queue, emar, lab, work, inv, em.q].forEach((q) => q.refetch()); };
 
   const labOpen = lab.data?.items.filter((o) => o.status !== 'completed' && o.status !== 'cancelled').length;
   const { shown } = resolveSections(hr ? PLAN[hr] : [], dash.data?.tiles as Tile[] | undefined, {
@@ -48,7 +50,8 @@ export default function Dashboard() {
     dosesDue: emar.data?.length, dosesOverdue: emar.data?.filter((d) => d.withinWindow === false).length,
     labOpen, labCritical: lab.data?.items.filter((o) => o.hasCriticalResult).length, work: work.data?.items.length, invoices: inv.data?.items.length,
   });
-  const alerts = alertStrip((dash.data as { alerts?: ServerAlert[] } | undefined)?.alerts, feed.data?.items);
+  // active broadcasts are pinned above as full cards, so the strip does not repeat them
+  const alerts = alertStrip(dash.data?.alerts, feed.data?.items, { hideEmergencyCodes: !em.off && !!em.q.data });
   const loading = dash.isPending && dash.fetchStatus !== 'idle';
 
   return (
@@ -56,6 +59,7 @@ export default function Dashboard() {
       hero={<Hero title={`${t('hello')}, ${user?.name ?? ''}`} subtitle={[role ? ROLE_LABELS[role][lang] : null, facilityName].filter(Boolean).join(' · ')}
         right={<HeroPill icon={online ? (waiting ? 'cloud-upload-outline' : 'cloud-done-outline') : 'cloud-offline-outline'} text={online ? (waiting ? `${waiting} ${t('syncPending')}` : t('online')) : t('offline')} />} />}
       onRefresh={refetchAll} refreshing={false} footer>
+      <ActiveEmergencies />
       <AlertStrip alerts={alerts} />
       <SyncBanner />
       {shown.length ? (
@@ -74,6 +78,7 @@ export default function Dashboard() {
         {canOpen(roles, 'emar') ? <Row leading={<Avatar icon="medkit-outline" />} title={t('emarDue')} onPress={() => router.push('/(staff)/emar')} /> : null}
         {canOpen(roles, 'handover') ? <Row leading={<Avatar icon="swap-horizontal-outline" />} title={flowText(lang, 'handovers')} onPress={() => router.push('/(staff)/handovers')} /> : null}
         {canOpen(roles, 'patientRegister') ? <Row leading={<Avatar icon="person-add-outline" />} title={t('registerPatient')} onPress={() => router.push('/(staff)/register')} /> : null}
+        {!em.off && !em.q.error ? <Row leading={<Avatar icon="megaphone-outline" />} title={h('emergencyCodes')} onPress={() => router.push('/(staff)/emergency' as never)} /> : null}
         {canOpen(roles, 'verifyDocument') ? <Row last leading={<Avatar icon="qr-code-outline" />} title={t('verifyDocument')} onPress={() => router.push('/verify')} /> : null}
       </Section>
     </Screen>
