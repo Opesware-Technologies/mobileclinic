@@ -122,3 +122,17 @@ Earlier decisions:
   - patient self-reported values in care plans
   - facility calendar for "their day"
 - No mobile consultation editor (handoff for encounters and treatments is PC-only on mobile).
+
+## 9. Added after handover was written (requests from the desktop session)
+- **feat/health-chat-attachments** (Flyway V60730-39): image, PDF and in-app record attachments in Health Chat, end to end.
+  - Backend: upload with type/size/EXIF checks, limits exposed via GET, read-time re-authorisation, thumbnails, audit.
+  - Mobile: camera, gallery and PDF; progress, retry and failure states; viewer; share only where policy allows.
+  - Builds on #359. The agent opens a draft PR when green.
+- **feat/mobile-clinical-flow** (from feat/mobile-workspace; Flyway V60740-49 if a backend change is needed): fixes the desktop's "owner-requested mobile workflow review" (COORDINATION.md).
+  - Triage queue sorted by acuity and auto-refreshing.
+  - Route to a doctor or service point after vitals.
+  - Doctor "Ready for consult" list.
+  - Home shows real work rows.
+  - Worklists sorted STAT, then urgent, then routine.
+  - The draft PR includes a coverage table against #353/#355/#347/#350/#354.
+- If either branch has no PR when you pick this up, restart that work from this description.
