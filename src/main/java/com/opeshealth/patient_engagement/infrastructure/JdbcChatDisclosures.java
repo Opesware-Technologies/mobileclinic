@@ -139,12 +139,26 @@ public class JdbcChatDisclosures implements ChatDisclosures {
 
     @Override
     public List<Completion> completionsAfter(String t, Position after, int limit) {
-        StringBuilder sql = new StringBuilder("select occurred_at, event_id::text, payload->>'sourceRef', payload->>'completedBy' from platform.outbox_events where tenant_id = ? "
-                + "and event_type = 'outpatient_clinical.clinician_inbox_task.completed' and payload->>'source' = 'chat_message'");
+        // Two producers: outpatient_clinical.clinician_inbox_task.completed {source:chat_message, sourceRef, completedBy} and
+        // worklist.item.completed {chatMessageIds[], assignee, status DONE|CANCELLED} (feat/worklist). One row per event keeps the cursor exact.
+        StringBuilder sql = new StringBuilder("select occurred_at, event_id::text, "
+                + "case when event_type = 'worklist.item.completed' then array(select jsonb_array_elements_text(payload->'chatMessageIds')) else array[payload->>'sourceRef'] end, "
+                + "case when event_type = 'worklist.item.completed' then payload->>'assignee' else payload->>'completedBy' end, "
+                + "case when event_type = 'worklist.item.completed' and payload->>'status' = 'CANCELLED' then 'not_needed' else 'resolved' end "
+                + "from platform.outbox_events where tenant_id = ? and ("
+                + "(event_type = 'outpatient_clinical.clinician_inbox_task.completed' and payload->>'source' = 'chat_message') "
+                + "or (event_type = 'worklist.item.completed' and payload->>'status' in ('DONE', 'CANCELLED') and jsonb_typeof(payload->'chatMessageIds') = 'array'))");
         List<Object> args = new ArrayList<>(List.of(t));
         if (after != null) { sql.append(" and (occurred_at, event_id::text) > (?, ?)"); args.add(ts(after.at())); args.add(after.id()); }
         sql.append(" order by occurred_at, event_id::text limit ?");
         args.add(limit);
-        return jdbc.query(sql.toString(), (rs, i) -> new Completion(rs.getTimestamp(1).toInstant(), rs.getString(2), rs.getString(3), rs.getString(4)), args.toArray());
+        return jdbc.query(sql.toString(), (rs, i) -> new Completion(rs.getTimestamp(1).toInstant(), rs.getString(2), messageIds(rs.getArray(3)), rs.getString(4), rs.getString(5)), args.toArray());
+    }
+
+    private static List<String> messageIds(java.sql.Array a) throws java.sql.SQLException {
+        if (a == null) return List.of();
+        List<String> out = new ArrayList<>();
+        for (Object o : (Object[]) a.getArray()) if (o != null) out.add(o.toString());
+        return out;
     }
 }

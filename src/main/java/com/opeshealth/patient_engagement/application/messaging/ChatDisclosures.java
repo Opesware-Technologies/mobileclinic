@@ -51,8 +51,11 @@ public interface ChatDisclosures {
 
     void saveCursor(String tenantId, Position p, Instant now);
 
-    /** Completed worklist items that came from a chat message, after {@code after} (platform outbox, event outpatient_clinical.clinician_inbox_task.completed). */
-    record Completion(Instant at, String eventId, String messageId, String actorId) {}
+    /**
+     * Completed worklist items that came from chat messages, after {@code after} (platform outbox: outpatient_clinical.clinician_inbox_task.completed
+     * with source chat_message, or worklist.item.completed with chatMessageIds). {@code status} is resolved (DONE) or not_needed (CANCELLED).
+     */
+    record Completion(Instant at, String eventId, List<String> messageIds, String actorId, String status) {}
 
     List<Completion> completionsAfter(String tenantId, Position after, int limit);
 }

@@ -62,7 +62,7 @@ public class ClinicalMessagingConfig {
         return new com.opeshealth.patient_engagement.application.messaging.ChatDisclosureReports(tx, new JdbcChatDisclosures(jdbc));
     }
 
-    /** Health Chat disclosure log: a completed worklist item from a chat message (outbox outpatient_clinical.clinician_inbox_task.completed, source chat_message) resolves the share. */
+    /** Health Chat disclosure log: a completed worklist item from a chat message (outbox outpatient_clinical.clinician_inbox_task.completed, source chat_message; or worklist.item.completed with chatMessageIds, CANCELLED = not_needed) resolves the share. */
     @Bean
     @ConditionalOnProperty(name = "opes.jobs.enabled", havingValue = "true")
     TenantJob chatDisclosureResolutionJob(ClinicalMessagingService service, TenantFeatureFlags flags) {

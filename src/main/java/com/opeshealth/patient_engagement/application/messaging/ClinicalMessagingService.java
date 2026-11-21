@@ -646,8 +646,11 @@ public class ClinicalMessagingService {
             var done = disclosures.completionsAfter(ctx.tenantId(), after, limit);
             int n = 0;
             for (var d : done) {
-                if (d.messageId() != null && d.messageId().length() <= 120)
-                    n += disclosures.resolve(ctx.tenantId(), d.messageId(), null, "resolved", d.actorId() == null ? SYSTEM_ACTOR : d.actorId(), "worklist item completed", now());
+                String status = "not_needed".equals(d.status()) ? "not_needed" : "resolved";
+                String note = "not_needed".equals(status) ? "worklist item cancelled" : "worklist item completed";
+                for (String mid : d.messageIds())
+                    if (mid != null && !mid.isBlank() && mid.length() <= 120)
+                        n += disclosures.resolve(ctx.tenantId(), mid, null, status, d.actorId() == null ? SYSTEM_ACTOR : d.actorId(), note, now());
             }
             if (!done.isEmpty()) { var last = done.get(done.size() - 1); disclosures.saveCursor(ctx.tenantId(), new ChatDisclosures.Position(last.at(), last.eventId()), now()); }
             return n;

@@ -467,6 +467,20 @@ class ClinicalMessagingTest {
         assertThat(svc.resolveFromWorklist(new TenantContext("ten_m1", Set.of("*"), "system:jobs", Set.of(), false), 50)).isEqualTo(3);
         assertThat(svc.resolveFromWorklist(new TenantContext("ten_m1", Set.of("*"), "system:jobs", Set.of(), false), 50)).isZero();   // cursor
         assertThat(owner.queryForList("select distinct resolution_status from patient_engagement.chat_disclosure where message_id = ?", String.class, m2.message().id())).containsExactly("resolved");
+        // worklist.item.completed (feat/worklist): DONE resolves every chatMessageId, CANCELLED marks not_needed; other statuses are ignored
+        var jobs = new TenantContext("ten_m1", Set.of("*"), "system:jobs", Set.of(), false);
+        var m3 = svc.send(doc, cid, new SendInput("Synthetic: wl done", "routine", null, null, null, "consult", null), key());
+        var m4 = svc.send(doc, cid, new SendInput("Synthetic: wl cancelled", "routine", null, null, null, "consult", null), key());
+        String wl = "insert into platform.outbox_events (event_id, tenant_id, facility_id, aggregate_type, aggregate_id, event_type, payload) values (gen_random_uuid(), 'ten_m1', 'f1', "
+                + "'worklist_item', ?, 'worklist.item.completed', ?::jsonb)";
+        owner.update(wl, "wl-0", "{\"tenantId\":\"ten_m1\",\"itemId\":\"wl-0\",\"assignee\":\"rn-dl\",\"chatMessageIds\":[\"" + m4.message().id() + "\"],\"patientId\":\"pat1\",\"status\":\"IN_PROGRESS\"}");
+        owner.update(wl, "wl-1", "{\"tenantId\":\"ten_m1\",\"itemId\":\"wl-1\",\"assignee\":\"rn-dl\",\"chatMessageIds\":[\"" + m3.message().id() + "\"],\"patientId\":\"pat1\",\"status\":\"DONE\"}");
+        owner.update(wl, "wl-2", "{\"tenantId\":\"ten_m1\",\"itemId\":\"wl-2\",\"assignee\":\"rn-dl\",\"chatMessageIds\":[\"" + m4.message().id() + "\"],\"patientId\":\"pat1\",\"status\":\"CANCELLED\"}");
+        assertThat(svc.resolveFromWorklist(jobs, 50)).isEqualTo(6);
+        assertThat(svc.resolveFromWorklist(jobs, 50)).isZero();
+        assertThat(owner.queryForList("select distinct resolution_status from patient_engagement.chat_disclosure where message_id = ?", String.class, m3.message().id())).containsExactly("resolved");
+        assertThat(owner.queryForList("select distinct resolution_status from patient_engagement.chat_disclosure where message_id = ?", String.class, m4.message().id())).containsExactly("not_needed");
+        assertThat(owner.queryForList("select distinct resolved_by from patient_engagement.chat_disclosure where message_id = ?", String.class, m3.message().id())).containsExactly("rn-dl");
         // the purpose list is tenant-configurable (admin, If-Match)
         assertThat(svc.purposes(doc).configured()).isFalse();
         assertThat(fail(() -> svc.putPurposes(doc, 0, List.of(new com.opeshealth.patient_engagement.application.messaging.ChatDisclosures.Purpose("audit_review", "Audit review", false, true, 0)))).kind())
