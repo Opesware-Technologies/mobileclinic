@@ -88,6 +88,10 @@ public class ExpoPushNotificationSender implements PushNotificationSender {
         m.put("interruptionLevel", shifts ? "active" : PushNotificationSender.iosInterruptionLevel(sev, iosCriticalAllowed && iosCriticalEntitlement));
         m.put("channelId", PushNotificationSender.channel(messageKey, sev));
         m.put("priority", sev == Severity.ROUTINE && !shifts ? "normal" : "high");
+        // secure messaging (main): urgent / STAT use their own Android channel (distinct sound configured by the app); iOS time-sensitive
+        if (!critical && ("message.stat".equals(messageKey) || "message.urgent".equals(messageKey))) {
+            m.put("channelId", messageKey.substring(8)); m.put("interruptionLevel", "time-sensitive"); m.put("sound", "default"); m.put("priority", "high");
+        }
         ObjectNode data = m.putObject("data");
         data.put("key", messageKey);
         data.put("severity", sev.db());

@@ -96,6 +96,11 @@ public interface PushNotificationSender {
             Map.entry("referral.received", "You have a new referral"),
             Map.entry("task.assigned", "You have a new task"),
             Map.entry("payroll.submitted", "A payroll item is waiting for approval"),
+            Map.entry("message.new", "You have a new secure message"),
+            Map.entry("message.urgent", "You have an urgent secure message"),
+            Map.entry("message.stat", "You have a STAT secure message"),
+            Map.entry("message.consult", "You have a new consult request"),
+            Map.entry("message.break_glass", "Emergency access was used on a care-team conversation"),
             // staff self-service on the roster (generic, no names or places)
             Map.entry("shift.reminder", "You have an upcoming shift"),
             Map.entry("shift.assigned", "A shift was added to your roster"),

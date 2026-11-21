@@ -1,9 +1,26 @@
 # Patient messaging
 
-Product slug: `patient-messaging`. 35 operations.
+Product slug: `patient-messaging`. 56 operations.
 
 | Method | Path | Operation |
 |---|---|---|
+| GET | `/api/v1/patient-engagement/clinical-messaging/conversations` | listMessagingConversations |
+| POST | `/api/v1/patient-engagement/clinical-messaging/conversations` | createMessagingConversation |
+| GET | `/api/v1/patient-engagement/clinical-messaging/conversations/{id}` | getMessagingConversation |
+| POST | `/api/v1/patient-engagement/clinical-messaging/conversations/{id}/members` | addMessagingMembers |
+| GET | `/api/v1/patient-engagement/clinical-messaging/conversations/{id}/messages` | listMessagingMessages |
+| POST | `/api/v1/patient-engagement/clinical-messaging/conversations/{id}/messages` | sendMessagingMessage |
+| PUT | `/api/v1/patient-engagement/clinical-messaging/conversations/{id}/mute` | muteMessagingConversation |
+| POST | `/api/v1/patient-engagement/clinical-messaging/conversations/{id}/read` | markMessagingConversationRead |
+| GET | `/api/v1/patient-engagement/clinical-messaging/directory` | searchMessagingDirectory |
+| GET | `/api/v1/patient-engagement/clinical-messaging/item-types` | listQuotableItemTypes |
+| POST | `/api/v1/patient-engagement/clinical-messaging/messages/{id}/acknowledgements` | acknowledgeMessagingMessage |
+| POST | `/api/v1/patient-engagement/clinical-messaging/messages/{id}/chart-entries` | saveMessagingMessageToChart |
+| POST | `/api/v1/patient-engagement/clinical-messaging/messages/{id}/hide` | hideMessagingMessage |
+| GET | `/api/v1/patient-engagement/clinical-messaging/messages/{id}/items/{position}` | openMessagingQuotedItem |
+| GET | `/api/v1/patient-engagement/clinical-messaging/on-call` | lookupMessagingOnCall |
+| GET | `/api/v1/patient-engagement/clinical-messaging/settings` | getMessagingSettings |
+| PUT | `/api/v1/patient-engagement/clinical-messaging/settings` | putMessagingSettings |
 | GET | `/api/v1/patient-engagement/contact-opt-outs` | listContactOptOuts |
 | POST | `/api/v1/patient-engagement/contact-opt-outs` | recordContactOptOut |
 | GET | `/api/v1/patient-engagement/contact-opt-outs/{id}` | getContactOptOut |
@@ -21,9 +38,13 @@ Product slug: `patient-messaging`. 35 operations.
 | GET | `/api/v1/patient-engagement/notifications/{id}/delivery` | getNotificationDelivery |
 | POST | `/api/v1/patient-engagement/notifications/{id}/receipt` | recordNotificationReceipt |
 | GET | `/api/v1/patient-engagement/portal-messages` | listClinicPortalMessages |
+| GET | `/api/v1/patient-engagement/portal-messages/{id}/items/{position}` | openClinicPortalQuotedItem |
 | POST | `/api/v1/patient-engagement/portal-messages/{id}/replies` | replyToPortalMessage |
+| PUT | `/api/v1/patient-engagement/portal-messages/{id}/triage` | triagePortalMessage |
+| GET | `/api/v1/patient-engagement/portal/patients/{patientId}/message-item-types` | listMyPortalQuotableTypes |
 | GET | `/api/v1/patient-engagement/portal/patients/{patientId}/messages` | listMyPortalMessages |
 | POST | `/api/v1/patient-engagement/portal/patients/{patientId}/messages` | sendMyPortalMessage |
+| GET | `/api/v1/patient-engagement/portal/patients/{patientId}/messages/{id}/items/{position}` | openMyPortalQuotedItem |
 | POST | `/api/v1/patient-engagement/portal/patients/{patientId}/messages/{id}/read` | markMyPortalMessageRead |
 | GET | `/api/v1/patient-engagement/portal/patients/{patientId}/notifications` | listMyPortalNotifications |
 | GET | `/api/v1/patient-engagement/secure-comms/escalations` | listEscalations |
@@ -39,6 +60,396 @@ Product slug: `patient-messaging`. 35 operations.
 | POST | `/api/v1/patient-engagement/secure-comms/threads/{id}/closures` | closeSecureThread |
 | GET | `/api/v1/patient-engagement/secure-comms/threads/{id}/messages` | listSecureThreadMessages |
 | POST | `/api/v1/patient-engagement/secure-comms/threads/{id}/messages` | postSecureThreadMessage |
+
+### `GET /api/v1/patient-engagement/clinical-messaging/conversations`
+
+Operation: `listMessagingConversations`  
+Tag: patient_engagement
+
+Roles admin, clinician, triage_nurse, pharmacist, lab_technician, radiographer, cashier (checked before any header or body). The caller's conversations with unread counts, newest activity first. ETag; 304 on If-None-Match (polling, no websockets).
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `cursor` | query | no | string |
+| `limit` | query | no | integer |
+| `If-None-Match` | header | no | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Page | CmConversationPage |
+| 304 | Not modified (ETag matched) |  |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/patient-engagement/clinical-messaging/conversations`
+
+Operation: `createMessagingConversation`  
+Tag: patient_engagement
+
+Roles admin, clinician, triage_nurse, pharmacist, lab_technician, radiographer, cashier (checked before any header or body). direct (get-or-create per pair), group, department, consult (routed to the department's current on-call), care_team (get-or-create per patient/encounter; caller must reach the patient's facility; an EXISTING care team admits only invited members, else 403 unless breakGlassPurpose is given). Members must be messageable staff (400 otherwise).
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `Idempotency-Key` | header | yes | string |
+
+Request body: `CmConversationRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `breakGlassPurpose` | string or null | no |
+| `department` | string or null | no |
+| `encounterId` | string or null | no |
+| `facilityId` | string or null | no |
+| `kind` | string (direct, group, care_team, department, consult) | yes |
+| `members` | array of CmMemberInput | no |
+| `patientId` | string or null | no |
+| `title` | string or null | no |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 201 | Created | CmConversation |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/patient-engagement/clinical-messaging/conversations/{id}`
+
+Operation: `getMessagingConversation`  
+Tag: patient_engagement
+
+Roles admin, clinician, triage_nurse, pharmacist, lab_technician, radiographer, cashier (checked before any header or body). Members only (404 otherwise). ETag = version.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | CmConversation |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/patient-engagement/clinical-messaging/conversations/{id}/members`
+
+Operation: `addMessagingMembers`  
+Tag: patient_engagement
+
+Roles admin, clinician, triage_nurse, pharmacist, lab_technician, radiographer, cashier (checked before any header or body). Members add members (not to direct). If-Match.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+| `If-Match` | header | yes | string |
+
+Request body: `CmMembersRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `includeHistory` | boolean or null | no |
+| `members` | array of CmMemberInput | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | CmConversation |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/patient-engagement/clinical-messaging/conversations/{id}/messages`
+
+Operation: `listMessagingMessages`  
+Tag: patient_engagement
+
+Roles admin, clinician, triage_nurse, pharmacist, lab_technician, radiographer, cashier (checked before any header or body). Newest first; hidden-for-me excluded. beforeSeq pages back, afterSeq polls. ETag; 304 on If-None-Match.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+| `beforeSeq` | query | no | integer (int64) |
+| `afterSeq` | query | no | integer (int64) |
+| `limit` | query | no | integer |
+| `If-None-Match` | header | no | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Page | CmMessagePage |
+| 304 | Not modified (ETag matched) |  |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/patient-engagement/clinical-messaging/conversations/{id}/messages`
+
+Operation: `sendMessagingMessage`  
+Tag: patient_engagement
+
+Roles admin, clinician, triage_nurse, pharmacist, lab_technician, radiographer, cashier (checked before any header or body). Priority routine|urgent|stat; urgent/STAT and consult requests require acknowledgement and escalate to the next on-call after the tenant interval (null = never). Structured templates validated. No free-text orders. Push with a generic key only.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+| `Idempotency-Key` | header | yes | string |
+
+Request body: `CmSendRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `body` | string or null | no |
+| `fields` | object or null | no |
+| `items` | array of CmItemRef | no |
+| `priority` | string (routine, urgent, stat) | no |
+| `template` | string or null (sbar, consult_request, result_notification, handover_note, callback_request, None) | no |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 201 | Sent | CmMessage |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `PUT /api/v1/patient-engagement/clinical-messaging/conversations/{id}/mute`
+
+Operation: `muteMessagingConversation`  
+Tag: patient_engagement
+
+Roles admin, clinician, triage_nurse, pharmacist, lab_technician, radiographer, cashier (checked before any header or body). Per-member mute; urgent and STAT still notify.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+Request body: `CmMuteRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `muted` | boolean | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | CmConversation |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/patient-engagement/clinical-messaging/conversations/{id}/read`
+
+Operation: `markMessagingConversationRead`  
+Tag: patient_engagement
+
+Roles admin, clinician, triage_nurse, pharmacist, lab_technician, radiographer, cashier (checked before any header or body). Read receipts for everything up to now.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | CmReadResult |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/patient-engagement/clinical-messaging/directory`
+
+Operation: `searchMessagingDirectory`  
+Tag: patient_engagement
+
+Roles admin, clinician, triage_nurse, pharmacist, lab_technician, radiographer, cashier (checked before any header or body). Facility/tenant-scoped staff directory (name, staff ID, department, role); staff with a login only; no contact or HR fields.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `q` | query | no | string |
+| `department` | query | no | string |
+| `title` | query | no | string |
+| `limit` | query | no | integer |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | array of CmStaffEntry |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/patient-engagement/clinical-messaging/item-types`
+
+Operation: `listQuotableItemTypes`  
+Tag: patient_engagement
+
+Roles admin, clinician, triage_nurse, pharmacist, lab_technician, radiographer, cashier (checked before any header or body). Item types that can be quoted (registered by their source modules).
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | array of CmItemType |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/patient-engagement/clinical-messaging/messages/{id}/acknowledgements`
+
+Operation: `acknowledgeMessagingMessage`  
+Tag: patient_engagement
+
+Roles admin, clinician, triage_nurse, pharmacist, lab_technician, radiographer, cashier (checked before any header or body). A recipient (not the sender) acknowledges; stops escalation.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | CmMessage |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/patient-engagement/clinical-messaging/messages/{id}/chart-entries`
+
+Operation: `saveMessagingMessageToChart`  
+Tag: patient_engagement
+
+Clinician only: files the message of a patient conversation into the patient's record as a progress-note draft (links back both ways); audited.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+| `Idempotency-Key` | header | yes | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 201 | Saved | CmMessage |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/patient-engagement/clinical-messaging/messages/{id}/hide`
+
+Operation: `hideMessagingMessage`  
+Tag: patient_engagement
+
+Roles admin, clinician, triage_nurse, pharmacist, lab_technician, radiographer, cashier (checked before any header or body). Delete for me: hidden for the caller only; the record is retained (retention, legal hold).
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 204 | Hidden |  |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/patient-engagement/clinical-messaging/messages/{id}/items/{position}`
+
+Operation: `openMessagingQuotedItem`  
+Tag: patient_engagement
+
+Roles admin, clinician, triage_nurse, pharmacist, lab_technician, radiographer, cashier (checked before any header or body). Opens a quoted item, re-authorised for THIS reader by its source module (role, facility, patient). Permitted: live content + sensitive-read audit. Not permitted: generic 'Clinical item' only, denied attempt audited.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+| `position` | path | yes | integer |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | CmOpenedItem |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/patient-engagement/clinical-messaging/on-call`
+
+Operation: `lookupMessagingOnCall`  
+Tag: patient_engagement
+
+Roles admin, clinician, triage_nurse, pharmacist, lab_technician, radiographer, cashier (checked before any header or body). Current clinic-entered on-call (module 74 roster), optionally per department.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `department` | query | no | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | array of CmOnCall |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/patient-engagement/clinical-messaging/settings`
+
+Operation: `getMessagingSettings`  
+Tag: patient_engagement
+
+Roles admin, clinician, triage_nurse, pharmacist, lab_technician, radiographer, cashier (checked before any header or body). Escalation intervals (null = no escalation). ETag = version.
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | CmSettings |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `PUT /api/v1/patient-engagement/clinical-messaging/settings`
+
+Operation: `putMessagingSettings`  
+Tag: patient_engagement
+
+Admin only. Escalation interval in minutes for unacknowledged urgent / STAT messages; null = no escalation. If-Match.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `If-Match` | header | yes | string |
+
+Request body: `CmSettingsRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `statEscalateMinutes` | integer or null | no |
+| `urgentEscalateMinutes` | integer or null | no |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | CmSettings |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
 
 ### `GET /api/v1/patient-engagement/contact-opt-outs`
 
@@ -408,6 +819,25 @@ Admin or clinician: messages patients sent through the portal to the caller's fa
 | 403 | RFC 9457 problem details | ProblemDetail |
 | default | RFC 9457 problem details | ProblemDetail |
 
+### `GET /api/v1/patient-engagement/portal-messages/{id}/items/{position}`
+
+Operation: `openClinicPortalQuotedItem`  
+Tag: patient_engagement
+
+Admin or clinician: opens a quoted item of a portal message of the caller's facilities, re-authorised for the caller by the source module.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+| `position` | path | yes | integer |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | OpenedQuotedItem |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
 ### `POST /api/v1/patient-engagement/portal-messages/{id}/replies`
 
 Operation: `replyToPortalMessage`  
@@ -425,6 +855,7 @@ Request body: `PortalMessageRequest`
 | Field | Type | Required |
 |---|---|---|
 | `body` | string | yes |
+| `items` | array of QuotedItemRef | no |
 | `subject` | string | yes |
 
 | Response | Meaning | Schema |
@@ -434,6 +865,53 @@ Request body: `PortalMessageRequest`
 | 403 | RFC 9457 problem details | ProblemDetail |
 | 404 | RFC 9457 problem details | ProblemDetail |
 | 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `PUT /api/v1/patient-engagement/portal-messages/{id}/triage`
+
+Operation: `triagePortalMessage`  
+Tag: patient_engagement
+
+Admin or clinician: clinician triage of a patient message (status, priority, assignee). If-Match: triage version, 0 before the first triage. Audited.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+| `If-Match` | header | yes | string |
+
+Request body: `PortalTriageRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `assignedActor` | string or null | no |
+| `note` | string or null | no |
+| `priority` | string or null (routine, urgent, stat, None) | no |
+| `status` | string (new, in_review, actioned, closed) | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | PortalMessage |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/patient-engagement/portal/patients/{patientId}/message-item-types`
+
+Operation: `listMyPortalQuotableTypes`  
+Tag: patient_engagement
+
+Role patient only (checked before any header or body); the patient must be linked to the caller's account, otherwise 404. Record types a patient can quote from their own records.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `patientId` | path | yes | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | QuotedItemTypeList |
+| 403 | RFC 9457 problem details | ProblemDetail |
 | default | RFC 9457 problem details | ProblemDetail |
 
 ### `GET /api/v1/patient-engagement/portal/patients/{patientId}/messages`
@@ -474,6 +952,7 @@ Request body: `PortalMessageRequest`
 | Field | Type | Required |
 |---|---|---|
 | `body` | string | yes |
+| `items` | array of QuotedItemRef | no |
 | `subject` | string | yes |
 
 | Response | Meaning | Schema |
@@ -483,6 +962,26 @@ Request body: `PortalMessageRequest`
 | 403 | RFC 9457 problem details | ProblemDetail |
 | 404 | RFC 9457 problem details | ProblemDetail |
 | 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/patient-engagement/portal/patients/{patientId}/messages/{id}/items/{position}`
+
+Operation: `openMyPortalQuotedItem`  
+Tag: patient_engagement
+
+Role patient only (checked before any header or body); the patient must be linked to the caller's account, otherwise 404. Opens a quoted item of one of the patient's own messages, re-authorised as the patient (own linked patient, released data only).
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `patientId` | path | yes | string |
+| `id` | path | yes | string |
+| `position` | path | yes | integer |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | OpenedQuotedItem |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
 | default | RFC 9457 problem details | ProblemDetail |
 
 ### `POST /api/v1/patient-engagement/portal/patients/{patientId}/messages/{id}/read`
