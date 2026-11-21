@@ -110,3 +110,6 @@ SSH from this PC: `ssh -i ~/.ssh/medicabria_vps root@209.74.80.194`. Key login o
 - Maven 3.9.11 at `%LOCALAPPDATA%\Programs\apache-maven-3.9.11\bin`.
 - `python3` (a copy of Python 3.12) and Docker.
 - Worktrees under `E:\medicabria\`: `mobileclinic` (main checkout), `-mainfix`, `-coord`, `-ui`, `-wave1`, `-serverfix`, plus agent worktrees under `mobileclinic\.claude\worktrees\`. An empty stray folder `E:\medicabria\mobileclinic-mainfix\%SystemDrive%` can be deleted.
+
+## 8. The cloud (app) session's own handover
+PR #360, `docs/handover/HANDOVER.md`: its open-PR map and merge order. As of 2026-11-21 it is building `feat/health-chat-attachments` (image/PDF upload, previews, viewer; Flyway V60730-39), `feat/rbac-tightening` (owner-approved access changes) and a CI fix on #356. Read both handovers together.
