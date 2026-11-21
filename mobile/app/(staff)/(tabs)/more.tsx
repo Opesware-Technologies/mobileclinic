@@ -31,6 +31,7 @@ export default function More() {
         {canOpen(roles, 'handover') ? <Row leading={<Avatar icon="swap-horizontal-outline" />} title={flowText(lang, 'handovers')} onPress={() => router.push('/(staff)/handovers')} /> : null}
         {canOpen(roles, 'achievements') ? <Row leading={<Avatar icon="ribbon-outline" />} title={achText(lang, 'title')} onPress={() => router.push('/(staff)/achievements')} /> : null}
         <Row leading={<Avatar icon="notifications-outline" />} title={t('notifications')} onPress={() => router.push('/(staff)/notifications')} />
+        {canOpen(roles, 'nfcTap') ? <Row leading={<Avatar icon="radio-outline" />} title={t('nfcTap')} onPress={() => router.push('/(staff)/nfc')} /> : null}
         {canOpen(roles, 'verifyDocument') ? <Row leading={<Avatar icon="qr-code-outline" />} title={t('verifyDocument')} onPress={() => router.push('/verify')} /> : null}
         <Row last leading={<Avatar icon="sync-outline" />} title={t('sync')} onPress={() => router.push('/sync')} />
       </Section>

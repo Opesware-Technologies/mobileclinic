@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { View } from 'react-native';
+import { Platform, View } from 'react-native';
 import { useApp } from '../AppProvider';
 import { canOpen } from '../auth/roles';
 import { useI18n } from '../i18n';
@@ -9,6 +9,7 @@ import { Avatar, Badge, Empty, KeyValue, NotAvailable, QueryView, ProblemView, R
 import { ApiProblem } from '../api/problem';
 import { bannerFrom, PatientBanner } from './PatientBanner';
 import { Wristband } from './Wristband';
+import { WriteHealthIdTag } from '../nfc/WriteHealthIdTag';
 import { Precautions } from './Precautions';
 import { space } from './theme';
 import { formatDate } from './format';
@@ -58,6 +59,7 @@ export function PatientDetail({ id, page }: { id: string; page?: boolean }) {
       {tab === 'summary' && bn.data ? <IdentityExtras b={bn.data} /> : null}
       {tab === 'summary' && bn.data ? <Precautions patientId={id} /> : null}
       {tab === 'summary' && canOpen(roles, 'wristbandIssue') && bp ? <Wristband patientId={id} /> : null}
+      {tab === 'summary' && canOpen(roles, 'nfcWrite') && bp && Platform.OS !== 'web' ? <WriteHealthIdTag patientId={id} /> : null}
       {tab === 'summary' && p.data ? (
         <>
           <Section title={t('summary')}>

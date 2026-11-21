@@ -122,6 +122,16 @@ export const en = {
   openEmar: 'Open eMAR', eventTime: 'Event time', notGivenConfirmTitle: 'Record dose as not given?', notGivenConfirmMessage: 'The dose will be recorded as not given with the reason below. This cannot be undone from the device.',
   reason_patient_refused: 'Patient refused', reason_clinical_hold: 'Clinical hold', reason_patient_npo: 'Nil by mouth (NPO)', reason_drug_unavailable: 'Drug unavailable', reason_patient_off_unit: 'Patient off unit', reason_adverse_reaction_suspected: 'Suspected adverse reaction', reason_other: 'Other (note required)',
   msg_medication_offline_write_refused: 'Offline medication record needs review',
+  nfcTap: 'Tap patient card', nfcHint: 'Hold the patient’s health ID card against the back of the phone.', nfcScan: 'Scan card',
+  nfcScanning: 'Ready: hold the card near the phone', nfcResolving: 'Checking the card…',
+  nfcUnsupported: 'This device has no NFC reader. Scan the wristband QR code instead.', nfcDisabled: 'NFC is turned off. Turn it on in the phone settings, or scan the wristband.',
+  nfcTimeout: 'No card detected. Try again.', nfcNotHealthTag: 'This card is not an OPES health ID card.',
+  nfcRevoked: 'This card was revoked (reported lost or replaced). Do not use it to identify the patient.', nfcUnknown: 'Card not recognised.',
+  nfcNetworkNotConfigured: 'Valid card, but the patient is not registered here and the OPES Health Network is not connected yet.',
+  nfcNetworkPatient: 'Patient found on the OPES Health Network', nfcNetworkNotStored: 'Shown from the network; nothing is saved to this clinic’s records.',
+  openPatient: 'Open patient', nfcUseCamera: 'Scan wristband instead', nfcTryAgain: 'Scan again',
+  nfcWriteTag: 'Write NFC card', nfcWriteHint: 'Tap “Write NFC card”, then hold a blank NFC card (NTAG) against the phone.',
+  nfcWritten: 'Card written. Any previous card for this patient no longer works.', nfcWriteFailed: 'Could not write the card. Try again.',
 };
 export type StringKey = keyof typeof en;
 
@@ -249,4 +259,14 @@ export const fr: Record<StringKey, string> = {
   openEmar: 'Ouvrir l’eMAR', eventTime: 'Heure de l’acte', notGivenConfirmTitle: 'Enregistrer la dose comme non administrée ?', notGivenConfirmMessage: 'La dose sera enregistrée comme non administrée avec le motif ci-dessous. Impossible d’annuler depuis l’appareil.',
   reason_patient_refused: 'Refus du patient', reason_clinical_hold: 'Suspension clinique', reason_patient_npo: 'À jeun (NPO)', reason_drug_unavailable: 'Médicament indisponible', reason_patient_off_unit: 'Patient absent du service', reason_adverse_reaction_suspected: 'Effet indésirable suspecté', reason_other: 'Autre (note requise)',
   msg_medication_offline_write_refused: 'Enregistrement médicament hors ligne à revoir',
+  nfcTap: 'Carte patient NFC', nfcHint: 'Approchez la carte santé du patient du dos du téléphone.', nfcScan: 'Lire la carte',
+  nfcScanning: 'Prêt : approchez la carte du téléphone', nfcResolving: 'Vérification de la carte…',
+  nfcUnsupported: 'Cet appareil n’a pas de lecteur NFC. Scannez plutôt le QR code du bracelet.', nfcDisabled: 'Le NFC est désactivé. Activez-le dans les réglages du téléphone, ou scannez le bracelet.',
+  nfcTimeout: 'Aucune carte détectée. Réessayez.', nfcNotHealthTag: 'Cette carte n’est pas une carte santé OPES.',
+  nfcRevoked: 'Cette carte a été révoquée (déclarée perdue ou remplacée). Ne l’utilisez pas pour identifier le patient.', nfcUnknown: 'Carte non reconnue.',
+  nfcNetworkNotConfigured: 'Carte valide, mais le patient n’est pas enregistré ici et le réseau OPES Health n’est pas encore connecté.',
+  nfcNetworkPatient: 'Patient trouvé sur le réseau OPES Health', nfcNetworkNotStored: 'Affiché depuis le réseau ; rien n’est enregistré dans le dossier de cette clinique.',
+  openPatient: 'Ouvrir le patient', nfcUseCamera: 'Scanner le bracelet', nfcTryAgain: 'Relire',
+  nfcWriteTag: 'Écrire la carte NFC', nfcWriteHint: 'Touchez « Écrire la carte NFC », puis approchez une carte NFC vierge (NTAG) du téléphone.',
+  nfcWritten: 'Carte écrite. Toute ancienne carte de ce patient ne fonctionne plus.', nfcWriteFailed: 'Impossible d’écrire la carte. Réessayez.',
 };
