@@ -35,6 +35,7 @@ public class WorklistService {
      * Audit actions. The governance vocabulary (CHECK constraint) has no worklist actions yet and is being extended on feat/audit-trail; until then the closest
      * existing action is used and the intent is in the details. Preferred: WORKLIST_START, WORKLIST_COMPLETE, WORKLIST_REASSIGN (and RESULT_ACK for the result ack).
      */
+    // TODO(feat/audit-trail): swap to WORKLIST_START / WORKLIST_COMPLETE / WORKLIST_REASSIGN (and RESULT_ACK) once those actions are on main; not there yet.
     public static final String AUDIT_START = "STATUS_TOGGLED", AUDIT_COMPLETE = "STATUS_TOGGLED", AUDIT_REASSIGN = "STATUS_TOGGLED";
 
     /** What an acknowledgement contributes to the acknowledger's worklist. */
