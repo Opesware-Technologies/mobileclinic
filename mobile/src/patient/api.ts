@@ -6,7 +6,7 @@
  * Server DTOs are normalised into the UI shapes in ./types here, so screens never see wire formats.
  */
 import { newIdempotencyKey, type ApiClient } from '../api/client';
-import { DEMO } from '../demo/demo';
+import { isDemo } from '../demo/demo';
 import { demoClient } from './demo';
 import { flagOf } from './format';
 import type {
@@ -173,7 +173,10 @@ export function payIntentKey(pid: string, b: PayBody): string {
 
 const MAX_PAGES = 10;
 export function createPatientApi(real: ApiClient, payStore: PayIntentStorage = defaultPayStorage()) {
-  const c = DEMO ? demoClient() : real;
+  // a demo can start or end at runtime (login screen): pick the synthetic client per call, never the network while a demo is active
+  let demo: ApiClient | null = null;
+  const pick = (): ApiClient => (isDemo() ? (demo ??= demoClient()) : real);
+  const c = new Proxy({} as ApiClient, { get: (_t, k) => { const v = (pick() as unknown as Record<PropertyKey, unknown>)[k]; return typeof v === 'function' ? (v as (...a: unknown[]) => unknown).bind(pick()) : v; } });
   async function all(path: string): Promise<Raw[]> {
     const out: Raw[] = [];
     let cursor: string | null = null;

@@ -20,7 +20,7 @@ export interface GateInput {
 }
 
 /** Routes reachable while blocked by maintenance / a required update, or signed out. */
-export const SHELL_PUBLIC = ['about', 'help', 'maintenance', 'update', 'session-expired'];
+export const SHELL_PUBLIC = ['about', 'help', 'maintenance', 'update', 'session-expired', 'whats-new'];
 
 export function shellRoute(i: GateInput): string | null {
   const top = i.top ?? '';
