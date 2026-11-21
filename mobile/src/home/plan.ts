@@ -17,7 +17,7 @@ export const PLAN: Record<HomeRole, SectionDef[]> = {
   clinician: [
     S('s_criticalResults', '/(staff)/lab', 'alert-circle-outline', { tile: 'critical_results_unacknowledged', legacy: 'labCritical', severity: 'emergency' }),
     S('s_deteriorating', '/(staff)/queue', 'pulse-outline', { tile: 'early_warning_alerts', severity: 'urgent' }),
-    S('s_myPatients', '/(staff)/worklist/doctor', 'people-outline', { tile: 'worklist_doctor_open', legacy: 'work' }),
+    S('s_myPatients', '/(staff)/ready', 'people-outline', { tile: 'worklist_doctor_open', legacy: 'work' }),
     S('s_urgentChats', '/(staff)/notifications', 'chatbubbles-outline', {}),
     S('s_todayClinic', '/(staff)/queue', 'time-outline', { tile: 'queue_waiting', legacy: 'queue' }),
     S('s_toSign', '/(staff)/(tabs)/inbox', 'create-outline', { tile: 'inbox_unsigned_mine' }),
@@ -55,6 +55,25 @@ export const PLAN: Record<HomeRole, SectionDef[]> = {
     S('s_approvals', '/(staff)/shifts/swaps', 'checkmark-circle-outline', {}),
   ],
 };
+
+/**
+ * The role's work list shown at the top of Home (top rows with patient line, priority chip and age), above the count sections.
+ * triageQueue = waiting tickets by acuity; ready = doctor's triaged patients; otherwise an operations work queue.
+ */
+export type HomeList = 'triageQueue' | 'ready' | 'pharmacy' | 'lab' | 'imaging' | 'cashier';
+export const HOME_LIST: Record<HomeRole, HomeList | null> = {
+  clinician: 'ready', triage_nurse: 'triageQueue', pharmacist: 'pharmacy', pharmacy_assistant: 'pharmacy', lab_technician: 'lab',
+  radiographer: 'imaging', cashier: 'cashier', admin: null,
+};
+export const HOME_LIST_ROWS = 5;
+/** The home list when the role can use it in this workspace (queue screen for the triage list, the work queue otherwise). */
+export function homeList(role: HomeRole | null, canQueue: boolean, queues: readonly string[]): HomeList | null {
+  const l = role ? HOME_LIST[role] : null;
+  if (!l) return null;
+  if (l === 'triageQueue') return canQueue ? l : null;
+  if (l === 'ready') return queues.includes('doctor') ? l : null;
+  return queues.includes(l) ? l : null;
+}
 
 export function homeRole(roles: readonly AppRole[]): HomeRole | null {
   for (const r of ['clinician', 'triage_nurse', 'pharmacist', 'pharmacy_assistant', 'lab_technician', 'radiographer', 'cashier', 'admin'] as const) if (roles.includes(r)) return r;

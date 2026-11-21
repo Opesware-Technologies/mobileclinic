@@ -173,6 +173,20 @@ const routes: [RegExp, () => unknown][] = [
     { id: 't1', token: 'A12', patientId: 'p1', patientName: 'Amina Test', servicePointCode: 'TRIAGE', status: 'waiting', waitMinutes: 14, targetState: 'WITHIN', version: 1 },
     { id: 't2', token: 'A13', patientId: 'p2', patientName: 'Jean Exemple', servicePointCode: 'TRIAGE', status: 'waiting', waitMinutes: 41, targetState: 'EXCEEDED', version: 2 },
     { id: 't3', token: 'A10', patientId: 'p3', patientName: 'Grace Placeholder', servicePointCode: 'TRIAGE', status: 'called', waitMinutes: 3, version: 4 },
+    // server shape (TicketView): flattened by normTicket; triaged STAT in the doctor queue below, so it sorts first
+    { ticket: { id: 't4', tokenLabel: 'A09', patientId: 'p4', servicePointCode: 'CONSULT-1', status: 'WAITING', checkedInAt: iso(55), version: 3 }, currentWaitMinutes: 9, targetMinutes: 30, targetState: 'WITHIN' },
+  ], nextCursor: null })],
+  [/patient-queue\/service-points$/, () => [
+    { code: 'TRIAGE', nameEn: 'Triage (demo)', nameFr: 'Tri (démo)', active: true, version: 1 },
+    { code: 'CONSULT-1', nameEn: 'Consultation room 1 (demo)', nameFr: 'Salle de consultation 1 (démo)', active: true, version: 1 },
+    { code: 'CONSULT-2', nameEn: 'Consultation room 2 (demo)', nameFr: 'Salle de consultation 2 (démo)', active: true, version: 1 },
+    { code: 'LAB', nameEn: 'Laboratory (demo)', nameFr: 'Laboratoire (démo)', active: true, version: 1 },
+  ]],
+  // doctor queue: created by the server when a pre-consult is saved (priority from the stored acuity); synthetic
+  [/queues\/doctor$/, () => ({ items: [
+    { id: 'wd1', queue: 'doctor', patientId: 'p2', patientName: 'Jean Exemple', refType: 'preconsult', refId: 'pc2', title: 'Consultation: triage completed', priority: 'urgent', status: 'open', createdAt: iso(20), version: 1, detail: { acuity: 'urgent' } },
+    { id: 'wd2', queue: 'doctor', patientId: 'p4', patientName: 'Esther Fictive', refType: 'preconsult', refId: 'pc4', title: 'Consultation: triage completed', priority: 'stat', status: 'open', createdAt: iso(9), version: 1, detail: { acuity: 'emergency' } },
+    { id: 'wd3', queue: 'doctor', patientId: 'p5', patientName: 'Paul Modèle', refType: 'preconsult', refId: 'pc5', title: 'Consultation: triage completed', priority: 'routine', status: 'open', createdAt: iso(45), version: 1 },
   ], nextCursor: null })],
   [/emar\/orders\//, () => ({ order: { id: 'o1', patientId: 'p2', drugCode: 'DEMO-AMOX', drugName: 'Amoxicillin (demo)', drugClass: 'antibiotic', doseValue: 500, doseUnit: 'mg', route: 'oral', timeCritical: false }, tasks: [] })],
   [/emar\/administrations/, () => [

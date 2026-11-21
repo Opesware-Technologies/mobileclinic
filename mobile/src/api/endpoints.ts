@@ -9,6 +9,7 @@ import type {
   TicketAction, TriageRequest, WorkItem,
 } from './types';
 import type { WorkQueue } from '../auth/roles';
+import { normTicket, type ServicePoint } from '../flow/logic';
 
 const e = encodeURIComponent;
 
@@ -20,6 +21,7 @@ export const paths = {
   encounter: (id: string) => `/api/v1/outpatient-clinical/encounters/${e(id)}`,
   vitalsHistory: (patientId: string) => `/api/v1/outpatient-clinical/patients/${e(patientId)}/vitals-history`,
   tickets: '/api/v1/outpatient-clinical/patient-queue/tickets',
+  servicePoints: '/api/v1/outpatient-clinical/patient-queue/service-points',
   ticketTransition: (id: string) => `/api/v1/outpatient-clinical/patient-queue/tickets/${e(id)}/transitions`,
   nursingPreconsults: '/api/v1/outpatient-clinical/nursing/preconsults',
   emarTasks: '/api/v1/orders-medication/emar/administrations',
@@ -108,9 +110,14 @@ export function endpoints(c: ApiClient) {
     getEncounter: (id: string) => c.get<Encounter>(paths.encounter(id)),
     vitalsHistory: (patientId: string) => c.get<Page<VitalsHistoryPoint>>(paths.vitalsHistory(patientId), { limit: 20 }),
 
-    tickets: (q: { facilityId?: string; status?: string } = {}) => c.get<Page<QueueTicket>>(paths.tickets, { ...q, limit: 50 }),
-    transitionTicket: (id: string, action: TicketAction, version: number) =>
-      c.post<QueueTicket>(paths.ticketTransition(id), { action }, { ifMatch: version }),
+    // the server sends TicketView {ticket, currentWaitMinutes, targetState}; normTicket flattens it (and passes flat demo rows through)
+    tickets: async (q: { facilityId?: string; status?: string; servicePointCode?: string; patientId?: string } = {}) => {
+      const p = await c.get<Page<unknown>>(paths.tickets, { ...q, limit: 50 });
+      return { ...p, items: (p.items ?? []).map(normTicket) } as Page<QueueTicket>;
+    },
+    servicePoints: () => c.get<ServicePoint[]>(paths.servicePoints),
+    transitionTicket: async (id: string, action: TicketAction, version: number, servicePointCode?: string) =>
+      normTicket(await c.post<unknown>(paths.ticketTransition(id), servicePointCode ? { action, servicePointCode } : { action }, { ifMatch: version })),
 
     emarDue: (dueBefore: string) => c.get<EmarTask[]>(paths.emarTasks, { status: 'scheduled', dueBefore, limit: 100 }),
     emarOrder: (id: string) => c.get<EmarOrderWithTasks>(paths.emarOrder(id)),

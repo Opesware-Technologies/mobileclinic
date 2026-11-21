@@ -13,7 +13,7 @@ export function tileRoute(key: string): Href | null {
   if (key.startsWith('lab_orders_') || key === 'critical_results_unacknowledged') return '/(staff)/lab';
   if (key === 'worklist_lab_open') return '/(staff)/worklist/lab';
   if (key.startsWith('worklist_pharmacy')) return '/(staff)/pharmacy';
-  if (key === 'worklist_doctor_open') return '/(staff)/worklist/doctor';
+  if (key === 'worklist_doctor_open') return '/(staff)/ready';
   if (key === 'inbox_unsigned_mine') return '/(staff)/(tabs)/inbox';
   return null;
 }

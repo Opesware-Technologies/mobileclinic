@@ -1,6 +1,7 @@
 import { Stack } from 'expo-router';
 import { useI18n } from '../../src/i18n';
 import { notifText } from '../../src/notifications/strings';
+import { flowT } from '../../src/flow/strings';
 import { stackOptions } from '../../src/ui/nav';
 
 export default function StaffLayout() {
@@ -21,6 +22,7 @@ export default function StaffLayout() {
       <Stack.Screen name="worklist/[queue]" options={{ title: t('worklist') }} />
       <Stack.Screen name="scan" options={{ title: t('scanWristband'), presentation: 'modal' }} />
       <Stack.Screen name="queue" options={{ title: t('queueTitle') }} />
+      <Stack.Screen name="ready" options={{ title: flowT(lang, 'readyTitle') }} />
       <Stack.Screen name="notifications" options={{ title: t('notifications') }} />
       <Stack.Screen name="notifications-sent" options={{ title: notifText(lang, 'sentToPatients') }} />
     </Stack>

@@ -5,7 +5,7 @@ import { useApp } from '../../../src/AppProvider';
 import { canOpen, canSee, ROLE_LABELS, primaryRole, workQueuesFor, type ScreenId } from '../../../src/auth/roles';
 import { useI18n } from '../../../src/i18n';
 import { AlertStrip } from '../../../src/home/AlertStrip';
-import { alertStrip, homeRole, PLAN, resolveSections, type ServerAlert, type Tile } from '../../../src/home/plan';
+import { alertStrip, HOME_LIST_ROWS, homeList, homeRole, PLAN, resolveSections, type ServerAlert, type Tile } from '../../../src/home/plan';
 import { useHt } from '../../../src/home/strings';
 import { Avatar, Badge, Empty, Hero, HeroPill, Row, Screen, Section } from '../../../src/ui/components';
 import { TodayShiftTile } from '../../../src/shifts/ui';
@@ -15,6 +15,9 @@ import { useFacilityNames } from '../../../src/shell/hooks';
 import { flowText } from '../../../src/flows/strings';
 import { useWorkspace } from '../../../src/workspace/hooks';
 import { orderHome } from '../../../src/workspace/logic';
+import { useFt } from '../../../src/flow/strings';
+import { QueuePreview, ReadyList } from '../../../src/flow/ui';
+import { Worklist } from '../../../src/ui/Worklist';
 
 /**
  * Role home: pinned Emergency / Urgent alert strip, then the role's ordered sections (empty ones collapsed), today's shift and quick actions.
@@ -46,6 +49,8 @@ export default function Dashboard() {
   const inv = useQuery({ queryKey: ['invoices', 'issued'], queryFn: () => ep.invoices('issued'), enabled: roles.includes('cashier') });
   const refetchAll = () => { [dash, feed, queue, emar, lab, work, inv].forEach((q) => q.refetch()); };
 
+  const list = homeList(hr, can('queue'), workQueuesFor(roles, ws));
+  const { f: fl } = useFt();
   const labOpen = lab.data?.items.filter((o) => o.status !== 'completed' && o.status !== 'cancelled').length;
   const { shown } = resolveSections(hr ? orderHome(PLAN[hr], ws) : [], dash.data?.tiles as Tile[] | undefined, {
     queue: queue.data?.items.length, breaches: queue.data?.items.filter((x) => x.targetState === 'EXCEEDED').length,
@@ -62,6 +67,10 @@ export default function Dashboard() {
       onRefresh={refetchAll} refreshing={false} footer>
       <AlertStrip alerts={alerts} />
       <SyncBanner />
+      {/* P1-1: the role's actual work first (top rows with patient, priority chip and age), count sections below */}
+      {list === 'triageQueue' ? <QueuePreview limit={HOME_LIST_ROWS} />
+        : list === 'ready' ? <ReadyList limit={HOME_LIST_ROWS} />
+        : list ? <Worklist queue={list} title={`${fl('myWork')} · ${fl(`q_${list}`)}`} limit={HOME_LIST_ROWS} onOpen={list === 'pharmacy' && can('pharmacyQueue') ? () => router.push('/(staff)/pharmacy') : undefined} /> : null}
       {shown.length ? (
         <Section>
           {shown.map((s, i) => (
