@@ -7,7 +7,7 @@ import { AppState as RNAppState } from 'react-native';
 import { useApp } from '../AppProvider';
 import { toProblemInfo } from '../api/problem';
 import { experienceFor } from '../auth/roles';
-import { DEMO } from '../demo/demo';
+import { isDemo } from '../demo/demo';
 import { shellApi } from './api';
 import type { Consent } from './gate';
 import { hasOnboarded, markOnboarded, type Audience } from './onboarding';
@@ -61,7 +61,7 @@ export function useOnboarded(a: Audience | null): boolean | null {
   useEffect(() => {
     if (!a || seen[a] !== undefined) return;
     // demo/UI audit builds start on the home screens
-    (DEMO ? Promise.resolve(true) : hasOnboarded(AsyncStorage, a)).then((x) => { if (seen[a] === undefined) { seen[a] = x; emit(); } });
+    (isDemo() ? Promise.resolve(true) : hasOnboarded(AsyncStorage, a)).then((x) => { if (seen[a] === undefined) { seen[a] = x; emit(); } });
   }, [a]);
   return a ? (v ?? null) : null;
 }
