@@ -54,6 +54,8 @@ const SCREENS = [
   ['triage_nurse', '/help/report'], ['triage_nurse', '/maintenance'], ['triage_nurse', '/update'], ['triage_nurse', '/session-expired'],
   ['triage_nurse', '/handovers'], ['triage_nurse', '/handover/h1'], ['triage_nurse', '/handover/new?patientId=p2'], ['clinician', '/progress-note?patientId=p2'],
   ['clinician', '/notification/n1'], ['clinician', '/inbox-task/i1'], ['admin', '/notifications'], ['triage_nurse', '/sync-item/q1'],
+  // continue on another device
+  ['clinician', '/pair'], ['clinician', '/linked-devices'], ['clinician', '/progress-note?noteId=pn1'], ['clinician', '/encounter/e1'],
 ];
 const VIEWPORTS = [[320, 640], [360, 760], [390, 844], [430, 932], [844, 390], [768, 1024], [1024, 1366], [1366, 1024]];
 const langs = (process.env.AUDIT_LANGS ?? 'en,fr').split(',');

@@ -245,7 +245,9 @@ public class HandoffService implements DeviceLinkLookup {
             var prior = idempotency.find(ctx.tenantId(), idempotencyKey);
             if (prior.isPresent()) {
                 if (!prior.get().requestHash().equals(hash)) throw new Failure(Kind.IDEMPOTENCY_CONFLICT, "Idempotency-Key reused with a different request");
-                return ownTransfer(ctx, prior.get().resultId());
+                Transfer replay = ownTransfer(ctx, prior.get().resultId());
+                if (!ctx.canAccessFacility(replay.facilityId())) throw new Failure(Kind.FACILITY_FORBIDDEN, "facility not allowed");   // D521
+                return replay;
             }
             Instant now = now();
             Link l = ownLink(ctx, in.linkId());

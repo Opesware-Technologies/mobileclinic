@@ -22,6 +22,7 @@ CREATE TABLE outpatient_clinical.clinical_draft (
     PRIMARY KEY (tenant_id, kind, id),
     CONSTRAINT clinical_draft_lease_complete CHECK ((lease_link_id IS NULL) = (lease_expires_at IS NULL) AND (lease_link_id IS NULL) = (lease_device IS NULL))
 );
+CREATE INDEX clinical_draft_patient_idx ON outpatient_clinical.clinical_draft (tenant_id, patient_id, created_at DESC, id DESC);
 CREATE INDEX clinical_draft_owner_idx ON outpatient_clinical.clinical_draft (tenant_id, owner_actor, created_at DESC, id DESC);
 SELECT platform.enable_tenant_rls('outpatient_clinical.clinical_draft');
 GRANT SELECT, INSERT, UPDATE ON outpatient_clinical.clinical_draft TO opes_app;

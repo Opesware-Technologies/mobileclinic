@@ -78,7 +78,7 @@ export function ContinueOnPcSheet({ visible, onClose, type, step, beforeSend }: 
 export function EditingBanner({ holder, onTakeOver, busy }: { holder: string; onTakeOver: () => void; busy?: boolean }) {
   const { h } = useHo();
   return (
-    <View accessibilityRole="alert" style={{ borderWidth: 1, borderColor: colors.warning, backgroundColor: colors.warningBg, borderRadius: radius.m, padding: space.m, gap: space.s }}>
+    <View accessibilityRole="alert" style={{ borderWidth: 1, borderColor: colors.warning, backgroundColor: colors.white, borderRadius: radius.m, padding: space.m, gap: space.s }}>
       <View style={{ flexDirection: 'row', gap: space.s, alignItems: 'center' }}>
         <Ionicons name="desktop-outline" size={20} color={colors.warning} />
         <T variant="label" style={{ flex: 1 }}>{h('nowEditingOn', { device: holder })}</T>
