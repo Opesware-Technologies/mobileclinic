@@ -26727,6 +26727,70 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/workforce/my-achievements": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * getMyAchievements
+         * @description Flag api.mobile_practitioner (default OFF => 404). The role check runs before any header, path or body validation. admin|clinician|triage_nurse|pharmacist|lab_technician|radiographer|cashier|accountant|hr_payroll (every staff role; self only, no parameter names another person). Counts only of records attributed to the caller (actor columns) in each module, via read-only ports; current period (week|month|quarter|year in the clinic time zone) vs the previous full period; distinct patients as one aggregate number; streak; milestones with templated EN/FR thank-you messages.
+         */
+        get: operations["getMyAchievements"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/workforce/my-achievements/shares": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * listMyAchievementShares
+         * @description Flag api.mobile_practitioner (default OFF => 404). The role check runs before any header, path or body validation. admin|clinician|triage_nurse|pharmacist|lab_technician|radiographer|cashier|accountant|hr_payroll (every staff role; self only, no parameter names another person). The caller's own share cards, newest first (max 50).
+         */
+        get: operations["listMyAchievementShares"];
+        put?: never;
+        /**
+         * createMyAchievementShare
+         * @description Flag api.mobile_practitioner (default OFF => 404). The role check runs before any header, path or body validation. admin|clinician|triage_nurse|pharmacist|lab_technician|radiographer|cashier|accountant|hr_payroll (every staff role; self only, no parameter names another person). Freezes 1-6 of the caller's counts (recomputed by the server) with display name, role/department, optional staff number and organisation name under a signed code for the QR (https://medicabria.com/verify/achievement/<code>). No patient data. Audited; Idempotency-Key required.
+         */
+        post: operations["createMyAchievementShare"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/workforce/my-achievements/shares/{id}/revocation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * revokeMyAchievementShare
+         * @description Flag api.mobile_practitioner (default OFF => 404). The role check runs before any header, path or body validation. admin|clinician|triage_nurse|pharmacist|lab_technician|radiographer|cashier|accountant|hr_payroll (every staff role; self only, no parameter names another person). The owner revokes their card (404 for anyone else's); If-Match = version (412); 409 when already revoked. The public verification then answers revoked. Audited.
+         */
+        post: operations["revokeMyAchievementShare"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/sync/push": {
         parameters: {
             query?: never;
@@ -43177,6 +43241,120 @@ export interface components {
         };
         ProgressNoteList: {
             items: components["schemas"]["ProgressNote"][];
+        };
+        AchievementMetric: {
+            /** @description Stable metric key, e.g. vitals.temperature */
+            key: string;
+            /** @enum {string} */
+            kind: "action" | "detail" | "patients";
+            roles: string[];
+            /** @description Data source schema.table.actor_column */
+            source: string;
+            /** Format: int64 */
+            count: number;
+            /** Format: int64 */
+            previousCount: number;
+        };
+        AchievementSummary: {
+            /** Format: date-time */
+            generatedAt: string;
+            zone: string;
+            period: {
+                /** @enum {string} */
+                key: "week" | "month" | "quarter" | "year";
+                /** Format: date-time */
+                from: string;
+                /** Format: date-time */
+                to: string;
+                /** Format: date-time */
+                previousFrom: string;
+                /** Format: date-time */
+                previousTo: string;
+            };
+            roles: string[];
+            staff?: {
+                displayName?: string;
+                roleLabel?: string | null;
+                department?: string | null;
+                staffNumber?: string | null;
+            } | null;
+            metrics: components["schemas"]["AchievementMetric"][];
+            /**
+             * Format: int64
+             * @description Aggregate count only
+             */
+            distinctPatients: number;
+            /** Format: int64 */
+            previousDistinctPatients: number;
+            /** Format: int64 */
+            tasks: number;
+            /** Format: int64 */
+            previousTasks: number;
+            streak: {
+                currentDays: number;
+                activeDaysInPeriod: number;
+            };
+            milestones: {
+                /** @enum {string} */
+                kind: "patients" | "tasks" | "streak";
+                /** Format: int64 */
+                threshold: number;
+                reachedInPeriod: boolean;
+                message: {
+                    en: string;
+                    fr: string;
+                };
+            }[];
+            thankYou: {
+                en: string;
+                fr: string;
+            };
+        };
+        AchievementShareRequest: {
+            /** @enum {string} */
+            period?: "week" | "month" | "quarter" | "year";
+            metricKeys: string[];
+            includeStaffNumber?: boolean;
+            includeOrganisation?: boolean;
+            /** @description Only used when no staff record is linked to the login (then nameVerified is false) */
+            displayName?: string | null;
+        };
+        AchievementShare: {
+            id: string;
+            code: string;
+            verificationUrl: string;
+            displayName: string;
+            nameVerified: boolean;
+            roleLabel?: string | null;
+            department?: string | null;
+            staffNumber?: string | null;
+            organisationName?: string | null;
+            period: string;
+            /** Format: date-time */
+            periodFrom: string;
+            /** Format: date-time */
+            periodTo: string;
+            zone: string;
+            metrics: {
+                key: string;
+                /** Format: int64 */
+                count: number;
+            }[];
+            message: {
+                en: string;
+                fr: string;
+            };
+            /** Format: date-time */
+            createdAt: string;
+            /** @enum {string} */
+            status: "active" | "revoked";
+            /** Format: date-time */
+            revokedAt?: string | null;
+            /** Format: int64 */
+            version: number;
+        };
+        AchievementShareList: {
+            items: components["schemas"]["AchievementShare"][];
         };
         SyncChange: {
             opId: string;
@@ -92877,6 +93055,117 @@ export interface operations {
             409: components["responses"]["Problem"];
             412: components["responses"]["Problem"];
             422: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getMyAchievements: {
+        parameters: {
+            query?: {
+                period?: "week" | "month" | "quarter" | "year";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Summary */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AchievementSummary"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    listMyAchievementShares: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Shares */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AchievementShareList"];
+                };
+            };
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    createMyAchievementShare: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AchievementShareRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AchievementShare"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            422: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    revokeMyAchievementShare: {
+        parameters: {
+            query?: never;
+            header: {
+                "If-Match": number;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Revoked */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AchievementShare"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            412: components["responses"]["Problem"];
             default: components["responses"]["Problem"];
         };
     };

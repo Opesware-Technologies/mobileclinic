@@ -22,7 +22,7 @@ import tools.jackson.databind.json.JsonMapper;
 class StaffContractTest {
     private static Set<String> implemented() {
         Set<String> routes = new TreeSet<>();
-        for (Class<?> c : new Class<?>[] {StaffEmployeesController.class, com.opeshealth.workforce.api.StaffCredentialsController.class, PayslipsController.class, StaffShiftsController.class, com.opeshealth.workforce.api.PayConfigController.class, com.opeshealth.workforce.api.MigrationController.class, com.opeshealth.workforce.api.ShiftMigrationController.class, com.opeshealth.workforce.api.PayrollSummaryController.class, com.opeshealth.workforce.api.PayrollRunsController.class, com.opeshealth.workforce.api.PayslipAdjustmentsController.class, com.opeshealth.workforce.api.StaffProfilesController.class, com.opeshealth.workforce.api.MyShiftsController.class}) {
+        for (Class<?> c : new Class<?>[] {StaffEmployeesController.class, com.opeshealth.workforce.api.StaffCredentialsController.class, PayslipsController.class, StaffShiftsController.class, com.opeshealth.workforce.api.PayConfigController.class, com.opeshealth.workforce.api.MigrationController.class, com.opeshealth.workforce.api.ShiftMigrationController.class, com.opeshealth.workforce.api.PayrollSummaryController.class, com.opeshealth.workforce.api.PayrollRunsController.class, com.opeshealth.workforce.api.PayslipAdjustmentsController.class, com.opeshealth.workforce.api.StaffProfilesController.class, com.opeshealth.workforce.api.MyShiftsController.class, com.opeshealth.workforce.api.achievements.MyAchievementsController.class}) {
             String base = c.getAnnotation(RequestMapping.class).value()[0];
             for (Method m : c.getDeclaredMethods()) {
                 if (m.getAnnotation(GetMapping.class) != null) routes.add("GET " + join(base, m.getAnnotation(GetMapping.class).value()));
@@ -47,7 +47,7 @@ class StaffContractTest {
             }
         }
         assertThat(implemented()).containsExactlyInAnyOrderElementsOf(declared);
-        assertThat(declared).hasSize(97);   // + 14 staff ID / staff profile operations (V60580-V60581); + the 27 My shifts operations (V60590); + 8 payroll-run and 3 payslip-adjustment operations (V60420);+ payslip submission and rejection (maker-checker, V60410);+ the 6 staff-credential register operations (D1390); + the 4 pay-change maker-checker operations (D1090); + the legacy-export importers (5C, 6E shifts); + the 12 salary-configuration operations and the payslip pay-source read (D830-D839, intentional contract extension)
+        assertThat(declared).hasSize(101);   // + the 4 my-achievements operations (self only, V60600); + 14 staff ID / staff profile operations (V60580-V60581); + the 27 My shifts operations (V60590); + 8 payroll-run and 3 payslip-adjustment operations (V60420);+ payslip submission and rejection (maker-checker, V60410);+ the 6 staff-credential register operations (D1390); + the 4 pay-change maker-checker operations (D1090); + the legacy-export importers (5C, 6E shifts); + the 12 salary-configuration operations and the payslip pay-source read (D830-D839, intentional contract extension)
         for (String create : new String[] {"/api/v1/workforce/staff-employees", "/api/v1/workforce/payslips", "/api/v1/workforce/staff-shifts"}) {
             assertThat(spec.at("/paths/" + create.replace("/", "~1") + "/post").toString()).as(create).contains("IdempotencyKeyRequired");
         }
