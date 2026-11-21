@@ -691,6 +691,8 @@ Envelope fields: `eventId`, `tenantId`, `facilityId`, `eventType`, `schemaVersio
 
 | Event type | Aggregate | Schema version |
 |---|---|---|
+| `workforce.achievement_share.created` | achievement_share | 1 |
+| `workforce.achievement_share.revoked` | achievement_share | 1 |
 | `workforce.employee.offboarded` | staff_employee | 1 |
 | `workforce.employee.onboarded` | staff_employee | 1 |
 | `workforce.employee.updated` | staff_employee | 1 |

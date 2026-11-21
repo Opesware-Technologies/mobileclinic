@@ -19,9 +19,49 @@ import org.springframework.jdbc.core.RowMapper;
 
 /** JdbcTemplate adapter; every statement filters by tenant explicitly AND runs under forced RLS. */
 public class JdbcPortalInboxRepository implements Repository {
-    private static final String M = "id, facility_id, patient_id, direction, subject, body, in_reply_to, sent_at, read_at";
+    private static final String M = "id, facility_id, patient_id, direction, subject, body, in_reply_to, sent_at, read_at,"
+            + " (select string_agg(r.position || '|' || r.label, chr(31) order by r.position) from patient_engagement.portal_message_ref r where r.tenant_id = portal_message.tenant_id and r.message_id = portal_message.id) as refs,"
+            + " (select concat_ws(chr(31), tr.status, tr.priority, coalesce(tr.assigned_actor, ''), coalesce(tr.note, ''), tr.triaged_by, to_char(tr.triaged_at at time zone 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS.US\"Z\"'), tr.version) from patient_engagement.portal_message_triage tr"
+            + "   where tr.tenant_id = portal_message.tenant_id and tr.message_id = portal_message.id) as triage";
     private static final RowMapper<Message> MAP = (rs, i) -> new Message(rs.getString("id"), rs.getString("facility_id"), rs.getString("patient_id"), rs.getString("direction"), rs.getString("subject"), rs.getString("body"),
-            rs.getString("in_reply_to"), inst(rs, "sent_at"), inst(rs, "read_at"));
+            rs.getString("in_reply_to"), inst(rs, "sent_at"), inst(rs, "read_at"), refs(rs.getString("refs")), triage(rs.getString("triage")));
+
+    private static List<com.opeshealth.patient_engagement.application.PortalInboxService.ItemRef> refs(String s) {
+        if (s == null || s.isEmpty()) return List.of();
+        List<com.opeshealth.patient_engagement.application.PortalInboxService.ItemRef> out = new ArrayList<>();
+        for (String part : s.split("\u001f")) { int k = part.indexOf('|'); out.add(new com.opeshealth.patient_engagement.application.PortalInboxService.ItemRef(Integer.parseInt(part.substring(0, k)), part.substring(k + 1))); }
+        return out;
+    }
+
+    private static com.opeshealth.patient_engagement.application.PortalInboxService.Triage triage(String s) {
+        if (s == null) return null;
+        String[] f = s.split("\u001f", -1);
+        return new com.opeshealth.patient_engagement.application.PortalInboxService.Triage(f[0], f[1], f[2].isEmpty() ? null : f[2], f[3].isEmpty() ? null : f[3], f[4],
+                Instant.parse(f[5]), Integer.parseInt(f[6]));
+    }
+
+    @Override
+    public void insertRefs(String t, String messageId, List<com.opeshealth.patient_engagement.application.messaging.QuotedItems.Ref> refs) {
+        for (int i = 0; i < refs.size(); i++) {
+            var r = refs.get(i);
+            jdbc.update("insert into patient_engagement.portal_message_ref (tenant_id, message_id, position, item_type, item_id, item_version, label) values (?,?,?,?,?,?,?)", t, messageId, i, r.type(), r.id(), r.version(), r.label());
+        }
+    }
+
+    @Override
+    public Optional<com.opeshealth.patient_engagement.application.messaging.QuotedItems.Ref> ref(String t, String messageId, int position) {
+        return jdbc.query("select item_type, item_id, item_version, label from patient_engagement.portal_message_ref where tenant_id = ? and message_id = ? and position = ?",
+                (rs, i) -> new com.opeshealth.patient_engagement.application.messaging.QuotedItems.Ref(rs.getString(1), rs.getString(2), rs.getString(3), rs.getString(4)), t, messageId, position).stream().findFirst();
+    }
+
+    @Override
+    public boolean upsertTriage(String t, String messageId, com.opeshealth.patient_engagement.application.PortalInboxService.Triage tr, int expectedVersion) {
+        if (expectedVersion == 0)
+            return jdbc.update("insert into patient_engagement.portal_message_triage (tenant_id, message_id, status, priority, assigned_actor, note, triaged_by, triaged_at, version) values (?,?,?,?,?,?,?,?,1) on conflict do nothing",
+                    t, messageId, tr.status(), tr.priority(), tr.assignedActor(), tr.note(), tr.triagedBy(), Timestamp.from(tr.triagedAt())) == 1;
+        return jdbc.update("update patient_engagement.portal_message_triage set status = ?, priority = ?, assigned_actor = ?, note = ?, triaged_by = ?, triaged_at = ?, version = version + 1"
+                + " where tenant_id = ? and message_id = ? and version = ?", tr.status(), tr.priority(), tr.assignedActor(), tr.note(), tr.triagedBy(), Timestamp.from(tr.triagedAt()), t, messageId, expectedVersion) == 1;
+    }
     private final JdbcTemplate jdbc;
 
     public JdbcPortalInboxRepository(JdbcTemplate jdbc) { this.jdbc = jdbc; }

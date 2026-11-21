@@ -17,8 +17,11 @@ import { toProblemInfo } from './api/problem';
 import { biometric, secureStore } from './auth/platform';
 import { createSession, type Session, type SessionUser } from './auth/session';
 import { createTokenEndpoint, keycloakEndpoints } from './auth/oidc';
+import { brokerTokenEndpoint, createNativeAuthApi } from './auth/native/api';
+import { routingTokenEndpoint } from './auth/native/routing';
 import { API_BASE_URL, KEYCLOAK_CLIENT_ID, KEYCLOAK_ISSUER } from './config';
-import { DEMO, demoFetch, demoRole, demoTokens } from './demo/demo';
+import { DEMO, demoAwareFetch, demoAwareTokens, demoRole, demoTokens, endDemo, isDemo, startDemo, useDemoActive } from './demo/demo';
+import { DemoBanner } from './demo/DemoBanner';
 import { I18nProvider, translate, type Lang } from './i18n';
 import { createEncryptedStorage } from './offline/encryptedStorage';
 import { createSessionGuard, queueEntry, queueKeyName } from './auth/sessionGuard';
@@ -28,14 +31,22 @@ import { deviceId as loadDeviceId, expoPushToken, registerPush, unregisterLocalP
 import * as Application from 'expo-application';
 import { newIdempotencyKey } from './api/client';
 
-const fetchImpl: typeof fetch = DEMO ? demoFetch : (...a) => fetch(...a);
+/** While a demo is active (build-time or started from the login screen) every request is answered on-device by demoFetch. */
+export const fetchImpl: typeof fetch = demoAwareFetch((...a) => fetch(...a));
+
+/** Native sign-in broker (POST /api/v1/auth/native/*); also refreshes/revokes the tokens it issued. */
+export const nativeAuth = createNativeAuthApi(API_BASE_URL, fetchImpl);
+
+/** Starts an on-device demo session as `role` (login screen "Try a demo"). Never contacts the server. */
+export async function startDemoSession(role: string) {
+  startDemo(role);
+  await session.completeLogin(demoTokens());
+}
 
 export const session: Session = createSession({
   store: secureStore,
   biometric,
-  tokens: DEMO
-    ? { refresh: async () => demoTokens(), revoke: async () => undefined }
-    : createTokenEndpoint(keycloakEndpoints(KEYCLOAK_ISSUER), KEYCLOAK_CLIENT_ID, fetchImpl),
+  tokens: demoAwareTokens(routingTokenEndpoint(brokerTokenEndpoint(nativeAuth), createTokenEndpoint(keycloakEndpoints(KEYCLOAK_ISSUER), KEYCLOAK_CLIENT_ID, fetchImpl), KEYCLOAK_CLIENT_ID)),
   prompts: { unlock: 'Medicabria' },
 });
 
@@ -127,6 +138,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [appState, setAppState] = useState<AppStateStatus>((AppState.currentState as AppStateStatus | null) ?? 'active');
   const lastActive = useRef(0);
   const authInProgress = useRef(false);
+  const demoActive = useDemoActive();
 
   const deviceLang: Lang = getLocales()[0]?.languageCode === 'fr' ? 'fr' : 'en';
   const lang: Lang = prefs.language ?? deviceLang;
@@ -168,7 +180,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   // push registration once per sign-in (staff roles only; skipped without an EAS project id or permission)
   useEffect(() => {
-    if (status !== 'signedIn' || !user || DEMO) return;
+    if (status !== 'signedIn' || !user || isDemo()) return;
     registerPush({ ep, store: secureStore, random: newIdempotencyKey, getToken: expoPushToken, platform: Platform.OS, appVersion: Application.nativeApplicationVersion }, user.roles)
       .catch(() => undefined);
   }, [status, user?.subject]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -181,11 +193,11 @@ export function AppProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     touch();
     const iv = setInterval(() => {
-      if (session.getStatus() === 'signedIn' && !DEMO && Date.now() - lastActive.current > session.getPrefs().autoLockMinutes * 60_000) session.lock();
+      if (session.getStatus() === 'signedIn' && !isDemo() && Date.now() - lastActive.current > session.getPrefs().autoLockMinutes * 60_000) session.lock();
     }, 15_000);
     const sub = AppState.addEventListener('change', (s) => {
       setAppState(s);
-      if (s === 'background' && !authInProgress.current && !DEMO) session.lock();
+      if (s === 'background' && !authInProgress.current && !isDemo()) session.lock();
       if (s === 'active') touch();
     });
     return () => { clearInterval(iv); sub.remove(); };
@@ -194,13 +206,16 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const signOut = useCallback(async (opts?: { discardUnsynced?: boolean }) => {
     const subject = session.getUser()?.subject ?? session.getPrefs().lastSubject;
     const st = session.getStatus();
+    const demo = isDemo();
     const serverPush = () => unregisterPush({ ep, store: secureStore }); // needs a token: before revoke
-    if (st === 'signedIn' && !DEMO) await serverPush();
-    if (st === 'locked') await session.endLockedSession(DEMO ? undefined : serverPush);
+    if (st === 'signedIn' && !demo) await serverPush();
+    if (st === 'locked') await session.endLockedSession(demo ? undefined : serverPush);
     else await session.logout();
-    if (!DEMO) await unregisterLocalPush().catch(() => undefined); // always: the old OS token stops delivering to this device
+    if (!demo) await unregisterLocalPush().catch(() => undefined); // always: the old OS token stops delivering to this device
     await writeQueue.setOwner(null);
-    if (opts?.discardUnsynced === true && subject) await queueStore.forget(queueEntry(subject)); // explicit, confirmed discard only
+    // demo writes are synthetic: always dropped; real ones only on an explicit, confirmed discard
+    if ((demo || opts?.discardUnsynced === true) && subject) await queueStore.forget(queueEntry(subject));
+    endDemo();
     await guard.settled();
     queryClient.clear();
     await persister.removeClient();
@@ -223,8 +238,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
       <I18nProvider lang={lang}>
         <Ctx.Provider value={value}>
           <View style={{ flex: 1 }} onStartShouldSetResponderCapture={() => { touch(); return false; }}>
-            {children}
-            {privacyCover(appState) && !DEMO ? (
+            {demoActive ? <DemoBanner lang={lang}>{children}</DemoBanner> : children}
+            {privacyCover(appState) && !demoActive ? (
               <View testID="privacy-cover" accessibilityLabel={translate(lang, 'privacyCover')}
                 style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center' }}>
                 <Image source={require('../assets/icon.png')} style={{ width: 96, height: 96, borderRadius: 22 }} accessibilityIgnoresInvertColors />

@@ -5955,6 +5955,223 @@
         "summary": "replyToPortalMessage"
       }
     },
+    "/api/v1/patient-engagement/portal/patients/{patientId}/messages/{id}/items/{position}": {
+      "get": {
+        "tags": [
+          "patient_engagement"
+        ],
+        "operationId": "openMyPortalQuotedItem",
+        "x-opes-product": "patient-messaging",
+        "description": "Role patient only (checked before any header or body); the patient must be linked to the caller's account, otherwise 404. Opens a quoted item of one of the patient's own messages, re-authorised as the patient (own linked patient, released data only).",
+        "parameters": [
+          {
+            "name": "patientId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "position",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OpenedQuotedItem"
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "openMyPortalQuotedItem"
+      }
+    },
+    "/api/v1/patient-engagement/portal/patients/{patientId}/message-item-types": {
+      "get": {
+        "tags": [
+          "patient_engagement"
+        ],
+        "operationId": "listMyPortalQuotableTypes",
+        "x-opes-product": "patient-messaging",
+        "description": "Role patient only (checked before any header or body); the patient must be linked to the caller's account, otherwise 404. Record types a patient can quote from their own records.",
+        "parameters": [
+          {
+            "name": "patientId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/QuotedItemTypeList"
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "listMyPortalQuotableTypes"
+      }
+    },
+    "/api/v1/patient-engagement/portal-messages/{id}/items/{position}": {
+      "get": {
+        "tags": [
+          "patient_engagement"
+        ],
+        "operationId": "openClinicPortalQuotedItem",
+        "x-opes-product": "patient-messaging",
+        "description": "Admin or clinician: opens a quoted item of a portal message of the caller's facilities, re-authorised for the caller by the source module.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "position",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OpenedQuotedItem"
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "openClinicPortalQuotedItem"
+      }
+    },
+    "/api/v1/patient-engagement/portal-messages/{id}/triage": {
+      "put": {
+        "tags": [
+          "patient_engagement"
+        ],
+        "operationId": "triagePortalMessage",
+        "x-opes-product": "patient-messaging",
+        "description": "Admin or clinician: clinician triage of a patient message (status, priority, assignee). If-Match: triage version, 0 before the first triage. Audited.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PortalMessage"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PortalTriageRequest"
+              }
+            }
+          }
+        },
+        "summary": "triagePortalMessage"
+      }
+    },
     "/api/v1/revenue-cycle/invoices": {
       "get": {
         "tags": [
@@ -10102,6 +10319,923 @@
           }
         },
         "summary": "acknowledgeEscalation"
+      }
+    },
+    "/api/v1/patient-engagement/clinical-messaging/directory": {
+      "get": {
+        "tags": [
+          "patient_engagement"
+        ],
+        "operationId": "searchMessagingDirectory",
+        "x-opes-product": "patient-messaging",
+        "description": "Roles admin, clinician, triage_nurse, pharmacist, lab_technician, radiographer, cashier (checked before any header or body). Facility/tenant-scoped staff directory (name, staff ID, department, role); staff with a login only; no contact or HR fields.",
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "department",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "title",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/Limit"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/CmStaffEntry"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "searchMessagingDirectory"
+      }
+    },
+    "/api/v1/patient-engagement/clinical-messaging/on-call": {
+      "get": {
+        "tags": [
+          "patient_engagement"
+        ],
+        "operationId": "lookupMessagingOnCall",
+        "x-opes-product": "patient-messaging",
+        "description": "Roles admin, clinician, triage_nurse, pharmacist, lab_technician, radiographer, cashier (checked before any header or body). Current clinic-entered on-call (module 74 roster), optionally per department.",
+        "parameters": [
+          {
+            "name": "department",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/CmOnCall"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "lookupMessagingOnCall"
+      }
+    },
+    "/api/v1/patient-engagement/clinical-messaging/item-types": {
+      "get": {
+        "tags": [
+          "patient_engagement"
+        ],
+        "operationId": "listQuotableItemTypes",
+        "x-opes-product": "patient-messaging",
+        "description": "Roles admin, clinician, triage_nurse, pharmacist, lab_technician, radiographer, cashier (checked before any header or body). Item types that can be quoted (registered by their source modules).",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/CmItemType"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "listQuotableItemTypes"
+      }
+    },
+    "/api/v1/patient-engagement/clinical-messaging/conversations": {
+      "get": {
+        "tags": [
+          "patient_engagement"
+        ],
+        "operationId": "listMessagingConversations",
+        "x-opes-product": "patient-messaging",
+        "description": "Roles admin, clinician, triage_nurse, pharmacist, lab_technician, radiographer, cashier (checked before any header or body). The caller's conversations with unread counts, newest activity first. ETag; 304 on If-None-Match (polling, no websockets).",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Cursor"
+          },
+          {
+            "$ref": "#/components/parameters/Limit"
+          },
+          {
+            "name": "If-None-Match",
+            "in": "header",
+            "schema": {
+              "type": "string"
+            },
+            "description": "Polling: 304 when unchanged"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Page",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CmConversationPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "304": {
+            "description": "Not modified (ETag matched)"
+          }
+        },
+        "summary": "listMessagingConversations"
+      },
+      "post": {
+        "tags": [
+          "patient_engagement"
+        ],
+        "operationId": "createMessagingConversation",
+        "x-opes-product": "patient-messaging",
+        "description": "Roles admin, clinician, triage_nurse, pharmacist, lab_technician, radiographer, cashier (checked before any header or body). direct (get-or-create per pair), group, department, consult (routed to the department's current on-call), care_team (get-or-create per patient/encounter; caller must reach the patient's facility; an EXISTING care team admits only invited members, else 403 unless breakGlassPurpose is given). Members must be messageable staff (400 otherwise).",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdempotencyKeyRequired"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CmConversationRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CmConversation"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "createMessagingConversation"
+      }
+    },
+    "/api/v1/patient-engagement/clinical-messaging/conversations/{id}": {
+      "get": {
+        "tags": [
+          "patient_engagement"
+        ],
+        "operationId": "getMessagingConversation",
+        "x-opes-product": "patient-messaging",
+        "description": "Roles admin, clinician, triage_nurse, pharmacist, lab_technician, radiographer, cashier (checked before any header or body). Members only (404 otherwise). ETag = version.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CmConversation"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "getMessagingConversation"
+      }
+    },
+    "/api/v1/patient-engagement/clinical-messaging/conversations/{id}/members": {
+      "post": {
+        "tags": [
+          "patient_engagement"
+        ],
+        "operationId": "addMessagingMembers",
+        "x-opes-product": "patient-messaging",
+        "description": "Roles admin, clinician, triage_nurse, pharmacist, lab_technician, radiographer, cashier (checked before any header or body). Members add members (not to direct). If-Match.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Version (optimistic concurrency)"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CmMembersRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CmConversation"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "addMessagingMembers"
+      }
+    },
+    "/api/v1/patient-engagement/clinical-messaging/conversations/{id}/mute": {
+      "put": {
+        "tags": [
+          "patient_engagement"
+        ],
+        "operationId": "muteMessagingConversation",
+        "x-opes-product": "patient-messaging",
+        "description": "Roles admin, clinician, triage_nurse, pharmacist, lab_technician, radiographer, cashier (checked before any header or body). Per-member mute; urgent and STAT still notify.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CmMuteRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CmConversation"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "muteMessagingConversation"
+      }
+    },
+    "/api/v1/patient-engagement/clinical-messaging/conversations/{id}/read": {
+      "post": {
+        "tags": [
+          "patient_engagement"
+        ],
+        "operationId": "markMessagingConversationRead",
+        "x-opes-product": "patient-messaging",
+        "description": "Roles admin, clinician, triage_nurse, pharmacist, lab_technician, radiographer, cashier (checked before any header or body). Read receipts for everything up to now.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CmReadResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "markMessagingConversationRead"
+      }
+    },
+    "/api/v1/patient-engagement/clinical-messaging/conversations/{id}/messages": {
+      "get": {
+        "tags": [
+          "patient_engagement"
+        ],
+        "operationId": "listMessagingMessages",
+        "x-opes-product": "patient-messaging",
+        "description": "Roles admin, clinician, triage_nurse, pharmacist, lab_technician, radiographer, cashier (checked before any header or body). Newest first; hidden-for-me excluded. beforeSeq pages back, afterSeq polls. ETag; 304 on If-None-Match.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "beforeSeq",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          },
+          {
+            "name": "afterSeq",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/Limit"
+          },
+          {
+            "name": "If-None-Match",
+            "in": "header",
+            "schema": {
+              "type": "string"
+            },
+            "description": "Polling: 304 when unchanged"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Page",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CmMessagePage"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "304": {
+            "description": "Not modified (ETag matched)"
+          }
+        },
+        "summary": "listMessagingMessages"
+      },
+      "post": {
+        "tags": [
+          "patient_engagement"
+        ],
+        "operationId": "sendMessagingMessage",
+        "x-opes-product": "patient-messaging",
+        "description": "Roles admin, clinician, triage_nurse, pharmacist, lab_technician, radiographer, cashier (checked before any header or body). Priority routine|urgent|stat; urgent/STAT and consult requests require acknowledgement and escalate to the next on-call after the tenant interval (null = never). Structured templates validated. No free-text orders. Push with a generic key only.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/IdempotencyKeyRequired"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CmSendRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Sent",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CmMessage"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "sendMessagingMessage"
+      }
+    },
+    "/api/v1/patient-engagement/clinical-messaging/messages/{id}/acknowledgements": {
+      "post": {
+        "tags": [
+          "patient_engagement"
+        ],
+        "operationId": "acknowledgeMessagingMessage",
+        "x-opes-product": "patient-messaging",
+        "description": "Roles admin, clinician, triage_nurse, pharmacist, lab_technician, radiographer, cashier (checked before any header or body). A recipient (not the sender) acknowledges; stops escalation.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CmMessage"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "acknowledgeMessagingMessage"
+      }
+    },
+    "/api/v1/patient-engagement/clinical-messaging/messages/{id}/hide": {
+      "post": {
+        "tags": [
+          "patient_engagement"
+        ],
+        "operationId": "hideMessagingMessage",
+        "x-opes-product": "patient-messaging",
+        "description": "Roles admin, clinician, triage_nurse, pharmacist, lab_technician, radiographer, cashier (checked before any header or body). Delete for me: hidden for the caller only; the record is retained (retention, legal hold).",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Hidden"
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "hideMessagingMessage"
+      }
+    },
+    "/api/v1/patient-engagement/clinical-messaging/messages/{id}/items/{position}": {
+      "get": {
+        "tags": [
+          "patient_engagement"
+        ],
+        "operationId": "openMessagingQuotedItem",
+        "x-opes-product": "patient-messaging",
+        "description": "Roles admin, clinician, triage_nurse, pharmacist, lab_technician, radiographer, cashier (checked before any header or body). Opens a quoted item, re-authorised for THIS reader by its source module (role, facility, patient). Permitted: live content + sensitive-read audit. Not permitted: generic 'Clinical item' only, denied attempt audited.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "position",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CmOpenedItem"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "openMessagingQuotedItem"
+      }
+    },
+    "/api/v1/patient-engagement/clinical-messaging/messages/{id}/chart-entries": {
+      "post": {
+        "tags": [
+          "patient_engagement"
+        ],
+        "operationId": "saveMessagingMessageToChart",
+        "x-opes-product": "patient-messaging",
+        "description": "Clinician only: files the message of a patient conversation into the patient's record as a progress-note draft (links back both ways); audited.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/IdempotencyKeyRequired"
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Saved",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CmMessage"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "saveMessagingMessageToChart"
+      }
+    },
+    "/api/v1/patient-engagement/clinical-messaging/settings": {
+      "get": {
+        "tags": [
+          "patient_engagement"
+        ],
+        "operationId": "getMessagingSettings",
+        "x-opes-product": "patient-messaging",
+        "description": "Roles admin, clinician, triage_nurse, pharmacist, lab_technician, radiographer, cashier (checked before any header or body). Escalation intervals (null = no escalation). ETag = version.",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CmSettings"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "getMessagingSettings"
+      },
+      "put": {
+        "tags": [
+          "patient_engagement"
+        ],
+        "operationId": "putMessagingSettings",
+        "x-opes-product": "patient-messaging",
+        "description": "Admin only. Escalation interval in minutes for unacknowledged urgent / STAT messages; null = no escalation. If-Match.",
+        "parameters": [
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Version (optimistic concurrency)"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CmSettingsRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CmSettings"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "putMessagingSettings"
       }
     },
     "/api/v1/governance/generated-documents": {
@@ -90339,6 +91473,203 @@
         "summary": "signProgressNote"
       }
     },
+    "/api/v1/workforce/my-achievements": {
+      "get": {
+        "tags": [
+          "mobile_practitioner"
+        ],
+        "x-opes-product": "hr-payroll",
+        "operationId": "getMyAchievements",
+        "description": "Flag api.mobile_practitioner (default OFF => 404). The role check runs before any header, path or body validation. admin|clinician|triage_nurse|pharmacist|lab_technician|radiographer|cashier|accountant|hr_payroll (every staff role; self only, no parameter names another person). Counts only of records attributed to the caller (actor columns) in each module, via read-only ports; current period (week|month|quarter|year in the clinic time zone) vs the previous full period; distinct patients as one aggregate number; streak; milestones with templated EN/FR thank-you messages.",
+        "parameters": [
+          {
+            "name": "period",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "week",
+                "month",
+                "quarter",
+                "year"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Summary",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AchievementSummary"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "getMyAchievements"
+      }
+    },
+    "/api/v1/workforce/my-achievements/shares": {
+      "get": {
+        "tags": [
+          "mobile_practitioner"
+        ],
+        "x-opes-product": "hr-payroll",
+        "operationId": "listMyAchievementShares",
+        "description": "Flag api.mobile_practitioner (default OFF => 404). The role check runs before any header, path or body validation. admin|clinician|triage_nurse|pharmacist|lab_technician|radiographer|cashier|accountant|hr_payroll (every staff role; self only, no parameter names another person). The caller's own share cards, newest first (max 50).",
+        "responses": {
+          "200": {
+            "description": "Shares",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AchievementShareList"
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "listMyAchievementShares"
+      },
+      "post": {
+        "tags": [
+          "mobile_practitioner"
+        ],
+        "x-opes-product": "hr-payroll",
+        "operationId": "createMyAchievementShare",
+        "description": "Flag api.mobile_practitioner (default OFF => 404). The role check runs before any header, path or body validation. admin|clinician|triage_nurse|pharmacist|lab_technician|radiographer|cashier|accountant|hr_payroll (every staff role; self only, no parameter names another person). Freezes 1-6 of the caller's counts (recomputed by the server) with display name, role/department, optional staff number and organisation name under a signed code for the QR (https://medicabria.com/verify/achievement/<code>). No patient data. Audited; Idempotency-Key required.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdempotencyKeyRequired"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AchievementShareRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AchievementShare"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "422": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "createMyAchievementShare"
+      }
+    },
+    "/api/v1/workforce/my-achievements/shares/{id}/revocation": {
+      "post": {
+        "tags": [
+          "mobile_practitioner"
+        ],
+        "x-opes-product": "hr-payroll",
+        "operationId": "revokeMyAchievementShare",
+        "description": "Flag api.mobile_practitioner (default OFF => 404). The role check runs before any header, path or body validation. admin|clinician|triage_nurse|pharmacist|lab_technician|radiographer|cashier|accountant|hr_payroll (every staff role; self only, no parameter names another person). The owner revokes their card (404 for anyone else's); If-Match = version (412); 409 when already revoked. The public verification then answers revoked. Audited.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "maxLength": 120
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Revoked",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AchievementShare"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "412": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "revokeMyAchievementShare"
+      }
+    },
     "/api/v1/platform/workspace": {
       "get": {
         "tags": [
@@ -95961,6 +97292,71 @@
               "null"
             ],
             "format": "date-time"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "position",
+                "label"
+              ],
+              "properties": {
+                "position": {
+                  "type": "integer"
+                },
+                "label": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "triage": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "status": {
+                "type": "string",
+                "enum": [
+                  "new",
+                  "in_review",
+                  "actioned",
+                  "closed"
+                ]
+              },
+              "priority": {
+                "type": "string",
+                "enum": [
+                  "routine",
+                  "urgent",
+                  "stat"
+                ]
+              },
+              "assignedActor": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "note": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "triagedBy": {
+                "type": "string"
+              },
+              "triagedAt": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "version": {
+                "type": "integer"
+              }
+            }
           }
         }
       },
@@ -95980,6 +97376,14 @@
             "type": "string",
             "minLength": 1,
             "maxLength": 4000
+          },
+          "items": {
+            "type": "array",
+            "maxItems": 5,
+            "items": {
+              "$ref": "#/components/schemas/QuotedItemRef"
+            },
+            "description": "Quoted in-app items (references only). Patient: own released records; staff: items the sender can read, of this patient, portal-visible types."
           }
         }
       },
@@ -96021,6 +97425,147 @@
               "null"
             ]
           }
+        }
+      },
+      "QuotedItemRef": {
+        "type": "object",
+        "required": [
+          "type",
+          "id"
+        ],
+        "properties": {
+          "type": {
+            "type": "string",
+            "maxLength": 40
+          },
+          "id": {
+            "type": "string",
+            "maxLength": 300
+          }
+        }
+      },
+      "OpenedQuotedItem": {
+        "type": "object",
+        "required": [
+          "cleared",
+          "label"
+        ],
+        "properties": {
+          "cleared": {
+            "type": "boolean"
+          },
+          "type": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "label": {
+            "type": "string",
+            "description": "Generic 'Clinical item' when not cleared"
+          },
+          "id": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "quotedVersion": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "currentVersion": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "changedSinceQuoted": {
+            "type": [
+              "boolean",
+              "null"
+            ]
+          },
+          "title": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "content": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "additionalProperties": true
+          }
+        },
+        "description": "A quoted item opened by its reader. Not cleared: only the generic label, the denied attempt is audited."
+      },
+      "PortalTriageRequest": {
+        "type": "object",
+        "required": [
+          "status"
+        ],
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "new",
+              "in_review",
+              "actioned",
+              "closed"
+            ]
+          },
+          "priority": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "routine",
+              "urgent",
+              "stat",
+              null
+            ]
+          },
+          "assignedActor": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 120
+          },
+          "note": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 300
+          }
+        }
+      },
+      "QuotedItemType": {
+        "type": "object",
+        "required": [
+          "type",
+          "label"
+        ],
+        "properties": {
+          "type": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          }
+        }
+      },
+      "QuotedItemTypeList": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/QuotedItemType"
         }
       },
       "InvoiceLineRequest": {
@@ -99645,6 +101190,787 @@
               "string",
               "null"
             ]
+          }
+        }
+      },
+      "CmMember": {
+        "type": "object",
+        "required": [
+          "actorId",
+          "displayName"
+        ],
+        "properties": {
+          "actorId": {
+            "type": "string"
+          },
+          "displayName": {
+            "type": "string"
+          },
+          "joinedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "joinedReason": {
+            "type": "string",
+            "enum": [
+              "creator",
+              "added",
+              "care_team",
+              "on_call",
+              "escalation",
+              "break_glass"
+            ]
+          },
+          "muted": {
+            "type": "boolean"
+          },
+          "historyFrom": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "null = sees the whole history; otherwise only messages sent from then on"
+          }
+        }
+      },
+      "CmMemberInput": {
+        "type": "object",
+        "required": [
+          "actorId"
+        ],
+        "properties": {
+          "actorId": {
+            "type": "string",
+            "maxLength": 120
+          },
+          "displayName": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 200
+          }
+        }
+      },
+      "CmOnCall": {
+        "type": "object",
+        "required": [
+          "id",
+          "roleLabel",
+          "staffActor",
+          "staffName"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "facilityId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "roleLabel": {
+            "type": "string"
+          },
+          "staffActor": {
+            "type": "string"
+          },
+          "staffName": {
+            "type": "string"
+          },
+          "startsAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "endsAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "CmConversationRequest": {
+        "type": "object",
+        "required": [
+          "kind"
+        ],
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "direct",
+              "group",
+              "care_team",
+              "department",
+              "consult"
+            ]
+          },
+          "title": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 200
+          },
+          "facilityId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "patientId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "encounterId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "department": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 120
+          },
+          "members": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CmMemberInput"
+            }
+          },
+          "breakGlassPurpose": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "minLength": 10,
+            "maxLength": 500,
+            "description": "care_team only: emergency access to an existing care team you were not invited to; recorded, audited and alerted to every member"
+          }
+        }
+      },
+      "CmConversation": {
+        "type": "object",
+        "required": [
+          "id",
+          "kind",
+          "title",
+          "version",
+          "members"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "facilityId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "kind": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "patientId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "encounterId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "department": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "createdBy": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "lastMessageAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "version": {
+            "type": "integer"
+          },
+          "muted": {
+            "type": "boolean"
+          },
+          "members": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CmMember"
+            }
+          },
+          "routedTo": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CmOnCall"
+            }
+          }
+        }
+      },
+      "CmConversationSummary": {
+        "type": "object",
+        "required": [
+          "id",
+          "kind",
+          "title",
+          "unread"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "patientId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "department": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "lastMessageAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "unread": {
+            "type": "integer"
+          },
+          "unreadUrgent": {
+            "type": "integer"
+          },
+          "muted": {
+            "type": "boolean"
+          },
+          "lastSenderName": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "lastPriority": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "CmConversationPage": {
+        "type": "object",
+        "required": [
+          "items",
+          "totalUnread"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CmConversationSummary"
+            }
+          },
+          "nextCursor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "totalUnread": {
+            "type": "integer"
+          }
+        }
+      },
+      "CmMembersRequest": {
+        "type": "object",
+        "required": [
+          "members"
+        ],
+        "properties": {
+          "members": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CmMemberInput"
+            }
+          },
+          "includeHistory": {
+            "type": [
+              "boolean",
+              "null"
+            ],
+            "description": "Invited members also see earlier messages (default false)"
+          }
+        }
+      },
+      "CmMuteRequest": {
+        "type": "object",
+        "required": [
+          "muted"
+        ],
+        "properties": {
+          "muted": {
+            "type": "boolean"
+          }
+        }
+      },
+      "CmItemRef": {
+        "type": "object",
+        "required": [
+          "type",
+          "id"
+        ],
+        "properties": {
+          "type": {
+            "type": "string",
+            "maxLength": 40
+          },
+          "id": {
+            "type": "string",
+            "maxLength": 300
+          }
+        }
+      },
+      "CmSendRequest": {
+        "type": "object",
+        "properties": {
+          "body": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 4000
+          },
+          "priority": {
+            "type": "string",
+            "enum": [
+              "routine",
+              "urgent",
+              "stat"
+            ]
+          },
+          "template": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "sbar",
+              "consult_request",
+              "result_notification",
+              "handover_note",
+              "callback_request",
+              null
+            ]
+          },
+          "fields": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "additionalProperties": {
+              "type": "string",
+              "maxLength": 2000
+            }
+          },
+          "items": {
+            "type": "array",
+            "maxItems": 5,
+            "items": {
+              "$ref": "#/components/schemas/CmItemRef"
+            },
+            "description": "Quoted in-app items: the SENDER must be able to read each now; only the reference is stored"
+          }
+        }
+      },
+      "CmAck": {
+        "type": "object",
+        "required": [
+          "actorId",
+          "name",
+          "ackAt"
+        ],
+        "properties": {
+          "actorId": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "ackAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "CmMessage": {
+        "type": "object",
+        "required": [
+          "id",
+          "conversationId",
+          "seq",
+          "senderActor",
+          "kind",
+          "priority",
+          "requiresAck",
+          "sentAt",
+          "items"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "conversationId": {
+            "type": "string"
+          },
+          "seq": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "senderActor": {
+            "type": "string"
+          },
+          "senderName": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "user",
+              "system"
+            ]
+          },
+          "body": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "priority": {
+            "type": "string",
+            "enum": [
+              "routine",
+              "urgent",
+              "stat"
+            ]
+          },
+          "template": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "fields": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "additionalProperties": {
+              "type": "string"
+            }
+          },
+          "requiresAck": {
+            "type": "boolean"
+          },
+          "sentAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "mine": {
+            "type": "boolean"
+          },
+          "readCount": {
+            "type": "integer"
+          },
+          "acks": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CmAck"
+            }
+          },
+          "myReadAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "myAckAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "escalated": {
+            "type": "boolean"
+          },
+          "chartedNoteId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "chartedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "position",
+                "label"
+              ],
+              "properties": {
+                "position": {
+                  "type": "integer"
+                },
+                "label": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      },
+      "CmMessagePage": {
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CmMessage"
+            }
+          },
+          "oldestSeq": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64"
+          },
+          "newestSeq": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64"
+          }
+        }
+      },
+      "CmOpenedItem": {
+        "type": "object",
+        "required": [
+          "cleared",
+          "label"
+        ],
+        "properties": {
+          "cleared": {
+            "type": "boolean"
+          },
+          "type": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "label": {
+            "type": "string"
+          },
+          "id": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "quotedVersion": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "currentVersion": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "changedSinceQuoted": {
+            "type": [
+              "boolean",
+              "null"
+            ]
+          },
+          "title": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "content": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "additionalProperties": true
+          }
+        }
+      },
+      "CmStaffEntry": {
+        "type": "object",
+        "required": [
+          "actorId",
+          "displayName"
+        ],
+        "properties": {
+          "actorId": {
+            "type": "string"
+          },
+          "displayName": {
+            "type": "string"
+          },
+          "title": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "department": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "staffNumber": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "facilityId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "CmItemType": {
+        "type": "object",
+        "required": [
+          "type",
+          "label"
+        ],
+        "properties": {
+          "type": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          }
+        }
+      },
+      "CmSettings": {
+        "type": "object",
+        "required": [
+          "version"
+        ],
+        "properties": {
+          "urgentEscalateMinutes": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "statEscalateMinutes": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "updatedBy": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "updatedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "version": {
+            "type": "integer"
+          }
+        }
+      },
+      "CmSettingsRequest": {
+        "type": "object",
+        "properties": {
+          "urgentEscalateMinutes": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 1,
+            "maximum": 1440
+          },
+          "statEscalateMinutes": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 1,
+            "maximum": 1440
+          }
+        }
+      },
+      "CmReadResult": {
+        "type": "object",
+        "required": [
+          "marked"
+        ],
+        "properties": {
+          "marked": {
+            "type": "integer"
           }
         }
       },
@@ -150690,6 +153016,429 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/ProgressNote"
+            }
+          }
+        }
+      },
+      "AchievementMetric": {
+        "type": "object",
+        "required": [
+          "key",
+          "kind",
+          "roles",
+          "source",
+          "count",
+          "previousCount"
+        ],
+        "properties": {
+          "key": {
+            "type": "string",
+            "description": "Stable metric key, e.g. vitals.temperature"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "action",
+              "detail",
+              "patients"
+            ]
+          },
+          "roles": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "source": {
+            "type": "string",
+            "description": "Data source schema.table.actor_column"
+          },
+          "count": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "previousCount": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "AchievementSummary": {
+        "type": "object",
+        "required": [
+          "generatedAt",
+          "zone",
+          "period",
+          "roles",
+          "metrics",
+          "distinctPatients",
+          "previousDistinctPatients",
+          "tasks",
+          "previousTasks",
+          "streak",
+          "milestones",
+          "thankYou"
+        ],
+        "properties": {
+          "generatedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "zone": {
+            "type": "string"
+          },
+          "period": {
+            "type": "object",
+            "required": [
+              "key",
+              "from",
+              "to",
+              "previousFrom",
+              "previousTo"
+            ],
+            "properties": {
+              "key": {
+                "type": "string",
+                "enum": [
+                  "week",
+                  "month",
+                  "quarter",
+                  "year"
+                ]
+              },
+              "from": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "to": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "previousFrom": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "previousTo": {
+                "type": "string",
+                "format": "date-time"
+              }
+            }
+          },
+          "roles": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "staff": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "displayName": {
+                "type": "string"
+              },
+              "roleLabel": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "department": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "staffNumber": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            }
+          },
+          "metrics": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AchievementMetric"
+            }
+          },
+          "distinctPatients": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Aggregate count only"
+          },
+          "previousDistinctPatients": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "tasks": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "previousTasks": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "streak": {
+            "type": "object",
+            "required": [
+              "currentDays",
+              "activeDaysInPeriod"
+            ],
+            "properties": {
+              "currentDays": {
+                "type": "integer"
+              },
+              "activeDaysInPeriod": {
+                "type": "integer"
+              }
+            }
+          },
+          "milestones": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "kind",
+                "threshold",
+                "reachedInPeriod",
+                "message"
+              ],
+              "properties": {
+                "kind": {
+                  "type": "string",
+                  "enum": [
+                    "patients",
+                    "tasks",
+                    "streak"
+                  ]
+                },
+                "threshold": {
+                  "type": "integer",
+                  "format": "int64"
+                },
+                "reachedInPeriod": {
+                  "type": "boolean"
+                },
+                "message": {
+                  "type": "object",
+                  "required": [
+                    "en",
+                    "fr"
+                  ],
+                  "properties": {
+                    "en": {
+                      "type": "string"
+                    },
+                    "fr": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "thankYou": {
+            "type": "object",
+            "required": [
+              "en",
+              "fr"
+            ],
+            "properties": {
+              "en": {
+                "type": "string"
+              },
+              "fr": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      },
+      "AchievementShareRequest": {
+        "type": "object",
+        "required": [
+          "metricKeys"
+        ],
+        "properties": {
+          "period": {
+            "type": "string",
+            "enum": [
+              "week",
+              "month",
+              "quarter",
+              "year"
+            ]
+          },
+          "metricKeys": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "maxLength": 60
+            },
+            "minItems": 1,
+            "maxItems": 6
+          },
+          "includeStaffNumber": {
+            "type": "boolean"
+          },
+          "includeOrganisation": {
+            "type": "boolean"
+          },
+          "displayName": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 200,
+            "description": "Only used when no staff record is linked to the login (then nameVerified is false)"
+          }
+        }
+      },
+      "AchievementShare": {
+        "type": "object",
+        "required": [
+          "id",
+          "code",
+          "verificationUrl",
+          "displayName",
+          "nameVerified",
+          "period",
+          "periodFrom",
+          "periodTo",
+          "zone",
+          "metrics",
+          "message",
+          "createdAt",
+          "status",
+          "version"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "code": {
+            "type": "string",
+            "pattern": "^[A-Z2-7]{20}$"
+          },
+          "verificationUrl": {
+            "type": "string"
+          },
+          "displayName": {
+            "type": "string"
+          },
+          "nameVerified": {
+            "type": "boolean"
+          },
+          "roleLabel": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "department": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "staffNumber": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "organisationName": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "period": {
+            "type": "string"
+          },
+          "periodFrom": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "periodTo": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "zone": {
+            "type": "string"
+          },
+          "metrics": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "key",
+                "count"
+              ],
+              "properties": {
+                "key": {
+                  "type": "string"
+                },
+                "count": {
+                  "type": "integer",
+                  "format": "int64"
+                }
+              }
+            }
+          },
+          "message": {
+            "type": "object",
+            "required": [
+              "en",
+              "fr"
+            ],
+            "properties": {
+              "en": {
+                "type": "string"
+              },
+              "fr": {
+                "type": "string"
+              }
+            }
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "active",
+              "revoked"
+            ]
+          },
+          "revokedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "version": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "AchievementShareList": {
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AchievementShare"
             }
           }
         }

@@ -6,7 +6,7 @@
  * Server DTOs are normalised into the UI shapes in ./types here, so screens never see wire formats.
  */
 import { newIdempotencyKey, type ApiClient } from '../api/client';
-import { DEMO } from '../demo/demo';
+import { isDemo } from '../demo/demo';
 import { demoClient } from './demo';
 import { flagOf } from './format';
 import type {
@@ -128,7 +128,8 @@ export function normDocument(r: Raw): PortalDocument {
 }
 export function normMessage(r: Raw): Message {
   const outgoing = r.direction === 'patient_to_clinic';
-  return { id: String(r.id), subject: String(r.subject ?? ''), body: String(r.body ?? ''), sentAt: String(r.sentAt ?? ''), outgoing, from: outgoing ? 'You' : 'Care team', read: outgoing || !!r.readAt, inReplyTo: str(r.inReplyTo) };
+  return { id: String(r.id), subject: String(r.subject ?? ''), body: String(r.body ?? ''), sentAt: String(r.sentAt ?? ''), outgoing, from: outgoing ? 'You' : 'Care team', read: outgoing || !!r.readAt, inReplyTo: str(r.inReplyTo),
+    items: Array.isArray(r.items) ? (r.items as Raw[]).map((x) => ({ position: num(x.position, 0), label: String(x.label ?? '') })) : [] };
 }
 export function normContact(r: Raw): Contact {
   return { phone: str(r.phone), village: str(r.village), region: str(r.region), emergencyContact: str(r.emergencyContact), preferredLanguage: str(r.preferredLanguage), version: num(r.version, 0) };
@@ -172,7 +173,10 @@ export function payIntentKey(pid: string, b: PayBody): string {
 
 const MAX_PAGES = 10;
 export function createPatientApi(real: ApiClient, payStore: PayIntentStorage = defaultPayStorage()) {
-  const c = DEMO ? demoClient() : real;
+  // a demo can start or end at runtime (login screen): pick the synthetic client per call, never the network while a demo is active
+  let demo: ApiClient | null = null;
+  const pick = (): ApiClient => (isDemo() ? (demo ??= demoClient()) : real);
+  const c = new Proxy({} as ApiClient, { get: (_t, k) => { const v = (pick() as unknown as Record<PropertyKey, unknown>)[k]; return typeof v === 'function' ? (v as (...a: unknown[]) => unknown).bind(pick()) : v; } });
   async function all(path: string): Promise<Raw[]> {
     const out: Raw[] = [];
     let cursor: string | null = null;
@@ -212,7 +216,9 @@ export function createPatientApi(real: ApiClient, payStore: PayIntentStorage = d
     documents: async (pid: string) => ({ items: (await all(patientPaths.documents(pid))).map(normDocument) }),
     notifications: async (pid: string) => ({ items: await all(patientPaths.notifications(pid)) }),
     messages: async (pid: string) => ({ items: (await all(patientPaths.messages(pid))).map(normMessage).sort((x, y) => y.sentAt.localeCompare(x.sentAt)) }),
-    sendMessage: (pid: string, b: { subject: string; body: string }) => c.create<Raw>(patientPaths.messages(pid), b).then(normMessage),
+    sendMessage: (pid: string, b: { subject: string; body: string; items?: { type: string; id: string }[] }) => c.create<Raw>(patientPaths.messages(pid), b).then(normMessage),
+    /** Opens a quoted item of one of the patient's own messages (re-authorised on the server: own released data only). */
+    openItem: (pid: string, mid: string, pos: number) => c.get<import('../messaging/api').OpenedItem>(`${patientPaths.messages(pid)}/${encodeURIComponent(mid)}/items/${pos}`),
     markRead: (pid: string, id: string) => c.post<Raw>(patientPaths.markRead(pid, id)).then(normMessage),
     contact: (pid: string) => c.get<Raw>(patientPaths.contact(pid)).then(normContact),
     updateContact: (pid: string, b: Contact) => {

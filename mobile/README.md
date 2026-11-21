@@ -74,15 +74,70 @@ The realm export (`config/keycloak/opes-realm-export.json`) contains the public 
 
 `KeycloakRealmImportTest` asserts these settings. On an existing realm, create the same client by hand or re-import it.
 
+## Releases: versions, OTA updates and store builds
+
+- **Version** `APP_VERSION` in `app.config.ts` (semantic, started at 1.0.0). **Build numbers** are kept by EAS (`appVersionSource: remote`,
+  `autoIncrement` on preview/production builds); never edit them by hand.
+- **Runtime version** = `{ policy: 'fingerprint' }`: a hash of the native project. An OTA update reaches only builds with exactly the same
+  native code, so it can never load JS that needs a native module the build lacks. Chosen over `appVersion` because it cannot be
+  forgotten. `fingerprint.config.js` = Expo's default "balanced" skips + the `extra` section (JS-only values and the release notes), so a
+  version bump or new notes do not change the runtime.
+- **Channels**: each EAS build profile has its channel (`development`, `preview`, `production` in eas.json); publish to the branch of the
+  same name.
+- **In the app** (`src/release/`): checks on launch and on return to foreground (at most every 30 min; About > Check for updates forces
+  it), downloads in the background, then shows "Update ready — Restart to update" with the notes. Restart now or Later (snoozed 4 h).
+  The banner is hidden while any form has unsaved input (`useDraft` / `useUnsavedGuard`) and Restart is held while offline writes are
+  replaying or waiting to send. Nothing ever reloads by itself (`checkAutomatically: NEVER`). After an update applied, What's new opens once.
+- **Release notes**: `CHANGELOG.md` (Keep a Changelog, English + Français per release) -> `npm run release:notes` regenerates
+  `src/release/notes.ts` (a test fails if it is stale). The latest entry is also embedded in the update manifest (`extra.release`).
+
+**When OTA is allowed** (JS, styles, strings, images, new screens using existing native modules):
+
+```bash
+npm run release:update -- --notes "Faster patient search" --notes-fr "Recherche de patients plus rapide" --private-key-path ~/medicabria-ota/private-key.pem [--channel production] [--dry-run]
+```
+
+It bumps the patch version, prepends the changelog entry, regenerates the notes and runs
+`eas update --branch <channel> --message "<version>: <notes>" --private-key-path <key>`. Commit the four changed files afterwards.
+
+**OTA code signing: currently OFF.** EAS Update code signing requires the EAS Production (or Enterprise) plan; on the current
+Starter plan signed updates are refused, so `updates.codeSigningCertificate`/`codeSigningMetadata` are removed from app.config.ts and
+updates are published **unsigned**.
+- Without signing, anyone who controls the Expo account can push code to every installed app: the Expo account **must have 2FA** enabled
+  (and as few members as possible).
+- `release:update` publishes unsigned when no key is given and prints a loud warning; `--private-key-path <file>` / `OTA_PRIVATE_KEY_PATH`
+  still work for when signing is back.
+- The public certificate stays in `certs/certificate.pem` (CN "Medicabria OTA"); the private key stays with the owner, outside the repo
+  (`keys/`, `*.key`, `private-key.pem` are git-ignored).
+- **Before a Play Store launch, signing must be re-enabled** (requires the Production plan): restore
+  `codeSigningCertificate: './certs/certificate.pem'` and `codeSigningMetadata: { keyid: 'main', alg: 'rsa-v1_5-sha256' }`, which changes the
+  fingerprint, so a new store build is required, then pass `--private-key-path` on every `eas update`.
+
+**A new store build is required** (minor/major version bump, `eas build`, store review) for anything native: adding/upgrading a package
+with native code, an Expo SDK upgrade, config plugins, permissions, `ios`/`android` sections of app.config.ts (icons, associated domains,
+intent filters), splash screen. Check with `npx expo-updates fingerprint:generate` (or `eas fingerprint:compare`): a changed fingerprint
+means the update would reach no installed build.
+
 ## Sign-in and biometric unlock
 
-1. **Sign-in** uses OIDC Authorization Code + PKCE through `expo-auth-session` and the system browser. Password and MFA (TOTP for every
-   non-patient user) happen on Keycloak's own page; the app never sees the password.
+1. **Sign-in is native, in the app** (no browser): `app/login.tsx` + `src/auth/native/`. One field takes a phone number (country code
+   picker, Cameroon +237 by default; `6XXXXXXXX`, `237…`, `00237…` and `+…` are normalised to E.164), a staff ID or an email; a chip
+   shows the detected type. Password with show/hide, or **Sign in with passkey** (`react-native-passkeys` 0.4.2, discoverable credential,
+   no identifier). When the server asks, a 6-digit authenticator code (one input behind six boxes: auto-advance, paste, iOS/Android
+   one-time-code autofill) or first-time 2FA enrolment (QR + manual key). It talks to the broker `POST /api/v1/auth/native/*`
+   (start, password, otp, passkey/options, passkey/verify, token, refresh, logout) with PKCE S256; errors are mapped from the problem
+   `code` to generic EN/FR text ("Check your details and try again"; rate limit / lockout show the Retry-After wait). Tokens go to the
+   same session manager (`src/auth/session.ts`); refresh and revoke are routed to whoever issued the refresh token
+   (`src/auth/native/routing.ts`: broker by default, Keycloak when the token's `azp` is `medicabria-mobile`).
+   - Passkeys need `webcredentials:<host>` (iOS, set in app.config.ts) and `delegate_permission/common.get_login_creds` in
+     `/.well-known/assetlinks.json` (Android); see `deploy/mobile-app-links/README.md`.
+   - **Hidden fallback**: the previous Keycloak browser flow (authorization code + PKCE, claimed https redirect) is kept in
+     `src/auth/native/BrowserSignIn.tsx` and only shown with `EXPO_PUBLIC_BROWSER_SIGNIN=1` (off by default).
 2. **Tokens**: access and ID tokens are kept in memory only. The refresh token is written to `expo-secure-store` only when the user turns on
    **Unlock with fingerprint / Face ID** (Settings). It is stored with `requireAuthentication: true` (iOS Keychain access control or an
    Android Keystore key bound to user authentication) and `WHEN_UNLOCKED_THIS_DEVICE_ONLY`. Reading it therefore needs a fresh biometric
    check or device passcode. Where the store cannot bind to biometrics, the app shows an explicit `expo-local-authentication` prompt first.
-3. **Unlock** releases the refresh token locally. The app then refreshes it with Keycloak, so the server still validates the session, and a
+3. **Unlock** releases the refresh token locally. The app then refreshes it with the broker (or Keycloak for fallback sessions), so the server still validates the session, and a
    revoked or expired session sends the user back to a full sign-in. Biometrics never replace server authentication.
 4. **Auto-lock** happens after inactivity (1, 2, 5, 10 or 15 minutes; default 5) and whenever the app goes to the background. Locking drops
    the access token. Without biometrics, a lock means a full sign-in.
