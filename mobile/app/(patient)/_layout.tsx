@@ -18,6 +18,7 @@ export default function PatientLayout() {
         <Stack.Screen name="receipt/[id]" options={{ title: t('receipt') }} />
         <Stack.Screen name="messages" options={{ title: t('inbox') }} />
         <Stack.Screen name="message/[id]" options={{ title: t('message') }} />
+        <Stack.Screen name="quoted-item" options={{ title: t('message') }} />
         <Stack.Screen name="compose" options={{ title: t('compose'), presentation: 'modal' }} />
         <Stack.Screen name="preferences" options={{ title: t('settings') }} />
         <Stack.Screen name="notifications" options={{ title: notifText(lang, 'notifications') }} />

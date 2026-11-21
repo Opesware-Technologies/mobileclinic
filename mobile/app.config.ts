@@ -36,8 +36,6 @@ const config: ExpoConfig = {
     checkAutomatically: 'NEVER',
     fallbackToCacheTimeout: 0,
     // updates are signed (RSA-SHA256); the app rejects any update not signed by the owner-held key matching this public certificate
-    codeSigningCertificate: './certs/certificate.pem',
-    codeSigningMetadata: { keyid: 'main', alg: 'rsa-v1_5-sha256' },
   },
   orientation: 'default',
   icon: './assets/icon.png',

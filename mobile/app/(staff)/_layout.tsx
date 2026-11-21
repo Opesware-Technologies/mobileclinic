@@ -3,6 +3,7 @@ import { useI18n } from '../../src/i18n';
 import { notifText } from '../../src/notifications/strings';
 import { flowT } from '../../src/flow/strings';
 import { stackOptions } from '../../src/ui/nav';
+import { msgText } from '../../src/messaging/strings';
 
 export default function StaffLayout() {
   const { t, lang } = useI18n();
@@ -23,6 +24,9 @@ export default function StaffLayout() {
       <Stack.Screen name="scan" options={{ title: t('scanWristband'), presentation: 'modal' }} />
       <Stack.Screen name="queue" options={{ title: t('queueTitle') }} />
       <Stack.Screen name="ready" options={{ title: flowT(lang, 'readyTitle') }} />
+      <Stack.Screen name="conversation/[id]" options={{ title: msgText(lang, 'messages') }} />
+      <Stack.Screen name="conversation/new" options={{ title: msgText(lang, 'newConversation') }} />
+      <Stack.Screen name="quoted-item" options={{ title: msgText(lang, 'itemDetail') }} />
       <Stack.Screen name="notifications" options={{ title: t('notifications') }} />
       <Stack.Screen name="notifications-sent" options={{ title: notifText(lang, 'sentToPatients') }} />
     </Stack>
