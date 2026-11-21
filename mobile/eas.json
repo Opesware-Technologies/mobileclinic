@@ -1,21 +1,46 @@
 {
-  "cli": { "version": ">= 16.0.0", "appVersionSource": "remote" },
+  "cli": {
+    "version": ">= 16.0.0",
+    "appVersionSource": "remote"
+  },
   "build": {
     "development": {
       "developmentClient": true,
       "distribution": "internal",
-      "env": { "EXPO_PUBLIC_API_BASE_URL": "https://medicabria.com", "EXPO_PUBLIC_KEYCLOAK_ISSUER": "https://medicabria.com/auth/realms/opes" }
+      "env": {
+        "EXPO_PUBLIC_API_BASE_URL": "https://medicabria.com",
+        "EXPO_PUBLIC_KEYCLOAK_ISSUER": "https://medicabria.com/auth/realms/opes",
+        "EXPO_PUBLIC_BROWSER_SIGNIN": "1"
+      },
+      "channel": "development"
     },
     "preview": {
       "distribution": "internal",
-      "android": { "buildType": "apk" },
-      "env": { "EXPO_PUBLIC_API_BASE_URL": "https://medicabria.com", "EXPO_PUBLIC_KEYCLOAK_ISSUER": "https://medicabria.com/auth/realms/opes" }
+      "android": {
+        "buildType": "apk"
+      },
+      "env": {
+        "EXPO_PUBLIC_API_BASE_URL": "https://medicabria.com",
+        "EXPO_PUBLIC_KEYCLOAK_ISSUER": "https://medicabria.com/auth/realms/opes",
+        "EXPO_PUBLIC_BROWSER_SIGNIN": "1"
+      },
+      "channel": "preview",
+      "autoIncrement": true
     },
     "production": {
       "autoIncrement": true,
-      "android": { "buildType": "app-bundle" },
-      "env": { "EXPO_PUBLIC_API_BASE_URL": "https://medicabria.com", "EXPO_PUBLIC_KEYCLOAK_ISSUER": "https://medicabria.com/auth/realms/opes" }
+      "android": {
+        "buildType": "app-bundle"
+      },
+      "env": {
+        "EXPO_PUBLIC_API_BASE_URL": "https://medicabria.com",
+        "EXPO_PUBLIC_KEYCLOAK_ISSUER": "https://medicabria.com/auth/realms/opes",
+        "EXPO_PUBLIC_BROWSER_SIGNIN": "1"
+      },
+      "channel": "production"
     }
   },
-  "submit": { "production": {} }
+  "submit": {
+    "production": {}
+  }
 }

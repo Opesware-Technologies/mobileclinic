@@ -1,10 +1,10 @@
 [
   {
-    "relation": ["delegate_permission/common.handle_all_urls"],
+    "relation": ["delegate_permission/common.handle_all_urls", "delegate_permission/common.get_login_creds"],
     "target": {
       "namespace": "android_app",
       "package_name": "com.opeshealth.medicabria",
-      "sha256_cert_fingerprints": ["REPLACE_WITH_PLAY_APP_SIGNING_SHA256_FINGERPRINT"]
+      "sha256_cert_fingerprints": ["AB:B7:F3:90:2C:95:59:1D:12:54:43:D7:15:FE:72:D8:30:47:DB:18:3F:30:88:FE:1E:3E:0E:2D:BF:1E:51:43"]
     }
   }
 ]

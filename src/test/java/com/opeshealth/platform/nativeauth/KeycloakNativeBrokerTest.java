@@ -103,9 +103,11 @@ class KeycloakNativeBrokerTest {
         assertThat(forms.get(0)).containsEntry("grant_type", "client_credentials").containsEntry("client_id", "medicabria-native-broker");
         assertThat(forms.stream().filter(f -> "client_credentials".equals(f.get("grant_type"))).count()).as("admin token cached").isEqualTo(1);
         // the staff-ID port (workforce StaffIdDirectory adapter) takes precedence over the attribute search
-        var viaPort = broker((String id) -> "PHARM-000123".equals(id) ? Optional.of("11111111-2222-3333-4444-555555555555") : Optional.empty());
-        assertThat(viaPort.find(new Identifier(Identifier.Type.STAFF_ID, "PHARM-000123"))).isPresent();
-        assertThat(viaPort.find(new Identifier(Identifier.Type.STAFF_ID, "PHARM-000999"))).isEmpty();
+        var viaPort = broker((String t, String id) -> "ten_kc1".equals(t) && "PHARM-000123".equals(id) ? Optional.of("11111111-2222-3333-4444-555555555555") : Optional.empty());
+        assertThat(viaPort.find(new Identifier(Identifier.Type.STAFF_ID, "PHARM-000123"), "ten_kc1")).isPresent();
+        assertThat(viaPort.find(new Identifier(Identifier.Type.STAFF_ID, "PHARM-000123"), "ten_other")).as("staff IDs are unique per tenant only").isEmpty();
+        assertThat(viaPort.find(new Identifier(Identifier.Type.STAFF_ID, "PHARM-000123"))).as("no clinic code: never guessed").isEmpty();
+        assertThat(viaPort.find(new Identifier(Identifier.Type.STAFF_ID, "PHARM-000999"), "ten_kc1")).isEmpty();
     }
 
     @Test

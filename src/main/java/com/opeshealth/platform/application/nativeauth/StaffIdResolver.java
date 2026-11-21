@@ -8,5 +8,6 @@ import java.util.Optional;
  * Keycloak user attribute {@code staffId}. Empty for unknown, inactive or ambiguous (same ID in two tenants) staff IDs.
  */
 public interface StaffIdResolver {
-    Optional<String> subjectFor(String staffId);
+    /** Staff IDs are unique per tenant only: {@code tenantId} (the clinic code typed at sign-in) is mandatory; empty without it. */
+    Optional<String> subjectFor(String tenantId, String staffId);
 }

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { encrypted, useApp } from '../AppProvider';
 import { createDraftStore } from './drafts';
+import { unsavedForms, useUnsavedGuard } from '../release/unsaved';
 
 const store = createDraftStore(encrypted.storage);
 
@@ -15,6 +16,9 @@ export function useDraft<T extends object>(form: string, initial: T, delayMs = 6
   const [restored, setRestored] = useState(false);
   const [ready, setReady] = useState(false);
   const dirty = useRef(false);
+  const [guardId] = useState(() => unsavedForms.newId(form));
+  const [unsaved, setUnsaved] = useState(false);
+  useUnsavedGuard(guardId, unsaved); // OTA restarts wait while this form has unsaved input
 
   useEffect(() => {
     let live = true;
@@ -33,8 +37,8 @@ export function useDraft<T extends object>(form: string, initial: T, delayMs = 6
     return () => clearTimeout(h);
   }, [owner, form, value, ready, delayMs]);
 
-  const update = (next: T | ((s: T) => T)) => { dirty.current = true; setValue(next); };
-  const clear = async () => { dirty.current = false; setRestored(false); if (owner) await store.clear(owner, form).catch(() => undefined); };
+  const update = (next: T | ((s: T) => T)) => { dirty.current = true; setUnsaved(true); setValue(next); };
+  const clear = async () => { dirty.current = false; setUnsaved(false); setRestored(false); if (owner) await store.clear(owner, form).catch(() => undefined); };
   const discard = async () => { await clear(); setValue(initial); };
   return { value, update, restored, ready, clear, discard };
 }

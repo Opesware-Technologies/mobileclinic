@@ -13,7 +13,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
 
-/** JdbcTemplate adapter over platform.native_passkey / native_totp (V60560) and native_auth_failure (V60561). Lookups set the transaction-local key their narrow policy matches. */
+/** JdbcTemplate adapter over platform.native_passkey / native_totp (V60620) and native_auth_failure (V60621). Lookups set the transaction-local key their narrow policy matches. */
 public class JdbcNativeCredentialStore implements NativeCredentialStore {
     private final JdbcTemplate jdbc;
     private final TransactionTemplate txt;

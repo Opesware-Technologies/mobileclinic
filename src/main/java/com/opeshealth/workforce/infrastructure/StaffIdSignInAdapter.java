@@ -13,8 +13,8 @@ public class StaffIdSignInAdapter implements StaffIdResolver {
     }
 
     @Override
-    public Optional<String> subjectFor(String staffId) {
-        if (staffId == null || staffId.isBlank()) return Optional.empty();
-        return directory.resolve(staffId).map(StaffIdDirectory.StaffLogin::keycloakSubject);
+    public Optional<String> subjectFor(String tenantId, String staffId) {
+        if (tenantId == null || tenantId.isBlank() || staffId == null || staffId.isBlank()) return Optional.empty();
+        return directory.resolve(tenantId, staffId).map(StaffIdDirectory.StaffLogin::keycloakSubject);
     }
 }

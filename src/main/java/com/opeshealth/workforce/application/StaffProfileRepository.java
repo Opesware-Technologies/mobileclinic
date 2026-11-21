@@ -11,7 +11,10 @@ public interface StaffProfileRepository {
     /** The HR-record columns a profile shows. */
     record Person(String employeeId, String facilityId, String staffId, String staffRoleCode, String fullName, String title, String department, String status, String licenseNumber, LocalDate licenseExpiresOn, long version) {}
     record Photo(String contentType, byte[] bytes, String sha256, Instant uploadedAt) {}
-    record Prefix(String roleCode, String prefix, boolean custom) {}
+    /** {@code version} 0 = built-in default (no row yet); the If-Match of the first PUT is 0. */
+    record Prefix(String roleCode, String prefix, boolean custom, long version) {}
+    /** {@code days} null and {@code version} 0 = never configured. */
+    record ReminderSettings(Integer days, long version) {}
     record Assignment(String staffId, String fromDepartment, String toDepartment, String fromRoleCode, String toRoleCode, Instant changedAt, String changedBy) {}
 
     Optional<Person> person(String t, String employeeId, boolean forUpdate);
@@ -26,8 +29,9 @@ public interface StaffProfileRepository {
     List<Person> people(String t, String q, java.util.Set<String> facilityScope, int limit);
     List<Assignment> history(String t, String employeeId);
     List<Prefix> customPrefixes(String t);
-    void savePrefix(String t, String roleCode, String prefix, String actor, Instant at);
-    Optional<Integer> reminderDays(String t);
-    void saveReminderDays(String t, int days, String actor, Instant at);
+    /** Optimistic: false when the stored version is not {@code expectedVersion} (0 = no row yet). */
+    boolean savePrefix(String t, String roleCode, String prefix, long expectedVersion, String actor, Instant at);
+    ReminderSettings reminderSettings(String t);
+    boolean saveReminderDays(String t, int days, long expectedVersion, String actor, Instant at);
     Optional<String> specialtyOf(String t, String employeeId);
 }

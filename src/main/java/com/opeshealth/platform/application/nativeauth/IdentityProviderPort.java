@@ -23,6 +23,9 @@ public interface IdentityProviderPort {
     /** Exactly one ENABLED account matching the identifier, else empty. Throws {@link NativeAuthException} 503 when the provider is unreachable. */
     Optional<IdpUser> find(Identifier id);
 
+    /** Same, with the clinic (tenant) code typed at sign-in: required to resolve a staff ID, which is unique per tenant only. */
+    default Optional<IdpUser> find(Identifier id, String tenantHint) { return find(id); }
+
     /** The account by subject (passkey sign-in, enrolment status); empty when unknown or disabled. */
     Optional<IdpUser> bySubject(String subject);
 

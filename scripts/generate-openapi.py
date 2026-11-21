@@ -3097,15 +3097,17 @@ def typed_staff_profiles(paths, schemas):
         "properties": {"department": nul("string"), "specialty": nul("string"), "dateOfBirth": nul("string", format="date"), "licenseNumber": nul("string"), "licenseIssuingBody": nul("string"), "licenseExpiresOn": nul("string", format="date"), "staffRoleCode": nul("string")}}
     schemas["StaffAssignmentHistory"] = {"type": "object", "required": ["items"], "properties": {"items": arr({"type": "object", "properties": {"staffId": nul("string"), "fromDepartment": nul("string"), "toDepartment": nul("string"),
         "fromRoleCode": nul("string"), "toRoleCode": nul("string"), "changedAt": s_("string", format="date-time"), "changedBy": nul("string")}})}}
-    schemas["StaffIdPrefixList"] = {"type": "object", "required": ["items", "fallbackPrefix"], "properties": {"items": arr({"type": "object", "properties": {"roleCode": s_("string"), "prefix": s_("string"), "custom": s_("boolean")}}), "fallbackPrefix": s_("string")}}
+    schemas["StaffIdPrefixList"] = {"type": "object", "required": ["items", "fallbackPrefix"], "properties": {"items": arr({"type": "object", "properties": {"roleCode": s_("string"), "prefix": s_("string"), "custom": s_("boolean"), "version": s_("integer", format="int64", description="If-Match of PUT /staff-id-prefixes/{roleCode}; 0 = built-in default")}}), "fallbackPrefix": s_("string")}}
     schemas["StaffIdPrefixRequest"] = {"type": "object", "required": ["prefix"], "properties": {"prefix": s_("string", pattern="^[A-Z]{2,6}$")}}
-    schemas["StaffProfileSettings"] = {"type": "object", "properties": {"licenseReminderDays": nul("integer", minimum=1, maximum=365)}}
+    schemas["StaffProfileSettings"] = {"type": "object", "required": ["version"], "properties": {"licenseReminderDays": nul("integer", minimum=1, maximum=365), "version": s_("integer", format="int64", description="If-Match of PUT; 0 = never configured")}}
+    schemas["StaffProfileSettingsRequest"] = {"type": "object", "required": ["licenseReminderDays"], "properties": {"licenseReminderDays": s_("integer", minimum=1, maximum=365)}}
     P = {"$ref": "#/components/responses/Problem"}
     err = {"default": P}
     tag, prod = ["workforce"], "hr-payroll"
     eid = {"name": "employeeId", "in": "path", "required": True, "schema": s_("string")}
     ifm = {"name": "If-Match", "in": "header", "required": True, "schema": s_("string"), "description": "Profile version (ETag); 409 on mismatch"}
     idk = {"name": "Idempotency-Key", "in": "header", "required": False, "schema": s_("string")}
+    ifv = {"name": "If-Match", "in": "header", "required": True, "schema": s_("string"), "description": "Current version (ETag; 0 when not yet configured); 409 on mismatch"}
     img = {"content": {"image/jpeg": {"schema": s_("string", format="binary")}, "image/png": {"schema": s_("string", format="binary")}}}
     photo_body = {"required": True, "description": "JPEG or PNG, at most 2 MB and 4096 px per side; re-encoded server side (EXIF/GPS dropped).", **img}
     def o(oid, desc, params=(), body=None, ok=None, codes=("400", "403", "404", "409")):
@@ -3125,9 +3127,9 @@ def typed_staff_profiles(paths, schemas):
     paths[base + "/staff-profiles/{employeeId}/admin"] = {"put": o("updateStaffProfileAdmin", "admin or hr_payroll. Department, specialty, date of birth, licence, role code; a department change keeps the staff ID and is recorded. Audited.", [eid, ifm, idk], jbody("StaffProfileAdminRequest"), jok("200", "Updated", ref("StaffProfile")))}
     paths[base + "/staff-profiles/{employeeId}/assignment-history"] = {"get": o("getStaffAssignmentHistory", "admin or hr_payroll.", [eid], ok=jok("200", "History", ref("StaffAssignmentHistory")))}
     paths[base + "/staff-id-prefixes"] = {"get": o("listStaffIdPrefixes", "admin or hr_payroll. Effective role code -> prefix mapping (defaults + tenant overrides).", ok=jok("200", "Prefixes", ref("StaffIdPrefixList")))}
-    paths[base + "/staff-id-prefixes/{roleCode}"] = {"put": o("setStaffIdPrefix", "admin or hr_payroll. Applies to staff IDs issued from now on; issued IDs never change. Audited.", [{"name": "roleCode", "in": "path", "required": True, "schema": s_("string")}], jbody("StaffIdPrefixRequest"), jok("200", "Prefixes", ref("StaffIdPrefixList")))}
+    paths[base + "/staff-id-prefixes/{roleCode}"] = {"put": o("setStaffIdPrefix", "admin or hr_payroll. Applies to staff IDs issued from now on; issued IDs never change. Audited.", [{"name": "roleCode", "in": "path", "required": True, "schema": s_("string")}, ifv, idk], jbody("StaffIdPrefixRequest"), jok("200", "Prefixes", ref("StaffIdPrefixList")))}
     paths[base + "/staff-profile-settings"] = {"get": o("getStaffProfileSettings", "admin or hr_payroll.", ok=jok("200", "Settings", ref("StaffProfileSettings"))),
-        "put": o("saveStaffProfileSettings", "admin or hr_payroll. Licence-expiry reminder window to HR (1-365 days; no default).", body=jbody("StaffProfileSettings"), ok=jok("200", "Settings", ref("StaffProfileSettings")))}
+        "put": o("saveStaffProfileSettings", "admin or hr_payroll. Licence-expiry reminder window to HR (1-365 days; no default). Audited.", [ifv, idk], body=jbody("StaffProfileSettingsRequest"), ok=jok("200", "Settings", ref("StaffProfileSettings")))}
 
 
 def typed_staff_shifts(paths, schemas):
@@ -3135,7 +3137,7 @@ def typed_staff_shifts(paths, schemas):
     s_ = lambda t, **k: {"type": t, **k}
     nul = lambda t, **k: {"type": [t, "null"], **k}
     arr = lambda items: {"type": "array", "items": items}
-    sst = ["scheduled", "active", "completed", "absent"]
+    sst = ["scheduled", "active", "completed", "absent", "reassigned"]
     schemas["StaffShiftRequest"] = {"type": "object", "required": ["userId", "userName", "startTime", "endTime", "role", "assignedArea"], "properties": {"facilityId": nul("string"), "userId": s_("string", minLength=1, description="The person the shift is for (TypeScript invented staff-NNNN in the UI)"),
         "userName": s_("string", minLength=1), "startTime": s_("string", format="date-time"), "endTime": s_("string", format="date-time", description="Must be after startTime"), "role": s_("string", minLength=1), "assignedArea": s_("string", minLength=1)}}
     schemas["StaffShift"] = {"type": "object", "required": ["id", "userId", "userName", "startTime", "endTime", "role", "assignedArea", "status", "version"], "properties": {"id": s_("string"), "facilityId": nul("string"), "userId": s_("string"), "userName": s_("string"),
@@ -3160,6 +3162,96 @@ def typed_staff_shifts(paths, schemas):
     for seg, op, desc in [("start", "startStaffShift", "scheduled -> active."), ("completion", "completeStaffShift", "active -> completed."),
                           ("absence", "markStaffShiftAbsent", "scheduled or active -> absent. Replaces deletion: the shift is kept and frees the person's slot.")]:
         paths[base + "/{id}/" + seg] = {"post": {"tags": tag, "operationId": op, "x-opes-product": prod, "description": "Admin only. " + desc, "parameters": [pid], "responses": {**jok("200", "Updated", ref("StaffShift")), **bad, **forb, **nf, **err}}}
+    my_shifts(paths, schemas, s_, nul, arr, sst, tag, prod, idp, pid, cl)
+
+
+def my_shifts(paths, schemas, s_, nul, arr, sst, tag, prod, idp, pid, cl):
+    """Staff self-service on the roster (V60590, "My shifts"). Flag api.workforce. Every staff login role on ITS OWN records (another person's shift answers 404); approvals admin or hr_payroll.
+    Role before headers, query and body. Writes: Idempotency-Key; transitions: If-Match (409 on mismatch). No threshold invented: grace periods, reminder lead and clock-in window are null (off) until set."""
+    P = {"$ref": "#/components/responses/Problem"}
+    err, bad, forb, nf = {"default": P}, {"400": P}, {"403": P, "409": P}, {"404": P}
+    ifm = {"name": "If-Match", "in": "header", "required": True, "schema": s_("string"), "description": "Current version (409 when it moved)"}
+    q = lambda n, **k: {"name": n, "in": "query", "schema": s_("string", **k)}
+    who = "Every staff role (admin, clinician, triage_nurse, pharmacist, cashier, lab_technician, radiographer, hr_payroll, accountant, research_officer), own records only. "
+    appr = "admin or hr_payroll (maker-checker: never a party to the request). "
+    dt = lambda: s_("string", format="date-time")
+    schemas["MyShift"] = {"type": "object", "required": ["id", "startTime", "endTime", "role", "assignedArea", "status", "version"], "properties": {"id": s_("string"), "facilityId": nul("string"),
+        "startTime": dt(), "endTime": dt(), "role": s_("string"), "assignedArea": s_("string", description="Ward / unit"), "status": s_("string", enum=sst), "version": s_("integer", format="int64")}}
+    schemas["MyShiftPage"] = {"type": "object", "required": ["items"], "properties": {"items": arr(ref("MyShift")), "nextCursor": nul("string")}}
+    schemas["ShiftAttendance"] = {"type": "object", "properties": {"clockInDeviceAt": nul("string", format="date-time"), "clockInServerAt": nul("string", format="date-time"),
+        "clockOutDeviceAt": nul("string", format="date-time"), "clockOutServerAt": nul("string", format="date-time")}}
+    schemas["ShiftAttendanceFlags"] = {"type": "object", "description": "null = the tenant set no grace period (flag not shown) or the event has not happened",
+        "properties": {"late": nul("boolean"), "lateMinutes": nul("integer"), "earlyLeave": nul("boolean"), "earlyLeaveMinutes": nul("integer")}}
+    schemas["MyShiftDetail"] = {"type": "object", "required": ["shift", "flags", "colleagues", "clockEnabled", "canClockIn", "canClockOut"], "properties": {"shift": ref("MyShift"),
+        "attendance": {"oneOf": [ref("ShiftAttendance"), {"type": "null"}]}, "flags": ref("ShiftAttendanceFlags"), "colleagues": arr(s_("string", description="Display name only")),
+        "clockEnabled": s_("boolean"), "canClockIn": s_("boolean"), "canClockOut": s_("boolean")}}
+    schemas["MyShiftToday"] = {"type": "object", "properties": {"shift": {"oneOf": [ref("MyShiftDetail"), {"type": "null"}]}}}
+    schemas["MyShiftHours"] = {"type": "object", "required": ["from", "to", "scheduledMinutes", "workedMinutes", "shiftCount"], "properties": {"from": dt(), "to": dt(),
+        "scheduledMinutes": s_("integer", format="int64"), "workedMinutes": s_("integer", format="int64", description="From clock in/out server times"), "shiftCount": s_("integer")}}
+    schemas["ClockRequest"] = {"type": "object", "properties": {"deviceTime": nul("string", format="date-time", description="The device clock as reported; the server time is always recorded")}}
+    schemas["SwapOptions"] = {"type": "object", "required": ["colleagues"], "properties": {"colleagues": arr({"type": "object", "required": ["userId", "name", "shifts"], "properties": {
+        "userId": s_("string"), "name": s_("string"), "shifts": arr({"type": "object", "properties": {"id": s_("string"), "startTime": dt(), "endTime": dt(), "assignedArea": s_("string")}})}})}}
+    schemas["ShiftSwapRequestBody"] = {"type": "object", "required": ["kind", "targetUserId"], "properties": {"kind": s_("string", enum=["swap", "cover"]), "targetUserId": s_("string"),
+        "targetShiftId": nul("string", description="Required for a swap, absent for a cover"), "reason": nul("string", maxLength=500)}}
+    swst = ["pending_colleague", "pending_approval", "approved", "rejected", "declined", "cancelled"]
+    schemas["ShiftSwap"] = {"type": "object", "required": ["id", "kind", "requesterShiftId", "requesterName", "targetUserName", "status", "createdAt", "version"], "properties": {"id": s_("string"),
+        "facilityId": nul("string"), "kind": s_("string", enum=["swap", "cover"]), "requesterShiftId": s_("string"), "requesterName": s_("string"), "targetUserName": s_("string"), "targetShiftId": nul("string"),
+        "reason": nul("string"), "status": s_("string", enum=swst), "respondedAt": nul("string", format="date-time"), "decidedAt": nul("string", format="date-time"), "decisionNote": nul("string"),
+        "createdAt": dt(), "version": s_("integer", format="int64")}}
+    schemas["ShiftSwapPage"] = {"type": "object", "required": ["items"], "properties": {"items": arr(ref("ShiftSwap")), "nextCursor": nul("string")}}
+    schemas["DecisionNote"] = {"type": "object", "properties": {"note": nul("string", maxLength=500, description="Required for a rejection")}}
+    schemas["TimeOffRequestBody"] = {"type": "object", "required": ["startDate", "endDate"], "properties": {"startDate": s_("string", format="date"), "endDate": s_("string", format="date"), "reason": nul("string", maxLength=500)}}
+    schemas["TimeOffRequest"] = {"type": "object", "required": ["id", "startDate", "endDate", "status", "createdAt", "version"], "properties": {"id": s_("string"), "requesterName": nul("string"),
+        "startDate": s_("string", format="date"), "endDate": s_("string", format="date"), "reason": nul("string"), "status": s_("string", enum=["pending", "approved", "rejected", "cancelled"]),
+        "decidedAt": nul("string", format="date-time"), "decisionNote": nul("string"), "createdAt": dt(), "version": s_("integer", format="int64")}}
+    schemas["TimeOffRequestPage"] = {"type": "object", "required": ["items"], "properties": {"items": arr(ref("TimeOffRequest")), "nextCursor": nul("string")}}
+    schemas["UnavailabilityBody"] = {"type": "object", "required": ["day"], "properties": {"day": s_("string", format="date"), "note": nul("string", maxLength=300)}}
+    schemas["Unavailability"] = {"type": "object", "required": ["id", "day", "status", "createdAt", "version"], "properties": {"id": s_("string"), "name": nul("string"), "day": s_("string", format="date"),
+        "note": nul("string"), "status": s_("string", enum=["active", "withdrawn"]), "createdAt": dt(), "version": s_("integer", format="int64")}}
+    schemas["UnavailabilityList"] = {"type": "object", "required": ["items"], "properties": {"items": arr(ref("Unavailability"))}}
+    mins = lambda lo, hi, d: nul("integer", minimum=lo, maximum=hi, description=d)
+    cfgp = {"clockEnabled": s_("boolean"), "clockInOpensMinutes": mins(0, 1440, "null = clock-in any time before the shift ends"), "lateGraceMinutes": mins(0, 720, "null = no late flag"),
+            "earlyLeaveGraceMinutes": mins(0, 720, "null = no early-leave flag"), "reminderLeadMinutes": mins(1, 10080, "null = no reminder")}
+    schemas["ShiftSelfServiceConfigBody"] = {"type": "object", "properties": cfgp}
+    schemas["ShiftSelfServiceConfig"] = {"type": "object", "required": ["clockEnabled", "version"], "properties": {**cfgp, "updatedAt": nul("string", format="date-time"), "version": s_("integer", format="int64", description="0 = never set (everything off)")}}
+    b = "/api/v1/workforce"
+    o = lambda op, desc, params=None, body=None, ok=None: {"tags": tag, "operationId": op, "x-opes-product": prod, "description": desc, "parameters": params or [],
+        **({"requestBody": jbody(body)} if body else {}), "responses": {**jok(*ok), **bad, **forb, **nf, **err}}
+    paths[b + "/my-shifts"] = {"get": o("listMyShifts", who + "when=upcoming (default, soonest first), past (newest first) or range (from/to required, at most 62 days, for the calendar). Cancelled and reassigned shifts are left out of upcoming and range.",
+        [q("when", enum=["upcoming", "past", "range"]), q("from", format="date-time"), q("to", format="date-time")] + cl, ok=("200", "Page", ref("MyShiftPage")))}
+    paths[b + "/my-shifts/today"] = {"get": o("getMyShiftToday", who + "The in-progress or next shift overlapping [from, to) (the device's local day), with colleagues on the same shift (names only).",
+        [q("from", format="date-time"), q("to", format="date-time")], ok=("200", "Today", ref("MyShiftToday")))}
+    paths[b + "/my-shifts/hours"] = {"get": o("getMyShiftHours", who + "Scheduled and worked minutes of shifts overlapping [from, to) (at most 62 days), clipped to the window.",
+        [q("from", format="date-time"), q("to", format="date-time")], ok=("200", "Totals", ref("MyShiftHours")))}
+    paths[b + "/my-shifts/{id}"] = {"get": o("getMyShift", who + "Detail with attendance, late / early flags (only when the tenant set grace periods) and colleagues (names only).", [pid], ok=("200", "Detail", ref("MyShiftDetail")))}
+    paths[b + "/my-shifts/{id}/clock-in"] = {"post": o("clockInMyShift", who + "Only when the tenant enabled clock in / out (409 otherwise). Records the device time and the server time; scheduled -> active. Audited CLOCK_IN_SHIFT.",
+        [pid, ifm, idp], "ClockRequest", ("200", "Updated", ref("MyShiftDetail")))}
+    paths[b + "/my-shifts/{id}/clock-out"] = {"post": o("clockOutMyShift", who + "active -> completed; device and server time. Audited CLOCK_OUT_SHIFT.", [pid, ifm, idp], "ClockRequest", ("200", "Updated", ref("MyShiftDetail")))}
+    paths[b + "/my-shifts/{id}/swap-options"] = {"get": o("listMyShiftSwapOptions", who + "Colleagues of the same role at the shift's facility (names only) and their upcoming scheduled shifts within 14 days.", [pid], ok=("200", "Options", ref("SwapOptions")))}
+    paths[b + "/my-shifts/{id}/swap-requests"] = {"post": o("requestMyShiftSwap", who + "Swap (with a colleague's shift) or cover request for an upcoming scheduled shift; same role only; one open request per shift. The colleague is notified. Audited REQUEST_SHIFT_SWAP.",
+        [pid, idp], "ShiftSwapRequestBody", ("201", "Requested", ref("ShiftSwap")))}
+    paths[b + "/shift-swaps"] = {"get": o("listShiftSwaps", who + "box=mine (default) or incoming; box=approvals: " + appr + "(default status pending_approval, within the caller's facilities).",
+        [q("box", enum=["mine", "incoming", "approvals"]), q("status", enum=swst)] + cl, ok=("200", "Page", ref("ShiftSwapPage")))}
+    paths[b + "/shift-swaps/{id}"] = {"get": o("getShiftSwap", who + "A party to the request, or an approver of its facility.", [pid], ok=("200", "Request", ref("ShiftSwap")))}
+    for seg, op, d in [("acceptance", "acceptShiftSwap", "The colleague accepts: pending_colleague -> pending_approval (approvers notified). Audited RESPOND_SHIFT_SWAP."),
+                       ("declination", "declineShiftSwap", "The colleague declines. Audited RESPOND_SHIFT_SWAP."),
+                       ("cancellation", "cancelShiftSwap", "The requester withdraws an open request. Audited CANCEL_SHIFT_SWAP.")]:
+        paths[b + "/shift-swaps/{id}/" + seg] = {"post": o(op, who + d, [pid, ifm, idp], ok=("200", "Updated", ref("ShiftSwap")))}
+    paths[b + "/shift-swaps/{id}/approval"] = {"post": o("approveShiftSwap", appr + "pending_approval -> approved: the original shift(s) become reassigned and the colleague's new shift(s) are created (409 on overlap). Audited APPROVE_SHIFT_SWAP.",
+        [pid, ifm, idp], "DecisionNote", ("200", "Updated", ref("ShiftSwap")))}
+    paths[b + "/shift-swaps/{id}/rejection"] = {"post": o("rejectShiftSwap", appr + "Rejects with a note. Audited REJECT_SHIFT_SWAP.", [pid, ifm, idp], "DecisionNote", ("200", "Updated", ref("ShiftSwap")))}
+    paths[b + "/my-time-off"] = {"get": o("listMyTimeOff", who + "Newest first. No leave module exists: requests are stored for HR approval.", cl, ok=("200", "Page", ref("TimeOffRequestPage"))),
+        "post": o("requestMyTimeOff", who + "Request time off (at most 366 days). HR notified. Audited REQUEST_TIME_OFF.", [idp], "TimeOffRequestBody", ("201", "Requested", ref("TimeOffRequest")))}
+    paths[b + "/my-time-off/{id}/cancellation"] = {"post": o("cancelMyTimeOff", who + "Cancels a pending request. Audited CANCEL_TIME_OFF.", [pid, ifm, idp], ok=("200", "Updated", ref("TimeOffRequest")))}
+    paths[b + "/time-off-requests"] = {"get": o("listTimeOffRequests", appr + "Newest first.", [q("status", enum=["pending", "approved", "rejected", "cancelled"])] + cl, ok=("200", "Page", ref("TimeOffRequestPage")))}
+    for seg, op in [("approval", "approveTimeOffRequest"), ("rejection", "rejectTimeOffRequest")]:
+        paths[b + "/time-off-requests/{id}/" + seg] = {"post": o(op, appr + "Decides a pending request (a rejection needs a note). Audited DECIDE_TIME_OFF.", [pid, ifm, idp], "DecisionNote", ("200", "Updated", ref("TimeOffRequest")))}
+    paths[b + "/my-unavailability"] = {"get": o("listMyUnavailability", who + "Active unavailable days in [from, to] (dates, at most 92 days).", [q("from", format="date"), q("to", format="date")], ok=("200", "Days", ref("UnavailabilityList"))),
+        "post": o("markMyUnavailability", who + "Marks a day unavailable for HR planning (one active per day). Audited RECORD_UNAVAILABILITY.", [idp], "UnavailabilityBody", ("201", "Recorded", ref("Unavailability")))}
+    paths[b + "/my-unavailability/{id}/withdrawal"] = {"post": o("withdrawMyUnavailability", who + "Withdraws (never deletes). Audited WITHDRAW_UNAVAILABILITY.", [pid, ifm, idp], ok=("200", "Updated", ref("Unavailability")))}
+    paths[b + "/staff-unavailability"] = {"get": o("listStaffUnavailability", appr + "Everyone's active unavailable days in [from, to] for planning.", [q("from", format="date"), q("to", format="date")], ok=("200", "Days", ref("UnavailabilityList")))}
+    paths[b + "/shift-self-service-config"] = {"get": o("getShiftSelfServiceConfig", who + "The tenant's settings (version 0 = never set: everything off).", ok=("200", "Settings", ref("ShiftSelfServiceConfig"))),
+        "put": o("setShiftSelfServiceConfig", "admin or hr_payroll. If-Match = current version (0 the first time). Audited UPDATE_SYSTEM_CONFIG.", [ifm, idp], "ShiftSelfServiceConfigBody", ("200", "Settings", ref("ShiftSelfServiceConfig")))}
 
 
 def typed_ops_remainders_10c(paths, schemas):
@@ -4525,6 +4617,47 @@ def typed_mobile_practitioner(paths, schemas, tags):
     paths["/api/v1/outpatient-clinical/progress-notes/{id}/sign"] = {"post": {**oc, "operationId": "signProgressNote", "description": fl + "clinician only; the author signs their own draft "
         "(422 otherwise); 409 when already signed; If-Match = note version (412). A signed note is final. Audited.", "parameters": [hid, ifv],
         "responses": {**jok("200", "Signed", ref("ProgressNote")), "400": pr, "403": pr, "404": pr, "409": pr, "412": pr, "422": pr, "default": pr}}}
+    # "My achievements" (workforce): counts of the CALLER's own recorded work, self only, every staff role; share-card snapshots (public verify route is
+    # deliberately NOT in this spec, like document verification: no spec operation is public).
+    wf = {"tags": [tag], "x-opes-product": "hr-payroll"}
+    ar = "admin|clinician|triage_nurse|pharmacist|lab_technician|radiographer|cashier|accountant|hr_payroll (every staff role; self only, no parameter names another person). "
+    bil = {"type": "object", "required": ["en", "fr"], "properties": {"en": s_("string"), "fr": s_("string")}}
+    schemas["AchievementMetric"] = {"type": "object", "required": ["key", "kind", "roles", "source", "count", "previousCount"], "properties": {
+        "key": s_("string", description="Stable metric key, e.g. vitals.temperature"), "kind": s_("string", enum=["action", "detail", "patients"]), "roles": arr(s_("string")),
+        "source": s_("string", description="Data source schema.table.actor_column"), "count": s_("integer", format="int64"), "previousCount": s_("integer", format="int64")}}
+    schemas["AchievementSummary"] = {"type": "object", "required": ["generatedAt", "zone", "period", "roles", "metrics", "distinctPatients", "previousDistinctPatients", "tasks",
+        "previousTasks", "streak", "milestones", "thankYou"], "properties": {"generatedAt": s_("string", format="date-time"), "zone": s_("string"),
+        "period": {"type": "object", "required": ["key", "from", "to", "previousFrom", "previousTo"], "properties": {"key": s_("string", enum=["week", "month", "quarter", "year"]),
+            "from": s_("string", format="date-time"), "to": s_("string", format="date-time"), "previousFrom": s_("string", format="date-time"), "previousTo": s_("string", format="date-time")}},
+        "roles": arr(s_("string")), "staff": {"type": ["object", "null"], "properties": {"displayName": s_("string"), "roleLabel": nul("string"), "department": nul("string"), "staffNumber": nul("string")}},
+        "metrics": arr(ref("AchievementMetric")), "distinctPatients": s_("integer", format="int64", description="Aggregate count only"), "previousDistinctPatients": s_("integer", format="int64"),
+        "tasks": s_("integer", format="int64"), "previousTasks": s_("integer", format="int64"),
+        "streak": {"type": "object", "required": ["currentDays", "activeDaysInPeriod"], "properties": {"currentDays": s_("integer"), "activeDaysInPeriod": s_("integer")}},
+        "milestones": arr({"type": "object", "required": ["kind", "threshold", "reachedInPeriod", "message"], "properties": {"kind": s_("string", enum=["patients", "tasks", "streak"]),
+            "threshold": s_("integer", format="int64"), "reachedInPeriod": s_("boolean"), "message": bil}}), "thankYou": bil}}
+    schemas["AchievementShareRequest"] = {"type": "object", "required": ["metricKeys"], "properties": {"period": s_("string", enum=["week", "month", "quarter", "year"]),
+        "metricKeys": arr(s_("string", maxLength=60)) | {"minItems": 1, "maxItems": 6}, "includeStaffNumber": s_("boolean"), "includeOrganisation": s_("boolean"),
+        "displayName": nul("string", maxLength=200, description="Only used when no staff record is linked to the login (then nameVerified is false)")}}
+    schemas["AchievementShare"] = {"type": "object", "required": ["id", "code", "verificationUrl", "displayName", "nameVerified", "period", "periodFrom", "periodTo", "zone", "metrics",
+        "message", "createdAt", "status", "version"], "properties": {"id": s_("string"), "code": s_("string", pattern="^[A-Z2-7]{20}$"), "verificationUrl": s_("string"),
+        "displayName": s_("string"), "nameVerified": s_("boolean"), "roleLabel": nul("string"), "department": nul("string"), "staffNumber": nul("string"), "organisationName": nul("string"),
+        "period": s_("string"), "periodFrom": s_("string", format="date-time"), "periodTo": s_("string", format="date-time"), "zone": s_("string"),
+        "metrics": arr({"type": "object", "required": ["key", "count"], "properties": {"key": s_("string"), "count": s_("integer", format="int64")}}), "message": bil,
+        "createdAt": s_("string", format="date-time"), "status": s_("string", enum=["active", "revoked"]), "revokedAt": nul("string", format="date-time"), "version": s_("integer", format="int64")}}
+    schemas["AchievementShareList"] = {"type": "object", "required": ["items"], "properties": {"items": arr(ref("AchievementShare"))}}
+    paths["/api/v1/workforce/my-achievements"] = {"get": {**wf, "operationId": "getMyAchievements", "description": fl + ar + "Counts only of records attributed to the caller "
+        "(actor columns) in each module, via read-only ports; current period (week|month|quarter|year in the clinic time zone) vs the previous full period; distinct patients as one "
+        "aggregate number; streak; milestones with templated EN/FR thank-you messages.", "parameters": [{"name": "period", "in": "query", "schema": s_("string", enum=["week", "month", "quarter", "year"])}],
+        "responses": {**jok("200", "Summary", ref("AchievementSummary")), "400": pr, "403": pr, "404": pr, "default": pr}}}
+    paths["/api/v1/workforce/my-achievements/shares"] = {
+        "get": {**wf, "operationId": "listMyAchievementShares", "description": fl + ar + "The caller's own share cards, newest first (max 50).",
+                "responses": {**jok("200", "Shares", ref("AchievementShareList")), "403": pr, "404": pr, "default": pr}},
+        "post": {**wf, "operationId": "createMyAchievementShare", "description": fl + ar + "Freezes 1-6 of the caller's counts (recomputed by the server) with display name, role/department, "
+                 "optional staff number and organisation name under a signed code for the QR (https://medicabria.com/verify/achievement/<code>). No patient data. Audited; Idempotency-Key required.",
+                 "parameters": [idp], "requestBody": jbody("AchievementShareRequest"), "responses": {**jok("201", "Created", ref("AchievementShare")), "400": pr, "403": pr, "404": pr, "409": pr, "422": pr, "default": pr}}}
+    paths["/api/v1/workforce/my-achievements/shares/{id}/revocation"] = {"post": {**wf, "operationId": "revokeMyAchievementShare", "description": fl + ar + "The owner revokes their card "
+        "(404 for anyone else's); If-Match = version (412); 409 when already revoked. The public verification then answers revoked. Audited.",
+        "parameters": [hid, ifv], "responses": {**jok("200", "Revoked", ref("AchievementShare")), "400": pr, "403": pr, "404": pr, "409": pr, "412": pr, "default": pr}}}
 
 def typed_m29_ckd(paths, schemas):
     """Module 29 KDIGO CKD classification calculator (stateless). Flag api.nephrology (default OFF => 404); roles admin|clinician (placeholders)."""
@@ -8366,6 +8499,7 @@ def build():
     typed_c10_news2_triage(spec["components"]["schemas"])
     events["modules"].setdefault("outpatient_clinical", []).append({"eventType": "outpatient_clinical.news2.escalation_required", "aggregateType": "triage_vitals", "schemaVersion": 1})
     events["modules"].setdefault("patient_access", []).extend({"eventType": e, "aggregateType": "patient", "schemaVersion": 1} for e in ("patient_access.wristband.issued", "patient_access.precaution.started", "patient_access.precaution.ended", "patient_access.emergency_contacts.recorded", "patient_access.emergency_contact.added", "patient_access.emergency_contact.removed", "patient_access.date_of_birth.set"))
+    events["modules"].setdefault("workforce", []).extend({"eventType": e, "aggregateType": "achievement_share", "schemaVersion": 1} for e in ("workforce.achievement_share.created", "workforce.achievement_share.revoked"))
     events["modules"].setdefault("outpatient_clinical", []).extend([{"eventType": e, "aggregateType": "shift_handover", "schemaVersion": 1} for e in ("outpatient_clinical.handover.written", "outpatient_clinical.handover.acknowledged")]
         + [{"eventType": e, "aggregateType": "progress_note", "schemaVersion": 1} for e in ("outpatient_clinical.progress_note.drafted", "outpatient_clinical.progress_note.signed")])
     for m, evs in events["modules"].items():   # one entry per event type (earlier merges left the workforce block duplicated)

@@ -6,7 +6,7 @@ import java.util.Optional;
 
 /**
  * Port over platform.native_passkey / platform.native_totp / platform.native_auth_failure. The two *Lookup methods run BEFORE the tenant is known, in their own transaction, through the
- * narrow lookup policies (V60560); every other method must be called inside a tenant-bound transaction (forced RLS).
+ * narrow lookup policies (V60620); every other method must be called inside a tenant-bound transaction (forced RLS).
  */
 public interface NativeCredentialStore {
     record Passkey(String tenantId, String passkeyId, String subjectId, String credentialId, String name, byte[] attestedCredentialData, byte[] userHandle,
@@ -30,7 +30,7 @@ public interface NativeCredentialStore {
     /** Records the accepted step; false when an equal or later step was already used (replay). */
     boolean advanceTotp(String tenantId, String subjectId, long step);
 
-    /** Failed sign-in attempts of one resolved account (platform.native_auth_failure, V60561); tenant-bound like every write. */
+    /** Failed sign-in attempts of one resolved account (platform.native_auth_failure, V60621); tenant-bound like every write. */
     record Failures(int count, Instant firstAt) {}
 
     Optional<Failures> failures(String tenantId, String subjectId);

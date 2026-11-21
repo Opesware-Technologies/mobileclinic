@@ -64,7 +64,7 @@ export type ScreenId =
   | 'dashboard' | 'patients' | 'patientRegister' | 'patientDetail' | 'queue' | 'triage' | 'encounter' | 'emar'
   | 'labWorklist' | 'pharmacyQueue' | 'worklist' | 'inbox' | 'notifications' | 'verifyDocument'
   | 'patientLookup' | 'patientBanner' | 'wristbandIssue' | 'wristbandScan' | 'resultAck' | 'roleDashboard' | 'myNotifications' | 'pushDevices' | 'billing' | 'precautionWrite'
-  | 'handover' | 'progressNotes' | 'progressNoteWrite';
+  | 'handover' | 'progressNotes' | 'progressNoteWrite' | 'achievements';
 
 /** Roles allowed per practitioner screen (server role sets of the endpoints each screen calls). */
 export const SCREEN_ROLES: Record<ScreenId, AppRole[]> = {
@@ -110,7 +110,7 @@ export const SCREEN_ROLES: Record<ScreenId, AppRole[]> = {
   // GET /platform/my-notifications
   myNotifications: ['admin', 'clinician', 'triage_nurse', 'pharmacist', 'cashier', 'lab_technician', 'radiographer'],
   // PUT /platform/push-devices/{id}
-  pushDevices: ['admin', 'clinician', 'triage_nurse', 'pharmacist', 'lab_technician'],
+  pushDevices: ['admin', 'clinician', 'triage_nurse', 'pharmacist', 'lab_technician', 'cashier', 'radiographer'],
   // POST /patient-access/patients/{id}/precautions and /end
   precautionWrite: ['clinician', 'triage_nurse'],
   // GET /revenue-cycle/invoices
@@ -121,6 +121,8 @@ export const SCREEN_ROLES: Record<ScreenId, AppRole[]> = {
   progressNotes: ['clinician', 'triage_nurse'],
   // POST /outpatient-clinical/progress-notes and /{id}/sign
   progressNoteWrite: ['clinician'],
+  // GET /workforce/my-achievements (self only, every staff role)
+  achievements: ['admin', 'clinician', 'triage_nurse', 'pharmacist', 'lab_technician', 'radiographer', 'cashier', 'accountant', 'hr_payroll'],
 };
 
 export function canOpen(roles: readonly AppRole[], screen: ScreenId): boolean {

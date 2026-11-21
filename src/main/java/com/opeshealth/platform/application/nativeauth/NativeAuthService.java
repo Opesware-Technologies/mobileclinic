@@ -109,7 +109,10 @@ public final class NativeAuthService {
 
     // ------------------------------------------------------------------------------------------------------------------ public sign-in
 
-    public Started start(String identifier, String codeChallenge, String method, String address) {
+    public Started start(String identifier, String codeChallenge, String method, String address) { return start(identifier, null, codeChallenge, method, address); }
+
+    /** {@code tenant}: optional clinic code; needed only to sign in with a staff ID (unique per tenant). */
+    public Started start(String identifier, String tenant, String codeChallenge, String method, String address) {
         long t0 = System.nanoTime();
         guard.address(address);
         requireChallenge(codeChallenge, method);
@@ -120,7 +123,7 @@ public final class NativeAuthService {
         guard.identifier(idKey);
         IdpUser user = null;
         for (Identifier c : candidates) {   // every candidate is looked up (no early exit): same number of Keycloak calls for known and unknown
-            Optional<IdpUser> u = idp.find(c);
+            Optional<IdpUser> u = idp.find(c, tenant == null || tenant.isBlank() || tenant.length() > 64 ? null : tenant.strip());
             if (u.isPresent() && user == null) user = u.get();
         }
         if (user == null) idp.decoyLookup();   // the credential read a hit makes

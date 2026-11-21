@@ -12,6 +12,8 @@ Before starting, the app generates `codeVerifier` (43-128 chars, `[A-Za-z0-9-._~
 
 ## Flow: identifier + password (+ 2FA)
 1. `POST /start` `{identifier, codeChallenge, codeChallengeMethod:"S256"}`
+   - `tenant` (optional): the clinic code; REQUIRED to sign in with a staff ID (staff IDs are unique per clinic only; resolved through
+     `workforce.staff_login_subject`). Without it a staff ID matches nothing (same uniform answers).
    - `identifier`: email, phone (any format; `6XXXXXXXX` / `237...` / `00237...` normalised to E.164, default country +237) or staff ID.
    - 200 ALWAYS the same shape (anti-enumeration; does not reveal whether the account exists):
      `{flowId, methods:["password"], expiresIn:300}` (passkey sign-in is switched off, see below)

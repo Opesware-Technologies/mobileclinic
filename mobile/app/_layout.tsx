@@ -2,6 +2,9 @@ import { Stack, useRootNavigationState, useRouter, useSegments } from 'expo-rout
 import * as ScreenCapture from 'expo-screen-capture';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
+import * as Notifications from 'expo-notifications';
+import { Platform } from 'react-native';
+import { ensureNotificationChannels } from '../src/push';
 import { useEffect, useSyncExternalStore } from 'react';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { applyCapturePolicy } from '../src/auth/privacy';
@@ -13,8 +16,13 @@ import { AppProvider, session, useApp, useSessionStatus } from '../src/AppProvid
 import { SHELL_PUBLIC, shellRoute } from '../src/shell/gate';
 import { useAppConfig, useAudience, useOnboarded, usePolicy } from '../src/shell/hooks';
 import { useST } from '../src/shell/strings';
+import { UpdateBanner } from '../src/release/UpdateBanner';
+import { UpdatesProvider } from '../src/release/updates';
+import { useRT } from '../src/release/strings';
 
 SplashScreen.preventAutoHideAsync().catch(() => undefined);
+// Android notification channels (incl. "shifts": sound + high importance; Do Not Disturb respected) exist before the first push arrives.
+ensureNotificationChannels(Notifications as never, Platform.OS).catch(() => undefined);
 
 function Gate() {
   const status = useSessionStatus();
@@ -24,6 +32,7 @@ function Gate() {
   const { t } = useI18n();
   const navReady = !!useRootNavigationState()?.key;
   const st = useST().t;
+  const rt = useRT().t;
   const endReason = useSyncExternalStore(session.subscribe, session.getEndReason, session.getEndReason);
   const audience = useAudience();
   const appCfg = useAppConfig();
@@ -62,6 +71,7 @@ function Gate() {
       <Stack.Screen name="(patient)" options={{ headerShown: false }} />
       <Stack.Screen name="settings" options={{ title: t('settings') }} />
       <Stack.Screen name="about" options={{ title: t('about') }} />
+      <Stack.Screen name="whats-new" options={{ title: rt('whatsNew'), presentation: 'modal' }} />
       <Stack.Screen name="sync" options={{ title: t('sync') }} />
       <Stack.Screen name="verify" options={{ title: t('verifyDocument') }} />
       <Stack.Screen name="onboarding" options={{ headerShown: false, gestureEnabled: false }} />
@@ -84,9 +94,12 @@ export default function RootLayout() {
       <AppProvider>
         {/* light-only app (D-09): dark status bar text on the light chrome */}
         <StatusBar style="dark" />
-        <SnackbarProvider>
-          <Gate />
-        </SnackbarProvider>
+        <UpdatesProvider>
+          <SnackbarProvider>
+            <Gate />
+            <UpdateBanner />
+          </SnackbarProvider>
+        </UpdatesProvider>
       </AppProvider>
     </SafeAreaProvider>
   );

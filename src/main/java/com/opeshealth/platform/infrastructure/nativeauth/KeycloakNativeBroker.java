@@ -72,13 +72,16 @@ public class KeycloakNativeBroker implements IdentityProviderPort {
     // ------------------------------------------------------------------------------------------------------------------ lookups
 
     @Override
-    public Optional<IdpUser> find(Identifier id) {
+    public Optional<IdpUser> find(Identifier id) { return find(id, null); }
+
+    @Override
+    public Optional<IdpUser> find(Identifier id, String tenantHint) {
         String query = switch (id.type()) {
             case EMAIL -> "email=" + enc(id.value()) + "&exact=true";
             case PHONE -> "q=" + enc("phoneNumber:" + id.value()) + "&exact=true";
             case STAFF_ID -> {
                 if (staffIds != null) {
-                    Optional<String> sub = staffIds.subjectFor(id.value());
+                    Optional<String> sub = staffIds.subjectFor(tenantHint, id.value());   // empty without the clinic code: never guessed across tenants
                     if (sub.isEmpty()) yield null;
                     yield "subject:" + sub.get();
                 }

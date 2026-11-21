@@ -47,7 +47,7 @@ public class NativeAuthController {
     @PostMapping(path = BASE + "/start", produces = MediaType.APPLICATION_JSON_VALUE)
     public ResponseEntity<?> start(@RequestBody(required = false) String body, HttpServletRequest req) {
         JsonNode b = object(body);
-        return ok(auth.start(str(b, "identifier"), str(b, "codeChallenge"), str(b, "codeChallengeMethod"), address(req)));
+        return ok(auth.start(str(b, "identifier"), str(b, "tenant"), str(b, "codeChallenge"), str(b, "codeChallengeMethod"), address(req)));
     }
 
     @PostMapping(path = BASE + "/password", produces = MediaType.APPLICATION_JSON_VALUE)

@@ -120,24 +120,32 @@ public class JdbcStaffProfileRepository implements StaffProfileRepository {
 
     @Override
     public List<Prefix> customPrefixes(String t) {
-        return jdbc.query("select role_code, prefix from workforce.staff_id_prefix where tenant_id = ? order by role_code", (rs, n) -> new Prefix(rs.getString(1), rs.getString(2), true), t);
+        return jdbc.query("select role_code, prefix, version from workforce.staff_id_prefix where tenant_id = ? order by role_code",
+                (rs, n) -> new Prefix(rs.getString(1), rs.getString(2), true, rs.getLong(3)), t);
     }
 
     @Override
-    public void savePrefix(String t, String roleCode, String prefix, String actor, Instant at) {
-        jdbc.update("insert into workforce.staff_id_prefix (tenant_id, role_code, prefix, updated_at, updated_by) values (?,?,?,?,?) on conflict (tenant_id, role_code) do update set prefix = excluded.prefix, "
-                + "updated_at = excluded.updated_at, updated_by = excluded.updated_by", t, roleCode, prefix, Timestamp.from(at), actor);
+    public boolean savePrefix(String t, String roleCode, String prefix, long expectedVersion, String actor, Instant at) {
+        if (expectedVersion == 0)
+            return jdbc.update("insert into workforce.staff_id_prefix (tenant_id, role_code, prefix, updated_at, updated_by, version) values (?,?,?,?,?,1) on conflict (tenant_id, role_code) do nothing",
+                    t, roleCode, prefix, Timestamp.from(at), actor) == 1;
+        return jdbc.update("update workforce.staff_id_prefix set prefix = ?, updated_at = ?, updated_by = ?, version = version + 1 where tenant_id = ? and role_code = ? and version = ?",
+                prefix, Timestamp.from(at), actor, t, roleCode, expectedVersion) == 1;
     }
 
     @Override
-    public Optional<Integer> reminderDays(String t) {
-        return jdbc.queryForList("select license_reminder_days from workforce.staff_profile_settings where tenant_id = ?", Integer.class, t).stream().findFirst();
+    public ReminderSettings reminderSettings(String t) {
+        return jdbc.query("select license_reminder_days, version from workforce.staff_profile_settings where tenant_id = ?", (rs, n) -> new ReminderSettings(rs.getInt(1), rs.getLong(2)), t)
+                .stream().findFirst().orElse(new ReminderSettings(null, 0));
     }
 
     @Override
-    public void saveReminderDays(String t, int days, String actor, Instant at) {
-        jdbc.update("insert into workforce.staff_profile_settings (tenant_id, license_reminder_days, updated_at, updated_by) values (?,?,?,?) on conflict (tenant_id) do update set "
-                + "license_reminder_days = excluded.license_reminder_days, updated_at = excluded.updated_at, updated_by = excluded.updated_by", t, days, Timestamp.from(at), actor);
+    public boolean saveReminderDays(String t, int days, long expectedVersion, String actor, Instant at) {
+        if (expectedVersion == 0)
+            return jdbc.update("insert into workforce.staff_profile_settings (tenant_id, license_reminder_days, updated_at, updated_by, version) values (?,?,?,?,1) on conflict (tenant_id) do nothing",
+                    t, days, Timestamp.from(at), actor) == 1;
+        return jdbc.update("update workforce.staff_profile_settings set license_reminder_days = ?, updated_at = ?, updated_by = ?, version = version + 1 where tenant_id = ? and version = ?",
+                days, Timestamp.from(at), actor, t, expectedVersion) == 1;
     }
 
     @Override

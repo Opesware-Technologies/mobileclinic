@@ -9,6 +9,9 @@ export function routeFor(n: Pick<StaffNotification, 'refType' | 'refId' | 'messa
     case 'clinician_inbox_task': return '/(staff)/(tabs)/inbox';
     case 'emar_administration': case 'emar_task': return '/(staff)/emar';
     case 'patient': return n.refId ? `/(staff)/patient/${n.refId}` : null;
+    case 'shift': return n.refId ? `/(staff)/shifts/${n.refId}` : '/(staff)/shifts';
+    case 'shift_swap_request': return '/(staff)/shifts/swaps';
+    case 'time_off_request': return '/(staff)/shifts/time-off';
     case 'worklist_item': return '/(staff)/(tabs)/tasks';
     default: return null; // referral, payslip: no mobile screen (web only)
   }
