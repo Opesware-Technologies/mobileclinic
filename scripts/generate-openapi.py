@@ -815,6 +815,24 @@ def patient_portal_backend(paths, schemas):
     op("post", b + "/portal/patients/{patientId}/messages/{id}/read", "markMyPortalMessageRead", t, pr_, pr + "Marks a clinic message as read.", [pp, idp], "PortalMessage", errs=("403", "404", "409"))
     op("get", b + "/portal-messages", "listClinicPortalMessages", t, pr_, "Admin or clinician: messages patients sent through the portal to the caller's facilities, newest first. Flag api.patient_engagement.", cl, "PortalMessagePage", errs=("400", "403"))
     op("post", b + "/portal-messages/{id}/replies", "replyToPortalMessage", t, pr_, "Admin or clinician: replies to a patient's portal message; idempotent; audited; outbox event.", [idp, ikey], "PortalMessage", code="201", body="PortalMessageRequest", errs=("400", "403", "404", "409"))
+    # secure messaging extension: quoted in-app items (references only, re-authorised per reader) + clinician triage
+    posp = {"name": "position", "in": "path", "required": True, "schema": s_("integer", minimum=0, maximum=9)}
+    schemas["QuotedItemRef"] = obj(["type", "id"], {"type": s_("string", maxLength=40), "id": s_("string", maxLength=300)})
+    schemas["PortalMessageRequest"]["properties"]["items"] = {"type": "array", "maxItems": 5, "items": ref("QuotedItemRef"), "description": "Quoted in-app items (references only). Patient: own released records; staff: items the sender can read, of this patient, portal-visible types."}
+    schemas["PortalMessage"]["properties"]["items"] = {"type": "array", "items": obj(["position", "label"], {"position": s_("integer"), "label": s_("string")})}
+    schemas["PortalMessage"]["properties"]["triage"] = {"type": ["object", "null"], "properties": {"status": s_("string", enum=["new", "in_review", "actioned", "closed"]), "priority": s_("string", enum=["routine", "urgent", "stat"]),
+        "assignedActor": nul("string"), "note": nul("string"), "triagedBy": s_("string"), "triagedAt": dt(), "version": s_("integer")}}
+    schemas["OpenedQuotedItem"] = obj(["cleared", "label"], {"cleared": s_("boolean"), "type": nul("string"), "label": s_("string", description="Generic 'Clinical item' when not cleared"), "id": nul("string"),
+        "quotedVersion": nul("string"), "currentVersion": nul("string"), "changedSinceQuoted": {"type": ["boolean", "null"]}, "title": nul("string"), "content": {"type": ["object", "null"], "additionalProperties": True}},
+        "A quoted item opened by its reader. Not cleared: only the generic label, the denied attempt is audited.")
+    schemas["PortalTriageRequest"] = obj(["status"], {"status": s_("string", enum=["new", "in_review", "actioned", "closed"]), "priority": nul("string", enum=["routine", "urgent", "stat", None]), "assignedActor": nul("string", maxLength=120), "note": nul("string", maxLength=300)})
+    schemas["QuotedItemType"] = obj(["type", "label"], {"type": s_("string"), "label": s_("string")})
+    schemas["QuotedItemTypeList"] = {"type": "array", "items": ref("QuotedItemType")}
+    op("get", b + "/portal/patients/{patientId}/messages/{id}/items/{position}", "openMyPortalQuotedItem", t, pr_, pr + "Opens a quoted item of one of the patient's own messages, re-authorised as the patient (own linked patient, released data only).", [pp, idp, posp], "OpenedQuotedItem", errs=("403", "404"))
+    op("get", b + "/portal/patients/{patientId}/message-item-types", "listMyPortalQuotableTypes", t, pr_, pr + "Record types a patient can quote from their own records.", [pp], "QuotedItemTypeList", errs=("403",))
+    op("get", b + "/portal-messages/{id}/items/{position}", "openClinicPortalQuotedItem", t, pr_, "Admin or clinician: opens a quoted item of a portal message of the caller's facilities, re-authorised for the caller by the source module.", [idp, posp], "OpenedQuotedItem", errs=("403", "404"))
+    op("put", b + "/portal-messages/{id}/triage", "triagePortalMessage", t, pr_, "Admin or clinician: clinician triage of a patient message (status, priority, assignee). If-Match: triage version, 0 before the first triage. Audited.",
+       [idp, {"name": "If-Match", "in": "header", "required": True, "schema": s_("string")}], "PortalMessage", body="PortalTriageRequest", errs=("400", "403", "404", "409"))
 
 
 def typed_care_workflow(paths, schemas):
@@ -1376,6 +1394,72 @@ def typed_patient_engagement(paths, schemas):
         "post": {"tags": sc_tag, "operationId": "recordEscalation", "x-opes-product": sc_prod, "description": sc_desc + " Records who was paged and when; it does not page anyone.", "parameters": [idp], "requestBody": jbody("EscalationRequest"), "responses": {**jok("201", "Recorded", ref("Escalation")), **bad, **forb, **nf, **err}}}
     paths[sc_base + "/escalations/{id}"] = {"get": {"tags": sc_tag, "operationId": "getEscalation", "x-opes-product": sc_prod, "description": "ETag carries the version for If-Match.", "parameters": [pid], "responses": {**jok("200", "OK", ref("Escalation")), **forb, **nf, **err}}}
     paths[sc_base + "/escalations/{id}/acknowledgements"] = {"post": {"tags": sc_tag, "operationId": "acknowledgeEscalation", "x-opes-product": sc_prod, "description": "The paged person or an admin.", "parameters": [pid, sc_ifm], "requestBody": jbody("AcknowledgeRequest"), "responses": {**jok("200", "Acknowledged", ref("Escalation")), **bad, **forb, **nf, **err}}}
+
+    # clinical secure messaging (extends module 74): flag api.secure_comms. References to in-app items only; re-authorised per reader at read.
+    cm = base + "/clinical-messaging"
+    cm_roles = "Roles admin, clinician, triage_nurse, pharmacist, lab_technician, radiographer, cashier (checked before any header or body). "
+    cm_ifm = {"name": "If-Match", "in": "header", "required": True, "schema": s_("string"), "description": "Version (optimistic concurrency)"}
+    inm = {"name": "If-None-Match", "in": "header", "schema": s_("string"), "description": "Polling: 304 when unchanged"}
+    posp = {"name": "position", "in": "path", "required": True, "schema": s_("integer", minimum=0, maximum=9)}
+    pri = s_("string", enum=["routine", "urgent", "stat"])
+    notm = {"304": {"description": "Not modified (ETag matched)"}}
+    schemas["CmMember"] = {"type": "object", "required": ["actorId", "displayName"], "properties": {"actorId": s_("string"), "displayName": s_("string"), "joinedAt": s_("string", format="date-time"), "joinedReason": s_("string", enum=["creator", "added", "care_team", "on_call", "escalation", "break_glass"]), "muted": s_("boolean"),
+        "historyFrom": {"type": ["string", "null"], "format": "date-time", "description": "null = sees the whole history; otherwise only messages sent from then on"}}}
+    schemas["CmMemberInput"] = {"type": "object", "required": ["actorId"], "properties": {"actorId": s_("string", maxLength=120), "displayName": nul("string", maxLength=200)}}
+    schemas["CmOnCall"] = {"type": "object", "required": ["id", "roleLabel", "staffActor", "staffName"], "properties": {"id": s_("string"), "facilityId": nul("string"), "roleLabel": s_("string"), "staffActor": s_("string"), "staffName": s_("string"), "startsAt": s_("string", format="date-time"), "endsAt": s_("string", format="date-time")}}
+    schemas["CmConversationRequest"] = {"type": "object", "required": ["kind"], "properties": {"kind": s_("string", enum=["direct", "group", "care_team", "department", "consult"]), "title": nul("string", maxLength=200), "facilityId": nul("string"),
+        "patientId": nul("string"), "encounterId": nul("string"), "department": nul("string", maxLength=120), "members": arr(ref("CmMemberInput")),
+        "breakGlassPurpose": {"type": ["string", "null"], "minLength": 10, "maxLength": 500, "description": "care_team only: emergency access to an existing care team you were not invited to; recorded, audited and alerted to every member"}}}
+    schemas["CmConversation"] = {"type": "object", "required": ["id", "kind", "title", "version", "members"], "properties": {"id": s_("string"), "facilityId": nul("string"), "kind": s_("string"), "title": s_("string"), "patientId": nul("string"), "encounterId": nul("string"),
+        "department": nul("string"), "createdBy": s_("string"), "createdAt": s_("string", format="date-time"), "lastMessageAt": s_("string", format="date-time"), "version": s_("integer"), "muted": s_("boolean"), "members": arr(ref("CmMember")), "routedTo": arr(ref("CmOnCall"))}}
+    schemas["CmConversationSummary"] = {"type": "object", "required": ["id", "kind", "title", "unread"], "properties": {"id": s_("string"), "kind": s_("string"), "title": s_("string"), "patientId": nul("string"), "department": nul("string"),
+        "lastMessageAt": s_("string", format="date-time"), "unread": s_("integer"), "unreadUrgent": s_("integer"), "muted": s_("boolean"), "lastSenderName": nul("string"), "lastPriority": nul("string")}}
+    schemas["CmConversationPage"] = {"type": "object", "required": ["items", "totalUnread"], "properties": {"items": arr(ref("CmConversationSummary")), "nextCursor": nul("string"), "totalUnread": s_("integer")}}
+    schemas["CmMembersRequest"] = {"type": "object", "required": ["members"], "properties": {"members": arr(ref("CmMemberInput")), "includeHistory": {"type": ["boolean", "null"], "description": "Invited members also see earlier messages (default false)"}}}
+    schemas["CmMuteRequest"] = {"type": "object", "required": ["muted"], "properties": {"muted": s_("boolean")}}
+    schemas["CmItemRef"] = {"type": "object", "required": ["type", "id"], "properties": {"type": s_("string", maxLength=40), "id": s_("string", maxLength=300)}}
+    schemas["CmSendRequest"] = {"type": "object", "properties": {"body": nul("string", maxLength=4000), "priority": pri, "template": nul("string", enum=["sbar", "consult_request", "result_notification", "handover_note", "callback_request", None]),
+        "fields": {"type": ["object", "null"], "additionalProperties": s_("string", maxLength=2000)}, "items": {"type": "array", "maxItems": 5, "items": ref("CmItemRef"), "description": "Quoted in-app items: the SENDER must be able to read each now; only the reference is stored"}}}
+    schemas["CmAck"] = {"type": "object", "required": ["actorId", "name", "ackAt"], "properties": {"actorId": s_("string"), "name": s_("string"), "ackAt": s_("string", format="date-time")}}
+    schemas["CmMessage"] = {"type": "object", "required": ["id", "conversationId", "seq", "senderActor", "kind", "priority", "requiresAck", "sentAt", "items"], "properties": {"id": s_("string"), "conversationId": s_("string"), "seq": s_("integer", format="int64"),
+        "senderActor": s_("string"), "senderName": s_("string"), "kind": s_("string", enum=["user", "system"]), "body": nul("string"), "priority": pri, "template": nul("string"), "fields": {"type": ["object", "null"], "additionalProperties": s_("string")},
+        "requiresAck": s_("boolean"), "sentAt": s_("string", format="date-time"), "mine": s_("boolean"), "readCount": s_("integer"), "acks": arr(ref("CmAck")), "myReadAt": nul("string", format="date-time"), "myAckAt": nul("string", format="date-time"),
+        "escalated": s_("boolean"), "chartedNoteId": nul("string"), "chartedAt": nul("string", format="date-time"), "items": arr({"type": "object", "required": ["position", "label"], "properties": {"position": s_("integer"), "label": s_("string")}})}}
+    schemas["CmMessagePage"] = {"type": "object", "required": ["items"], "properties": {"items": arr(ref("CmMessage")), "oldestSeq": {"type": ["integer", "null"], "format": "int64"}, "newestSeq": {"type": ["integer", "null"], "format": "int64"}}}
+    schemas["CmOpenedItem"] = {"type": "object", "required": ["cleared", "label"], "properties": {"cleared": s_("boolean"), "type": nul("string"), "label": s_("string"), "id": nul("string"), "quotedVersion": nul("string"), "currentVersion": nul("string"),
+        "changedSinceQuoted": {"type": ["boolean", "null"]}, "title": nul("string"), "content": {"type": ["object", "null"], "additionalProperties": True}}}
+    schemas["CmStaffEntry"] = {"type": "object", "required": ["actorId", "displayName"], "properties": {"actorId": s_("string"), "displayName": s_("string"), "title": nul("string"), "department": nul("string"), "staffNumber": nul("string"), "facilityId": nul("string")}}
+    schemas["CmItemType"] = {"type": "object", "required": ["type", "label"], "properties": {"type": s_("string"), "label": s_("string")}}
+    schemas["CmSettings"] = {"type": "object", "required": ["version"], "properties": {"urgentEscalateMinutes": {"type": ["integer", "null"]}, "statEscalateMinutes": {"type": ["integer", "null"]}, "updatedBy": nul("string"), "updatedAt": nul("string", format="date-time"), "version": s_("integer")}}
+    schemas["CmSettingsRequest"] = {"type": "object", "properties": {"urgentEscalateMinutes": {"type": ["integer", "null"], "minimum": 1, "maximum": 1440}, "statEscalateMinutes": {"type": ["integer", "null"], "minimum": 1, "maximum": 1440}}}
+    schemas["CmReadResult"] = {"type": "object", "required": ["marked"], "properties": {"marked": s_("integer")}}
+    def cmop(oid, desc, params=None, body=None, ok=("200", "OK", None), extra=None):
+        o = {"tags": sc_tag, "operationId": oid, "x-opes-product": sc_prod, "description": cm_roles + desc}
+        if params: o["parameters"] = params
+        if body: o["requestBody"] = jbody(body)
+        o["responses"] = {**(jok(ok[0], ok[1], ok[2]) if ok[2] else {ok[0]: {"description": ok[1]}}), **bad, **forb, **nf, **err, **(extra or {})}
+        return o
+    q_ = lambda n: {"name": n, "in": "query", "schema": s_("string")}
+    paths[cm + "/directory"] = {"get": cmop("searchMessagingDirectory", "Facility/tenant-scoped staff directory (name, staff ID, department, role); staff with a login only; no contact or HR fields.", [q_("q"), q_("department"), q_("title"), {"$ref": "#/components/parameters/Limit"}], ok=("200", "OK", arr(ref("CmStaffEntry"))))}
+    paths[cm + "/on-call"] = {"get": cmop("lookupMessagingOnCall", "Current clinic-entered on-call (module 74 roster), optionally per department.", [q_("department")], ok=("200", "OK", arr(ref("CmOnCall"))))}
+    paths[cm + "/item-types"] = {"get": cmop("listQuotableItemTypes", "Item types that can be quoted (registered by their source modules).", ok=("200", "OK", arr(ref("CmItemType"))))}
+    paths[cm + "/conversations"] = {
+        "get": cmop("listMessagingConversations", "The caller's conversations with unread counts, newest activity first. ETag; 304 on If-None-Match (polling, no websockets).", cl + [inm], ok=("200", "Page", ref("CmConversationPage")), extra=notm),
+        "post": cmop("createMessagingConversation", "direct (get-or-create per pair), group, department, consult (routed to the department's current on-call), care_team (get-or-create per patient/encounter; caller must reach the patient's facility; an EXISTING care team admits only invited members, else 403 unless breakGlassPurpose is given). Members must be messageable staff (400 otherwise).", [idp], "CmConversationRequest", ("201", "Created", ref("CmConversation")))}
+    paths[cm + "/conversations/{id}"] = {"get": cmop("getMessagingConversation", "Members only (404 otherwise). ETag = version.", [pid], ok=("200", "OK", ref("CmConversation")))}
+    paths[cm + "/conversations/{id}/members"] = {"post": cmop("addMessagingMembers", "Members add members (not to direct). If-Match.", [pid, cm_ifm], "CmMembersRequest", ("200", "OK", ref("CmConversation")))}
+    paths[cm + "/conversations/{id}/mute"] = {"put": cmop("muteMessagingConversation", "Per-member mute; urgent and STAT still notify.", [pid], "CmMuteRequest", ("200", "OK", ref("CmConversation")))}
+    paths[cm + "/conversations/{id}/read"] = {"post": cmop("markMessagingConversationRead", "Read receipts for everything up to now.", [pid], ok=("200", "OK", ref("CmReadResult")))}
+    paths[cm + "/conversations/{id}/messages"] = {
+        "get": cmop("listMessagingMessages", "Newest first; hidden-for-me excluded. beforeSeq pages back, afterSeq polls. ETag; 304 on If-None-Match.", [pid, {"name": "beforeSeq", "in": "query", "schema": s_("integer", format="int64")}, {"name": "afterSeq", "in": "query", "schema": s_("integer", format="int64")}, {"$ref": "#/components/parameters/Limit"}, inm], ok=("200", "Page", ref("CmMessagePage")), extra=notm),
+        "post": cmop("sendMessagingMessage", "Priority routine|urgent|stat; urgent/STAT and consult requests require acknowledgement and escalate to the next on-call after the tenant interval (null = never). Structured templates validated. No free-text orders. Push with a generic key only.", [pid, idp], "CmSendRequest", ("201", "Sent", ref("CmMessage")))}
+    paths[cm + "/messages/{id}/acknowledgements"] = {"post": cmop("acknowledgeMessagingMessage", "A recipient (not the sender) acknowledges; stops escalation.", [pid], ok=("200", "OK", ref("CmMessage")))}
+    paths[cm + "/messages/{id}/hide"] = {"post": cmop("hideMessagingMessage", "Delete for me: hidden for the caller only; the record is retained (retention, legal hold).", [pid], ok=("204", "Hidden", None))}
+    paths[cm + "/messages/{id}/items/{position}"] = {"get": cmop("openMessagingQuotedItem", "Opens a quoted item, re-authorised for THIS reader by its source module (role, facility, patient). Permitted: live content + sensitive-read audit. Not permitted: generic 'Clinical item' only, denied attempt audited.", [pid, posp], ok=("200", "OK", ref("CmOpenedItem")))}
+    paths[cm + "/messages/{id}/chart-entries"] = {"post": {**cmop("saveMessagingMessageToChart", "Clinician only: files the message into the patient's record as a progress-note draft (links back); audited.", [pid, idp], ok=("201", "Saved", ref("CmMessage"))), "description": "Clinician only: files the message of a patient conversation into the patient's record as a progress-note draft (links back both ways); audited."}}
+    paths[cm + "/settings"] = {
+        "get": cmop("getMessagingSettings", "Escalation intervals (null = no escalation). ETag = version.", ok=("200", "OK", ref("CmSettings"))),
+        "put": {**cmop("putMessagingSettings", "", [cm_ifm], "CmSettingsRequest", ("200", "OK", ref("CmSettings"))), "description": "Admin only. Escalation interval in minutes for unacknowledged urgent / STAT messages; null = no escalation. If-Match."}}
 
 
 def typed_modules_pack(paths, schemas, tags):

@@ -1749,6 +1749,86 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/patient-engagement/portal/patients/{patientId}/messages/{id}/items/{position}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * openMyPortalQuotedItem
+         * @description Role patient only (checked before any header or body); the patient must be linked to the caller's account, otherwise 404. Opens a quoted item of one of the patient's own messages, re-authorised as the patient (own linked patient, released data only).
+         */
+        get: operations["openMyPortalQuotedItem"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/patient-engagement/portal/patients/{patientId}/message-item-types": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * listMyPortalQuotableTypes
+         * @description Role patient only (checked before any header or body); the patient must be linked to the caller's account, otherwise 404. Record types a patient can quote from their own records.
+         */
+        get: operations["listMyPortalQuotableTypes"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/patient-engagement/portal-messages/{id}/items/{position}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * openClinicPortalQuotedItem
+         * @description Admin or clinician: opens a quoted item of a portal message of the caller's facilities, re-authorised for the caller by the source module.
+         */
+        get: operations["openClinicPortalQuotedItem"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/patient-engagement/portal-messages/{id}/triage": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * triagePortalMessage
+         * @description Admin or clinician: clinician triage of a patient message (status, priority, assignee). If-Match: triage version, 0 before the first triage. Audited.
+         */
+        put: operations["triagePortalMessage"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/revenue-cycle/invoices": {
         parameters: {
             query?: never;
@@ -2966,6 +3046,298 @@ export interface paths {
          * @description The paged person or an admin.
          */
         post: operations["acknowledgeEscalation"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/patient-engagement/clinical-messaging/directory": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * searchMessagingDirectory
+         * @description Roles admin, clinician, triage_nurse, pharmacist, lab_technician, radiographer, cashier (checked before any header or body). Facility/tenant-scoped staff directory (name, staff ID, department, role); staff with a login only; no contact or HR fields.
+         */
+        get: operations["searchMessagingDirectory"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/patient-engagement/clinical-messaging/on-call": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * lookupMessagingOnCall
+         * @description Roles admin, clinician, triage_nurse, pharmacist, lab_technician, radiographer, cashier (checked before any header or body). Current clinic-entered on-call (module 74 roster), optionally per department.
+         */
+        get: operations["lookupMessagingOnCall"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/patient-engagement/clinical-messaging/item-types": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * listQuotableItemTypes
+         * @description Roles admin, clinician, triage_nurse, pharmacist, lab_technician, radiographer, cashier (checked before any header or body). Item types that can be quoted (registered by their source modules).
+         */
+        get: operations["listQuotableItemTypes"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/patient-engagement/clinical-messaging/conversations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * listMessagingConversations
+         * @description Roles admin, clinician, triage_nurse, pharmacist, lab_technician, radiographer, cashier (checked before any header or body). The caller's conversations with unread counts, newest activity first. ETag; 304 on If-None-Match (polling, no websockets).
+         */
+        get: operations["listMessagingConversations"];
+        put?: never;
+        /**
+         * createMessagingConversation
+         * @description Roles admin, clinician, triage_nurse, pharmacist, lab_technician, radiographer, cashier (checked before any header or body). direct (get-or-create per pair), group, department, consult (routed to the department's current on-call), care_team (get-or-create per patient/encounter; caller must reach the patient's facility; an EXISTING care team admits only invited members, else 403 unless breakGlassPurpose is given). Members must be messageable staff (400 otherwise).
+         */
+        post: operations["createMessagingConversation"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/patient-engagement/clinical-messaging/conversations/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * getMessagingConversation
+         * @description Roles admin, clinician, triage_nurse, pharmacist, lab_technician, radiographer, cashier (checked before any header or body). Members only (404 otherwise). ETag = version.
+         */
+        get: operations["getMessagingConversation"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/patient-engagement/clinical-messaging/conversations/{id}/members": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * addMessagingMembers
+         * @description Roles admin, clinician, triage_nurse, pharmacist, lab_technician, radiographer, cashier (checked before any header or body). Members add members (not to direct). If-Match.
+         */
+        post: operations["addMessagingMembers"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/patient-engagement/clinical-messaging/conversations/{id}/mute": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * muteMessagingConversation
+         * @description Roles admin, clinician, triage_nurse, pharmacist, lab_technician, radiographer, cashier (checked before any header or body). Per-member mute; urgent and STAT still notify.
+         */
+        put: operations["muteMessagingConversation"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/patient-engagement/clinical-messaging/conversations/{id}/read": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * markMessagingConversationRead
+         * @description Roles admin, clinician, triage_nurse, pharmacist, lab_technician, radiographer, cashier (checked before any header or body). Read receipts for everything up to now.
+         */
+        post: operations["markMessagingConversationRead"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/patient-engagement/clinical-messaging/conversations/{id}/messages": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * listMessagingMessages
+         * @description Roles admin, clinician, triage_nurse, pharmacist, lab_technician, radiographer, cashier (checked before any header or body). Newest first; hidden-for-me excluded. beforeSeq pages back, afterSeq polls. ETag; 304 on If-None-Match.
+         */
+        get: operations["listMessagingMessages"];
+        put?: never;
+        /**
+         * sendMessagingMessage
+         * @description Roles admin, clinician, triage_nurse, pharmacist, lab_technician, radiographer, cashier (checked before any header or body). Priority routine|urgent|stat; urgent/STAT and consult requests require acknowledgement and escalate to the next on-call after the tenant interval (null = never). Structured templates validated. No free-text orders. Push with a generic key only.
+         */
+        post: operations["sendMessagingMessage"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/patient-engagement/clinical-messaging/messages/{id}/acknowledgements": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * acknowledgeMessagingMessage
+         * @description Roles admin, clinician, triage_nurse, pharmacist, lab_technician, radiographer, cashier (checked before any header or body). A recipient (not the sender) acknowledges; stops escalation.
+         */
+        post: operations["acknowledgeMessagingMessage"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/patient-engagement/clinical-messaging/messages/{id}/hide": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * hideMessagingMessage
+         * @description Roles admin, clinician, triage_nurse, pharmacist, lab_technician, radiographer, cashier (checked before any header or body). Delete for me: hidden for the caller only; the record is retained (retention, legal hold).
+         */
+        post: operations["hideMessagingMessage"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/patient-engagement/clinical-messaging/messages/{id}/items/{position}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * openMessagingQuotedItem
+         * @description Roles admin, clinician, triage_nurse, pharmacist, lab_technician, radiographer, cashier (checked before any header or body). Opens a quoted item, re-authorised for THIS reader by its source module (role, facility, patient). Permitted: live content + sensitive-read audit. Not permitted: generic 'Clinical item' only, denied attempt audited.
+         */
+        get: operations["openMessagingQuotedItem"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/patient-engagement/clinical-messaging/messages/{id}/chart-entries": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * saveMessagingMessageToChart
+         * @description Clinician only: files the message of a patient conversation into the patient's record as a progress-note draft (links back both ways); audited.
+         */
+        post: operations["saveMessagingMessageToChart"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/patient-engagement/clinical-messaging/settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * getMessagingSettings
+         * @description Roles admin, clinician, triage_nurse, pharmacist, lab_technician, radiographer, cashier (checked before any header or body). Escalation intervals (null = no escalation). ETag = version.
+         */
+        get: operations["getMessagingSettings"];
+        /**
+         * putMessagingSettings
+         * @description Admin only. Escalation interval in minutes for unacknowledged urgent / STAT messages; null = no escalation. If-Match.
+         */
+        put: operations["putMessagingSettings"];
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -27808,10 +28180,28 @@ export interface components {
             sentAt: string;
             /** Format: date-time */
             readAt?: string | null;
+            items?: {
+                position: number;
+                label: string;
+            }[];
+            triage?: {
+                /** @enum {string} */
+                status?: "new" | "in_review" | "actioned" | "closed";
+                /** @enum {string} */
+                priority?: "routine" | "urgent" | "stat";
+                assignedActor?: string | null;
+                note?: string | null;
+                triagedBy?: string;
+                /** Format: date-time */
+                triagedAt?: string;
+                version?: number;
+            } | null;
         };
         PortalMessageRequest: {
             subject: string;
             body: string;
+            /** @description Quoted in-app items (references only). Patient: own released records; staff: items the sender can read, of this patient, portal-visible types. */
+            items?: components["schemas"]["QuotedItemRef"][];
         };
         PortalNotificationPage: {
             items: components["schemas"]["PortalNotification"][];
@@ -27821,6 +28211,38 @@ export interface components {
             items: components["schemas"]["PortalMessage"][];
             nextCursor?: string | null;
         };
+        QuotedItemRef: {
+            type: string;
+            id: string;
+        };
+        /** @description A quoted item opened by its reader. Not cleared: only the generic label, the denied attempt is audited. */
+        OpenedQuotedItem: {
+            cleared: boolean;
+            type?: string | null;
+            /** @description Generic 'Clinical item' when not cleared */
+            label: string;
+            id?: string | null;
+            quotedVersion?: string | null;
+            currentVersion?: string | null;
+            changedSinceQuoted?: boolean | null;
+            title?: string | null;
+            content?: {
+                [key: string]: unknown;
+            } | null;
+        };
+        PortalTriageRequest: {
+            /** @enum {string} */
+            status: "new" | "in_review" | "actioned" | "closed";
+            /** @enum {string|null} */
+            priority?: "routine" | "urgent" | "stat" | null;
+            assignedActor?: string | null;
+            note?: string | null;
+        };
+        QuotedItemType: {
+            type: string;
+            label: string;
+        };
+        QuotedItemTypeList: components["schemas"]["QuotedItemType"][];
         InvoiceLineRequest: {
             description: string;
             quantity: number;
@@ -28860,6 +29282,196 @@ export interface components {
         EscalationPage: {
             items: components["schemas"]["Escalation"][];
             nextCursor?: string | null;
+        };
+        CmMember: {
+            actorId: string;
+            displayName: string;
+            /** Format: date-time */
+            joinedAt?: string;
+            /** @enum {string} */
+            joinedReason?: "creator" | "added" | "care_team" | "on_call" | "escalation" | "break_glass";
+            muted?: boolean;
+            /**
+             * Format: date-time
+             * @description null = sees the whole history; otherwise only messages sent from then on
+             */
+            historyFrom?: string | null;
+        };
+        CmMemberInput: {
+            actorId: string;
+            displayName?: string | null;
+        };
+        CmOnCall: {
+            id: string;
+            facilityId?: string | null;
+            roleLabel: string;
+            staffActor: string;
+            staffName: string;
+            /** Format: date-time */
+            startsAt?: string;
+            /** Format: date-time */
+            endsAt?: string;
+        };
+        CmConversationRequest: {
+            /** @enum {string} */
+            kind: "direct" | "group" | "care_team" | "department" | "consult";
+            title?: string | null;
+            facilityId?: string | null;
+            patientId?: string | null;
+            encounterId?: string | null;
+            department?: string | null;
+            members?: components["schemas"]["CmMemberInput"][];
+            /** @description care_team only: emergency access to an existing care team you were not invited to; recorded, audited and alerted to every member */
+            breakGlassPurpose?: string | null;
+        };
+        CmConversation: {
+            id: string;
+            facilityId?: string | null;
+            kind: string;
+            title: string;
+            patientId?: string | null;
+            encounterId?: string | null;
+            department?: string | null;
+            createdBy?: string;
+            /** Format: date-time */
+            createdAt?: string;
+            /** Format: date-time */
+            lastMessageAt?: string;
+            version: number;
+            muted?: boolean;
+            members: components["schemas"]["CmMember"][];
+            routedTo?: components["schemas"]["CmOnCall"][];
+        };
+        CmConversationSummary: {
+            id: string;
+            kind: string;
+            title: string;
+            patientId?: string | null;
+            department?: string | null;
+            /** Format: date-time */
+            lastMessageAt?: string;
+            unread: number;
+            unreadUrgent?: number;
+            muted?: boolean;
+            lastSenderName?: string | null;
+            lastPriority?: string | null;
+        };
+        CmConversationPage: {
+            items: components["schemas"]["CmConversationSummary"][];
+            nextCursor?: string | null;
+            totalUnread: number;
+        };
+        CmMembersRequest: {
+            members: components["schemas"]["CmMemberInput"][];
+            /** @description Invited members also see earlier messages (default false) */
+            includeHistory?: boolean | null;
+        };
+        CmMuteRequest: {
+            muted: boolean;
+        };
+        CmItemRef: {
+            type: string;
+            id: string;
+        };
+        CmSendRequest: {
+            body?: string | null;
+            /** @enum {string} */
+            priority?: "routine" | "urgent" | "stat";
+            /** @enum {string|null} */
+            template?: "sbar" | "consult_request" | "result_notification" | "handover_note" | "callback_request" | null;
+            fields?: {
+                [key: string]: string;
+            } | null;
+            /** @description Quoted in-app items: the SENDER must be able to read each now; only the reference is stored */
+            items?: components["schemas"]["CmItemRef"][];
+        };
+        CmAck: {
+            actorId: string;
+            name: string;
+            /** Format: date-time */
+            ackAt: string;
+        };
+        CmMessage: {
+            id: string;
+            conversationId: string;
+            /** Format: int64 */
+            seq: number;
+            senderActor: string;
+            senderName?: string;
+            /** @enum {string} */
+            kind: "user" | "system";
+            body?: string | null;
+            /** @enum {string} */
+            priority: "routine" | "urgent" | "stat";
+            template?: string | null;
+            fields?: {
+                [key: string]: string;
+            } | null;
+            requiresAck: boolean;
+            /** Format: date-time */
+            sentAt: string;
+            mine?: boolean;
+            readCount?: number;
+            acks?: components["schemas"]["CmAck"][];
+            /** Format: date-time */
+            myReadAt?: string | null;
+            /** Format: date-time */
+            myAckAt?: string | null;
+            escalated?: boolean;
+            chartedNoteId?: string | null;
+            /** Format: date-time */
+            chartedAt?: string | null;
+            items: {
+                position: number;
+                label: string;
+            }[];
+        };
+        CmMessagePage: {
+            items: components["schemas"]["CmMessage"][];
+            /** Format: int64 */
+            oldestSeq?: number | null;
+            /** Format: int64 */
+            newestSeq?: number | null;
+        };
+        CmOpenedItem: {
+            cleared: boolean;
+            type?: string | null;
+            label: string;
+            id?: string | null;
+            quotedVersion?: string | null;
+            currentVersion?: string | null;
+            changedSinceQuoted?: boolean | null;
+            title?: string | null;
+            content?: {
+                [key: string]: unknown;
+            } | null;
+        };
+        CmStaffEntry: {
+            actorId: string;
+            displayName: string;
+            title?: string | null;
+            department?: string | null;
+            staffNumber?: string | null;
+            facilityId?: string | null;
+        };
+        CmItemType: {
+            type: string;
+            label: string;
+        };
+        CmSettings: {
+            urgentEscalateMinutes?: number | null;
+            statEscalateMinutes?: number | null;
+            updatedBy?: string | null;
+            /** Format: date-time */
+            updatedAt?: string | null;
+            version: number;
+        };
+        CmSettingsRequest: {
+            urgentEscalateMinutes?: number | null;
+            statEscalateMinutes?: number | null;
+        };
+        CmReadResult: {
+            marked: number;
         };
         FormField: {
             id?: string | null;
@@ -46131,6 +46743,116 @@ export interface operations {
             default: components["responses"]["Problem"];
         };
     };
+    openMyPortalQuotedItem: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                patientId: string;
+                id: string;
+                position: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OpenedQuotedItem"];
+                };
+            };
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    listMyPortalQuotableTypes: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                patientId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["QuotedItemTypeList"];
+                };
+            };
+            403: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    openClinicPortalQuotedItem: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                position: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OpenedQuotedItem"];
+                };
+            };
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    triagePortalMessage: {
+        parameters: {
+            query?: never;
+            header: {
+                "If-Match": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PortalTriageRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PortalMessage"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
     listInvoices: {
         parameters: {
             query?: {
@@ -48461,6 +49183,516 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Escalation"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    searchMessagingDirectory: {
+        parameters: {
+            query?: {
+                q?: string;
+                department?: string;
+                title?: string;
+                limit?: components["parameters"]["Limit"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CmStaffEntry"][];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    lookupMessagingOnCall: {
+        parameters: {
+            query?: {
+                department?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CmOnCall"][];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    listQuotableItemTypes: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CmItemType"][];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    listMessagingConversations: {
+        parameters: {
+            query?: {
+                cursor?: components["parameters"]["Cursor"];
+                limit?: components["parameters"]["Limit"];
+            };
+            header?: {
+                /** @description Polling: 304 when unchanged */
+                "If-None-Match"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Page */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CmConversationPage"];
+                };
+            };
+            /** @description Not modified (ETag matched) */
+            304: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    createMessagingConversation: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CmConversationRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CmConversation"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getMessagingConversation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CmConversation"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    addMessagingMembers: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Version (optimistic concurrency) */
+                "If-Match": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CmMembersRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CmConversation"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    muteMessagingConversation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CmMuteRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CmConversation"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    markMessagingConversationRead: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CmReadResult"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    listMessagingMessages: {
+        parameters: {
+            query?: {
+                beforeSeq?: number;
+                afterSeq?: number;
+                limit?: components["parameters"]["Limit"];
+            };
+            header?: {
+                /** @description Polling: 304 when unchanged */
+                "If-None-Match"?: string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Page */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CmMessagePage"];
+                };
+            };
+            /** @description Not modified (ETag matched) */
+            304: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    sendMessagingMessage: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CmSendRequest"];
+            };
+        };
+        responses: {
+            /** @description Sent */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CmMessage"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    acknowledgeMessagingMessage: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CmMessage"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    hideMessagingMessage: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Hidden */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    openMessagingQuotedItem: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                position: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CmOpenedItem"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    saveMessagingMessageToChart: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Saved */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CmMessage"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getMessagingSettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CmSettings"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    putMessagingSettings: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Version (optimistic concurrency) */
+                "If-Match": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CmSettingsRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CmSettings"];
                 };
             };
             400: components["responses"]["Problem"];
