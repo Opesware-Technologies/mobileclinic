@@ -9,6 +9,7 @@ export const homeEn = {
   s_verifyStat: 'Verify: STAT first', s_dispense: 'To dispense', s_stock: 'Stock', s_counterSales: 'Counter sales',
   s_criticalToPhone: 'Critical values to phone', s_statSamples: 'STAT samples', s_collect: 'To collect / receive', s_inProgress: 'In progress', s_toRelease: 'To release',
   s_urgentStudies: 'Imaging worklist', s_pendingPayments: 'Invoices awaiting payment', s_operational: 'Operational worklists', s_approvals: 'Shift and time-off approvals',
+  s_wardPatients: 'My patients: doses due or overdue', s_news2Due: 'NEWS2 due', s_highAlertMeds: 'High-alert medication', s_wardTasks: 'Ward tasks',
   collapsed: 'Nothing pending: {list}',
 };
 export type HomeKey = keyof typeof homeEn;
@@ -20,6 +21,7 @@ export const homeFr: Record<HomeKey, string> = {
   s_verifyStat: 'À valider : STAT d’abord', s_dispense: 'À délivrer', s_stock: 'Stock', s_counterSales: 'Ventes au comptoir',
   s_criticalToPhone: 'Valeurs critiques à téléphoner', s_statSamples: 'Prélèvements STAT', s_collect: 'À prélever / réceptionner', s_inProgress: 'En cours', s_toRelease: 'À valider et diffuser',
   s_urgentStudies: 'Liste d’imagerie', s_pendingPayments: 'Factures en attente de paiement', s_operational: 'Listes de travail', s_approvals: 'Approbations gardes et congés',
+  s_wardPatients: 'Mes patients : doses à donner ou en retard', s_news2Due: 'NEWS2 à faire', s_highAlertMeds: 'Médicaments à haut risque', s_wardTasks: 'Tâches du service',
   collapsed: 'Rien en attente : {list}',
 };
 export function homeText(lang: Lang, k: HomeKey, vars?: Record<string, string>) {

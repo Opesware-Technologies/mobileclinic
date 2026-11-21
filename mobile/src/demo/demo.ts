@@ -17,6 +17,7 @@ export const DEMO = process.env.EXPO_PUBLIC_DEMO === '1';
 export const DEMO_ROLES: { role: AppRole; en: string; fr: string }[] = [
   { role: 'clinician', en: 'Doctor', fr: 'Médecin' },
   { role: 'triage_nurse', en: 'Nurse (triage)', fr: 'Infirmier(ère) (triage)' },
+  { role: 'ward_nurse', en: 'Ward nurse', fr: 'Infirmier(ère) de salle' },
   { role: 'pharmacist', en: 'Pharmacist', fr: 'Pharmacien(ne)' },
   { role: 'lab_technician', en: 'Lab technician', fr: 'Technicien(ne) de laboratoire' },
   { role: 'radiographer', en: 'Radiographer', fr: 'Manipulateur(trice) radio' },
@@ -83,7 +84,7 @@ function readDemoRole(): string {
 export function demoTokens(): TokenSet {
   const role = demoRole();
   const payload = {
-    sub: 'demo-user', name: ({ patient: 'Demo Patient', clinician: 'Dr Demo', triage_nurse: 'Demo Nurse', pharmacist: 'Demo Pharmacist', lab_technician: 'Demo Lab Tech', radiographer: 'Demo Radiographer', pharmacy_assistant: 'Demo Pharmacy Assistant', cashier: 'Demo Cashier', admin: 'Demo Administrator' } as Record<string, string>)[role] ?? 'Demo User', preferred_username: 'demo',
+    sub: 'demo-user', name: ({ patient: 'Demo Patient', clinician: 'Dr Demo', triage_nurse: 'Demo Nurse', ward_nurse: 'Demo Ward Nurse', pharmacist: 'Demo Pharmacist', lab_technician: 'Demo Lab Tech', radiographer: 'Demo Radiographer', pharmacy_assistant: 'Demo Pharmacy Assistant', cashier: 'Demo Cashier', admin: 'Demo Administrator' } as Record<string, string>)[role] ?? 'Demo User', preferred_username: 'demo',
     realm_access: { roles: role.split(',') }, tenant_id: 'demo-tenant', allowed_facility_ids: ['FAC-DEMO-1'], amr: ['pwd', 'otp'], demo: true, iss: 'demo://on-device',
   };
   return { accessToken: `demo.${b64url(JSON.stringify(payload))}.demo`, refreshToken: `${DEMO_REFRESH_PREFIX}-${role}`, idToken: null, expiresAt: Date.now() + 3600_000 };
