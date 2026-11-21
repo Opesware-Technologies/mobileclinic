@@ -113,3 +113,4 @@ SSH from this PC: `ssh -i ~/.ssh/medicabria_vps root@209.74.80.194`. Key login o
 
 ## 8. The cloud (app) session's own handover
 PR #360, `docs/handover/HANDOVER.md`: its open-PR map and merge order. As of 2026-11-21 it is building `feat/health-chat-attachments` (image/PDF upload, previews, viewer; Flyway V60730-39), `feat/rbac-tightening` (owner-approved access changes) and a CI fix on #356. Read both handovers together.
+Also in progress there: `feat/mobile-clinical-flow` (owner's workflow review: acuity-sorted auto-refreshing triage queue, route to doctor after vitals with a small backend endpoint if needed, Flyway V60740-49, a doctor "Ready for consult" list, Home shows real work rows, worklists sorted STAT > urgent > routine). Built on #353/#355; draft PR with a coverage table to follow.
