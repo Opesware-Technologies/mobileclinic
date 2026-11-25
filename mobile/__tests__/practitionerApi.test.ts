@@ -65,7 +65,7 @@ describe('mobile practitioner backend wiring', () => {
     expect(canOpen(['admin'], 'resultAck')).toBe(false);
     expect(canOpen(['triage_nurse'], 'wristbandIssue')).toBe(true);
     expect(canOpen(['pharmacist'], 'wristbandIssue')).toBe(false);
-    expect(staffTabsFor(['triage_nurse'])).toEqual(['home', 'patients', 'tasks', 'inbox', 'more']);
+    expect(staffTabsFor(['triage_nurse'])).toEqual(['home', 'patients', 'tasks', 'more']);
   });
 });
 

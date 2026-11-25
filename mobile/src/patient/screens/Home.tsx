@@ -2,10 +2,10 @@ import { useState } from 'react';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router } from 'expo-router';
 import { Pressable, View } from 'react-native';
-import { useWide, Card, Grid, Hero, HeroPill, ProblemView, Screen, Segmented, Skeleton, Stat, T } from '../../ui/components';
+import { useWide, Card, Hero, HeroPill, ProblemView, Screen, Segmented, Skeleton, Stat, T } from '../../ui/components';
 import { colors, radius, space } from '../../ui/theme';
 import { dateTime, dayParts, money } from '../format';
-import { useAppointments, useInvoices, useMessages, useResults, useSelection, useVisitTypeName } from '../hooks';
+import { useAppointments, useInvoices, useMessages, usePrescriptions, useResults, useSelection, useVisitTypeName } from '../hooks';
 import { usePT, type PKey } from '../strings';
 import { AmountDue, ApptBadge, DateLeaf, EqualRows, LeadIcon } from '../ui';
 import { totalDue } from './Bills';
@@ -34,6 +34,7 @@ export function HomeScreen() {
   const results = useResults();
   const bills = useInvoices();
   const msgs = useMessages();
+  const rx = usePrescriptions();
   const vtName = useVisitTypeName();
   const refresh = () => { sel.q.refetch(); appts.refetch(); results.refetch(); bills.refetch(); msgs.refetch(); };
   const p = sel.patient;
@@ -51,6 +52,7 @@ export function HomeScreen() {
   const newResults = results.data?.items.filter((r) => r.seen === false).length;
   const due = bills.data ? totalDue(bills.data.items) : undefined;
   const unread = msgs.data?.items.filter((m) => !m.read).length;
+  const activeRx = rx.data?.items.filter((x) => x.status === 'active').length;
 
   return (
     <Screen hero={<Hero title={`${t(greeting())}${first ? `, ${first}` : ''}`} subtitle={`${p.fullName} · ${t('clinicNumber')} ${p.clinicNumber}`}
@@ -72,20 +74,16 @@ export function HomeScreen() {
         ) : <T muted>{t('noUpcoming')}</T>}
       </Card>
 
-      {!wide ? <AmountDue label={t('amountDue')} value={due === undefined ? '—' : money(due, lang)} owing={!!due} paidText={t('allPaid')} onPress={() => router.push('/(patient)/(tabs)/bills')} /> : null}
-      <EqualRows per={wide ? 3 : 2}>{wide ? [
+      {/* order: next visit, new results, medicines, Health Chats, bills */}
+      <EqualRows per={wide ? 3 : 2}>{[
         <Stat key="res" icon="flask-outline" label={t('newResults')} value={newResults === undefined ? '—' : String(newResults)} tone={newResults ? 'info' : 'neutral'}
           chip={newResults ? t('newBadge') : undefined} okText={t('released')} onPress={() => router.push({ pathname: '/(patient)/(tabs)/records', params: { tab: 'results' } })} />,
-        <Stat key="due" icon="wallet-outline" label={t('amountDue')} value={due === undefined ? '—' : money(due, lang)} tone={due ? 'warning' : 'success'}
-          chip={due ? t('balance') : undefined} okText={t('allPaid')} onPress={() => router.push('/(patient)/(tabs)/bills')} />,
-        <Stat key="msg" icon="mail-outline" label={t('messages')} value={unread === undefined ? '—' : String(unread)} chip={unread ? t('unread') : undefined} okText={t('inbox')} tone="info"
-          onPress={() => router.push('/(patient)/messages')} />,
-      ] : [
-        <Stat key="res" icon="flask-outline" label={t('newResults')} value={newResults === undefined ? '—' : String(newResults)} tone={newResults ? 'info' : 'neutral'}
-          chip={newResults ? t('newBadge') : undefined} okText={t('released')} onPress={() => router.push({ pathname: '/(patient)/(tabs)/records', params: { tab: 'results' } })} />,
-        <Stat key="msg" icon="mail-outline" label={t('messages')} value={unread === undefined ? '—' : String(unread)} chip={unread ? t('unread') : undefined} okText={t('inbox')} tone="info"
+        <Stat key="rx" icon="medkit-outline" label={t('prescriptions')} value={activeRx === undefined ? '—' : String(activeRx)} tone="neutral"
+          okText={t('rx_active')} onPress={() => router.push({ pathname: '/(patient)/(tabs)/records', params: { tab: 'prescriptions' } })} />,
+        <Stat key="msg" icon="chatbubbles-outline" label={t('messages')} value={unread === undefined ? '—' : String(unread)} chip={unread ? t('unread') : undefined} okText={t('inbox')} tone="info"
           onPress={() => router.push('/(patient)/messages')} />,
       ]}</EqualRows>
+      <AmountDue label={t('amountDue')} value={due === undefined ? '—' : money(due, lang)} owing={!!due} paidText={t('allPaid')} onPress={() => router.push('/(patient)/(tabs)/bills')} />
 
       <View style={{ gap: space.s }}>
         <T variant="label" muted accessibilityRole="header" style={{ paddingHorizontal: space.xs }}>{t('quickActions')}</T>

@@ -10,6 +10,7 @@ import { canDispense, canVerify, emptyDraft, lineFullySupplied, missingOverrides
 import { awaitProductScan } from '../../../src/pharmacy/scanBus';
 import { Sheet } from '../../../src/pharmacy/Sheet';
 import { usePharmacyT, type PKey } from '../../../src/pharmacy/strings';
+import { translate, useI18n } from '../../../src/i18n';
 import type { RxDispensing, RxReview } from '../../../src/pharmacy/types';
 import { bannerFrom, PatientBanner } from '../../../src/ui/PatientBanner';
 import { Badge, Button, Card, Empty, Field, KeyValue, ProblemView, QueryView, Row, Screen, Section, T, Toast } from '../../../src/ui/components';
@@ -48,6 +49,7 @@ export default function PharmacyItem() {
 }
 
 function ReviewBody({ r, ph, itemId, medicationId, isPharmacist, onChanged }: { r: RxReview; ph: ReturnType<typeof pharmacyApi>; itemId: string; medicationId?: string; isPharmacist: boolean; onChanged: () => void }) {
+  const { lang } = useI18n();
   const p = usePharmacyT();
   const [reasons, setReasons] = useState<Record<string, string>>({});
   const [drafts, setDrafts] = useState<Record<number, LineDraft>>({});
@@ -133,7 +135,7 @@ function ReviewBody({ r, ph, itemId, medicationId, isPharmacist, onChanged }: { 
             const match = d.barcode ? scanMatches(l, d.barcode) : null;
             const prob = (k: string) => problems.some((x) => x.lineNo === l.lineNo && x.problem === k);
             return (
-              <Card key={l.lineNo} title={ol.medicationName} right={<Button compact kind={selected[l.lineNo] ? 'secondary' : 'ghost'} title={selected[l.lineNo] ? '✓' : '+'} onPress={() => setSelected((s) => ({ ...s, [l.lineNo]: !s[l.lineNo] }))} />}>
+              <Card key={l.lineNo} title={ol.medicationName} right={<Button compact kind={selected[l.lineNo] ? 'secondary' : 'ghost'} title={selected[l.lineNo] ? '✓' : '+'} accessibilityLabel={`${ol.medicationName}: ${selected[l.lineNo] ? translate(lang, 'selectedLine') : translate(lang, 'selectLine')}`} onPress={() => setSelected((s) => ({ ...s, [l.lineNo]: !s[l.lineNo] }))} />}>
                 <KeyValue k={p('ph_dose')} v={`${ol.dosage} · ${ol.frequency}`} />
                 <KeyValue k={p('ph_remaining')} v={`${l.remaining} ${l.unit ?? ''}`} num />
                 <KeyValue k={p('ph_fefo')} v={l.suggestedLot ? `${l.suggestedLot.batchNumber} · ${p('ph_expires')} ${l.suggestedLot.expiryDate} · ${l.suggestedLot.onHand} ${p('ph_onHand')}` : p('ph_noLot')} />

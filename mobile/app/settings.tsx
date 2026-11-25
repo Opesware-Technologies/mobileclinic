@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useState , useSyncExternalStore } from 'react';
 import { Alert, Platform, Switch, View } from 'react-native';
 import { useApp, useQueueState } from '../src/AppProvider';
+import { DisplaySettings } from '../src/ui/DisplaySettings';
 import { useI18n } from '../src/i18n';
 import { Button, Card, Row, Screen, Section, Segmented, T } from '../src/ui/components';
 import { colors, space } from '../src/ui/theme';
@@ -37,6 +38,7 @@ export default function Settings() {
       <Card title={t('language')}>
         <Segmented label={t('language')} value={prefs.language ?? 'en'} onChange={(l) => session.setLanguage(l)} options={[{ value: 'en', label: 'English' }, { value: 'fr', label: 'Français' }]} />
       </Card>
+      <DisplaySettings />
       <Card title={t('biometric')}>
         <View style={{ flexDirection: 'row', alignItems: 'center', minHeight: 44 }}>
           <T style={{ flex: 1 }}>{t('unlockBiometric')}</T>

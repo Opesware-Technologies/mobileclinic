@@ -156,7 +156,8 @@ export function staffTabsFor(roles: readonly AppRole[]): StaffTab[] {
   const tabs: StaffTab[] = ['home'];
   if (canOpen(roles, 'patients') || canOpen(roles, 'patientLookup')) tabs.push('patients');
   if (canOpen(roles, 'queue') || canOpen(roles, 'emar') || canOpen(roles, 'labWorklist') || canOpen(roles, 'pharmacyQueue') || canOpen(roles, 'worklist')) tabs.push('tasks');
-  if (canOpen(roles, 'inbox') || canOpen(roles, 'myNotifications')) tabs.push('inbox');
+  // notifications open from the header bell (single entry point); the Inbox tab holds clinical tasks to sign
+  if (canOpen(roles, 'inbox')) tabs.push('inbox');
   tabs.push('more');
   return tabs;
 }

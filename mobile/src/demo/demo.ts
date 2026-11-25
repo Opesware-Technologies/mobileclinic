@@ -152,8 +152,11 @@ const routes: [RegExp, () => unknown][] = [
     { id: 'n1', facilityId: 'FAC-DEMO-1', category: 'result', messageKey: 'result.critical_available', refType: 'lab_order', refId: 'l2', createdAt: iso(12), readAt: null, version: 1 },
     { id: 'n2', facilityId: 'FAC-DEMO-1', category: 'medication', messageKey: 'medication.dose_overdue', refType: 'emar_administration', refId: 'm2', createdAt: iso(40), readAt: null, version: 1 },
     { id: 'n4', facilityId: 'FAC-DEMO-1', category: 'task', messageKey: 'referral.received', refType: 'referral', refId: 'r1', createdAt: iso(90), readAt: null, version: 1 },
+    { id: 'n5', facilityId: 'FAC-DEMO-1', category: 'shift', messageKey: 'shift.reminder', refType: 'shift', refId: 'sh1', createdAt: iso(5), readAt: null, version: 1 },
     { id: 'n3', facilityId: 'FAC-DEMO-1', category: 'task', messageKey: 'task.assigned', refType: 'clinician_inbox_task', refId: 'i1', createdAt: iso(300), readAt: iso(200), version: 2 },
-  ], nextCursor: null, unread: 3 })],
+    { id: 'n6', facilityId: 'FAC-DEMO-1', category: 'shift', messageKey: 'shift.swap_approved', refType: 'shift_swap_request', refId: 'sw1', createdAt: iso(1500), readAt: iso(1400), version: 2 },
+    { id: 'n7', facilityId: 'FAC-DEMO-1', category: 'shift', messageKey: 'time_off.approved', refType: 'time_off_request', refId: 'to1', createdAt: iso(2900), readAt: iso(2800), version: 2 },
+  ].filter((x) => !(lastQuery.includes('unread=true') && x.readAt)), nextCursor: null, unread: 4 })],
   [/identity\/me$/, () => ({ tenantId: 'demo-tenant', actorId: 'demo-user', roles: [demoRole()], facilityIds: ['FAC-DEMO-1'], mfaVerified: true, permissions: [] })],
   [/patient-access\/patients\/p\d$/, () => patients[0]],
   [/patient-access\/patients/, () => ({ items: patients, nextCursor: null })],
@@ -211,10 +214,12 @@ const DEMO_TAG = { id: 'tag-demo-1', patientId: 'p1', facilityId: 'FAC-DEMO-1', 
 function demoNfcResolution() { return { outcome: 'local', tag: DEMO_TAG, banner: banner('p1'), network: null }; }
 
 let lastPath = '';
+let lastQuery = '';
 export const demoFetch: typeof fetch = async (input, init) => {
   const url = typeof input === 'string' ? input : input instanceof URL ? input.href : (input as Request).url;
   const path = url.split('?')[0]!;
   lastPath = path;
+  lastQuery = url.split('?')[1] ?? '';
   await new Promise((r) => setTimeout(r, 150));
   if (init?.method === 'DELETE') return new Response(null, { status: 204 });
   if (init?.method === 'POST' && /\/auth\/native\//.test(path)) return demoNativeAuth(path, init.body);
