@@ -189,7 +189,11 @@ public class ClinicalJourneySeeder {
     private String once(String key, Supplier<String> action) {
         String k = PREFIX + ":step:" + key;
         var prior = tx.execute(sys, () -> idem.find(s.tenantId(), k));
-        if (prior.isPresent()) return prior.get().resultId();
+        if (prior.isPresent()) {
+            // D521: a replayed step re-checks facility access like a fresh one (the seed facility must still be reachable)
+            if (!sys.canAccessFacility(s.facilityId())) throw new SandboxSeedGuard.Refused("seed facility " + s.facilityId() + " is not accessible");
+            return prior.get().resultId();
+        }
         String kind = key.contains(":") ? key.substring(0, key.indexOf(':')) : key;
         try {
             String id = action.get();
