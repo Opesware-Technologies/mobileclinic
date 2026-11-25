@@ -103,6 +103,36 @@
   "admin",
   "clinician"
  ],
+ "GET /api/v1/auth/native/otp/enroll": [
+  "accountant",
+  "admin",
+  "cashier",
+  "clinician",
+  "hr_payroll",
+  "lab_technician",
+  "pharmacist",
+  "platform_admin",
+  "radiographer",
+  "research_officer",
+  "saas_admin",
+  "triage_nurse",
+  "patient"
+ ],
+ "GET /api/v1/auth/native/passkeys": [
+  "accountant",
+  "admin",
+  "cashier",
+  "clinician",
+  "hr_payroll",
+  "lab_technician",
+  "pharmacist",
+  "platform_admin",
+  "radiographer",
+  "research_officer",
+  "saas_admin",
+  "triage_nurse",
+  "patient"
+ ],
  "GET /api/v1/biomedical-equipment/catalogue-entries": [
   "saas_admin",
   "admin",
@@ -4564,6 +4594,66 @@
  "POST /api/v1/analytics-bi/records": [
   "admin",
   "clinician"
+ ],
+ "POST /api/v1/auth/native/otp/enroll": [
+  "accountant",
+  "admin",
+  "cashier",
+  "clinician",
+  "hr_payroll",
+  "lab_technician",
+  "pharmacist",
+  "platform_admin",
+  "radiographer",
+  "research_officer",
+  "saas_admin",
+  "triage_nurse",
+  "patient"
+ ],
+ "POST /api/v1/auth/native/passkeys/register/options": [
+  "accountant",
+  "admin",
+  "cashier",
+  "clinician",
+  "hr_payroll",
+  "lab_technician",
+  "pharmacist",
+  "platform_admin",
+  "radiographer",
+  "research_officer",
+  "saas_admin",
+  "triage_nurse",
+  "patient"
+ ],
+ "POST /api/v1/auth/native/passkeys/register/verify": [
+  "accountant",
+  "admin",
+  "cashier",
+  "clinician",
+  "hr_payroll",
+  "lab_technician",
+  "pharmacist",
+  "platform_admin",
+  "radiographer",
+  "research_officer",
+  "saas_admin",
+  "triage_nurse",
+  "patient"
+ ],
+ "POST /api/v1/auth/native/passkeys/{id}/revoke": [
+  "accountant",
+  "admin",
+  "cashier",
+  "clinician",
+  "hr_payroll",
+  "lab_technician",
+  "pharmacist",
+  "platform_admin",
+  "radiographer",
+  "research_officer",
+  "saas_admin",
+  "triage_nurse",
+  "patient"
  ],
  "POST /api/v1/biomedical-equipment/catalogue-entries": [
   "admin"

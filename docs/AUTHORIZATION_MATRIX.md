@@ -50,6 +50,12 @@ Roles tested: saas_admin, research_officer, admin, clinician, patient, fhir_part
 | `GET /api/v1/analytics-bi/records/{id}` | analytics-ai | api.analytics_bi | saas_admin, admin, clinician | scope analytics-ai:read |  |
 | `PATCH /api/v1/analytics-bi/records/{id}` | analytics-ai | api.analytics_bi | admin, clinician | scope analytics-ai:write |  |
 | `GET /api/v1/analytics-bi/reports/counts` | analytics-ai | api.analytics_bi | saas_admin, admin, clinician | scope analytics-ai:read |  |
+| `GET /api/v1/auth/native/otp/enroll` | platform | - | accountant, admin, cashier, clinician, hr_payroll, lab_technician, pharmacist, platform_admin, radiographer, research_officer, saas_admin, triage_nurse, patient | never |  |
+| `POST /api/v1/auth/native/otp/enroll` | platform | - | accountant, admin, cashier, clinician, hr_payroll, lab_technician, pharmacist, platform_admin, radiographer, research_officer, saas_admin, triage_nurse, patient | never |  |
+| `GET /api/v1/auth/native/passkeys` | platform | - | accountant, admin, cashier, clinician, hr_payroll, lab_technician, pharmacist, platform_admin, radiographer, research_officer, saas_admin, triage_nurse, patient | never |  |
+| `POST /api/v1/auth/native/passkeys/register/options` | platform | - | accountant, admin, cashier, clinician, hr_payroll, lab_technician, pharmacist, platform_admin, radiographer, research_officer, saas_admin, triage_nurse, patient | never |  |
+| `POST /api/v1/auth/native/passkeys/register/verify` | platform | - | accountant, admin, cashier, clinician, hr_payroll, lab_technician, pharmacist, platform_admin, radiographer, research_officer, saas_admin, triage_nurse, patient | never |  |
+| `POST /api/v1/auth/native/passkeys/{id}/revoke` | platform | - | accountant, admin, cashier, clinician, hr_payroll, lab_technician, pharmacist, platform_admin, radiographer, research_officer, saas_admin, triage_nurse, patient | never |  |
 | `GET /api/v1/biomedical-equipment/catalogue-entries` | resource-scheduling | api.biomedical_equipment | saas_admin, admin, clinician | scope resource-scheduling:read |  |
 | `POST /api/v1/biomedical-equipment/catalogue-entries` | resource-scheduling | api.biomedical_equipment | admin | scope resource-scheduling:write |  |
 | `GET /api/v1/biomedical-equipment/records` | resource-scheduling | api.biomedical_equipment | saas_admin, admin, clinician | scope resource-scheduling:read |  |
@@ -1740,17 +1746,17 @@ Roles tested: saas_admin, research_officer, admin, clinician, patient, fhir_part
 
 ## Operations reachable per role
 
-- saas_admin: 478 of 1722
-- research_officer: 36 of 1722
-- admin: 1508 of 1722
-- clinician: 1141 of 1722
-- patient: 41 of 1722
-- fhir_partner: 13 of 1722
-- platform_admin: 70 of 1722
-- triage_nurse: 182 of 1722
-- pharmacist: 122 of 1722
-- cashier: 94 of 1722
-- lab_technician: 101 of 1722
-- radiographer: 86 of 1722
-- hr_payroll: 102 of 1722
-- accountant: 59 of 1722
+- saas_admin: 484 of 1728
+- research_officer: 42 of 1728
+- admin: 1514 of 1728
+- clinician: 1147 of 1728
+- patient: 47 of 1728
+- fhir_partner: 13 of 1728
+- platform_admin: 76 of 1728
+- triage_nurse: 188 of 1728
+- pharmacist: 128 of 1728
+- cashier: 100 of 1728
+- lab_technician: 107 of 1728
+- radiographer: 92 of 1728
+- hr_payroll: 108 of 1728
+- accountant: 65 of 1728

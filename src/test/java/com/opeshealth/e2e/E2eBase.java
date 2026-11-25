@@ -129,6 +129,13 @@ abstract class E2eBase {
         r.add("opes.jobs.webhooks.enabled", () -> "true");
         r.add("opes.webhooks.secret-key", () -> Base64.getEncoder().encodeToString(new byte[32]));
         r.add("opes.webhooks.fan-out-lag-seconds", () -> "0");
+        // native in-app sign-in routes exist (their signed-in rows are in the matrix); the identity provider is unreachable on purpose
+        r.add("opes.native-auth.enabled", () -> "true");
+        r.add("opes.native-auth.keycloak.base-url", () -> "http://127.0.0.1:1");
+        r.add("opes.native-auth.keycloak.timeout-ms", () -> "500");
+        r.add("OPES_NATIVE_BROKER_SECRET", () -> "e2e-broker-placeholder");
+        r.add("OPES_NATIVE_VERIFY_SECRET", () -> "e2e-verify-placeholder");
+        r.add("OPES_NATIVE_TOTP_KEY", () -> Base64.getEncoder().encodeToString(new byte[32]));
     }
 
     @Autowired MockMvc mvc;
