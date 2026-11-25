@@ -5,6 +5,7 @@ import { View } from 'react-native';
 import { useST } from '../src/shell/strings';
 import { API_BASE_URL, DEVELOPED_BY, KEYCLOAK_ISSUER } from '../src/config';
 import { useI18n } from '../src/i18n';
+import { notifText } from '../src/notifications/strings';
 import { BrandMark } from '../src/auth/native/ui';
 import { useRT } from '../src/release/strings';
 import { runningUpdateInfo, useUpdates } from '../src/release/updates';
@@ -12,7 +13,7 @@ import { Button, Card, KeyValue, Row, Screen, T } from '../src/ui/components';
 import { colors, space } from '../src/ui/theme';
 
 export default function About() {
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
   const st = useST().t;
   const rt = useRT().t;
   const u = useUpdates();
@@ -45,7 +46,7 @@ export default function About() {
       <Card>
         <Row title={rt('whatsNew')} onPress={() => router.push('/whats-new?all=1')} />
         <Row title={t('server')} subtitle={API_BASE_URL} />
-        <Row title="Identity" subtitle={KEYCLOAK_ISSUER} />
+        <Row title={notifText(lang, 'identityServer')} subtitle={KEYCLOAK_ISSUER} />
         <Row title={st('licences')} onPress={() => router.push('/help/licences')} />
         <Row last title={st('help')} onPress={() => router.push('/help')} />
       </Card>

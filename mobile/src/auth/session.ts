@@ -46,7 +46,9 @@ export interface SessionUser {
 
 export type SessionStatus = 'loading' | 'signedOut' | 'locked' | 'signedIn';
 
-export interface Prefs { biometricEnabled: boolean; autoLockMinutes: number; language: 'en' | 'fr' | null; lastUserName: string | null; lastSubject: string | null }
+export interface Prefs { biometricEnabled: boolean; autoLockMinutes: number; language: 'en' | 'fr' | null; lastUserName: string | null; lastSubject: string | null;
+  /** in-app Text size (x OS scale, capped 2.0) and high contrast (null = follow the OS) */
+  textSize?: 'small' | 'default' | 'large' | 'xl'; highContrast?: boolean | null }
 
 export const K_REFRESH = 'mb.refresh';
 export const K_PREFS = 'mb.prefs';
@@ -209,6 +211,7 @@ export function createSession(deps: SessionDeps) {
 
     setAutoLockMinutes: (m: number) => savePrefs({ autoLockMinutes: m }),
     setLanguage: (l: 'en' | 'fr') => savePrefs({ language: l }),
+    setDisplayPrefs: (p: Pick<Prefs, 'textSize' | 'highContrast'>) => savePrefs(p),
 
     /**
      * S-02 "switch user" / sign-out from the LOCK screen. Tokens are not in memory while locked, so the biometric-protected refresh

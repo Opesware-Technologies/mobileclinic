@@ -1,6 +1,7 @@
 import { BrokerError, createNativeAuthApi, type NativeAuthApi } from '../api';
 import { createLoginController, errorFor, initialLoginState, isOtpCode, loginReducer, sanitizeOtp, type PasskeyLike } from '../loginMachine';
 import { issuerOf, routingTokenEndpoint } from '../routing';
+import { len, lfr } from '../strings';
 import type { TokenSet } from '../../session';
 
 const TOKENS: TokenSet = { accessToken: 'at', refreshToken: 'rt', idToken: null, expiresAt: 1 };
@@ -159,7 +160,7 @@ describe('reducer / error mapping', () => {
   it('maps every broker code', () => {
     const m = (c: ConstructorParameters<typeof BrokerError>[0]) => errorFor(new BrokerError(c, 400), 0).error;
     expect([m('invalid_credentials'), m('invalid_request'), m('unknown'), m('network'), m('invalid_grant'), m('invalid_otp')])
-      .toEqual(['generic', 'generic', 'generic', 'unavailable', 'expired', 'otpInvalid']);
+      .toEqual(['generic', 'generic', 'generic', 'network', 'expired', 'otpInvalid']);
     expect(errorFor(new Error('x'), 0).error).toBe('generic');
   });
   it('clearError', () => expect(loginReducer({ ...initialLoginState, error: 'generic' }, { type: 'clearError' }).error).toBeNull());
@@ -174,11 +175,14 @@ describe('broker not live yet (PR #342) / clinic code (PR #337)', () => {
     await ctl.signIn('MB-0042', 'pw');
     expect(ctl.getState()).toMatchObject({ step: 'credentials', error: 'unavailable', busy: null });
   });
-  it('a network failure is the same friendly error', async () => {
+  it('a network failure (phone offline) is the "no internet connection" error, not "being switched on"', async () => {
     const api = createNativeAuthApi('https://h.test', (async () => { throw new TypeError('offline'); }) as unknown as typeof fetch);
     const ctl = createLoginController({ api, passkey: { isSupported: () => true, get: async () => null }, complete: async () => undefined, pkce: async () => ({ verifier: 'v', challenge: 'c' }) });
     await ctl.signIn('a@b.cm', 'pw');
-    expect(ctl.getState().error).toBe('unavailable');
+    expect(ctl.getState().error).toBe('network');
+    expect(len.errNetwork).toBe('No internet connection. Check your connection and try again.');
+    expect(lfr.errNetwork).toBe('Pas de connexion Internet. Vérifiez votre connexion et réessayez.');
+    expect(len.errUnavailable).toMatch(/being switched on/);
   });
   it('sends the clinic code as tenant in the /start body for staff IDs, and omits it when blank', async () => {
     const f = jest.fn(async () => res(200, { flowId: 'f', methods: ['password'] }));

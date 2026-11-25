@@ -94,3 +94,20 @@ describe('notification channels', () => {
 });
 
 export type _Unused = MyShiftDetail;
+
+import { formatIn, shiftChip } from '../src/shifts/logic';
+describe('home shift card chip', () => {
+  const now = Date.parse('2026-11-20T10:00:00Z');
+  const sh = (a: string, b: string, status: 'scheduled' | 'active' | 'completed' = 'scheduled') => ({ startTime: a, endTime: b, status });
+  it('on shift / starts in / ended / off today', () => {
+    expect(shiftChip(sh('2026-11-20T07:00:00Z', '2026-11-20T15:00:00Z'), now).key).toBe('onShiftNow');
+    expect(shiftChip(sh('2026-11-20T12:00:00Z', '2026-11-20T20:00:00Z'), now)).toMatchObject({ key: 'startsIn', minutes: 120 });
+    expect(shiftChip(sh('2026-11-20T01:00:00Z', '2026-11-20T09:00:00Z'), now).key).toBe('shiftEnded');
+    expect(shiftChip(null, now).key).toBe('offToday');
+  });
+  it('formats the countdown in both languages', () => {
+    expect(formatIn(45, 'en')).toBe('45 min');
+    expect(formatIn(130, 'fr')).toBe('2 h');
+    expect(formatIn(3000, 'fr')).toBe('2 j');
+  });
+});
