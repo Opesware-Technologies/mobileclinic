@@ -22,6 +22,7 @@ import { routingTokenEndpoint } from './auth/native/routing';
 import { API_BASE_URL, KEYCLOAK_CLIENT_ID, KEYCLOAK_ISSUER } from './config';
 import { DEMO, demoAwareFetch, demoAwareTokens, demoRole, demoTokens, endDemo, isDemo, startDemo, useDemoActive } from './demo/demo';
 import { DemoBanner } from './demo/DemoBanner';
+import { setDisplay, useOsContrast } from './ui/a11y';
 import { I18nProvider, translate, type Lang } from './i18n';
 import { createEncryptedStorage } from './offline/encryptedStorage';
 import { createSessionGuard, queueEntry, queueKeyName } from './auth/sessionGuard';
@@ -160,6 +161,13 @@ export function AppProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (DEMO && demoRole() !== 'signedout') { session.completeLogin(demoTokens()); return; }
     session.init();
+  }, []);
+  // in-app Text size / high contrast follow the stored prefs (and the OS contrast setting until the user chooses)
+  useOsContrast();
+  useEffect(() => {
+    const sync = () => { const p = session.getPrefs(); setDisplay({ textSize: p.textSize ?? 'default', highContrast: p.highContrast ?? null }); };
+    sync();
+    return session.subscribe(sync);
   }, []);
 
   // connectivity -> TanStack onlineManager
