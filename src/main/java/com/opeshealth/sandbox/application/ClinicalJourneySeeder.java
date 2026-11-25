@@ -185,7 +185,7 @@ public class ClinicalJourneySeeder {
     // ---- step bookkeeping -----------------------------------------------------------------------------------------------------
     /** Runs the step once: a recorded step returns its stored result id; a failed step is counted and returns null. */
     private String once(String key, Supplier<String> action) {
-        String k = PREFIX + ":" + key;
+        String k = PREFIX + ":step:" + key;
         var prior = tx.execute(sys, () -> idem.find(s.tenantId(), k));
         if (prior.isPresent()) return prior.get().resultId();
         String kind = key.contains(":") ? key.substring(0, key.indexOf(':')) : key;
