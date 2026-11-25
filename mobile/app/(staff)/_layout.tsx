@@ -21,6 +21,7 @@ export default function StaffLayout() {
       <Stack.Screen name="result/[id]" options={{ title: t('resultDetail') }} />
       <Stack.Screen name="worklist/[queue]" options={{ title: t('worklist') }} />
       <Stack.Screen name="scan" options={{ title: t('scanWristband'), presentation: 'modal' }} />
+      <Stack.Screen name="nfc" options={{ title: t('nfcTap') }} />
       <Stack.Screen name="queue" options={{ title: t('queueTitle') }} />
       <Stack.Screen name="conversation/[id]" options={{ title: msgText(lang, 'messages') }} />
       <Stack.Screen name="conversation/new" options={{ title: msgText(lang, 'newConversation') }} />

@@ -49,6 +49,7 @@ const config: ExpoConfig = {
     associatedDomains: [`applinks:${APP_LINK_HOST}`, `webcredentials:${APP_LINK_HOST}`],
     infoPlist: {
       NSCameraUsageDescription: 'Medicabria uses the camera to scan patient wristbands and document QR codes.',
+      NFCReaderUsageDescription: 'Medicabria reads and writes patient health ID cards (NFC) to identify patients.',
       NSFaceIDUsageDescription: 'Medicabria uses Face ID to unlock your signed-in session on this device.',
       ITSAppUsesNonExemptEncryption: false,
     },
@@ -61,7 +62,7 @@ const config: ExpoConfig = {
       backgroundColor: '#FFFFFF',
       monochromeImage: './assets/adaptive_monochrome_432.png',
     },
-    permissions: ['android.permission.USE_BIOMETRIC', 'android.permission.USE_FINGERPRINT'],
+    permissions: ['android.permission.USE_BIOMETRIC', 'android.permission.USE_FINGERPRINT', 'android.permission.NFC'],
     blockedPermissions: ['android.permission.RECORD_AUDIO'],
     allowBackup: false,
     intentFilters: [{
@@ -79,6 +80,8 @@ const config: ExpoConfig = {
     ['expo-notifications', { color: '#10345F' }],
     ['expo-camera', { cameraPermission: 'Medicabria uses the camera to scan patient wristbands and document QR codes.', recordAudioAndroid: false }],
     ['expo-local-authentication', { faceIDPermission: 'Medicabria uses Face ID to unlock your signed-in session on this device.' }],
+    // NFC patient health ID cards (NDEF only): adds the iOS NFC tag-reading entitlement (com.apple.developer.nfc.readersession.formats NDEF) and Android NFC permission
+    ['react-native-nfc-manager', { nfcPermission: 'Medicabria reads and writes patient health ID cards (NFC) to identify patients.', includeNdefEntitlement: true }],
     ['expo-splash-screen', { image: './assets/splash-icon.png', imageWidth: 180, resizeMode: 'contain', backgroundColor: '#FFFFFF' }],
   ],
   owner: 'opesware',
