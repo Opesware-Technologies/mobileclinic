@@ -4526,6 +4526,45 @@ def typed_mobile_practitioner(paths, schemas, tags):
     paths["/api/v1/patient-access/wristbands/{code}"] = {"get": {**pa, "operationId": "lookupPatientWristband", "description": fl + rr + "Resolves a scanned wristband code to the patient banner. "
         "409 for a revoked code (a newer wristband exists). Facility-scoped.", "parameters": [{"name": "code", "in": "path", "required": True, "schema": s_("string", maxLength=40)}],
         "responses": {**jok("200", "Patient", ref("PatientWristbandLookup")), "403": pr, "404": pr, "409": pr, "default": pr}}}
+    # NFC patient health ID tags (OPES Health Network patient ID). Tag = ONE NDEF record carrying an opaque signed token, never PHI.
+    schemas["HealthIdTag"] = {"type": "object", "required": ["id", "patientId", "keyId", "issuedBy", "issuedAt", "active", "version"], "properties": {"id": s_("string"),
+        "patientId": s_("string"), "facilityId": nul("string"), "keyId": s_("string", description="Signing key id (rotation)"), "issuedBy": s_("string"),
+        "issuedAt": s_("string", format="date-time"), "expiresAt": nul("string", format="date-time"), "active": s_("boolean"), "revokedAt": nul("string", format="date-time"),
+        "revokedBy": nul("string"), "revokeReason": nul("string", enum=["lost", "damaged", "replaced", "other", None]), "version": s_("integer", format="int64")}}
+    schemas["HealthIdTagNdef"] = {"type": "object", "required": ["externalType", "token"], "properties": {
+        "uri": nul("string", description="NDEF URI record https://<domain>/h/<token>; null when opes.nfc.uri-base is not set"),
+        "externalType": s_("string", enum=["opeshealth.net:hid"], description="NDEF external type; payload = token"),
+        "token": s_("string", pattern="^v1\\.[A-Za-z0-9_-]{22}\\.[a-z0-9]{1,16}\\.[A-Za-z0-9_-]{22}$", description="Opaque signed identifier v1.<healthIdRef>.<keyId>.<sig>; write it, never log it")}}
+    schemas["HealthIdTagIssued"] = {"type": "object", "required": ["tag", "ndef"], "properties": {"tag": ref("HealthIdTag"), "ndef": ref("HealthIdTagNdef")}}
+    schemas["HealthIdTagIssueRequest"] = {"type": "object", "required": ["patientId"], "properties": {"patientId": s_("string", maxLength=120)}}
+    schemas["HealthIdTagResolveRequest"] = {"type": "object", "required": ["payload"], "properties": {"payload": s_("string", maxLength=300, description="The scanned NDEF URI or token"),
+        "purposeOfUse": nul("string", enum=["treatment", "emergency", None], description="Default treatment; carried to the OPES Health Network")}}
+    schemas["NetworkPatientSummary"] = {"type": "object", "required": ["networkPatientId"], "properties": {"networkPatientId": s_("string"), "displayName": nul("string"),
+        "ageYears": nul("integer"), "sex": nul("string"), "homeFacilityName": nul("string"), "allergyFlags": {"type": ["array", "null"], "items": s_("string")}}}
+    schemas["HealthIdTagResolution"] = {"type": "object", "required": ["outcome"], "properties": {"outcome": s_("string", enum=["local", "network", "network_not_configured"]),
+        "tag": {"oneOf": [ref("HealthIdTag"), {"type": "null"}]}, "banner": {"oneOf": [ref("PatientBanner"), {"type": "null"}]},
+        "network": {"oneOf": [ref("NetworkPatientSummary"), {"type": "null"}], "description": "Shown, never stored (import is a TODO)"}}}
+    schemas["HealthIdTagRevokeRequest"] = {"type": "object", "properties": {"reason": nul("string", enum=["lost", "damaged", "other", None])}}
+    schemas["HealthIdTagPage"] = {"type": "object", "required": ["items"], "properties": {"items": arr(ref("HealthIdTag")), "nextCursor": nul("string")}}
+    ht = "/api/v1/patient-access/health-id-tags"
+    hir = "admin|clinician|triage_nurse. "
+    nfcnote = "404 when OPES_NFC_TAG_KEY / opes.nfc.enabled is not configured on the server. "
+    paths[ht] = {
+        "get": {**pa, "operationId": "listHealthIdTags", "description": fl + hir + "A patient's NFC health ID tags, newest first (tokens are never listed). Facility-scoped.",
+                "parameters": [{"name": "patientId", "in": "query", "required": True, "schema": s_("string", maxLength=120)}, {"$ref": "#/components/parameters/Cursor"}, {"$ref": "#/components/parameters/Limit"}],
+                "responses": {**jok("200", "Page", ref("HealthIdTagPage")), "400": pr, "403": pr, "404": pr, "default": pr}},
+        "post": {**pa, "operationId": "issueHealthIdTag", "description": fl + hir + nfcnote + "Issues a signed NFC tag token for the patient and revokes the previous tag; returns the "
+                 "NDEF payload to write (URI or external type opeshealth.net:hid). Idempotency-Key required; audited ISSUE_HEALTH_ID_TAG.", "parameters": [idp], "requestBody": jbody("HealthIdTagIssueRequest"),
+                 "responses": {**jok("201", "Issued", ref("HealthIdTagIssued")), "400": pr, "403": pr, "404": pr, "409": pr, "default": pr}}}
+    paths[ht + "/resolve"] = {"post": {**pa, "operationId": "resolveHealthIdTag", "description": fl + rr + nfcnote + "Verifies the scanned tag (HMAC, constant time) and returns the minimum-necessary "
+        "patient banner; 409 for a revoked tag (lost / replaced card); 404 for an unknown, expired, forged or other-facility tag. A valid tag not registered here is delegated to the OPES Health "
+        "Network (outcome network) or answers outcome network_not_configured. Rate limited per user (429); every call audited NFC_RESOLVE.", "requestBody": jbody("HealthIdTagResolveRequest"),
+        "responses": {**jok("200", "Resolution", ref("HealthIdTagResolution")), "400": pr, "403": pr, "404": pr, "409": pr, "429": pr, "default": pr}}}
+    paths[ht + "/{id}/revocation"] = {"post": {**pa, "operationId": "revokeHealthIdTag", "description": fl + hir + "Revokes a tag (lost, damaged, other); the card stops resolving at once. "
+        "If-Match = tag version (412); 409 when already revoked. Audited REVOKE_HEALTH_ID_TAG.",
+        "parameters": [{"name": "id", "in": "path", "required": True, "schema": s_("string", maxLength=64)}, {"name": "If-Match", "in": "header", "required": True, "schema": s_("integer", format="int64")}],
+        "requestBody": {**jbody("HealthIdTagRevokeRequest"), "required": False},
+        "responses": {**jok("200", "Revoked", ref("HealthIdTag")), "400": pr, "403": pr, "404": pr, "409": pr, "412": pr, "default": pr}}}
     schemas["PushDeviceRequest"] = {"type": "object", "required": ["platform", "pushToken"], "properties": {"platform": s_("string", enum=["ios", "android"]),
         "pushToken": s_("string", pattern="^Expo(nent)?PushToken\\[[A-Za-z0-9_-]{10,200}\\]$"), "appVersion": nul("string", maxLength=40)}}
     schemas["PushDevice"] = {"type": "object", "required": ["deviceId", "platform", "pushTokenMasked", "registeredAt", "updatedAt", "version"], "properties": {"deviceId": s_("string"),
