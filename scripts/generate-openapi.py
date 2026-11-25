@@ -4636,6 +4636,37 @@ def typed_mobile_practitioner(paths, schemas, tags):
     schemas["MyFacilityList"] = {"type": "object", "required": ["items"], "properties": {"items": arr(ref("MyFacility"))}}
     paths["/api/v1/platform/my-facilities"] = {"get": {**pl, "operationId": "listMyFacilities", "description": fl + sr + "The caller's allowed facilities with display names (every facility of the tenant for '*'), for the app's facility switcher.",
         "responses": {**jok("200", "Facilities", ref("MyFacilityList")), "403": pr, "404": pr, "default": pr}}}
+    # native in-app sign-in, SIGNED-IN part (the public sign-in routes POST /api/v1/auth/native/{start,password,otp,token,refresh,logout,passkey/options,passkey/verify}
+    # are outside this tenant spec, like the public document check; contract docs/NATIVE_AUTH.md)
+    na = "Every staff login role and patient; the caller's OWN sign-in factors only (actor from the token). Requires opes.native-auth.enabled. "
+    schemas["NativeTotpEnrollment"] = {"type": "object", "required": ["enrollmentId", "secret", "otpauthUri", "digits", "period", "algorithm"], "properties": {
+        "enrollmentId": s_("string"), "secret": s_("string", description="base32 secret for manual entry"), "otpauthUri": s_("string", description="otpauth:// URI for the QR code"),
+        "digits": s_("integer"), "period": s_("integer"), "algorithm": s_("string")}}
+    schemas["NativeTotpStatus"] = {"type": "object", "required": ["enrolled", "keycloakOtp"], "properties": {"enrolled": s_("boolean"), "keycloakOtp": s_("boolean"),
+        "enrollment": {"oneOf": [ref("NativeTotpEnrollment"), {"type": "null"}]}}}
+    schemas["NativeTotpConfirm"] = {"type": "object", "required": ["enrollmentId", "code"], "properties": {"enrollmentId": s_("string", maxLength=64), "code": s_("string", pattern="^[0-9]{6}$")}}
+    schemas["NativePasskey"] = {"type": "object", "required": ["id", "name", "createdAt", "transports", "version"], "properties": {"id": s_("string", format="uuid"), "name": s_("string"),
+        "createdAt": s_("string", format="date-time"), "lastUsedAt": nul("string", format="date-time"), "transports": arr(s_("string")), "version": s_("integer", format="int64")}}
+    schemas["NativePasskeyList"] = {"type": "object", "required": ["items"], "properties": {"items": arr(ref("NativePasskey"))}}
+    schemas["NativePasskeyRegistrationOptions"] = {"type": "object", "required": ["registrationId", "expiresIn", "publicKey"], "properties": {"registrationId": s_("string"),
+        "expiresIn": s_("integer"), "publicKey": {"type": "object", "description": "WebAuthn PublicKeyCredentialCreationOptions (JSON, binary fields base64url)"}}}
+    schemas["NativePasskeyRegistration"] = {"type": "object", "required": ["registrationId", "name", "credential"], "properties": {"registrationId": s_("string", maxLength=64),
+        "name": s_("string", minLength=1, maxLength=64), "credential": {"type": "object", "description": "WebAuthn RegistrationResponseJSON: id, rawId, type, response{clientDataJSON, attestationObject, transports}"}}}
+    nt = {"tags": ["platform"], "x-opes-product": "platform"}
+    paths["/api/v1/auth/native/otp/enroll"] = {
+        "get": {**nt, "operationId": "getMyNativeTotpEnrollment", "description": fl + na + "Whether an authenticator app is enrolled; when not, a fresh pending secret (5 minutes, kept in memory only).",
+                "responses": {**jok("200", "Status", ref("NativeTotpStatus")), "403": pr, "404": pr, "default": pr}},
+        "post": {**nt, "operationId": "confirmMyNativeTotpEnrollment", "description": fl + na + "Confirms the pending secret with a current code; the secret is stored encrypted. 409 when already enrolled. Audited (UPDATE_RBAC).",
+                 "requestBody": jbody("NativeTotpConfirm"), "responses": {**jok("201", "Enrolled", {"type": "object", "properties": {"enrolled": s_("boolean")}}), "400": pr, "403": pr, "404": pr, "409": pr, "default": pr}}}
+    paths["/api/v1/auth/native/passkeys/register/options"] = {"post": {**nt, "operationId": "createMyPasskeyRegistrationOptions", "description": fl + na + "WebAuthn creation options (discoverable credential, user verification required, attestation none); 422 at the per-user limit.",
+        "responses": {**jok("200", "Options", ref("NativePasskeyRegistrationOptions")), "403": pr, "404": pr, "422": pr, "default": pr}}}
+    paths["/api/v1/auth/native/passkeys/register/verify"] = {"post": {**nt, "operationId": "registerMyPasskey", "description": fl + na + "Verifies the attestation (webauthn4j; RP ID and app origins from configuration) and stores the public key. registrationId is single use. Audited (UPDATE_RBAC).",
+        "requestBody": jbody("NativePasskeyRegistration"), "responses": {**jok("201", "Registered", ref("NativePasskey")), "400": pr, "403": pr, "404": pr, "409": pr, "default": pr}}}
+    paths["/api/v1/auth/native/passkeys"] = {"get": {**nt, "operationId": "listMyPasskeys", "description": fl + na + "Active passkeys, newest first.",
+        "responses": {**jok("200", "Passkeys", ref("NativePasskeyList")), "403": pr, "404": pr, "default": pr}}}
+    paths["/api/v1/auth/native/passkeys/{id}/revoke"] = {"post": {**nt, "operationId": "revokeMyPasskey", "description": fl + na + "Soft revocation; If-Match = passkey version (412). Audited (UPDATE_RBAC).",
+        "parameters": [{"name": "id", "in": "path", "required": True, "schema": s_("string", maxLength=64)}, {"name": "If-Match", "in": "header", "required": True, "schema": s_("integer", format="int64")}],
+        "responses": {**jok("200", "Revoked", {"type": "object", "properties": {"status": s_("string", enum=["revoked"])}}), "400": pr, "403": pr, "404": pr, "412": pr, "default": pr}}}
     # Owner decision: date of birth + structured emergency contacts (patient_access.patient_emergency_contact)
     rels = ["parent", "spouse_partner", "child", "sibling", "other_relative", "guardian", "friend", "other"]
     schemas["EmergencyContactRequest"] = {"type": "object", "required": ["fullName", "phone", "relationship"], "properties": {"fullName": s_("string", minLength=1, maxLength=200),
