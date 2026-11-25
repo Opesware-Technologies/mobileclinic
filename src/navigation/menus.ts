@@ -104,7 +104,7 @@ export const ROLE_MENUS: Record<AppRole, MenuSection[]> = {
   // The platform console: its own structure (customers, revenue, operations), not the hospital menu.
   saas_admin: [
     { section: 'today', tabs: ['platform-admin'] },
-    { section: 'customers', tabs: ['platform-hospitals', 'tenant-onboarding', 'master-catalogue'] },
+    { section: 'customers', tabs: ['platform-hospitals', 'tenant-onboarding'] },
     { section: 'revenue', tabs: ['platform-subscriptions', 'platform-pricing'] },
     { section: 'operations', tabs: ['platform-features', 'platform-activity', 'platform-audit', 'system', 'gateway', 'deid-exports', 'pharmacy-data-engine', 'rule-policies', 'approvals'] },
   ],
