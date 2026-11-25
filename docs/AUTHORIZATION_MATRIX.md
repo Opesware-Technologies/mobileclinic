@@ -945,6 +945,10 @@ Roles tested: saas_admin, research_officer, admin, clinician, patient, fhir_part
 | `PUT /api/v1/patient-access/gateway/nodes/{id}` | patient-health-id | api.integration_gateway | admin | scope patient-health-id:write |  |
 | `GET /api/v1/patient-access/gateway/nodes/{id}/test-runs` | patient-health-id | api.integration_gateway | admin | scope patient-health-id:read |  |
 | `POST /api/v1/patient-access/gateway/nodes/{id}/test-runs` | patient-health-id | api.integration_gateway | admin | scope patient-health-id:write |  |
+| `GET /api/v1/patient-access/health-id-tags` | patient-health-id | api.mobile_practitioner | admin, clinician, triage_nurse | scope patient-health-id:read |  |
+| `POST /api/v1/patient-access/health-id-tags` | patient-health-id | api.mobile_practitioner | admin, clinician, triage_nurse | scope patient-health-id:write |  |
+| `POST /api/v1/patient-access/health-id-tags/resolve` | patient-health-id | api.mobile_practitioner | admin, clinician, lab_technician, pharmacist, triage_nurse | scope patient-health-id:write |  |
+| `POST /api/v1/patient-access/health-id-tags/{id}/revocation` | patient-health-id | api.mobile_practitioner | admin, clinician, triage_nurse | scope patient-health-id:write |  |
 | `GET /api/v1/patient-access/insurance-policies` | billing-claims | api.patient_access | saas_admin, admin, clinician | scope billing-claims:read |  |
 | `POST /api/v1/patient-access/insurance-policies` | billing-claims | api.patient_access | admin, clinician | scope billing-claims:write |  |
 | `GET /api/v1/patient-access/insurance-policies/{id}` | billing-claims | api.patient_access | saas_admin, admin, clinician | scope billing-claims:read |  |
@@ -1763,17 +1767,17 @@ Roles tested: saas_admin, research_officer, admin, clinician, patient, fhir_part
 
 ## Operations reachable per role
 
-- saas_admin: 487 of 1745
-- research_officer: 42 of 1745
-- admin: 1523 of 1745
-- clinician: 1150 of 1745
-- patient: 47 of 1745
-- fhir_partner: 13 of 1745
-- platform_admin: 84 of 1745
-- triage_nurse: 188 of 1745
-- pharmacist: 128 of 1745
-- cashier: 100 of 1745
-- lab_technician: 107 of 1745
-- radiographer: 92 of 1745
-- hr_payroll: 108 of 1745
-- accountant: 65 of 1745
+- saas_admin: 487 of 1749
+- research_officer: 42 of 1749
+- admin: 1527 of 1749
+- clinician: 1154 of 1749
+- patient: 47 of 1749
+- fhir_partner: 13 of 1749
+- platform_admin: 84 of 1749
+- triage_nurse: 192 of 1749
+- pharmacist: 129 of 1749
+- cashier: 100 of 1749
+- lab_technician: 108 of 1749
+- radiographer: 92 of 1749
+- hr_payroll: 108 of 1749
+- accountant: 65 of 1749
