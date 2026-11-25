@@ -77,7 +77,12 @@ expect 1 auth-rate-limit-off               OPES_SECURITY_AUTH_RATE_LIMIT_ENABLED
 expect 1 hsts-off                          OPES_SECURITY_HEADERS_HSTS_ENABLED=false
 expect 1 cors-wildcard                     "OPES_CORS_ALLOWED_ORIGINS=*"
 expect 0 cors-exact-origin                 OPES_CORS_ALLOWED_ORIGINS=https://app.example.org
-expect 1 body-limit-too-large              OPES_HTTP_MAX_BODY_BYTES=999999999
+expect 1 nfc-enabled-without-key          OPES_NFC_ENABLED=true
+expect 1 nfc-enabled-placeholder-key      OPES_NFC_ENABLED=true OPES_NFC_TAG_KEY=changeme-placeholder-0123456789abcdef
+expect 1 nfc-enabled-short-key            OPES_NFC_ENABLED=true OPES_NFC_TAG_KEY=short-synthetic-key
+expect 0 nfc-enabled-complete             OPES_NFC_ENABLED=true OPES_NFC_TAG_KEY=synthetic-nfc-tag-key-0123456789abcdef
+expect 0 nfc-disabled-no-key              OPES_NFC_ENABLED=false
+expect 1 body-limit-too-large             OPES_HTTP_MAX_BODY_BYTES=999999999
 
 # The shipped default profile (no overlay) must fail: it is the permit-all demo configuration.
 env -i PATH="$PATH" bash "$ROOT/scripts/preflight-check.sh" --profile does-not-exist --root "$ROOT" > "$TMP/default.out" 2>&1
