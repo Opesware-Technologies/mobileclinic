@@ -149,7 +149,9 @@ public class ClinicalJourneySeeder {
             catalogues(anchor);
             facilitiesSetup();
             List<ClinicalSeedJourneys.Plan> plans = ClinicalSeedJourneys.plans(s.patients(), anchor);
-            for (ClinicalSeedJourneys.Plan p : plans) journey(p);
+            for (ClinicalSeedJourneys.Plan p : plans) {
+                try { journey(p); } catch (RuntimeException e) { failed.merge("journey", 1, Integer::sum); firstError.putIfAbsent("journey", e.getClass().getSimpleName() + ": " + e.getMessage()); }
+            }
         } finally {
             clock.release();
         }
@@ -320,6 +322,8 @@ public class ClinicalJourneySeeder {
             if (ticket != null) {
                 at(t0.plusSeconds(12 * 60));
                 once(key("ticketcall", n), () -> { var v = svc.queue().get(nurse, ticket); return svc.queue().transition(nurse, ticket, QueueTicket.Action.CALL, null, null, v.ticket().version()).ticket().status().name(); });
+                at(t0.plusSeconds(14 * 60));
+                once(key("ticketserve", n), () -> { var v = svc.queue().get(nurse, ticket); return svc.queue().transition(nurse, ticket, QueueTicket.Action.SERVE, null, null, v.ticket().version()).ticket().status().name(); });
                 at(t0.plusSeconds(30 * 60));
                 once(key("ticketroute", n), () -> { var v = svc.queue().get(nurse, ticket); return svc.queue().transition(nurse, ticket, QueueTicket.Action.ROUTE, "CONSULT", "triage done", v.ticket().version()).ticket().status().name(); });
             }
@@ -450,6 +454,8 @@ public class ClinicalJourneySeeder {
                         return fu.map(f -> svc.followUps().updateStatus(clinician, f.id(), FollowUp.Status.RESOLVED, "Seen at the follow-up visit: " + sc.followUpOutcome()).status().name()).orElse("none");
                     });
                 } else {
+                    at(start.minusSeconds(24 * 3600));
+                    once(key("apptconfirm", n), () -> { var a = svc.scheduling().get(nurse, apptId); return svc.scheduling().transition(nurse, apptId, Appointment.Action.CONFIRM, null, a.version()).status().name(); });
                     at(start.plusSeconds(4 * 3600));
                     once(key("apptnoshow", n), () -> { var a = svc.scheduling().get(nurse, apptId); return svc.scheduling().transition(nurse, apptId, Appointment.Action.NO_SHOW, "Did not attend", a.version()).status().name(); });
                     if (svc.followUps() != null) {
@@ -500,7 +506,7 @@ public class ClinicalJourneySeeder {
                     at(due.plusSeconds(((Integer.parseInt(n) + ti) % 4) * 5L * 60));
                     final int tno = ti;
                     if (missed) {
-                        once(key("emarnotgiven", n, String.valueOf(idx), String.valueOf(tno)), () -> svc.emar().notGiven(nurse, task.id(), "not_given", "patient_refused", "Patient vomiting, refused dose; clinician informed").status());
+                        once(key("emarnotgiven", n, String.valueOf(idx), String.valueOf(tno)), () -> svc.emar().notGiven(nurse, task.id(), "refused", "patient_refused", "Patient vomiting, refused dose; clinician informed").status());
                     } else {
                         once(key("emargiven", n, String.valueOf(idx), String.valueOf(tno)), () -> svc.emar().administer(nurse, task.id(), new EmarService.Presented("manual_override", null, patientId,
                                 "Synthetic test clinic: wristbands not printed", true, null, "Synthetic test clinic: pack barcodes not registered", inj.drugCode(), inj.dose(), inj.unit(), inj.route(), null, null, null),

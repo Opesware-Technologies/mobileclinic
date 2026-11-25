@@ -238,7 +238,7 @@ public final class ClinicalSeedJourneys {
 
     // ---- building blocks --------------------------------------------------------------------------------------------------------
     private static RxLine line(String drugCode, String dosage, String frequency, int days, int quantity, String instructions) {
-        return drugCode == null ? new RxLine(null, null, null, null, 0, 0, null) : new RxLine(drugCode.split("\\|")[0], drugCode.split("\\|")[1], dosage, frequency, days, quantity, instructions);
+        return drugCode == null ? new RxLine(null, null, null, null, 0, 0, null) : new RxLine(drugCode.split("\\|")[0], drugCode.split("\\|")[1], dosage, frequency, days, quantity, instructions == null ? "As directed by the prescriber" : instructions);
     }
 
     /** "code|display name" of the first presentation matching INN, strength and form (null when the catalogue was cut below it). */

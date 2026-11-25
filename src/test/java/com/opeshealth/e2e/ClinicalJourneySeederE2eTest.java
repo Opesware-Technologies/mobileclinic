@@ -81,7 +81,7 @@ class ClinicalJourneySeederE2eTest extends E2eBase {
         assertThat(owned("select count(*) from orders_medication.stock_lot where tenant_id = ?", DEMO)).isEqualTo(500);
         assertThat(owned("select count(*) from revenue_cycle.tariff_price where tenant_id = ?", DEMO)).isGreaterThanOrEqualTo(600);
         // actor attribution: each record carries the staff member whose job it is
-        assertThat(owned("select count(*) from outpatient_clinical.encounter where tenant_id = ? and clinician_actor <> ?", DEMO, DEMO + "-sub-clin")).isZero();
+        assertThat(owned("select count(*) from outpatient_clinical.encounter where tenant_id = ? and clinician_actor_id <> ?", DEMO, DEMO + "-sub-clin")).isZero();
         assertThat(owned("select count(*) from outpatient_clinical.encounter where tenant_id = ?", DEMO)).isEqualTo(20);
         assertThat(owned("select count(*) from diagnostics.lab_order where tenant_id = ? and status = 'completed' and performed_by_actor = ?", DEMO, DEMO + "-sub-lab")).isGreaterThan(20);
         assertThat(owned("select count(*) from inpatient_acute.admission where tenant_id = ?", DEMO)).isEqualTo(7);
