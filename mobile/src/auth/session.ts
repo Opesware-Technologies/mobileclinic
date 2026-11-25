@@ -151,6 +151,18 @@ export function createSession(deps: SessionDeps) {
     getPrefs: () => prefs,
     getEndReason: () => endReason,
     clearEndReason() { if (endReason !== null) { endReason = null; emit(); } },
+
+    /**
+     * The server rejected this session (a 401 that a token refresh could not fix: no refresh token, refresh rejected, or the new token
+     * rejected too). Ends it with reason "expired" so the root gate shows "Your session expired — sign in again". Idempotent.
+     */
+    async expire() {
+      if (status !== 'signedIn') return;
+      await clearLocal();
+      user = null;
+      endReason = 'expired';
+      set('signedOut');
+    },
     subscribe(fn: () => void) { listeners.add(fn); return () => { listeners.delete(fn); }; },
 
     /** App start: read prefs; with biometrics enabled and a stored refresh token, start LOCKED (unlock needs biometrics). */

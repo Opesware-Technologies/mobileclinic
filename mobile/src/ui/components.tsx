@@ -368,7 +368,8 @@ export function ProblemView({ error, onRetry }: { error: unknown; onRetry?: () =
   else if (info.kind === 'not_found') { title = t('notFoundTitle'); body = t('notFoundBody'); icon = 'search-outline'; tone = colors.textMuted; retry = false; }
   else if (info.kind === 'server' || info.kind === 'rate_limited') { title = t('serverErrorTitle'); body = t('serverErrorBody'); icon = 'refresh-circle-outline'; tone = colors.textMuted; }
   else if (info.kind === 'validation') { title = info.message; body = ''; icon = 'alert-circle-outline'; }
-  else if (info.kind === 'unknown' || info.kind === 'unauthorized') {
+  else if (info.kind === 'unauthorized') { title = t('sessionExpiredTitle'); body = t('sessionExpiredBody'); icon = 'time-outline'; tone = colors.navy; retry = false; }
+  else if (info.kind === 'unknown') {
     // A plain Error thrown by the app itself carries a translated message (e.g. "No bills"); anything else gets the generic text.
     const own = !(error instanceof ApiProblem) && error instanceof Error && !!error.message && !/^(HTTP|TypeError|undefined|null|Cannot|Network request)/.test(error.message);
     title = own ? error.message : t('genericErrorTitle'); body = own ? '' : t('genericErrorBody'); icon = 'alert-circle-outline'; tone = colors.textMuted;

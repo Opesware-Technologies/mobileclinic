@@ -156,7 +156,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
     acceptLanguage: () => lang,
     deviceId: () => devId.current,
     appVersion: Application.nativeApplicationVersion ?? null,
+    // only an authenticated module-gate 404 hides a module (noteFeatureOff ignores every other status, 401 included)
     onProblem: (_m, path, e) => noteFeatureOff(path, e),
+    // a 401 left after the refresh attempt ends the session: "Your session expired — sign in again", never "not switched on"
+    onSessionRejected: () => { if (!isDemo()) session.expire().catch(() => undefined); },
   }), [lang, devId]);
   // re-render every consumer when the clinic's feature switches become known (canOpen() reads them)
   useSyncExternalStore(subscribeCapabilities, capabilitiesVersion, capabilitiesVersion);
