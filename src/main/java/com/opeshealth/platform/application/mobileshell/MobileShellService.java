@@ -164,7 +164,7 @@ public class MobileShellService {
             List<Facility> found = repo.facilities(ctx.tenantId(), ids);
             if (all) return found;
             List<Facility> out = new ArrayList<>(found);
-            for (String id : ids) if (found.stream().noneMatch(f -> f.facilityId().equals(id))) out.add(new Facility(id, id));
+            for (String id : ids) if (found.stream().noneMatch(f -> f.facilityId().equals(id))) out.add(new Facility(id, id, null));
             out.sort(java.util.Comparator.comparing(Facility::name, String.CASE_INSENSITIVE_ORDER));
             return out;
         });
