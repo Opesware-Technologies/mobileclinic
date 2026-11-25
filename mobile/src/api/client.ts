@@ -31,6 +31,10 @@ export interface RequestOptions {
   query?: Record<string, string | number | boolean | null | undefined>;
   idempotencyKey?: string;
   ifMatch?: number | string;
+  /** Conditional GET (polling): sent as If-None-Match; a 304 resolves to undefined. */
+  ifNoneMatch?: string;
+  /** Receives the response ETag (null when absent). */
+  onEtag?: (etag: string | null) => void;
 }
 
 export function qs(params: RequestOptions['query'] = {}): string {
@@ -52,6 +56,7 @@ export function createApiClient(deps: ClientDeps) {
     if (token) headers.Authorization = `Bearer ${token}`;
     if (opts.idempotencyKey) headers['Idempotency-Key'] = opts.idempotencyKey;
     if (opts.ifMatch !== undefined) headers['If-Match'] = String(opts.ifMatch);
+    if (opts.ifNoneMatch) headers['If-None-Match'] = opts.ifNoneMatch;
     const lang = deps.acceptLanguage?.();
     if (lang) headers['Accept-Language'] = lang;
     const dev = deps.deviceId?.();
@@ -79,6 +84,8 @@ export function createApiClient(deps: ClientDeps) {
       const fresh = await deps.refreshAccessToken();
       if (fresh) res = await send(method, path, opts, fresh);
     }
+    opts.onEtag?.(res.headers?.get?.('ETag') ?? null);
+    if (res.status === 304) return undefined as T;
     if (!res.ok) {
       let problem: ProblemDetail = { status: res.status };
       try {

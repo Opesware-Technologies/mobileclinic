@@ -12,3 +12,6 @@ android/
 .env*.local
 coverage/
 dist-audit/
+# OTA code-signing private key: held by the owner, never committed (only certs/certificate.pem is public)
+keys/
+private-key.pem

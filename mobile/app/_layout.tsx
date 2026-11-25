@@ -16,6 +16,9 @@ import { AppProvider, session, useApp, useSessionStatus } from '../src/AppProvid
 import { SHELL_PUBLIC, shellRoute } from '../src/shell/gate';
 import { useAppConfig, useAudience, useOnboarded, usePolicy } from '../src/shell/hooks';
 import { useST } from '../src/shell/strings';
+import { UpdateBanner } from '../src/release/UpdateBanner';
+import { UpdatesProvider } from '../src/release/updates';
+import { useRT } from '../src/release/strings';
 
 SplashScreen.preventAutoHideAsync().catch(() => undefined);
 // Android notification channels (incl. "shifts": sound + high importance; Do Not Disturb respected) exist before the first push arrives.
@@ -29,6 +32,7 @@ function Gate() {
   const { t } = useI18n();
   const navReady = !!useRootNavigationState()?.key;
   const st = useST().t;
+  const rt = useRT().t;
   const endReason = useSyncExternalStore(session.subscribe, session.getEndReason, session.getEndReason);
   const audience = useAudience();
   const appCfg = useAppConfig();
@@ -67,6 +71,7 @@ function Gate() {
       <Stack.Screen name="(patient)" options={{ headerShown: false }} />
       <Stack.Screen name="settings" options={{ title: t('settings') }} />
       <Stack.Screen name="about" options={{ title: t('about') }} />
+      <Stack.Screen name="whats-new" options={{ title: rt('whatsNew'), presentation: 'modal' }} />
       <Stack.Screen name="sync" options={{ title: t('sync') }} />
       <Stack.Screen name="verify" options={{ title: t('verifyDocument') }} />
       <Stack.Screen name="pair" options={{ title: '' }} />
@@ -90,9 +95,12 @@ export default function RootLayout() {
       <AppProvider>
         {/* light-only app (D-09): dark status bar text on the light chrome */}
         <StatusBar style="dark" />
-        <SnackbarProvider>
-          <Gate />
-        </SnackbarProvider>
+        <UpdatesProvider>
+          <SnackbarProvider>
+            <Gate />
+            <UpdateBanner />
+          </SnackbarProvider>
+        </UpdatesProvider>
       </AppProvider>
     </SafeAreaProvider>
   );

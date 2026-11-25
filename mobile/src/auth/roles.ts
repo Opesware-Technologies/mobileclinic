@@ -64,7 +64,7 @@ export type ScreenId =
   | 'dashboard' | 'patients' | 'patientRegister' | 'patientDetail' | 'queue' | 'triage' | 'encounter' | 'emar'
   | 'labWorklist' | 'pharmacyQueue' | 'worklist' | 'inbox' | 'notifications' | 'verifyDocument'
   | 'patientLookup' | 'patientBanner' | 'wristbandIssue' | 'wristbandScan' | 'resultAck' | 'roleDashboard' | 'myNotifications' | 'pushDevices' | 'billing' | 'precautionWrite'
-  | 'handover' | 'progressNotes' | 'progressNoteWrite' | 'handoff';
+  | 'handover' | 'progressNotes' | 'progressNoteWrite' | 'handoff' | 'achievements';
 
 /** Roles allowed per practitioner screen (server role sets of the endpoints each screen calls). */
 export const SCREEN_ROLES: Record<ScreenId, AppRole[]> = {
@@ -123,6 +123,8 @@ export const SCREEN_ROLES: Record<ScreenId, AppRole[]> = {
   progressNoteWrite: ['clinician'],
   // /platform/handoff/* (pair with a PC, linked devices, transfers); drafts + lease are clinician only (progressNoteWrite)
   handoff: ['admin', 'clinician', 'triage_nurse', 'pharmacist', 'lab_technician', 'radiographer'],
+  // GET /workforce/my-achievements (self only, every staff role)
+  achievements: ['admin', 'clinician', 'triage_nurse', 'pharmacist', 'lab_technician', 'radiographer', 'cashier', 'accountant', 'hr_payroll'],
 };
 
 export function canOpen(roles: readonly AppRole[], screen: ScreenId): boolean {
