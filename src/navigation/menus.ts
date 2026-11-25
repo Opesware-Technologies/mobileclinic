@@ -97,20 +97,20 @@ export const ROLE_MENUS: Record<AppRole, MenuSection[]> = {
   admin: [
     { section: 'today', tabs: ['dash-admin', 'facility', 'approvals', 'reports', 'alerts'] },
     { section: 'clinical', tabs: ['directory', 'ipd', 'lab', 'pharmacy', 'scheduling', 'scheduling-desk', 'templates', 'rule-policies'] },
-    { section: 'finance', tabs: ['billing', 'insurance', 'money-controls', 'prices-setup', 'catalogue', 'pricing-ledger', 'desk-cashier'] },
+    { section: 'finance', tabs: ['billing', 'insurance', 'money-controls', 'prices-setup', 'facility-offer', 'catalogue', 'pricing-ledger', 'desk-cashier'] },
     { section: 'people', tabs: ['hr-management', 'payroll', 'payroll-approval', 'salaries-setup', 'user-memberships', 'rbac'] },
     { section: 'platform', tabs: ['admin-hub', 'facility-settings', 'system', 'go-live', 'api-access', 'gateway', 'data-import', 'sync', 'sync-review', 'deid-exports', 'pharmacy-data-engine'] },
   ],
   // The platform console: its own structure (customers, revenue, operations), not the hospital menu.
   saas_admin: [
     { section: 'today', tabs: ['platform-admin'] },
-    { section: 'customers', tabs: ['platform-hospitals', 'tenant-onboarding'] },
+    { section: 'customers', tabs: ['platform-hospitals', 'tenant-onboarding', 'master-catalogue'] },
     { section: 'revenue', tabs: ['platform-subscriptions', 'platform-pricing'] },
     { section: 'operations', tabs: ['platform-features', 'platform-activity', 'platform-audit', 'system', 'gateway', 'deid-exports', 'pharmacy-data-engine', 'rule-policies', 'approvals'] },
   ],
   platform_admin: [
     { section: 'today', tabs: ['platform-admin'] },
-    { section: 'customers', tabs: ['platform-hospitals', 'tenant-onboarding'] },
+    { section: 'customers', tabs: ['platform-hospitals', 'tenant-onboarding', 'master-catalogue'] },
     { section: 'revenue', tabs: ['platform-subscriptions', 'platform-pricing'] },
     { section: 'operations', tabs: ['platform-features', 'platform-activity', 'platform-audit', 'rule-policies', 'go-live'] },
   ],
