@@ -31,6 +31,7 @@ CREATE TABLE patient_engagement.cm_attachment (
     CONSTRAINT cm_attachment_image_ck CHECK (kind <> 'image' OR (width > 0 AND height > 0))
 );
 CREATE INDEX cm_attachment_message_idx ON patient_engagement.cm_attachment (tenant_id, message_id) WHERE message_id IS NOT NULL;
+CREATE INDEX cm_attachment_patient_idx ON patient_engagement.cm_attachment (tenant_id, patient_id, uploaded_at DESC, id DESC) WHERE patient_id IS NOT NULL;   -- files about one patient (disclosure / legal hold)
 CREATE INDEX cm_attachment_pending_idx ON patient_engagement.cm_attachment (tenant_id, conversation_id, uploader_actor, uploaded_at DESC) WHERE message_id IS NULL;
 
 -- A message may now consist of files or quoted items only (the old check required text or a template, which also refused items-only messages).

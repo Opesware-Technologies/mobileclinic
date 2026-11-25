@@ -117,7 +117,7 @@ public class ChatAttachmentService {
             if (prior.isPresent()) {
                 if (!prior.get().requestHash().equals(hash)) throw new EngagementException(Kind.IDEMPOTENCY_CONFLICT, "Idempotency-Key reused with a different request");
                 Attachment a = files.find(ctx.tenantId(), prior.get().resultId()).orElseThrow();
-                return new View(readable(ctx, a).meta(), share(policy, a));
+                return new View(visible(ctx, a).meta(), share(policy, a));
             }
             Conversation c = conversationAsMember(ctx, conversationId);
             Instant at = now();
@@ -136,7 +136,7 @@ public class ChatAttachmentService {
         authorize(ctx);
         return tx.execute(ctx, () -> {
             Attachment a = files.find(ctx.tenantId(), id).orElseThrow(ChatAttachmentService::notFound);
-            readable(ctx, a);
+            visible(ctx, a);
             return new View(a, share(current(ctx), a));
         });
     }
@@ -146,7 +146,7 @@ public class ChatAttachmentService {
         authorize(ctx);
         return tx.execute(ctx, () -> {
             Attachment a = files.find(ctx.tenantId(), id).orElseThrow(ChatAttachmentService::notFound);
-            readable(ctx, a);
+            visible(ctx, a);
             if (download && !share(current(ctx), a)) {
                 audit.record(ctx, a.facilityId(), "EXPORT_DATA", a.id(), "Refused: Health Chat file download not allowed by the organisation's share policy " + a.id());
                 throw new EngagementException(Kind.FORBIDDEN, "downloading or sharing this file outside the app is not allowed by your organisation's policy");
@@ -164,7 +164,7 @@ public class ChatAttachmentService {
         authorize(ctx);
         return tx.execute(ctx, () -> {
             Attachment a = files.find(ctx.tenantId(), id).orElseThrow(ChatAttachmentService::notFound);
-            readable(ctx, a);
+            visible(ctx, a);
             byte[] b = files.thumbnail(ctx.tenantId(), id).orElseThrow(ChatAttachmentService::notFound);
             audit.record(ctx, a.facilityId(), "EXPORT_DATA", a.id(), "Health Chat file thumbnail viewed " + a.id() + " in conversation " + a.conversationId()
                     + (a.patientId() == null ? "" : " for patient " + a.patientId()));
@@ -209,7 +209,7 @@ public class ChatAttachmentService {
     private static boolean share(Policy p, Attachment a) { return a.patientId() != null ? p.sharePatientData() : p.shareOther(); }
 
     /** Read-time re-authorisation: current member, facility in scope, message inside the visible history (or own unsent upload); else 404. */
-    private View readable(TenantContext ctx, Attachment a) {
+    private View visible(TenantContext ctx, Attachment a) {
         Conversation c = repo.findConversation(ctx.tenantId(), a.conversationId()).orElseThrow(ChatAttachmentService::notFound);
         if (c.facilityId() != null && !ctx.canAccessFacility(c.facilityId())) throw notFound();
         Member me = repo.members(ctx.tenantId(), c.id()).stream().filter(m -> m.actorId().equals(ctx.actorId())).findFirst().orElseThrow(ChatAttachmentService::notFound);
