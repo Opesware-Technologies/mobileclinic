@@ -188,6 +188,24 @@ class EmergencyCodeTest {
     }
 
     @Test
+    void triggerRoleOutsideTheAudienceCanEndButNotAcknowledge() {
+        var admin = ctx("ten_ec1", "ec-admin", "admin", "*");
+        var raiser = ctx("ten_ec1", "ec-doc-f1", "clinician", "f1");
+        var otherDoc = ctx("ten_ec1", "ec-doc-all", "clinician", "*");
+        var nurse = ctx("ten_ec1", "ec-nurse-f1", "triage_nurse", "f1");
+        var cashier = ctx("ten_ec1", "ec-cash-f1", "cashier", "f1");
+        var c = service.create(admin, input("EX-TRG", List.of("triage_nurse"), List.of("clinician"), true), "trg-1");
+        var b = service.broadcast(raiser, c.id(), "f1", "Synthetic ward", "trg-b1");
+        // a second clinician: trigger role, not in the audience -> cannot acknowledge, can end
+        assertThat(fail(() -> service.acknowledge(otherDoc, b.broadcast().id()))).isEqualTo(Kind.FORBIDDEN);
+        assertThat(service.acknowledge(nurse, b.broadcast().id()).acknowledgedByMe()).isTrue();
+        assertThat(fail(() -> service.end(cashier, b.broadcast().id(), "1"))).isEqualTo(Kind.FORBIDDEN);   // neither trigger, raiser nor admin
+        assertThat(fail(() -> service.end(nurse, b.broadcast().id(), "1"))).isEqualTo(Kind.FORBIDDEN);     // audience alone may not stand a code down
+        assertThat(fail(() -> service.end(ctx("ten_ec1", "ec-doc-f2", "clinician", "f2"), b.broadcast().id(), "1"))).isEqualTo(Kind.NOT_FOUND);   // other facility
+        assertThat(service.end(otherDoc, b.broadcast().id(), "1").broadcast().status()).isEqualTo("ended");
+    }
+
+    @Test
     void httpFlagRoleBeforeBodyAndNoPatientFields() throws Exception {
         TenantContextHolder.set(ctx("ten_ec2", "x", "admin", "*"));
         mvc.perform(get("/api/v1/hospital-operations/emergency-codes")).andExpect(status().isNotFound());

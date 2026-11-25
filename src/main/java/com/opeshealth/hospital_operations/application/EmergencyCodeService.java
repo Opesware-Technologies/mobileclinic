@@ -190,7 +190,7 @@ public class EmergencyCodeService {
     public BroadcastView acknowledge(TenantContext ctx, String broadcastId) {
         requireRole(ctx, STAFF_ROLES);
         return tx.execute(ctx, () -> {
-            Broadcast b = broadcastFor(ctx, broadcastId);
+            Broadcast b = broadcastForAudience(ctx, broadcastId);
             if (!"active".equals(b.status())) throw new OperationsException(Kind.CONFLICT, "this broadcast has ended");
             if (repo.insertAck(ctx.tenantId(), b.id(), ctx.actorId(), now())) {
                 events.publish(ctx, b.facilityId(), b.id(), "emergency_code_broadcast", "hospital_operations.emergency_code.acknowledged", "{\"broadcastId\":\"" + b.id() + "\"}");
@@ -205,7 +205,7 @@ public class EmergencyCodeService {
         requireRole(ctx, STAFF_ROLES);
         long expected = version(ifMatch);
         return tx.execute(ctx, () -> {
-            Broadcast b = broadcastFor(ctx, broadcastId);
+            Broadcast b = findBroadcast(ctx, broadcastId);   // not the audience rule: a trigger-role member outside the audience may stand a code down
             Code c = repo.find(ctx.tenantId(), b.codeId()).orElseThrow();
             if (!ctx.hasRole("admin") && !ctx.actorId().equals(b.raisedBy()) && ctx.roles().stream().noneMatch(c.triggerRoles()::contains))
                 throw new OperationsException(Kind.FORBIDDEN, "your role may not end this emergency code");
@@ -228,10 +228,17 @@ public class EmergencyCodeService {
     }
 
     // ---- helpers --------------------------------------------------------------------------------------------------------------------
-    private Broadcast broadcastFor(TenantContext ctx, String id) {
+    /** Lookup with facility validation only (no audience check): callers apply their own rule (audience for acknowledge, raiser/trigger/admin for end). */
+    private Broadcast findBroadcast(TenantContext ctx, String id) {
         if (id == null || id.isBlank() || id.length() > 120) throw new OperationsException(Kind.NOT_FOUND, "broadcast not found");
         Broadcast b = repo.findBroadcast(ctx.tenantId(), id).orElseThrow(() -> new OperationsException(Kind.NOT_FOUND, "broadcast not found"));
         if (!ctx.canAccessFacility(b.facilityId())) throw new OperationsException(Kind.NOT_FOUND, "broadcast not found");
+        return b;
+    }
+
+    /** Acknowledgement rule: a member of the code's audience, an admin, or the raiser. */
+    private Broadcast broadcastForAudience(TenantContext ctx, String id) {
+        Broadcast b = findBroadcast(ctx, id);
         Code c = repo.find(ctx.tenantId(), b.codeId()).orElseThrow();
         if (!inAudience(ctx, c) && !ctx.actorId().equals(b.raisedBy())) throw new OperationsException(Kind.FORBIDDEN, "you are not in this code's audience");
         return b;

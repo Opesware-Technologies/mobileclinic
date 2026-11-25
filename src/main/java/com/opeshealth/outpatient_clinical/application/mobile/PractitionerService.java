@@ -171,7 +171,7 @@ public class PractitionerService {
             List<PractitionerReadModel.AlertItem> alerts = new ArrayList<>(read.activeEmergencyCodes(t, scope, ctx.roles(), ALERT_LIMIT));
             if (ctx.hasRole("clinician")) {
                 alerts.addAll(read.criticalResultsAwaitingAck(t, scope, ctx.actorId(), now, ALERT_LIMIT));
-                if (news2.isPresent()) alerts.addAll(read.news2EscalationsFor(t, ctx.actorId(), now.minus(news2.get().alertWindowMinutes(), ChronoUnit.MINUTES), ALERT_LIMIT));
+                if (news2.isPresent()) alerts.addAll(read.news2EscalationsFor(t, scope, ctx.actorId(), now.minus(news2.get().alertWindowMinutes(), ChronoUnit.MINUTES), ALERT_LIMIT));
             }
             List<Tile> sorted = tiles.values().stream().sorted(java.util.Comparator.comparingInt(Tile::order)).toList();
             return new Dashboard(now, facilityId, roles, window, sorted, List.copyOf(alerts));

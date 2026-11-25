@@ -229,6 +229,14 @@ class DashboardAlertingTest {
         assertThat(tile(d, "early_warning_alerts").count()).isEqualTo(1);   // LOW is not a configured escalation level
         assertThat(tile(d, "early_warning_obs_due").status()).isEqualTo(TileStatus.OK);
         assertThat(practitioner.news2Setting(nurse).escalationTriggers()).containsExactly("HIGH");
+
+        // NEWS2 escalations in the pinned strip respect the dashboard facility scope (two facilities; the clinician only has f1)
+        owner.update("insert into platform.staff_notification (tenant_id,id,recipient_actor,facility_id,category,message_key,ref_type,ref_id,created_at) values "
+                + "(?,'da3-n1','da3-doc','f1','system','news2.escalation_required','triage_vitals','da3-v1',now()),(?,'da3-n2','da3-doc','f2','system','news2.escalation_required','triage_vitals','da3-vf2',now())", t, t);
+        var docF1 = ctx(t, "da3-doc", "clinician", "f1");
+        assertThat(practitioner.dashboard(docF1, null).alerts()).filteredOn(a -> a.kind().equals("news2_escalation")).extracting(a -> a.refId()).containsExactly("da3-v1");
+        assertThat(practitioner.dashboard(ctx(t, "da3-doc", "clinician", "f1", "f2"), "f2").alerts()).filteredOn(a -> a.kind().equals("news2_escalation")).extracting(a -> a.refId()).containsExactly("da3-vf2");
+        assertThat(practitioner.dashboard(ctx(t, "da3-doc", "clinician", "f1", "f2"), null).alerts()).filteredOn(a -> a.kind().equals("news2_escalation")).hasSize(2);
         assertThat(tile(practitioner.dashboard(ctx("ten_da1", "x", "triage_nurse", "f1"), null), "early_warning_alerts").status()).isEqualTo(TileStatus.NOT_CONFIGURED);   // tenant isolation
     }
 

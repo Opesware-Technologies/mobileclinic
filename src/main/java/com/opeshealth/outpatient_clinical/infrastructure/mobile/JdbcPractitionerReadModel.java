@@ -355,10 +355,14 @@ public class JdbcPractitionerReadModel implements PractitionerReadModel {
     }
 
     @Override
-    public List<AlertItem> news2EscalationsFor(String t, String actor, Instant since, int limit) {
-        return jdbc.query("select ref_id, facility_id, created_at from platform.staff_notification where tenant_id = ? and recipient_actor = ? and message_key = 'news2.escalation_required'"
-                + " and read_at is null and created_at >= ? order by created_at desc, id limit ?",
-                (rs, n) -> new AlertItem("news2_escalation", "urgent", "triage_vitals", rs.getString(1), rs.getString(2), inst(rs, "created_at")), t, actor, ts(since), limit);
+    public List<AlertItem> news2EscalationsFor(String t, Scope s, String actor, Instant since, int limit) {
+        StringBuilder sql = new StringBuilder("select ref_id, facility_id, created_at from platform.staff_notification where tenant_id = ? and recipient_actor = ?"
+                + " and message_key = 'news2.escalation_required' and read_at is null and created_at >= ?");
+        List<Object> args = new ArrayList<>(List.of(t, actor, ts(since)));
+        scope(sql, args, "facility_id", s);   // dashboard facility scope: never surface escalations from facilities the caller cannot (or no longer) access
+        sql.append(" order by created_at desc, id limit ?");
+        args.add(limit);
+        return jdbc.query(sql.toString(), (rs, n) -> new AlertItem("news2_escalation", "urgent", "triage_vitals", rs.getString(1), rs.getString(2), inst(rs, "created_at")), args.toArray());
     }
 
     @Override

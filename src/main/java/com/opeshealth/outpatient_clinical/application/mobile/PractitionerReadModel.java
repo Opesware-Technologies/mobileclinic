@@ -112,7 +112,7 @@ public interface PractitionerReadModel {
     /** Critical results in scope, unacknowledged at the current version, that {@code actor} ordered or covers now. */
     List<AlertItem> criticalResultsAwaitingAck(String tenantId, Scope s, String actor, Instant now, int limit);
     /** NEWS2 escalation notifications routed to {@code actor} (platform staff feed, unread) since {@code since}. */
-    List<AlertItem> news2EscalationsFor(String tenantId, String actor, Instant since, int limit);
+    List<AlertItem> news2EscalationsFor(String tenantId, Scope scope, String actor, Instant since, int limit);
     /** Active catalogue emergency broadcasts in scope whose audience includes one of {@code roles}. */
     List<AlertItem> activeEmergencyCodes(String tenantId, Scope s, Set<String> roles, int limit);
 }
