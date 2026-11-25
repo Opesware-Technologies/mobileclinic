@@ -28,7 +28,7 @@ public class MobileShellController {
 
     public record RequestView(String id, String type, String status, String note, String createdAt, String updatedAt, long version) {}
     public record RequestList(List<RequestView> items) {}
-    public record FacilityView(String facilityId, String name) {}
+    public record FacilityView(String facilityId, String name, String publicCode) {}
     public record FacilityList(List<FacilityView> items) {}
 
     private final MobileShellService service;
@@ -72,7 +72,7 @@ public class MobileShellController {
 
     @GetMapping("/my-facilities")
     public FacilityList facilities() {
-        return new FacilityList(service.facilities(gate()).stream().map(f -> new FacilityView(f.facilityId(), f.name())).toList());
+        return new FacilityList(service.facilities(gate()).stream().map(f -> new FacilityView(f.facilityId(), f.name(), f.publicCode())).toList());
     }
 
     static JsonNode object(String raw) {
