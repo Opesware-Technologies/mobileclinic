@@ -11,11 +11,10 @@ import { Badge, Button, Empty, Field, Row, Segmented, T } from '../ui/components
 import { formatDate } from '../ui/format';
 import { colors, MAX_FONT_SCALE, MIN_TOUCH, radius, space } from '../ui/theme';
 import { useComposerBottomPadding } from './chatLayout';
-import type { ChatMessage, ItemInput, OpenedItem, Priority, Template } from './api';
+import type { ChatMessage, ItemInput, OpenedItem, Priority, Template , AttachmentPolicy, AttachmentView } from './api';
 import { awaitingMyAck, canSend, PRIORITIES, systemText, TEMPLATE_FIELDS, TEMPLATES } from './logic';
 import { allUploaded, type PendingFile } from './attachments';
 import { AttachMenu, MessageAttachments, PendingFileRow, type AttachSource } from './attachmentsUi';
-import type { AttachmentPolicy, AttachmentView } from './api';
 import { itemLabel, useMt, type MsgKey } from './strings';
 
 type IconName = keyof typeof Ionicons.glyphMap;

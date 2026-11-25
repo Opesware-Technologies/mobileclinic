@@ -15,13 +15,12 @@ import { Avatar, Badge, Button, Card, Empty, Field, ProblemView, QueryView, Row,
 import { formatDate } from '../ui/format';
 import { bannerFrom, PatientBanner } from '../ui/PatientBanner';
 import { colors, space } from '../ui/theme';
-import { messagingApi, messagingPaths, type ChatMessage, type ConversationKind, type ConversationSummary, type StaffEntry } from './api';
+import { messagingApi, messagingPaths, type ChatMessage, type ConversationKind, type ConversationSummary, type StaffEntry , AttachmentView } from './api';
 import { awaitingMyAck, breakGlassPurposeOk, effectivePriority, mergeMessages, pollMs, requiresAck } from './logic';
 import { itemLabel, useMt, type MsgKey } from './strings';
 import { ChatFrame } from './chatLayout';
 import { chatOutbox, useChatFiles } from './chatFiles';
 import { ImageViewer, openDocument, shareOutside } from './attachmentsUi';
-import type { AttachmentView } from './api';
 import type { PendingFile } from './attachments';
 import { Composer, MessageBubble, OrdersNotice, OpenedItemView, PickList, PickerShell, PriorityBadge, type PickedItem } from './ui';
 

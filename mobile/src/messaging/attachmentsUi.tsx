@@ -10,7 +10,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { File, Paths } from 'expo-file-system';
 import * as Sharing from 'expo-sharing';
-import { useMemo, useRef, useState } from 'react';
+import { useState } from 'react';
 import { ActivityIndicator, Alert, Image, Modal, PanResponder, Pressable, View, type GestureResponderEvent } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { API_BASE_URL } from '../config';
@@ -142,39 +142,48 @@ export const distance = (t: readonly { pageX: number; pageY: number }[]) => {
   return a && b ? Math.hypot(a.pageX - b.pageX, a.pageY - b.pageY) : 0;
 };
 
+type ZoomView = { scale: number; x: number; y: number };
+/** Pinch / pan / double-tap state machine for the viewer; owns the authoritative view and pushes copies to React state. */
+class ZoomGesture {
+  private v: ZoomView = { scale: 1, x: 0, y: 0 };
+  private startDist = 0; private startScale = 1; private startX = 0; private startY = 0; private lastTap = 0;
+  readonly responder;
+  constructor(private push: (v: ZoomView) => void) {
+    this.responder = PanResponder.create({
+      onStartShouldSetPanResponder: () => true,
+      onMoveShouldSetPanResponder: () => true,
+      onPanResponderGrant: (e: GestureResponderEvent) => {
+        const now = e.nativeEvent.timestamp;
+        if (e.nativeEvent.touches.length === 1 && now - this.lastTap < 280) this.set(this.v.scale > 1 ? { scale: 1, x: 0, y: 0 } : { scale: 2.5, x: 0, y: 0 });
+        this.lastTap = now; this.startDist = distance(e.nativeEvent.touches); this.startScale = this.v.scale; this.startX = this.v.x; this.startY = this.v.y;
+      },
+      onPanResponderMove: (e, s) => {
+        const t = e.nativeEvent.touches;
+        if (t.length >= 2) {
+          if (!this.startDist) { this.startDist = distance(t); this.startScale = this.v.scale; return; }
+          const scale = clampScale(this.startScale * (distance(t) / this.startDist));
+          this.set(scale === 1 ? { scale, x: 0, y: 0 } : { ...this.v, scale });
+        } else if (this.v.scale > 1) {
+          this.set({ ...this.v, x: this.startX + s.dx, y: this.startY + s.dy });
+        }
+      },
+      onPanResponderRelease: () => { this.startDist = 0; },
+    });
+  }
+  private set(v: ZoomView) { this.v = v; this.push(v); }
+}
+
 /** Full-screen image viewer: pinch to zoom (1x-5x), drag to pan while zoomed, double-tap toggles 2.5x. Share only where the policy allows. */
 export function ImageViewer({ a, token, onClose, onShare }: { a: AttachmentView; token: string | null; onClose: () => void; onShare?: () => void }) {
   const { mt } = useMt();
   const insets = useSafeAreaInsets();
   const [view, setView] = useState({ scale: 1, x: 0, y: 0 });
   const [loading, setLoading] = useState(true);
-  const g = useRef({ startDist: 0, startScale: 1, startX: 0, startY: 0, lastTap: 0 });
-  const cur = useRef(view);
-  cur.current = view;
-  const responder = useMemo(() => PanResponder.create({
-    onStartShouldSetPanResponder: () => true,
-    onMoveShouldSetPanResponder: () => true,
-    onPanResponderGrant: (e: GestureResponderEvent) => {
-      const now = Date.now();
-      if (e.nativeEvent.touches.length === 1 && now - g.current.lastTap < 280) setView(cur.current.scale > 1 ? { scale: 1, x: 0, y: 0 } : { scale: 2.5, x: 0, y: 0 });
-      g.current = { ...g.current, lastTap: now, startDist: distance(e.nativeEvent.touches), startScale: cur.current.scale, startX: cur.current.x, startY: cur.current.y };
-    },
-    onPanResponderMove: (e, s) => {
-      const t = e.nativeEvent.touches;
-      if (t.length >= 2) {
-        if (!g.current.startDist) { g.current.startDist = distance(t); g.current.startScale = cur.current.scale; return; }
-        const scale = clampScale(g.current.startScale * (distance(t) / g.current.startDist));
-        setView((v) => ({ ...v, scale, ...(scale === 1 ? { x: 0, y: 0 } : {}) }));
-      } else if (cur.current.scale > 1) {
-        setView((v) => ({ ...v, x: g.current.startX + s.dx, y: g.current.startY + s.dy }));
-      }
-    },
-    onPanResponderRelease: () => { g.current.startDist = 0; },
-  }), []);
+  const [zoom] = useState(() => new ZoomGesture(setView));
   return (
     <Modal visible animationType="fade" onRequestClose={onClose} supportedOrientations={['portrait', 'landscape']}>
       <View style={{ flex: 1, backgroundColor: '#000' }} testID="image-viewer">
-        <View {...responder.panHandlers} style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }} accessible accessibilityLabel={`${a.fileName}. ${mt('viewerZoomHint')}`}>
+        <View {...zoom.responder.panHandlers} style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }} accessible accessibilityLabel={`${a.fileName}. ${mt('viewerZoomHint')}`}>
           <Image source={authed(messagingPaths.attachmentContent(a.id), token)} resizeMode="contain" onLoadEnd={() => setLoading(false)} accessible={false}
             style={{ width: '100%', height: '100%', transform: [{ translateX: view.x }, { translateY: view.y }, { scale: view.scale }] }} />
           {loading ? <ActivityIndicator style={{ position: 'absolute' }} color="#fff" /> : null}

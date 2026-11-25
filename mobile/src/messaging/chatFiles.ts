@@ -26,13 +26,13 @@ export function useChatFiles(conversationId: string, onFlushed: () => void): Com
   const [pending, setPending] = useState<PendingFile[]>([]);
   const [token, setToken] = useState<string | null>(null);
   const aborts = useRef(new Map<string, () => void>());
-  useEffect(() => { let live = true; session.getAccessToken().then((t) => { if (live) setToken(t); }).catch(() => undefined); return () => { live = false; }; }, [session, pending.length]);
+  useEffect(() => { let live = true; (session?.getAccessToken?.() ?? Promise.resolve(null)).then((t) => { if (live) setToken(t); }).catch(() => undefined); return () => { live = false; }; }, [session, pending.length]);
 
   const patch = (id: string, p: Partial<PendingFile>) => setPending((l) => l.map((f) => (f.localId === id ? { ...f, ...p } : f)));
 
   const start = useCallback(async (f: PendingFile) => {
     patch(f.localId, { status: 'uploading', progress: 0, error: undefined });
-    const t = await session.getAccessToken().catch(() => null);
+    const t = await (session?.getAccessToken?.() ?? Promise.resolve(null)).catch(() => null);
     const h = uploadFile({ url: `${API_BASE_URL}${messagingPaths.upload(conversationId)}`, token: t, uri: f.uri, type: f.type, name: f.name, idempotencyKey: f.key,
       onProgress: (p) => patch(f.localId, { progress: p }) });
     aborts.current.set(f.localId, h.abort);
@@ -45,7 +45,7 @@ export function useChatFiles(conversationId: string, onFlushed: () => void): Com
       if (cancelled) setPending((l) => l.filter((x) => x.localId !== f.localId));
       else patch(f.localId, st === 0 ? { status: 'waiting', progress: 0 } : { status: 'failed', error: e instanceof Error ? e.message : String(e), errorStatus: st });
     } finally { aborts.current.delete(f.localId); }
-  }, [conversationId, session]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [conversationId, session]);  
 
   const add = useCallback(async (src: 'camera' | 'library' | 'document') => {
     let r: PickResult;
@@ -87,7 +87,7 @@ export function useChatFiles(conversationId: string, onFlushed: () => void): Com
 export async function flushOutbox(api: ReturnType<typeof useApp>['api'], session: ReturnType<typeof useApp>['session']) {
   return chatOutbox().flush(
     async (f, conversationId) => {
-      const t = await session.getAccessToken().catch(() => null);
+      const t = await (session?.getAccessToken?.() ?? Promise.resolve(null)).catch(() => null);
       return (await uploadFile({ url: `${API_BASE_URL}${messagingPaths.upload(conversationId)}`, token: t, uri: f.uri, type: f.type, name: f.name, idempotencyKey: f.key }).promise).id;
     },
     async (j, ids) => { await api.create(messagingPaths.messages(j.conversationId), { ...j.message, attachments: ids }, j.messageKey); },
