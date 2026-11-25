@@ -6,10 +6,11 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useQuery } from '@tanstack/react-query';
 import { useState, type ReactNode } from 'react';
-import { Modal, Pressable, ScrollView, TextInput, View } from 'react-native';
+import { Modal, Pressable, ScrollView, TextInput, useWindowDimensions, View } from 'react-native';
 import { Badge, Button, Empty, Field, Row, Segmented, T } from '../ui/components';
 import { formatDate } from '../ui/format';
-import { colors, MIN_TOUCH, radius, space } from '../ui/theme';
+import { colors, MAX_FONT_SCALE, MIN_TOUCH, radius, space } from '../ui/theme';
+import { useComposerBottomPadding } from './chatLayout';
 import type { ChatMessage, ItemInput, OpenedItem, Priority, Template } from './api';
 import { awaitingMyAck, canSend, PRIORITIES, systemText, TEMPLATE_FIELDS, TEMPLATES } from './logic';
 import { itemLabel, useMt, type MsgKey } from './strings';
@@ -131,63 +132,99 @@ export function MessageBubble({ m, onOpenItem, onAck, onLongPress, onChart, canC
 export interface PickedItem extends ItemInput { label: string }
 
 /** Composer: notice (no orders by chat), priority, template fields, attachments, "+" picker. */
+/** Chat-is-not-an-order-channel notice: shown at the top of the thread (not in the composer, where it cost two to four lines of space). */
+export function OrdersNotice() {
+  const { mt } = useMt();
+  return (
+    <View style={{ flexDirection: 'row', gap: space.xs, alignItems: 'flex-start' }} testID="orders-notice">
+      <Ionicons name="information-circle-outline" size={16} color={colors.textMuted} style={{ marginTop: 2 }} />
+      <T variant="small" muted style={{ flex: 1 }}>{mt('ordersNotice')}</T>
+    </View>
+  );
+}
+
+/** Composer text: 16 pt, 22 pt lines, OS text size honoured up to MAX_FONT_SCALE; grows to 5 lines, then scrolls. */
+export const COMPOSER_LINE = 22;
+export const COMPOSER_MAX_LINES = 5;
+export function composerMaxHeight(fontScale: number): number {
+  const s = Math.min(Math.max(fontScale || 1, 1), MAX_FONT_SCALE);
+  return Math.round(COMPOSER_LINE * s * COMPOSER_MAX_LINES + 2 * space.s);
+}
+
+/**
+ * The one chat composer (Health Chat threads). Always visible: [options] [input] [send], each control >= 44 pt; the input takes all the
+ * remaining width, so it stays usable at 320 dp and at the largest text size. Priority, template, attach and template fields live in a
+ * collapsible panel (scrolls if taller than a third of the screen). Bottom padding = max(safe-area inset, 8) with the keyboard hidden;
+ * keyboard avoidance is done by the surrounding ChatFrame.
+ */
 export function Composer({ onSend, busy, picker, allowPriority = true }: {
   onSend: (x: { text: string; priority: Priority; template: Template | null; fields: Record<string, string>; items: PickedItem[] }) => Promise<boolean>;
   busy?: boolean; picker: (close: () => void, pick: (it: PickedItem) => void) => ReactNode; allowPriority?: boolean;
 }) {
   const { lang, mt } = useMt();
+  const { height, fontScale } = useWindowDimensions();
+  const bottom = useComposerBottomPadding();
   const [text, setText] = useState('');
   const [priority, setPriority] = useState<Priority>('routine');
   const [template, setTemplate] = useState<Template | null>(null);
   const [fields, setFields] = useState<Record<string, string>>({});
   const [items, setItems] = useState<PickedItem[]>([]);
   const [showPicker, setShowPicker] = useState(false);
-  const [showTpl, setShowTpl] = useState(false);
+  const [showOptions, setShowOptions] = useState(false);
   const ready = canSend(text, template, fields, items.length) && !busy;
   const send = async () => {
     if (!ready) return;
-    if (await onSend({ text: text.trim(), priority, template, fields, items })) { setText(''); setFields({}); setTemplate(null); setItems([]); setPriority('routine'); }
+    if (await onSend({ text: text.trim(), priority, template, fields, items })) { setText(''); setFields({}); setTemplate(null); setItems([]); setPriority('routine'); setShowOptions(false); }
   };
+  const round = { width: MIN_TOUCH, height: MIN_TOUCH, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center' } as const;
+  const flagged = priority !== 'routine' || template !== null || items.length > 0;
   return (
-    <View style={{ borderTopWidth: 1, borderTopColor: colors.hairline, backgroundColor: colors.white, padding: space.s, gap: space.s }}>
-      <View style={{ flexDirection: 'row', gap: space.xs, alignItems: 'center' }}>
-        <Ionicons name="information-circle-outline" size={16} color={colors.textMuted} />
-        <T variant="small" muted style={{ flex: 1 }}>{mt('ordersNotice')}</T>
-      </View>
-      {allowPriority ? (
-        <Segmented label={mt('priority')} value={priority} onChange={setPriority} options={PRIORITIES.map((p) => ({ value: p, label: mt(`prio_${p}` as MsgKey) }))} />
-      ) : null}
-      {showTpl ? (
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: space.s }}>
-          {[null, ...TEMPLATES].map((tp) => (
-            <Button key={tp ?? 'none'} compact kind={tp === template ? 'primary' : 'secondary'} title={mt(tp ? (`tpl_${tp}` as MsgKey) : 'tpl_none')}
-              onPress={() => { setTemplate(tp); setFields(tp === 'consult_request' ? { urgency: 'routine' } : {}); }} />
+    <View testID="composer" style={{ borderTopWidth: 1, borderTopColor: colors.hairline, backgroundColor: colors.white, paddingTop: space.s, paddingHorizontal: space.s, paddingBottom: bottom, gap: space.s }}>
+      {showOptions ? (
+        <ScrollView testID="composer-options" style={{ maxHeight: Math.round(height * 0.35) }} contentContainerStyle={{ gap: space.s }} keyboardShouldPersistTaps="handled">
+          {allowPriority ? (
+            <Segmented label={mt('priority')} value={priority} onChange={setPriority} options={PRIORITIES.map((p) => ({ value: p, label: mt(`prio_${p}` as MsgKey) }))} />
+          ) : null}
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.s }}>
+            <Button compact kind="secondary" icon="add" title={mt('attach')} onPress={() => setShowPicker(true)} disabled={items.length >= 5} />
+            {[null, ...TEMPLATES].map((tp) => (
+              <Button key={tp ?? 'none'} compact kind={tp === template ? 'primary' : 'secondary'} title={mt(tp ? (`tpl_${tp}` as MsgKey) : 'tpl_none')}
+                onPress={() => { setTemplate(tp); setFields(tp === 'consult_request' ? { urgency: 'routine' } : {}); }} />
+            ))}
+          </View>
+          {template ? TEMPLATE_FIELDS[template].map((k) => k === 'urgency' ? (
+            <Segmented key={k} label={mt('f_urgency')} value={(fields.urgency ?? 'routine') as Priority} onChange={(v) => setFields({ ...fields, urgency: v })}
+              options={PRIORITIES.map((p) => ({ value: p, label: mt(`prio_${p}` as MsgKey) }))} />
+          ) : (
+            <Field key={k} label={mt(`f_${k}` as MsgKey)} value={fields[k] ?? ''} onChangeText={(v) => setFields({ ...fields, [k]: v })} multiline maxLength={2000} />
+          )) : null}
+          {items.map((it, i) => (
+            <Row key={`${it.type}:${it.id}`} leading={<Ionicons name={itemIcon(it.type)} size={20} color={colors.navy} />} title={itemLabel(lang, it.type)} subtitle={it.label}
+              right={<Button compact kind="tertiary" title={mt('remove')} onPress={() => setItems(items.filter((_, j) => j !== i))} />} last={i === items.length - 1} />
           ))}
         </ScrollView>
+      ) : flagged ? (
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.xs }}>
+          {priority !== 'routine' ? <PriorityBadge p={priority} /> : null}
+          {template ? <Badge text={mt(`tpl_${template}` as MsgKey)} tone="neutral" /> : null}
+          {items.length ? <Badge text={`${mt('attach')} · ${items.length}`} tone="neutral" /> : null}
+        </View>
       ) : null}
-      {template ? TEMPLATE_FIELDS[template].map((k) => k === 'urgency' ? (
-        <Segmented key={k} label={mt('f_urgency')} value={(fields.urgency ?? 'routine') as Priority} onChange={(v) => setFields({ ...fields, urgency: v })}
-          options={PRIORITIES.map((p) => ({ value: p, label: mt(`prio_${p}` as MsgKey) }))} />
-      ) : (
-        <Field key={k} label={mt(`f_${k}` as MsgKey)} value={fields[k] ?? ''} onChangeText={(v) => setFields({ ...fields, [k]: v })} multiline maxLength={2000} />
-      )) : null}
-      {items.map((it, i) => (
-        <Row key={`${it.type}:${it.id}`} leading={<Ionicons name={itemIcon(it.type)} size={20} color={colors.navy} />} title={itemLabel(lang, it.type)} subtitle={it.label}
-          right={<Button compact kind="tertiary" title={mt('remove')} onPress={() => setItems(items.filter((_, j) => j !== i))} />} last={i === items.length - 1} />
-      ))}
       <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: space.s }}>
-        <Pressable onPress={() => setShowPicker(true)} accessibilityRole="button" accessibilityLabel={mt('attach')} disabled={items.length >= 5}
-          style={{ width: MIN_TOUCH, height: MIN_TOUCH, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.white, borderWidth: 1, borderColor: colors.border }}>
-          <Ionicons name="add" size={24} color={colors.navy} />
+        <Pressable onPress={() => setShowOptions(!showOptions)} accessibilityRole="button" accessibilityLabel={mt('composerOptions')} accessibilityState={{ expanded: showOptions }}
+          testID="composer-options-toggle" hitSlop={4}
+          style={[round, { backgroundColor: showOptions || flagged ? colors.fill : colors.white, borderWidth: 1, borderColor: colors.border }]}>
+          <Ionicons name={showOptions ? 'close' : 'add'} size={24} color={colors.navy} />
         </Pressable>
-        <Pressable onPress={() => setShowTpl(!showTpl)} accessibilityRole="button" accessibilityLabel={mt('template')}
-          style={{ width: MIN_TOUCH, height: MIN_TOUCH, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.white, borderWidth: 1, borderColor: colors.border }}>
-          <Ionicons name="list-outline" size={22} color={colors.navy} />
+        <TextInput testID="composer-input" value={text} onChangeText={setText} placeholder={mt('composerPlaceholder')} placeholderTextColor={colors.textMuted} multiline maxLength={4000}
+          accessibilityLabel={mt('composerPlaceholder')} allowFontScaling maxFontSizeMultiplier={MAX_FONT_SCALE} scrollEnabled textAlignVertical="top"
+          style={{ flex: 1, minWidth: 0, minHeight: MIN_TOUCH, maxHeight: composerMaxHeight(fontScale), borderWidth: 1, borderColor: colors.border, borderRadius: radius.input,
+            paddingHorizontal: space.m, paddingTop: space.s, paddingBottom: space.s, fontSize: 16, lineHeight: COMPOSER_LINE, color: colors.text, backgroundColor: colors.white }} />
+        <Pressable testID="composer-send" onPress={send} disabled={!ready} accessibilityRole="button" accessibilityLabel={busy ? mt('sending') : mt('send')}
+          accessibilityState={{ disabled: !ready, busy: !!busy }} hitSlop={4}
+          style={({ pressed }) => [round, { backgroundColor: colors.navy, opacity: !ready ? 0.4 : pressed ? 0.85 : 1 }]}>
+          <Ionicons name={busy ? 'hourglass-outline' : 'send'} size={20} color={colors.white} />
         </Pressable>
-        <TextInput value={text} onChangeText={setText} placeholder={mt('composerPlaceholder')} placeholderTextColor={colors.textMuted} multiline maxLength={4000}
-          accessibilityLabel={mt('composerPlaceholder')}
-          style={{ flex: 1, minHeight: MIN_TOUCH, maxHeight: 140, borderWidth: 1, borderColor: colors.border, borderRadius: radius.input, paddingHorizontal: space.m, paddingVertical: space.s, fontSize: 16, color: colors.text, backgroundColor: colors.white }} />
-        <Button title={busy ? mt('sending') : mt('send')} onPress={send} disabled={!ready} compact />
       </View>
       <Modal visible={showPicker} animationType="slide" onRequestClose={() => setShowPicker(false)} presentationStyle="pageSheet">
         <View style={{ flex: 1, backgroundColor: colors.bg }}>
