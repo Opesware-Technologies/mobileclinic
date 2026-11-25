@@ -822,6 +822,8 @@ export interface TenantHospital {
   name: string;
   legalEntity: string;
   code: string; // MINSANTE code
+  /** Public facility ID <TYPE>-<CC>-<CODE> (e.g. PHA-CM-1HSMN4), assigned by the server, immutable; absent in local-only data. */
+  publicId?: string;
   category: 'National Referral' | 'Regional Hospital' | 'District Hospital' | 'Sub-Divisional (CMA)' | 'Integrated Health Centre (CSI)' | 'Mobile Outreach Fleet' | 'Faith-Based Mission' | 'Clinic' | 'Pharmacy' | 'Imaging Centre' | 'Laboratory';
   region: string;
   district: string;

@@ -137,3 +137,23 @@ describe('ConversationScreen', () => {
     expect(root.queryAll((n) => n.props.testID === 'orders-notice').length).toBeGreaterThan(0);
   });
 });
+
+describe('disclosure purpose states (patient chat)', () => {
+  const withPurposes = (state: 'loading' | 'error' | 'ready', onRetry = jest.fn()) => (
+    <ChatFrame><Composer onSend={jest.fn(async () => true)} picker={() => null} patientId="p-demo" purposes={state === 'ready' ? [{ code: 'consult', label: 'Consult', active: true, requiresText: false } as never] : []}
+      purposesState={state} onRetryPurposes={onRetry} /></ChatFrame>
+  );
+  it('purpose list failed (network / 5xx): error state with retry, send stays disabled', async () => {
+    const retry = jest.fn();
+    const root = await mount(withPurposes('error', retry));
+    expect(root.queryAll((n) => n.props.testID === 'purpose-error').length).toBeGreaterThan(0);
+    await act(async () => { handler(root, 'composer-input', 'onChangeText').props.onChangeText('Synthetic: please review'); });
+    expect(handler(root, 'composer-send', 'onPress').props.accessibilityState.disabled).toBe(true);
+  });
+  it('purpose list loading: loading state, send disabled', async () => {
+    const root = await mount(withPurposes('loading'));
+    expect(root.queryAll((n) => n.props.testID === 'purpose-loading').length).toBeGreaterThan(0);
+    await act(async () => { handler(root, 'composer-input', 'onChangeText').props.onChangeText('Synthetic: please review'); });
+    expect(handler(root, 'composer-send', 'onPress').props.accessibilityState.disabled).toBe(true);
+  });
+});

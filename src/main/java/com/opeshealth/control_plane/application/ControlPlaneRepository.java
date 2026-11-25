@@ -16,7 +16,7 @@ public interface ControlPlaneRepository {
 
     record TenantRow(String tenantId, String displayName, boolean demo, Instant createdAt, String planId, String status, Long monthlyFeeXaf, String billingCycle,
                      String legalEntity, String minsanteCode, String category, String region, String district, String address, Integer bedCapacity,
-                     List<String> activeModules, List<String> facilityIds) {}
+                     List<String> activeModules, List<String> facilityIds, List<String> facilityPublicCodes) {}
 
     record Provision(String tenantId, String displayName, boolean demo, String facilityId, String facilityName, String facilityLevel, String legalEntity, String minsanteCode,
                      String category, String region, String district, String address, String directorName, String directorEmail, String directorPhone, String adminEmail,

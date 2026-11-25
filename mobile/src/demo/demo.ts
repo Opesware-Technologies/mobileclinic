@@ -194,7 +194,7 @@ const routes: [RegExp, () => unknown][] = [
   // app shell (W8): public config, policy already accepted, facility names, no privacy requests
   [/app-config\/mobile$/, () => ({ minVersion: '1.0.0', latestVersion: '1.0.0', maintenance: false, maintenanceMessage: { en: '', fr: '' }, storeUrlIos: null, storeUrlAndroid: null })],
   [/my-policy-acceptance$/, () => ({ audience: 'staff', currentVersion: '2026-11-01', policyUrl: null, acceptedVersion: '2026-11-01', acceptedAt: iso(3000), accepted: true })],
-  [/my-facilities$/, () => ({ items: [{ facilityId: 'FAC-DEMO-1', name: 'Demo District Hospital' }, { facilityId: 'FAC-DEMO-2', name: 'Demo Health Centre' }] })],
+  [/my-facilities$/, () => ({ items: [{ facilityId: 'FAC-DEMO-1', name: 'Demo District Hospital', publicCode: 'HOS-CM-D3M0K1' }, { facilityId: 'FAC-DEMO-2', name: 'Demo Health Centre', publicCode: 'CLI-CM-D3M0K2' }] })],
   [/my-privacy-requests$/, () => ({ items: [] })],
   // pharmacy dispense review for queue item w1 (synthetic order, no real drug data beyond names)
   [/prescription-orders\/[^/]+\/dispense-review$/, () => ({
