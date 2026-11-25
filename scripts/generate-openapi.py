@@ -8224,7 +8224,7 @@ def typed_c10_news2_triage(schemas):
 
 
 def typed_master_catalogue(paths, schemas):
-    """Anti-duplicate platform master catalogue (drugs, lab tests, imaging, services) + tenant links + onboarding reconciliation (V60650)."""
+    """Anti-duplicate platform master catalogue (drugs, lab tests, imaging, services) + tenant links + onboarding reconciliation (V60680)."""
     s_ = lambda t, **k: {"type": t, **k}
     nul = lambda t, **k: {"type": [t, "null"], **k}
     arr = lambda i: {"type": "array", "items": i}
