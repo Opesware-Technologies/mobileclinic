@@ -1,10 +1,44 @@
 /**
- * DEMO MODE (EXPO_PUBLIC_DEMO=1 only; never in store builds): a fake backend with SYNTHETIC data, used for
- * screenshots and UI review without a server. All names and numbers are invented.
+ * DEMO MODE: a fake backend with SYNTHETIC data. All names and numbers are invented.
+ *  - build-time (EXPO_PUBLIC_DEMO=1): screenshots and UI audit, signed in at start;
+ *  - runtime ("Try a demo" on the login screen): startDemo(role) runs a session entirely on-device. While active, every API call goes to
+ *    demoFetch (never the network), tokens are demo-only (refresh token "demo-…", claim demo=true), push is never registered, and
+ *    sign-out ends the demo (endDemo) and returns to the login screen.
  */
-import type { TokenSet } from '../auth/session';
+import { useSyncExternalStore } from 'react';
+import type { AppRole } from '../auth/roles';
+import type { TokenEndpoint, TokenSet } from '../auth/session';
+import { messagingDemoRoutes } from '../messaging/demo';
+import { demoShare, demoSummary } from '../achievements/fixtures';
 
 export const DEMO = process.env.EXPO_PUBLIC_DEMO === '1';
+
+/** Roles offered by the "Try a demo" picker (only roles the app has an experience for), with EN/FR labels. */
+export const DEMO_ROLES: { role: AppRole; en: string; fr: string }[] = [
+  { role: 'clinician', en: 'Doctor', fr: 'Médecin' },
+  { role: 'triage_nurse', en: 'Nurse (triage)', fr: 'Infirmier(ère) (triage)' },
+  { role: 'pharmacist', en: 'Pharmacist', fr: 'Pharmacien(ne)' },
+  { role: 'lab_technician', en: 'Lab technician', fr: 'Technicien(ne) de laboratoire' },
+  { role: 'radiographer', en: 'Radiographer', fr: 'Manipulateur(trice) radio' },
+  { role: 'cashier', en: 'Cashier', fr: 'Caissier(ère)' },
+  { role: 'admin', en: 'Administrator', fr: 'Administrateur(trice)' },
+  { role: 'patient', en: 'Patient', fr: 'Patient(e)' },
+];
+
+let runtimeRole: string | null = null;
+const demoListeners = new Set<() => void>();
+const emitDemo = () => demoListeners.forEach((l) => l());
+/** True in a build-time demo build or while a runtime demo session is active. */
+export const isDemo = (): boolean => DEMO || runtimeRole !== null;
+/** Starts an on-device demo as `role` (from DEMO_ROLES). The caller then hands demoTokens() to the session. */
+export function startDemo(role: string) { runtimeRole = role; emitDemo(); }
+/** Ends a runtime demo (sign-out). */
+export function endDemo() { if (runtimeRole !== null) { runtimeRole = null; emitDemo(); } }
+export function subscribeDemo(fn: () => void) { demoListeners.add(fn); return () => { demoListeners.delete(fn); }; }
+export function useDemoActive(): boolean { return useSyncExternalStore(subscribeDemo, isDemo, isDemo); }
+/** Demo refresh tokens are recognisable and are never sent to a real server. */
+export const DEMO_REFRESH_PREFIX = 'demo-refresh';
+export const isDemoRefreshToken = (rt: string | null | undefined) => !!rt && rt.startsWith(DEMO_REFRESH_PREFIX);
 
 function b64url(s: string) {
   const B = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
@@ -20,6 +54,7 @@ function b64url(s: string) {
 let cachedRole: string | null = null;
 /** Read once at start: later redirects drop the query string. */
 export function demoRole(): string {
+  if (runtimeRole) return runtimeRole;
   if (cachedRole) return cachedRole;
   cachedRole = readDemoRole();
   return cachedRole;
@@ -36,10 +71,10 @@ function readDemoRole(): string {
 export function demoTokens(): TokenSet {
   const role = demoRole();
   const payload = {
-    sub: 'demo-user', name: ({ patient: 'Demo Patient', clinician: 'Dr Demo', triage_nurse: 'Demo Nurse', pharmacist: 'Demo Pharmacist', lab_technician: 'Demo Lab Tech' } as Record<string, string>)[role] ?? 'Demo User', preferred_username: 'demo',
-    realm_access: { roles: role.split(',') }, tenant_id: 'demo-tenant', allowed_facility_ids: ['FAC-DEMO-1'], amr: ['pwd', 'otp'],
+    sub: 'demo-user', name: ({ patient: 'Demo Patient', clinician: 'Dr Demo', triage_nurse: 'Demo Nurse', pharmacist: 'Demo Pharmacist', lab_technician: 'Demo Lab Tech', radiographer: 'Demo Radiographer', cashier: 'Demo Cashier', admin: 'Demo Administrator' } as Record<string, string>)[role] ?? 'Demo User', preferred_username: 'demo',
+    realm_access: { roles: role.split(',') }, tenant_id: 'demo-tenant', allowed_facility_ids: ['FAC-DEMO-1'], amr: ['pwd', 'otp'], demo: true, iss: 'demo://on-device',
   };
-  return { accessToken: `x.${b64url(JSON.stringify(payload))}.x`, refreshToken: 'demo-refresh', idToken: null, expiresAt: Date.now() + 3600_000 };
+  return { accessToken: `demo.${b64url(JSON.stringify(payload))}.demo`, refreshToken: `${DEMO_REFRESH_PREFIX}-${role}`, idToken: null, expiresAt: Date.now() + 3600_000 };
 }
 
 const iso = (minAgo: number) => new Date(Date.now() - minAgo * 60_000).toISOString();
@@ -61,7 +96,38 @@ const banner = (id: string) => {
 };
 const DEMO_RX = { id: 'rx1', facilityId: 'FAC-DEMO-1', patientId: 'p2', encounterId: 'e2', state: 'pharmacist_verified', verifiedBy: 'demo-pharmacist', verifiedAt: iso(30), version: 2,
   lines: [{ lineNo: 1, medicationId: 'med1', medicationName: 'Amoxicillin (demo)', dosage: '500 mg', frequency: '3× daily', durationDays: 7, quantityOrdered: 21, quantityDispensed: 0, quantityReturned: 0, instructions: 'Synthetic demo instructions' }] };
+const day = (d: number, h: number, m = 0) => { const x = new Date(); x.setDate(x.getDate() + d); x.setHours(h, m, 0, 0); return x.toISOString(); };
+const DEMO_PROFILE = () => ({ employeeId: 'emp-demo-1', staffId: 'MB-000214', fullName: ({ patient: 'Demo Patient', clinician: 'Dr Demo Example', triage_nurse: 'Demo Nurse Example', pharmacist: 'Demo Pharmacist Example', lab_technician: 'Demo Lab Tech Example', radiographer: 'Demo Radiographer Example', cashier: 'Demo Cashier Example', admin: 'Demo Administrator Example' } as Record<string, string>)[demoRole()] ?? 'Demo Staff (synthetic)',
+  title: null, department: 'Outpatients (demo)', staffRoleCode: demoRole(), facilityId: 'FAC-DEMO-1', specialty: null, hasPhoto: false, full: true, dateOfBirth: null,
+  licenseNumber: 'LIC-DEMO-0001', licenseIssuingBody: 'Example Council (synthetic)', licenseExpiresOn: '2028-12-31', about: 'Synthetic demo profile. Not a real person.',
+  yearsOfExperience: 6, languages: ['en', 'fr'], education: [{ degree: 'Diploma (demo)', institution: 'Example School of Health', year: 2018 }],
+  workHistory: [{ employer: 'Demo District Hospital', role: 'Staff (demo)', from: '2019-01', to: null }], version: 1 });
+const DEMO_SHIFTS = () => [
+  { id: 'sh1', facilityId: 'FAC-DEMO-1', startTime: day(0, 7), endTime: day(0, 15), role: demoRole(), assignedArea: 'Outpatients (demo)', status: 'scheduled', version: 1 },
+  { id: 'sh2', facilityId: 'FAC-DEMO-1', startTime: day(1, 7), endTime: day(1, 15), role: demoRole(), assignedArea: 'Outpatients (demo)', status: 'scheduled', version: 1 },
+  { id: 'sh3', facilityId: 'FAC-DEMO-1', startTime: day(3, 19), endTime: day(4, 7), role: demoRole(), assignedArea: 'Ward B night (demo)', status: 'scheduled', version: 1 },
+];
+const shiftDetail = (id: string) => ({ shift: DEMO_SHIFTS().find((x) => x.id === id) ?? DEMO_SHIFTS()[0]!, attendance: null,
+  flags: { late: null, lateMinutes: null, earlyLeave: null, earlyLeaveMinutes: null }, colleagues: ['Colleague Example A (demo)', 'Colleague Example B (demo)'], clockEnabled: true, canClockIn: true, canClockOut: false });
 const routes: [RegExp, () => unknown][] = [
+  // secure messaging (synthetic)
+  ...messagingDemoRoutes,
+  // staff profile / staff ID (synthetic)
+  [/workforce\/staff-profiles\/me$/, () => DEMO_PROFILE()],
+  [/workforce\/staff-profiles$/, () => ({ items: [{ ...DEMO_PROFILE(), employeeId: 'emp-demo-2', staffId: 'MB-000215', fullName: 'Colleague Example (demo)', full: false, about: null, education: null, workHistory: null, languages: null, licenseNumber: null, licenseIssuingBody: null, licenseExpiresOn: null, yearsOfExperience: null, version: null }] })],
+  // my shifts (synthetic roster)
+  [/workforce\/my-shifts\/today$/, () => ({ shift: shiftDetail('sh1') })],
+  [/workforce\/my-shifts\/hours$/, () => ({ from: day(-7, 0), to: day(0, 23), scheduledMinutes: 2400, workedMinutes: 2280, shiftCount: 5 })],
+  [/workforce\/my-shifts\/[^/]+\/swap-options$/, () => ({ colleagues: [{ userId: 'u-demo-2', name: 'Colleague Example A (demo)', shifts: [{ id: 'sh9', startTime: day(2, 7), endTime: day(2, 15), assignedArea: 'Outpatients (demo)' }] }] })],
+  [/workforce\/my-shifts\/[^/]+$/, () => shiftDetail(lastPath.split('/').pop()!)],
+  [/workforce\/my-shifts$/, () => ({ items: DEMO_SHIFTS(), nextCursor: null })],
+  [/workforce\/shift-swaps$/, () => ({ items: [], nextCursor: null })],
+  [/workforce\/my-time-off$/, () => ({ items: [{ id: 'to1', requesterName: null, startDate: day(20, 0).slice(0, 10), endDate: day(22, 0).slice(0, 10), reason: 'Synthetic leave', status: 'pending', decisionNote: null, createdAt: iso(3000), version: 1 }], nextCursor: null })],
+  [/workforce\/my-unavailability$/, () => ({ items: [] })],
+  [/workforce\/shift-self-service-config$/, () => ({ clockEnabled: true, lateGraceMinutes: 10, earlyLeaveGraceMinutes: 10, reminderLeadMinutes: 60, version: 1 })],
+  // my achievements (synthetic counts)
+  [/workforce\/my-achievements\/shares$/, () => ({ items: [demoShare] })],
+  [/workforce\/my-achievements$/, () => demoSummary('month')],
   // patient portal: own emergency contacts (synthetic)
   [/portal\/patients\/[^/]+\/emergency-contacts$/, () => ({ items: [{ id: 'ec1', patientId: 'p1', fullName: 'Marie Exemple (demo)', phone: '+237 600 000 001', relationship: 'sibling', primary: true, createdAt: iso(9000), version: 1 }] })],
   // shift handover (SBAR) and progress notes (synthetic)
@@ -145,9 +211,11 @@ export const demoFetch: typeof fetch = async (input, init) => {
   lastPath = path;
   await new Promise((r) => setTimeout(r, 150));
   if (init?.method === 'DELETE') return new Response(null, { status: 204 });
+  if (init?.method === 'POST' && /\/auth\/native\//.test(path)) return demoNativeAuth(path, init.body);
   if (init?.method && init.method !== 'GET') {
     const body = /\/wristbands$/.test(path) ? { code: 'WB-DEMO-2', patientId: 'p1', facilityId: 'FAC-DEMO-1', issuedBy: 'demo', issuedAt: iso(0), active: true, revokedAt: null }
       : /\/precautions$/.test(path) ? { id: 'pr2', patientId: 'p1', facilityId: 'FAC-DEMO-1', type: 'droplet', note: null, startedAt: iso(0), startedBy: 'demo', endedAt: null, endedBy: null, active: true, version: 1 }
+      : /my-achievements\/shares$/.test(path) ? demoShare
       : /acknowledgements$/.test(path) ? { id: 'ack1', labOrderId: 'l2', orderVersion: 3, facilityId: 'FAC-DEMO-1', patientId: 'p1', acknowledgedBy: 'demo-user', acknowledgedAt: iso(0), note: null }
       : { id: 'demo', status: 'ok' };
     return new Response(JSON.stringify(body), { status: 201, headers: { 'Content-Type': 'application/json' } });
@@ -156,3 +224,46 @@ export const demoFetch: typeof fetch = async (input, init) => {
   if (!hit) return new Response(JSON.stringify({ title: 'Not Found', status: 404 }), { status: 404, headers: { 'Content-Type': 'application/problem+json' } });
   return new Response(JSON.stringify(hit[1]()), { status: 200, headers: { 'Content-Type': 'application/json' } });
 };
+
+/** Synthetic native sign-in broker (screenshots / UI audit): any password works except "wrong" ("enroll" = first-time 2FA set-up); any 6-digit code except 000000. */
+function demoNativeAuth(path: string, raw: unknown): Response {
+  const body = (() => { try { return JSON.parse(String(raw ?? '{}')) as Record<string, unknown>; } catch { return {}; } })();
+  const json = (o: unknown, status = 200) => new Response(JSON.stringify(o), { status, headers: { 'Content-Type': status >= 400 ? 'application/problem+json' : 'application/json' } });
+  const problem = (code: string, status: number) => json({ type: 'about:blank', title: 'Sign-in failed', status, code }, status);
+  if (path.endsWith('/start')) return json({ flowId: 'demo-flow', methods: ['password', 'passkey'], expiresIn: 300 });
+  if (path.endsWith('/password')) {
+    if (body.password === 'wrong') return problem('invalid_credentials', 401);
+    if (body.password === 'enroll') return json({ next: 'otp_enroll', flowId: 'demo-flow', enrollment: { secret: 'JBSWY3DPEHPK3PXPDEMO', otpauthUri: 'otpauth://totp/Medicabria:demo?secret=JBSWY3DPEHPK3PXPDEMO&issuer=Medicabria', digits: 6, period: 30, algorithm: 'SHA1' } });
+    return json({ next: 'otp', flowId: 'demo-flow' });
+  }
+  if (path.endsWith('/otp')) return body.code === '000000' ? problem('invalid_otp', 401) : json({ next: 'code', code: 'demo-code', expiresIn: 60 });
+  if (path.endsWith('/passkey/options')) return json({ flowId: 'demo-flow', expiresIn: 300, publicKey: { challenge: 'ZGVtbw', rpId: 'medicabria.com', timeout: 60000, userVerification: 'required', allowCredentials: [] } });
+  if (path.endsWith('/token') || path.endsWith('/refresh')) {
+    const t = demoTokens();
+    return json({ accessToken: t.accessToken, refreshToken: t.refreshToken, tokenType: 'Bearer', expiresIn: 300, refreshExpiresIn: 1800, idToken: null });
+  }
+  if (path.endsWith('/logout')) return new Response(null, { status: 204 });
+  return problem('invalid_credentials', 401);
+}
+
+/** Screenshots / UI audit: `?demoLogin=otp|enroll` walks the native sign-in to that step with synthetic credentials (read once at load). */
+export const DEMO_LOGIN_STEP: 'otp' | 'enroll' | null = (() => {
+  if (!DEMO) return null;
+  try { const m = /demoLogin=(otp|enroll)/.exec((globalThis as { location?: { search?: string } }).location?.search ?? ''); return (m?.[1] as 'otp' | 'enroll' | undefined) ?? null; } catch { return null; }
+})();
+
+/** fetch for the whole app: while a demo is active every request is answered on-device by demoFetch and never reaches `real`. */
+export function demoAwareFetch(real: typeof fetch): typeof fetch {
+  return (...a) => (isDemo() ? demoFetch(...a) : real(...a));
+}
+
+/** Demo refresh tokens never reach a real token endpoint (a demo left over after an app kill simply ends). */
+export function demoAwareTokens(real: TokenEndpoint): TokenEndpoint {
+  return {
+    refresh: async (rt) => {
+      if (isDemoRefreshToken(rt)) { if (isDemo()) return demoTokens(); throw new Error('demo session ended'); }
+      return real.refresh(rt);
+    },
+    revoke: async (rt) => { if (isDemoRefreshToken(rt) || isDemo()) return; await real.revoke(rt); },
+  };
+}

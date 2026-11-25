@@ -1,6 +1,7 @@
 package com.opeshealth.patient_engagement.application;
 
 import com.opeshealth.patient_engagement.application.EngagementException.Kind;
+import com.opeshealth.patient_engagement.application.messaging.QuotedItems;
 import com.opeshealth.platform.application.AuditRecorder;
 import com.opeshealth.platform.application.IdempotencyKeys;
 import com.opeshealth.platform.application.TenantScopedTransactions;
@@ -23,7 +24,18 @@ public class PortalInboxService {
     public static final Set<String> STAFF_ROLES = Set.of("admin", "clinician");
 
     public record Notification(String id, String type, String channel, String message, String status, Instant createdAt) {}
-    public record Message(String id, String facilityId, String patientId, String direction, String subject, String body, String inReplyTo, Instant sentAt, Instant readAt) {}
+    public record Message(String id, String facilityId, String patientId, String direction, String subject, String body, String inReplyTo, Instant sentAt, Instant readAt,
+                          List<ItemRef> items, Triage triage) {
+        public Message(String id, String facilityId, String patientId, String direction, String subject, String body, String inReplyTo, Instant sentAt, Instant readAt) {
+            this(id, facilityId, patientId, direction, subject, body, inReplyTo, sentAt, readAt, List.of(), null);
+        }
+    }
+    /** A quoted in-app item on a portal message: position + generic label only; opening it re-authorises for the reader. */
+    public record ItemRef(int position, String label) {}
+    /** Clinician triage of a patient message (clinic side only; never shown to the patient). */
+    public record Triage(String status, String priority, String assignedActor, String note, String triagedBy, Instant triagedAt, int version) {}
+    public record TriageInput(String status, String priority, String assignedActor, String note) {}
+    public static final Set<String> TRIAGE_STATUSES = Set.of("new", "in_review", "actioned", "closed");
     public record Page<T>(List<T> items, String nextCursor) {}
     public record SendInput(String subject, String body) {}
 
@@ -39,6 +51,9 @@ public class PortalInboxService {
         void insertThread(String tenantId, ThreadMessage m);
         /** Marks unread messages of the given direction in the thread read; returns how many. */
         int markThreadRead(String tenantId, String enrolmentId, String direction, Instant at);
+        default void insertRefs(String tenantId, String messageId, List<QuotedItems.Ref> refs) { if (!refs.isEmpty()) throw new UnsupportedOperationException(); }
+        default Optional<QuotedItems.Ref> ref(String tenantId, String messageId, int position) { return Optional.empty(); }
+        default boolean upsertTriage(String tenantId, String messageId, Triage triage, int expectedVersion) { throw new UnsupportedOperationException(); }
     }
 
     /** A Health Chat message: a portal message scoped to one care-plan enrolment, routed to that plan's care team (never the shared clinic inbox). */
@@ -59,6 +74,10 @@ public class PortalInboxService {
 
     public PortalInboxService withAudit(AuditRecorder audit) { this.audit = java.util.Objects.requireNonNull(audit, "audit"); return this; }
 
+    private QuotedItems quotes;
+    /** Quoted in-app items (own released records for the patient; staff quotes re-authorised for the patient at read). */
+    public PortalInboxService withQuotes(QuotedItems q) { this.quotes = q; return this; }
+
     public void authorizePatient(TenantContext ctx) { role(ctx, PORTAL_ROLES); }
     public void authorizeStaff(TenantContext ctx) { role(ctx, STAFF_ROLES); }
 
@@ -74,13 +93,17 @@ public class PortalInboxService {
     }
 
     /** The patient writes to the clinic. Idempotent on the key. */
-    public Message send(TenantContext ctx, String patientId, SendInput in, String key) {
+    public Message send(TenantContext ctx, String patientId, SendInput in, String key) { return send(ctx, patientId, in, key, List.of()); }
+
+    /** The patient writes to the clinic, optionally quoting their OWN released records (each checked now through the source module's portal read). */
+    public Message send(TenantContext ctx, String patientId, SendInput in, String key, List<QuotedItems.RefInput> items) {
         authorizePatient(ctx);
         requireKey(key);
         SendInput c = validate(in);
+        List<QuotedItems.Ref> refs = items == null || items.isEmpty() ? List.of() : requireQuotes().acceptPatient(ctx, patientId, items).stream().map(QuotedItems.Accepted::ref).toList();
         return tx.execute(ctx, () -> {
             String facility = links.requireLinkedFacility(ctx, patientId);   // the message goes to the clinic where the patient is registered
-            String hash = IdempotencyKeys.sha256("portal-msg|" + patientId + "|" + c.subject() + "|" + c.body());
+            String hash = IdempotencyKeys.sha256("portal-msg|" + patientId + "|" + c.subject() + "|" + c.body() + (refs.isEmpty() ? "" : "|" + refs));
             var prior = idempotency.find(ctx.tenantId(), key);
             if (prior.isPresent()) {
                 if (!prior.get().requestHash().equals(hash)) throw new EngagementException(Kind.IDEMPOTENCY_CONFLICT, "Idempotency-Key reused with a different request");
@@ -88,6 +111,7 @@ public class PortalInboxService {
             }
             Message m = new Message(UUID.randomUUID().toString(), facility, patientId, "patient_to_clinic", c.subject(), c.body(), null, now(), null);
             repo.insert(ctx.tenantId(), m, ctx.actorId());
+            repo.insertRefs(ctx.tenantId(), m.id(), refs);
             idempotency.remember(ctx.tenantId(), key, hash, m.id());
             events.publish(ctx, facility, m.id(), "portal_message", "patient_engagement.portal_message.received", "{\"messageId\":\"" + m.id() + "\",\"patientId\":\"" + patientId + "\"}");
             audit.record(ctx, facility, "UPDATE_PATIENT", patientId, "Portal: patient sent message " + m.id());
@@ -112,12 +136,16 @@ public class PortalInboxService {
         return tx.execute(ctx, () -> repo.clinicInbox(ctx.tenantId(), ctx.allowedFacilityIds(), cursor, bound(limit)));
     }
 
-    public Message reply(TenantContext ctx, String messageId, SendInput in, String key) {
+    public Message reply(TenantContext ctx, String messageId, SendInput in, String key) { return reply(ctx, messageId, in, key, List.of()); }
+
+    /** Staff reply, optionally quoting items: the STAFF member must be able to read each now, it must be the patient's own and of a portal-visible type; the patient is re-authorised at read. */
+    public Message reply(TenantContext ctx, String messageId, SendInput in, String key, List<QuotedItems.RefInput> items) {
         authorizeStaff(ctx);
         requireKey(key);
         SendInput c = validate(in);
+        List<QuotedItems.Accepted> accepted = items == null || items.isEmpty() ? List.of() : requireQuotes().acceptStaff(ctx, items);
         return tx.execute(ctx, () -> {
-            String hash = IdempotencyKeys.sha256("portal-reply|" + messageId + "|" + c.subject() + "|" + c.body());
+            String hash = IdempotencyKeys.sha256("portal-reply|" + messageId + "|" + c.subject() + "|" + c.body() + (accepted.isEmpty() ? "" : "|" + accepted.stream().map(QuotedItems.Accepted::ref).toList()));
             var prior = idempotency.find(ctx.tenantId(), key);
             if (prior.isPresent()) {
                 if (!prior.get().requestHash().equals(hash)) throw new EngagementException(Kind.IDEMPOTENCY_CONFLICT, "Idempotency-Key reused with a different request");
@@ -126,7 +154,12 @@ public class PortalInboxService {
             Message orig = loadStaff(ctx, messageId);
             if (!"patient_to_clinic".equals(orig.direction())) throw new EngagementException(Kind.CONFLICT, "reply to a patient message");
             Message m = new Message(UUID.randomUUID().toString(), orig.facilityId(), orig.patientId(), "clinic_to_patient", c.subject(), c.body(), orig.id(), now(), null);
+            for (QuotedItems.Accepted a : accepted) {
+                if (a.patientId() == null || !a.patientId().equals(orig.patientId())) throw new EngagementException(Kind.INVALID, "a quoted item must belong to this patient");
+                if (!quotes.patientVisible(a.ref().type())) throw new EngagementException(Kind.INVALID, "this item type cannot be shared in the patient portal");
+            }
             repo.insert(ctx.tenantId(), m, ctx.actorId());
+            repo.insertRefs(ctx.tenantId(), m.id(), accepted.stream().map(QuotedItems.Accepted::ref).toList());
             if (orig.readAt() == null) repo.markRead(ctx.tenantId(), orig.id(), now());
             idempotency.remember(ctx.tenantId(), key, hash, m.id());
             events.publish(ctx, orig.facilityId(), m.id(), "portal_message", "patient_engagement.portal_message.replied", "{\"messageId\":\"" + m.id() + "\",\"patientId\":\"" + orig.patientId() + "\"}");
@@ -156,6 +189,47 @@ public class PortalInboxService {
 
     public int markCarePlanRead(TenantContext ctx, String enrolmentId, boolean readByPatient) {
         return tx.execute(ctx, () -> repo.markThreadRead(ctx.tenantId(), enrolmentId, readByPatient ? "clinic_to_patient" : "patient_to_clinic", now()));
+    }
+
+    /** Patient opens a quoted item on one of their own messages: re-authorised as the patient (own linked patient, released only). */
+    public QuotedItems.Opened openItemAsPatient(TenantContext ctx, String patientId, String messageId, int position) {
+        authorizePatient(ctx);
+        QuotedItems.Ref ref = tx.execute(ctx, () -> { loadOwn(ctx, patientId, messageId); return repo.ref(ctx.tenantId(), messageId, position).orElseThrow(() -> new EngagementException(Kind.NOT_FOUND, "quoted item not found")); });
+        return requireQuotes().openPatient(ctx, patientId, ref, messageId);
+    }
+
+    /** Clinic staff open a quoted item on a portal message of their facility: re-authorised as the staff member through the source module. */
+    public QuotedItems.Opened openItemAsStaff(TenantContext ctx, String messageId, int position) {
+        authorizeStaff(ctx);
+        QuotedItems.Ref ref = tx.execute(ctx, () -> { loadStaff(ctx, messageId); return repo.ref(ctx.tenantId(), messageId, position).orElseThrow(() -> new EngagementException(Kind.NOT_FOUND, "quoted item not found")); });
+        return requireQuotes().openStaff(ctx, ref, messageId);
+    }
+
+    /** Clinician triage of a patient message (status, priority, assignee). If-Match = triage version (0 when none yet). */
+    public Message triage(TenantContext ctx, String messageId, int version, TriageInput in) {
+        authorizeStaff(ctx);
+        if (in == null || in.status() == null || !TRIAGE_STATUSES.contains(in.status())) throw new EngagementException(Kind.INVALID, "status must be new, in_review, actioned or closed");
+        String pr = in.priority() == null ? "routine" : in.priority();
+        if (!Set.of("routine", "urgent", "stat").contains(pr)) throw new EngagementException(Kind.INVALID, "priority must be routine, urgent or stat");
+        if (in.note() != null && in.note().length() > 300) throw new EngagementException(Kind.INVALID, "note is at most 300 characters");
+        if (in.assignedActor() != null && in.assignedActor().length() > 120) throw new EngagementException(Kind.INVALID, "assignedActor is too long");
+        return tx.execute(ctx, () -> {
+            Message m = loadStaff(ctx, messageId);
+            if (!"patient_to_clinic".equals(m.direction())) throw new EngagementException(Kind.CONFLICT, "only patient messages are triaged");
+            Triage t = new Triage(in.status(), pr, in.assignedActor() == null || in.assignedActor().isBlank() ? null : in.assignedActor().trim(),
+                    in.note() == null || in.note().isBlank() ? null : in.note().trim(), ctx.actorId(), now(), version + 1);
+            if (!repo.upsertTriage(ctx.tenantId(), messageId, t, version)) throw new EngagementException(Kind.IDEMPOTENCY_CONFLICT, "If-Match version is stale");
+            if (m.readAt() == null) repo.markRead(ctx.tenantId(), messageId, now());
+            audit.record(ctx, m.facilityId(), "UPDATE_PATIENT", m.patientId(), "Portal: message " + messageId + " triaged " + t.status() + "/" + t.priority());
+            return repo.find(ctx.tenantId(), messageId).orElseThrow();
+        });
+    }
+
+    public List<java.util.Map<String, Object>> patientItemTypes() { return quotes == null ? List.of() : quotes.types(true); }
+
+    private QuotedItems requireQuotes() {
+        if (quotes == null) throw new EngagementException(Kind.INVALID, "quoted items are not available");
+        return quotes;
     }
 
     // ---- internals ----
