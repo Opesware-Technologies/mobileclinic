@@ -3,7 +3,7 @@
 # Run on the server from deploy/compose of the LIVE checkout (/opt/medicabria/deploy/compose) with:
 #   SEED_IMAGE=<image built from the seeder branch>  TENANT=test-clinic-01  FACILITY=fac-main  bash run-clinical-seed.sh
 # It never touches the running app container, its image or its configuration: it starts a throw-away container of SEED_IMAGE on the
-# compose network with the live .env, the runtime DB role (RLS applies), web server off, and exits when the seeder is done.
+# compose network with the live .env, the runtime DB role (RLS applies), web server on a random unpublished port (the security config needs the servlet context), and exits when the seeder is done.
 set -euo pipefail
 : "${SEED_IMAGE:?set SEED_IMAGE}"; : "${TENANT:?set TENANT}"; : "${FACILITY:?set FACILITY}"
 PATIENTS="${PATIENTS:-120}"
@@ -16,7 +16,7 @@ docker run --rm --name opes-clinical-seed --network "$NET" --add-host "${OPES_DO
   -e OPES_SECURITY_STEP_UP_SECRET -e EXPORT_HMAC_MASTER_SECRET -e OPES_CORS_ALLOWED_ORIGINS -e OPES_IDENTITY_CLAIM_SOURCE -e OPES_JOBS_ENABLED=false \
   -e JAVA_TOOL_OPTIONS="-Xms128m -Xmx512m -XX:+UseSerialGC" \
   "$SEED_IMAGE" \
-  --spring.main.web-application-type=none --opes.security.environment=test \
+  --server.port=0 --opes.security.environment=test \
   --opes.seed.clinical.enabled=true --opes.seed.clinical.allow-prod-profile=true --opes.seed.clinical.run-on-startup=true \
   --opes.seed.clinical.tenant-id="$TENANT" --opes.seed.clinical.facility-id="$FACILITY" --opes.seed.clinical.patients="$PATIENTS" \
   --opes.seed.clinical.enable-gates=triage_scoring,news2_scoring
