@@ -3344,6 +3344,110 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/patient-engagement/clinical-messaging/conversations/{id}/attachments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * uploadMessagingAttachment
+         * @description Roles admin, clinician, triage_nurse, pharmacist, lab_technician, radiographer, cashier (checked before any header or body). Members only (404 otherwise). One file, raw body; 413 above the tenant limit, 415 for other types. Then send it with attachments: [id]. Audited.
+         */
+        post: operations["uploadMessagingAttachment"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/patient-engagement/clinical-messaging/attachment-policy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * getMessagingAttachmentPolicy
+         * @description Roles admin, clinician, triage_nurse, pharmacist, lab_technician, radiographer, cashier (checked before any header or body). Size and type limits and share policy for the app to show (defaults when never configured). ETag = version.
+         */
+        get: operations["getMessagingAttachmentPolicy"];
+        /**
+         * putMessagingAttachmentPolicy
+         * @description Admin only. Tenant attachment limits and share policy. If-Match. Audited.
+         */
+        put: operations["putMessagingAttachmentPolicy"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/patient-engagement/clinical-messaging/attachments/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * getMessagingAttachment
+         * @description Roles admin, clinician, triage_nurse, pharmacist, lab_technician, radiographer, cashier (checked before any header or body). Metadata, re-authorised now (current member, message inside visible history; own unsent upload). 404 otherwise.
+         */
+        get: operations["getMessagingAttachment"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/patient-engagement/clinical-messaging/attachments/{id}/content": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * getMessagingAttachmentContent
+         * @description Roles admin, clinician, triage_nurse, pharmacist, lab_technician, radiographer, cashier (checked before any header or body). The file, re-authorised now. download=true: Content-Disposition attachment, only when the tenant share policy allows (403). no-store, nosniff. Audited; patient chats also go to the disclosure log.
+         */
+        get: operations["getMessagingAttachmentContent"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/patient-engagement/clinical-messaging/attachments/{id}/thumbnail": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * getMessagingAttachmentThumbnail
+         * @description Roles admin, clinician, triage_nurse, pharmacist, lab_technician, radiographer, cashier (checked before any header or body). JPEG thumbnail of an image (404 for documents). Re-authorised and audited like the file.
+         */
+        get: operations["getMessagingAttachmentThumbnail"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/governance/generated-documents": {
         parameters: {
             query?: never;
@@ -29384,6 +29488,8 @@ export interface components {
             } | null;
             /** @description Quoted in-app items: the SENDER must be able to read each now; only the reference is stored */
             items?: components["schemas"]["CmItemRef"][];
+            /** @description Ids of the sender's own unsent uploads in this conversation */
+            attachments?: string[];
         };
         CmAck: {
             actorId: string;
@@ -29425,6 +29531,7 @@ export interface components {
                 position: number;
                 label: string;
             }[];
+            attachments?: components["schemas"]["CmAttachment"][];
         };
         CmMessagePage: {
             items: components["schemas"]["CmMessage"][];
@@ -29472,6 +29579,51 @@ export interface components {
         };
         CmReadResult: {
             marked: number;
+        };
+        CmAttachment: {
+            id: string;
+            conversationId: string;
+            /** @description null until sent */
+            messageId?: string | null;
+            /** @enum {string} */
+            kind: "image" | "document";
+            /** @enum {string} */
+            contentType: "image/jpeg" | "image/png" | "application/pdf";
+            fileName: string;
+            byteSize: number;
+            width?: number | null;
+            height?: number | null;
+            uploaderActor: string;
+            uploaderName?: string;
+            /** Format: date-time */
+            uploadedAt?: string;
+            hasThumbnail: boolean;
+            /** @description tenant policy allows a copy outside the app (download / share) for this chat */
+            canShare: boolean;
+        };
+        CmAttachmentPolicy: {
+            maxBytes: number;
+            imagesEnabled: boolean;
+            documentsEnabled: boolean;
+            imageTypes: string[];
+            documentTypes: string[];
+            maxPerMessage: number;
+            maxImageSide?: number;
+            sharePatientData?: boolean;
+            shareOther?: boolean;
+            updatedBy?: string | null;
+            /** Format: date-time */
+            updatedAt?: string | null;
+            /** @description 0 = defaults */
+            version: number;
+        };
+        CmAttachmentPolicyRequest: {
+            maxBytes?: number | null;
+            imagesEnabled?: boolean | null;
+            documentsEnabled?: boolean | null;
+            maxPerMessage?: number | null;
+            sharePatientData?: boolean | null;
+            shareOther?: boolean | null;
         };
         FormField: {
             id?: string | null;
@@ -49693,6 +49845,188 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CmSettings"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    uploadMessagingAttachment: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
+                /** @description Original file name, percent-encoded UTF-8 (sanitised server side) */
+                "X-File-Name"?: string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        /** @description Raw bytes. JPEG/PNG (re-encoded: EXIF/GPS dropped, max 8192 px per side / 40 MP, stored at most 4096 px) or PDF (magic bytes). HEIC refused. */
+        requestBody: {
+            content: {
+                "image/jpeg": string;
+                "image/png": string;
+                "application/pdf": string;
+            };
+        };
+        responses: {
+            /** @description Uploaded */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CmAttachment"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            413: components["responses"]["Problem"];
+            415: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getMessagingAttachmentPolicy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CmAttachmentPolicy"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    putMessagingAttachmentPolicy: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Version (optimistic concurrency) */
+                "If-Match": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CmAttachmentPolicyRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CmAttachmentPolicy"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getMessagingAttachment: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CmAttachment"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getMessagingAttachmentContent: {
+        parameters: {
+            query?: {
+                download?: boolean;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description File */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "image/jpeg": string;
+                    "image/png": string;
+                    "application/pdf": string;
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getMessagingAttachmentThumbnail: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Thumbnail */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "image/jpeg": string;
                 };
             };
             400: components["responses"]["Problem"];
