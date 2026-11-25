@@ -1,10 +1,11 @@
 import { Stack } from 'expo-router';
 import { PatientSelectionProvider } from '../../src/patient/hooks';
 import { usePT } from '../../src/patient/strings';
+import { notifText } from '../../src/notifications/strings';
 import { stackOptions } from '../../src/ui/nav';
 
 export default function PatientLayout() {
-  const { t } = usePT();
+  const { t, lang } = usePT();
   return (
     <PatientSelectionProvider>
       <Stack screenOptions={stackOptions}>
@@ -20,6 +21,7 @@ export default function PatientLayout() {
         <Stack.Screen name="quoted-item" options={{ title: t('message') }} />
         <Stack.Screen name="compose" options={{ title: t('compose'), presentation: 'modal' }} />
         <Stack.Screen name="preferences" options={{ title: t('settings') }} />
+        <Stack.Screen name="notifications" options={{ title: notifText(lang, 'notifications') }} />
       </Stack>
     </PatientSelectionProvider>
   );

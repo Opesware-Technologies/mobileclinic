@@ -57,8 +57,10 @@ export function loginReducer(s: LoginState, e: LoginEvent): LoginState {
 /** Broker error -> what the user is told. Unknown account, wrong password and disabled account all read the same. */
 export function errorFor(e: unknown, now: number): { error: LoginError; retryAt: number | null } {
   if (!(e instanceof BrokerError)) return { error: 'generic', retryAt: null };
-  // broker not deployed / switched off on this server (404, 501, 502, 503) or unreachable: friendly "not yet" message, never a raw error
-  if (e.code === 'network' || (e.code === 'unknown' && [404, 501, 502, 503].includes(e.status))) return { error: 'unavailable', retryAt: null };
+  // phone offline / server unreachable (fetch threw): "no internet connection", not the "being switched on" message
+  if (e.code === 'network') return { error: 'network', retryAt: null };
+  // broker not deployed / switched off on this server (404, 501, 502, 503): friendly "not yet" message, never a raw error
+  if ((e.code === 'unknown' && [404, 501, 502, 503].includes(e.status))) return { error: 'unavailable', retryAt: null };
   const retryAt = e.retryAfterSec ? now + e.retryAfterSec * 1000 : null;
   switch (e.code) {
     case 'rate_limited': return { error: 'rateLimited', retryAt };
