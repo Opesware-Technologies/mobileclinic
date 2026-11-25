@@ -1,9 +1,15 @@
 # Platform
 
-Product slug: `platform`. 168 operations.
+Product slug: `platform`. 174 operations.
 
 | Method | Path | Operation |
 |---|---|---|
+| GET | `/api/v1/auth/native/otp/enroll` | getMyNativeTotpEnrollment |
+| POST | `/api/v1/auth/native/otp/enroll` | confirmMyNativeTotpEnrollment |
+| GET | `/api/v1/auth/native/passkeys` | listMyPasskeys |
+| POST | `/api/v1/auth/native/passkeys/register/options` | createMyPasskeyRegistrationOptions |
+| POST | `/api/v1/auth/native/passkeys/register/verify` | registerMyPasskey |
+| POST | `/api/v1/auth/native/passkeys/{id}/revoke` | revokeMyPasskey |
 | GET | `/api/v1/orders-medication/cds-rules` | listCdsRules |
 | POST | `/api/v1/orders-medication/cds-rules` | createCdsRule |
 | POST | `/api/v1/orders-medication/cds-rules/evaluations` | evaluateCdsCriticalValue |
@@ -172,6 +178,117 @@ Product slug: `platform`. 168 operations.
 | POST | `/api/v1/research-ctms/export-jobs/{id}/cancellation` | cancelCategoryExportJob |
 | GET | `/api/v1/research-ctms/export-jobs/{id}/download` | downloadCategoryExport |
 | POST | `/api/v1/research-ctms/export-jobs/{id}/download-links` | issueCategoryExportDownloadLink |
+
+### `GET /api/v1/auth/native/otp/enroll`
+
+Operation: `getMyNativeTotpEnrollment`  
+Tag: platform
+
+Flag api.mobile_practitioner (default OFF => 404). The role check runs before any header, path or body validation. Every staff login role and patient; the caller's OWN sign-in factors only (actor from the token). Requires opes.native-auth.enabled. Whether an authenticator app is enrolled; when not, a fresh pending secret (5 minutes, kept in memory only).
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Status | NativeTotpStatus |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/auth/native/otp/enroll`
+
+Operation: `confirmMyNativeTotpEnrollment`  
+Tag: platform
+
+Flag api.mobile_practitioner (default OFF => 404). The role check runs before any header, path or body validation. Every staff login role and patient; the caller's OWN sign-in factors only (actor from the token). Requires opes.native-auth.enabled. Confirms the pending secret with a current code; the secret is stored encrypted. 409 when already enrolled. Audited (UPDATE_RBAC).
+
+Request body: `NativeTotpConfirm`
+
+| Field | Type | Required |
+|---|---|---|
+| `code` | string | yes |
+| `enrollmentId` | string | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 201 | Enrolled | object |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/auth/native/passkeys`
+
+Operation: `listMyPasskeys`  
+Tag: platform
+
+Flag api.mobile_practitioner (default OFF => 404). The role check runs before any header, path or body validation. Every staff login role and patient; the caller's OWN sign-in factors only (actor from the token). Requires opes.native-auth.enabled. Active passkeys, newest first.
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Passkeys | NativePasskeyList |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/auth/native/passkeys/register/options`
+
+Operation: `createMyPasskeyRegistrationOptions`  
+Tag: platform
+
+Flag api.mobile_practitioner (default OFF => 404). The role check runs before any header, path or body validation. Every staff login role and patient; the caller's OWN sign-in factors only (actor from the token). Requires opes.native-auth.enabled. WebAuthn creation options (discoverable credential, user verification required, attestation none); 422 at the per-user limit.
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Options | NativePasskeyRegistrationOptions |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 422 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/auth/native/passkeys/register/verify`
+
+Operation: `registerMyPasskey`  
+Tag: platform
+
+Flag api.mobile_practitioner (default OFF => 404). The role check runs before any header, path or body validation. Every staff login role and patient; the caller's OWN sign-in factors only (actor from the token). Requires opes.native-auth.enabled. Verifies the attestation (webauthn4j; RP ID and app origins from configuration) and stores the public key. registrationId is single use. Audited (UPDATE_RBAC).
+
+Request body: `NativePasskeyRegistration`
+
+| Field | Type | Required |
+|---|---|---|
+| `credential` | object | yes |
+| `name` | string | yes |
+| `registrationId` | string | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 201 | Registered | NativePasskey |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/auth/native/passkeys/{id}/revoke`
+
+Operation: `revokeMyPasskey`  
+Tag: platform
+
+Flag api.mobile_practitioner (default OFF => 404). The role check runs before any header, path or body validation. Every staff login role and patient; the caller's OWN sign-in factors only (actor from the token). Requires opes.native-auth.enabled. Soft revocation; If-Match = passkey version (412). Audited (UPDATE_RBAC).
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+| `If-Match` | header | yes | integer (int64) |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Revoked | object |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
 
 ### `GET /api/v1/orders-medication/cds-rules`
 
