@@ -12,7 +12,8 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useI18n } from '../i18n';
-import { toProblemInfo } from '../api/problem';
+import { ApiProblem, toProblemInfo } from '../api/problem';
+import { isFeatureOff } from '../api/capabilities';
 import { BUTTON_HEIGHT, colors, COMPACT_BREAKPOINT, MAX_FONT_SCALE, MIN_TOUCH, radius, shadow, space, tabular, type, WIDE_BREAKPOINT } from './theme';
 import { BRAND_FOOTER } from '../config';
 import { formatDate, formatTime } from './format';
@@ -331,39 +332,55 @@ export function Empty({ text, title, icon = 'file-tray-outline' }: { text: strin
   );
 }
 
+/** Calm state for a feature the clinic has not switched on (server answers 404 "module API not enabled"), or that the server does not offer. */
 export function NotAvailable({ what }: { what?: string }) {
   const { t } = useI18n();
   return (
     <Card>
-      <View style={{ flexDirection: 'row', gap: space.m, alignItems: 'flex-start' }}>
+      <View testID="feature-off" style={{ flexDirection: 'row', gap: space.m, alignItems: 'flex-start' }}>
         <Ionicons name="time-outline" size={22} color={colors.textMuted} />
         <View style={{ flex: 1 }}>
-          <T variant="heading">{what ? `${what} · ` : ''}{t('notAvailable')}</T>
-          <T variant="secondary" muted style={{ marginTop: space.xs }}>{t('notAvailableBody')}</T>
+          <T variant="heading">{what ? `${what} · ` : ''}{t('featureOffTitle')}</T>
+          <T variant="secondary" muted style={{ marginTop: space.xs }}>{t('featureOffBody')}</T>
         </View>
       </View>
     </Card>
   );
 }
 
-/** Any error as a calm, specific message (RFC 9457 detail when the server gave one). */
+/**
+ * Any error as a calm, specific message. Switched-off features get the calm "not switched on for your clinic" state (never an error);
+ * server errors and unknown failures get a friendly retry state (raw server text is never shown for those); validation / conflict keep
+ * the server's RFC 9457 detail because it tells the user what to fix.
+ */
 export function ProblemView({ error, onRetry }: { error: unknown; onRetry?: () => void }) {
   const { t } = useI18n();
+  if (isFeatureOff(error)) return <NotAvailable />;
   const info = toProblemInfo(error);
   let title = info.title;
   let body = info.message;
   let icon: IconName = 'alert-circle';
-  if (info.kind === 'forbidden') { title = t('forbiddenTitle'); body = t('forbiddenBody'); icon = 'lock-closed'; }
+  let tone: string = colors.danger;
+  let retry = !!onRetry;
+  if (info.kind === 'forbidden') { title = t('forbiddenTitle'); body = t('forbiddenBody'); icon = 'lock-closed'; tone = colors.navy; retry = false; }
   else if (info.kind === 'conflict' || info.kind === 'precondition_failed') { title = t('conflictTitle'); body = info.message || t('conflictBody'); icon = 'git-compare'; }
-  else if (info.kind === 'network') { title = t('offline'); body = t('offlineCached'); icon = 'cloud-offline'; }
+  else if (info.kind === 'network') { title = t('offline'); body = t('offlineCached'); icon = 'cloud-offline'; tone = colors.textMuted; }
+  else if (info.kind === 'not_found') { title = t('notFoundTitle'); body = t('notFoundBody'); icon = 'search-outline'; tone = colors.textMuted; retry = false; }
+  else if (info.kind === 'server' || info.kind === 'rate_limited') { title = t('serverErrorTitle'); body = t('serverErrorBody'); icon = 'refresh-circle-outline'; tone = colors.textMuted; }
+  else if (info.kind === 'validation') { title = info.message; body = ''; icon = 'alert-circle-outline'; }
+  else if (info.kind === 'unknown' || info.kind === 'unauthorized') {
+    // A plain Error thrown by the app itself carries a translated message (e.g. "No bills"); anything else gets the generic text.
+    const own = !(error instanceof ApiProblem) && error instanceof Error && !!error.message && !/^(HTTP|TypeError|undefined|null|Cannot|Network request)/.test(error.message);
+    title = own ? error.message : t('genericErrorTitle'); body = own ? '' : t('genericErrorBody'); icon = 'alert-circle-outline'; tone = colors.textMuted;
+  }
   return (
     <Card>
-      <View style={{ flexDirection: 'row', gap: space.m, alignItems: 'flex-start' }}>
-        <Ionicons name={icon} size={22} color={info.kind === 'forbidden' ? colors.navy : colors.danger} />
+      <View testID={`problem-${info.kind}`} style={{ flexDirection: 'row', gap: space.m, alignItems: 'flex-start' }}>
+        <Ionicons name={icon} size={22} color={tone} />
         <View style={{ flex: 1 }}>
           <T variant="heading" accessibilityRole="alert">{title}</T>
-          <T variant="secondary" muted style={{ marginTop: space.xs }}>{body}</T>
-          {onRetry && info.kind !== 'forbidden' ? <Button kind="secondary" compact title={t('retry')} onPress={onRetry} style={{ marginTop: space.m, alignSelf: 'flex-start' }} /> : null}
+          {body ? <T variant="secondary" muted style={{ marginTop: space.xs }}>{body}</T> : null}
+          {retry && onRetry ? <Button kind="secondary" compact title={t('retry')} onPress={onRetry} style={{ marginTop: space.m, alignSelf: 'flex-start' }} /> : null}
         </View>
       </View>
     </Card>
@@ -389,9 +406,11 @@ export function Skeleton({ rows = 3 }: { rows?: number }) {
 }
 
 /** Loading / error / data for a TanStack query result. Cached data stays visible offline. */
-export function QueryView<D>({ q, children }: { q: { data: D | undefined; error: unknown; isPending: boolean; refetch: () => unknown; dataUpdatedAt?: number }; children: (d: D) => ReactNode }) {
+export function QueryView<D>({ q, children }: { q: { data: D | undefined; error: unknown; isPending: boolean; refetch: () => unknown; dataUpdatedAt?: number; fetchStatus?: string }; children: (d: D) => ReactNode }) {
   if (q.data !== undefined) return <>{q.dataUpdatedAt ? <FreshnessNote updatedAt={q.dataUpdatedAt} /> : null}{q.error ? <OfflineNote /> : null}{children(q.data)}</>;
-  if (q.isPending) return <Skeleton />;
+  // a disabled query (e.g. a search that waits for 2 letters) is "pending" forever: show nothing rather than an endless skeleton
+  if (q.isPending && !q.error && q.fetchStatus === 'idle') return null;
+  if (q.isPending && !q.error) return <Skeleton />;
   return <ProblemView error={q.error} onRetry={() => q.refetch()} />;
 }
 

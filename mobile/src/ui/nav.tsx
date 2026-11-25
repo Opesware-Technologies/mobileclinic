@@ -1,10 +1,10 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Platform, useWindowDimensions } from 'react-native';
 import type { ReactNode } from 'react';
-import { GlassBackground , Screen, ProblemView } from './components';
+import { GlassBackground, NotAvailable, Screen, ProblemView } from './components';
 import { colors, WIDE_BREAKPOINT } from './theme';
 import { useApp } from '../AppProvider';
-import { canOpen, type ScreenId } from '../auth/roles';
+import { canOpen, roleAllows, type ScreenId } from '../auth/roles';
 import { ApiProblem } from '../api/problem';
 
 export const stackOptions = {
@@ -50,8 +50,10 @@ export function icon(name: keyof typeof Ionicons.glyphMap) {
 export function RequireScreen({ id, children }: { id: ScreenId | ScreenId[]; children: ReactNode }) {
   const { user } = useApp();
   const ids = Array.isArray(id) ? id : [id];
-  if (!user || !ids.some((s) => canOpen(user.roles, s))) {
+  if (!user || !ids.some((s) => roleAllows(user.roles, s))) {
     return <Screen><ProblemView error={new ApiProblem(403, { status: 403, title: 'Forbidden' })} /></Screen>;
   }
+  // opened from a deep link or a notification although the clinic has not switched the feature on: calm state, not an error
+  if (!ids.some((s) => canOpen(user.roles, s))) return <Screen><NotAvailable /></Screen>;
   return <>{children}</>;
 }

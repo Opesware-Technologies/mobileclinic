@@ -10,6 +10,7 @@ import { icon, useTabOptions } from '../../../src/ui/nav';
 import { colors } from '../../../src/ui/theme';
 import { messagingApi, MESSAGING_ROLES } from '../../../src/messaging/api';
 import { msgText } from '../../../src/messaging/strings';
+import { featureOn } from '../../../src/api/capabilities';
 
 /** Header bell (single entry point to notifications) on every staff tab root; unread count from GET /platform/my-notifications?unread=true. */
 function StaffBell({ onNavy }: { onNavy: boolean }) {
@@ -22,7 +23,7 @@ function StaffBell({ onNavy }: { onNavy: boolean }) {
 export default function StaffTabs() {
   const { t, lang } = useI18n();
   const { user, api } = useApp();
-  const canMessage = !!user && user.roles.some((r) => MESSAGING_ROLES.includes(r));
+  const canMessage = !!user && user.roles.some((r) => MESSAGING_ROLES.includes(r)) && featureOn('messaging');
   const msgs = useQuery({ queryKey: ['messaging', 'conversations'], queryFn: () => messagingApi(api).conversations(), enabled: canMessage, refetchInterval: 30_000, retry: false });
   const msgBadge = msgs.data?.totalUnread ? (msgs.data.totalUnread > 99 ? '99+' : msgs.data.totalUnread) : undefined;
   const tabOptions = useTabOptions();

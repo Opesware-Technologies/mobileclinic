@@ -14,6 +14,7 @@ import { AppState, Image, View, Platform, type AppStateStatus } from 'react-nati
 import { createApiClient, type ApiClient } from './api/client';
 import { endpoints, type Endpoints } from './api/endpoints';
 import { toProblemInfo } from './api/problem';
+import { API_FLAGS_PATH, applyApiFlags, capabilitiesVersion, noteFeatureOff, resetCapabilities, snapshotCapabilities, subscribeCapabilities } from './api/capabilities';
 import { biometric, secureStore } from './auth/platform';
 import { createSession, type Session, type SessionUser } from './auth/session';
 import { createTokenEndpoint, keycloakEndpoints } from './auth/oidc';
@@ -155,7 +156,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
     acceptLanguage: () => lang,
     deviceId: () => devId.current,
     appVersion: Application.nativeApplicationVersion ?? null,
+    onProblem: (_m, path, e) => noteFeatureOff(path, e),
   }), [lang, devId]);
+  // re-render every consumer when the clinic's feature switches become known (canOpen() reads them)
+  useSyncExternalStore(subscribeCapabilities, capabilitiesVersion, capabilitiesVersion);
   const ep = useMemo(() => endpoints(api), [api]);
 
   useEffect(() => {
@@ -192,6 +196,22 @@ export function AppProvider({ children }: { children: ReactNode }) {
     registerPush({ ep, store: secureStore, random: newIdempotencyKey, getToken: expoPushToken, platform: Platform.OS, appVersion: Application.nativeApplicationVersion }, user.roles)
       .catch(() => undefined);
   }, [status, user?.subject]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Feature switches of this clinic: last known copy first (offline cold start), then GET /platform/api-flags once per sign-in / reconnect.
+  useEffect(() => {
+    if (status !== 'signedIn' || !user) { if (status === 'signedOut') resetCapabilities(); return; }
+    let live = true;
+    const key = `mb.caps.${user.subject}`;
+    (async () => {
+      try { await storageReady; const raw = await encrypted.storage.getItem(key); if (live && raw && snapshotCapabilities().source !== 'server') applyApiFlags(JSON.parse(raw)); } catch { /* no cached copy */ }
+      if (!online) return;
+      try {
+        const body = await api.get<unknown>(API_FLAGS_PATH);
+        if (live && applyApiFlags(body)) await encrypted.storage.setItem(key, JSON.stringify(body)).catch(() => undefined);
+      } catch { /* endpoint missing or offline: features stay shown; flag-off 404s still hide them as they are met */ }
+    })();
+    return () => { live = false; };
+  }, [status, user?.subject, online, api]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // replay when back online / signed in
   useEffect(() => { if (online && status === 'signedIn') syncNow(); }, [online, status, syncNow]);

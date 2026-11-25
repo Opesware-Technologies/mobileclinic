@@ -1,4 +1,6 @@
 import { useState } from 'react';
+import { featureOn } from '../../api/capabilities';
+import type { ReactElement } from 'react';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router } from 'expo-router';
 import { Pressable, View } from 'react-native';
@@ -28,6 +30,7 @@ function Quick({ icon, label, onPress }: { icon: keyof typeof Ionicons.glyphMap;
 export function HomeScreen() {
   const [now] = useState(() => Date.now()); // render must stay pure: the clock is read once per mount
   const { t, lang } = usePT();
+  const on = featureOn;
   const wide = useWide();
   const sel = useSelection();
   const appts = useAppointments();
@@ -59,7 +62,7 @@ export function HomeScreen() {
       right={unread ? <HeroPill icon="mail-unread-outline" text={`${unread} ${t('unread')}`} /> : undefined} />} onRefresh={refresh} refreshing={appts.isRefetching} footer>
       {sel.patients.length > 1 ? <Segmented label={t('patientFor')} value={p.id} onChange={sel.select} options={sel.patients.map((x) => ({ value: x.id, label: x.fullName.split(' ')[0]! }))} /> : null}
 
-      <Card title={t('nextVisit')} right={<T variant="label" style={{ color: colors.tealText }} onPress={() => router.push('/(patient)/(tabs)/appointments')} accessibilityRole="link">{t('viewAll')}</T>}>
+      {on('portalAppointments') ? <Card title={t('nextVisit')} right={<T variant="label" style={{ color: colors.tealText }} onPress={() => router.push('/(patient)/(tabs)/appointments')} accessibilityRole="link">{t('viewAll')}</T>}>
         {appts.isPending && !appts.data ? <Skeleton rows={1} /> : appts.error && !appts.data ? <ProblemView error={appts.error} onRetry={() => appts.refetch()} /> : next ? (
           <Pressable accessibilityRole="button" accessibilityLabel={`${t('nextVisit')}: ${vtName(next)}, ${dateTime(next.startsAt, lang)}, ${next.providerName ?? ''}`}
             onPress={() => router.push(`/(patient)/appointment/${next.id}`)} style={{ flexDirection: 'row', gap: space.m, alignItems: 'center' }}>
@@ -72,27 +75,27 @@ export function HomeScreen() {
             </View>
           </Pressable>
         ) : <T muted>{t('noUpcoming')}</T>}
-      </Card>
+      </Card> : null}
 
       {/* order: next visit, new results, medicines, Health Chats, bills */}
       <EqualRows per={wide ? 3 : 2}>{[
-        <Stat key="res" icon="flask-outline" label={t('newResults')} value={newResults === undefined ? '—' : String(newResults)} tone={newResults ? 'info' : 'neutral'}
+        on('portalResults') && <Stat key="res" icon="flask-outline" label={t('newResults')} value={newResults === undefined ? '—' : String(newResults)} tone={newResults ? 'info' : 'neutral'}
           chip={newResults ? t('newBadge') : undefined} okText={t('released')} onPress={() => router.push({ pathname: '/(patient)/(tabs)/records', params: { tab: 'results' } })} />,
-        <Stat key="rx" icon="medkit-outline" label={t('prescriptions')} value={activeRx === undefined ? '—' : String(activeRx)} tone="neutral"
+        on('portalPrescriptions') && <Stat key="rx" icon="medkit-outline" label={t('prescriptions')} value={activeRx === undefined ? '—' : String(activeRx)} tone="neutral"
           okText={t('rx_active')} onPress={() => router.push({ pathname: '/(patient)/(tabs)/records', params: { tab: 'prescriptions' } })} />,
-        <Stat key="msg" icon="chatbubbles-outline" label={t('messages')} value={unread === undefined ? '—' : String(unread)} chip={unread ? t('unread') : undefined} okText={t('inbox')} tone="info"
+        on('portalMessages') && <Stat key="msg" icon="chatbubbles-outline" label={t('messages')} value={unread === undefined ? '—' : String(unread)} chip={unread ? t('unread') : undefined} okText={t('inbox')} tone="info"
           onPress={() => router.push('/(patient)/messages')} />,
-      ]}</EqualRows>
-      <AmountDue label={t('amountDue')} value={due === undefined ? '—' : money(due, lang)} owing={!!due} paidText={t('allPaid')} onPress={() => router.push('/(patient)/(tabs)/bills')} />
+      ].filter(Boolean) as ReactElement[]}</EqualRows>
+      {on('portalBills') ? <AmountDue label={t('amountDue')} value={due === undefined ? '—' : money(due, lang)} owing={!!due} paidText={t('allPaid')} onPress={() => router.push('/(patient)/(tabs)/bills')} /> : null}
 
       <View style={{ gap: space.s }}>
         <T variant="label" muted accessibilityRole="header" style={{ paddingHorizontal: space.xs }}>{t('quickActions')}</T>
         <EqualRows per={wide ? 4 : 2}>{[
-          <Quick key="r" icon="calendar-outline" label={t('requestVisit')} onPress={() => router.push('/(patient)/appointment/request')} />,
-          <Quick key="p" icon="card-outline" label={t('payBill')} onPress={() => router.push('/(patient)/(tabs)/bills')} />,
-          <Quick key="m" icon="flask-outline" label={t('myResults')} onPress={() => router.push({ pathname: '/(patient)/(tabs)/records', params: { tab: 'results' } })} />,
-          <Quick key="d" icon="qr-code-outline" label={t('myDocuments')} onPress={() => router.push({ pathname: '/(patient)/(tabs)/records', params: { tab: 'documents' } })} />,
-        ]}</EqualRows>
+          on('portalAppointments') && <Quick key="r" icon="calendar-outline" label={t('requestVisit')} onPress={() => router.push('/(patient)/appointment/request')} />,
+          on('portalBills') && <Quick key="p" icon="card-outline" label={t('payBill')} onPress={() => router.push('/(patient)/(tabs)/bills')} />,
+          on('portalResults') && <Quick key="m" icon="flask-outline" label={t('myResults')} onPress={() => router.push({ pathname: '/(patient)/(tabs)/records', params: { tab: 'results' } })} />,
+          on('portalDocuments') && <Quick key="d" icon="qr-code-outline" label={t('myDocuments')} onPress={() => router.push({ pathname: '/(patient)/(tabs)/records', params: { tab: 'documents' } })} />,
+        ].filter(Boolean) as ReactElement[]}</EqualRows>
       </View>
       <View style={{ flexDirection: 'row', gap: space.s, alignItems: 'center', paddingHorizontal: space.xs }}>
         <LeadIcon name="lock-closed-outline" />
