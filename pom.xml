@@ -24,6 +24,7 @@
         <springdoc.version>3.2.0</springdoc.version>
         <archunit.version>1.5.1</archunit.version>
         <zonky-embedded-postgres.version>2.2.2</zonky-embedded-postgres.version>
+        <webauthn4j.version>0.31.11.RELEASE</webauthn4j.version>
         <jib-maven-plugin.version>3.5.2</jib-maven-plugin.version>
         <gcp.image.registry>europe-west1-docker.pkg.dev/opes-project-placeholder/opes-platform/opes-backend</gcp.image.registry>
     </properties>
@@ -151,6 +152,18 @@
             <groupId>com.tngtech.archunit</groupId>
             <artifactId>archunit-junit5</artifactId>
             <version>${archunit.version}</version>
+            <scope>test</scope>
+        </dependency>
+        <!-- Native in-app passkey sign-in (WebAuthn / FIDO2 verification; exact version pinned) -->
+        <dependency>
+            <groupId>com.webauthn4j</groupId>
+            <artifactId>webauthn4j-core</artifactId>
+            <version>${webauthn4j.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>com.webauthn4j</groupId>
+            <artifactId>webauthn4j-test</artifactId>
+            <version>${webauthn4j.version}</version>
             <scope>test</scope>
         </dependency>
     </dependencies>
