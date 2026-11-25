@@ -21,6 +21,7 @@ import { BrandMark, ClinicCodeField, IdentifierField, LangToggle, OtpBoxes, Pass
 import { experienceFor, type AppRole } from '../src/auth/roles';
 import { DEVELOPED_BY, SHOW_DEMO_PICKER, SHOW_WEBSITE_SIGNIN_LINK } from '../src/config';
 import { DEMO_LOGIN_STEP, DEMO_ROLES } from '../src/demo/demo';
+import { KAV_BEHAVIOR } from '../src/ui/keyboard';
 import { useI18n } from '../src/i18n';
 import { Button, T } from '../src/ui/components';
 import { QRCode } from '../src/ui/patterns';
@@ -29,7 +30,7 @@ import { colors, radius, shadow, space, WIDE_BREAKPOINT } from '../src/ui/theme'
 export default function Login() {
   const { t: ti } = useI18n();
   const { t, lang } = useLT();
-  const { session, user, signOut } = useApp();
+  const { session, user, signOut, online } = useApp();
   const insets = useSafeAreaInsets();
   const { width, height } = useWindowDimensions();
   const tablet = width >= WIDE_BREAKPOINT;
@@ -80,10 +81,11 @@ export default function Login() {
 
   const errorText = (e: LoginError | null): string | null => {
     if (!e) return null;
+    if (!online && e !== 'rateLimited' && e !== 'locked') return t('errNetwork'); // NetInfo says the phone is offline
     if (e === 'rateLimited') return st.retryAt && waiting ? t('errRateLimited', { time: waitText(st.retryAt, now, t) }) : t('errRateLimitedNoTime');
     if (e === 'locked') return st.retryAt && waiting ? t('errLocked', { time: waitText(st.retryAt, now, t) }) : t('errLockedNoTime');
     const map: Record<Exclude<LoginError, 'rateLimited' | 'locked'>, LoginKey> = {
-      generic: 'errGeneric', otpInvalid: 'errOtp', expired: 'errExpired', network: 'errUnavailable', unavailable: 'errUnavailable', passkeyUnavailable: 'errPasskeyUnavailable',
+      generic: 'errGeneric', otpInvalid: 'errOtp', expired: 'errExpired', network: 'errNetwork', unavailable: 'errUnavailable', passkeyUnavailable: 'errPasskeyUnavailable',
     };
     return t(map[e]);
   };
@@ -144,7 +146,7 @@ export default function Login() {
   })();
 
   return (
-    <KeyboardAvoidingView style={{ flex: 1, backgroundColor: colors.bg }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+    <KeyboardAvoidingView style={{ flex: 1, backgroundColor: colors.bg }} behavior={KAV_BEHAVIOR}>
       <ScrollView keyboardShouldPersistTaps="handled" contentInsetAdjustmentBehavior="never"
         contentContainerStyle={[s.scroll, { paddingTop: insets.top + space.m, paddingBottom: insets.bottom + space.l, minHeight: height, paddingHorizontal: compact ? space.l : space.xl }]}>
         <View style={s.topBar}>
