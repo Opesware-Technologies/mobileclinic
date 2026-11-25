@@ -76,3 +76,14 @@ export function purposeOk(required: boolean, code: string | null, list: Disclosu
 
 /** A message whose purpose can be marked resolved / not needed: a user message that shared patient data. */
 export const isSharedMessage = (m: ChatMessage, conversationPatientId: string | null | undefined) => m.kind === 'user' && (!!conversationPatientId || m.items.length > 0);
+
+export type PurposeListState = 'loading' | 'error' | 'ready';
+/**
+ * Purposes the composer may offer. The API helper already turns a confirmed 404 (older server) into the built-in list, so here a
+ * failure (network error, 5xx) keeps the last fetched tenant list when there is one, and otherwise is an error state: never the
+ * built-in list, whose codes the tenant may not accept.
+ */
+export function purposeListFor(q: { data?: { purposes: DisclosurePurpose[]; configured: boolean }; isError: boolean }): { state: PurposeListState; purposes: DisclosurePurpose[]; configured: boolean } {
+  if (q.data) return { state: 'ready', purposes: q.data.purposes, configured: q.data.configured };
+  return { state: q.isError ? 'error' : 'loading', purposes: [], configured: false };
+}

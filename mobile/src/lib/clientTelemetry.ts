@@ -15,11 +15,10 @@ import { Alert, Platform } from 'react-native';
 import { useApp, useSessionStatus } from '../AppProvider';
 import { detectScreenshots, screenshotReport } from '../messaging/privacy';
 import { msgText } from '../messaging/strings';
-import { postTelemetry, pushKey, shouldReportOta, type TelemetryCommon } from './telemetry';
+import { createPushOpenedReporter, postTelemetry, shouldReportOta, type TelemetryCommon } from './telemetry';
 
 export const K_OTA_REPORTED = 'telemetry.otaReported';
-
-
+export const K_PUSH_OPENED = 'telemetry.pushOpenedIds';
 
 export function useClientTelemetry() {
   const { api, deviceId, lang } = useApp();
@@ -43,12 +42,15 @@ export function useClientTelemetry() {
     return () => sub.remove();
   }, [api, lang, signedIn]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // push tapped
+  // push tapped: live listener while signed in, plus the last response after unlock (a tap while locked had no listener); deduped by id
+  const reportOpen = useRef<ReturnType<typeof createPushOpenedReporter> | null>(null);
   useEffect(() => {
     if (!signedIn) return;
-    const sub = Notifications.addNotificationResponseReceivedListener((r) => {
-      postTelemetry(api, { eventType: 'push_opened', messageKey: pushKey(r.notification.request.content.data) }, common()).catch(() => undefined);
-    });
+    const report = (reportOpen.current ??= createPushOpenedReporter(
+      (messageKey) => postTelemetry(api, { eventType: 'push_opened', messageKey }, common()),
+      { get: () => AsyncStorage.getItem(K_PUSH_OPENED), set: (v) => AsyncStorage.setItem(K_PUSH_OPENED, v) }));
+    const sub = Notifications.addNotificationResponseReceivedListener((r) => { report(r).catch(() => undefined); });
+    Notifications.getLastNotificationResponseAsync().then((r) => report(r)).catch(() => undefined);
     return () => sub.remove();
   }, [api, signedIn]); // eslint-disable-line react-hooks/exhaustive-deps
 

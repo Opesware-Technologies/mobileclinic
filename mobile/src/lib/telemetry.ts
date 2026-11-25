@@ -56,3 +56,29 @@ export function pushKey(data: unknown): string | null {
   return typeof k === 'string' ? k : null;
 }
 
+
+/**
+ * push_opened, deduplicated by notification id. Taps that happen while the session is locked are picked up after unlock from
+ * the last notification response (expo-notifications getLastNotificationResponseAsync), so the same tap can arrive twice (live
+ * listener and last response) or again on a later unlock: each notification id is reported once. Ids seen are kept (last 50).
+ */
+export interface SeenStore { get(): Promise<string | null>; set(v: string): Promise<void> }
+export function createPushOpenedReporter(send: (messageKey: string | null) => Promise<unknown>, store: SeenStore, max = 50) {
+  let seen: string[] | null = null;
+  let chain: Promise<unknown> = Promise.resolve();
+  const load = async () => { if (seen) return seen; try { const raw = await store.get(); seen = raw ? (JSON.parse(raw) as string[]) : []; } catch { seen = []; } return seen; };
+  return (r: { notification: { request: { identifier: string; content: { data?: unknown } } } } | null | undefined): Promise<boolean> => {
+    const run = chain.then(async () => {
+      if (!r) return false;
+      const id = r.notification.request.identifier;
+      const s = await load();
+      if (!id || s.includes(id)) return false;
+      seen = [...s, id].slice(-max);
+      await store.set(JSON.stringify(seen)).catch(() => undefined);
+      await send(pushKey(r.notification.request.content.data)).catch(() => undefined);
+      return true;
+    });
+    chain = run.catch(() => undefined);
+    return run;
+  };
+}

@@ -1,10 +1,10 @@
 import { createApiClient } from '../src/api/client';
 import { messagingApi, messagingPaths, BUILT_IN_PURPOSES } from '../src/messaging/api';
 import { messagingDemoRoutes } from '../src/messaging/demo';
-import { activePurposes, isSharedMessage, needsPurpose, purposeOk } from '../src/messaging/logic';
+import { activePurposes, isSharedMessage, needsPurpose, purposeListFor, purposeOk } from '../src/messaging/logic';
 import { CHAT_CAPTURE_TAG, detectScreenshots, holdChatCaptureLock, screenshotReport } from '../src/messaging/privacy';
 import { msgEn, msgFr, msgText, purposeLabel } from '../src/messaging/strings';
-import { postTelemetry, pushKey, screenName, shouldReportOta, telemetryBody, TELEMETRY_PATH } from '../src/lib/telemetry';
+import { createPushOpenedReporter, postTelemetry, pushKey, screenName, shouldReportOta, telemetryBody, TELEMETRY_PATH } from '../src/lib/telemetry';
 import type { ChatMessage } from '../src/messaging/api';
 
 
@@ -120,5 +120,53 @@ describe('disclosure purposes', () => {
     expect(msgText('fr', 'screenshotTitle')).toContain('Capture');
     const hit = messagingDemoRoutes.find(([re]) => re.test('/api/v1/patient-engagement/clinical-messaging/disclosure-purposes'));
     expect((hit![1]() as { purposes: unknown[] }).purposes).toHaveLength(7);
+  });
+});
+
+describe('push_opened after unlock', () => {
+  const resp = (id: string, key = 'message.urgent') => ({ notification: { request: { identifier: id, content: { data: { key } } } } });
+  const memStore = () => { let v: string | null = null; return { get: async () => v, set: async (x: string) => { v = x; } }; };
+  it('reports a tap made while locked once, from the last response after unlock, even if the live listener also sees it', async () => {
+    const sent: (string | null)[] = [];
+    const store = memStore();
+    const report = createPushOpenedReporter(async (k) => { sent.push(k); }, store);
+    expect(await report(resp('n1'))).toBe(true);           // last response read after unlock
+    expect(await report(resp('n1'))).toBe(false);          // same tap via the live listener
+    expect(await report(null)).toBe(false);                // no last response
+    expect(await report(resp('n2', 'message.stat'))).toBe(true);
+    expect(sent).toEqual(['message.urgent', 'message.stat']);
+    // a later unlock (new reporter, same storage) does not re-report the same last response
+    const again = createPushOpenedReporter(async (k) => { sent.push(k); }, store);
+    expect(await again(resp('n2'))).toBe(false);
+    expect(sent).toHaveLength(2);
+  });
+  it('concurrent listener + last-response calls for the same id report once', async () => {
+    const sent: (string | null)[] = [];
+    const report = createPushOpenedReporter(async (k) => { sent.push(k); }, memStore());
+    const r = await Promise.all([report(resp('n3')), report(resp('n3'))]);
+    expect(r.filter(Boolean)).toHaveLength(1);
+    expect(sent).toHaveLength(1);
+  });
+});
+
+describe('disclosure purposes: built-in fallback only on a confirmed 404', () => {
+  const tenant = [{ code: 'tumour_board', label: 'Tumour board', active: true, requiresText: false }] as never;
+  it('network error / 5xx with nothing cached -> error state, no purposes (send blocked), never the built-in list', () => {
+    const r = purposeListFor({ data: undefined, isError: true });
+    expect(r).toEqual({ state: 'error', purposes: [], configured: false });
+  });
+  it('still loading -> loading, no purposes', () => {
+    expect(purposeListFor({ data: undefined, isError: false }).state).toBe('loading');
+  });
+  it('a failed refetch keeps the previously fetched tenant list', () => {
+    const r = purposeListFor({ data: { purposes: tenant, configured: true }, isError: true });
+    expect(r.state).toBe('ready'); expect(r.purposes).toBe(tenant); expect(r.configured).toBe(true);
+  });
+  it('404 (older server) -> the API helper returns the built-in list', async () => {
+    const err = Object.assign(new Error('nf'), { status: 404 });
+    const fail500 = Object.assign(new Error('boom'), { status: 500 });
+    const mk = (e: Error) => messagingApi({ get: async () => { throw e; } } as never);
+    expect((await mk(err).purposes()).purposes).toBe(BUILT_IN_PURPOSES);
+    await expect(mk(fail500).purposes()).rejects.toBe(fail500);
   });
 });
