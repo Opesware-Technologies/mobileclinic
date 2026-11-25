@@ -129,6 +129,19 @@ def require_set(key, why, secret=True, bad_values=()):
         ok(f"{key} set ({src}){'' if secret else ' = ' + v}")
     return v
 
+def low_entropy(v):
+    """True for values that are clearly not random: few distinct characters or < 3.5 bits/character (openssl rand output has ~5.5-6)."""
+    import math
+    from collections import Counter
+    v = v.strip()
+    if not v:
+        return True
+    c = Counter(v)
+    h = -sum(n / len(v) * math.log2(n / len(v)) for n in c.values())
+    return len(c) < 16 or h < 3.5
+
+NATIVE_PLACEHOLDERS = ("e2e-broker-placeholder", "e2e-verify-placeholder", "e2e-totp-placeholder")
+
 # --- 1. authentication ---------------------------------------------------------------------------------------------------------------
 mode, msrc = get("opes.security.mode")
 if mode in ("keycloak", "firebase"):
@@ -149,6 +162,34 @@ iss = require_set("spring.security.oauth2.resourceserver.jwt.issuer-uri", "the r
 if iss and not iss.lower().startswith("https://"):
     fail("spring.security.oauth2.resourceserver.jwt.issuer-uri must be https")
 require_set("opes.security.step-up-secret", "step-up MFA signing secret (value only via secret manager)")
+# Native in-app sign-in broker (feat/native-auth): the confidential Keycloak client secret lives only on the server (generated with openssl there).
+nb = require_set("OPES_NATIVE_BROKER_SECRET", "secret of the confidential Keycloak client medicabria-native-broker (openssl rand -base64 48 on the server; never in the app or git)",
+                 bad_values=NATIVE_PLACEHOLDERS)
+if nb and nb.strip() and len(nb.strip()) < 32:
+    fail("OPES_NATIVE_BROKER_SECRET is too short (32+ characters expected)")
+elif nb and nb.strip() and low_entropy(nb):
+    fail("OPES_NATIVE_BROKER_SECRET looks low-entropy (generate it with openssl rand -base64 48)")
+nae, _ = get("opes.native-auth.enabled")
+if nae is not None and truthy(nae):
+    # same placeholder deny-list as the broker secret, plus length and entropy checks (security review of PR #342, finding 9)
+    nv = require_set("OPES_NATIVE_VERIFY_SECRET", "secret of the confidential Keycloak client medicabria-native-verify (password check only)", bad_values=NATIVE_PLACEHOLDERS)
+    if nv and nv.strip() and len(nv.strip()) < 32:
+        fail("OPES_NATIVE_VERIFY_SECRET is too short (32+ characters expected)")
+    elif nv and nv.strip() and low_entropy(nv):
+        fail("OPES_NATIVE_VERIFY_SECRET looks low-entropy (generate it with openssl rand -base64 48)")
+    if nv and nb and nv.strip() == nb.strip():
+        fail("OPES_NATIVE_VERIFY_SECRET must differ from OPES_NATIVE_BROKER_SECRET")
+    nk = require_set("OPES_NATIVE_TOTP_KEY", "AES-256 key of app-enrolled TOTP seeds (openssl rand -base64 32)", bad_values=NATIVE_PLACEHOLDERS)
+    try:
+        import base64
+        raw = base64.b64decode(nk.strip(), validate=True) if nk else b""
+        if nk and len(raw) != 32:
+            fail("OPES_NATIVE_TOTP_KEY must be base64 of exactly 32 bytes")
+        elif nk and len(set(raw)) < 16:
+            fail("OPES_NATIVE_TOTP_KEY looks low-entropy (fewer than 16 distinct bytes; generate it with openssl rand -base64 32)")
+    except Exception:
+        fail("OPES_NATIVE_TOTP_KEY must be base64 of exactly 32 bytes")
+    require_set("opes.native-auth.keycloak.base-url", "Keycloak base URL the broker calls server-side (e.g. http://keycloak:8080/auth)", secret=False)
 # --- 1b. identity bridge and "permit-all can never be reached" (docs/IDENTITY_THREAT_MODEL.md M32, M33) -----------------------------------------
 # (i) the overlay itself must pin a verified-bearer mode as a literal: then the only way to another mode is an explicit override, which
 #     check 1 above catches here and ProductionSecurityGuard catches again at startup.
@@ -173,7 +214,7 @@ if os.path.isfile(guard) and os.path.isfile(chain):
     else:
         ok(f"startup guard refuses permit-all under profile '{profile}'")
     legacy_branch = c.split("if (!props.jwt())", 1)[-1].split("}", 1)[0] if "if (!props.jwt())" in c else ""
-    if c.count("anyRequest().permitAll()") != 1 or "anyRequest().permitAll()" not in legacy_branch or c.count("permitAll()") != 12 \
+    if c.count("anyRequest().permitAll()") != 1 or "anyRequest().permitAll()" not in legacy_branch or c.count("permitAll()") != 13 \
             or c.count("requestMatchers(PROVIDER_CALLBACKS).permitAll()") != 2 or 'PROVIDER_CALLBACKS = "/api/v1/provider-callbacks/**"' not in c \
             or c.count("requestMatchers(org.springframework.http.HttpMethod.GET, PUBLIC_DOCUMENT_VERIFY).permitAll()") != 2 \
             or 'PUBLIC_DOCUMENT_VERIFY = "/api/v1/public/documents/verify/*"' not in c \
@@ -181,10 +222,31 @@ if os.path.isfile(guard) and os.path.isfile(chain):
             or 'PUBLIC_ACHIEVEMENT_VERIFY = "/api/v1/public/achievements/verify/*"' not in c \
             or c.count("requestMatchers(org.springframework.http.HttpMethod.GET, PUBLIC_MOBILE_APP_CONFIG).permitAll()") != 2 \
             or "PUBLIC_MOBILE_APP_CONFIG = com.opeshealth.platform.api.MobileAppConfigController.PATH" not in c \
+            or c.count("requestMatchers(org.springframework.http.HttpMethod.POST, PUBLIC_NATIVE_AUTH).permitAll()") != 1 \
+            or 'PUBLIC_NATIVE_AUTH = com.opeshealth.platform.api.NativeAuthController.PUBLIC_PATHS' not in c \
             or 'PATH = "/api/v1/platform/app-config/mobile"' not in open(os.path.join(root, "src/main/java/com/opeshealth/platform/api/MobileAppConfigController.java"), encoding="utf-8").read():
-        fail("SecurityConfig: the permitAll() rules changed (expected exactly: the legacy non-keycloak branch, health x2, the option-B token-exchange route, provider-callbacks x2 (signature-verified webhooks), GET public document verification x2 (no PHI, rate limited), GET public achievement-card verification x2 (snapshot counts only, rate limited), GET mobile app config x2 at /api/v1/platform/app-config/mobile (versions and maintenance notice only)); review before deploying")
+        fail("SecurityConfig: the permitAll() rules changed (expected exactly: the legacy non-keycloak branch, health x2, the option-B token-exchange route, provider-callbacks x2 (signature-verified webhooks), GET public document verification x2 (no PHI, rate limited), GET public achievement-card verification x2 (snapshot counts only, rate limited), GET mobile app config x2 at /api/v1/platform/app-config/mobile (versions and maintenance notice only), POST native sign-in broker x1 (keycloak chain; NativeAuthController.PUBLIC_PATHS)); review before deploying")
     else:
         ok("SecurityConfig: anyRequest().permitAll() exists only inside the non-keycloak branch")
+    # Native in-app sign-in (POST, keycloak chain only): every public route pinned with its justification; a new one fails here until reviewed.
+    native_expected = {
+        "/start": "identifier -> flow id; same answer for every identifier (anti-enumeration), per-address + per-identifier rate limit",
+        "/password": "password step of a flow; generic 401, progressive delay, lockout after 5 failures (realm failureFactor 5)",
+        "/otp": "second-factor step of a flow; 5 attempts per flow, counts towards the same lockout",
+        "/token": "one-time code + PKCE verifier -> tokens; single use, 60 s",
+        "/refresh": "rotating refresh token through the confidential broker (the app holds no client secret)",
+        "/logout": "ends the session of the presented refresh token; always 204",
+        "/passkey/options": "WebAuthn challenge for a discoverable passkey; no account data",
+        "/passkey/verify": "signed WebAuthn assertion -> one-time code; single-use challenge, counter check",
+    }
+    nac = os.path.join(root, "src/main/java/com/opeshealth/platform/api/NativeAuthController.java")
+    src = open(nac, encoding="utf-8").read() if os.path.isfile(nac) else ""
+    pm = re.search(r"PUBLIC_PATHS\s*=\s*\{([^}]*)\}", src)
+    found = set(re.findall(r'BASE \+ "([^"]+)"', pm.group(1))) if pm else set()
+    if 'BASE = "/api/v1/auth/native"' not in src or found != set(native_expected):
+        fail("NativeAuthController.PUBLIC_PATHS changed (expected exactly POST /api/v1/auth/native" + ", ".join(sorted(native_expected)) + "); review before deploying")
+    else:
+        ok("native sign-in public routes pinned: " + "; ".join(f"{k} ({v})" for k, v in sorted(native_expected.items())))
 else:
     warn("Java sources not found under --root: the startup-guard check was skipped (run preflight from a source checkout)")
 # (iii) the identity bridge is completely configured for the chosen mode.

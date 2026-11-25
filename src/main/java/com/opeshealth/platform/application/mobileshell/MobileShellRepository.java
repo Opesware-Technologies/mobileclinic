@@ -8,7 +8,8 @@ import java.util.Optional;
 public interface MobileShellRepository {
     record Acceptance(String audience, String version, Instant acceptedAt, String appVersion) {}
     record PrivacyRequest(String id, String actorId, String type, String status, String note, Instant createdAt, Instant updatedAt, long version) {}
-    record Facility(String facilityId, String name) {}
+    /** publicCode = public facility ID (<TYPE>-<CC>-<CODE>, V60670). */
+    record Facility(String facilityId, String name, String publicCode) {}
 
     Optional<Acceptance> latestAcceptance(String tenantId, String actorId, String audience);
     Optional<Acceptance> findAcceptance(String tenantId, String actorId, String audience, String version);
