@@ -48,6 +48,12 @@ export const colors = {
   glassFallback: 'rgba(255,255,255,0.97)',
 };
 
+/** High contrast token overrides (>= 7:1 text on white and bg; darker hairlines / borders so chips and cards keep visible edges). */
+export const highContrastColors = {
+  text: '#000000', textMuted: '#1D2939', tealText: '#004A48', hairline: '#667085', border: '#344054', iconMuted: '#344054',
+  danger: '#7A1A11', warning: '#5C2006', success: '#03482B', info: '#0B3A86',
+};
+
 const family = Platform.select({ ios: 'System', android: 'sans-serif', default: undefined });
 const familyMedium = Platform.select({ ios: 'System', android: 'sans-serif-medium', default: undefined });
 
@@ -69,7 +75,7 @@ export const space = { xs: 4, s: 8, m: 12, l: 16, xl: 24, xxl: 32 };
 export const radius = { s: 8, m: 12, l: 16, pill: 999, button: 12, input: 12, card: 16 };
 export const MIN_TOUCH = 44;
 export const BUTTON_HEIGHT = 50;
-export const MAX_FONT_SCALE = 1.4; // Dynamic Type honoured up to 1.4x; layouts are verified at that size
+export const MAX_FONT_SCALE = 2.0; // OS text size x in-app Text size, honoured up to 2.0x overall; layouts stack / go single-column from 1.6x (src/ui/a11y.ts)
 export const COMPACT_BREAKPOINT = 360;
 export const WIDE_BREAKPOINT = 768;
 export const XWIDE_BREAKPOINT = 1100;

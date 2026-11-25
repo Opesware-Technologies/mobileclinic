@@ -1,5 +1,6 @@
 import { Stack } from 'expo-router';
 import { useI18n } from '../../src/i18n';
+import { notifText } from '../../src/notifications/strings';
 import { stackOptions } from '../../src/ui/nav';
 import { IncomingTransfers } from '../../src/handoff/ui';
 import { hoText } from '../../src/handoff/strings';
@@ -30,6 +31,7 @@ export default function StaffLayout() {
       <Stack.Screen name="quoted-item" options={{ title: msgText(lang, 'itemDetail') }} />
       <Stack.Screen name="notifications" options={{ title: t('notifications') }} />
       <Stack.Screen name="linked-devices" options={{ title: hoText(lang, 'linkedDevices') }} />
+      <Stack.Screen name="notifications-sent" options={{ title: notifText(lang, 'sentToPatients') }} />
     </Stack>
     </>
   );

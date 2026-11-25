@@ -58,16 +58,44 @@ export async function unregisterLocalPush(): Promise<void> {
   await Notifications.unregisterForNotificationsAsync();
 }
 
-type ChannelApi = { setNotificationChannelAsync: (id: string, c: Record<string, unknown>) => Promise<unknown>; AndroidImportance: { DEFAULT: number; HIGH: number } };
+type ChannelApi = {
+  setNotificationChannelAsync: (id: string, c: Record<string, unknown>) => Promise<unknown>;
+  AndroidImportance: { DEFAULT: number; HIGH: number; MAX?: number };
+  AndroidNotificationVisibility?: { PRIVATE: number };
+};
+
 /**
- * Android channels (created at app start and before registering): "default", and "shifts" for roster notifications (upcoming shift, assignment,
- * cancellation, swap, clock-in reminder) with the default sound and HIGH importance so they reach staff who are off shift. The OS Do Not Disturb
- * is respected (bypassDnd false). The server sends channelId "shifts" for those keys; iOS uses sound "default" from the payload.
+ * Every Android channel id the server can send. MUST match the channelId values in ExpoPushNotificationSender.java
+ * (server): on Android 8+ a push addressed to a channel that does not exist on the device is never shown.
+ * Default sounds only; custom sounds and Do Not Disturb bypass need a native build (bypassDnd false).
  */
+export const PUSH_CHANNELS = ['default', 'shifts', 'stat', 'urgent', 'messages'] as const;
+export type PushChannel = (typeof PUSH_CHANNELS)[number];
+/** Channel names shown in Android settings (EN / FR; channels are created once, so both languages are in the name). */
+export const CHANNEL_NAMES: Record<PushChannel, { en: string; fr: string }> = {
+  default: { en: 'Medicabria', fr: 'Medicabria' },
+  shifts: { en: 'Shifts', fr: 'Gardes' },
+  stat: { en: 'Critical alerts', fr: 'Alertes critiques' },
+  urgent: { en: 'Urgent', fr: 'Urgent' },
+  messages: { en: 'Health Chats', fr: 'Discussions santé' },
+};
+const channelName = (c: PushChannel) => (CHANNEL_NAMES[c].en === CHANNEL_NAMES[c].fr ? CHANNEL_NAMES[c].en : `${CHANNEL_NAMES[c].en} / ${CHANNEL_NAMES[c].fr}`);
+
+/** Android channels, created at app start and before registering (iOS uses sound "default" from the payload). */
 export async function ensureNotificationChannels(n: ChannelApi, os: string): Promise<void> {
   if (os !== 'android') return;
-  await n.setNotificationChannelAsync('default', { name: 'Medicabria', importance: n.AndroidImportance.DEFAULT });
-  await n.setNotificationChannelAsync('shifts', { name: 'Shifts / Gardes', importance: n.AndroidImportance.HIGH, sound: 'default', enableVibrate: true, bypassDnd: false });
+  const I = n.AndroidImportance;
+  const cfg: Record<PushChannel, Record<string, unknown>> = {
+    default: { importance: I.DEFAULT },
+    // roster: reaches staff who are off shift; OS Do Not Disturb respected
+    shifts: { importance: I.HIGH, sound: 'default', enableVibrate: true, bypassDnd: false },
+    // critical results / STAT: highest importance, vibration, red light; private on the lock screen (payloads carry no PHI anyway)
+    stat: { importance: I.MAX ?? I.HIGH, sound: 'default', enableVibrate: true, vibrationPattern: [0, 500, 250, 500, 250, 500], enableLights: true, lightColor: '#D92D20',
+      lockscreenVisibility: n.AndroidNotificationVisibility?.PRIVATE ?? 0, bypassDnd: false },
+    urgent: { importance: I.HIGH, sound: 'default', enableVibrate: true, bypassDnd: false },
+    messages: { importance: I.HIGH, sound: 'default', enableVibrate: true, bypassDnd: false },
+  };
+  for (const id of PUSH_CHANNELS) await n.setNotificationChannelAsync(id, { name: channelName(id), ...cfg[id] });
 }
 
 export async function expoPushToken(): Promise<string | null> {
