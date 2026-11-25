@@ -32,6 +32,17 @@ export interface ChatMessage {
   id: string; conversationId: string; seq: number; senderActor: string; senderName: string; kind: 'user' | 'system'; body: string | null; priority: Priority;
   template: Template | null; fields: Record<string, string> | null; requiresAck: boolean; sentAt: string; mine: boolean; readCount: number; acks: AckView[];
   myReadAt: string | null; myAckAt: string | null; escalated: boolean; chartedNoteId: string | null; chartedAt: string | null; items: ItemRefView[];
+  /** Files (images / PDF); absent on servers before the attachments release. */
+  attachments?: AttachmentView[];
+}
+/** A Health Chat file. canShare: the organisation allows a copy outside the app (download / share) for this chat. */
+export interface AttachmentView {
+  id: string; conversationId: string; messageId: string | null; kind: 'image' | 'document'; contentType: 'image/jpeg' | 'image/png' | 'application/pdf'; fileName: string;
+  byteSize: number; width: number | null; height: number | null; uploaderActor: string; uploaderName: string; uploadedAt: string; hasThumbnail: boolean; canShare: boolean;
+}
+export interface AttachmentPolicy {
+  maxBytes: number; imagesEnabled: boolean; documentsEnabled: boolean; imageTypes: string[]; documentTypes: string[]; maxPerMessage: number; maxImageSide: number;
+  sharePatientData: boolean; shareOther: boolean; version: number;
 }
 export interface MessagePage { items: ChatMessage[]; oldestSeq: number | null; newestSeq: number | null }
 export interface StaffEntry { actorId: string; displayName: string; title: string | null; department: string | null; staffNumber: string | null; facilityId: string | null }
@@ -40,7 +51,7 @@ export interface OpenedItem {
   title: string | null; content: Record<string, unknown> | null;
 }
 export interface ItemInput { type: string; id: string }
-export interface SendBody { body?: string | null; priority: Priority; template?: Template | null; fields?: Record<string, string> | null; items?: ItemInput[] }
+export interface SendBody { body?: string | null; priority: Priority; template?: Template | null; fields?: Record<string, string> | null; items?: ItemInput[]; attachments?: string[] }
 export interface CreateBody { kind: ConversationKind; title?: string | null; facilityId?: string | null; patientId?: string | null; encounterId?: string | null; department?: string | null; members?: { actorId: string; displayName: string }[];
   /** care_team only: emergency access to an existing care team you were not invited to (10-500 chars; audited, members alerted). */
   breakGlassPurpose?: string | null }
@@ -56,6 +67,11 @@ export const messagingPaths = {
   hide: (id: string) => `${base}/messages/${e(id)}/hide`,
   item: (id: string, pos: number) => `${base}/messages/${e(id)}/items/${pos}`,
   chart: (id: string) => `${base}/messages/${e(id)}/chart-entries`,
+  upload: (id: string) => `${base}/conversations/${e(id)}/attachments`,
+  attachmentPolicy: `${base}/attachment-policy`,
+  attachment: (id: string) => `${base}/attachments/${e(id)}`,
+  attachmentContent: (id: string, download = false) => `${base}/attachments/${e(id)}/content${download ? '?download=true' : ''}`,
+  attachmentThumb: (id: string) => `${base}/attachments/${e(id)}/thumbnail`,
   directory: `${base}/directory`,
   onCall: `${base}/on-call`,
   portalItem: (pid: string, mid: string, pos: number) => `/api/v1/patient-engagement/portal/patients/${e(pid)}/messages/${e(mid)}/items/${pos}`,
@@ -93,6 +109,8 @@ export function messagingApi(c: ApiClient) {
     saveToChart: (id: string, key: string) => c.request<ChatMessage>('POST', messagingPaths.chart(id), { idempotencyKey: key }),
     directory: (q: string, department?: string) => c.get<StaffEntry[]>(messagingPaths.directory, { q: q || undefined, department, limit: 30 }),
     onCall: (department?: string) => c.get<OnCall[]>(messagingPaths.onCall, { department }),
+    attachmentPolicy: () => c.get<AttachmentPolicy>(messagingPaths.attachmentPolicy),
+    attachment: (id: string) => c.get<AttachmentView>(messagingPaths.attachment(id)),
     openPortalItem: (pid: string, mid: string, pos: number) => c.get<OpenedItem>(messagingPaths.portalItem(pid, mid, pos)),
   };
 }

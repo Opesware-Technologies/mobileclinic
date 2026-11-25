@@ -46,7 +46,7 @@ class EngagementContractTest {
             }
         }
         assertThat(implemented()).containsExactlyInAnyOrderElementsOf(declared);
-        assertThat(declared).hasSize(56);   // + 17 clinical-messaging routes + 4 portal quote/triage routes; + patient portal inbox + clinic portal messages (6); + delivery receipt (D1480); + the 13 secure-comms routes (module 74); + the 4 contact opt-out routes (G2, module 48) + the legacy-export importers (5C, 6E chat) + notification delivery state (10C, D442)
+        assertThat(declared).hasSize(62);   // + 6 Health Chat attachment routes; + 17 clinical-messaging routes + 4 portal quote/triage routes; + patient portal inbox + clinic portal messages (6); + delivery receipt (D1480); + the 13 secure-comms routes (module 74); + the 4 contact opt-out routes (G2, module 48) + the legacy-export importers (5C, 6E chat) + notification delivery state (10C, D442)
         for (String create : new String[] {"/api/v1/patient-engagement/notification-templates", "/api/v1/patient-engagement/notifications"}) {
             assertThat(spec.at("/paths/" + create.replace("/", "~1") + "/post").toString()).as(create).contains("IdempotencyKeyRequired");
         }

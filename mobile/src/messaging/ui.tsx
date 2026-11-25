@@ -13,6 +13,9 @@ import { colors, MAX_FONT_SCALE, MIN_TOUCH, radius, space } from '../ui/theme';
 import { useComposerBottomPadding } from './chatLayout';
 import type { ChatMessage, ItemInput, OpenedItem, Priority, Template } from './api';
 import { awaitingMyAck, canSend, PRIORITIES, systemText, TEMPLATE_FIELDS, TEMPLATES } from './logic';
+import { allUploaded, type PendingFile } from './attachments';
+import { AttachMenu, MessageAttachments, PendingFileRow, type AttachSource } from './attachmentsUi';
+import type { AttachmentPolicy, AttachmentView } from './api';
 import { itemLabel, useMt, type MsgKey } from './strings';
 
 type IconName = keyof typeof Ionicons.glyphMap;
@@ -88,8 +91,9 @@ function ContentView({ value, depth = 0 }: { value: unknown; depth?: number }): 
 const humanize = (k: string) => k.replace(/([A-Z])/g, ' $1').replace(/_/g, ' ').replace(/^./, (c) => c.toUpperCase());
 
 /** One message. Structured templates render as a card of labelled fields. */
-export function MessageBubble({ m, onOpenItem, onAck, onLongPress, onChart, canChart }: {
+export function MessageBubble({ m, onOpenItem, onAck, onLongPress, onChart, canChart, token = null, onOpenImage, onOpenDocument }: {
   m: ChatMessage; onOpenItem: (pos: number) => void; onAck: () => void; onLongPress: () => void; onChart: () => void; canChart: boolean;
+  token?: string | null; onOpenImage?: (a: AttachmentView) => void; onOpenDocument?: (a: AttachmentView) => void;
 }) {
   const { lang, mt } = useMt();
   const sys = m.kind === 'system' ? systemText(m.body) : null;
@@ -115,6 +119,7 @@ export function MessageBubble({ m, onOpenItem, onAck, onLongPress, onChart, canC
         </View>
       ) : null}
       {m.body ? <T style={{ marginTop: space.xs }}>{m.body}</T> : null}
+      {m.attachments?.length ? <MessageAttachments files={m.attachments} token={token} onOpenImage={(a) => onOpenImage?.(a)} onOpenDocument={(a) => onOpenDocument?.(a)} /> : null}
       {m.items.map((it) => <QuotedItemCard key={it.position} label={it.label} onPress={() => onOpenItem(it.position)} />)}
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.s, marginTop: space.xs, alignItems: 'center' }}>
         {m.mine && m.readCount > 0 ? <T variant="small" muted>{mt('readBy', { n: m.readCount })}</T> : null}
@@ -157,9 +162,15 @@ export function composerMaxHeight(fontScale: number): number {
  * collapsible panel (scrolls if taller than a third of the screen). Bottom padding = max(safe-area inset, 8) with the keyboard hidden;
  * keyboard avoidance is done by the surrounding ChatFrame.
  */
-export function Composer({ onSend, busy, picker, allowPriority = true }: {
-  onSend: (x: { text: string; priority: Priority; template: Template | null; fields: Record<string, string>; items: PickedItem[] }) => Promise<boolean>;
-  busy?: boolean; picker: (close: () => void, pick: (it: PickedItem) => void) => ReactNode; allowPriority?: boolean;
+/** File attachments of the composer (owned by the screen: upload, progress, outbox). Absent = files not offered (e.g. the patient portal). */
+export interface ComposerFiles {
+  policy: AttachmentPolicy; documentAvailable: boolean; pending: PendingFile[]; online: boolean;
+  add: (s: Exclude<AttachSource, 'record'>) => void; cancel: (id: string) => void; retry: (id: string) => void; remove: (id: string) => void;
+}
+
+export function Composer({ onSend, busy, picker, allowPriority = true, files }: {
+  onSend: (x: { text: string; priority: Priority; template: Template | null; fields: Record<string, string>; items: PickedItem[]; files: PendingFile[] }) => Promise<boolean>;
+  busy?: boolean; picker: (close: () => void, pick: (it: PickedItem) => void) => ReactNode; allowPriority?: boolean; files?: ComposerFiles;
 }) {
   const { lang, mt } = useMt();
   const { height, fontScale } = useWindowDimensions();
@@ -171,13 +182,21 @@ export function Composer({ onSend, busy, picker, allowPriority = true }: {
   const [items, setItems] = useState<PickedItem[]>([]);
   const [showPicker, setShowPicker] = useState(false);
   const [showOptions, setShowOptions] = useState(false);
-  const ready = canSend(text, template, fields, items.length) && !busy;
+  const [showAttach, setShowAttach] = useState(false);
+  const pending = files?.pending ?? [];
+  // offline: files wait and go out with the message on reconnect; online: every file must be uploaded first
+  const filesReady = pending.length === 0 || (files?.online ? allUploaded(pending) : pending.every((f) => f.status !== 'uploading'));
+  const ready = canSend(text, template, fields, items.length + pending.length) && !busy && filesReady;
   const send = async () => {
     if (!ready) return;
-    if (await onSend({ text: text.trim(), priority, template, fields, items })) { setText(''); setFields({}); setTemplate(null); setItems([]); setPriority('routine'); setShowOptions(false); }
+    if (await onSend({ text: text.trim(), priority, template, fields, items, files: pending })) { setText(''); setFields({}); setTemplate(null); setItems([]); setPriority('routine'); setShowOptions(false); }
+  };
+  const pickSource = (src: AttachSource) => {
+    setShowAttach(false);
+    if (src === 'record') setShowPicker(true); else files?.add(src);
   };
   const round = { width: MIN_TOUCH, height: MIN_TOUCH, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center' } as const;
-  const flagged = priority !== 'routine' || template !== null || items.length > 0;
+  const flagged = priority !== 'routine' || template !== null || items.length > 0 || pending.length > 0;
   return (
     <View testID="composer" style={{ borderTopWidth: 1, borderTopColor: colors.hairline, backgroundColor: colors.white, paddingTop: space.s, paddingHorizontal: space.s, paddingBottom: bottom, gap: space.s }}>
       {showOptions ? (
@@ -186,7 +205,8 @@ export function Composer({ onSend, busy, picker, allowPriority = true }: {
             <Segmented label={mt('priority')} value={priority} onChange={setPriority} options={PRIORITIES.map((p) => ({ value: p, label: mt(`prio_${p}` as MsgKey) }))} />
           ) : null}
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.s }}>
-            <Button compact kind="secondary" icon="add" title={mt('attach')} onPress={() => setShowPicker(true)} disabled={items.length >= 5} />
+            <Button compact kind="secondary" icon="attach" title={files ? mt('attachMenu') : mt('attach')}
+              onPress={() => (files ? setShowAttach(true) : setShowPicker(true))} disabled={items.length >= 5 && (!files || pending.length >= files.policy.maxPerMessage)} />
             {[null, ...TEMPLATES].map((tp) => (
               <Button key={tp ?? 'none'} compact kind={tp === template ? 'primary' : 'secondary'} title={mt(tp ? (`tpl_${tp}` as MsgKey) : 'tpl_none')}
                 onPress={() => { setTemplate(tp); setFields(tp === 'consult_request' ? { urgency: 'routine' } : {}); }} />
@@ -210,6 +230,12 @@ export function Composer({ onSend, busy, picker, allowPriority = true }: {
           {items.length ? <Badge text={`${mt('attach')} · ${items.length}`} tone="neutral" /> : null}
         </View>
       ) : null}
+      {pending.length ? (
+        <View testID="composer-files" style={{ gap: space.xs }}>
+          {pending.map((f) => <PendingFileRow key={f.localId} f={f} onCancel={() => files?.cancel(f.localId)} onRetry={() => files?.retry(f.localId)} onRemove={() => files?.remove(f.localId)} />)}
+          {!files?.online ? <T variant="small" muted>{mt('filesQueued')}</T> : !filesReady ? <T variant="small" muted>{mt('filesPending')}</T> : null}
+        </View>
+      ) : null}
       <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: space.s }}>
         <Pressable onPress={() => setShowOptions(!showOptions)} accessibilityRole="button" accessibilityLabel={mt('composerOptions')} accessibilityState={{ expanded: showOptions }}
           testID="composer-options-toggle" hitSlop={4}
@@ -226,6 +252,7 @@ export function Composer({ onSend, busy, picker, allowPriority = true }: {
           <Ionicons name={busy ? 'hourglass-outline' : 'send'} size={20} color={colors.white} />
         </Pressable>
       </View>
+      {showAttach && files ? <AttachMenu policy={files.policy} documentAvailable={files.documentAvailable} onPick={pickSource} onClose={() => setShowAttach(false)} /> : null}
       <Modal visible={showPicker} animationType="slide" onRequestClose={() => setShowPicker(false)} presentationStyle="pageSheet">
         <View style={{ flex: 1, backgroundColor: colors.bg }}>
           {picker(() => setShowPicker(false), (it) => { if (!items.some((x) => x.type === it.type && x.id === it.id)) setItems([...items, it].slice(0, 5)); setShowPicker(false); })}

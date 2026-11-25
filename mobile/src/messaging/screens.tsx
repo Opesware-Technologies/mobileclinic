@@ -19,6 +19,10 @@ import { messagingApi, messagingPaths, type ChatMessage, type ConversationKind, 
 import { awaitingMyAck, breakGlassPurposeOk, effectivePriority, mergeMessages, pollMs, requiresAck } from './logic';
 import { itemLabel, useMt, type MsgKey } from './strings';
 import { ChatFrame } from './chatLayout';
+import { chatOutbox, useChatFiles } from './chatFiles';
+import { ImageViewer, openDocument, shareOutside } from './attachmentsUi';
+import type { AttachmentView } from './api';
+import type { PendingFile } from './attachments';
 import { Composer, MessageBubble, OrdersNotice, OpenedItemView, PickList, PickerShell, PriorityBadge, type PickedItem } from './ui';
 
 export function useMessaging() {
@@ -90,17 +94,28 @@ export function ConversationScreen({ id }: { id: string }) {
   const lastNewest = useRef<string | null>(null);
   const [err, setErr] = useState<unknown>(null);
   const canChart = (user?.roles ?? []).includes('clinician') && !!conv.data?.patientId;
+  const files = useChatFiles(id, () => refresh());
+  const [viewing, setViewing] = useState<AttachmentView | null>(null);
   const askHide = (mid: string) => {
     const go = () => hide.mutate(mid);
     if (Platform.OS === 'ios') ActionSheetIOS.showActionSheetWithOptions({ options: [mt('deleteForMe'), mt('close')], destructiveButtonIndex: 0, cancelButtonIndex: 1, message: mt('deleteForMeHint') }, (i) => { if (i === 0) go(); });
     else Alert.alert(mt('deleteForMe'), mt('deleteForMeHint'), [{ text: mt('close'), style: 'cancel' }, { text: mt('deleteForMe'), style: 'destructive', onPress: go }]);
   };
-  const send = async (x: { text: string; priority: 'routine' | 'urgent' | 'stat'; template: ChatMessage['template']; fields: Record<string, string>; items: PickedItem[] }) => {
+  const send = async (x: { text: string; priority: 'routine' | 'urgent' | 'stat'; template: ChatMessage['template']; fields: Record<string, string>; items: PickedItem[]; files: PendingFile[] }) => {
     setBusy(true); setErr(null);
     try {
-      const body = { body: x.text || null, priority: effectivePriority(x.priority, x.template, x.fields), template: x.template, fields: x.template ? x.fields : null, items: x.items.map(({ type, id: iid }) => ({ type, id: iid })) };
+      const base = { body: x.text || null, priority: effectivePriority(x.priority, x.template, x.fields), template: x.template, fields: x.template ? x.fields : null, items: x.items.map(({ type, id: iid }) => ({ type, id: iid })) };
+      const ready = x.files.every((f) => f.status === 'done' && f.attachmentId);
+      if (x.files.length && !ready) {
+        // offline (or a file not uploaded yet): the message waits in the file outbox and goes out on reconnect
+        await chatOutbox().add({ id: newIdempotencyKey(), conversationId: id, createdAt: Date.now(), message: base, messageKey: newIdempotencyKey(), files: x.files.map((f) => ({ ...f, status: f.status === 'done' ? 'done' : 'waiting' })) });
+        files.clear(); setNote(mt('filesQueued'));
+        return true;
+      }
+      const body = { ...base, ...(x.files.length ? { attachments: x.files.map((f) => f.attachmentId!) } : {}) };
       const out = await submitOrQueue({ online, queue, kind: 'message_send', path: messagingPaths.messages(id), body, idempotencyKey: newIdempotencyKey(), label: mt('messages'),
         send: (p, b, k) => api.create(p, b, k) });
+      files.clear();
       setNote(out.kind === 'queued' ? mt('queued') : requiresAck(body.priority, x.template) ? mt('ackRequired') : null);
       refresh();
       return true;
@@ -133,13 +148,16 @@ export function ConversationScreen({ id }: { id: string }) {
         ) : null}
         {msgs.isPending ? <Skeleton /> : all.length === 0 ? <Empty text={mt('noMessages')} icon="chatbubble-ellipses-outline" /> : all.map((x) => (
           <MessageBubble key={x.id} m={x} canChart={canChart && x.kind === 'user'} onAck={() => ack.mutate(x.id)} onChart={() => chart.mutate(x.id)} onLongPress={() => askHide(x.id)}
+            token={files.token} onOpenImage={setViewing} onOpenDocument={(a) => void openDocument(a, files.token, mt)}
             onOpenItem={(pos) => router.push({ pathname: '/(staff)/quoted-item', params: { message: x.id, position: String(pos) } })} />
         ))}
         {note ? <Toast text={note} tone="info" /> : null}
         {err || ack.error || chart.error ? <ProblemView error={err ?? ack.error ?? chart.error} /> : null}
       </ScrollView>
       </View>
-      <Composer onSend={send} busy={busy} picker={(close, pick) => <StaffItemPicker onClose={close} onPick={pick} patientId={c?.patientId ?? null} />} />
+      <Composer onSend={send} busy={busy} files={files} picker={(close, pick) => <StaffItemPicker onClose={close} onPick={pick} patientId={c?.patientId ?? null} />} />
+      {viewing ? <ImageViewer a={viewing} token={files.token} onClose={() => setViewing(null)}
+        onShare={() => void shareOutside(viewing, files.token).then((ok) => { if (!ok) Alert.alert(viewing.fileName, mt('shareBlocked')); }).catch(() => undefined)} /> : null}
     </ChatFrame>
   );
 }
