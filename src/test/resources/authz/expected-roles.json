@@ -2335,6 +2335,78 @@
   "pharmacist",
   "triage_nurse"
  ],
+ "GET /api/v1/patient-engagement/clinical-messaging/conversations": [
+  "admin",
+  "cashier",
+  "clinician",
+  "lab_technician",
+  "pharmacist",
+  "radiographer",
+  "triage_nurse"
+ ],
+ "GET /api/v1/patient-engagement/clinical-messaging/conversations/{id}": [
+  "admin",
+  "cashier",
+  "clinician",
+  "lab_technician",
+  "pharmacist",
+  "radiographer",
+  "triage_nurse"
+ ],
+ "GET /api/v1/patient-engagement/clinical-messaging/conversations/{id}/messages": [
+  "admin",
+  "cashier",
+  "clinician",
+  "lab_technician",
+  "pharmacist",
+  "radiographer",
+  "triage_nurse"
+ ],
+ "GET /api/v1/patient-engagement/clinical-messaging/directory": [
+  "admin",
+  "cashier",
+  "clinician",
+  "lab_technician",
+  "pharmacist",
+  "radiographer",
+  "triage_nurse"
+ ],
+ "GET /api/v1/patient-engagement/clinical-messaging/item-types": [
+  "admin",
+  "cashier",
+  "clinician",
+  "lab_technician",
+  "pharmacist",
+  "radiographer",
+  "triage_nurse"
+ ],
+ "GET /api/v1/patient-engagement/clinical-messaging/messages/{id}/items/{position}": [
+  "admin",
+  "cashier",
+  "clinician",
+  "lab_technician",
+  "pharmacist",
+  "radiographer",
+  "triage_nurse"
+ ],
+ "GET /api/v1/patient-engagement/clinical-messaging/on-call": [
+  "admin",
+  "cashier",
+  "clinician",
+  "lab_technician",
+  "pharmacist",
+  "radiographer",
+  "triage_nurse"
+ ],
+ "GET /api/v1/patient-engagement/clinical-messaging/settings": [
+  "admin",
+  "cashier",
+  "clinician",
+  "lab_technician",
+  "pharmacist",
+  "radiographer",
+  "triage_nurse"
+ ],
  "GET /api/v1/patient-engagement/contact-opt-outs": [
   "admin",
   "clinician"
@@ -2368,7 +2440,17 @@
   "admin",
   "clinician"
  ],
+ "GET /api/v1/patient-engagement/portal-messages/{id}/items/{position}": [
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/patient-engagement/portal/patients/{patientId}/message-item-types": [
+  "patient"
+ ],
  "GET /api/v1/patient-engagement/portal/patients/{patientId}/messages": [
+  "patient"
+ ],
+ "GET /api/v1/patient-engagement/portal/patients/{patientId}/messages/{id}/items/{position}": [
   "patient"
  ],
  "GET /api/v1/patient-engagement/portal/patients/{patientId}/notifications": [
@@ -3900,6 +3982,28 @@
   "saas_admin",
   "admin",
   "clinician"
+ ],
+ "GET /api/v1/workforce/my-achievements": [
+  "admin",
+  "clinician",
+  "triage_nurse",
+  "pharmacist",
+  "lab_technician",
+  "radiographer",
+  "cashier",
+  "accountant",
+  "hr_payroll"
+ ],
+ "GET /api/v1/workforce/my-achievements/shares": [
+  "admin",
+  "clinician",
+  "triage_nurse",
+  "pharmacist",
+  "lab_technician",
+  "radiographer",
+  "cashier",
+  "accountant",
+  "hr_payroll"
  ],
  "GET /api/v1/workforce/my-shifts": [
   "admin",
@@ -5686,6 +5790,63 @@
   "admin",
   "clinician"
  ],
+ "POST /api/v1/patient-engagement/clinical-messaging/conversations": [
+  "admin",
+  "cashier",
+  "clinician",
+  "lab_technician",
+  "pharmacist",
+  "radiographer",
+  "triage_nurse"
+ ],
+ "POST /api/v1/patient-engagement/clinical-messaging/conversations/{id}/members": [
+  "admin",
+  "cashier",
+  "clinician",
+  "lab_technician",
+  "pharmacist",
+  "radiographer",
+  "triage_nurse"
+ ],
+ "POST /api/v1/patient-engagement/clinical-messaging/conversations/{id}/messages": [
+  "admin",
+  "cashier",
+  "clinician",
+  "lab_technician",
+  "pharmacist",
+  "radiographer",
+  "triage_nurse"
+ ],
+ "POST /api/v1/patient-engagement/clinical-messaging/conversations/{id}/read": [
+  "admin",
+  "cashier",
+  "clinician",
+  "lab_technician",
+  "pharmacist",
+  "radiographer",
+  "triage_nurse"
+ ],
+ "POST /api/v1/patient-engagement/clinical-messaging/messages/{id}/acknowledgements": [
+  "admin",
+  "cashier",
+  "clinician",
+  "lab_technician",
+  "pharmacist",
+  "radiographer",
+  "triage_nurse"
+ ],
+ "POST /api/v1/patient-engagement/clinical-messaging/messages/{id}/chart-entries": [
+  "clinician"
+ ],
+ "POST /api/v1/patient-engagement/clinical-messaging/messages/{id}/hide": [
+  "admin",
+  "cashier",
+  "clinician",
+  "lab_technician",
+  "pharmacist",
+  "radiographer",
+  "triage_nurse"
+ ],
  "POST /api/v1/patient-engagement/contact-opt-outs": [
   "admin",
   "clinician"
@@ -6575,6 +6736,28 @@
  "POST /api/v1/workforce/migrations/staff-shifts": [
   "admin"
  ],
+ "POST /api/v1/workforce/my-achievements/shares": [
+  "admin",
+  "clinician",
+  "triage_nurse",
+  "pharmacist",
+  "lab_technician",
+  "radiographer",
+  "cashier",
+  "accountant",
+  "hr_payroll"
+ ],
+ "POST /api/v1/workforce/my-achievements/shares/{id}/revocation": [
+  "admin",
+  "clinician",
+  "triage_nurse",
+  "pharmacist",
+  "lab_technician",
+  "radiographer",
+  "cashier",
+  "accountant",
+  "hr_payroll"
+ ],
  "POST /api/v1/workforce/my-shifts/{id}/clock-in": [
   "admin",
   "clinician",
@@ -7072,6 +7255,22 @@
  ],
  "PUT /api/v1/patient-access/portal/patients/{id}/contact": [
   "patient"
+ ],
+ "PUT /api/v1/patient-engagement/clinical-messaging/conversations/{id}/mute": [
+  "admin",
+  "cashier",
+  "clinician",
+  "lab_technician",
+  "pharmacist",
+  "radiographer",
+  "triage_nurse"
+ ],
+ "PUT /api/v1/patient-engagement/clinical-messaging/settings": [
+  "admin"
+ ],
+ "PUT /api/v1/patient-engagement/portal-messages/{id}/triage": [
+  "admin",
+  "clinician"
  ],
  "PUT /api/v1/patient-transport/catalogue/{id}": [
   "admin"
