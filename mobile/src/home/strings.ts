@@ -2,7 +2,7 @@
 import { useI18n, type Lang } from '../i18n';
 
 export const homeEn = {
-  alerts: 'Alerts', emergency: 'Emergency', urgent: 'Urgent', acknowledge: 'Acknowledge', open: 'Open', allClear: 'Nothing needs you right now.',
+  alerts: 'Alerts', emergency: 'Emergency', urgent: 'Urgent', acknowledge: 'Acknowledge', open: 'Open', allClear: 'Nothing needs you right now.', countsUnavailable: 'Your work counts could not be loaded. Pull down to try again.',
   s_criticalResults: 'Critical results to acknowledge', s_deteriorating: 'Deteriorating patients (early warning)', s_myPatients: 'My patients', s_urgentChats: 'Urgent Health Chats',
   s_todayClinic: "Today's clinic (waiting)", s_toSign: 'Items to sign', s_handover: 'Shift handover',
   s_queueAcuity: 'Queue (by acuity)', s_breaches: 'Waiting-time breaches', s_redFlags: 'Red flags (NEWS2)', s_vitalsDue: 'Vitals due (triage)', s_dosesDue: 'Doses due', s_dosesOverdue: 'Doses overdue',
@@ -13,7 +13,7 @@ export const homeEn = {
 };
 export type HomeKey = keyof typeof homeEn;
 export const homeFr: Record<HomeKey, string> = {
-  alerts: 'Alertes', emergency: 'Urgence vitale', urgent: 'Urgent', acknowledge: 'Accuser réception', open: 'Ouvrir', allClear: 'Rien ne requiert votre attention pour le moment.',
+  alerts: 'Alertes', emergency: 'Urgence vitale', urgent: 'Urgent', acknowledge: 'Accuser réception', open: 'Ouvrir', allClear: 'Rien ne requiert votre attention pour le moment.', countsUnavailable: 'Impossible de charger vos compteurs. Tirez vers le bas pour réessayer.',
   s_criticalResults: 'Résultats critiques à accuser', s_deteriorating: 'Patients qui se dégradent (alerte précoce)', s_myPatients: 'Mes patients', s_urgentChats: 'Discussions santé urgentes',
   s_todayClinic: 'Consultation du jour (en attente)', s_toSign: 'Éléments à signer', s_handover: 'Transmissions',
   s_queueAcuity: 'File (par gravité)', s_breaches: 'Délais d’attente dépassés', s_redFlags: 'Signaux d’alarme (NEWS2)', s_vitalsDue: 'Constantes à prendre (tri)', s_dosesDue: 'Doses à donner', s_dosesOverdue: 'Doses en retard',
