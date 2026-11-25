@@ -1,6 +1,6 @@
 # Platform
 
-Product slug: `platform`. 168 operations.
+Product slug: `platform`. 176 operations.
 
 | Method | Path | Operation |
 |---|---|---|
@@ -71,6 +71,14 @@ Product slug: `platform`. 168 operations.
 | POST | `/api/v1/platform/control-plane/changes/{id}/approve` | approveCpChange |
 | POST | `/api/v1/platform/control-plane/changes/{id}/reject` | rejectCpChange |
 | POST | `/api/v1/platform/control-plane/impersonations/{id}/end` | endCpImpersonation |
+| POST | `/api/v1/platform/control-plane/master-catalogue/import` | importMasterCatalogue |
+| GET | `/api/v1/platform/control-plane/master-catalogue/items` | listMasterItems |
+| POST | `/api/v1/platform/control-plane/master-catalogue/items` | createMasterItem |
+| PUT | `/api/v1/platform/control-plane/master-catalogue/items/{id}` | updateMasterItem |
+| GET | `/api/v1/platform/control-plane/master-catalogue/items/{id}/history` | listMasterItemHistory |
+| POST | `/api/v1/platform/control-plane/master-catalogue/items/{id}/merge` | mergeMasterItem |
+| GET | `/api/v1/platform/control-plane/master-catalogue/proposals` | listMasterProposals |
+| POST | `/api/v1/platform/control-plane/master-catalogue/proposals/{id}/decision` | decideMasterProposal |
 | GET | `/api/v1/platform/control-plane/master-records` | getCpMasterRecordCounts |
 | GET | `/api/v1/platform/control-plane/metrics` | getCpMetrics |
 | GET | `/api/v1/platform/control-plane/plans` | listCpPlans |
@@ -1723,6 +1731,223 @@ platform_admin only (placeholder role); MFA step-up needed to impersonate. Idemp
 | Response | Meaning | Schema |
 |---|---|---|
 | 200 | Ended |  |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/platform/control-plane/master-catalogue/import`
+
+Operation: `importMasterCatalogue`  
+Tag: platform
+
+platform_admin only; role checked before the body. CSV or .xlsx. dryRun (default true) counts and reasons; apply is all or nothing. A row matching an existing identity adds its new names as synonyms (never a duplicate).
+
+Request body: `MasterImportRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `csv` | string or null | no |
+| `dryRun` | boolean | no |
+| `xlsxBase64` | string or null | no |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Result | MasterImportResult |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/platform/control-plane/master-catalogue/items`
+
+Operation: `listMasterItems`  
+Tag: platform
+
+platform_admin only; role checked before the body. The master catalogue, filtered by type/status/text.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `type` | query | no | string (drug, lab_test, imaging, service) |
+| `status` | query | no | string (active, deprecated, merged) |
+| `q` | query | no | string |
+| `cursor` | query | no | string |
+| `limit` | query | no | integer |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Items | MasterItemPage |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/platform/control-plane/master-catalogue/items`
+
+Operation: `createMasterItem`  
+Tag: platform
+
+platform_admin only; role checked before the body. Adds an entry. 409 when the normalised identity (name | strength | form) already exists: add a synonym there instead. Versioned and audited.
+
+Request body: `MasterItemRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `atcCode` | string or null | no |
+| `bodyPart` | string or null | no |
+| `category` | string or null | no |
+| `form` | string or null | no |
+| `loincCode` | string or null | no |
+| `modality` | string or null | no |
+| `name` | string | yes |
+| `referenceRange` | string or null | no |
+| `route` | string or null | no |
+| `specimen` | string or null | no |
+| `status` | string (active, deprecated) | no |
+| `strength` | string or null | no |
+| `synonyms` | array of string | no |
+| `type` | string (drug, lab_test, imaging, service) | yes |
+| `unit` | string or null | no |
+| `version` | integer (int64) | no |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 201 | Created | MasterItem |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `PUT /api/v1/platform/control-plane/master-catalogue/items/{id}`
+
+Operation: `updateMasterItem`  
+Tag: platform
+
+platform_admin only; role checked before the body. Edits an entry or deprecates it (optimistic version). Never deleted.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+Request body: `MasterItemRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `atcCode` | string or null | no |
+| `bodyPart` | string or null | no |
+| `category` | string or null | no |
+| `form` | string or null | no |
+| `loincCode` | string or null | no |
+| `modality` | string or null | no |
+| `name` | string | yes |
+| `referenceRange` | string or null | no |
+| `route` | string or null | no |
+| `specimen` | string or null | no |
+| `status` | string (active, deprecated) | no |
+| `strength` | string or null | no |
+| `synonyms` | array of string | no |
+| `type` | string (drug, lab_test, imaging, service) | yes |
+| `unit` | string or null | no |
+| `version` | integer (int64) | no |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Updated | MasterItem |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/platform/control-plane/master-catalogue/items/{id}/history`
+
+Operation: `listMasterItemHistory`  
+Tag: platform
+
+platform_admin only; role checked before the body. Every version of one entry, oldest first.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+| `cursor` | query | no | string |
+| `limit` | query | no | integer |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Versions | MasterHistoryPage |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/platform/control-plane/master-catalogue/items/{id}/merge`
+
+Operation: `mergeMasterItem`  
+Tag: platform
+
+platform_admin only; role checked before the body. Folds a duplicate entry into another (its names become synonyms; facility links follow merged-into).
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+Request body: `MasterMergeRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `intoId` | string | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Surviving entry | MasterItem |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/platform/control-plane/master-catalogue/proposals`
+
+Operation: `listMasterProposals`  
+Tag: platform
+
+platform_admin only; role checked before the body. Facility proposals of unmatched items, every tenant.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `status` | query | no | string (pending, accepted, merged, rejected) |
+| `cursor` | query | no | string |
+| `limit` | query | no | integer |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Proposals | MasterProposalPage |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/platform/control-plane/master-catalogue/proposals/{id}/decision`
+
+Operation: `decideMasterProposal`  
+Tag: platform
+
+platform_admin only; role checked before the body. accept (creates the entry, or reuses an identical one), merge (into masterItemId; the name becomes a synonym) or reject (note required). The facility's item is linked on its next read.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+Request body: `MasterDecisionRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `action` | string (accept, merge, reject) | yes |
+| `item` | object | no |
+| `masterItemId` | string or null | no |
+| `note` | string or null | no |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Decided | MasterProposal |
+| 400 | RFC 9457 problem details | ProblemDetail |
 | 403 | RFC 9457 problem details | ProblemDetail |
 | 404 | RFC 9457 problem details | ProblemDetail |
 | 409 | RFC 9457 problem details | ProblemDetail |

@@ -8191,6 +8191,106 @@ def typed_c10_news2_triage(schemas):
     schemas["News2EscalationLevel"]["properties"]["notifyResponsibleClinician"] = s_("boolean")
 
 
+def typed_master_catalogue(paths, schemas):
+    """Anti-duplicate platform master catalogue (drugs, lab tests, imaging, services) + tenant links + onboarding reconciliation (V60650)."""
+    s_ = lambda t, **k: {"type": t, **k}
+    nul = lambda t, **k: {"type": [t, "null"], **k}
+    arr = lambda i: {"type": "array", "items": i}
+    pr = {"$ref": "#/components/responses/Problem"}
+    cl = [{"$ref": "#/components/parameters/Cursor"}, {"$ref": "#/components/parameters/Limit"}]
+    types = ["drug", "lab_test", "imaging", "service"]
+    pid = {"name": "id", "in": "path", "required": True, "schema": s_("string")}
+    tq = {"name": "type", "in": "query", "schema": s_("string", enum=types)}
+    fields = {"name": s_("string", minLength=1, maxLength=300), "strength": nul("string", description="drug, e.g. 500 mg"), "form": nul("string", description="drug, e.g. tablet"), "route": nul("string"),
+              "atcCode": nul("string"), "loincCode": nul("string"), "specimen": nul("string"), "unit": nul("string"), "referenceRange": nul("string"), "modality": nul("string"), "bodyPart": nul("string"),
+              "category": nul("string"), "synonyms": arr(s_("string", description="brand, local or FR/EN name"))}
+    schemas["MasterItem"] = {"type": "object", "required": ["id", "type", "name", "synonyms", "status", "version"], "properties": {"id": s_("string"), "type": s_("string", enum=types), **fields,
+        "status": s_("string", enum=["active", "deprecated", "merged"]), "mergedInto": nul("string"), "version": s_("integer", format="int64"), "updatedAt": s_("string", format="date-time")}}
+    schemas["MasterItemRequest"] = {"type": "object", "required": ["type", "name"], "properties": {"type": s_("string", enum=types), **fields, "version": s_("integer", format="int64", description="required on update"),
+        "status": s_("string", enum=["active", "deprecated"], description="update only")}}
+    schemas["MasterItemPage"] = {"type": "object", "required": ["items"], "properties": {"items": arr(ref("MasterItem")), "nextCursor": nul("string")}}
+    schemas["MasterCandidate"] = {"type": "object", "required": ["item", "score", "matchedOn", "matchedText"], "properties": {"item": ref("MasterItem"), "score": s_("number", minimum=0, maximum=1),
+        "matchedOn": s_("string", enum=["exact", "synonym", "fuzzy"]), "matchedText": s_("string")}}
+    schemas["MasterCandidatePage"] = {"type": "object", "required": ["items"], "properties": {"items": arr(ref("MasterCandidate")), "nextCursor": nul("string")}}
+    schemas["MasterMatchRequest"] = {"type": "object", "required": ["rows"], "properties": {"rows": {"type": "array", "maxItems": 500, "items": {"type": "object", "required": ["type", "name"],
+        "properties": {"type": s_("string", enum=types + ["medication"]), "name": s_("string", minLength=1, maxLength=300)}}}}}
+    schemas["MasterMatchResponse"] = {"type": "object", "required": ["results"], "properties": {"results": arr({"type": "object", "required": ["row", "type", "name", "action", "candidates"], "properties": {
+        "row": s_("integer"), "type": s_("string"), "name": s_("string"), "normalized": s_("string"), "action": s_("string", enum=["link", "review", "new"], description="link: best >= 0.92 and 0.03 ahead of the next; review: >= 0.60; new otherwise"),
+        "candidates": arr(ref("MasterCandidate"))}})}}
+    schemas["MasterProposal"] = {"type": "object", "required": ["id", "tenantId", "type", "proposedName", "status", "createdAt", "createdBy"], "properties": {"id": s_("string"), "tenantId": s_("string"),
+        "catalogueItemId": nul("string"), "type": s_("string", enum=types), "proposedName": s_("string"), "detail": nul("string"), "status": s_("string", enum=["pending", "accepted", "merged", "rejected"]),
+        "masterItemId": nul("string"), "createdAt": s_("string", format="date-time"), "createdBy": s_("string"), "decidedBy": nul("string"), "decidedAt": nul("string", format="date-time"), "note": nul("string")}}
+    schemas["MasterProposalPage"] = {"type": "object", "required": ["items"], "properties": {"items": arr(ref("MasterProposal")), "nextCursor": nul("string")}}
+    schemas["MasterHistoryPage"] = {"type": "object", "required": ["items"], "properties": {"items": arr({"type": "object", "required": ["id", "version", "action", "actor", "at", "snapshot"], "properties": {
+        "id": s_("integer", format="int64"), "version": s_("integer", format="int64"), "action": s_("string"), "actor": s_("string"), "at": s_("string", format="date-time"), "snapshot": s_("string", description="JSON snapshot")}}), "nextCursor": nul("string")}}
+    schemas["MasterImportRequest"] = {"type": "object", "properties": {"csv": nul("string", description="header type,name[,strength,form,route,atc,loinc,specimen,unit,referenceRange,modality,bodyPart,category,synonyms(|-separated)]"),
+        "xlsxBase64": nul("string", description="first worksheet, same columns; at most 2.5 MB"), "dryRun": s_("boolean", default=True)}}
+    schemas["MasterImportResult"] = {"type": "object", "required": ["dryRun", "created", "synonymsAdded", "duplicates", "rejected", "rejects"], "properties": {"dryRun": s_("boolean"), "created": s_("integer"),
+        "synonymsAdded": s_("integer"), "duplicates": s_("integer"), "rejected": s_("integer"), "rejects": arr({"type": "object", "required": ["row", "reason"], "properties": {"row": s_("integer"), "reason": s_("string")}})}}
+    schemas["MasterDecisionRequest"] = {"type": "object", "required": ["action"], "properties": {"action": s_("string", enum=["accept", "merge", "reject"]), "masterItemId": nul("string", description="merge target"),
+        "item": {"anyOf": [ref("MasterItemRequest"), {"type": "null"}]}, "note": nul("string", maxLength=300, description="required to reject")}}
+    schemas["MasterMergeRequest"] = {"type": "object", "required": ["intoId"], "properties": {"intoId": s_("string")}}
+    schemas["CatalogueFromMasterRequest"] = {"type": "object", "required": ["masterItemId"], "properties": {"masterItemId": s_("string"), "code": nul("string", description="generated from the name when absent"), "tariffCode": nul("string")}}
+    schemas["CatalogueMasterLinkRequest"] = {"type": "object", "required": ["masterItemId"], "properties": {"masterItemId": s_("string")}}
+    schemas["CatalogueMasterProposalRequest"] = {"type": "object", "properties": {"note": nul("string", maxLength=500)}}
+    schemas["CatalogueAutoLinkRequest"] = {"type": "object", "properties": {"dryRun": s_("boolean", default=True)}}
+    schemas["CatalogueAutoLinkResult"] = {"type": "object", "required": ["dryRun", "linked", "proposed", "review", "unchanged"], "properties": {"dryRun": s_("boolean"), "linked": s_("integer"), "proposed": s_("integer"), "review": s_("integer"), "unchanged": s_("integer")}}
+    schemas["CatalogueReconcileRequest"] = {"type": "object", "properties": {"fileName": nul("string"), "csv": nul("string", description="header kind,name[,code,tariffCode,active]"), "xlsxBase64": nul("string", description="first worksheet; at most 2.5 MB / 2000 rows"),
+        "dryRun": s_("boolean", default=True), "decisions": arr({"type": "object", "required": ["row", "action"], "properties": {"row": s_("integer", description="1-based data row"), "action": s_("string", enum=["link", "new", "skip"]), "masterItemId": nul("string")}})}}
+    schemas["CatalogueReconcileResult"] = {"type": "object", "required": ["dryRun", "rows", "created", "linked", "proposed", "skipped", "rejected"], "properties": {"dryRun": s_("boolean"), "rows": arr({"type": "object", "required": ["row", "action", "candidates", "status"], "properties": {
+        "row": s_("integer"), "kind": nul("string"), "code": nul("string"), "name": nul("string"), "tariffCode": nul("string"), "action": s_("string", enum=["link", "review", "new", "skip"]), "masterItemId": nul("string"),
+        "candidates": arr(ref("MasterCandidate")), "existingItemId": nul("string"), "status": s_("string", enum=["create", "link_existing", "unchanged", "duplicate", "rejected"]), "reason": nul("string")}}),
+        "created": s_("integer"), "linked": s_("integer"), "proposed": s_("integer"), "skipped": s_("integer"), "rejected": s_("integer")}}
+    if "CatalogueItem" in schemas:
+        schemas["CatalogueItem"]["properties"].update({"masterItemId": nul("string", description="platform master catalogue entry this item references"),
+            "masterStatus": s_("string", enum=["linked", "unmatched", "pending_review"]), "masterName": nul("string")})
+    rtag, rprod = ["revenue_cycle"], "billing-payments"
+    rb = "/api/v1/revenue-cycle"
+    read = "admin, clinician or saas_admin. "
+    adm = "Admin only; role checked before the body. "
+    paths[rb + "/master-catalogue/search"] = {"get": {"tags": rtag, "operationId": "searchMasterCatalogue", "x-opes-product": rprod, "description": read + "Typeahead over the platform master catalogue: exact, synonym (brand, local, FR/EN) and fuzzy (trigram) matches with a 0..1 score, best first. q needs 2+ characters; limit at most 50.",
+        "parameters": [tq, {"name": "q", "in": "query", "schema": s_("string", maxLength=200)}] + cl, "responses": {**jok("200", "Candidates", ref("MasterCandidatePage")), "400": pr, "403": pr, "default": pr}}}
+    paths[rb + "/master-catalogue/match"] = {"post": {"tags": rtag, "operationId": "matchMasterCatalogue", "x-opes-product": rprod, "description": read + "Batch reconciliation of free-text rows (at most 500): best candidates with scores and a suggested action link | review | new. Nothing is written.",
+        "requestBody": jbody("MasterMatchRequest"), "responses": {**jok("200", "Matches", ref("MasterMatchResponse")), "400": pr, "403": pr, "default": pr}}}
+    paths[rb + "/master-catalogue/proposals"] = {"get": {"tags": rtag, "operationId": "listMyMasterProposals", "x-opes-product": rprod, "description": read + "This facility's proposals of unmatched items and the platform's decisions (applied to the catalogue on read).",
+        "parameters": [{"name": "status", "in": "query", "schema": s_("string", enum=["pending", "accepted", "merged", "rejected"])}] + cl, "responses": {**jok("200", "Proposals", ref("MasterProposalPage")), "400": pr, "403": pr, "default": pr}}}
+    cb = rb + "/catalogue-items"
+    paths[cb + "/from-master"] = {"post": {"tags": rtag, "operationId": "createCatalogueItemFromMaster", "x-opes-product": rprod, "description": adm + "Adds a catalogue item that REFERENCES a master entry (no retyping). 409 when this facility already has that master item (unique per facility).",
+        "requestBody": jbody("CatalogueFromMasterRequest"), "responses": {**jok("201", "Created", ref("CatalogueItem")), "400": pr, "403": pr, "409": pr, "default": pr}}}
+    paths[cb + "/{id}/master-link"] = {
+        "put": {"tags": rtag, "operationId": "linkCatalogueItemToMaster", "x-opes-product": rprod, "description": adm + "Links an existing item to a master entry of the same type. 409 when another item of the facility already references it.", "parameters": [pid],
+                "requestBody": jbody("CatalogueMasterLinkRequest"), "responses": {**jok("200", "Linked", ref("CatalogueItem")), "400": pr, "403": pr, "404": pr, "409": pr, "default": pr}},
+        "delete": {"tags": rtag, "operationId": "unlinkCatalogueItemFromMaster", "x-opes-product": rprod, "description": adm + "Removes the link (the item stays, as unmatched).", "parameters": [pid],
+                   "responses": {**jok("200", "Unlinked", ref("CatalogueItem")), "403": pr, "404": pr, "default": pr}}}
+    paths[cb + "/{id}/master-proposal"] = {"post": {"tags": rtag, "operationId": "proposeCatalogueItemToMaster", "x-opes-product": rprod, "description": adm + "Proposes an unmatched item for the master catalogue (pending review; one open proposal per item).", "parameters": [pid],
+        "requestBody": {"required": False, "content": {"application/json": {"schema": ref("CatalogueMasterProposalRequest")}}}, "responses": {**jok("201", "Proposed", ref("MasterProposal")), "400": pr, "403": pr, "404": pr, "409": pr, "default": pr}}}
+    paths[cb + "/master-links/auto"] = {"post": {"tags": rtag, "operationId": "autoLinkCatalogueToMaster", "x-opes-product": rprod, "description": adm + "Matches every unlinked item: high-confidence matches are linked, items without any candidate are proposed, the rest are left for review. dryRun (default true) writes nothing.",
+        "requestBody": {"required": False, "content": {"application/json": {"schema": ref("CatalogueAutoLinkRequest")}}}, "responses": {**jok("200", "Result", ref("CatalogueAutoLinkResult")), "400": pr, "403": pr, "default": pr}}}
+    paths[cb + "/reconcile-import"] = {"post": {"tags": rtag, "operationId": "reconcileImportCatalogue", "x-opes-product": rprod, "description": adm + "Onboarding import (.xlsx base64 or CSV) reconciled against the master catalogue. dryRun=true: every row with candidates and a suggested action, nothing written. dryRun=false: applies the per-row decisions (unconfirmed review rows become unmatched items + proposals, never a guessed link). Idempotent, all or nothing, audited.",
+        "requestBody": jbody("CatalogueReconcileRequest"), "responses": {**jok("200", "Result", ref("CatalogueReconcileResult")), "400": pr, "403": pr, "409": pr, "default": pr}}}
+    tag, prod, sec = ["platform"], "platform", [{"bearerAuth": []}]
+    who = "platform_admin only; role checked before the body. "
+    base = "/api/v1/platform/control-plane/master-catalogue"
+    paths[base + "/items"] = {
+        "get": {"tags": tag, "operationId": "listMasterItems", "x-opes-product": prod, "security": sec, "description": who + "The master catalogue, filtered by type/status/text.",
+                "parameters": [tq, {"name": "status", "in": "query", "schema": s_("string", enum=["active", "deprecated", "merged"])}, {"name": "q", "in": "query", "schema": s_("string")}] + cl,
+                "responses": {**jok("200", "Items", ref("MasterItemPage")), "400": pr, "403": pr, "default": pr}},
+        "post": {"tags": tag, "operationId": "createMasterItem", "x-opes-product": prod, "security": sec, "description": who + "Adds an entry. 409 when the normalised identity (name | strength | form) already exists: add a synonym there instead. Versioned and audited.",
+                 "requestBody": jbody("MasterItemRequest"), "responses": {**jok("201", "Created", ref("MasterItem")), "400": pr, "403": pr, "409": pr, "default": pr}}}
+    paths[base + "/items/{id}"] = {"put": {"tags": tag, "operationId": "updateMasterItem", "x-opes-product": prod, "security": sec, "description": who + "Edits an entry or deprecates it (optimistic version). Never deleted.", "parameters": [pid],
+        "requestBody": jbody("MasterItemRequest"), "responses": {**jok("200", "Updated", ref("MasterItem")), "400": pr, "403": pr, "404": pr, "409": pr, "default": pr}}}
+    paths[base + "/items/{id}/merge"] = {"post": {"tags": tag, "operationId": "mergeMasterItem", "x-opes-product": prod, "security": sec, "description": who + "Folds a duplicate entry into another (its names become synonyms; facility links follow merged-into).", "parameters": [pid],
+        "requestBody": jbody("MasterMergeRequest"), "responses": {**jok("200", "Surviving entry", ref("MasterItem")), "400": pr, "403": pr, "404": pr, "409": pr, "default": pr}}}
+    paths[base + "/items/{id}/history"] = {"get": {"tags": tag, "operationId": "listMasterItemHistory", "x-opes-product": prod, "security": sec, "description": who + "Every version of one entry, oldest first.", "parameters": [pid] + cl,
+        "responses": {**jok("200", "Versions", ref("MasterHistoryPage")), "400": pr, "403": pr, "404": pr, "default": pr}}}
+    paths[base + "/import"] = {"post": {"tags": tag, "operationId": "importMasterCatalogue", "x-opes-product": prod, "security": sec, "description": who + "CSV or .xlsx. dryRun (default true) counts and reasons; apply is all or nothing. A row matching an existing identity adds its new names as synonyms (never a duplicate).",
+        "requestBody": jbody("MasterImportRequest"), "responses": {**jok("200", "Result", ref("MasterImportResult")), "400": pr, "403": pr, "default": pr}}}
+    paths[base + "/proposals"] = {"get": {"tags": tag, "operationId": "listMasterProposals", "x-opes-product": prod, "security": sec, "description": who + "Facility proposals of unmatched items, every tenant.",
+        "parameters": [{"name": "status", "in": "query", "schema": s_("string", enum=["pending", "accepted", "merged", "rejected"])}] + cl, "responses": {**jok("200", "Proposals", ref("MasterProposalPage")), "400": pr, "403": pr, "default": pr}}}
+    paths[base + "/proposals/{id}/decision"] = {"post": {"tags": tag, "operationId": "decideMasterProposal", "x-opes-product": prod, "security": sec, "description": who + "accept (creates the entry, or reuses an identical one), merge (into masterItemId; the name becomes a synonym) or reject (note required). The facility's item is linked on its next read.", "parameters": [pid],
+        "requestBody": jbody("MasterDecisionRequest"), "responses": {**jok("200", "Decided", ref("MasterProposal")), "400": pr, "403": pr, "404": pr, "409": pr, "default": pr}}}
+
+
 def build():
     paths, schemas, tags = {}, {}, []
     for mod, resources in MODULES.items():
@@ -8423,6 +8523,7 @@ def build():
                        {"$ref": "#/components/parameters/Limit"}],
         "responses": {"200": {"description": "Page"}, "default": {"$ref": "#/components/responses/Problem"}}}}
 
+    typed_master_catalogue(paths, schemas)
     for pv in paths.values():
         for op in pv.values():
             op["summary"] = op["operationId"]
