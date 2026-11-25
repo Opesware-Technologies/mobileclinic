@@ -91,7 +91,7 @@ describe('push device registration', () => {
     const { s } = store();
     const ep = { registerPushDevice: jest.fn(), removePushDevice: jest.fn() };
     const base = { ep, store: s, random: () => 'd', getToken: async () => 'tok', platform: 'android', appVersion: null };
-    expect(await registerPush(base, ['cashier'])).toBe('skipped');
+    expect(await registerPush(base, ['accountant'])).toBe('skipped');
     expect(await registerPush({ ...base, platform: 'web' }, ['clinician'])).toBe('skipped');
     expect(await registerPush({ ...base, getToken: async () => null }, ['clinician'])).toBe('skipped');
     expect(ep.registerPushDevice).not.toHaveBeenCalled();

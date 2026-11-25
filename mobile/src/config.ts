@@ -20,3 +20,11 @@ export const REDIRECT_URI = `https://${APP_LINK_HOST}/app/auth`;
 export const DEFAULT_AUTO_LOCK_MINUTES = 5;
 /** Public document verification page (target of the QR printed on every document). */
 export const verifyUrl = (code: string) => `${API_BASE_URL}/verify/${encodeURIComponent(code.trim())}`;
+/**
+ * Secondary sign-in link: the in-app form (src/auth/native) is ALWAYS the main sign-in. EXPO_PUBLIC_BROWSER_SIGNIN=1 adds a small
+ * "Sign in with the Medicabria website" link below it (Keycloak authorization code + PKCE in the system browser, claimed https redirect).
+ * The browser returns to the app only once the server serves /.well-known/assetlinks.json (Android) / apple-app-site-association (iOS).
+ */
+export const SHOW_WEBSITE_SIGNIN_LINK = process.env.EXPO_PUBLIC_BROWSER_SIGNIN === '1';
+/** "Try a demo" on the login screen (on-device, synthetic data). On by default; EXPO_PUBLIC_DEMO_PICKER=0 hides it. */
+export const SHOW_DEMO_PICKER = process.env.EXPO_PUBLIC_DEMO_PICKER !== '0';

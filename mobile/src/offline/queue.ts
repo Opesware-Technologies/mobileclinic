@@ -168,6 +168,9 @@ export function createWriteQueue(storage: KeyValueStorage, now: () => number = D
      * Sends pending items oldest first. Transient failures (offline, 5xx, 429) stop the run and keep the item pending;
      * 401 stops the run (needs a fresh sign-in); any other refusal (400/403/409/412/422) marks just that item failed.
      */
+    /** True while a replay is sending (OTA restarts wait for it). */
+    isReplaying: () => replaying !== null,
+
     replay(send: Sender): Promise<ReplayResult> {
       if (replaying) return replaying;
       replaying = (async () => {
