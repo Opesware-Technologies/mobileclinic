@@ -16,7 +16,7 @@ public final class Workspaces {
     public static final List<String> FACILITY_TYPES = List.of("hospital", "health_centre", "clinic", "pharmacy", "laboratory", "imaging_centre", "diagnostic_centre");
     public static final String DEFAULT_TYPE = "hospital";
     /** Priority used to pick the role whose home order / landing applies when a caller holds several. */
-    public static final List<String> ROLE_PRIORITY = List.of("clinician", "triage_nurse", "pharmacist", "pharmacy_assistant", "lab_technician", "radiographer", "cashier",
+    public static final List<String> ROLE_PRIORITY = List.of("clinician", "triage_nurse", "ward_nurse", "pharmacist", "pharmacy_assistant", "lab_technician", "radiographer", "cashier",
             "admin", "accountant", "hr_payroll", "saas_admin", "research_officer");
 
     public record Service(String key, boolean common, int sortOrder, String labelEn, String labelFr, List<String> modules, List<String> webScreens) {}

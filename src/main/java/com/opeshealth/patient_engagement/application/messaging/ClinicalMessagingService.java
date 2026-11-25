@@ -56,7 +56,15 @@ import java.util.UUID;
  * </ul>
  */
 public class ClinicalMessagingService {
-    public static final Set<String> STAFF_ROLES = Set.of("admin", "clinician", "triage_nurse", "pharmacist", "lab_technician", "radiographer", "cashier");
+    /**
+     * feat/rbac-tightening (owner-approved): conversation CONTENT is clinical. Cashier removed (no billing-only channel exists, so none is kept); admin removed
+     * (an admin reads a care-team conversation of ONE patient only through an active break-glass session); ward_nurse added (same messaging as triage_nurse).
+     */
+    public static final Set<String> STAFF_ROLES = Set.of("clinician", "triage_nurse", "ward_nurse", "pharmacist", "lab_technician", "radiographer");
+    /** Non-content reads (staff directory, on-call, item types, escalation settings): the messaging staff plus admin, who configures them. */
+    public static final Set<String> DIRECTORY_ROLES = Set.of("admin", "clinician", "triage_nurse", "ward_nurse", "pharmacist", "lab_technician", "radiographer");
+    private com.opeshealth.platform.application.access.ClinicalAccessPolicy access = com.opeshealth.platform.application.access.ClinicalAccessPolicy.ROUTINE_ONLY;
+    public ClinicalMessagingService withClinicalAccess(com.opeshealth.platform.application.access.ClinicalAccessPolicy p) { this.access = java.util.Objects.requireNonNull(p, "access"); return this; }
     public static final Set<String> ADMIN_ROLES = Set.of("admin");
     public static final Set<String> CHART_ROLES = Set.of("clinician");
     public static final Set<String> KINDS = Set.of("direct", "group", "care_team", "department", "consult");
@@ -118,20 +126,21 @@ public class ClinicalMessagingService {
     public ClinicalMessagingService withPush(Push p) { this.push = p == null ? Push.NONE : p; return this; }
 
     public void authorize(TenantContext ctx) { role(ctx, STAFF_ROLES); }
+    public void authorizeDirectory(TenantContext ctx) { role(ctx, DIRECTORY_ROLES); }
     public void authorizeAdmin(TenantContext ctx) { role(ctx, ADMIN_ROLES); }
     public void authorizeChart(TenantContext ctx) { role(ctx, CHART_ROLES); }
     public QuotedItems quotes() { return quotes; }
 
     // ---- directory & on-call ----
     public List<StaffEntry> directory(TenantContext ctx, String q, String department, String title, int limit) {
-        authorize(ctx);
+        authorizeDirectory(ctx);
         String text = blank(q);
         if (text != null && (text.length() < 2 || text.length() > 100)) throw invalid("q must be 2-100 characters");
         return tx.execute(ctx, () -> staff.search(ctx, text, blank(department), blank(title), bound(limit, 50)));
     }
 
     public List<OnCall> onCall(TenantContext ctx, String department) {
-        authorize(ctx);
+        authorizeDirectory(ctx);
         return tx.execute(ctx, () -> comms.onCallAt(ctx.tenantId(), now(), blank(department), ctx.allowedFacilityIds()));
     }
 
@@ -248,8 +257,16 @@ public class ClinicalMessagingService {
     }
 
     public Detail conversation(TenantContext ctx, String id) {
-        authorize(ctx);
-        return tx.execute(ctx, () -> detail(ctx, loadAsMember(ctx, id), List.of()));
+        var a = access.gate(ctx, STAFF_ROLES, () -> new EngagementException(EngagementException.Kind.FORBIDDEN, "role not permitted"));
+        return tx.execute(ctx, () -> detail(ctx, loadForRead(ctx, a, id), List.of()));
+    }
+
+    /** Members read as before; an admin under break-glass reads a care-team conversation of the covered patient (logged), never a direct/team chat without a patient. */
+    private Conversation loadForRead(TenantContext ctx, com.opeshealth.platform.application.access.ClinicalAccessPolicy.Access a, String id) {
+        if (a == com.opeshealth.platform.application.access.ClinicalAccessPolicy.Access.ROUTINE) return loadAsMember(ctx, id);
+        Conversation c = load(ctx, id);
+        access.check(ctx, a, c.patientId(), c.facilityId(), "clinical_conversation", c.id());
+        return c;
     }
 
     public Detail addMembers(TenantContext ctx, String id, int version, List<MemberInput> add) { return addMembers(ctx, id, version, add, false); }
@@ -289,9 +306,9 @@ public class ClinicalMessagingService {
 
     // ---- messages ----
     public MessagePage messages(TenantContext ctx, String id, Long beforeSeq, Long afterSeq, int limit) {
-        authorize(ctx);
+        var a = access.gate(ctx, STAFF_ROLES, () -> new EngagementException(EngagementException.Kind.FORBIDDEN, "role not permitted"));
         return tx.execute(ctx, () -> {
-            loadAsMember(ctx, id);
+            loadForRead(ctx, a, id);
             List<Message> ms = repo.messages(ctx.tenantId(), id, ctx.actorId(), beforeSeq, afterSeq, bound(limit, 100));
             Map<String, List<Receipt>> byMsg = new LinkedHashMap<>();
             for (Receipt r : repo.receipts(ctx.tenantId(), ms.stream().map(Message::id).toList())) byMsg.computeIfAbsent(r.messageId(), k -> new ArrayList<>()).add(r);
@@ -426,7 +443,7 @@ public class ClinicalMessagingService {
 
     // ---- settings ----
     public Settings settings(TenantContext ctx) {
-        authorize(ctx);
+        authorizeDirectory(ctx);
         return tx.execute(ctx, () -> repo.settings(ctx.tenantId()).orElse(new Settings(null, null, null, null, 0)));
     }
 

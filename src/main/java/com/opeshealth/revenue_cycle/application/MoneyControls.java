@@ -30,6 +30,8 @@ public class MoneyControls {
     public static final Set<String> REFUND_REQUEST_ROLES = Set.of("admin", "cashier");
     public static final Set<String> FINANCE_ROLES = Set.of("admin");
     public static final Set<String> READ_ROLES = Set.of("admin", "cashier", "clinician", "saas_admin", "accountant");
+    /** feat/rbac-tightening: refunds are payment records: the billing readers, no clinician (the money rules switch itself stays readable to READ_ROLES). */
+    public static final Set<String> REFUND_READ_ROLES = Set.of("admin", "cashier", "saas_admin", "accountant");
     /** Reading the unreconciled-payments list (financial fields only; reconciling stays FINANCE_ROLES): admin and the read-only accountant. */
     public static final Set<String> RECONCILIATION_READ_ROLES = Set.of("admin", "accountant");
 
@@ -270,12 +272,12 @@ public class MoneyControls {
     }
 
     public Refund getRefund(TenantContext ctx, String id) {
-        requireRole(ctx, READ_ROLES);
+        requireRole(ctx, REFUND_READ_ROLES);
         return tx.execute(ctx, () -> find(ctx, id).filter(r -> ctx.canAccessFacility(r.facilityId())).orElseThrow(() -> new RevenueException(Kind.NOT_FOUND, "refund not found")));
     }
 
     public Page<Refund> refunds(TenantContext ctx, String status, String cursor, int limit) {
-        requireRole(ctx, READ_ROLES);
+        requireRole(ctx, REFUND_READ_ROLES);
         int n = Math.max(1, Math.min(limit, 200));
         return tx.execute(ctx, () -> {
             StringBuilder sql = new StringBuilder("select " + COLS + " from revenue_cycle.refund where tenant_id = ?");

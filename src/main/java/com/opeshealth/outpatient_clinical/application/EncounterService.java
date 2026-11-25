@@ -131,11 +131,16 @@ public class EncounterService {
         return new ConsultationRef(e.id(), e.facilityId(), e.patientId());
     }
 
+    private com.opeshealth.platform.application.access.ClinicalAccessPolicy access = com.opeshealth.platform.application.access.ClinicalAccessPolicy.ROUTINE_ONLY;
+    public EncounterService withClinicalAccess(com.opeshealth.platform.application.access.ClinicalAccessPolicy p) { this.access = java.util.Objects.requireNonNull(p, "access"); return this; }
+
+    /** feat/rbac-tightening: routine clinical readers (TriageService.CLINICAL_READ_ROLES); an admin only with an active break-glass session for the encounter's patient. */
     public Encounter get(TenantContext ctx, String id) {
-        requireRole(ctx, TriageService.READ_ROLES);
+        var a = access.gate(ctx, TriageService.CLINICAL_READ_ROLES, () -> new OutpatientException(OutpatientException.Kind.FORBIDDEN, "role not permitted"));
         return tx.execute(ctx, () -> {
             Encounter e = repo.findEncounter(ctx.tenantId(), id).orElseThrow(() -> new OutpatientException(Kind.NOT_FOUND, "encounter not found"));
             if (!ctx.canAccessFacility(e.facilityId())) throw new OutpatientException(Kind.FACILITY_FORBIDDEN, "facility not allowed");
+            access.check(ctx, a, e.patientId(), e.facilityId(), "encounter", e.id());
             if (controlsOn(ctx)) controls.logView(ctx, e.facilityId(), e.patientId(), "encounter", e.id());   // D1073
             return e;
         });
@@ -147,7 +152,7 @@ public class EncounterService {
      * The encounter (or patient) must be in a facility the caller may access.
      */
     public java.util.Map<String, Object> fhirBundle(TenantContext ctx, String encounterId, String patientId) {
-        requireRole(ctx, TriageService.READ_ROLES);
+        var a = access.gate(ctx, TriageService.CLINICAL_READ_ROLES, () -> new OutpatientException(OutpatientException.Kind.FORBIDDEN, "role not permitted"));
         boolean byEnc = encounterId != null && !encounterId.isBlank(), byPat = patientId != null && !patientId.isBlank();
         if (byEnc == byPat) throw new OutpatientException(Kind.INVALID, "exactly one of encounterId or patientId is required");
         return tx.execute(ctx, () -> {
@@ -159,6 +164,7 @@ public class EncounterService {
                 pid = e.patientId();
             }
             var d = patients.demographics(ctx, pid).orElseThrow(() -> new OutpatientException(Kind.NOT_FOUND, "patient not found"));
+            access.check(ctx, a, pid, e == null ? null : e.facilityId(), "fhir_bundle", e == null ? pid : e.id());
             if (controlsOn(ctx)) controls.logView(ctx, e == null ? null : e.facilityId(), pid, "fhir_bundle", encounterId);   // D1073
             return com.opeshealth.outpatient_clinical.domain.FhirBundle.build(new com.opeshealth.outpatient_clinical.domain.FhirBundle.Demographics(d.id(), d.clinicNumber(),
                     d.nationalHealthId(), d.fullName(), d.ageYears(), d.gender(), d.phone(), d.village(), d.region(), d.healthDistrict()), e, java.time.Instant.now(clock));
@@ -166,10 +172,11 @@ public class EncounterService {
     }
 
     public Page<Encounter> listForPatient(TenantContext ctx, String patientId, String cursor, int limit) {
-        requireRole(ctx, TriageService.READ_ROLES);
+        var a = access.gate(ctx, TriageService.CLINICAL_READ_ROLES, () -> new OutpatientException(OutpatientException.Kind.FORBIDDEN, "role not permitted"));
         int l = Math.max(1, Math.min(limit, 200));
         return tx.execute(ctx, () -> {
             var pt = patients.find(ctx, patientId).orElseThrow(() -> new OutpatientException(Kind.NOT_FOUND, "patient not found"));
+            access.check(ctx, a, pt.id(), pt.facilityId(), "encounter_list", pt.id());
             if (controlsOn(ctx)) controls.logView(ctx, pt.facilityId(), pt.id(), "encounter_list", null);   // D1073
             return repo.encountersOfPatient(ctx.tenantId(), patientId, ctx.allowedFacilityIds(), cursor, l);
         });

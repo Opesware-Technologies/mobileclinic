@@ -22,7 +22,7 @@ import java.util.regex.Pattern;
  */
 public class ProductIdentifierService {
     public static final Set<String> WRITE_ROLES = Set.of("admin", "pharmacist");
-    public static final Set<String> READ_ROLES = Set.of("admin", "clinician", "triage_nurse", "pharmacist");
+    public static final Set<String> READ_ROLES = Set.of("admin", "clinician", "triage_nurse", "ward_nurse", "pharmacist");
     public static final Set<String> KINDS = Set.of("barcode", "atc", "snomed");
     private static final Pattern BARCODE = Pattern.compile("[A-Za-z0-9\\-./+%$ ]{4,64}");
     private static final Pattern ATC = Pattern.compile("[A-Z]\\d{2}([A-Z]([A-Z](\\d{2})?)?)?");

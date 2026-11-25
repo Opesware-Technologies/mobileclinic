@@ -58,6 +58,13 @@ public class LabWorkflowService {
         gates.require(ctx, W3Gate.LAB_RELEASE_WORKFLOW);
     }
 
+    /** feat/rbac-tightening: the reader check through the clinical access policy (admin only via break-glass), then the tenant gate. */
+    private com.opeshealth.platform.application.access.ClinicalAccessPolicy.Access readerAccess(TenantContext ctx) {
+        var a = labs.clinicalAccess().gate(ctx, LabService.LAB_READ_ROLES, () -> new DiagnosticsException(DiagnosticsException.Kind.FORBIDDEN, "role not permitted"));
+        gates.require(ctx, W3Gate.LAB_RELEASE_WORKFLOW);
+        return a;
+    }
+
     public void requireReader(TenantContext ctx) {
         requireRole(ctx, LabService.LAB_READ_ROLES);
         gates.require(ctx, W3Gate.LAB_RELEASE_WORKFLOW);
@@ -124,8 +131,8 @@ public class LabWorkflowService {
     }
 
     public List<ResultVersion> versions(TenantContext ctx, String id) {
-        requireReader(ctx);
-        return tx.execute(ctx, () -> { load(ctx, id, false); return w3.versions(ctx.tenantId(), id); });
+        var a = readerAccess(ctx);
+        return tx.execute(ctx, () -> { LabOrder o = load(ctx, id, false); labs.clinicalAccess().check(ctx, a, o.patientId(), o.facilityId(), "lab_result_versions", o.id()); return w3.versions(ctx.tenantId(), id); });
     }
 
     public Escalation escalate(TenantContext ctx, String id, EscalationInput in, String idempotencyKey) {
@@ -163,14 +170,15 @@ public class LabWorkflowService {
     }
 
     public List<Escalation> escalations(TenantContext ctx, String id) {
-        requireReader(ctx);
-        return tx.execute(ctx, () -> { load(ctx, id, false); return w3.escalations(ctx.tenantId(), id); });
+        var a = readerAccess(ctx);
+        return tx.execute(ctx, () -> { LabOrder o = load(ctx, id, false); labs.clinicalAccess().check(ctx, a, o.patientId(), o.facilityId(), "lab_critical_escalations", o.id()); return w3.escalations(ctx.tenantId(), id); });
     }
 
     public WorkflowState state(TenantContext ctx, String id) {
-        requireReader(ctx);
+        var a = readerAccess(ctx);
         return tx.execute(ctx, () -> {
             LabOrder o = load(ctx, id, false);
+            labs.clinicalAccess().check(ctx, a, o.patientId(), o.facilityId(), "lab_workflow", o.id());
             var versions = w3.versions(ctx.tenantId(), id);
             boolean critical = versions.isEmpty() ? o.hasCritical() : versions.get(versions.size() - 1).hasCritical();
             boolean ack = w3.escalations(ctx.tenantId(), id).stream().anyMatch(Escalation::readBackConfirmed);

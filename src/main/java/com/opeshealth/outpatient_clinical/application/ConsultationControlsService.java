@@ -31,6 +31,10 @@ public class ConsultationControlsService {
     public static final Set<String> NURSING_ROLES = Set.of("clinician", "triage_nurse");
     public static final Set<String> READ_ROLES = Set.of("admin", "clinician", "saas_admin");
     public static final Set<String> LOG_ROLES = Set.of("admin");
+    /** feat/rbac-tightening: routine readers of addenda and signatures (READ_ROLES without admin; an admin goes through the break-glass policy). */
+    public static final Set<String> CLINICAL_READ_ROLES = Set.of("clinician", "saas_admin");
+    private com.opeshealth.platform.application.access.ClinicalAccessPolicy access = com.opeshealth.platform.application.access.ClinicalAccessPolicy.ROUTINE_ONLY;
+    public ConsultationControlsService withClinicalAccess(com.opeshealth.platform.application.access.ClinicalAccessPolicy p) { this.access = java.util.Objects.requireNonNull(p, "access"); return this; }
 
     private final TenantScopedTransactions tx;
     private final OutpatientRepository repo;
@@ -98,18 +102,22 @@ public class ConsultationControlsService {
 
     /** The addenda of a note, oldest first; reading them is a view of clinical information and is logged. */
     public List<Addendum> addenda(TenantContext ctx, String encounterId) {
-        requireWriter(ctx, READ_ROLES);
+        var a = access.gate(ctx, CLINICAL_READ_ROLES, () -> new OutpatientException(OutpatientException.Kind.FORBIDDEN, "role not permitted"));
+        gates.require(ctx, W3Gate.CONSULTATION_RECORD_CONTROLS);
         return tx.execute(ctx, () -> {
             Encounter e = loadEncounter(ctx, encounterId);
+            access.check(ctx, a, e.patientId(), e.facilityId(), "encounter_addendum", e.id());
             log(ctx, e.facilityId(), e.patientId(), "encounter_addendum", encounterId, "view");
             return w3.addenda(ctx.tenantId(), encounterId);
         });
     }
 
     public Signature signature(TenantContext ctx, String encounterId) {
-        requireWriter(ctx, READ_ROLES);
+        var a = access.gate(ctx, CLINICAL_READ_ROLES, () -> new OutpatientException(OutpatientException.Kind.FORBIDDEN, "role not permitted"));
+        gates.require(ctx, W3Gate.CONSULTATION_RECORD_CONTROLS);
         return tx.execute(ctx, () -> {
             Encounter e = loadEncounter(ctx, encounterId);
+            access.check(ctx, a, e.patientId(), e.facilityId(), "encounter_signature", e.id());
             log(ctx, e.facilityId(), e.patientId(), "encounter", encounterId, "view");
             return w3.signature(ctx.tenantId(), encounterId).orElseThrow(() -> new OutpatientException(Kind.NOT_FOUND, "the note was recorded before the controls were switched on and has no signature record"));
         });

@@ -22,8 +22,9 @@ import org.springframework.jdbc.core.JdbcTemplate;
 @ConditionalOnProperty(name = "opes.api.v1.enabled", havingValue = "true")
 public class PractitionerConfig {
     @Bean
-    PractitionerService practitionerService(TenantScopedTransactions tx, JdbcTemplate jdbc, OutpatientEvents events, IdempotencyKeys idem, AuditRecorder audit, Clock clock) {
-        return new PractitionerService(tx, new JdbcPractitionerReadModel(jdbc), events, idem, audit, clock);
+    PractitionerService practitionerService(TenantScopedTransactions tx, JdbcTemplate jdbc, OutpatientEvents events, IdempotencyKeys idem, AuditRecorder audit, Clock clock,
+                                            com.opeshealth.platform.application.access.ClinicalAccessPolicy access) {
+        return new PractitionerService(tx, new JdbcPractitionerReadModel(jdbc), events, idem, audit, clock).withClinicalAccess(access);
     }
 
     @Bean

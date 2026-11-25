@@ -42,7 +42,9 @@ public final class AuditEntries {
             "CREATE_PAYROLL_RUN", "SUBMIT_PAYROLL_RUN", "APPROVE_PAYROLL_RUN", "REJECT_PAYROLL_RUN", "PAY_PAYROLL_RUN", "ADD_PAYROLL_ADJUSTMENT", "REMOVE_PAYROLL_ADJUSTMENT",
             // V60591: staff self-service on the roster (My shifts); not in the TypeScript list
             "CLOCK_IN_SHIFT", "CLOCK_OUT_SHIFT", "REQUEST_SHIFT_SWAP", "RESPOND_SHIFT_SWAP", "APPROVE_SHIFT_SWAP", "REJECT_SHIFT_SWAP", "CANCEL_SHIFT_SWAP",
-            "REQUEST_TIME_OFF", "DECIDE_TIME_OFF", "CANCEL_TIME_OFF", "RECORD_UNAVAILABILITY", "WITHDRAW_UNAVAILABILITY");
+            "REQUEST_TIME_OFF", "DECIDE_TIME_OFF", "CANCEL_TIME_OFF", "RECORD_UNAVAILABILITY", "WITHDRAW_UNAVAILABILITY",
+            // V60710 (feat/rbac-tightening): the generic admin break-glass session (same name as feat/audit-trail V60640); not in the TypeScript list
+            "BREAK_GLASS_ACCESS");
 
     /** TypeScript PlatformGlobalAuditEntry.actionType, verbatim. */
     public static final Set<String> PLATFORM_ACTIONS = Set.of(

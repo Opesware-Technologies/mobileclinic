@@ -64,8 +64,9 @@ public class OutpatientConfig {
 
     @Bean
     com.opeshealth.outpatient_clinical.application.ConsultationControlsService consultationControlsService(TenantScopedTransactions tx, OutpatientRepository repo,
-            com.opeshealth.outpatient_clinical.application.W3OutpatientRepository w3, IdempotencyKeys idem, Clock clock) {
-        return new com.opeshealth.outpatient_clinical.application.ConsultationControlsService(tx, repo, w3, idem, w3Gates, clock).withAudit(auditRecorder);
+            com.opeshealth.outpatient_clinical.application.W3OutpatientRepository w3, IdempotencyKeys idem, Clock clock,
+            com.opeshealth.platform.application.access.ClinicalAccessPolicy access) {
+        return new com.opeshealth.outpatient_clinical.application.ConsultationControlsService(tx, repo, w3, idem, w3Gates, clock).withAudit(auditRecorder).withClinicalAccess(access);
     }
 
     /** The triage score as configurable, versioned data (D1200). */
@@ -78,17 +79,19 @@ public class OutpatientConfig {
     @Bean
     TriageService triageService(TenantScopedTransactions tx, OutpatientRepository repo, PatientDirectory dir, OutpatientEvents events, IdempotencyKeys idem, Clock clock,
             com.opeshealth.platform.application.ClinicalGates gates, org.springframework.beans.factory.ObjectProvider<com.opeshealth.platform.application.RulePolicies> policies,
-            org.springframework.beans.factory.ObjectProvider<com.opeshealth.inpatient_acute.application.News2Service> news2) {
+            org.springframework.beans.factory.ObjectProvider<com.opeshealth.inpatient_acute.application.News2Service> news2,
+            com.opeshealth.platform.application.access.ClinicalAccessPolicy access) {
         var n2 = news2.getIfAvailable();                                  // C-10: NEWS2 on every triage vitals save (inpatient-acute's rule policy, gate and escalation levels)
-        return new TriageService(tx, repo, dir, events, idem, clock).withAudit(auditRecorder).withGates(gates)
+        return new TriageService(tx, repo, dir, events, idem, clock).withAudit(auditRecorder).withGates(gates).withClinicalAccess(access)
                 .withRulePolicies(policies.getIfAvailable(() -> com.opeshealth.platform.application.RulePolicies.LEGACY))
                 .withEarlyWarning(n2 == null ? com.opeshealth.outpatient_clinical.application.EarlyWarningScores.NONE : new News2EarlyWarningScores(n2));
     }
 
     @Bean
     EncounterService encounterService(TenantScopedTransactions tx, OutpatientRepository repo, PatientDirectory dir, OutpatientEvents events, IdempotencyKeys idem, Clock clock,
-                                      com.opeshealth.outpatient_clinical.application.ConsultationControlsService controls) {
-        return new EncounterService(tx, repo, dir, events, idem, clock).withAudit(auditRecorder).withControls(controls);
+                                      com.opeshealth.outpatient_clinical.application.ConsultationControlsService controls,
+                                      com.opeshealth.platform.application.access.ClinicalAccessPolicy access) {
+        return new EncounterService(tx, repo, dir, events, idem, clock).withAudit(auditRecorder).withControls(controls).withClinicalAccess(access);
     }
 
     @Bean ConsultRepository consultRepository(JdbcTemplate jdbc) { return new JdbcConsultRepository(jdbc); }

@@ -33,9 +33,14 @@ import java.util.UUID;
  * time of acknowledgement ({@link ResultLoopService}) may acknowledge; anyone else gets 403. The capacity is stored with the acknowledgement.
  */
 public class PractitionerService {
-    public static final Set<String> DASHBOARD_ROLES = Set.of("admin", "clinician", "triage_nurse", "pharmacist", "lab_technician");
+    public static final Set<String> DASHBOARD_ROLES = Set.of("admin", "clinician", "triage_nurse", "ward_nurse", "pharmacist", "lab_technician");   // feat/rbac-tightening: + ward_nurse
     public static final Set<String> ACK_ROLES = Set.of("clinician");
     public static final Set<String> ACK_READ_ROLES = Set.of("admin", "clinician");
+    /** feat/rbac-tightening: reading a result's acknowledgements / closed loop is clinical content: clinician routinely, an admin only via break-glass. */
+    public static final Set<String> RESULT_READ_ROLES = Set.of("clinician");
+    private com.opeshealth.platform.application.access.ClinicalAccessPolicy access = com.opeshealth.platform.application.access.ClinicalAccessPolicy.ROUTINE_ONLY;
+    public PractitionerService withClinicalAccess(com.opeshealth.platform.application.access.ClinicalAccessPolicy p) { this.access = java.util.Objects.requireNonNull(p, "access"); return this; }
+    public com.opeshealth.platform.application.access.ClinicalAccessPolicy clinicalAccess() { return access; }
 
     public enum TileStatus { OK, NOT_CONFIGURED, NOT_AVAILABLE;
         public String db() { return name().toLowerCase(); } }
@@ -63,7 +68,7 @@ public class PractitionerService {
         Scope scope = facilityId != null ? new Scope(Set.of(facilityId), true) : new Scope(ctx.allowedFacilityIds(), false);
         boolean admin = ctx.hasRole("admin");
         List<String> roles = new ArrayList<>();
-        for (String r : List.of("triage_nurse", "clinician", "pharmacist", "lab_technician")) if (admin || ctx.hasRole(r)) roles.add(r);
+        for (String r : List.of("triage_nurse", "ward_nurse", "clinician", "pharmacist", "lab_technician")) if (admin || ctx.hasRole(r)) roles.add(r);
         Instant now = now();
         String t = ctx.tenantId();
         return tx.execute(ctx, () -> {
@@ -74,6 +79,17 @@ public class PractitionerService {
                     case "triage_nurse" -> {
                         put(tiles, ok("queue_waiting", role, read.queueTickets(t, scope, "waiting")));
                         put(tiles, ok("worklist_triage_open", role, read.openWorklist(t, scope, "triage", Set.of())));
+                        if (window == null) {
+                            put(tiles, new Tile("emar_doses_due", role, null, TileStatus.NOT_CONFIGURED, "The clinic has not configured its eMAR administration window"));
+                            put(tiles, new Tile("emar_doses_overdue", role, null, TileStatus.NOT_CONFIGURED, "The clinic has not configured its eMAR administration window"));
+                        } else {
+                            Instant edge = now.minus(window, ChronoUnit.MINUTES);
+                            put(tiles, ok("emar_doses_due", role, read.scheduledDoses(t, scope, edge, now.plus(window, ChronoUnit.MINUTES))));
+                            put(tiles, ok("emar_doses_overdue", role, read.scheduledDoses(t, scope, null, edge)));
+                        }
+                        put(tiles, new Tile("early_warning_alerts", role, null, TileStatus.NOT_AVAILABLE, "NEWS2 is stored with each triage vitals set, but the clinic has not defined the window an alert stays open, so there is no alert count"));
+                    }
+                    case "ward_nurse" -> {   // feat/rbac-tightening: the ward tiles of the nurse (eMAR due/overdue, NEWS2), never the triage queue
                         if (window == null) {
                             put(tiles, new Tile("emar_doses_due", role, null, TileStatus.NOT_CONFIGURED, "The clinic has not configured its eMAR administration window"));
                             put(tiles, new Tile("emar_doses_overdue", role, null, TileStatus.NOT_CONFIGURED, "The clinic has not configured its eMAR administration window"));
@@ -142,8 +158,8 @@ public class PractitionerService {
     }
 
     public List<Acknowledgement> acknowledgements(TenantContext ctx, String labOrderId) {
-        requireRole(ctx, ACK_READ_ROLES);
-        return tx.execute(ctx, () -> read.acknowledgements(ctx.tenantId(), loadOrder(ctx, labOrderId).id()));
+        var a = access.gate(ctx, RESULT_READ_ROLES, () -> new Failure(Kind.FORBIDDEN, "role not permitted"));
+        return tx.execute(ctx, () -> { var lo = loadOrder(ctx, labOrderId); access.check(ctx, a, lo.patientId(), lo.facilityId(), "lab_result_acknowledgements", lo.id()); return read.acknowledgements(ctx.tenantId(), lo.id()); });
     }
 
     /** "ordering", "covering", "delegate" or null when the actor may not acknowledge. Runs inside the tenant transaction. */

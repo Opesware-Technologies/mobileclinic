@@ -216,7 +216,7 @@ class MobilePractitionerGapsTest {
         assertThat(practitioner.dashboard(ctx("ten_mp1", "lab_technician", "f1"), null).tiles()).anyMatch(t -> t.key().equals("lab_orders_stat_open") && t.count() == 1);
         assertThat(fail(() -> practitioner.dashboard(nurse, "f2"))).isEqualTo(Kind.FACILITY_FORBIDDEN);
         assertThat(fail(() -> practitioner.dashboard(ctx("ten_mp1", "cashier", "f1"), null))).isEqualTo(Kind.FORBIDDEN);
-        assertThat(practitioner.dashboard(ctx("ten_mp1", "admin", "*"), null).roles()).containsExactly("triage_nurse", "clinician", "pharmacist", "lab_technician");
+        assertThat(practitioner.dashboard(ctx("ten_mp1", "admin", "*"), null).roles()).containsExactly("triage_nurse", "ward_nurse", "clinician", "pharmacist", "lab_technician");
 
         var doc = ctx("ten_mp1", "clinician", "f1");
         assertThat(critical(doc)).isEqualTo(1);   // tenant 2's critical result is never counted
@@ -231,7 +231,9 @@ class MobilePractitionerGapsTest {
         assertThat(fail(() -> practitioner.acknowledge(doc, "mp-lo-crit", "1", "mp-ack-1", "Other"))).isEqualTo(Kind.IDEMPOTENCY_CONFLICT);
         assertThat(fail(() -> practitioner.acknowledge(doc, "mp-lo-crit", "1", "mp-ack-2", null))).isEqualTo(Kind.STATE_CONFLICT);
         assertThat(critical(doc)).isZero();
-        assertThat(practitioner.acknowledgements(ctx("ten_mp1", "admin", "*"), "mp-lo-crit")).hasSize(1);
+        assertThat(practitioner.acknowledgements(doc, "mp-lo-crit")).hasSize(1);
+        assertThatThrownBy(() -> practitioner.acknowledgements(ctx("ten_mp1", "admin", "*"), "mp-lo-crit"))   // feat/rbac-tightening: an admin only through break-glass
+                .isInstanceOf(com.opeshealth.platform.application.access.ClinicalAccessDeniedException.class);
         assertThat(fail(() -> practitioner.acknowledgements(nurse, "mp-lo-crit"))).isEqualTo(Kind.FORBIDDEN);
         assertThat(AUDIT).anyMatch(x -> x.startsWith("UPDATE_LAB_ORDER|mp-lo-crit"));
         assertThat(tx.execute(doc, () -> app.queryForObject("select count(*) from platform.outbox_events where aggregate_id = ? and event_type = 'outpatient_clinical.result_acknowledgement.recorded'",

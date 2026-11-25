@@ -197,7 +197,9 @@ class OutpatientServicesTest {
             assertThatThrownBy(() -> triage.record(ctx("ten_o3", role, "*"), triageIn(p.id(), "x", 3, null), null)).as(role)
                     .isInstanceOfSatisfying(OutpatientException.class, e -> assertThat(e.kind()).isEqualTo(Kind.FORBIDDEN));
         }
-        assertThat(triage.queue(ctx("ten_o3", "admin", "*"), "", null, 10)).isNotNull();                     // admins can read
+        assertThat(triage.queue(ctx("ten_o3", "clinician", "*"), "", null, 10)).isNotNull();
+        assertThatThrownBy(() -> triage.queue(ctx("ten_o3", "admin", "*"), "", null, 10))   // feat/rbac-tightening: an admin never lists triage notes
+                .isInstanceOf(com.opeshealth.platform.application.access.ClinicalAccessDeniedException.class);
         assertThatThrownBy(() -> triage.queue(ctx("ten_o3", "patient", "*"), "", null, 10)).isInstanceOf(OutpatientException.class);
         assertThat(count(c, "select count(*) from outpatient_clinical.preconsult")).isZero();                // nothing was written by any rejected call
     }

@@ -34,7 +34,7 @@ public class PayConfigService {
     public static final Set<String> WRITE_ROLES = Set.of("admin", "hr_payroll");
     public static final Set<String> READ_ROLES = WRITE_ROLES;
     /** Every staff login role: the employee reads their OWN record through {@link #me}; the link between login and employee decides which one. */
-    public static final Set<String> SELF_ROLES = Set.of("admin", "hr_payroll", "clinician", "triage_nurse", "pharmacist", "cashier", "lab_technician", "radiographer");
+    public static final Set<String> SELF_ROLES = Set.of("admin", "hr_payroll", "clinician", "triage_nurse", "ward_nurse", "pharmacist", "cashier", "lab_technician", "radiographer");
     public static final int MAX_ROWS = 2000;
     public static final int MAX_REJECTS = 100;
     public static final String EXPORT_HEADER = "employeeNumber,fullName,effectiveFrom,gradeCode,baseSalaryXaf,onCallAllowanceXaf,clinicalRiskAllowanceXaf,transportHousingAllowanceXaf,otherAllowancesXaf,bonusXaf,fixedDeductionsXaf,overtimeRatePerHourXaf,note";

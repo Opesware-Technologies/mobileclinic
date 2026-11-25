@@ -2006,6 +2006,16 @@
         "eventType": "platform.facility.services_changed",
         "aggregateType": "facility",
         "schemaVersion": 1
+      },
+      {
+        "eventType": "platform.break_glass.started",
+        "aggregateType": "break_glass_session",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "platform.break_glass.settings_changed",
+        "aggregateType": "break_glass_session",
+        "schemaVersion": 1
       }
     ]
   }

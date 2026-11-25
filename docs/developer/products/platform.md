@@ -1,6 +1,6 @@
 # Platform
 
-Product slug: `platform`. 171 operations.
+Product slug: `platform`. 175 operations.
 
 | Method | Path | Operation |
 |---|---|---|
@@ -63,6 +63,10 @@ Product slug: `platform`. 171 operations.
 | POST | `/api/v1/platform/api-keys/{id}/rotate` | rotateApiKey |
 | GET | `/api/v1/platform/api-usage` | getApiUsage |
 | GET | `/api/v1/platform/billing-standing` | getBillingStanding |
+| GET | `/api/v1/platform/break-glass-sessions` | listBreakGlassSessions |
+| POST | `/api/v1/platform/break-glass-sessions` | startBreakGlassSession |
+| GET | `/api/v1/platform/break-glass-settings` | getBreakGlassSettings |
+| PUT | `/api/v1/platform/break-glass-settings` | setBreakGlassSettings |
 | GET | `/api/v1/platform/clinical-gates` | listClinicalGates |
 | PUT | `/api/v1/platform/clinical-gates` | setClinicalGate |
 | GET | `/api/v1/platform/clinical-gates/history` | listClinicalGateHistory |
@@ -1559,6 +1563,94 @@ Roles: admin, saas_admin, clinician. The caller's own organisation's platform bi
 |---|---|---|
 | 200 | Standing | BillingStanding |
 | 403 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/platform/break-glass-sessions`
+
+Operation: `listBreakGlassSessions`  
+Tag: platform
+
+Roles: admin. Every break-glass session of the tenant, newest first (oversight). Append-only.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `cursor` | query | no | string |
+| `limit` | query | no | integer |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Page | BreakGlassSessionPage |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/platform/break-glass-sessions`
+
+Operation: `startBreakGlassSession`  
+Tag: platform
+
+Roles: admin. Opens a short break-glass session for ONE patient (default 60 minutes, verification required - set per facility). While it is active the clinical endpoints (encounters and notes, eMAR, lab and imaging results, the patient's clinical record, clinical messaging content) accept this admin for that patient only; every such read is written to the sensitive-read log. Audited BREAK_GLASS_ACCESS; the facility's other admins are alerted (staff notification access.break_glass_opened). Idempotent on the key.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `Idempotency-Key` | header | yes | string |
+
+Request body: `BreakGlassSessionRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `patientId` | string | yes |
+| `purposeCode` | string | yes |
+| `purposeText` | string | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 201 | Session opened | BreakGlassSession |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/platform/break-glass-settings`
+
+Operation: `getBreakGlassSettings`  
+Tag: platform
+
+Roles: admin. Session length and purpose codes (built-in generic placeholders until the tenant saves its own; verification required - set per facility).
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Settings | BreakGlassSettings |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `PUT /api/v1/platform/break-glass-settings`
+
+Operation: `setBreakGlassSettings`  
+Tag: platform
+
+Roles: admin. Changes the session length and/or replaces the purpose codes (codes left out are kept disabled). If-Match (0 = never saved), Idempotency-Key. Audited.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `If-Match` | header | yes | string |
+| `Idempotency-Key` | header | yes | string |
+
+Request body: `BreakGlassSettingsRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `purposes` | array of BreakGlassPurpose | no |
+| `sessionMinutes` | integer | no |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Saved | BreakGlassSettings |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
 | default | RFC 9457 problem details | ProblemDetail |
 
 ### `GET /api/v1/platform/clinical-gates`

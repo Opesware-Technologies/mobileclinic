@@ -197,7 +197,8 @@ class BillingServiceTest {
         var i = open("ten_b7", 1000, "k");
         assertThat(fail(() -> svc.createInvoice(ctx("ten_b7", "clinician", "f1"), inv("x", 0, 0, line("a", 1, 1)), "k1")).kind()).isEqualTo(Kind.FORBIDDEN);
         assertThat(fail(() -> svc.recordPayment(ctx("ten_b7", "clinician", "f1"), new PaymentInput(i.id(), 1, Method.CASH, null, null), "k2")).kind()).isEqualTo(Kind.FORBIDDEN);
-        assertThat(svc.getInvoice(ctx("ten_b7", "clinician", "f1"), i.id()).id()).isEqualTo(i.id());     // clinicians can read
+        assertThat(fail(() -> svc.getInvoice(ctx("ten_b7", "clinician", "f1"), i.id())).kind()).isEqualTo(Kind.FORBIDDEN);     // feat/rbac-tightening: clinicians no longer read invoices
+        assertThat(svc.getInvoice(ctx("ten_b7", "cashier", "f1"), i.id()).id()).isEqualTo(i.id());
         assertThat(fail(() -> svc.getInvoice(ctx("ten_b7", "nurse", "f1"), i.id())).kind()).isEqualTo(Kind.FORBIDDEN);
         var other = ctx("ten_b8", "admin", "f1");
         assertThat(svc.invoices(other, null, null, null, 10).items()).isEmpty();
@@ -231,7 +232,7 @@ class BillingServiceTest {
         var a = open("ten_b12", 1000, "k12a");
         open("ten_b12", 2000, "k12b");
         assertThat(svc.invoicesOfPatient(c, a.patientId(), null, 50).items()).extracting(Invoice::id).containsExactly(a.id());
-        assertThat(svc.invoicesOfPatient(ctx("ten_b12", "clinician", "f1"), a.patientId(), null, 50).items()).hasSize(1);
+        assertThat(fail(() -> svc.invoicesOfPatient(ctx("ten_b12", "clinician", "f1"), a.patientId(), null, 50)).kind()).isEqualTo(Kind.FORBIDDEN);   // feat/rbac-tightening
         assertThat(svc.invoicesOfPatient(ctx("ten_b12", "saas_admin", "f1"), a.patientId(), null, 50).items()).hasSize(1);
         // role check precedes everything, even for a missing patient
         for (String role : List.of("cashier", "patient")) {

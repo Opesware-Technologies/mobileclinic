@@ -7,8 +7,11 @@ import type { ApiClient } from '../api/client';
 
 const base = '/api/v1/patient-engagement/clinical-messaging';
 
-/** Server role set of clinical messaging (ClinicalMessagingService.STAFF_ROLES). */
-export const MESSAGING_ROLES: readonly string[] = ['admin', 'clinician', 'triage_nurse', 'pharmacist', 'lab_technician', 'radiographer', 'cashier'];
+/**
+ * Server role set of clinical messaging (ClinicalMessagingService.STAFF_ROLES). feat/rbac-tightening: no cashier (no billing-only channel exists) and no
+ * admin (an admin reads one patient's care-team conversation only through a break-glass session, not from this tab); + ward_nurse.
+ */
+export const MESSAGING_ROLES: readonly string[] = ['clinician', 'triage_nurse', 'ward_nurse', 'pharmacist', 'lab_technician', 'radiographer'];
 const e = encodeURIComponent;
 
 export type Priority = 'routine' | 'urgent' | 'stat';

@@ -31,7 +31,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
  * 'successful' without payment and provider transaction id. The provider HTTP calls run OUTSIDE database transactions.
  */
 public class CollectionService {
-    public static final Set<String> ROLES = Set.of("admin", "cashier");
+    public static final Set<String> ROLES = Set.of("admin", "cashier", "pharmacy_assistant");   // feat/rbac-tightening: + pharmacy_assistant, for a pharmacy sale only (BillingService.requirePharmacySale)
     public static final String SYSTEM_ACTOR = "system:payment-provider";
 
     public record Collection(String id, String facilityId, String invoiceId, String provider, long amount, String currency, String payerMasked, String status, String providerTransactionId,
@@ -93,6 +93,7 @@ public class CollectionService {
         if (ctx.roles().stream().noneMatch(ROLES::contains)) throw new RevenueException(Kind.FORBIDDEN, "role not permitted");
         return start(ctx, invoiceId, amount, providerName, payerMsisdn, key, () -> {}, false, inv -> {
             if (!ctx.canAccessFacility(inv.facilityId())) throw new RevenueException(Kind.FACILITY_FORBIDDEN, "facility not allowed");
+            BillingService.requirePharmacySale(ctx, inv);
         });
     }
 
@@ -221,6 +222,7 @@ public class CollectionService {
         return tx.execute(ctx, () -> {
             Collection c = find(ctx.tenantId(), id).orElseThrow(() -> new RevenueException(Kind.NOT_FOUND, "collection not found"));
             if (!ctx.canAccessFacility(c.facilityId())) throw new RevenueException(Kind.FACILITY_FORBIDDEN, "facility not allowed");
+            if (BillingService.pharmacyDeskOnly(ctx)) BillingService.requirePharmacySale(ctx, repo.findInvoice(ctx.tenantId(), c.invoiceId(), false).orElseThrow(() -> new RevenueException(Kind.NOT_FOUND, "collection not found")));
             return c;
         });
     }

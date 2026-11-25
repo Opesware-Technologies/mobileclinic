@@ -35,9 +35,11 @@ public class ClinicalMessagingConfig {
     @Bean
     ClinicalMessagingService clinicalMessagingService(TenantScopedTransactions tx, JdbcTemplate jdbc, SecureCommsRepository comms, @Qualifier("engagementPatientDirectory") PatientDirectory patients,
             QuotedItems quotes, IdempotencyKeys idem, Clock clock, ObjectProvider<AuditRecorder> audit, ObjectProvider<com.opeshealth.workforce.application.StaffDirectory> staff,
-            ObjectProvider<MessagingPorts.ChartFiling> chart, ObjectProvider<com.opeshealth.platform.application.push.StaffNotificationService> notifications) {
+            ObjectProvider<MessagingPorts.ChartFiling> chart, ObjectProvider<com.opeshealth.platform.application.push.StaffNotificationService> notifications,
+            ObjectProvider<com.opeshealth.platform.application.access.ClinicalAccessPolicy> access) {
         var svc = new ClinicalMessagingService(tx, new JdbcClinicalMessagingRepository(jdbc), comms, patients, quotes, idem, clock)
-                .withAudit(audit.getIfAvailable(() -> AuditRecorder.NONE)).withChart(chart.getIfAvailable());
+                .withAudit(audit.getIfAvailable(() -> AuditRecorder.NONE)).withChart(chart.getIfAvailable())
+                .withClinicalAccess(access.getIfAvailable(() -> com.opeshealth.platform.application.access.ClinicalAccessPolicy.ROUTINE_ONLY));
         var dir = staff.getIfAvailable();
         if (dir != null) svc.withStaff(new MessagingPorts.StaffLookup() {
             public List<MessagingPorts.StaffEntry> search(TenantContext ctx, String q, String d, String t, int l) {

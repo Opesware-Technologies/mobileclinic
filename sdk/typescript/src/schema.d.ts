@@ -13476,6 +13476,54 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/platform/break-glass-sessions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * listBreakGlassSessions
+         * @description Roles: admin. Every break-glass session of the tenant, newest first (oversight). Append-only.
+         */
+        get: operations["listBreakGlassSessions"];
+        put?: never;
+        /**
+         * startBreakGlassSession
+         * @description Roles: admin. Opens a short break-glass session for ONE patient (default 60 minutes, verification required - set per facility). While it is active the clinical endpoints (encounters and notes, eMAR, lab and imaging results, the patient's clinical record, clinical messaging content) accept this admin for that patient only; every such read is written to the sensitive-read log. Audited BREAK_GLASS_ACCESS; the facility's other admins are alerted (staff notification access.break_glass_opened). Idempotent on the key.
+         */
+        post: operations["startBreakGlassSession"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/break-glass-settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * getBreakGlassSettings
+         * @description Roles: admin. Session length and purpose codes (built-in generic placeholders until the tenant saves its own; verification required - set per facility).
+         */
+        get: operations["getBreakGlassSettings"];
+        /**
+         * setBreakGlassSettings
+         * @description Roles: admin. Changes the session length and/or replaces the purpose codes (codes left out are kept disabled). If-Match (0 = never saved), Idempotency-Key. Audited.
+         */
+        put: operations["setBreakGlassSettings"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/medical-waste/catalogue": {
         parameters: {
             query?: never;
@@ -36859,6 +36907,59 @@ export interface components {
             category: string;
             /** @description HIV and pregnancy record kinds are always audited and cannot be switched off */
             enabled: boolean;
+        };
+        BreakGlassSession: {
+            id: string;
+            patientId: string;
+            facilityId?: string | null;
+            actorId: string;
+            purposeCode: string;
+            purposeText: string;
+            /** Format: date-time */
+            startedAt: string;
+            /** Format: date-time */
+            expiresAt: string;
+            active: boolean;
+            /** @description Always 'verification required - set per facility': the session length is a configurable placeholder */
+            verification: string;
+        };
+        BreakGlassSessionPage: {
+            items: components["schemas"]["BreakGlassSession"][];
+            nextCursor?: string | null;
+        };
+        BreakGlassSessionRequest: {
+            patientId: string;
+            /** @description One of the tenant's enabled purpose codes (GET /platform/break-glass-settings) */
+            purposeCode: string;
+            /** @description The admin's own justification, at least 10 characters */
+            purposeText: string;
+        };
+        BreakGlassPurpose: {
+            code: string;
+            labelEn: string;
+            labelFr: string;
+            enabled: boolean;
+            sortOrder: number;
+        };
+        BreakGlassSettings: {
+            /** @description Default 60 (verification required - set per facility) */
+            sessionMinutes: number;
+            purposes: components["schemas"]["BreakGlassPurpose"][];
+            /** @description true: the tenant has saved no purpose codes yet and the built-in generic placeholders are shown */
+            defaults: boolean;
+            verification: string;
+            updatedBy?: string | null;
+            /** Format: date-time */
+            updatedAt?: string | null;
+            /**
+             * Format: int64
+             * @description 0 = never saved
+             */
+            version: number;
+        };
+        BreakGlassSettingsRequest: {
+            sessionMinutes?: number;
+            purposes?: components["schemas"]["BreakGlassPurpose"][];
         };
         RegisterField: {
             name: string;
@@ -67967,6 +68068,117 @@ export interface operations {
             400: components["responses"]["Problem"];
             403: components["responses"]["Problem"];
             409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    listBreakGlassSessions: {
+        parameters: {
+            query?: {
+                cursor?: components["parameters"]["Cursor"];
+                limit?: components["parameters"]["Limit"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Page */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BreakGlassSessionPage"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    startBreakGlassSession: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BreakGlassSessionRequest"];
+            };
+        };
+        responses: {
+            /** @description Session opened */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BreakGlassSession"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getBreakGlassSettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Settings */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BreakGlassSettings"];
+                };
+            };
+            403: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    setBreakGlassSettings: {
+        parameters: {
+            query?: never;
+            header: {
+                "If-Match": string;
+                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BreakGlassSettingsRequest"];
+            };
+        };
+        responses: {
+            /** @description Saved */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BreakGlassSettings"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            412: components["responses"]["Problem"];
             default: components["responses"]["Problem"];
         };
     };

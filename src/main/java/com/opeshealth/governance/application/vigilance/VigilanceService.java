@@ -29,7 +29,7 @@ import java.util.UUID;
  */
 public class VigilanceService {
     /** Placeholder roles (docs/CLINICAL_REVIEW_TODO.md). */
-    public static final Set<String> CREATE_ROLES = Set.of("admin", "clinician", "triage_nurse", "pharmacist");
+    public static final Set<String> CREATE_ROLES = Set.of("admin", "clinician", "triage_nurse", "ward_nurse", "pharmacist");
     public static final Set<String> READ_ROLES = Set.of("admin", "clinician", "pharmacist");
 
     private final TenantScopedTransactions tx;

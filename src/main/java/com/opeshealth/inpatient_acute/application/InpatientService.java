@@ -46,6 +46,11 @@ public class InpatientService {
     public static final Set<String> READ_ROLES = Set.of("admin", "clinician", "saas_admin");
     public static final Set<String> WORK_ROLES = Set.of("clinician", "admin");
     public static final Set<String> CONFIG_ROLES = Set.of("admin");
+    /** feat/rbac-tightening: bedside nursing notes are clinical content: routine readers without admin (an admin only via break-glass); written by a clinician only. */
+    public static final Set<String> NOTE_READ_ROLES = Set.of("clinician", "saas_admin");
+    public static final Set<String> NOTE_WRITE_ROLES = Set.of("clinician");
+    private com.opeshealth.platform.application.access.ClinicalAccessPolicy access = com.opeshealth.platform.application.access.ClinicalAccessPolicy.ROUTINE_ONLY;
+    public InpatientService withClinicalAccess(com.opeshealth.platform.application.access.ClinicalAccessPolicy p) { this.access = java.util.Objects.requireNonNull(p, "access"); return this; }
 
     public record AdmitInput(String patientId, String bedId, String wardId, String provisionalDiagnosis, String admittedBy) {}
     public record NoteInput(String admissionId, String nurseName, String vitalsJson, String observation, String interventions) {}
@@ -202,7 +207,7 @@ public class InpatientService {
 
     /** Notes are append-only. With an idempotency key (offline sync passes the sync record id) a retry returns the original note instead of appending a second one. */
     public NursingNote addNote(TenantContext ctx, NoteInput in, String idempotencyKey) {
-        requireRole(ctx, WORK_ROLES);
+        access.routineOnly(ctx, NOTE_WRITE_ROLES, () -> new InpatientException(InpatientException.Kind.FORBIDDEN, "role not permitted"));   // feat/rbac-tightening: a clinical write; break-glass never opens a write
         return tx.execute(ctx, () -> {
             String hash = null;
             if (idempotencyKey != null && idempotency != null) {
@@ -224,9 +229,10 @@ public class InpatientService {
     }
 
     public Page<NursingNote> notes(TenantContext ctx, String admissionId, String cursor, int limit) {
-        requireRole(ctx, READ_ROLES);
+        var a = access.gate(ctx, NOTE_READ_ROLES, () -> new InpatientException(InpatientException.Kind.FORBIDDEN, "role not permitted"));
         return tx.execute(ctx, () -> {
-            loadAdmission(ctx, admissionId, false);
+            Admission adm = loadAdmission(ctx, admissionId, false);
+            access.check(ctx, a, adm.patientId(), adm.facilityId(), "nursing_notes", adm.id());
             return repo.notes(ctx.tenantId(), admissionId, cursor, bounded(limit));
         });
     }

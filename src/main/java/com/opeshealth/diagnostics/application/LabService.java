@@ -50,13 +50,17 @@ public class LabService {
 
     public static final Set<String> READ_ROLES = Set.of("admin", "clinician", "saas_admin");
     public static final Set<String> ORDER_ROLES = Set.of("clinician");
-    public static final Set<String> WORK_ROLES = Set.of("clinician", "admin");
+    public static final Set<String> WORK_ROLES = Set.of("clinician");   // feat/rbac-tightening: admin removed (cancelling a lab order is a clinical act)
     /** The lab desk (D760): reads lab orders, updates the specimen and enters results; never orders, cancels or touches radiology. */
-    public static final Set<String> LAB_READ_ROLES = Set.of("admin", "clinician", "saas_admin", "lab_technician");
-    public static final Set<String> LAB_BENCH_ROLES = Set.of("clinician", "admin", "lab_technician");
+    /** feat/rbac-tightening: lab results are clinical content; no admin (an admin reads one patient's results only through break-glass). */
+    public static final Set<String> LAB_READ_ROLES = Set.of("clinician", "saas_admin", "lab_technician");
+    public static final Set<String> LAB_BENCH_ROLES = Set.of("clinician", "lab_technician");   // feat/rbac-tightening: admin removed
     /** The imaging desk (D760): reads radiology studies and records the report; never orders or touches the lab. */
-    public static final Set<String> IMAGING_READ_ROLES = Set.of("admin", "clinician", "saas_admin", "radiographer");
-    public static final Set<String> IMAGING_REPORT_ROLES = Set.of("clinician", "admin", "radiographer");
+    public static final Set<String> IMAGING_READ_ROLES = Set.of("clinician", "saas_admin", "radiographer");   // feat/rbac-tightening: admin only via break-glass
+    public static final Set<String> IMAGING_REPORT_ROLES = Set.of("clinician", "radiographer");   // feat/rbac-tightening: admin removed
+    private com.opeshealth.platform.application.access.ClinicalAccessPolicy access = com.opeshealth.platform.application.access.ClinicalAccessPolicy.ROUTINE_ONLY;
+    public LabService withClinicalAccess(com.opeshealth.platform.application.access.ClinicalAccessPolicy p) { this.access = java.util.Objects.requireNonNull(p, "access"); return this; }
+
     /** First accession sequence number: TypeScript numbered from 81 (array length 80 + 1). Configurable placeholder. */
     public static final long DEFAULT_ACCESSION_START = 81;
 
@@ -118,12 +122,25 @@ public class LabService {
     }
 
     public LabOrder get(TenantContext ctx, String id) {
-        requireRole(ctx, LAB_READ_ROLES);
-        return tx.execute(ctx, () -> load(ctx, id, false));
+        var a = access.gate(ctx, LAB_READ_ROLES, () -> new DiagnosticsException(DiagnosticsException.Kind.FORBIDDEN, "role not permitted"));
+        return tx.execute(ctx, () -> { LabOrder o = load(ctx, id, false); access.check(ctx, a, o.patientId(), o.facilityId(), "lab_order", o.id()); return o; });
+    }
+
+    /** The policy of this module for other diagnostics services (lab workflow reads). */
+    public com.opeshealth.platform.application.access.ClinicalAccessPolicy clinicalAccess() { return access; }
+
+    /** feat/rbac-tightening: one patient's list may be opened by break-glass (logged); a cross-patient list only by the routine readers. */
+    void patientScoped(TenantContext ctx, Set<String> roles, String patientId, String kind) {
+        if (patientId == null || patientId.isBlank()) { access.routineOnly(ctx, roles, () -> new DiagnosticsException(DiagnosticsException.Kind.FORBIDDEN, "role not permitted")); return; }
+        var a = access.gate(ctx, roles, () -> new DiagnosticsException(DiagnosticsException.Kind.FORBIDDEN, "role not permitted"));
+        if (a == com.opeshealth.platform.application.access.ClinicalAccessPolicy.Access.ROUTINE) return;
+        var pt = patients.find(ctx, patientId).orElseThrow(() -> new DiagnosticsException(Kind.NOT_FOUND, "patient not found"));
+        if (!ctx.canAccessFacility(pt.facilityId())) throw new DiagnosticsException(Kind.FACILITY_FORBIDDEN, "facility not allowed");
+        access.check(ctx, a, patientId, pt.facilityId(), kind, patientId);
     }
 
     public Page<LabOrder> list(TenantContext ctx, String patientId, LabOrder.Status status, LabOrder.Urgency urgency, String cursor, int limit) {
-        requireRole(ctx, LAB_READ_ROLES);
+        patientScoped(ctx, LAB_READ_ROLES, patientId, "lab_order_list");
         int l = Math.max(1, Math.min(limit, 200));
         return tx.execute(ctx, () -> repo.labs(ctx.tenantId(), patientId, status, urgency, ctx.allowedFacilityIds(), cursor, l));
     }

@@ -21,6 +21,7 @@
   "lab_technician",
   "pharmacist",
   "triage_nurse",
+  "ward_nurse",
   "cashier",
   "radiographer"
  ],
@@ -166,7 +167,8 @@
  "GET /api/v1/chart-tracking/charts": [
   "admin",
   "clinician",
-  "triage_nurse"
+  "triage_nurse",
+  "ward_nurse"
  ],
  "GET /api/v1/chart-tracking/charts/destruction-due": [
   "admin"
@@ -174,17 +176,20 @@
  "GET /api/v1/chart-tracking/charts/{id}": [
   "admin",
   "clinician",
-  "triage_nurse"
+  "triage_nurse",
+  "ward_nurse"
  ],
  "GET /api/v1/chart-tracking/charts/{id}/movements": [
   "admin",
   "clinician",
-  "triage_nurse"
+  "triage_nurse",
+  "ward_nurse"
  ],
  "GET /api/v1/chart-tracking/retention-rules": [
   "admin",
   "clinician",
-  "triage_nurse"
+  "triage_nurse",
+  "ward_nurse"
  ],
  "GET /api/v1/chw-mobile/catalogue-entries": [
   "saas_admin",
@@ -280,7 +285,8 @@
   "lab_technician",
   "pharmacist",
   "radiographer",
-  "triage_nurse"
+  "triage_nurse",
+  "ward_nurse"
  ],
  "GET /api/v1/clinical-reports/appointment-no-show": [
   "admin",
@@ -306,7 +312,8 @@
  "GET /api/v1/clinical-reports/inpatient-census": [
   "admin",
   "clinician",
-  "triage_nurse"
+  "triage_nurse",
+  "ward_nurse"
  ],
  "GET /api/v1/clinical-reports/lab-critical-notification": [
   "admin",
@@ -469,25 +476,21 @@
  ],
  "GET /api/v1/device-interop/imaging/study-references": [
   "saas_admin",
-  "admin",
   "clinician",
   "radiographer"
  ],
  "GET /api/v1/device-interop/imaging/study-references/{id}": [
   "saas_admin",
-  "admin",
   "clinician",
   "radiographer"
  ],
  "GET /api/v1/device-interop/imaging/study-references/{id}/dicomweb": [
   "saas_admin",
-  "admin",
   "clinician",
   "radiographer"
  ],
  "GET /api/v1/device-interop/imaging/study-references/{id}/fhir": [
   "saas_admin",
-  "admin",
   "clinician",
   "radiographer"
  ],
@@ -552,31 +555,26 @@
  ],
  "GET /api/v1/diagnostics/lab-orders": [
   "saas_admin",
-  "admin",
   "clinician",
   "lab_technician"
  ],
  "GET /api/v1/diagnostics/lab-orders/{id}": [
   "saas_admin",
-  "admin",
   "clinician",
   "lab_technician"
  ],
  "GET /api/v1/diagnostics/lab-orders/{id}/critical-escalations": [
   "saas_admin",
-  "admin",
   "clinician",
   "lab_technician"
  ],
  "GET /api/v1/diagnostics/lab-orders/{id}/versions": [
   "saas_admin",
-  "admin",
   "clinician",
   "lab_technician"
  ],
  "GET /api/v1/diagnostics/lab-orders/{id}/workflow": [
   "saas_admin",
-  "admin",
   "clinician",
   "lab_technician"
  ],
@@ -626,19 +624,16 @@
  ],
  "GET /api/v1/diagnostics/radiology-studies": [
   "saas_admin",
-  "admin",
   "clinician",
   "radiographer"
  ],
  "GET /api/v1/diagnostics/radiology-studies/{id}": [
   "saas_admin",
-  "admin",
   "clinician",
   "radiographer"
  ],
  "GET /api/v1/diagnostics/radiology-studies/{id}/provenance": [
   "saas_admin",
-  "admin",
   "clinician",
   "radiographer"
  ],
@@ -850,7 +845,8 @@
   "pharmacist",
   "radiographer",
   "saas_admin",
-  "triage_nurse"
+  "triage_nurse",
+  "ward_nurse"
  ],
  "GET /api/v1/governance/document-templates": [
   "saas_admin",
@@ -1065,7 +1061,8 @@
   "pharmacist",
   "cashier",
   "lab_technician",
-  "radiographer"
+  "radiographer",
+  "pharmacy_assistant"
  ],
  "GET /api/v1/hospital-operations/resources": [
   "saas_admin",
@@ -1085,7 +1082,8 @@
   "pharmacist",
   "cashier",
   "lab_technician",
-  "radiographer"
+  "radiographer",
+  "pharmacy_assistant"
  ],
  "GET /api/v1/housekeeping/catalogue-entries": [
   "saas_admin",
@@ -1171,7 +1169,8 @@
   "admin",
   "clinician",
   "saas_admin",
-  "triage_nurse"
+  "triage_nurse",
+  "ward_nurse"
  ],
  "GET /api/v1/inpatient-acute/admissions": [
   "saas_admin",
@@ -1184,27 +1183,28 @@
   "clinician"
  ],
  "GET /api/v1/inpatient-acute/admissions/{id}/discharge-summary": [
-  "admin",
   "clinician",
   "saas_admin",
-  "triage_nurse"
+  "triage_nurse",
+  "ward_nurse"
  ],
  "GET /api/v1/inpatient-acute/admissions/{id}/nursing-notes": [
   "saas_admin",
-  "admin",
   "clinician"
  ],
  "GET /api/v1/inpatient-acute/admissions/{id}/transfers": [
   "admin",
   "clinician",
   "saas_admin",
-  "triage_nurse"
+  "triage_nurse",
+  "ward_nurse"
  ],
  "GET /api/v1/inpatient-acute/bed-reservations": [
   "admin",
   "clinician",
   "saas_admin",
-  "triage_nurse"
+  "triage_nurse",
+  "ward_nurse"
  ],
  "GET /api/v1/inpatient-acute/beds": [
   "saas_admin",
@@ -1215,7 +1215,8 @@
   "admin",
   "clinician",
   "saas_admin",
-  "triage_nurse"
+  "triage_nurse",
+  "ward_nurse"
  ],
  "GET /api/v1/inpatient-acute/critical-care/form-records": [
   "admin",
@@ -1368,6 +1369,7 @@
   "admin",
   "clinician",
   "triage_nurse",
+  "ward_nurse",
   "pharmacist",
   "cashier",
   "lab_technician",
@@ -1377,6 +1379,7 @@
   "admin",
   "clinician",
   "triage_nurse",
+  "ward_nurse",
   "pharmacist",
   "cashier",
   "lab_technician",
@@ -1757,45 +1760,48 @@
   "clinician"
  ],
  "GET /api/v1/orders-medication/emar/administrations": [
-  "admin",
   "clinician",
-  "triage_nurse"
+  "triage_nurse",
+  "ward_nurse"
  ],
  "GET /api/v1/orders-medication/emar/administrations/{id}/receipt": [
-  "admin",
   "clinician",
-  "triage_nurse"
+  "triage_nurse",
+  "ward_nurse"
  ],
  "GET /api/v1/orders-medication/emar/administrations/{id}/safety-check": [
-  "admin",
   "clinician",
-  "triage_nurse"
+  "triage_nurse",
+  "ward_nurse"
  ],
  "GET /api/v1/orders-medication/emar/config": [
   "admin",
   "clinician",
-  "triage_nurse"
+  "triage_nurse",
+  "ward_nurse"
  ],
  "GET /api/v1/orders-medication/emar/high-alert-drugs": [
   "admin",
   "clinician",
-  "triage_nurse"
+  "triage_nurse",
+  "ward_nurse"
  ],
  "GET /api/v1/orders-medication/emar/orders": [
-  "admin",
   "clinician",
-  "triage_nurse"
+  "triage_nurse",
+  "ward_nurse"
  ],
  "GET /api/v1/orders-medication/emar/orders/{id}": [
-  "admin",
   "clinician",
-  "triage_nurse"
+  "triage_nurse",
+  "ward_nurse"
  ],
  "GET /api/v1/orders-medication/emar/product-barcodes": [
   "admin",
   "clinician",
   "pharmacist",
-  "triage_nurse"
+  "triage_nurse",
+  "ward_nurse"
  ],
  "GET /api/v1/orders-medication/medication-orders": [
   "saas_admin",
@@ -1851,13 +1857,15 @@
   "saas_admin",
   "admin",
   "clinician",
-  "pharmacist"
+  "pharmacist",
+  "pharmacy_assistant"
  ],
  "GET /api/v1/orders-medication/prescription-orders/{id}": [
   "saas_admin",
   "admin",
   "clinician",
-  "pharmacist"
+  "pharmacist",
+  "pharmacy_assistant"
  ],
  "GET /api/v1/orders-medication/prescription-orders/{id}/dispense-review": [
   "admin",
@@ -1868,7 +1876,8 @@
   "saas_admin",
   "admin",
   "clinician",
-  "pharmacist"
+  "pharmacist",
+  "pharmacy_assistant"
  ],
  "GET /api/v1/orders-medication/prescriptions": [
   "saas_admin",
@@ -1884,6 +1893,7 @@
   "admin",
   "clinician",
   "triage_nurse",
+  "ward_nurse",
   "pharmacist"
  ],
  "GET /api/v1/orders-medication/refill-requests": [
@@ -1909,39 +1919,46 @@
  "GET /api/v1/orders-medication/stock-lots": [
   "saas_admin",
   "admin",
-  "clinician"
+  "clinician",
+  "pharmacy_assistant"
  ],
  "GET /api/v1/orders-medication/stock-lots/{id}": [
   "saas_admin",
   "admin",
-  "clinician"
+  "clinician",
+  "pharmacy_assistant"
  ],
  "GET /api/v1/orders-medication/stock-lots/{id}/fefo-recommendation": [
   "saas_admin",
   "admin",
   "clinician",
-  "pharmacist"
+  "pharmacist",
+  "pharmacy_assistant"
  ],
  "GET /api/v1/orders-medication/stock-lots/{id}/movements": [
   "saas_admin",
   "admin",
-  "clinician"
+  "clinician",
+  "pharmacy_assistant"
  ],
  "GET /api/v1/orders-medication/stock-shortfalls": [
   "saas_admin",
   "admin",
-  "clinician"
+  "clinician",
+  "pharmacy_assistant"
  ],
  "GET /api/v1/orders-medication/stock-shortfalls/{id}": [
   "saas_admin",
   "admin",
   "clinician",
-  "pharmacist"
+  "pharmacist",
+  "pharmacy_assistant"
  ],
  "GET /api/v1/orders-medication/stock-summaries/{id}": [
   "saas_admin",
   "admin",
-  "clinician"
+  "clinician",
+  "pharmacy_assistant"
  ],
  "GET /api/v1/orders-medication/verbal-orders": [
   "saas_admin",
@@ -1986,21 +2003,17 @@
  ],
  "GET /api/v1/outpatient-clinical/encounters": [
   "saas_admin",
-  "admin",
   "clinician"
  ],
  "GET /api/v1/outpatient-clinical/encounters/{id}": [
   "saas_admin",
-  "admin",
   "clinician"
  ],
  "GET /api/v1/outpatient-clinical/encounters/{id}/addenda": [
-  "admin",
   "clinician",
   "saas_admin"
  ],
  "GET /api/v1/outpatient-clinical/encounters/{id}/signature": [
-  "admin",
   "clinician",
   "saas_admin"
  ],
@@ -2010,7 +2023,6 @@
  ],
  "GET /api/v1/outpatient-clinical/fhir-bundle": [
   "saas_admin",
-  "admin",
   "clinician"
  ],
  "GET /api/v1/outpatient-clinical/follow-ups": [
@@ -2025,18 +2037,18 @@
  ],
  "GET /api/v1/outpatient-clinical/handovers": [
   "clinician",
-  "triage_nurse"
+  "triage_nurse",
+  "ward_nurse"
  ],
  "GET /api/v1/outpatient-clinical/handovers/{id}": [
   "clinician",
-  "triage_nurse"
+  "triage_nurse",
+  "ward_nurse"
  ],
  "GET /api/v1/outpatient-clinical/lab-results/{labOrderId}/acknowledgements": [
-  "admin",
   "clinician"
  ],
  "GET /api/v1/outpatient-clinical/lab-results/{labOrderId}/loop": [
-  "admin",
   "clinician"
  ],
  "GET /api/v1/outpatient-clinical/patient-queue/board": [
@@ -2071,11 +2083,11 @@
  ],
  "GET /api/v1/outpatient-clinical/patients/{patientId}/progress-notes": [
   "clinician",
-  "triage_nurse"
+  "triage_nurse",
+  "ward_nurse"
  ],
  "GET /api/v1/outpatient-clinical/patients/{patientId}/vitals-history": [
   "saas_admin",
-  "admin",
   "clinician"
  ],
  "GET /api/v1/outpatient-clinical/portal/patients/{patientId}/appointments": [
@@ -2092,11 +2104,11 @@
   "clinician",
   "lab_technician",
   "pharmacist",
-  "triage_nurse"
+  "triage_nurse",
+  "ward_nurse"
  ],
  "GET /api/v1/outpatient-clinical/preconsults": [
   "saas_admin",
-  "admin",
   "clinician"
  ],
  "GET /api/v1/outpatient-clinical/record-access-log": [
@@ -2269,7 +2281,8 @@
   "lab_technician",
   "pharmacist",
   "radiographer",
-  "triage_nurse"
+  "triage_nurse",
+  "ward_nurse"
  ],
  "GET /api/v1/patient-access/patients": [
   "saas_admin",
@@ -2291,21 +2304,24 @@
   "clinician",
   "lab_technician",
   "pharmacist",
-  "triage_nurse"
+  "triage_nurse",
+  "ward_nurse"
  ],
  "GET /api/v1/patient-access/patients/{id}/emergency-contacts": [
   "admin",
   "clinician",
   "lab_technician",
   "pharmacist",
-  "triage_nurse"
+  "triage_nurse",
+  "ward_nurse"
  ],
  "GET /api/v1/patient-access/patients/{id}/precautions": [
   "admin",
   "clinician",
   "lab_technician",
   "pharmacist",
-  "triage_nurse"
+  "triage_nurse",
+  "ward_nurse"
  ],
  "GET /api/v1/patient-access/portal-links": [
   "admin"
@@ -2333,79 +2349,76 @@
   "clinician",
   "lab_technician",
   "pharmacist",
-  "triage_nurse"
+  "triage_nurse",
+  "ward_nurse"
  ],
  "GET /api/v1/patient-engagement/clinical-messaging/conversations": [
-  "admin",
-  "cashier",
   "clinician",
   "lab_technician",
   "pharmacist",
   "radiographer",
-  "triage_nurse"
+  "triage_nurse",
+  "ward_nurse"
  ],
  "GET /api/v1/patient-engagement/clinical-messaging/conversations/{id}": [
-  "admin",
-  "cashier",
   "clinician",
   "lab_technician",
   "pharmacist",
   "radiographer",
-  "triage_nurse"
+  "triage_nurse",
+  "ward_nurse"
  ],
  "GET /api/v1/patient-engagement/clinical-messaging/conversations/{id}/messages": [
-  "admin",
-  "cashier",
   "clinician",
   "lab_technician",
   "pharmacist",
   "radiographer",
-  "triage_nurse"
+  "triage_nurse",
+  "ward_nurse"
  ],
  "GET /api/v1/patient-engagement/clinical-messaging/directory": [
   "admin",
-  "cashier",
   "clinician",
   "lab_technician",
   "pharmacist",
   "radiographer",
-  "triage_nurse"
+  "triage_nurse",
+  "ward_nurse"
  ],
  "GET /api/v1/patient-engagement/clinical-messaging/item-types": [
   "admin",
-  "cashier",
   "clinician",
   "lab_technician",
   "pharmacist",
   "radiographer",
-  "triage_nurse"
+  "triage_nurse",
+  "ward_nurse"
  ],
  "GET /api/v1/patient-engagement/clinical-messaging/messages/{id}/items/{position}": [
-  "admin",
-  "cashier",
   "clinician",
   "lab_technician",
   "pharmacist",
   "radiographer",
-  "triage_nurse"
+  "triage_nurse",
+  "ward_nurse"
  ],
  "GET /api/v1/patient-engagement/clinical-messaging/on-call": [
   "admin",
-  "cashier",
   "clinician",
   "lab_technician",
   "pharmacist",
   "radiographer",
-  "triage_nurse"
+  "triage_nurse",
+  "ward_nurse"
  ],
  "GET /api/v1/patient-engagement/clinical-messaging/settings": [
   "admin",
-  "cashier",
   "clinician",
   "lab_technician",
   "pharmacist",
   "radiographer",
-  "triage_nurse"
+  "triage_nurse",
+  "ward_nurse"
  ],
  "GET /api/v1/patient-engagement/contact-opt-outs": [
   "admin",
@@ -2469,15 +2482,12 @@
   "clinician"
  ],
  "GET /api/v1/patient-engagement/secure-comms/threads": [
-  "admin",
   "clinician"
  ],
  "GET /api/v1/patient-engagement/secure-comms/threads/{id}": [
-  "admin",
   "clinician"
  ],
  "GET /api/v1/patient-engagement/secure-comms/threads/{id}/messages": [
-  "admin",
   "clinician"
  ],
  "GET /api/v1/patient-relations/catalogue-entries": [
@@ -2545,6 +2555,7 @@
   "fhir_partner",
   "platform_admin",
   "triage_nurse",
+  "ward_nurse",
   "pharmacist",
   "cashier",
   "lab_technician",
@@ -2560,6 +2571,12 @@
   "saas_admin",
   "admin",
   "clinician"
+ ],
+ "GET /api/v1/platform/break-glass-sessions": [
+  "admin"
+ ],
+ "GET /api/v1/platform/break-glass-settings": [
+  "admin"
  ],
  "GET /api/v1/platform/clinical-gates": [
   "saas_admin",
@@ -2655,6 +2672,7 @@
   "fhir_partner",
   "platform_admin",
   "triage_nurse",
+  "ward_nurse",
   "pharmacist",
   "cashier",
   "lab_technician",
@@ -2675,7 +2693,8 @@
   "radiographer",
   "research_officer",
   "saas_admin",
-  "triage_nurse"
+  "triage_nurse",
+  "ward_nurse"
  ],
  "GET /api/v1/platform/my-notifications": [
   "accountant",
@@ -2689,7 +2708,8 @@
   "radiographer",
   "research_officer",
   "saas_admin",
-  "triage_nurse"
+  "triage_nurse",
+  "ward_nurse"
  ],
  "GET /api/v1/platform/my-policy-acceptance": [
   "accountant",
@@ -2704,6 +2724,7 @@
   "research_officer",
   "saas_admin",
   "triage_nurse",
+  "ward_nurse",
   "patient"
  ],
  "GET /api/v1/platform/my-privacy-requests": [
@@ -2718,6 +2739,7 @@
   "lab_technician",
   "pharmacist",
   "triage_nurse",
+  "ward_nurse",
   "cashier",
   "radiographer"
  ],
@@ -2820,6 +2842,7 @@
   "fhir_partner",
   "platform_admin",
   "triage_nurse",
+  "ward_nurse",
   "pharmacist",
   "cashier",
   "lab_technician",
@@ -2840,6 +2863,7 @@
   "admin",
   "clinician",
   "triage_nurse",
+  "ward_nurse",
   "pharmacist",
   "cashier",
   "lab_technician",
@@ -2852,6 +2876,7 @@
   "admin",
   "clinician",
   "triage_nurse",
+  "ward_nurse",
   "pharmacist",
   "cashier",
   "lab_technician",
@@ -2864,6 +2889,7 @@
   "admin",
   "clinician",
   "triage_nurse",
+  "ward_nurse",
   "pharmacist",
   "cashier",
   "lab_technician",
@@ -3013,17 +3039,20 @@
  "GET /api/v1/resident-care/resident-plans": [
   "admin",
   "clinician",
-  "triage_nurse"
+  "triage_nurse",
+  "ward_nurse"
  ],
  "GET /api/v1/resident-care/resident-plans/review-due": [
   "admin",
   "clinician",
-  "triage_nurse"
+  "triage_nurse",
+  "ward_nurse"
  ],
  "GET /api/v1/resident-care/resident-plans/{id}": [
   "admin",
   "clinician",
-  "triage_nurse"
+  "triage_nurse",
+  "ward_nurse"
  ],
  "GET /api/v1/retention-policy/catalogue": [
   "saas_admin",
@@ -3141,28 +3170,27 @@
  "GET /api/v1/revenue-cycle/invoices": [
   "saas_admin",
   "admin",
-  "clinician",
   "cashier",
-  "accountant"
+  "accountant",
+  "pharmacy_assistant"
  ],
  "GET /api/v1/revenue-cycle/invoices/by-patient/{patientId}": [
   "saas_admin",
-  "admin",
-  "clinician"
+  "admin"
  ],
  "GET /api/v1/revenue-cycle/invoices/{id}": [
   "saas_admin",
   "admin",
-  "clinician",
   "cashier",
-  "accountant"
+  "accountant",
+  "pharmacy_assistant"
  ],
  "GET /api/v1/revenue-cycle/invoices/{id}/payments": [
   "saas_admin",
   "admin",
-  "clinician",
   "cashier",
-  "accountant"
+  "accountant",
+  "pharmacy_assistant"
  ],
  "GET /api/v1/revenue-cycle/journal-entries": [
   "saas_admin",
@@ -3203,7 +3231,8 @@
  ],
  "GET /api/v1/revenue-cycle/payment-collections/{id}": [
   "admin",
-  "cashier"
+  "cashier",
+  "pharmacy_assistant"
  ],
  "GET /api/v1/revenue-cycle/payment-gateways": [
   "saas_admin",
@@ -3216,14 +3245,12 @@
  "GET /api/v1/revenue-cycle/payments": [
   "saas_admin",
   "admin",
-  "clinician",
   "cashier",
   "accountant"
  ],
  "GET /api/v1/revenue-cycle/payments/{id}": [
   "saas_admin",
   "admin",
-  "clinician",
   "cashier",
   "accountant"
  ],
@@ -3262,14 +3289,12 @@
   "saas_admin",
   "admin",
   "cashier",
-  "clinician",
   "accountant"
  ],
  "GET /api/v1/revenue-cycle/refunds/{id}": [
   "saas_admin",
   "admin",
   "cashier",
-  "clinician",
   "accountant"
  ],
  "GET /api/v1/revenue-cycle/reports/adjustments": [
@@ -3786,17 +3811,20 @@
  "GET /api/v1/standards-pack/dermatology-wound-care/assessments": [
   "admin",
   "clinician",
-  "triage_nurse"
+  "triage_nurse",
+  "ward_nurse"
  ],
  "GET /api/v1/standards-pack/dermatology-wound-care/assessments/{id}": [
   "admin",
   "clinician",
-  "triage_nurse"
+  "triage_nurse",
+  "ward_nurse"
  ],
  "GET /api/v1/standards-pack/dermatology-wound-care/standards": [
   "admin",
   "clinician",
-  "triage_nurse"
+  "triage_nurse",
+  "ward_nurse"
  ],
  "GET /api/v1/standards-pack/fertility-ivf/assessments": [
   "admin",
@@ -3987,6 +4015,7 @@
   "admin",
   "clinician",
   "triage_nurse",
+  "ward_nurse",
   "pharmacist",
   "lab_technician",
   "radiographer",
@@ -3998,6 +4027,7 @@
   "admin",
   "clinician",
   "triage_nurse",
+  "ward_nurse",
   "pharmacist",
   "lab_technician",
   "radiographer",
@@ -4009,6 +4039,7 @@
   "admin",
   "clinician",
   "triage_nurse",
+  "ward_nurse",
   "pharmacist",
   "cashier",
   "lab_technician",
@@ -4019,6 +4050,7 @@
   "admin",
   "clinician",
   "triage_nurse",
+  "ward_nurse",
   "pharmacist",
   "cashier",
   "lab_technician",
@@ -4029,6 +4061,7 @@
   "admin",
   "clinician",
   "triage_nurse",
+  "ward_nurse",
   "pharmacist",
   "cashier",
   "lab_technician",
@@ -4039,6 +4072,7 @@
   "admin",
   "clinician",
   "triage_nurse",
+  "ward_nurse",
   "pharmacist",
   "cashier",
   "lab_technician",
@@ -4049,6 +4083,7 @@
   "admin",
   "clinician",
   "triage_nurse",
+  "ward_nurse",
   "pharmacist",
   "cashier",
   "lab_technician",
@@ -4059,6 +4094,7 @@
   "admin",
   "clinician",
   "triage_nurse",
+  "ward_nurse",
   "pharmacist",
   "cashier",
   "lab_technician",
@@ -4069,6 +4105,7 @@
   "admin",
   "clinician",
   "triage_nurse",
+  "ward_nurse",
   "pharmacist",
   "cashier",
   "lab_technician",
@@ -4099,6 +4136,7 @@
   "admin",
   "clinician",
   "triage_nurse",
+  "ward_nurse",
   "pharmacist",
   "cashier",
   "lab_technician",
@@ -4161,6 +4199,7 @@
   "admin",
   "clinician",
   "triage_nurse",
+  "ward_nurse",
   "pharmacist",
   "cashier",
   "lab_technician",
@@ -4171,6 +4210,7 @@
   "admin",
   "clinician",
   "triage_nurse",
+  "ward_nurse",
   "pharmacist",
   "cashier",
   "lab_technician",
@@ -4181,6 +4221,7 @@
   "admin",
   "clinician",
   "triage_nurse",
+  "ward_nurse",
   "pharmacist",
   "cashier",
   "lab_technician",
@@ -4222,6 +4263,7 @@
   "admin",
   "clinician",
   "triage_nurse",
+  "ward_nurse",
   "pharmacist",
   "cashier",
   "lab_technician",
@@ -4232,6 +4274,7 @@
   "admin",
   "clinician",
   "triage_nurse",
+  "ward_nurse",
   "pharmacist",
   "cashier",
   "lab_technician",
@@ -4242,6 +4285,7 @@
   "admin",
   "clinician",
   "triage_nurse",
+  "ward_nurse",
   "pharmacist",
   "cashier",
   "lab_technician",
@@ -4252,6 +4296,7 @@
   "admin",
   "clinician",
   "triage_nurse",
+  "ward_nurse",
   "pharmacist",
   "cashier",
   "lab_technician",
@@ -4266,6 +4311,7 @@
   "admin",
   "clinician",
   "triage_nurse",
+  "ward_nurse",
   "pharmacist",
   "cashier",
   "lab_technician",
@@ -4442,6 +4488,7 @@
   "admin",
   "clinician",
   "triage_nurse",
+  "ward_nurse",
   "pharmacist"
  ],
  "POST /api/v1/adr-reporting/adr-reports/{id}/causality-assessment": [
@@ -4514,17 +4561,20 @@
  "POST /api/v1/chart-tracking/charts": [
   "admin",
   "clinician",
-  "triage_nurse"
+  "triage_nurse",
+  "ward_nurse"
  ],
  "POST /api/v1/chart-tracking/charts/{id}/check-in": [
   "admin",
   "clinician",
-  "triage_nurse"
+  "triage_nurse",
+  "ward_nurse"
  ],
  "POST /api/v1/chart-tracking/charts/{id}/check-out": [
   "admin",
   "clinician",
-  "triage_nurse"
+  "triage_nurse",
+  "ward_nurse"
  ],
  "POST /api/v1/chart-tracking/charts/{id}/destruction": [
   "admin"
@@ -4668,7 +4718,6 @@
   "clinician"
  ],
  "POST /api/v1/diagnostics/lab-orders/{id}/cancel": [
-  "admin",
   "clinician"
  ],
  "POST /api/v1/diagnostics/lab-orders/{id}/corrections": [
@@ -4688,7 +4737,6 @@
   "lab_technician"
  ],
  "POST /api/v1/diagnostics/lab-orders/{id}/specimen": [
-  "admin",
   "clinician",
   "lab_technician"
  ],
@@ -4723,7 +4771,6 @@
   "clinician"
  ],
  "POST /api/v1/diagnostics/radiology-studies/{id}/complete": [
-  "admin",
   "clinician",
   "radiographer"
  ],
@@ -4775,6 +4822,7 @@
   "admin",
   "clinician",
   "triage_nurse",
+  "ward_nurse",
   "pharmacist",
   "cashier",
   "lab_technician",
@@ -4862,6 +4910,7 @@
   "admin",
   "clinician",
   "triage_nurse",
+  "ward_nurse",
   "pharmacist",
   "cashier",
   "lab_technician",
@@ -4988,7 +5037,8 @@
   "radiographer"
  ],
  "POST /api/v1/hospital-operations/worklist-items/{id}/dispense": [
-  "pharmacist"
+  "pharmacist",
+  "pharmacy_assistant"
  ],
  "POST /api/v1/housekeeping/catalogue-entries": [
   "admin"
@@ -5032,7 +5082,6 @@
   "clinician"
  ],
  "POST /api/v1/inpatient-acute/admissions/{id}/nursing-notes": [
-  "admin",
   "clinician"
  ],
  "POST /api/v1/inpatient-acute/admissions/{id}/structured-discharge": [
@@ -5040,20 +5089,24 @@
  ],
  "POST /api/v1/inpatient-acute/admissions/{id}/transfer": [
   "clinician",
-  "triage_nurse"
+  "triage_nurse",
+  "ward_nurse"
  ],
  "POST /api/v1/inpatient-acute/bed-reservations": [
   "clinician",
-  "triage_nurse"
+  "triage_nurse",
+  "ward_nurse"
  ],
  "POST /api/v1/inpatient-acute/bed-reservations/expire": [
   "admin",
   "clinician",
-  "triage_nurse"
+  "triage_nurse",
+  "ward_nurse"
  ],
  "POST /api/v1/inpatient-acute/bed-reservations/{id}/cancel": [
   "clinician",
-  "triage_nurse"
+  "triage_nurse",
+  "ward_nurse"
  ],
  "POST /api/v1/inpatient-acute/beds/{id}/clean": [
   "clinician"
@@ -5061,7 +5114,8 @@
  "POST /api/v1/inpatient-acute/census-signoffs": [
   "admin",
   "clinician",
-  "triage_nurse"
+  "triage_nurse",
+  "ward_nurse"
  ],
  "POST /api/v1/inpatient-acute/critical-care/form-records": [
   "clinician"
@@ -5089,12 +5143,14 @@
  "POST /api/v1/inpatient-acute/paediatrics/growth-zscores": [
   "admin",
   "clinician",
-  "triage_nurse"
+  "triage_nurse",
+  "ward_nurse"
  ],
  "POST /api/v1/inpatient-acute/paediatrics/immunisation-assessments": [
   "admin",
   "clinician",
-  "triage_nurse"
+  "triage_nurse",
+  "ward_nurse"
  ],
  "POST /api/v1/inpatient-acute/paediatrics/immunisation-schedules": [
   "admin"
@@ -5333,19 +5389,19 @@
   "clinician"
  ],
  "POST /api/v1/orders-medication/emar/administrations/{id}/administer": [
-  "admin",
   "clinician",
-  "triage_nurse"
+  "triage_nurse",
+  "ward_nurse"
  ],
  "POST /api/v1/orders-medication/emar/administrations/{id}/not-given": [
-  "admin",
   "clinician",
-  "triage_nurse"
+  "triage_nurse",
+  "ward_nurse"
  ],
  "POST /api/v1/orders-medication/emar/administrations/{id}/witness": [
-  "admin",
   "clinician",
-  "triage_nurse"
+  "triage_nurse",
+  "ward_nurse"
  ],
  "POST /api/v1/orders-medication/emar/high-alert-drugs": [
   "admin"
@@ -5354,12 +5410,11 @@
   "admin"
  ],
  "POST /api/v1/orders-medication/emar/offline-reviews": [
-  "admin",
   "clinician",
-  "triage_nurse"
+  "triage_nurse",
+  "ward_nurse"
  ],
  "POST /api/v1/orders-medication/emar/orders": [
-  "admin",
   "clinician"
  ],
  "POST /api/v1/orders-medication/emar/product-barcodes": [
@@ -5407,10 +5462,12 @@
   "clinician"
  ],
  "POST /api/v1/orders-medication/prescription-orders/{id}/confirmed-dispensings": [
-  "pharmacist"
+  "pharmacist",
+  "pharmacy_assistant"
  ],
  "POST /api/v1/orders-medication/prescription-orders/{id}/dispensings": [
-  "pharmacist"
+  "pharmacist",
+  "pharmacy_assistant"
  ],
  "POST /api/v1/orders-medication/prescription-orders/{id}/dispensings/{dispensingId}/void": [
   "pharmacist"
@@ -5559,11 +5616,13 @@
  ],
  "POST /api/v1/outpatient-clinical/handovers": [
   "clinician",
-  "triage_nurse"
+  "triage_nurse",
+  "ward_nurse"
  ],
  "POST /api/v1/outpatient-clinical/handovers/{id}/acknowledge": [
   "clinician",
-  "triage_nurse"
+  "triage_nurse",
+  "ward_nurse"
  ],
  "POST /api/v1/outpatient-clinical/lab-results/{labOrderId}/acknowledgements": [
   "clinician"
@@ -5757,25 +5816,30 @@
  "POST /api/v1/patient-access/patients/{id}/emergency-contacts": [
   "admin",
   "clinician",
-  "triage_nurse"
+  "triage_nurse",
+  "ward_nurse"
  ],
  "POST /api/v1/patient-access/patients/{id}/emergency-contacts/{contactId}/remove": [
   "admin",
   "clinician",
-  "triage_nurse"
+  "triage_nurse",
+  "ward_nurse"
  ],
  "POST /api/v1/patient-access/patients/{id}/precautions": [
   "clinician",
-  "triage_nurse"
+  "triage_nurse",
+  "ward_nurse"
  ],
  "POST /api/v1/patient-access/patients/{id}/precautions/{precautionId}/end": [
   "clinician",
-  "triage_nurse"
+  "triage_nurse",
+  "ward_nurse"
  ],
  "POST /api/v1/patient-access/patients/{id}/wristbands": [
   "admin",
   "clinician",
-  "triage_nurse"
+  "triage_nurse",
+  "ward_nurse"
  ],
  "POST /api/v1/patient-access/portal-links": [
   "admin"
@@ -5791,61 +5855,55 @@
   "clinician"
  ],
  "POST /api/v1/patient-engagement/clinical-messaging/conversations": [
-  "admin",
-  "cashier",
   "clinician",
   "lab_technician",
   "pharmacist",
   "radiographer",
-  "triage_nurse"
+  "triage_nurse",
+  "ward_nurse"
  ],
  "POST /api/v1/patient-engagement/clinical-messaging/conversations/{id}/members": [
-  "admin",
-  "cashier",
   "clinician",
   "lab_technician",
   "pharmacist",
   "radiographer",
-  "triage_nurse"
+  "triage_nurse",
+  "ward_nurse"
  ],
  "POST /api/v1/patient-engagement/clinical-messaging/conversations/{id}/messages": [
-  "admin",
-  "cashier",
   "clinician",
   "lab_technician",
   "pharmacist",
   "radiographer",
-  "triage_nurse"
+  "triage_nurse",
+  "ward_nurse"
  ],
  "POST /api/v1/patient-engagement/clinical-messaging/conversations/{id}/read": [
-  "admin",
-  "cashier",
   "clinician",
   "lab_technician",
   "pharmacist",
   "radiographer",
-  "triage_nurse"
+  "triage_nurse",
+  "ward_nurse"
  ],
  "POST /api/v1/patient-engagement/clinical-messaging/messages/{id}/acknowledgements": [
-  "admin",
-  "cashier",
   "clinician",
   "lab_technician",
   "pharmacist",
   "radiographer",
-  "triage_nurse"
+  "triage_nurse",
+  "ward_nurse"
  ],
  "POST /api/v1/patient-engagement/clinical-messaging/messages/{id}/chart-entries": [
   "clinician"
  ],
  "POST /api/v1/patient-engagement/clinical-messaging/messages/{id}/hide": [
-  "admin",
-  "cashier",
   "clinician",
   "lab_technician",
   "pharmacist",
   "radiographer",
-  "triage_nurse"
+  "triage_nurse",
+  "ward_nurse"
  ],
  "POST /api/v1/patient-engagement/contact-opt-outs": [
   "admin",
@@ -5900,7 +5958,6 @@
   "admin"
  ],
  "POST /api/v1/patient-engagement/secure-comms/threads": [
-  "admin",
   "clinician"
  ],
  "POST /api/v1/patient-engagement/secure-comms/threads/{id}/closures": [
@@ -5908,7 +5965,6 @@
   "clinician"
  ],
  "POST /api/v1/patient-engagement/secure-comms/threads/{id}/messages": [
-  "admin",
   "clinician"
  ],
  "POST /api/v1/patient-relations/catalogue-entries": [
@@ -5942,6 +5998,9 @@
   "admin"
  ],
  "POST /api/v1/platform/api-keys/{id}/rotate": [
+  "admin"
+ ],
+ "POST /api/v1/platform/break-glass-sessions": [
   "admin"
  ],
  "POST /api/v1/platform/control-plane/changes/{id}/approve": [
@@ -5995,6 +6054,7 @@
   "fhir_partner",
   "platform_admin",
   "triage_nurse",
+  "ward_nurse",
   "pharmacist",
   "cashier",
   "lab_technician",
@@ -6015,7 +6075,8 @@
   "radiographer",
   "research_officer",
   "saas_admin",
-  "triage_nurse"
+  "triage_nurse",
+  "ward_nurse"
  ],
  "POST /api/v1/platform/my-policy-acceptance": [
   "accountant",
@@ -6030,6 +6091,7 @@
   "research_officer",
   "saas_admin",
   "triage_nurse",
+  "ward_nurse",
   "patient"
  ],
  "POST /api/v1/platform/my-privacy-requests": [
@@ -6090,6 +6152,7 @@
   "admin",
   "clinician",
   "triage_nurse",
+  "ward_nurse",
   "pharmacist",
   "cashier",
   "lab_technician",
@@ -6114,6 +6177,7 @@
   "admin",
   "clinician",
   "triage_nurse",
+  "ward_nurse",
   "pharmacist",
   "cashier",
   "lab_technician",
@@ -6230,7 +6294,8 @@
  "POST /api/v1/resident-care/resident-plans": [
   "admin",
   "clinician",
-  "triage_nurse"
+  "triage_nurse",
+  "ward_nurse"
  ],
  "POST /api/v1/resident-care/resident-plans/{id}/care-plan": [
   "admin",
@@ -6312,7 +6377,8 @@
  ],
  "POST /api/v1/revenue-cycle/invoices/{id}/payments": [
   "admin",
-  "cashier"
+  "cashier",
+  "pharmacy_assistant"
  ],
  "POST /api/v1/revenue-cycle/journal-entries": [
   "admin"
@@ -6334,11 +6400,13 @@
  ],
  "POST /api/v1/revenue-cycle/payment-collections": [
   "admin",
-  "cashier"
+  "cashier",
+  "pharmacy_assistant"
  ],
  "POST /api/v1/revenue-cycle/payment-collections/{id}/refresh": [
   "admin",
-  "cashier"
+  "cashier",
+  "pharmacy_assistant"
  ],
  "POST /api/v1/revenue-cycle/payment-gateways": [
   "admin"
@@ -6615,7 +6683,8 @@
  ],
  "POST /api/v1/standards-pack/dermatology-wound-care/assessments": [
   "clinician",
-  "triage_nurse"
+  "triage_nurse",
+  "ward_nurse"
  ],
  "POST /api/v1/standards-pack/dermatology-wound-care/assessments/{id}/review": [
   "clinician"
@@ -6740,6 +6809,7 @@
   "admin",
   "clinician",
   "triage_nurse",
+  "ward_nurse",
   "pharmacist",
   "lab_technician",
   "radiographer",
@@ -6751,6 +6821,7 @@
   "admin",
   "clinician",
   "triage_nurse",
+  "ward_nurse",
   "pharmacist",
   "lab_technician",
   "radiographer",
@@ -6762,6 +6833,7 @@
   "admin",
   "clinician",
   "triage_nurse",
+  "ward_nurse",
   "pharmacist",
   "cashier",
   "lab_technician",
@@ -6772,6 +6844,7 @@
   "admin",
   "clinician",
   "triage_nurse",
+  "ward_nurse",
   "pharmacist",
   "cashier",
   "lab_technician",
@@ -6782,6 +6855,7 @@
   "admin",
   "clinician",
   "triage_nurse",
+  "ward_nurse",
   "pharmacist",
   "cashier",
   "lab_technician",
@@ -6792,6 +6866,7 @@
   "admin",
   "clinician",
   "triage_nurse",
+  "ward_nurse",
   "pharmacist",
   "cashier",
   "lab_technician",
@@ -6802,6 +6877,7 @@
   "admin",
   "clinician",
   "triage_nurse",
+  "ward_nurse",
   "pharmacist",
   "cashier",
   "lab_technician",
@@ -6812,6 +6888,7 @@
   "admin",
   "clinician",
   "triage_nurse",
+  "ward_nurse",
   "pharmacist",
   "cashier",
   "lab_technician",
@@ -6822,6 +6899,7 @@
   "admin",
   "clinician",
   "triage_nurse",
+  "ward_nurse",
   "pharmacist",
   "cashier",
   "lab_technician",
@@ -6896,6 +6974,7 @@
   "admin",
   "clinician",
   "triage_nurse",
+  "ward_nurse",
   "pharmacist",
   "cashier",
   "lab_technician",
@@ -6910,6 +6989,7 @@
   "admin",
   "clinician",
   "triage_nurse",
+  "ward_nurse",
   "pharmacist",
   "cashier",
   "lab_technician",
@@ -6920,6 +7000,7 @@
   "admin",
   "clinician",
   "triage_nurse",
+  "ward_nurse",
   "pharmacist",
   "cashier",
   "lab_technician",
@@ -7163,7 +7244,8 @@
  ],
  "PUT /api/v1/orders-medication/emar/witness-pin": [
   "clinician",
-  "triage_nurse"
+  "triage_nurse",
+  "ward_nurse"
  ],
  "PUT /api/v1/orders-medication/medication-orders/{id}": [
   "admin",
@@ -7257,13 +7339,12 @@
   "patient"
  ],
  "PUT /api/v1/patient-engagement/clinical-messaging/conversations/{id}/mute": [
-  "admin",
-  "cashier",
   "clinician",
   "lab_technician",
   "pharmacist",
   "radiographer",
-  "triage_nurse"
+  "triage_nurse",
+  "ward_nurse"
  ],
  "PUT /api/v1/patient-engagement/clinical-messaging/settings": [
   "admin"
@@ -7278,6 +7359,9 @@
  "PUT /api/v1/patient-transport/records/{id}": [
   "admin",
   "clinician"
+ ],
+ "PUT /api/v1/platform/break-glass-settings": [
+  "admin"
  ],
  "PUT /api/v1/platform/clinical-gates": [
   "admin",
@@ -7313,6 +7397,7 @@
   "lab_technician",
   "pharmacist",
   "triage_nurse",
+  "ward_nurse",
   "cashier",
   "radiographer"
  ],
@@ -7476,6 +7561,7 @@
   "admin",
   "clinician",
   "triage_nurse",
+  "ward_nurse",
   "pharmacist",
   "cashier",
   "lab_technician",
@@ -7486,6 +7572,7 @@
   "admin",
   "clinician",
   "triage_nurse",
+  "ward_nurse",
   "pharmacist",
   "cashier",
   "lab_technician",

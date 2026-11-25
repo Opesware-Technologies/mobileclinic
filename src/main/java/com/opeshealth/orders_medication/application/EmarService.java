@@ -28,9 +28,15 @@ import java.util.UUID;
  * Administration records are never deleted and a decided task is final.
  */
 public class EmarService {
-    public static final Set<String> GIVE_ROLES = Set.of("admin", "clinician", "triage_nurse");
-    public static final Set<String> ORDER_ROLES = Set.of("admin", "clinician");
+    /** feat/rbac-tightening: who gives and reads medication administrations routinely. No admin (an admin reads one patient's eMAR only through break-glass); + ward_nurse. */
+    public static final Set<String> GIVE_ROLES = Set.of("clinician", "triage_nurse", "ward_nurse");
+    /** Medication orders are written by a clinician (feat/rbac-tightening: admin removed). */
+    public static final Set<String> ORDER_ROLES = Set.of("clinician");
     public static final Set<String> CONFIG_ROLES = Set.of("admin");
+    /** The administration window and the high-alert list are settings, not patient content: the givers plus admin. */
+    public static final Set<String> CONFIG_READ_ROLES = Set.of("admin", "clinician", "triage_nurse", "ward_nurse");
+    private com.opeshealth.platform.application.access.ClinicalAccessPolicy access = com.opeshealth.platform.application.access.ClinicalAccessPolicy.ROUTINE_ONLY;
+    public EmarService withClinicalAccess(com.opeshealth.platform.application.access.ClinicalAccessPolicy p) { this.access = java.util.Objects.requireNonNull(p, "access"); return this; }
     public record PatientRef(String id, String facilityId) {}
     public record OrderInput(String patientId, String drugCode, String drugName, String drugClass, BigDecimal doseValue, String doseUnit, String route, boolean timeCritical, List<Instant> scheduledTimes, boolean prn, Integer prnMinIntervalMinutes) {
         public OrderInput(String patientId, String drugCode, String drugName, String drugClass, BigDecimal doseValue, String doseUnit, String route, boolean timeCritical, List<Instant> scheduledTimes) {
@@ -53,11 +59,11 @@ public class EmarService {
     public record Staff(String id, boolean active, Set<String> roles, Set<String> facilityIds) {}
     public interface StaffDirectory { Optional<Staff> find(TenantContext ctx, String subjectId); }
     /** Roles that may act as the independent second checker: doctors and nurses only (owner decision 2026-11-19). */
-    public static final Set<String> WITNESS_ROLES = Set.of("clinician", "triage_nurse");
+    public static final Set<String> WITNESS_ROLES = Set.of("clinician", "triage_nurse", "ward_nurse");   // feat/rbac-tightening: + ward_nurse
     /** Offline double check: the witness typed their PIN on the giver's device while offline; the server verifies it at sync. witnessedAt = bedside time. */
     public record OfflineWitness(String witnessUserId, String pin, Instant witnessedAt) {}
     public static final Set<String> BARCODE_ROLES = Set.of("admin", "pharmacist");
-    public static final Set<String> BARCODE_READ_ROLES = Set.of("admin", "clinician", "triage_nurse", "pharmacist");
+    public static final Set<String> BARCODE_READ_ROLES = Set.of("admin", "clinician", "triage_nurse", "ward_nurse", "pharmacist");
     public static final Duration WITNESS_TTL = Duration.ofMinutes(5);
     public static final int PIN_MAX_FAILURES = 5;
     public static final Duration PIN_LOCKOUT = Duration.ofMinutes(15);
@@ -166,7 +172,7 @@ public class EmarService {
 
     // ---- configuration (administration windows) ----
     public Config config(TenantContext ctx) {
-        requireRole(ctx, GIVE_ROLES);
+        requireRole(ctx, CONFIG_READ_ROLES);
         return tx.execute(ctx, () -> repo.config(ctx.tenantId()).orElse(new Config(0, Emar.DEFAULT_WINDOW_MIN, Emar.DEFAULT_TIME_CRITICAL_WINDOW_MIN, false, null, null)));
     }
 
@@ -181,7 +187,7 @@ public class EmarService {
     }
 
     // ---- high-alert drug list (ISMP, as data) ----
-    public List<HighAlert> highAlerts(TenantContext ctx) { requireRole(ctx, GIVE_ROLES); return tx.execute(ctx, () -> repo.highAlerts(ctx.tenantId())); }
+    public List<HighAlert> highAlerts(TenantContext ctx) { requireRole(ctx, CONFIG_READ_ROLES); return tx.execute(ctx, () -> repo.highAlerts(ctx.tenantId())); }
 
     public HighAlert addHighAlert(TenantContext ctx, String drugKey, String label, String source) {
         requireRole(ctx, CONFIG_ROLES);
@@ -239,30 +245,42 @@ public class EmarService {
     private OrderWithTasks withTasks(TenantContext ctx, Order o) { return new OrderWithTasks(o, repo.administrationsForOrder(ctx.tenantId(), o.id(), 500)); }
 
     public OrderWithTasks order(TenantContext ctx, String id) {
-        requireRole(ctx, GIVE_ROLES);
+        var acc = access.gate(ctx, GIVE_ROLES, () -> new StockException(StockException.Kind.FORBIDDEN, "role not permitted"));
         return tx.execute(ctx, () -> {
             Order o = repo.order(ctx.tenantId(), id).orElseThrow(() -> new StockException(Kind.NOT_FOUND, "order not found"));
             if (!ctx.canAccessFacility(o.facilityId())) throw new StockException(Kind.FACILITY_FORBIDDEN, "facility not allowed");
+            access.check(ctx, acc, o.patientId(), o.facilityId(), "emar_order", o.id());
             return withTasks(ctx, o);
         });
     }
 
     public List<Order> orders(TenantContext ctx, String patientId, int limit) {
-        requireRole(ctx, GIVE_ROLES);
+        patientScoped(ctx, patientId, "emar_orders");
         return tx.execute(ctx, () -> repo.orders(ctx.tenantId(), patientId, ctx.allowedFacilityIds(), bound(limit)));
     }
 
     public List<Administration> tasks(TenantContext ctx, String patientId, String status, Instant dueBefore, int limit) {
-        requireRole(ctx, GIVE_ROLES);
+        patientScoped(ctx, patientId, "emar_administrations");
         return tx.execute(ctx, () -> repo.administrations(ctx.tenantId(), patientId, status, dueBefore, ctx.allowedFacilityIds(), bound(limit)));
+    }
+
+    /** feat/rbac-tightening: a list for ONE patient may be opened by break-glass (logged); a cross-patient list only by the routine givers. */
+    private void patientScoped(TenantContext ctx, String patientId, String kind) {
+        if (patientId == null || patientId.isBlank()) { access.routineOnly(ctx, GIVE_ROLES, () -> new StockException(StockException.Kind.FORBIDDEN, "role not permitted")); return; }
+        var acc = access.gate(ctx, GIVE_ROLES, () -> new StockException(StockException.Kind.FORBIDDEN, "role not permitted"));
+        if (acc == com.opeshealth.platform.application.access.ClinicalAccessPolicy.Access.ROUTINE) return;
+        var p = lookup.find(ctx, patientId).orElseThrow(() -> new StockException(Kind.NOT_FOUND, "patient not found"));
+        if (!ctx.canAccessFacility(p.facilityId())) throw new StockException(Kind.FACILITY_FORBIDDEN, "facility not allowed");
+        access.check(ctx, acc, p.id(), p.facilityId(), kind, p.id());
     }
 
     // ---- bedside safety: high-alert + allergy pre-check (C-04, C-07) ----
     public SafetyCheck safety(TenantContext ctx, String taskId) {
-        requireRole(ctx, GIVE_ROLES);
+        var acc = access.gate(ctx, GIVE_ROLES, () -> new StockException(StockException.Kind.FORBIDDEN, "role not permitted"));
         return tx.execute(ctx, () -> {
             Administration a = repo.administration(ctx.tenantId(), taskId).orElseThrow(() -> new StockException(Kind.NOT_FOUND, "administration task not found"));
             if (!ctx.canAccessFacility(a.facilityId())) throw new StockException(Kind.FACILITY_FORBIDDEN, "facility not allowed");
+            access.check(ctx, acc, a.patientId(), a.facilityId(), "emar_safety_check", a.id());
             Order o = repo.order(ctx.tenantId(), a.orderId()).orElseThrow();
             List<String> allergies = lookup.allergies(ctx, o.patientId());
             AllergyCheck ac = Emar.checkAllergies(allergies, o.drugName(), o.drugCode(), o.drugClass());
@@ -557,10 +575,11 @@ public class EmarService {
     }
 
     public java.util.Optional<EmarRepository.Receipt> receipt(TenantContext ctx, String taskId) {
-        requireRole(ctx, GIVE_ROLES);
+        var acc = access.gate(ctx, GIVE_ROLES, () -> new StockException(StockException.Kind.FORBIDDEN, "role not permitted"));
         return tx.execute(ctx, () -> {
             Administration a = repo.administration(ctx.tenantId(), taskId).orElseThrow(() -> new StockException(Kind.NOT_FOUND, "administration task not found"));
             if (!ctx.canAccessFacility(a.facilityId())) throw new StockException(Kind.FACILITY_FORBIDDEN, "facility not allowed");
+            access.check(ctx, acc, a.patientId(), a.facilityId(), "emar_receipt", a.id());
             return repo.receipt(ctx.tenantId(), taskId);
         });
     }

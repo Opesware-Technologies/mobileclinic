@@ -549,6 +549,8 @@ Envelope fields: `eventId`, `tenantId`, `facilityId`, `eventType`, `schemaVersio
 
 | Event type | Aggregate | Schema version |
 |---|---|---|
+| `platform.break_glass.settings_changed` | break_glass_session | 1 |
+| `platform.break_glass.started` | break_glass_session | 1 |
 | `platform.facility.services_changed` | facility | 1 |
 | `platform.push_device.registered` | push_device | 1 |
 | `platform.push_device.removed` | push_device | 1 |

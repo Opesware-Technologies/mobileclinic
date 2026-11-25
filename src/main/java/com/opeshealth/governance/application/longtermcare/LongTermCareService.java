@@ -29,8 +29,8 @@ import java.util.UUID;
  */
 public class LongTermCareService {
     /** Placeholder roles (docs/CLINICAL_REVIEW_TODO.md). */
-    public static final Set<String> CREATE_ROLES = Set.of("admin", "clinician", "triage_nurse");
-    public static final Set<String> READ_ROLES = Set.of("admin", "clinician", "triage_nurse");
+    public static final Set<String> CREATE_ROLES = Set.of("admin", "clinician", "triage_nurse", "ward_nurse");
+    public static final Set<String> READ_ROLES = Set.of("admin", "clinician", "triage_nurse", "ward_nurse");
 
     private final TenantScopedTransactions tx;
     private final LongTermCareRepository repo;

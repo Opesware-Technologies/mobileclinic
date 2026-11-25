@@ -83,7 +83,7 @@ public final class RoleCatalogueDefaults {
 
     /** Every JWT role the platform recognises (KeycloakJwtConverter.KNOWN_ROLES). */
     public static final Set<String> JWT_ROLES = Set.of("saas_admin", "research_officer", "admin", "clinician", "patient", "fhir_partner",
-            "triage_nurse", "pharmacist", "cashier", "lab_technician", "radiographer", "hr_payroll", "accountant", "pharmacy_assistant");   // feat/workspaces D6: + pharmacy_assistant; D831: + hr_payroll (salary configuration; not a desk role); + accountant (finance READ only, no writes)
+            "triage_nurse", "pharmacist", "cashier", "lab_technician", "radiographer", "hr_payroll", "accountant", "pharmacy_assistant", "ward_nurse");   // feat/rbac-tightening: + ward_nurse; feat/workspaces D6: + pharmacy_assistant; D831: + hr_payroll (salary configuration; not a desk role); + accountant (finance READ only, no writes)
 
     public static final String LEGACY_PREFIX = "legacy.role.";
 

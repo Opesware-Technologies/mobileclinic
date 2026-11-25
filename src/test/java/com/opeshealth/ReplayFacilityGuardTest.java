@@ -35,6 +35,7 @@ class ReplayFacilityGuardTest {
             Map.entry("MobileShellService:findRequest", "privacy requests are the caller's own organisation-wide records (actor-filtered), no facility"),
             Map.entry("MobileShellService:?", "policy acceptance is the caller's own organisation-wide record (actor-filtered), no facility"),
             Map.entry("MyShiftsService:?", "My shifts replays reload the caller's own records (shift via the actor-filtered loader, own time-off and unavailable days, tenant-wide settings); swap replays go through visibleSwap (party or approver of the facility); the key hash includes the actor"),
+            Map.entry("BreakGlassService:current", "break-glass settings and purpose codes are tenant-wide configuration, no facility"),
             Map.entry("W3GateService:find", "W3 record gates are tenant-wide settings (D1050), no facility"),
             Map.entry("AccessReviewService:attestation", "access-review attestations are tenant-wide governance records, no facility"),
             Map.entry("ESignatureService:find", "e-signature hash-chain records are tenant-wide, no facility"),

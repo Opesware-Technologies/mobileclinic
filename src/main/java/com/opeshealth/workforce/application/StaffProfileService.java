@@ -42,7 +42,7 @@ public class StaffProfileService {
     public static final Map<String, String> DEFAULT_PREFIXES;
     static {
         Map<String, String> m = new LinkedHashMap<>();
-        m.put("pharmacist", "PHARM"); m.put("nurse", "NURS"); m.put("triage_nurse", "NURS"); m.put("clinician", "DOC"); m.put("lab_technician", "LAB"); m.put("radiographer", "RAD");
+        m.put("pharmacist", "PHARM"); m.put("nurse", "NURS"); m.put("triage_nurse", "NURS"); m.put("ward_nurse", "NURS"); m.put("clinician", "DOC"); m.put("lab_technician", "LAB"); m.put("radiographer", "RAD");
         m.put("cashier", "CASH"); m.put("accountant", "ACC"); m.put("hr_payroll", "HR"); m.put("admin", "ADM");
         DEFAULT_PREFIXES = java.util.Collections.unmodifiableMap(m);
     }

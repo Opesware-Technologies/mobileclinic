@@ -73,6 +73,10 @@
       {
         "name": "pharmacy_assistant",
         "description": "OPES application role 'pharmacy_assistant' (KeycloakJwtConverter.KNOWN_ROLES, D6): counter sales and stock under a pharmacist's supervision; no clinical verification"
+      },
+      {
+        "name": "ward_nurse",
+        "description": "OPES application role 'ward_nurse' (KeycloakJwtConverter.KNOWN_ROLES, feat/rbac-tightening): ward nursing (eMAR, NEWS2, progress notes, handover, inpatient); not the triage queue"
       }
     ]
   },
@@ -173,7 +177,8 @@
         "radiographer",
         "hr_payroll",
         "accountant",
-        "pharmacy_assistant"
+        "pharmacy_assistant",
+        "ward_nurse"
       ]
     }
   ],

@@ -22,7 +22,7 @@ import tools.jackson.databind.json.JsonMapper;
  * Wards have no staff assignment in the platform yet, so "ward nurses" are the nurses of the patient's facility.
  */
 public class JdbcNotificationSources implements NotificationSources, StaffNotificationProducer.Cursors {
-    static final Set<String> NURSE = Set.of("triage_nurse");
+    static final Set<String> NURSE = Set.of("triage_nurse", "ward_nurse");   // feat/rbac-tightening: + ward_nurse (eMAR doses and critical results on the ward)
     static final Set<String> CLINICIAN = Set.of("clinician");
     static final Set<String> SUPERVISOR = Set.of("admin");
     static final Set<String> APPROVERS = Set.of("admin", "accountant");
@@ -81,6 +81,7 @@ public class JdbcNotificationSources implements NotificationSources, StaffNotifi
             case "time_off" -> outbox(t, List.of("workforce.time_off.requested", "workforce.time_off.approved", "workforce.time_off.rejected"), afterAt, afterId, limit, this::timeOff);
             case "shift_reminder" -> shiftReminder(t, afterAt, afterId, limit, now);
             case "clock_in_reminder" -> clockInReminder(t, afterAt, afterId, limit, now);
+            case "break_glass" -> outbox(t, List.of("platform.break_glass.started"), afterAt, afterId, limit, this::breakGlass);
             default -> List.of();
         };
     }
@@ -137,6 +138,15 @@ public class JdbcNotificationSources implements NotificationSources, StaffNotifi
     private List<NotificationSources.Signal> inboxTask(String t, Ev e) {
         return jdbc.query("select id, facility_id, assigned_clinician from outpatient_clinical.clinician_inbox_task where tenant_id = ? and id = ?",
                 (rs, n) -> new Signal("evt:" + e.eventId(), "task", "task.assigned", "clinician_inbox_task", rs.getString(1), rs.getString(2), List.of(rs.getString(3))), t, e.aggregateId());
+    }
+
+    /** feat/rbac-tightening: an admin opened break-glass -> the facility's OTHER admins (never the actor). Generic key; who, which patient and why stay in the audit trail. */
+    private List<NotificationSources.Signal> breakGlass(String t, Ev e) {
+        String actor = null;
+        try { Object a = JSON.readValue(e.payload(), Map.class).get("actor"); actor = a == null ? null : a.toString(); } catch (RuntimeException ignored) { }
+        String self = actor;
+        List<String> to = staff(t, SUPERVISOR, e.facilityId()).stream().filter(r -> !r.equals(self)).toList();
+        return to.isEmpty() ? List.of() : List.of(new Signal("evt:" + e.eventId(), "system", "access.break_glass_opened", "break_glass_session", e.aggregateId(), e.facilityId(), to));
     }
 
     private List<NotificationSources.Signal> payroll(String t, Ev e) {

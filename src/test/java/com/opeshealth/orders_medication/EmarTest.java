@@ -65,7 +65,10 @@ class EmarTest {
     @AfterAll
     static void stop() throws Exception { pg.close(); }
 
-    private static TenantContext ctx(String t, String role, String actor) { return new TenantContext(t, Set.of("*"), actor, Set.of(role), false); }
+    private static TenantContext ctx(String t, String role, String actor) {
+        // feat/rbac-tightening: an admin no longer gives or orders medication; the tests' "admin" is the clinic lead who also holds the clinician role
+        return new TenantContext(t, Set.of("*"), actor, "admin".equals(role) ? Set.of("admin", "clinician") : Set.of(role), false);
+    }
     private static StockException fail(Runnable r) { try { r.run(); } catch (StockException e) { return e; } throw new AssertionError("expected StockException"); }
     private static OrderInput order(String code, String cls, Instant at, boolean tc) { return new OrderInput("p1", code, "Drug", cls, new BigDecimal("500"), "mg", "oral", tc, List.of(at)); }
     /** Manual product identification (with reason) plus a wristband scan of p1. */

@@ -26,7 +26,7 @@ import java.util.UUID;
  */
 public class QualityService {
     /** Placeholder roles (docs/CLINICAL_REVIEW_TODO.md): any staff desk may report; only the clinic admin triages, investigates, assigns actions and configures the scale. */
-    public static final Set<String> REPORT_ROLES = Set.of("admin", "clinician", "triage_nurse", "pharmacist", "lab_technician", "radiographer", "cashier");
+    public static final Set<String> REPORT_ROLES = Set.of("admin", "clinician", "triage_nurse", "ward_nurse", "pharmacist", "lab_technician", "radiographer", "cashier");
     public static final Set<String> MANAGE_ROLES = Set.of("admin");
 
     public record ReportInput(String facilityId, Type type, boolean anonymous, String patientId, Instant occurredAt, String location, String description) {}
