@@ -5,7 +5,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { router } from 'expo-router';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { ActionSheetIOS, Alert, Platform, ScrollView, View } from 'react-native';
 import { useApp } from '../AppProvider';
 import { newIdempotencyKey } from '../api/client';
@@ -18,7 +18,8 @@ import { colors, space } from '../ui/theme';
 import { messagingApi, messagingPaths, type ChatMessage, type ConversationKind, type ConversationSummary, type StaffEntry } from './api';
 import { awaitingMyAck, breakGlassPurposeOk, effectivePriority, mergeMessages, pollMs, requiresAck } from './logic';
 import { itemLabel, useMt, type MsgKey } from './strings';
-import { Composer, MessageBubble, OpenedItemView, PickList, PickerShell, PriorityBadge, type PickedItem } from './ui';
+import { ChatFrame } from './chatLayout';
+import { Composer, MessageBubble, OrdersNotice, OpenedItemView, PickList, PickerShell, PriorityBadge, type PickedItem } from './ui';
 
 export function useMessaging() {
   const { api } = useApp();
@@ -85,6 +86,8 @@ export function ConversationScreen({ id }: { id: string }) {
   const hide = useMutation({ mutationFn: (mid: string) => m.hide(mid), onSuccess: refresh });
   const mute = useMutation({ mutationFn: (v: boolean) => m.mute(id, v), onSuccess: () => qc.invalidateQueries({ queryKey: ['messaging'] }) });
   const [busy, setBusy] = useState(false);
+  const list = useRef<{ scrollToEnd: (o?: { animated?: boolean }) => void } | null>(null);
+  const lastNewest = useRef<string | null>(null);
   const [err, setErr] = useState<unknown>(null);
   const canChart = (user?.roles ?? []).includes('clinician') && !!conv.data?.patientId;
   const askHide = (mid: string) => {
@@ -106,8 +109,14 @@ export function ConversationScreen({ id }: { id: string }) {
   if (conv.error) return <Screen><ProblemView error={conv.error} onRetry={() => conv.refetch()} /></Screen>;
   const c = conv.data;
   return (
-    <View style={{ flex: 1, backgroundColor: colors.bg }}>
-      <ScrollView contentContainerStyle={{ padding: space.l, gap: space.s }} keyboardShouldPersistTaps="handled">
+    <ChatFrame>
+      <View style={{ flex: 1, backgroundColor: colors.bg }}>
+      <ScrollView ref={list as never} testID="message-list" style={{ flex: 1 }} contentContainerStyle={{ padding: space.l, paddingBottom: space.l, gap: space.s }} keyboardShouldPersistTaps="handled"
+        keyboardDismissMode="interactive" onContentSizeChange={() => {
+          // follow the newest message (first load, new message), not when older messages are loaded above
+          const newest = all[all.length - 1]?.id ?? null;
+          if (newest !== lastNewest.current) { lastNewest.current = newest; list.current?.scrollToEnd({ animated: false }); }
+        }}>
         {c ? (
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.s, flexWrap: 'wrap' }}>
             <T variant="title" style={{ flex: 1 }} accessibilityRole="header">{c.title}</T>
@@ -118,6 +127,7 @@ export function ConversationScreen({ id }: { id: string }) {
         {c?.patientId ? (banner.data ? <PatientBanner p={bannerFrom(banner.data)} /> : banner.error ? <Card><T muted>{mt('patientContext')}</T></Card> : <Skeleton rows={1} />) : null}
         {c && c.routedTo.length ? <Card title={mt('routedTo')}>{c.routedTo.map((o) => <T key={o.id} variant="secondary">{o.staffName} · {o.roleLabel}</T>)}</Card> : null}
         {c ? <T variant="small" muted>{mt('members')}: {c.members.map((x) => x.displayName).join(', ')}</T> : null}
+        <OrdersNotice />
         {msgs.data?.oldestSeq && (msgs.data.items.length >= 50) ? (
           <Button compact kind="tertiary" title={mt('loadingOlder')} onPress={async () => { const p = await m.messages(id, (older[0]?.seq ?? msgs.data!.oldestSeq!)); setOlder(mergeMessages(p.items, older)); }} />
         ) : null}
@@ -128,8 +138,9 @@ export function ConversationScreen({ id }: { id: string }) {
         {note ? <Toast text={note} tone="info" /> : null}
         {err || ack.error || chart.error ? <ProblemView error={err ?? ack.error ?? chart.error} /> : null}
       </ScrollView>
+      </View>
       <Composer onSend={send} busy={busy} picker={(close, pick) => <StaffItemPicker onClose={close} onPick={pick} patientId={c?.patientId ?? null} />} />
-    </View>
+    </ChatFrame>
   );
 }
 

@@ -6,7 +6,8 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { toQR } from 'toqr';
 import { useMemo, type ReactNode } from 'react';
-import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { KAV_BEHAVIOR, useKeyboardVisible } from './keyboard';
+import { KeyboardAvoidingView, Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ApiProblem } from '../api/problem';
 import { useI18n } from '../i18n';
@@ -48,14 +49,15 @@ export function SelectPrompt({ text }: { text?: string }) {
 /** Bottom sheet: glass chrome, grabber, title, consequence text, then the form/actions. Closes on backdrop tap. Fades under Reduce Motion. */
 export function Sheet({ visible, onClose, title, body, children }: { visible: boolean; onClose: () => void; title: string; body?: string; children: ReactNode }) {
   const insets = useSafeAreaInsets();
+  const kb = useKeyboardVisible();
   const wide = useWide();
   const reduce = useReduceMotion();
   const { t } = useI18n();
   return (
     <Modal visible={visible} transparent animationType={sheetAnimation(reduce)} onRequestClose={onClose} statusBarTranslucent>
-      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1, justifyContent: wide ? 'center' : 'flex-end' }}>
+      <KeyboardAvoidingView behavior={KAV_BEHAVIOR} style={{ flex: 1, justifyContent: wide ? 'center' : 'flex-end' }}>
         <Pressable style={[StyleSheet.absoluteFill, { backgroundColor: colors.scrim }]} onPress={onClose} accessibilityRole="button" accessibilityLabel={t('close')} />
-        <View accessibilityViewIsModal style={[s.sheet, wide && s.sheetWide, { paddingBottom: Math.max(insets.bottom, space.l) }]}>
+        <View accessibilityViewIsModal style={[s.sheet, wide && s.sheetWide, { paddingBottom: kb ? space.l : Math.max(insets.bottom, space.l) }]}>
           <GlassBackground />
           {!wide ? <View style={s.grabber} /> : null}
           <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: space.l, gap: space.m }}>
