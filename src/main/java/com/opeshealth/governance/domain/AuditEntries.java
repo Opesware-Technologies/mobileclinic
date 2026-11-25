@@ -43,7 +43,7 @@ public final class AuditEntries {
             // V60591: staff self-service on the roster (My shifts); not in the TypeScript list
             "CLOCK_IN_SHIFT", "CLOCK_OUT_SHIFT", "REQUEST_SHIFT_SWAP", "RESPOND_SHIFT_SWAP", "APPROVE_SHIFT_SWAP", "REJECT_SHIFT_SWAP", "CANCEL_SHIFT_SWAP",
             "REQUEST_TIME_OFF", "DECIDE_TIME_OFF", "CANCEL_TIME_OFF", "RECORD_UNAVAILABILITY", "WITHDRAW_UNAVAILABILITY",
-            // V60631: NFC patient health ID tags (issue, revoke, every resolve); not in the TypeScript list
+            // V60672: NFC patient health ID tags (issue, revoke, every resolve); not in the TypeScript list
             "ISSUE_HEALTH_ID_TAG", "REVOKE_HEALTH_ID_TAG", "NFC_RESOLVE");
 
     /** TypeScript PlatformGlobalAuditEntry.actionType, verbatim. */

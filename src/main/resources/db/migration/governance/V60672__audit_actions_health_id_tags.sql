@@ -1,6 +1,6 @@
--- NFC patient health ID tags (V60630): three more TENANT-chain audit actions (tag issued, tag revoked, every tag resolve incl. rejected scans and OPES Health
+-- NFC patient health ID tags (V60671): three more TENANT-chain audit actions (tag issued, tag revoked, every tag resolve incl. rejected scans and OPES Health
 -- Network lookups). Rebuilt from the current list (V60591): a strict superset, nothing dropped; the platform chain is unchanged.
--- Added NOT VALID (no long ACCESS EXCLUSIVE scan); V60632 validates it in its own transaction.
+-- Added NOT VALID (no long ACCESS EXCLUSIVE scan); V60673 validates it in its own transaction.
 ALTER TABLE governance.audit_entry DROP CONSTRAINT audit_action_vocabulary;
 ALTER TABLE governance.audit_entry ADD CONSTRAINT audit_action_vocabulary CHECK (
         (chain = 'tenant' AND action IN (
