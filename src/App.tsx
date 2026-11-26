@@ -58,6 +58,9 @@ import { AccessAuditLogDashboard } from './components/AccessAuditLogDashboard.ts
 import { RoleGuard } from './navigation/withRoleGuard.tsx';
 import { ApiAuthBanner } from './components/ApiAuthBanner.tsx';
 import { GoLiveDashboard } from './components/GoLiveDashboard.tsx';
+import { EmergencyDepartmentBoard } from './components/EmergencyDepartmentBoard.tsx';
+import { OperatingTheatreBoard } from './components/OperatingTheatreBoard.tsx';
+import { RevenueAnalyticsDashboard } from './components/dashboards/RevenueAnalyticsDashboard.tsx';
 import { QuickViewDrawer, type QuickViewPayload } from './components/ui/QuickViewDrawer.tsx';
 import { DeidExportAdmin } from './components/DeidExportAdmin.tsx';
 import { ResearchOpsPanels } from './components/ResearchOpsPanels.tsx';
@@ -415,6 +418,17 @@ export default function App() {
               />
             )}
 
+            {currentTab === 'ed-board' && (
+              <RoleGuard roles={roles} currentTab={currentTab} requiredTab="ed-board" onRedirect={handleRoleGuardRedirect} language={language === 'fr' ? 'fr' : 'en'}>
+                <EmergencyDepartmentBoard key={`ed-board-${dataVersion}-${language}`} language={language === 'fr' ? 'fr' : 'en'} roles={roles} />
+              </RoleGuard>
+            )}
+            {currentTab === 'operating-theatre' && (
+              <RoleGuard roles={roles} currentTab={currentTab} requiredTab="operating-theatre" onRedirect={handleRoleGuardRedirect} language={language === 'fr' ? 'fr' : 'en'}>
+                <OperatingTheatreBoard key={`operating-theatre-${dataVersion}-${language}`} language={language === 'fr' ? 'fr' : 'en'} roles={roles} />
+              </RoleGuard>
+            )}
+
             {currentTab === 'consult' && (
               <div
                 role="dialog"
@@ -532,6 +546,11 @@ export default function App() {
                 key={`billing-${dataVersion}-${language}`}
                 language={language}
               />
+            )}
+            {currentTab === 'revenue-analytics' && (
+              <RoleGuard roles={roles} currentTab={currentTab} requiredTab="revenue-analytics" onRedirect={handleRoleGuardRedirect} language={language === 'fr' ? 'fr' : 'en'}>
+                <RevenueAnalyticsDashboard key={`revenue-analytics-${dataVersion}-${language}`} language={language === 'fr' ? 'fr' : 'en'} onNavigate={setCurrentTab} />
+              </RoleGuard>
             )}
 
             {currentTab === 'templates' && (

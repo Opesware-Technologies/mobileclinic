@@ -57,13 +57,13 @@ export const LANDING_TAB: Record<AppRole, string> = {
 export const ROLE_MENUS: Record<AppRole, MenuSection[]> = {
   clinician: [
     { section: 'today', tabs: ['dash-clinician', 'desk-doctor', 'consult', 'ordering-desk', 'lab', 'radiology', 'facility'] },
-    { section: 'care', tabs: ['directory', 'triage', 'intake', 'followups', 'scheduling-desk', 'telehealth', 'ipd', 'clinics', 'standards'] },
+    { section: 'care', tabs: ['ed-board', 'operating-theatre', 'directory', 'triage', 'intake', 'followups', 'scheduling-desk', 'telehealth', 'ipd', 'clinics', 'standards'] },
     { section: 'pharmacy', tabs: ['pharmacy'] },
     { section: 'records', tabs: ['templates', 'reports', 'alerts', 'comm', 'deid-exports', 'scheduling', 'approvals', 'rule-policies'] },
   ],
   triage_nurse: [
     { section: 'today', tabs: ['dash-nurse', 'desk-triage', 'triage', 'intake', 'ipd'] },
-    { section: 'care', tabs: ['scheduling-desk', 'desk-admission', 'facility', 'standards'] },
+    { section: 'care', tabs: ['ed-board', 'scheduling-desk', 'desk-admission', 'facility', 'standards'] },
   ],
   pharmacist: [
     { section: 'today', tabs: ['dash-pharmacist', 'desk-pharmacy', 'pharmacy', 'ordering-desk'] },
@@ -79,7 +79,7 @@ export const ROLE_MENUS: Record<AppRole, MenuSection[]> = {
     { section: 'finance', tabs: ['insurance', 'money-controls'] },
   ],
   accountant: [
-    { section: 'today', tabs: ['dash-accountant', 'billing', 'pricing-ledger', 'insurance'] },
+    { section: 'today', tabs: ['dash-accountant', 'billing', 'pricing-ledger', 'insurance', 'revenue-analytics'] },
     { section: 'finance', tabs: ['money-controls', 'payroll-approval'] },
   ],
   hr_payroll: [
@@ -96,8 +96,8 @@ export const ROLE_MENUS: Record<AppRole, MenuSection[]> = {
   ],
   admin: [
     { section: 'today', tabs: ['dash-admin', 'facility', 'approvals', 'reports', 'alerts'] },
-    { section: 'clinical', tabs: ['directory', 'ipd', 'lab', 'pharmacy', 'scheduling', 'scheduling-desk', 'templates', 'rule-policies'] },
-    { section: 'finance', tabs: ['billing', 'insurance', 'money-controls', 'prices-setup', 'facility-offer', 'catalogue', 'pricing-ledger', 'desk-cashier'] },
+    { section: 'clinical', tabs: ['ed-board', 'operating-theatre', 'directory', 'ipd', 'lab', 'pharmacy', 'scheduling', 'scheduling-desk', 'templates', 'rule-policies'] },
+    { section: 'finance', tabs: ['billing', 'revenue-analytics', 'insurance', 'money-controls', 'prices-setup', 'facility-offer', 'catalogue', 'pricing-ledger', 'desk-cashier'] },
     { section: 'people', tabs: ['hr-management', 'payroll', 'payroll-approval', 'salaries-setup', 'user-memberships', 'rbac', 'access-audit-log'] },
     { section: 'platform', tabs: ['admin-hub', 'facility-settings', 'system', 'go-live', 'api-access', 'gateway', 'data-import', 'sync', 'sync-review', 'deid-exports', 'pharmacy-data-engine'] },
   ],
