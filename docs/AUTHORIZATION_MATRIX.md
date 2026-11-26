@@ -1119,7 +1119,7 @@ Roles tested: saas_admin, research_officer, admin, clinician, patient, fhir_part
 | `POST /api/v1/platform/control-plane/tenants/{id}/items` | platform | api.platform_admin | platform_admin | never |  |
 | `GET /api/v1/platform/control-plane/tenants/{id}/price-overrides` | platform | api.platform_admin | platform_admin | never |  |
 | `POST /api/v1/platform/control-plane/tenants/{id}/price-overrides` | platform | api.platform_admin | platform_admin | never |  |
-| `PUT /api/v1/platform/control-plane/tenants/{id}/subscription` | platform | api.platform_admin | platform_admin | never | body validated before the role (BLOCKERS AUTHZ-2) |
+| `PUT /api/v1/platform/control-plane/tenants/{id}/subscription` | platform | api.platform_admin | platform_admin | never |  |
 | `GET /api/v1/platform/control-plane/tenants/{id}/subscription-payments` | platform | api.platform_admin | platform_admin | never |  |
 | `POST /api/v1/platform/control-plane/tenants/{id}/subscription-payments` | platform | api.platform_admin | platform_admin | never |  |
 | `GET /api/v1/platform/control-plane/tenants/{id}/usage` | platform | api.platform_admin | platform_admin | never |  |
@@ -1215,7 +1215,7 @@ Roles tested: saas_admin, research_officer, admin, clinician, patient, fhir_part
 | `POST /api/v1/release-of-information/requests/{id}/redactions` | clinical-records | api.medico_legal_roi | admin | scope clinical-records:write |  |
 | `POST /api/v1/release-of-information/requests/{id}/release` | clinical-records | api.medico_legal_roi | admin | scope clinical-records:write |  |
 | `GET /api/v1/research-ctms/deid-exports` | de-identified-research-data | api.research_ctms | saas_admin, research_officer, admin, clinician | scope de-identified-research-data:read |  |
-| `POST /api/v1/research-ctms/deid-exports` | de-identified-research-data | api.research_ctms | saas_admin, research_officer, admin, clinician | scope de-identified-research-data:write | body validated before the role (BLOCKERS AUTHZ-2) |
+| `POST /api/v1/research-ctms/deid-exports` | de-identified-research-data | api.research_ctms | saas_admin, research_officer, admin, clinician | scope de-identified-research-data:write |  |
 | `GET /api/v1/research-ctms/deid-exports/{id}` | de-identified-research-data | api.research_ctms | saas_admin, research_officer, admin, clinician | scope de-identified-research-data:read |  |
 | `GET /api/v1/research-ctms/export-jobs` | platform | api.export_jobs | saas_admin, research_officer, admin, clinician | never |  |
 | `POST /api/v1/research-ctms/export-jobs` | platform | api.export_jobs | saas_admin, research_officer, admin, clinician | never |  |
