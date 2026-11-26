@@ -104,7 +104,7 @@ const SUB_FLAGS: [RegExp, Module][] = [
   [/^\/api\/v1\/orders-medication\/emar(\/|$)/, 'emar'],
   [/^\/api\/v1\/outpatient-clinical\/clinician-inbox-tasks(\/|$)/, 'clinician_inbox'],
   [/^\/api\/v1\/outpatient-clinical\/(practitioner-dashboard|lab-results|handovers|progress-notes|patients\/[^/]+\/progress-notes)(\/|$)/, 'mobile_practitioner'],
-  [/^\/api\/v1\/patient-access\/(patient-lookup|wristbands|patients\/[^/]+\/(banner|wristbands|precautions))(\/|$)/, 'mobile_practitioner'],
+  [/^\/api\/v1\/patient-access\/(patient-lookup|wristbands|registrations|health-id-tags|patients\/[^/]+\/(banner|wristbands|precautions|emergency-contacts|date-of-birth))(\/|$)/, 'mobile_practitioner'],
   [/^\/api\/v1\/platform\/(my-notifications|my-facilities|my-policy-acceptance|my-privacy-requests|push-devices)(\/|$)/, 'mobile_practitioner'],
   [/^\/api\/v1\/workforce\/my-achievements(\/|$)/, 'mobile_practitioner'],
 ];

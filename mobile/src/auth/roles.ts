@@ -137,15 +137,16 @@ export const SCREEN_ROLES: Record<ScreenId, AppRole[]> = {
  */
 export const SCREEN_FEATURE: Record<ScreenId, Feature | null> = {
   dashboard: null, verifyDocument: null,
-  patients: 'patients', patientRegister: 'patients', patientDetail: 'patients',
+  // registration (POST /patient-access/registrations, PatientDetailsController) is gated by api.mobile_practitioner, not api.patient_access
+  patients: 'patients', patientRegister: 'practitioner', patientDetail: 'patients',
   queue: 'queue', triage: 'queue', encounter: 'encounters', emar: 'emar', labWorklist: 'lab', pharmacyQueue: 'worklist',
   worklist: 'worklist', inbox: 'inbox', notifications: 'staffNotifications', billing: 'billing',
   patientLookup: 'practitioner', patientBanner: 'practitioner', wristbandIssue: 'practitioner', wristbandScan: 'practitioner',
   resultAck: 'practitioner', roleDashboard: 'practitioner', myNotifications: 'practitioner', pushDevices: 'practitioner',
   precautionWrite: 'practitioner', handover: 'practitioner', progressNotes: 'practitioner', progressNoteWrite: 'practitioner',
   achievements: 'practitioner',
-  // NFC health ID cards: /patient-access/health-id-tags (patient_access module)
-  nfcTap: 'patients', nfcWrite: 'patients',
+  // NFC health ID cards: HealthIdTagsController is gated by api.mobile_practitioner
+  nfcTap: 'practitioner', nfcWrite: 'practitioner',
 };
 
 /** Role check only (pure): the user's role may use this screen. */
