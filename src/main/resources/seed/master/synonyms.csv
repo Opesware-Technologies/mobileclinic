@@ -1,0 +1,194 @@
+key,synonyms
+Paracetamol,Paracétamol|Acetaminophen|Doliprane|Efferalgan|Panadol
+Acetylsalicylic acid,Acide acétylsalicylique|Aspirin|Aspirine
+Amoxicillin,Amoxicilline|Clamoxyl
+Amoxicillin + clavulanic acid,Amoxicilline + acide clavulanique|Augmentin|Co-amoxiclav
+Ampicillin,Ampicilline
+Cloxacillin,Cloxacilline
+Benzathine benzylpenicillin,Benzathine benzylpénicilline|Extencilline
+Ceftriaxone,Rocéphine|Rocephin
+Cefixime,Oroken
+Ciprofloxacin,Ciprofloxacine|Ciflox
+Levofloxacin,Lévofloxacine|Tavanic
+Azithromycin,Azithromycine|Zithromax
+Erythromycin,Érythromycine
+Clarithromycin,Clarithromycine
+Doxycycline,Vibramycine
+Gentamicin,Gentamicine
+Metronidazole,Métronidazole|Flagyl
+Cotrimoxazole,Co-trimoxazole|Sulfaméthoxazole + triméthoprime|Bactrim
+Nitrofurantoin,Nitrofurantoïne
+Artemether + lumefantrine,Artéméther + luméfantrine|Coartem
+Artesunate,Artésunate
+Artesunate + amodiaquine,Artésunate + amodiaquine|ASAQ
+Dihydroartemisinin + piperaquine,Dihydroartémisinine + pipéraquine|Duo-Cotecxin
+Quinine,Quinimax
+Sulfadoxine + pyrimethamine,Sulfadoxine + pyriméthamine|SP|Fansidar
+Albendazole,Zentel
+Mebendazole,Mébendazole|Vermox
+Ivermectin,Ivermectine|Mectizan|Stromectol
+Praziquantel,Biltricide
+Ibuprofen,Ibuprofène|Advil|Brufen
+Diclofenac,Diclofénac|Voltarène|Voltaren
+Ketoprofen,Kétoprofène|Profénid
+Metamizole,Métamizole|Novalgin|Dipyrone
+Tramadol,Tramal
+Phloroglucinol,Spasfon
+Hyoscine butylbromide,Butylbromure de scopolamine|Buscopan
+Furosemide,Furosémide|Lasilix|Lasix
+Hydrochlorothiazide,Hydrochlorothiazide|Esidrex
+Nifedipine,Nifédipine|Adalate
+Amlodipine,Amlor|Norvasc
+Methyldopa,Méthyldopa|Aldomet
+Metformin,Metformine|Glucophage
+Glibenclamide,Daonil
+Omeprazole,Oméprazole|Mopral
+Esomeprazole,Ésoméprazole|Inexium|Nexium
+Ranitidine,Azantac
+Metoclopramide,Métoclopramide|Primpéran
+Loperamide,Lopéramide|Imodium
+Oral rehydration salts (low osmolarity),Sels de réhydratation orale|SRO|ORS
+Zinc sulfate,Sulfate de zinc
+Ferrous sulfate,Sulfate ferreux
+Ferrous sulfate + folic acid,Sulfate ferreux + acide folique
+Folic acid,Acide folique
+Ascorbic acid (vitamin C),Acide ascorbique|Vitamine C
+Retinol (vitamin A),Vitamine A
+Phytomenadione (vitamin K1),Phytoménadione|Vitamine K1
+Prednisolone,Solupred
+Prednisone,Cortancyl
+Dexamethasone,Dexaméthasone
+Hydrocortisone,Hémisuccinate d'hydrocortisone
+Salbutamol,Ventoline|Albuterol
+Cetirizine,Cétirizine|Zyrtec
+Chlorphenamine,Chlorphénamine|Polaramine
+Promethazine,Prométhazine|Phénergan
+Diazepam,Diazépam|Valium
+Phenobarbital,Phénobarbital|Gardénal
+Oxytocin,Ocytocine|Syntocinon
+Misoprostol,Cytotec
+Magnesium sulfate,Sulfate de magnésium
+Sodium chloride,Chlorure de sodium|Sérum physiologique|Normal saline
+Glucose,Sérum glucosé|Dextrose
+Ringer lactate,Ringer lactate|Lactated Ringer's|Hartmann's solution
+Potassium chloride,Chlorure de potassium
+Water for injection,Eau pour préparations injectables|EPPI
+Tranexamic acid,Acide tranexamique|Exacyl
+Fluconazole,Triflucan
+Clotrimazole,Canesten
+Nystatin,Nystatine|Mycostatine
+Rifampicin + isoniazid + pyrazinamide + ethambutol,Rifampicine + isoniazide + pyrazinamide + éthambutol|RHZE
+Rifampicin + isoniazid,Rifampicine + isoniazide|RH
+Tenofovir disoproxil + lamivudine + dolutegravir,TLD
+Tenofovir disoproxil + lamivudine + efavirenz,TLE
+Epinephrine (adrenaline),Adrénaline|Épinéphrine
+Lidocaine,Lidocaïne|Xylocaïne
+LAB-001,Numération formule sanguine|NFS|Hémogramme|Complete blood count|CBC
+LAB-002,Hémoglobine|Taux d'hémoglobine|Hb
+LAB-003,Hématocrite|Hte
+LAB-004,Vitesse de sédimentation|VS
+LAB-005,Groupe sanguin et rhésus|Groupage ABO Rh
+LAB-006,Test d'Emmel|Test de falciformation
+LAB-007,Électrophorèse de l'hémoglobine
+LAB-008,Taux de réticulocytes
+LAB-009,Taux de prothrombine|TP INR
+LAB-010,Temps de céphaline activée|TCA
+LAB-011,Temps de saignement et de coagulation|TS TC
+LAB-012,Frottis sanguin
+LAB-013,Numération des CD4|Taux de CD4
+LAB-014,Test de diagnostic rapide du paludisme|TDR paludisme
+LAB-015,Goutte épaisse et frottis mince|Goutte épaisse
+LAB-016,Examen parasitologique des selles|KAOP|Selles KOP
+LAB-017,Recherche de sang occulte dans les selles
+LAB-018,Recherche de microfilaires|Microfilarémie diurne
+LAB-019,Biopsie cutanée exsangue|Skin snip
+LAB-020,Recherche d'oeufs de schistosomes dans les urines
+LAB-021,Dépistage de la trypanosomiase|CATT
+LAB-022,Glycémie à jeun
+LAB-023,Glycémie aléatoire|Glycémie capillaire
+LAB-024,Hémoglobine glyquée
+LAB-025,Hyperglycémie provoquée par voie orale|HGPO|OGTT
+LAB-026,Créatininémie|Créatinine sérique
+LAB-027,Urée sanguine|Urémie
+LAB-028,Ionogramme sanguin
+LAB-029,Bilan hépatique|LFT
+LAB-030,ALAT|Alanine aminotransférase|Transaminases ALAT
+LAB-031,ASAT|Aspartate aminotransférase|Transaminases ASAT
+LAB-032,Bilirubine totale et directe
+LAB-033,Bilan lipidique
+LAB-034,Acide urique|Uricémie
+LAB-035,Protéines totales et albumine|Protidémie
+LAB-036,Protéine C réactive|CRP
+LAB-037,Calcémie
+LAB-038,Magnésémie
+LAB-039,Amylasémie
+LAB-040,Troponine I
+LAB-041,TSH ultrasensible|TSHus
+LAB-042,T4 libre|FT4
+LAB-043,Prolactinémie
+LAB-044,Beta-hCG plasmatique|BHCG quantitatif
+LAB-045,Antigène spécifique de la prostate|PSA
+LAB-046,Ferritinémie
+LAB-047,Lactatémie
+LAB-048,Sérodiagnostic de Widal|Widal et Félix
+LAB-049,Test VIH rapide|Sérologie VIH
+LAB-050,Charge virale VIH
+LAB-051,Antigène HBs|AgHBs
+LAB-052,Sérologie hépatite C|Anticorps anti-VHC
+LAB-053,Sérologie syphilitique|TPHA VDRL
+LAB-054,Test de grossesse urinaire
+LAB-055,Sérologie toxoplasmose
+LAB-056,Sérologie rubéole
+LAB-057,Antigène Helicobacter pylori
+LAB-058,Facteur rhumatoïde
+LAB-059,Antistreptolysine O|ASLO
+LAB-060,Antigène Chlamydia
+LAB-061,Test rapide dengue
+LAB-062,Bandelette urinaire|Urine dipstick
+LAB-063,Culot urinaire
+LAB-064,Protéinurie des 24 heures
+LAB-065,Microalbuminurie
+LAB-066,Examen cytobactériologique des urines|ECBU
+LAB-067,Hémoculture
+LAB-068,Coproculture
+LAB-069,Bacilloscopie|Recherche de BAAR|Ziehl-Neelsen
+LAB-070,Xpert MTB/RIF
+LAB-071,Prélèvement vaginal|PV culture
+LAB-072,Prélèvement urétral Gram
+LAB-073,Analyse du LCR|Ponction lombaire LCR
+LAB-074,Prélèvement de plaie culture
+IMG-001,Radiographie thoracique de face|Radio pulmonaire de face
+IMG-002,Radiographie thoracique face et profil|Radio pulmonaire face et profil
+IMG-003,Abdomen sans préparation|ASP
+IMG-004,Radiographie du bassin
+IMG-005,Radiographie du rachis lombaire
+IMG-006,Radiographie du rachis cervical
+IMG-007,Radiographie du crâne
+IMG-008,Radiographie des sinus|Incidence de Blondeau
+IMG-009,Radiographie d'un membre
+IMG-010,Hystérosalpingographie|HSG
+IMG-011,Urographie intraveineuse|UIV
+IMG-012,Mammographie bilatérale
+IMG-013,Échographie abdominale
+IMG-014,Échographie pelvienne
+IMG-015,Échographie obstétricale
+IMG-016,Échographie endovaginale
+IMG-017,Échographie prostato-vésicale
+IMG-018,Échographie thyroïdienne
+IMG-019,Échographie mammaire
+IMG-020,Échographie scrotale
+IMG-021,Échocardiographie|Écho cœur
+IMG-022,Écho-doppler des membres inférieurs
+IMG-023,Échographie des parties molles
+IMG-024,Scanner cérébral|TDM cérébrale
+IMG-025,Scanner thoracique|TDM thoracique
+IMG-026,Scanner abdomino-pelvien|TDM abdomino-pelvienne
+IMG-027,Scanner du rachis|TDM rachidienne
+IMG-028,IRM cérébrale
+IMG-029,IRM du rachis lombaire
+IMG-030,IRM du genou
+IMG-031,Électrocardiogramme|ECG
+SRV-CONSULT,Consultation générale|Consultation de médecine générale
+SRV-REVIEW,Consultation de contrôle|Follow-up visit
+SRV-ADMISSION,Hospitalisation et soins infirmiers|Admission
+SRV-INJECTION,Administration d'injection ou perfusion|Soins injectables
