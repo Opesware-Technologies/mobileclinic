@@ -63,10 +63,24 @@ public class JdbcEmarRepository implements EmarRepository {
     public Optional<Order> order(String t, String id) { return jdbc.query("select * from orders_medication.emar_order where tenant_id = ? and id = ?", OMAP, t, id).stream().findFirst(); }
 
     @Override
-    public List<Order> orders(String t, String patientId, Set<String> fac, int limit) {
+    public List<Order> orders(String t, String patientId, Boolean prn, Set<String> fac, int limit) {
         boolean all = fac.contains("*");
-        return jdbc.query("select * from orders_medication.emar_order where tenant_id = ? and (?::text is null or patient_id = ?) and (? or facility_id is null or facility_id = any (?)) order by created_at desc, id desc limit ?",
-                OMAP, t, patientId, patientId, all, fac.toArray(new String[0]), limit);
+        return jdbc.query("select * from orders_medication.emar_order where tenant_id = ? and (?::text is null or patient_id = ?) and (?::boolean is null or prn = ?) and (? or facility_id is null or facility_id = any (?)) order by created_at desc, id desc limit ?",
+                OMAP, t, patientId, patientId, prn, prn, all, fac.toArray(new String[0]), limit);
+    }
+
+    @Override
+    public java.util.Map<String, Instant> lastGiven(String t, java.util.Collection<String> orderIds) {
+        java.util.Map<String, Instant> m = new java.util.HashMap<>();
+        if (orderIds.isEmpty()) return m;
+        jdbc.query("select order_id, max(administered_at) as last_at from orders_medication.emar_administration where tenant_id = ? and order_id = any (?) and status = 'given' group by order_id",
+                (java.sql.ResultSet rs) -> { m.put(rs.getString("order_id"), ts(rs, "last_at")); }, t, orderIds.toArray(new String[0]));
+        return m;
+    }
+
+    @Override
+    public void lockOrder(String t, String orderId) {
+        jdbc.query("select pg_advisory_xact_lock(hashtextextended('emar-prn|' || ? || '|' || ?, 0))", (java.sql.ResultSet rs) -> { }, t, orderId);
     }
 
     @Override
@@ -163,6 +177,18 @@ public class JdbcEmarRepository implements EmarRepository {
     public Optional<String> consumeWitnessToken(String t, String hash, String taskId, String giverId, Instant now) {
         return jdbc.query("update orders_medication.emar_witness_token set used_at = ? where tenant_id = ? and token_hash = ? and task_id = ? and giver_id = ? and used_at is null and expires_at > ? returning witness_id",
                 (rs, i) -> rs.getString(1), Timestamp.from(now), t, hash, taskId, giverId, Timestamp.from(now)).stream().findFirst();
+    }
+
+    @Override
+    public void insertPrnWitnessToken(String t, String hash, String orderId, String witnessId, String giverId, Instant created, Instant expires) {
+        jdbc.update("insert into orders_medication.emar_witness_token (tenant_id, token_hash, order_id, witness_id, giver_id, created_at, expires_at) values (?,?,?,?,?,?,?)",
+                t, hash, orderId, witnessId, giverId, Timestamp.from(created), Timestamp.from(expires));
+    }
+
+    @Override
+    public Optional<String> consumePrnWitnessToken(String t, String hash, String orderId, String giverId, Instant now) {
+        return jdbc.query("update orders_medication.emar_witness_token set used_at = ? where tenant_id = ? and token_hash = ? and order_id = ? and giver_id = ? and used_at is null and expires_at > ? returning witness_id",
+                (rs, i) -> rs.getString(1), Timestamp.from(now), t, hash, orderId, giverId, Timestamp.from(now)).stream().findFirst();
     }
 
     @Override
