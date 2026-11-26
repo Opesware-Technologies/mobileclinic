@@ -1,6 +1,7 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 import React from 'react';
-import { render, screen, act, fireEvent } from '@testing-library/react';
+import { render, screen, act, fireEvent, waitFor } from '@testing-library/react';
+import { configureApiRuntime } from '../../api/apiRuntime';
 import { Sidebar } from '../../components/Sidebar';
 import { NotAuthorisedPanel, NotFoundPanel } from '../panels';
 import { useHashTab, usePathTab, tabFromHash, tabFromPath, hashForTab, pathForTab, isReservedPath, readTabFromLocation, documentTitle, tabLabel } from '../routing';
@@ -14,8 +15,8 @@ describe('Sidebar per role', () => {
     it(`${role}: shows exactly its need-first menu`, () => {
       const { container } = render(<Sidebar currentTab="" onSelectTab={() => {}} language="en" role={role} />);
       const ids = Array.from(container.querySelectorAll('aside button[data-tab]')).map((b) => b.getAttribute('data-tab'));
-      // flagged screens are listed only when their module is ON (all OFF in this test)
-      const expected = menuFor(role, [role]).flatMap((s) => s.items).map((t) => t.id).filter((id) => id !== 'standards');
+      // server-only (flagged) screens are not listed without a server runtime (none in this test)
+      const expected = menuFor(role, [role]).flatMap((s) => s.items).filter((t) => !t.flag).map((t) => t.id).filter((id) => id !== 'standards');
       expect(ids).toEqual(expected);
       for (const id of ids) expect(canSeeTab(role, id!)).toBe(true);
     });
@@ -26,22 +27,48 @@ describe('Sidebar per role', () => {
     expect(container.textContent).not.toMatch(/Platform overview|SaaS platform admin|Data engine|Admin and facility hub|Payroll|Launch auditor|Interoperability gateway|Sync manager|Form builder/);
   });
 
-  it('shows a module that is OFF as disabled with "Module not enabled"', () => {
-    const select: string[] = [];
-    const { container } = render(<Sidebar currentTab="" onSelectTab={(t) => select.push(t)} language="en" role="pharmacist" />);
-    const desk = container.querySelector('aside button[data-tab="desk-pharmacy"]') as HTMLButtonElement;
-    expect(desk.disabled).toBe(true);
-    expect(desk.textContent).toContain('Module not enabled');
-    fireEvent.click(desk);
-    expect(select).toEqual([]);
-    fireEvent.click(container.querySelector('aside button[data-tab="pharmacy"]')!);
-    expect(select).toEqual(['pharmacy']);
+  const flagsRuntime = (fetchImpl: typeof fetch) => configureApiRuntime({ baseUrl: 'https://api.test', getToken: async () => 'tok', fetchImpl });
+  const json = (body: unknown) => async () => new Response(JSON.stringify(body), { status: 200, headers: { 'Content-Type': 'application/json' } });
+  const deskBtn = (c: HTMLElement) => c.querySelector('aside button[data-tab="desk-pharmacy"]') as HTMLButtonElement | null;
+
+  it('with no server (sandbox / demo session) server-only screens are not listed, and nothing is shown as "Module not enabled"', () => {
+    const { container } = render(<Sidebar currentTab="" onSelectTab={() => {}} language="en" role="pharmacist" />);
+    expect(deskBtn(container)).toBeNull();
+    expect(container.querySelector('aside button[data-tab="pharmacy"]')).not.toBeNull();
+    expect(container.textContent).not.toContain('Module not enabled');
+  });
+
+  it('with the server: listed and clickable when ON, left out when the server says OFF', async () => {
+    flagsRuntime(json({ flags: { hospital_operations: true } }) as unknown as typeof fetch);
+    try {
+      const select: string[] = [];
+      const { container } = render(<Sidebar currentTab="" onSelectTab={(t) => select.push(t)} language="en" role="pharmacist" />);
+      await waitFor(() => expect(deskBtn(container)).not.toBeNull());
+      fireEvent.click(deskBtn(container)!);
+      expect(select).toEqual(['desk-pharmacy']);
+    } finally { configureApiRuntime(null); }
+    flagsRuntime(json({ flags: { hospital_operations: false } }) as unknown as typeof fetch);
+    try {
+      const { container } = render(<Sidebar currentTab="" onSelectTab={() => {}} language="en" role="pharmacist" />);
+      await waitFor(() => expect(deskBtn(container)).toBeNull());
+      expect(container.textContent).not.toContain('Module not enabled');
+    } finally { configureApiRuntime(null); }
+  });
+
+  it('a failed flag request (network, expired session) keeps server screens listed', async () => {
+    flagsRuntime((async () => { throw new Error('offline'); }) as unknown as typeof fetch);
+    try {
+      const { container } = render(<Sidebar currentTab="" onSelectTab={() => {}} language="en" role="pharmacist" />);
+      await act(async () => { await new Promise((r) => setTimeout(r, 20)); });
+      expect(deskBtn(container)).not.toBeNull();
+      expect(deskBtn(container)!.disabled).toBe(false);
+    } finally { configureApiRuntime(null); }
   });
 
   it('renders French labels', () => {
     const { container } = render(<Sidebar currentTab="" onSelectTab={() => {}} language="fr" role="cashier" />);
     expect(container.textContent).toContain('Mon tableau de bord');
-    expect(container.textContent).toContain('Module non activé');
+    expect(container.textContent).not.toContain('Module non activé');
   });
 
   it('renders nothing for a patient-only account', () => {

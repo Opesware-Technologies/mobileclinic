@@ -19,6 +19,7 @@ import { menuFor, SECTION_LABELS } from '../navigation/menus';
 import { canSeeTab } from '../navigation/permissions';
 import { DYNAMIC_PREFIXES, TAB_BY_ID, canonicalTab, type ModuleFlag } from '../navigation/tabs';
 import { MODULE_OFF } from '../navigation/panels';
+import { useNavModuleState } from '../api/apiFlags';
 import { useAuth } from '../context/AuthContext.tsx';
 import { BRAND_EMBLEM_WHITE, BRAND_ICON_SVG, BRAND_NAME } from '../brand';
 
@@ -36,15 +37,9 @@ interface SidebarProps {
 interface NavItem { id: string; label: string; icon: React.ComponentType<{ className?: string }>; disabled?: boolean; badge?: number }
 interface NavSection { title: string; items: NavItem[]; collapsible?: boolean }
 
-/** Reads the four module flags the navigation needs (hooks are always called in the same order). */
+/** Module state for the menu: a server-only screen is listed only when it can open (see useNavModuleState). */
 export function useNavFlags(): (flag: string) => boolean {
-  const flags: Record<ModuleFlag, boolean> = {
-    hospital_operations: useApiFlag('hospital_operations'),
-    revenue_cycle: useApiFlag('revenue_cycle'),
-    outpatient_clinical: useApiFlag('outpatient_clinical'),
-    orders_medication: useApiFlag('orders_medication'),
-  };
-  return (f: string) => !!flags[f as ModuleFlag];
+  return useNavModuleState();
 }
 
 export const Sidebar: React.FC<SidebarProps> = ({
@@ -77,11 +72,12 @@ export const Sidebar: React.FC<SidebarProps> = ({
       items: s.items
         // the generic standards screen is only listed when a standards module is ON
         .filter((t) => t.id !== 'standards' || standardsModules.length > 0)
+        // server-only screens are listed only when they can open (see useNavModuleState); never a dead "Module not enabled" entry
+        .filter((t) => !t.flag || flagOn(t.flag))
         .map((t) => ({
           id: t.id,
           label: fr ? t.fr : t.en,
           icon: t.icon,
-          disabled: !!t.flag && !flagOn(t.flag),
           badge: t.id === 'telehealth' ? queuedConsultsCount : undefined,
         })),
     }))
