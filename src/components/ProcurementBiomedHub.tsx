@@ -184,7 +184,7 @@ export const ProcurementBiomedHub: React.FC<{ roles: readonly AppRole[]; languag
       return (
         <Button size="sm" tone="plain" onClick={async () => {
           setActionError(null);
-          try { await records.advance(row, to, { [`${to}On`]: today() }); } catch (err) { setActionError(err instanceof Error ? err.message : String(err)); }
+          try { await records.advance(row, to); } catch (err) { setActionError(err instanceof Error ? err.message : String(err)); }
         }}>{t(a[0], a[1])}</Button>
       );
     }

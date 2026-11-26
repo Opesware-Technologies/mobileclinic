@@ -133,7 +133,7 @@ export const TABS: TabDef[] = [
   { id: 'system', en: 'Audit and governance', fr: 'Audit et gouvernance', icon: ShieldAlert, roles: ['admin', 'saas_admin'], endpoints: ['governance/audit-log-entries', 'governance/platform-audit-entries'] },
   { id: 'access-audit-log', en: 'Access audit log', fr: 'Journal d’audit des accès', icon: ShieldCheck, roles: ['admin', 'saas_admin', 'platform_admin'], endpoints: [] },
   { id: 'go-live', en: 'Go-live status', fr: 'État de mise en service', icon: Gauge, roles: ['admin', 'platform_admin'], endpoints: ['platform/control-plane', 'platform/my-subscription'] },
-  { id: 'vps-operations', en: 'Server operations', fr: 'Exploitation du serveur', icon: Server, roles: ['saas_admin', 'platform_admin'], endpoints: ['platform/control-plane'] },
+  { id: 'vps-operations', en: 'Server operations', fr: 'Exploitation du serveur', icon: Server, roles: ['saas_admin', 'platform_admin'], endpoints: ['platform/control-plane', 'governance/platform-audit-entries'] },
 
   // Patient.
   { id: 'patient-portal', en: 'Patient portal', fr: 'Portail patient', icon: UserRound, roles: ['patient', 'admin'], endpoints: ['patient-access/portal'] },
