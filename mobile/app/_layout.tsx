@@ -8,6 +8,7 @@ import { ensureNotificationChannels } from '../src/push';
 import { useEffect, useSyncExternalStore } from 'react';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { applyCapturePolicy } from '../src/auth/privacy';
+import { useClientTelemetry } from '../src/lib/clientTelemetry';
 import { experienceFor } from '../src/auth/roles';
 import { stackOptions } from '../src/ui/nav';
 import { useI18n } from '../src/i18n';
@@ -42,6 +43,8 @@ function Gate() {
   // S-04: screenshots / recording blocked everywhere except the allow-listed routes without patient data
   const top0 = segments[0] as string | undefined;
   useEffect(() => { applyCapturePolicy(ScreenCapture, top0 ? [top0] : []); }, [top0]);
+  // iOS screenshot detection on protected routes, push_opened and ota_applied telemetry (best effort)
+  useClientTelemetry();
 
   useEffect(() => {
     if (status === 'loading' || !navReady) return;

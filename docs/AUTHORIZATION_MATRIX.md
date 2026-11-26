@@ -50,6 +50,12 @@ Roles tested: saas_admin, research_officer, admin, clinician, patient, fhir_part
 | `GET /api/v1/analytics-bi/records/{id}` | analytics-ai | api.analytics_bi | saas_admin, admin, clinician | scope analytics-ai:read |  |
 | `PATCH /api/v1/analytics-bi/records/{id}` | analytics-ai | api.analytics_bi | admin, clinician | scope analytics-ai:write |  |
 | `GET /api/v1/analytics-bi/reports/counts` | analytics-ai | api.analytics_bi | saas_admin, admin, clinician | scope analytics-ai:read |  |
+| `GET /api/v1/auth/native/otp/enroll` | platform | - | accountant, admin, cashier, clinician, hr_payroll, lab_technician, pharmacist, platform_admin, radiographer, research_officer, saas_admin, triage_nurse, patient | never |  |
+| `POST /api/v1/auth/native/otp/enroll` | platform | - | accountant, admin, cashier, clinician, hr_payroll, lab_technician, pharmacist, platform_admin, radiographer, research_officer, saas_admin, triage_nurse, patient | never |  |
+| `GET /api/v1/auth/native/passkeys` | platform | - | accountant, admin, cashier, clinician, hr_payroll, lab_technician, pharmacist, platform_admin, radiographer, research_officer, saas_admin, triage_nurse, patient | never |  |
+| `POST /api/v1/auth/native/passkeys/register/options` | platform | - | accountant, admin, cashier, clinician, hr_payroll, lab_technician, pharmacist, platform_admin, radiographer, research_officer, saas_admin, triage_nurse, patient | never |  |
+| `POST /api/v1/auth/native/passkeys/register/verify` | platform | - | accountant, admin, cashier, clinician, hr_payroll, lab_technician, pharmacist, platform_admin, radiographer, research_officer, saas_admin, triage_nurse, patient | never |  |
+| `POST /api/v1/auth/native/passkeys/{id}/revoke` | platform | - | accountant, admin, cashier, clinician, hr_payroll, lab_technician, pharmacist, platform_admin, radiographer, research_officer, saas_admin, triage_nurse, patient | never |  |
 | `GET /api/v1/biomedical-equipment/catalogue-entries` | resource-scheduling | api.biomedical_equipment | saas_admin, admin, clinician | scope resource-scheduling:read |  |
 | `POST /api/v1/biomedical-equipment/catalogue-entries` | resource-scheduling | api.biomedical_equipment | admin | scope resource-scheduling:write |  |
 | `GET /api/v1/biomedical-equipment/records` | resource-scheduling | api.biomedical_equipment | saas_admin, admin, clinician | scope resource-scheduling:read |  |
@@ -823,9 +829,6 @@ Roles tested: saas_admin, research_officer, admin, clinician, patient, fhir_part
 | `GET /api/v1/outpatient-clinical/encounters/{id}` | clinical-records | api.outpatient_clinical | saas_admin, admin, clinician | scope clinical-records:read |  |
 | `GET /api/v1/outpatient-clinical/encounters/{id}/addenda` | clinical-records | api.outpatient_clinical | admin, clinician, saas_admin | scope clinical-records:read |  |
 | `POST /api/v1/outpatient-clinical/encounters/{id}/addenda` | clinical-records | api.outpatient_clinical | clinician | scope clinical-records:write |  |
-| `GET /api/v1/outpatient-clinical/encounters/{id}/draft` | clinical-records | api.mobile_practitioner | clinician | scope clinical-records:read |  |
-| `PUT /api/v1/outpatient-clinical/encounters/{id}/draft` | clinical-records | api.mobile_practitioner | clinician | scope clinical-records:write |  |
-| `POST /api/v1/outpatient-clinical/encounters/{id}/draft/lease` | clinical-records | api.mobile_practitioner | clinician | scope clinical-records:write |  |
 | `GET /api/v1/outpatient-clinical/encounters/{id}/signature` | clinical-records | api.outpatient_clinical | admin, clinician, saas_admin | scope clinical-records:read |  |
 | `GET /api/v1/outpatient-clinical/external-physicians` | clinical-records | api.referrals | admin, clinician | scope clinical-records:read |  |
 | `POST /api/v1/outpatient-clinical/external-physicians` | clinical-records | api.referrals | admin | scope clinical-records:write |  |
@@ -870,9 +873,6 @@ Roles tested: saas_admin, research_officer, admin, clinician, patient, fhir_part
 | `GET /api/v1/outpatient-clinical/preconsults` | clinical-records | api.outpatient_clinical | saas_admin, admin, clinician | scope clinical-records:read |  |
 | `POST /api/v1/outpatient-clinical/preconsults` | clinical-records | api.outpatient_clinical | clinician | scope clinical-records:write |  |
 | `POST /api/v1/outpatient-clinical/progress-notes` | clinical-records | api.mobile_practitioner | clinician | scope clinical-records:write |  |
-| `GET /api/v1/outpatient-clinical/progress-notes/{id}/draft` | clinical-records | api.mobile_practitioner | clinician | scope clinical-records:read |  |
-| `PUT /api/v1/outpatient-clinical/progress-notes/{id}/draft` | clinical-records | api.mobile_practitioner | clinician | scope clinical-records:write |  |
-| `POST /api/v1/outpatient-clinical/progress-notes/{id}/draft/lease` | clinical-records | api.mobile_practitioner | clinician | scope clinical-records:write |  |
 | `POST /api/v1/outpatient-clinical/progress-notes/{id}/sign` | clinical-records | api.mobile_practitioner | clinician | scope clinical-records:write |  |
 | `GET /api/v1/outpatient-clinical/record-access-log` | clinical-records | api.outpatient_clinical | admin | scope clinical-records:read |  |
 | `GET /api/v1/outpatient-clinical/referral-directory` | clinical-records | api.referrals | admin, clinician | scope clinical-records:read |  |
@@ -914,9 +914,6 @@ Roles tested: saas_admin, research_officer, admin, clinician, patient, fhir_part
 | `GET /api/v1/outpatient-clinical/scheduling/waitlist` | clinical-records | api.outpatient_clinical | admin, clinician, triage_nurse | scope clinical-records:read |  |
 | `POST /api/v1/outpatient-clinical/scheduling/waitlist` | clinical-records | api.outpatient_clinical | admin, clinician, triage_nurse | scope clinical-records:write |  |
 | `POST /api/v1/outpatient-clinical/scheduling/waitlist/{id}/resolutions` | clinical-records | api.outpatient_clinical | admin, clinician, triage_nurse | scope clinical-records:write |  |
-| `GET /api/v1/outpatient-clinical/treatments/{id}/draft` | clinical-records | api.mobile_practitioner | clinician | scope clinical-records:read |  |
-| `PUT /api/v1/outpatient-clinical/treatments/{id}/draft` | clinical-records | api.mobile_practitioner | clinician | scope clinical-records:write |  |
-| `POST /api/v1/outpatient-clinical/treatments/{id}/draft/lease` | clinical-records | api.mobile_practitioner | clinician | scope clinical-records:write |  |
 | `GET /api/v1/partner-ecosystem/catalogue` | resource-scheduling | api.partner_ecosystem | saas_admin, admin, clinician | scope resource-scheduling:read |  |
 | `POST /api/v1/partner-ecosystem/catalogue` | resource-scheduling | api.partner_ecosystem | admin | scope resource-scheduling:write |  |
 | `PUT /api/v1/partner-ecosystem/catalogue/{id}` | resource-scheduling | api.partner_ecosystem | admin | scope resource-scheduling:write |  |
@@ -948,6 +945,10 @@ Roles tested: saas_admin, research_officer, admin, clinician, patient, fhir_part
 | `PUT /api/v1/patient-access/gateway/nodes/{id}` | patient-health-id | api.integration_gateway | admin | scope patient-health-id:write |  |
 | `GET /api/v1/patient-access/gateway/nodes/{id}/test-runs` | patient-health-id | api.integration_gateway | admin | scope patient-health-id:read |  |
 | `POST /api/v1/patient-access/gateway/nodes/{id}/test-runs` | patient-health-id | api.integration_gateway | admin | scope patient-health-id:write |  |
+| `GET /api/v1/patient-access/health-id-tags` | patient-health-id | api.mobile_practitioner | admin, clinician, triage_nurse | scope patient-health-id:read |  |
+| `POST /api/v1/patient-access/health-id-tags` | patient-health-id | api.mobile_practitioner | admin, clinician, triage_nurse | scope patient-health-id:write |  |
+| `POST /api/v1/patient-access/health-id-tags/resolve` | patient-health-id | api.mobile_practitioner | admin, clinician, lab_technician, pharmacist, triage_nurse | scope patient-health-id:write |  |
+| `POST /api/v1/patient-access/health-id-tags/{id}/revocation` | patient-health-id | api.mobile_practitioner | admin, clinician, triage_nurse | scope patient-health-id:write |  |
 | `GET /api/v1/patient-access/insurance-policies` | billing-claims | api.patient_access | saas_admin, admin, clinician | scope billing-claims:read |  |
 | `POST /api/v1/patient-access/insurance-policies` | billing-claims | api.patient_access | admin, clinician | scope billing-claims:write |  |
 | `GET /api/v1/patient-access/insurance-policies/{id}` | billing-claims | api.patient_access | saas_admin, admin, clinician | scope billing-claims:read |  |
@@ -1124,17 +1125,6 @@ Roles tested: saas_admin, research_officer, admin, clinician, patient, fhir_part
 | `GET /api/v1/platform/control-plane/tenants/{id}/usage` | platform | api.platform_admin | platform_admin | never |  |
 | `GET /api/v1/platform/control-plane/trial-campaigns` | platform | api.platform_admin | platform_admin | never |  |
 | `POST /api/v1/platform/control-plane/trial-campaigns` | platform | api.platform_admin | platform_admin | never |  |
-| `GET /api/v1/platform/handoff/links` | (none) | api.mobile_practitioner | admin, clinician, lab_technician, pharmacist, radiographer, triage_nurse | never |  |
-| `POST /api/v1/platform/handoff/links/revocation-all` | (none) | api.mobile_practitioner | admin, clinician, lab_technician, pharmacist, radiographer, triage_nurse | never |  |
-| `POST /api/v1/platform/handoff/links/{id}/revocation` | (none) | api.mobile_practitioner | admin, clinician, lab_technician, pharmacist, radiographer, triage_nurse | never |  |
-| `POST /api/v1/platform/handoff/pairings` | (none) | api.mobile_practitioner | admin, clinician, lab_technician, pharmacist, radiographer, triage_nurse | never |  |
-| `POST /api/v1/platform/handoff/pairings/claim` | (none) | api.mobile_practitioner | admin, clinician, lab_technician, pharmacist, radiographer, triage_nurse | never |  |
-| `GET /api/v1/platform/handoff/pairings/{id}` | (none) | api.mobile_practitioner | admin, clinician, lab_technician, pharmacist, radiographer, triage_nurse | never |  |
-| `POST /api/v1/platform/handoff/pairings/{id}/approve` | (none) | api.mobile_practitioner | admin, clinician, lab_technician, pharmacist, radiographer, triage_nurse | never |  |
-| `POST /api/v1/platform/handoff/pairings/{id}/deny` | (none) | api.mobile_practitioner | admin, clinician, lab_technician, pharmacist, radiographer, triage_nurse | never |  |
-| `POST /api/v1/platform/handoff/transfers` | (none) | api.mobile_practitioner | admin, clinician, lab_technician, pharmacist, radiographer, triage_nurse | never |  |
-| `GET /api/v1/platform/handoff/transfers/pending` | (none) | api.mobile_practitioner | admin, clinician, lab_technician, pharmacist, radiographer, triage_nurse | never |  |
-| `POST /api/v1/platform/handoff/transfers/{id}/acceptance` | (none) | api.mobile_practitioner | admin, clinician, lab_technician, pharmacist, radiographer, triage_nurse | never |  |
 | `GET /api/v1/platform/identity/me` | platform | - | saas_admin, research_officer, admin, clinician, patient, fhir_partner, platform_admin, triage_nurse, pharmacist, cashier, lab_technician, radiographer, hr_payroll, accountant | never | who the server says the caller is; any authenticated caller (the SPA's source for tenant, facilities and permissions) |
 | `POST /api/v1/platform/identity/token-exchange` | platform | - | saas_admin, research_officer, admin, clinician, patient, fhir_partner, platform_admin, triage_nurse, pharmacist, cashier, lab_technician, radiographer, hr_payroll, accountant | never | firebase mode with opes.security.identity.exchange.enabled only: then it is the one public route (it validates the presented identity token itself and answers a short bearer); in this keycloak-mode run it is not mapped and is 401 without credentials |
 | `GET /api/v1/platform/my-facilities` | (none) | api.mobile_practitioner | accountant, admin, cashier, clinician, hr_payroll, lab_technician, pharmacist, platform_admin, radiographer, research_officer, saas_admin, triage_nurse | never |  |
@@ -1760,17 +1750,17 @@ Roles tested: saas_admin, research_officer, admin, clinician, patient, fhir_part
 
 ## Operations reachable per role
 
-- saas_admin: 478 of 1742
-- research_officer: 36 of 1742
-- admin: 1519 of 1742
-- clinician: 1161 of 1742
-- patient: 41 of 1742
-- fhir_partner: 13 of 1742
-- platform_admin: 70 of 1742
-- triage_nurse: 193 of 1742
-- pharmacist: 133 of 1742
-- cashier: 94 of 1742
-- lab_technician: 112 of 1742
-- radiographer: 97 of 1742
-- hr_payroll: 102 of 1742
-- accountant: 59 of 1742
+- saas_admin: 484 of 1732
+- research_officer: 42 of 1732
+- admin: 1518 of 1732
+- clinician: 1151 of 1732
+- patient: 47 of 1732
+- fhir_partner: 13 of 1732
+- platform_admin: 76 of 1732
+- triage_nurse: 192 of 1732
+- pharmacist: 129 of 1732
+- cashier: 100 of 1732
+- lab_technician: 108 of 1732
+- radiographer: 92 of 1732
+- hr_payroll: 108 of 1732
+- accountant: 65 of 1732

@@ -72,9 +72,9 @@ public class JdbcMobileShellRepository implements MobileShellRepository {
 
     @Override
     public List<Facility> facilities(String t, List<String> ids) {
-        if (ids == null) return jdbc.query("select facility_id, display_name from platform.facilities where tenant_id = ? order by lower(display_name), facility_id limit 200",
-                (rs, n) -> new Facility(rs.getString(1), rs.getString(2)), t);
-        return jdbc.query("select facility_id, display_name from platform.facilities where tenant_id = ? and facility_id = any(?::text[]) order by lower(display_name), facility_id",
-                (rs, n) -> new Facility(rs.getString(1), rs.getString(2)), t, "{" + String.join(",", ids.stream().map(i -> "\"" + i.replace("\\", "\\\\").replace("\"", "\\\"") + "\"").toList()) + "}");
+        if (ids == null) return jdbc.query("select facility_id, display_name, public_code from platform.facilities where tenant_id = ? order by lower(display_name), facility_id limit 200",
+                (rs, n) -> new Facility(rs.getString(1), rs.getString(2), rs.getString(3)), t);
+        return jdbc.query("select facility_id, display_name, public_code from platform.facilities where tenant_id = ? and facility_id = any(?::text[]) order by lower(display_name), facility_id",
+                (rs, n) -> new Facility(rs.getString(1), rs.getString(2), rs.getString(3)), t, "{" + String.join(",", ids.stream().map(i -> "\"" + i.replace("\\", "\\\\").replace("\"", "\\\"") + "\"").toList()) + "}");
     }
 }
