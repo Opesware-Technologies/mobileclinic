@@ -26327,6 +26327,70 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/patient-access/health-id-tags": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * listHealthIdTags
+         * @description Flag api.mobile_practitioner (default OFF => 404). The role check runs before any header, path or body validation. admin|clinician|triage_nurse. A patient's NFC health ID tags, newest first (tokens are never listed). Facility-scoped.
+         */
+        get: operations["listHealthIdTags"];
+        put?: never;
+        /**
+         * issueHealthIdTag
+         * @description Flag api.mobile_practitioner (default OFF => 404). The role check runs before any header, path or body validation. admin|clinician|triage_nurse. 404 when OPES_NFC_TAG_KEY / opes.nfc.enabled is not configured on the server. Issues a signed NFC tag token for the patient and revokes the previous tag; returns the NDEF payload to write (URI or external type opeshealth.net:hid). Idempotency-Key required; audited ISSUE_HEALTH_ID_TAG.
+         */
+        post: operations["issueHealthIdTag"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/patient-access/health-id-tags/resolve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * resolveHealthIdTag
+         * @description Flag api.mobile_practitioner (default OFF => 404). The role check runs before any header, path or body validation. admin|clinician|triage_nurse|pharmacist|lab_technician. 404 when OPES_NFC_TAG_KEY / opes.nfc.enabled is not configured on the server. Verifies the scanned tag (HMAC, constant time) and returns the minimum-necessary patient banner; 409 for a revoked tag (lost / replaced card); 404 for an unknown, expired, forged or other-facility tag. A valid tag not registered here is delegated to the OPES Health Network (outcome network) or answers outcome network_not_configured. Rate limited per user (429); every call audited NFC_RESOLVE.
+         */
+        post: operations["resolveHealthIdTag"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/patient-access/health-id-tags/{id}/revocation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * revokeHealthIdTag
+         * @description Flag api.mobile_practitioner (default OFF => 404). The role check runs before any header, path or body validation. admin|clinician|triage_nurse. Revokes a tag (lost, damaged, other); the card stops resolving at once. If-Match = tag version (412); 409 when already revoked. Audited REVOKE_HEALTH_ID_TAG.
+         */
+        post: operations["revokeHealthIdTag"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/platform/push-devices": {
         parameters: {
             query?: never;
@@ -34080,6 +34144,9 @@ export interface components {
             bedCapacity?: number | null;
             activeModules?: string[];
             facilityIds: string[];
+            facilityPublicCodes?: string[];
+            /** @description Public ID of the first facility */
+            publicCode?: string | null;
         };
         CpTenantPage: {
             items: components["schemas"]["CpTenant"][];
@@ -43968,6 +44035,77 @@ export interface components {
             wristband: components["schemas"]["PatientWristband"];
             banner: components["schemas"]["PatientBanner"];
         };
+        HealthIdTag: {
+            id: string;
+            patientId: string;
+            facilityId?: string | null;
+            /** @description Signing key id (rotation) */
+            keyId: string;
+            issuedBy: string;
+            /** Format: date-time */
+            issuedAt: string;
+            /** Format: date-time */
+            expiresAt?: string | null;
+            active: boolean;
+            /** Format: date-time */
+            revokedAt?: string | null;
+            revokedBy?: string | null;
+            /** @enum {string|null} */
+            revokeReason?: "lost" | "damaged" | "replaced" | "other" | null;
+            /** Format: int64 */
+            version: number;
+        };
+        HealthIdTagNdef: {
+            /** @description NDEF URI record https://<domain>/h/<token>; null when opes.nfc.uri-base is not set */
+            uri?: string | null;
+            /**
+             * @description NDEF external type; payload = token
+             * @enum {string}
+             */
+            externalType: "opeshealth.net:hid";
+            /** @description Opaque signed identifier v1.<healthIdRef>.<keyId>.<sig>; write it, never log it */
+            token: string;
+        };
+        HealthIdTagIssued: {
+            tag: components["schemas"]["HealthIdTag"];
+            ndef: components["schemas"]["HealthIdTagNdef"];
+        };
+        HealthIdTagIssueRequest: {
+            patientId: string;
+        };
+        HealthIdTagResolveRequest: {
+            /** @description The scanned NDEF URI or token */
+            payload: string;
+            /**
+             * @description Default treatment; carried to the OPES Health Network
+             * @enum {string|null}
+             */
+            purposeOfUse?: "treatment" | "emergency" | null;
+        };
+        NetworkPatientSummary: {
+            networkPatientId: string;
+            displayName?: string | null;
+            ageYears?: number | null;
+            sex?: string | null;
+            homeFacilityName?: string | null;
+            allergyFlags?: string[] | null;
+        };
+        HealthIdTagResolution: {
+            /** @enum {string} */
+            outcome: "local" | "network" | "network_not_configured";
+            tag?: components["schemas"]["HealthIdTag"] | null;
+            banner?: components["schemas"]["PatientBanner"] | null;
+            /** @description Shown, never stored (import is a TODO) */
+            network?: components["schemas"]["NetworkPatientSummary"] | null;
+        };
+        HealthIdTagRevokeRequest: {
+            /** @enum {string|null} */
+            reason?: "lost" | "damaged" | "other" | null;
+        };
+        HealthIdTagPage: {
+            items: components["schemas"]["HealthIdTag"][];
+            nextCursor?: string | null;
+        };
         PushDeviceRequest: {
             /** @enum {string} */
             platform: "ios" | "android";
@@ -44066,6 +44204,8 @@ export interface components {
         MyFacility: {
             facilityId: string;
             name: string;
+            /** @description Public facility ID <TYPE>-<CC>-<CODE> (e.g. PHA-CM-1HSMN4); generated by the server, immutable */
+            publicCode?: string | null;
         };
         MyFacilityList: {
             items: components["schemas"]["MyFacility"][];
@@ -93519,6 +93659,129 @@ export interface operations {
             403: components["responses"]["Problem"];
             404: components["responses"]["Problem"];
             409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    listHealthIdTags: {
+        parameters: {
+            query: {
+                patientId: string;
+                cursor?: components["parameters"]["Cursor"];
+                limit?: components["parameters"]["Limit"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Page */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HealthIdTagPage"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    issueHealthIdTag: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["HealthIdTagIssueRequest"];
+            };
+        };
+        responses: {
+            /** @description Issued */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HealthIdTagIssued"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    resolveHealthIdTag: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["HealthIdTagResolveRequest"];
+            };
+        };
+        responses: {
+            /** @description Resolution */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HealthIdTagResolution"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            429: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    revokeHealthIdTag: {
+        parameters: {
+            query?: never;
+            header: {
+                "If-Match": number;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["HealthIdTagRevokeRequest"];
+            };
+        };
+        responses: {
+            /** @description Revoked */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HealthIdTag"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            412: components["responses"]["Problem"];
             default: components["responses"]["Problem"];
         };
     };

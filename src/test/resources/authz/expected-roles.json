@@ -2360,6 +2360,11 @@
  "GET /api/v1/patient-access/gateway/nodes/{id}/test-runs": [
   "admin"
  ],
+ "GET /api/v1/patient-access/health-id-tags": [
+  "admin",
+  "clinician",
+  "triage_nurse"
+ ],
  "GET /api/v1/patient-access/insurance-policies": [
   "saas_admin",
   "admin",
@@ -5962,6 +5967,23 @@
  ],
  "POST /api/v1/patient-access/gateway/nodes/{id}/test-runs": [
   "admin"
+ ],
+ "POST /api/v1/patient-access/health-id-tags": [
+  "admin",
+  "clinician",
+  "triage_nurse"
+ ],
+ "POST /api/v1/patient-access/health-id-tags/resolve": [
+  "admin",
+  "clinician",
+  "lab_technician",
+  "pharmacist",
+  "triage_nurse"
+ ],
+ "POST /api/v1/patient-access/health-id-tags/{id}/revocation": [
+  "admin",
+  "clinician",
+  "triage_nurse"
  ],
  "POST /api/v1/patient-access/insurance-policies": [
   "admin",

@@ -90258,6 +90258,231 @@
         "summary": "lookupPatientWristband"
       }
     },
+    "/api/v1/patient-access/health-id-tags": {
+      "get": {
+        "tags": [
+          "mobile_practitioner"
+        ],
+        "x-opes-product": "patient-health-id",
+        "operationId": "listHealthIdTags",
+        "description": "Flag api.mobile_practitioner (default OFF => 404). The role check runs before any header, path or body validation. admin|clinician|triage_nurse. A patient's NFC health ID tags, newest first (tokens are never listed). Facility-scoped.",
+        "parameters": [
+          {
+            "name": "patientId",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "maxLength": 120
+            }
+          },
+          {
+            "$ref": "#/components/parameters/Cursor"
+          },
+          {
+            "$ref": "#/components/parameters/Limit"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Page",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HealthIdTagPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "listHealthIdTags"
+      },
+      "post": {
+        "tags": [
+          "mobile_practitioner"
+        ],
+        "x-opes-product": "patient-health-id",
+        "operationId": "issueHealthIdTag",
+        "description": "Flag api.mobile_practitioner (default OFF => 404). The role check runs before any header, path or body validation. admin|clinician|triage_nurse. 404 when OPES_NFC_TAG_KEY / opes.nfc.enabled is not configured on the server. Issues a signed NFC tag token for the patient and revokes the previous tag; returns the NDEF payload to write (URI or external type opeshealth.net:hid). Idempotency-Key required; audited ISSUE_HEALTH_ID_TAG.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdempotencyKeyRequired"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HealthIdTagIssueRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Issued",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HealthIdTagIssued"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "issueHealthIdTag"
+      }
+    },
+    "/api/v1/patient-access/health-id-tags/resolve": {
+      "post": {
+        "tags": [
+          "mobile_practitioner"
+        ],
+        "x-opes-product": "patient-health-id",
+        "operationId": "resolveHealthIdTag",
+        "description": "Flag api.mobile_practitioner (default OFF => 404). The role check runs before any header, path or body validation. admin|clinician|triage_nurse|pharmacist|lab_technician. 404 when OPES_NFC_TAG_KEY / opes.nfc.enabled is not configured on the server. Verifies the scanned tag (HMAC, constant time) and returns the minimum-necessary patient banner; 409 for a revoked tag (lost / replaced card); 404 for an unknown, expired, forged or other-facility tag. A valid tag not registered here is delegated to the OPES Health Network (outcome network) or answers outcome network_not_configured. Rate limited per user (429); every call audited NFC_RESOLVE.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HealthIdTagResolveRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Resolution",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HealthIdTagResolution"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "429": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "resolveHealthIdTag"
+      }
+    },
+    "/api/v1/patient-access/health-id-tags/{id}/revocation": {
+      "post": {
+        "tags": [
+          "mobile_practitioner"
+        ],
+        "x-opes-product": "patient-health-id",
+        "operationId": "revokeHealthIdTag",
+        "description": "Flag api.mobile_practitioner (default OFF => 404). The role check runs before any header, path or body validation. admin|clinician|triage_nurse. Revokes a tag (lost, damaged, other); the card stops resolving at once. If-Match = tag version (412); 409 when already revoked. Audited REVOKE_HEALTH_ID_TAG.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "maxLength": 64
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HealthIdTagRevokeRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Revoked",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HealthIdTag"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "412": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "revokeHealthIdTag"
+      }
+    },
     "/api/v1/platform/push-devices": {
       "get": {
         "tags": [
@@ -117985,6 +118210,22 @@
             "items": {
               "type": "string"
             }
+          },
+          "facilityPublicCodes": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "description": "Public facility IDs aligned with facilityIds"
+            }
+          },
+          "publicCode": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "pattern": "^(PHA|HOS|CLI|LAB|IMG)-[A-Z]{2}-[0-9A-HJKMNP-TV-Z]{4,9}$",
+            "maxLength": 16,
+            "description": "Public ID of the first facility"
           }
         }
       },
@@ -154852,6 +155093,291 @@
           }
         }
       },
+      "HealthIdTag": {
+        "type": "object",
+        "required": [
+          "id",
+          "patientId",
+          "keyId",
+          "issuedBy",
+          "issuedAt",
+          "active",
+          "version"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "patientId": {
+            "type": "string"
+          },
+          "facilityId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "keyId": {
+            "type": "string",
+            "description": "Signing key id (rotation)"
+          },
+          "issuedBy": {
+            "type": "string"
+          },
+          "issuedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "expiresAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "active": {
+            "type": "boolean"
+          },
+          "revokedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "revokedBy": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "revokeReason": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "lost",
+              "damaged",
+              "replaced",
+              "other",
+              null
+            ]
+          },
+          "version": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "HealthIdTagNdef": {
+        "type": "object",
+        "required": [
+          "externalType",
+          "token"
+        ],
+        "properties": {
+          "uri": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "NDEF URI record https://<domain>/h/<token>; null when opes.nfc.uri-base is not set"
+          },
+          "externalType": {
+            "type": "string",
+            "enum": [
+              "opeshealth.net:hid"
+            ],
+            "description": "NDEF external type; payload = token"
+          },
+          "token": {
+            "type": "string",
+            "pattern": "^v1\\.[A-Za-z0-9_-]{22}\\.[a-z0-9]{1,16}\\.[A-Za-z0-9_-]{22}$",
+            "description": "Opaque signed identifier v1.<healthIdRef>.<keyId>.<sig>; write it, never log it"
+          }
+        }
+      },
+      "HealthIdTagIssued": {
+        "type": "object",
+        "required": [
+          "tag",
+          "ndef"
+        ],
+        "properties": {
+          "tag": {
+            "$ref": "#/components/schemas/HealthIdTag"
+          },
+          "ndef": {
+            "$ref": "#/components/schemas/HealthIdTagNdef"
+          }
+        }
+      },
+      "HealthIdTagIssueRequest": {
+        "type": "object",
+        "required": [
+          "patientId"
+        ],
+        "properties": {
+          "patientId": {
+            "type": "string",
+            "maxLength": 120
+          }
+        }
+      },
+      "HealthIdTagResolveRequest": {
+        "type": "object",
+        "required": [
+          "payload"
+        ],
+        "properties": {
+          "payload": {
+            "type": "string",
+            "maxLength": 300,
+            "description": "The scanned NDEF URI or token"
+          },
+          "purposeOfUse": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "treatment",
+              "emergency",
+              null
+            ],
+            "description": "Default treatment; carried to the OPES Health Network"
+          }
+        }
+      },
+      "NetworkPatientSummary": {
+        "type": "object",
+        "required": [
+          "networkPatientId"
+        ],
+        "properties": {
+          "networkPatientId": {
+            "type": "string"
+          },
+          "displayName": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "ageYears": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "sex": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "homeFacilityName": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "allergyFlags": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "HealthIdTagResolution": {
+        "type": "object",
+        "required": [
+          "outcome"
+        ],
+        "properties": {
+          "outcome": {
+            "type": "string",
+            "enum": [
+              "local",
+              "network",
+              "network_not_configured"
+            ]
+          },
+          "tag": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/HealthIdTag"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "banner": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/PatientBanner"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "network": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/NetworkPatientSummary"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Shown, never stored (import is a TODO)"
+          }
+        }
+      },
+      "HealthIdTagRevokeRequest": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "lost",
+              "damaged",
+              "other",
+              null
+            ]
+          }
+        }
+      },
+      "HealthIdTagPage": {
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/HealthIdTag"
+            }
+          },
+          "nextCursor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
       "PushDeviceRequest": {
         "type": "object",
         "required": [
@@ -155243,6 +155769,15 @@
           },
           "name": {
             "type": "string"
+          },
+          "publicCode": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "pattern": "^(PHA|HOS|CLI|LAB|IMG)-[A-Z]{2}-[0-9A-HJKMNP-TV-Z]{4,9}$",
+            "maxLength": 16,
+            "description": "Public facility ID <TYPE>-<CC>-<CODE> (e.g. PHA-CM-1HSMN4); generated by the server, immutable"
           }
         }
       },
