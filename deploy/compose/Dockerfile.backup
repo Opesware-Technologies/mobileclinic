@@ -1,0 +1,6 @@
+# Backup sidecar: postgres 16 client tools (pg_dump, pg_basebackup) + gnupg (symmetric AES-256) + rclone (optional off-server copy).
+FROM postgres:16-alpine
+RUN apk add --no-cache gnupg rclone
+COPY backup/backup.sh backup/pitr-restore.sh /usr/local/bin/
+RUN chmod 755 /usr/local/bin/backup.sh /usr/local/bin/pitr-restore.sh
+ENTRYPOINT ["/bin/sh", "/usr/local/bin/backup.sh", "loop"]

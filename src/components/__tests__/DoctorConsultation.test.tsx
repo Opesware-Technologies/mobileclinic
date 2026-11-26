@@ -197,4 +197,42 @@ describe('DoctorConsultation Component', () => {
     fireEvent.click(queueButtons[0]);
     expect(mockOnSelectPatient).toHaveBeenCalledWith(secondQueuePatient.patientId);
   });
+
+  it('displays Auto-saving... indicator while typing clinical notes and persists draft to offline SQLite', async () => {
+    const patients = offlineDb.getPatients();
+    const activePatient = patients[0];
+    const t = translations.en;
+
+    render(
+      <DoctorConsultation
+        language="en"
+        selectedPatientId={activePatient.id}
+        onSelectPatient={mockOnSelectPatient}
+        onOpenEncounterSlip={mockOnOpenEncounterSlip}
+        onDataMutated={mockOnDataMutated}
+      />
+    );
+
+    expect(screen.queryByTestId('clinical-notes-autosave')).toBeNull();
+
+    const examInput = screen.getByPlaceholderText(t.examNotesPlaceholder);
+    fireEvent.change(examInput, {
+      target: { value: 'Bilateral clear lung fields, afebrile on repeat check.' },
+    });
+
+    // Indicator appears immediately while typing
+    const indicator = screen.getByTestId('clinical-notes-autosave');
+    expect(indicator).toHaveTextContent('Auto-saving...');
+
+    // After debounce, persists to offlineDb and updates confirmation text
+    await waitFor(
+      () => {
+        expect(screen.getByTestId('clinical-notes-autosave')).toHaveTextContent('Saved to offline SQLite');
+      },
+      { timeout: 2000 },
+    );
+    expect(offlineDb.getConsultationNoteDraft(activePatient.id)?.examNotes).toBe(
+      'Bilateral clear lung fields, afebrile on repeat check.',
+    );
+  });
 });

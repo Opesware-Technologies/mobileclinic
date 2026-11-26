@@ -1,5 +1,5 @@
 /** Role home: ordered sections per role, empty ones collapsed, server order/severity honoured, alert strip with fallback. */
-import { alertStrip, homeEmptyState, homeRole, PLAN, resolveSections } from '../src/home/plan';
+import { alertRoute, alertStrip, homeEmptyState, homeRole, PLAN, resolveSections } from '../src/home/plan';
 import { homeEn, homeFr } from '../src/home/strings';
 import { staffTabsFor, type AppRole } from '../src/auth/roles';
 
@@ -42,8 +42,28 @@ describe('alert strip', () => {
     expect(a.map((x) => [x.id, x.severity])).toEqual([['1', 'emergency'], ['2', 'urgent']]);
     expect(a[0]!.notificationId).toBe('1');
   });
-  it('uses server alerts when present', () => {
-    expect(alertStrip([{ id: 's', severity: 'urgent', title: 'Bed 4' }, { id: 'e', severity: 'emergency' }, { id: 'n', severity: 'normal' }], [n('1', 'result.critical_available')]).map((x) => x.id)).toEqual(['e', 's']);
+  // PractitionerAlert (openapi on feat/alerting): kind, severity (emergency|urgent|important|routine), refType, refId, facilityId, at
+  const sa = (kind: string, severity: 'emergency' | 'urgent' | 'important' | 'routine', refId: string, at = '2026-11-20T10:00:00Z') => ({ kind, severity, refType: 'x', refId, facilityId: 'F1', at });
+  it('uses the dashboard alerts array when present: emergency first, important/routine not pinned', () => {
+    const a = alertStrip([sa('news2_escalation', 'urgent', 'v1'), sa('emergency_code', 'emergency', 'b1'), sa('critical_result_unacknowledged', 'important', 'l1'), sa('x', 'routine', 'r')], [n('1', 'result.critical_available')]);
+    expect(a.map((x) => [x.kind, x.severity, x.refId])).toEqual([['emergency_code', 'emergency', 'b1'], ['news2_escalation', 'urgent', 'v1']]);
+    expect(a[0]!.id).toBe('emergency_code:x:b1');
+  });
+  it('drops emergency_code alerts when the broadcasts are pinned as cards', () => {
+    expect(alertStrip([sa('emergency_code', 'emergency', 'b1'), sa('news2_escalation', 'urgent', 'v1')], undefined, { hideEmergencyCodes: true }).map((x) => x.kind)).toEqual(['news2_escalation']);
+  });
+  it('routes alerts by kind', () => {
+    const rf = (x: { refType: string | null; refId: string | null }) => (x.refType === 'lab_order' ? `/(staff)/result/${x.refId}` : null);
+    expect(alertRoute({ kind: 'emergency_code', refType: 'emergency_code_broadcast', refId: 'b1' }, rf)).toBe('/(staff)/emergency');
+    expect(alertRoute({ kind: 'critical_result_unacknowledged', refType: 'lab_order', refId: 'l2' }, rf)).toBe('/(staff)/result/l2');
+    expect(alertRoute({ kind: 'news2_escalation', refType: 'vitals', refId: 'v' }, rf)).toBe('/(staff)/queue');
+  });
+  it('maps server tile severities: important / routine are neutral', () => {
+    const { shown } = resolveSections(PLAN.clinician, [ok('queue_waiting', 3, { order: 50, severity: 'important' }), ok('critical_results_unacknowledged', 1, { order: 10, severity: 'urgent' })], {});
+    expect(shown.map((s) => [s.id, s.severity])).toEqual([['s_criticalResults', 'urgent'], ['s_todayClinic', 'normal']]);
+  });
+  it('emergency.* feed entries are emergency', () => {
+    expect(alertStrip(undefined, [n('9', 'emergency.code_called')])[0]!.severity).toBe('emergency');
   });
 });
 

@@ -6,7 +6,7 @@ import { colors, space } from '../../ui/theme';
 import { dateTime } from '../format';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useQuery } from '@tanstack/react-query';
-import { useItem, useMarkRead, useMessages, usePatientApi, usePid, useSendMessage } from '../hooks';
+import { useItem, useMarkRead, useMessages, usePatientApi, usePid, useSendMessage, useSelGate } from '../hooks';
 import { OpenedItemView, PickList, PickerShell, QuotedItemCard, itemIcon, type PickedItem } from '../../messaging/ui';
 import { itemLabel, useMt } from '../../messaging/strings';
 import { usePT } from '../strings';
@@ -126,7 +126,7 @@ export function QuotedItemScreen({ messageId, position }: { messageId: string; p
   const { mt } = useMt();
   const papi = usePatientApi();
   const pid = usePid();
-  const q = useQuery({ queryKey: ['portal', pid, 'quoted', messageId, position], queryFn: () => papi.openItem(pid!, messageId, position), enabled: !!pid, retry: false, gcTime: 0 });
+  const q = useSelGate(useQuery({ queryKey: ['portal', pid, 'quoted', messageId, position], queryFn: () => papi.openItem(pid!, messageId, position), enabled: !!pid, retry: false, gcTime: 0 }));
   return (
     <Screen title={mt('itemDetail')}>
       <Card>{q.data ? <OpenedItemView item={q.data} /> : q.error ? <ProblemView error={q.error} onRetry={() => q.refetch()} /> : <Skeleton />}</Card>

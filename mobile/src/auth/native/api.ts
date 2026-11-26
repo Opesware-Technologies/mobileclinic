@@ -10,7 +10,8 @@ export type BrokerCode =
   | 'network' | 'unknown';
 
 export class BrokerError extends Error {
-  constructor(public code: BrokerCode, public status: number, public retryAfterSec: number | null = null) {
+  /** raw: the server's own code (problem `code`, or the OAuth `error` Keycloak sent, e.g. invalid_scope), for the plain-language message. */
+  constructor(public code: BrokerCode, public status: number, public retryAfterSec: number | null = null, public raw: string | null = null) {
     super(code);
     this.name = 'BrokerError';
   }
@@ -65,10 +66,10 @@ export function createNativeAuthApi(baseUrl: string, fetchImpl: typeof fetch = f
     let json: Record<string, unknown> = {};
     try { json = (await res.json()) as Record<string, unknown>; } catch { /* empty body */ }
     if (!res.ok) {
-      const raw = typeof json.code === 'string' ? json.code : '';
+      const raw = typeof json.code === 'string' ? json.code : typeof json.error === 'string' ? json.error : '';
       const code: BrokerCode = (KNOWN as readonly string[]).includes(raw) ? (raw as BrokerCode) : res.status === 429 ? 'rate_limited' : 'unknown';
       const ra = Number(res.headers?.get?.('Retry-After'));
-      throw new BrokerError(code, res.status, Number.isFinite(ra) && ra > 0 ? ra : null);
+      throw new BrokerError(code, res.status, Number.isFinite(ra) && ra > 0 ? ra : null, raw || null);
     }
     return json as T;
   }

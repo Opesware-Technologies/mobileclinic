@@ -6,3 +6,4 @@
 export { NurseDashboard, ClinicianDashboard, PharmacistDashboard, LabDashboard } from './clinical';
 export { CashierDashboard, AccountantDashboard, HrDashboard, AdminDashboard } from './business';
 export type { DashboardProps } from './kit';
+export { RadiographerDashboard, ResearchDashboard, PartnerDashboard, PlatformExecutiveAnalytics, PatientCommandStrip } from './specialized';

@@ -24,6 +24,9 @@
   "cashier",
   "radiographer"
  ],
+ "DELETE /api/v1/revenue-cycle/catalogue-items/{id}/master-link": [
+  "admin"
+ ],
  "GET /api/v1/adr-reporting/adr-reports": [
   "admin",
   "clinician",
@@ -1072,6 +1075,33 @@
   "admin",
   "clinician"
  ],
+ "GET /api/v1/hospital-operations/emergency-codes": [
+  "admin",
+  "cashier",
+  "clinician",
+  "lab_technician",
+  "pharmacist",
+  "radiographer",
+  "triage_nurse"
+ ],
+ "GET /api/v1/hospital-operations/emergency-codes/broadcasts/active": [
+  "admin",
+  "cashier",
+  "clinician",
+  "lab_technician",
+  "pharmacist",
+  "radiographer",
+  "triage_nurse"
+ ],
+ "GET /api/v1/hospital-operations/emergency-codes/{id}": [
+  "admin",
+  "cashier",
+  "clinician",
+  "lab_technician",
+  "pharmacist",
+  "radiographer",
+  "triage_nurse"
+ ],
  "GET /api/v1/hospital-operations/facility-account": [
   "saas_admin",
   "admin",
@@ -2069,6 +2099,11 @@
   "admin",
   "clinician"
  ],
+ "GET /api/v1/outpatient-clinical/news2-alert-settings": [
+  "admin",
+  "clinician",
+  "triage_nurse"
+ ],
  "GET /api/v1/outpatient-clinical/patient-queue/board": [
   "admin",
   "clinician",
@@ -2119,9 +2154,11 @@
  ],
  "GET /api/v1/outpatient-clinical/practitioner-dashboard": [
   "admin",
+  "cashier",
   "clinician",
   "lab_technician",
   "pharmacist",
+  "radiographer",
   "triage_nurse"
  ],
  "GET /api/v1/outpatient-clinical/preconsults": [
@@ -2611,6 +2648,15 @@
  "GET /api/v1/platform/control-plane/changes/{id}": [
   "platform_admin"
  ],
+ "GET /api/v1/platform/control-plane/master-catalogue/items": [
+  "platform_admin"
+ ],
+ "GET /api/v1/platform/control-plane/master-catalogue/items/{id}/history": [
+  "platform_admin"
+ ],
+ "GET /api/v1/platform/control-plane/master-catalogue/proposals": [
+  "platform_admin"
+ ],
  "GET /api/v1/platform/control-plane/master-records": [
   "platform_admin"
  ],
@@ -2740,6 +2786,9 @@
   "patient"
  ],
  "GET /api/v1/platform/my-subscription": [
+  "admin"
+ ],
+ "GET /api/v1/platform/push-alert-settings": [
   "admin"
  ],
  "GET /api/v1/platform/push-devices": [
@@ -3195,6 +3244,16 @@
   "clinician"
  ],
  "GET /api/v1/revenue-cycle/letters-of-guarantee/{id}": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/revenue-cycle/master-catalogue/proposals": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/revenue-cycle/master-catalogue/search": [
   "saas_admin",
   "admin",
   "clinician"
@@ -5038,6 +5097,36 @@
   "admin",
   "clinician"
  ],
+ "POST /api/v1/hospital-operations/emergency-codes": [
+  "admin"
+ ],
+ "POST /api/v1/hospital-operations/emergency-codes/broadcasts/{broadcastId}/acknowledgements": [
+  "admin",
+  "cashier",
+  "clinician",
+  "lab_technician",
+  "pharmacist",
+  "radiographer",
+  "triage_nurse"
+ ],
+ "POST /api/v1/hospital-operations/emergency-codes/broadcasts/{broadcastId}/end": [
+  "admin",
+  "cashier",
+  "clinician",
+  "lab_technician",
+  "pharmacist",
+  "radiographer",
+  "triage_nurse"
+ ],
+ "POST /api/v1/hospital-operations/emergency-codes/{id}/broadcasts": [
+  "admin",
+  "cashier",
+  "clinician",
+  "lab_technician",
+  "pharmacist",
+  "radiographer",
+  "triage_nurse"
+ ],
  "POST /api/v1/hospital-operations/inventory-items": [
   "admin",
   "clinician"
@@ -6045,6 +6134,18 @@
  "POST /api/v1/platform/control-plane/impersonations/{id}/end": [
   "platform_admin"
  ],
+ "POST /api/v1/platform/control-plane/master-catalogue/import": [
+  "platform_admin"
+ ],
+ "POST /api/v1/platform/control-plane/master-catalogue/items": [
+  "platform_admin"
+ ],
+ "POST /api/v1/platform/control-plane/master-catalogue/items/{id}/merge": [
+  "platform_admin"
+ ],
+ "POST /api/v1/platform/control-plane/master-catalogue/proposals/{id}/decision": [
+  "platform_admin"
+ ],
  "POST /api/v1/platform/control-plane/price-catalogue/import": [
   "platform_admin"
  ],
@@ -6355,7 +6456,19 @@
  "POST /api/v1/revenue-cycle/catalogue-items": [
   "admin"
  ],
+ "POST /api/v1/revenue-cycle/catalogue-items/from-master": [
+  "admin"
+ ],
  "POST /api/v1/revenue-cycle/catalogue-items/import": [
+  "admin"
+ ],
+ "POST /api/v1/revenue-cycle/catalogue-items/master-links/auto": [
+  "admin"
+ ],
+ "POST /api/v1/revenue-cycle/catalogue-items/reconcile-import": [
+  "admin"
+ ],
+ "POST /api/v1/revenue-cycle/catalogue-items/{id}/master-proposal": [
   "admin"
  ],
  "POST /api/v1/revenue-cycle/claims": [
@@ -6413,6 +6526,11 @@
  ],
  "POST /api/v1/revenue-cycle/letters-of-guarantee/{id}/consumptions": [
   "admin"
+ ],
+ "POST /api/v1/revenue-cycle/master-catalogue/match": [
+  "saas_admin",
+  "admin",
+  "clinician"
  ],
  "POST /api/v1/revenue-cycle/migrations": [
   "admin"
@@ -7145,6 +7263,9 @@
  "PUT /api/v1/governance/quality-severity-levels/{code}": [
   "admin"
  ],
+ "PUT /api/v1/hospital-operations/emergency-codes/{id}": [
+  "admin"
+ ],
  "PUT /api/v1/hospital-operations/facility-account": [
   "admin"
  ],
@@ -7288,6 +7409,9 @@
  "PUT /api/v1/outpatient-clinical/external-physicians/{id}": [
   "admin"
  ],
+ "PUT /api/v1/outpatient-clinical/news2-alert-settings": [
+  "admin"
+ ],
  "PUT /api/v1/outpatient-clinical/patient-queue/service-points/{code}": [
   "admin"
  ],
@@ -7374,6 +7498,9 @@
   "admin",
   "platform_admin"
  ],
+ "PUT /api/v1/platform/control-plane/master-catalogue/items/{id}": [
+  "platform_admin"
+ ],
  "PUT /api/v1/platform/control-plane/plans/{id}/entitlements": [
   "platform_admin"
  ],
@@ -7394,6 +7521,9 @@
  ],
  "PUT /api/v1/platform/control-plane/tenants/{id}/subscription": [
   "platform_admin"
+ ],
+ "PUT /api/v1/platform/push-alert-settings": [
+  "admin"
  ],
  "PUT /api/v1/platform/push-devices/{deviceId}": [
   "admin",
@@ -7449,6 +7579,9 @@
   "clinician"
  ],
  "PUT /api/v1/revenue-cycle/catalogue-items/{id}": [
+  "admin"
+ ],
+ "PUT /api/v1/revenue-cycle/catalogue-items/{id}/master-link": [
   "admin"
  ],
  "PUT /api/v1/revenue-cycle/money-rules": [

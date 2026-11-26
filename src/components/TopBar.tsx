@@ -2,42 +2,46 @@
  * @license
  * SPDX-License-Identifier: Apache-2.0
  * Medicabria Top Bar Navigation
+ * Semantic role-aware global header prioritizing high-traffic operational modules,
+ * grouping administrative functions into an accessible 'System' dropdown,
+ * with Ctrl+K Command Palette, Quick-Create actions, and Sync Status controls.
  * Opes Health Systems
  */
 
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import {
-  Database,
-  Download,
-  Upload,
   HeartPulse,
-  HardDriveDownload,
-  CloudUpload,
   Siren,
   LogOut,
   Fingerprint,
   Menu,
-  Compass,
   CheckCircle2,
   Search,
   X,
   ArrowRight,
-  User,
-  Layers,
-  Building2,
-  Smartphone,
-  Globe2,
+  Plus,
+  Stethoscope,
+  UserPlus,
   Pill,
-  Coins,
+  Receipt,
+  TestTube2,
+  ThermometerSnowflake,
+  Scissors,
+  ChevronDown,
+  Settings2,
 } from 'lucide-react';
 import { Language, AppRole, UserAccount } from '../types/index.ts';
 import { translations } from '../i18n/translations.ts';
 import { offlineDb } from '../db/offlineSqlEngine.ts';
 import { useAuth } from '../context/AuthContext.tsx';
-import { menuFor } from '../navigation/menus';
+import { headerNavigationFor, menuFor } from '../navigation/menus';
 import { canSeeTab } from '../navigation/permissions';
+import { canonicalTab } from '../navigation/tabs';
+import { facilityTypeLabel } from '../platform/facilityTypes';
+import type { QuickViewPayload } from './ui/QuickViewDrawer';
+import { SyncStatusIndicator } from './ui/SyncStatusIndicator';
+import { BRAND_LOGO_HORIZONTAL, BRAND_NAME } from '../brand';
 
-/** What the signed-in person sees under their name. */
 const ROLE_LABELS: Partial<Record<AppRole, { en: string; fr: string }>> = {
   clinician: { en: 'Clinician', fr: 'Clinicien' },
   triage_nurse: { en: 'Triage nurse', fr: 'Infirmier de triage' },
@@ -47,9 +51,9 @@ const ROLE_LABELS: Partial<Record<AppRole, { en: string; fr: string }>> = {
   cashier: { en: 'Cashier', fr: 'Caissier' },
   accountant: { en: 'Accountant', fr: 'Comptable' },
   hr_payroll: { en: 'HR and payroll', fr: 'RH et paie' },
-  admin: { en: 'Hospital admin', fr: 'Administrateur de l’hôpital' },
-  saas_admin: { en: 'Platform admin', fr: 'Administrateur de la plateforme' },
-  platform_admin: { en: 'Platform admin', fr: 'Administrateur de la plateforme' },
+  admin: { en: 'Facility admin', fr: 'Administrateur' },
+  saas_admin: { en: 'Platform admin', fr: 'Administrateur plateforme' },
+  platform_admin: { en: 'Platform admin', fr: 'Administrateur plateforme' },
   patient: { en: 'Patient', fr: 'Patient' },
   research_officer: { en: 'Research officer', fr: 'Chargé de recherche' },
   fhir_partner: { en: 'Integration partner', fr: 'Partenaire d’intégration' },
@@ -67,6 +71,7 @@ interface TopBarProps {
   onLogout?: () => void;
   onOpenEmergencyModal?: () => void;
   onToggleMobileMenu?: () => void;
+  onQuickView?: (item: QuickViewPayload) => void;
 }
 
 export const TopBar: React.FC<TopBarProps> = ({
@@ -75,36 +80,95 @@ export const TopBar: React.FC<TopBarProps> = ({
   language,
   onLanguageChange,
   role,
-  onRoleChange,
   onDataMutated,
   currentUser,
   onLogout,
   onOpenEmergencyModal,
   onToggleMobileMenu,
+  onQuickView,
 }) => {
   const { registerBiometrics, isBiometricAvailable } = useAuth();
-  const [showBackupModal, setShowBackupModal] = useState(false);
   const [showCommandModal, setShowCommandModal] = useState(false);
+  const [showQuickCreate, setShowQuickCreate] = useState(false);
+  const [showSystemMenu, setShowSystemMenu] = useState(false);
   const [cmdSearch, setCmdSearch] = useState('');
-  const [importStatus, setImportStatus] = useState<string | null>(null);
+  const [activeIndex, setActiveIndex] = useState(0);
   const [isRegLoading, setIsRegLoading] = useState(false);
   const [bioFeedback, setBioFeedback] = useState<string | null>(null);
+  const quickMenuRef = useRef<HTMLDivElement>(null);
+  const systemMenuRef = useRef<HTMLLIElement>(null);
 
   const t = translations[language];
-  const pendingSyncCount = offlineDb.getPendingSyncCount();
+  const fr = language === 'fr';
+  const tr = (en: string, frText: string) => (fr ? frText : en);
+  const activeTab = canonicalTab(currentTab);
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
         e.preventDefault();
+        setShowQuickCreate(false);
+        setShowSystemMenu(false);
         setShowCommandModal((prev) => !prev);
       } else if (e.key === 'Escape') {
         setShowCommandModal(false);
+        setShowQuickCreate(false);
+        setShowSystemMenu(false);
       }
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, []);
+
+  useEffect(() => {
+    if (!showQuickCreate && !showSystemMenu) return;
+    const onOutside = (e: MouseEvent) => {
+      const target = e.target as Node;
+      if (showQuickCreate && quickMenuRef.current && !quickMenuRef.current.contains(target)) {
+        setShowQuickCreate(false);
+      }
+      if (showSystemMenu && systemMenuRef.current && !systemMenuRef.current.contains(target)) {
+        setShowSystemMenu(false);
+      }
+    };
+    document.addEventListener('mousedown', onOutside);
+    return () => document.removeEventListener('mousedown', onOutside);
+  }, [showQuickCreate, showSystemMenu]);
+
+  const hospitalStaff = role !== 'patient' && role !== 'saas_admin' && role !== 'platform_admin';
+  const myRoles: AppRole[] = useMemo(
+    () => (currentUser?.roles?.length ? currentUser.roles : [role]),
+    [currentUser?.roles, role],
+  );
+
+  // Role-scoped primary high-traffic modules + grouped administrative System dropdown
+  const headerNav = useMemo(
+    () => headerNavigationFor(role, myRoles, currentUser?.facilityType, 4),
+    [role, myRoles, currentUser?.facilityType],
+  );
+
+  const activeInSystem = useMemo(
+    () => headerNav.systemGroups.some((g) => g.items.some((item) => item.id === activeTab)),
+    [headerNav.systemGroups, activeTab],
+  );
+
+  const canSearchPatients = ['directory', 'triage', 'consult', 'desk-cashier', 'billing'].some((id) =>
+    canSeeTab(myRoles, id),
+  );
+  const patientTarget =
+    ['directory', 'triage', 'consult', 'desk-cashier', 'billing'].find((id) => canSeeTab(myRoles, id)) ?? currentTab;
+
+  const quickCreateActions = useMemo(() => {
+    const candidates = [
+      { id: 'qc-patient', label: tr('Register Patient', 'Enregistrer un patient'), tab: 'directory', icon: UserPlus },
+      { id: 'qc-triage', label: tr('Record Triage & Vitals', 'Triage et constantes'), tab: 'triage', icon: HeartPulse },
+      { id: 'qc-consult', label: tr('Start Consultation', 'Démarrer consultation'), tab: 'consult', icon: Stethoscope },
+      { id: 'qc-dispense', label: tr('Dispense Prescription', 'Dispenser ordonnance'), tab: 'desk-pharmacy', icon: Pill },
+      { id: 'qc-lab', label: tr('Laboratory & Imaging', 'Laboratoire et imagerie'), tab: 'lab', icon: TestTube2 },
+      { id: 'qc-bill', label: tr('Create Invoice / Payment', 'Facturation / Paiement'), tab: 'billing', icon: Receipt },
+    ];
+    return candidates.filter((a) => canSeeTab(myRoles, a.tab));
+  }, [myRoles, fr]);
 
   const matchedPatients = useMemo(() => {
     const all = offlineDb.getPatients();
@@ -116,25 +180,79 @@ export const TopBar: React.FC<TopBarProps> = ({
           p.fullName.toLowerCase().includes(q) ||
           p.clinicNumber.toLowerCase().includes(q) ||
           (p.nationalHealthId && p.nationalHealthId.toLowerCase().includes(q)) ||
-          p.village.toLowerCase().includes(q)
+          p.village.toLowerCase().includes(q),
       )
-      .slice(0, 6);
+      .slice(0, 5);
   }, [cmdSearch, showCommandModal]);
-
-  const fr = language === 'fr';
-  // Emergency broadcast and the sync count belong to hospital staff, not to patients or the platform operator.
-  const hospitalStaff = role !== 'patient' && role !== 'saas_admin' && role !== 'platform_admin';
-  const myRoles: AppRole[] = currentUser?.roles?.length ? currentUser.roles : [role];
-  const canSearchPatients = ['directory', 'triage', 'consult', 'desk-cashier', 'billing'].some((id) => canSeeTab(myRoles, id));
-  /** Where a patient result leads: the patient list when the account has it, otherwise its first patient-facing screen. */
-  const patientTarget = ['directory', 'triage', 'consult', 'desk-cashier', 'billing'].find((id) => canSeeTab(myRoles, id)) ?? currentTab;
 
   const matchedScreens = useMemo(() => {
     const all = menuFor(role, myRoles).flatMap((sec) => sec.items);
     const q = cmdSearch.trim().toLowerCase();
     if (!q) return all.slice(0, 8);
     return all.filter((sc) => sc.en.toLowerCase().includes(q) || sc.fr.toLowerCase().includes(q)).slice(0, 8);
-  }, [cmdSearch, role, currentUser]);
+  }, [cmdSearch, role, myRoles]);
+
+  // Flat list of keyboard-selectable items in Ctrl+K
+  const paletteItems = useMemo(() => {
+    const list: Array<
+      | { kind: 'patient'; id: string; title: string; subtitle: string }
+      | { kind: 'screen'; id: string; title: string }
+    > = [];
+    if (canSearchPatients) {
+      for (const pt of matchedPatients) {
+        list.push({
+          kind: 'patient',
+          id: pt.id,
+          title: pt.fullName,
+          subtitle: `${pt.clinicNumber} · ${pt.age} · ${pt.village}`,
+        });
+      }
+    }
+    for (const sc of matchedScreens) {
+      list.push({ kind: 'screen', id: sc.id, title: fr ? sc.fr : sc.en });
+    }
+    return list;
+  }, [canSearchPatients, matchedPatients, matchedScreens, fr]);
+
+  useEffect(() => {
+    setActiveIndex(0);
+  }, [cmdSearch, showCommandModal]);
+
+  const activatePaletteItem = (item: (typeof paletteItems)[number]) => {
+    if (item.kind === 'patient') {
+      if (onQuickView) {
+        onQuickView({
+          kind: 'patient',
+          id: item.id,
+          title: item.title,
+          subtitle: item.subtitle,
+          targetTab: patientTarget,
+          targetLabel: tr('Open Patient Directory', 'Ouvrir le dossier'),
+        });
+      } else {
+        onSelectTab(patientTarget);
+      }
+    } else {
+      onSelectTab(item.id);
+    }
+    setShowCommandModal(false);
+    setCmdSearch('');
+  };
+
+  const handlePaletteKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (!paletteItems.length) return;
+    if (e.key === 'ArrowDown') {
+      e.preventDefault();
+      setActiveIndex((idx) => (idx + 1) % paletteItems.length);
+    } else if (e.key === 'ArrowUp') {
+      e.preventDefault();
+      setActiveIndex((idx) => (idx - 1 + paletteItems.length) % paletteItems.length);
+    } else if (e.key === 'Enter') {
+      e.preventDefault();
+      const target = paletteItems[activeIndex];
+      if (target) activatePaletteItem(target);
+    }
+  };
 
   const handleRegisterBiometrics = async () => {
     setIsRegLoading(true);
@@ -149,123 +267,275 @@ export const TopBar: React.FC<TopBarProps> = ({
     }
   };
 
-  const handleDownloadSql = () => {
-    const sqlDump = offlineDb.exportSqlDump();
-    const blob = new Blob([sqlDump], { type: 'application/sql' });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = `mobileclinic_database_${new Date().toISOString().split('T')[0]}.sql`;
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-    URL.revokeObjectURL(url);
-  };
-
-  const handleDownloadJson = () => {
-    const jsonDump = offlineDb.exportJson();
-    const blob = new Blob([jsonDump], { type: 'application/json' });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = `mobileclinic_backup_${new Date().toISOString().split('T')[0]}.json`;
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-    URL.revokeObjectURL(url);
-  };
-
-  const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    const reader = new FileReader();
-    reader.onload = (event) => {
-      const content = event.target?.result as string;
-      const success = offlineDb.importJson(content);
-      if (success) {
-        setImportStatus('Data restored successfully!');
-        onDataMutated();
-        setTimeout(() => {
-          setShowBackupModal(false);
-          setImportStatus(null);
-        }, 1200);
-      } else {
-        setImportStatus('Failed to restore. Invalid JSON structure.');
-      }
-    };
-    reader.readAsText(file);
-  };
+  const facilityLabel =
+    hospitalStaff && currentUser?.facilityType ? facilityTypeLabel(currentUser.facilityType, language) : null;
 
   return (
     <>
-      <header className="app-header no-print sticky top-0 z-40">
-        <div className="px-3 sm:px-4 lg:px-6 flex items-center gap-3 h-16">
-          {/* Brand */}
-          <div className="flex items-center gap-2.5 shrink-0">
-            {role !== 'patient' && onToggleMobileMenu && (
+      <header role="banner" className="app-header no-print sticky top-0 z-40">
+        <div className="px-3 sm:px-4 lg:px-6 flex items-center justify-between gap-3 h-16">
+          {/* Left Zone: Brand + Priority Role Navigation + Grouped System Dropdown */}
+          <div className="flex items-center gap-3 xl:gap-5 min-w-0">
+            <div className="flex items-center gap-2.5 shrink-0">
+              {role !== 'patient' && onToggleMobileMenu && (
+                <button
+                  type="button"
+                  onClick={onToggleMobileMenu}
+                  className="lg:hidden w-10 h-10 inline-flex items-center justify-center rounded-lg border border-slate-200 text-slate-700 hover:bg-slate-100 transition-colors cursor-pointer"
+                  aria-label={tr('Open module navigation drawer', 'Ouvrir le menu de navigation')}
+                >
+                  <Menu className="w-5 h-5" strokeWidth={1.75} aria-hidden="true" />
+                </button>
+              )}
               <button
-                onClick={onToggleMobileMenu}
-                className="lg:hidden w-10 h-10 inline-flex items-center justify-center rounded-lg border border-slate-200 text-slate-700 hover:bg-slate-100 transition-colors cursor-pointer"
-                aria-label="Open module navigation drawer"
+                type="button"
+                onClick={() => {
+                  const homeItem = headerNav.primary[0];
+                  if (homeItem) onSelectTab(homeItem.id);
+                }}
+                aria-label={`${BRAND_NAME} — ${tr('Workspace home', 'Accueil de l’espace')}`}
+                className="flex items-center gap-2.5 text-left rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#10345F] cursor-pointer"
               >
-                <Menu className="w-5 h-5" />
+                <img
+                  src={BRAND_LOGO_HORIZONTAL}
+                  alt={`${BRAND_NAME} Integrated Healthcare Information System`}
+                  data-testid="topbar-brand-logo"
+                  referrerPolicy="no-referrer"
+                  className="h-8 sm:h-9 w-auto max-w-[175px] sm:max-w-[195px] object-contain shrink-0"
+                />
+                <span className="sr-only">{t.brandTitle}</span>
+                {facilityLabel && (
+                  <span className="hidden 2xl:inline-flex items-center pl-2.5 border-l border-slate-200 text-xs font-medium text-slate-500 whitespace-nowrap">
+                    {facilityLabel}
+                  </span>
+                )}
               </button>
-            )}
-            <div aria-hidden="true" className="w-9 h-9 rounded-lg bg-teal-700 flex items-center justify-center text-white shrink-0">
-              <HeartPulse className="w-5 h-5" />
             </div>
-            <span className="hidden sm:block text-base font-semibold text-slate-900 whitespace-nowrap">{t.brandTitle}</span>
+
+            {/* Semantic Role-Based Primary Navigation (High-Traffic Modules + Administrative 'System' Dropdown) */}
+            {headerNav.primary.length > 0 && (
+              <nav
+                aria-label={tr('Primary workspace navigation', 'Navigation principale de l’espace')}
+                data-testid="topbar-primary-nav"
+                className="hidden xl:flex items-center min-w-0"
+              >
+                <ul role="list" className="flex items-center gap-1">
+                  {headerNav.primary.map((item) => {
+                    const isActive = activeTab === item.id;
+                    return (
+                      <li key={item.id}>
+                        <button
+                          type="button"
+                          data-testid={`topbar-nav-${item.id}`}
+                          aria-current={isActive ? 'page' : undefined}
+                          onClick={() => {
+                            setShowSystemMenu(false);
+                            onSelectTab(item.id);
+                          }}
+                          className={`relative px-3 h-10 rounded-lg text-sm whitespace-nowrap shrink-0 transition-colors cursor-pointer inline-flex items-center focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#10345F] ${
+                            isActive
+                              ? 'text-[#10345F] font-semibold bg-[#10345F]/[0.07]'
+                              : 'text-slate-600 font-medium hover:text-[#10345F] hover:bg-slate-100/80'
+                          }`}
+                        >
+                          <span>{fr ? item.fr : item.en}</span>
+                        </button>
+                      </li>
+                    );
+                  })}
+
+                  {/* Administrative 'System' Dropdown (Only rendered for roles with administrative functions) */}
+                  {headerNav.systemGroups.length > 0 && (
+                    <li className="relative" ref={systemMenuRef}>
+                      <button
+                        type="button"
+                        data-testid="topbar-system-trigger"
+                        aria-haspopup="menu"
+                        aria-expanded={showSystemMenu}
+                        aria-controls="topbar-system-menu"
+                        onClick={() => {
+                          setShowQuickCreate(false);
+                          setShowSystemMenu((prev) => !prev);
+                        }}
+                        className={`px-3 h-10 rounded-lg text-sm whitespace-nowrap shrink-0 transition-colors cursor-pointer inline-flex items-center gap-1.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#10345F] ${
+                          activeInSystem || showSystemMenu
+                            ? 'text-[#10345F] font-semibold bg-[#10345F]/[0.07]'
+                            : 'text-slate-600 font-medium hover:text-[#10345F] hover:bg-slate-100/80'
+                        }`}
+                      >
+                        <Settings2 className="w-4 h-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />
+                        <span>{tr('System', 'Système')}</span>
+                        <ChevronDown
+                          className={`w-3.5 h-3.5 shrink-0 transition-transform ${showSystemMenu ? 'rotate-180' : ''}`}
+                          aria-hidden="true"
+                        />
+                      </button>
+
+                      {showSystemMenu && (
+                        <div
+                          id="topbar-system-menu"
+                          role="menu"
+                          data-testid="topbar-system-menu"
+                          aria-label={tr('System administration menu', 'Menu d’administration système')}
+                          className="absolute left-0 mt-2 w-72 max-h-[75vh] overflow-y-auto rounded-2xl bg-white border border-slate-200/90 shadow-xl p-2 z-50 space-y-2.5"
+                        >
+                          {headerNav.systemGroups.map((group, gIdx) => {
+                            const headingId = `topbar-sys-group-${group.id}`;
+                            return (
+                              <div
+                                key={group.id}
+                                role="group"
+                                aria-labelledby={headingId}
+                                className={gIdx > 0 ? 'pt-2 border-t border-slate-100' : ''}
+                              >
+                                <p
+                                  id={headingId}
+                                  className="px-3 py-1 text-xs font-semibold text-[#10345F]/75"
+                                >
+                                  {fr ? group.fr : group.en}
+                                </p>
+                                <div className="mt-0.5 space-y-0.5">
+                                  {group.items.map((item) => {
+                                    const Icon = item.icon;
+                                    const isActive = activeTab === item.id;
+                                    return (
+                                      <button
+                                        key={item.id}
+                                        type="button"
+                                        role="menuitem"
+                                        data-testid={`topbar-system-item-${item.id}`}
+                                        aria-current={isActive ? 'page' : undefined}
+                                        onClick={() => {
+                                          onSelectTab(item.id);
+                                          setShowSystemMenu(false);
+                                        }}
+                                        className={`w-full px-3 py-2 rounded-xl text-sm flex items-center gap-2.5 text-left transition-colors cursor-pointer ${
+                                          isActive
+                                            ? 'bg-[#10345F] text-white font-semibold'
+                                            : 'text-slate-800 hover:bg-[#10345F]/[0.06] hover:text-[#10345F] font-medium'
+                                        }`}
+                                      >
+                                        <Icon
+                                          className={`w-4 h-4 shrink-0 ${isActive ? 'text-[#5EEAD4]' : 'text-[#10345F]'}`}
+                                          strokeWidth={1.75}
+                                          aria-hidden="true"
+                                        />
+                                        <span className="truncate">{fr ? item.fr : item.en}</span>
+                                      </button>
+                                    );
+                                  })}
+                                </div>
+                              </div>
+                            );
+                          })}
+                        </div>
+                      )}
+                    </li>
+                  )}
+                </ul>
+              </nav>
+            )}
           </div>
 
-          {/* Search */}
-          <div className="flex-1 min-w-0 flex justify-start lg:justify-center">
+          {/* Right Controls: Search + Quick Create + Sync + Emergency + Language + Profile + Logout */}
+          <div className="flex items-center gap-2 shrink-0">
             {role !== 'patient' && (
               <button
                 type="button"
                 onClick={() => setShowCommandModal(true)}
                 title="Search (Ctrl+K)"
-                aria-label="Search patients and modules"
-                className="w-full max-w-md h-10 flex items-center justify-between gap-2 px-3 rounded-lg border border-slate-300 bg-white hover:border-teal-700 text-slate-500 text-sm transition-colors cursor-pointer"
+                aria-label={tr('Search patients and modules', 'Rechercher un patient ou un module')}
+                className="w-10 md:w-52 xl:w-44 2xl:w-60 h-10 flex items-center justify-center md:justify-between gap-2 px-2.5 md:px-3 rounded-xl border border-slate-300/90 bg-white/90 hover:border-[#10345F] text-slate-500 text-sm transition-colors cursor-pointer shrink-0"
               >
                 <span className="flex items-center gap-2 min-w-0">
-                  <Search className="w-4 h-4 shrink-0" />
-                  <span className="truncate">{canSearchPatients ? (fr ? 'Rechercher un patient ou un écran' : 'Search patients or screens') : (fr ? 'Rechercher un écran' : 'Search screens')}</span>
+                  <Search className="w-4 h-4 shrink-0 text-slate-400" strokeWidth={1.75} aria-hidden="true" />
+                  <span className="hidden md:inline truncate">
+                    {canSearchPatients
+                      ? tr('Search patients…', 'Rechercher…')
+                      : tr('Search screens…', 'Rechercher…')}
+                  </span>
                 </span>
-                <kbd className="hidden md:inline-block px-1.5 py-0.5 rounded border border-slate-200 text-xs text-slate-500 shrink-0">Ctrl K</kbd>
+                <kbd className="hidden 2xl:inline-block px-1.5 py-0.5 rounded border border-slate-200 bg-slate-50 text-xs text-slate-500 shrink-0">
+                  Ctrl K
+                </kbd>
               </button>
             )}
-          </div>
 
-          {/* Actions */}
-          <div className="flex items-center gap-2 shrink-0">
             {bioFeedback && (
-              <span role="status" className="hidden md:inline-flex items-center gap-1 px-2.5 h-10 rounded-lg bg-teal-50 border border-teal-200 text-teal-800 text-sm">
-                <CheckCircle2 className="w-4 h-4" />
+              <span
+                role="status"
+                className="hidden md:inline-flex items-center gap-1 px-2.5 h-10 rounded-lg bg-[#10345F]/10 border border-[#10345F]/25 text-[#10345F] text-sm"
+              >
+                <CheckCircle2 className="w-4 h-4" aria-hidden="true" />
                 <span>{bioFeedback}</span>
               </span>
             )}
 
-            {hospitalStaff && pendingSyncCount > 0 && (
-              <button
-                onClick={() => onSelectTab('sync')}
-                title={`${pendingSyncCount} records waiting to sync`}
-                className="hidden sm:inline-flex items-center gap-1.5 px-3 h-10 rounded-lg border border-amber-300 bg-amber-50 text-amber-900 hover:bg-amber-100 text-sm font-medium transition-colors cursor-pointer"
-              >
-                <CloudUpload className="w-4 h-4" />
-                <span>{pendingSyncCount}</span>
-                <span className="hidden xl:inline">{language === 'fr' ? 'à synchroniser' : 'to sync'}</span>
-              </button>
+            {/* Quick-Create (+) Popover */}
+            {role !== 'patient' && quickCreateActions.length > 0 && (
+              <div className="relative" ref={quickMenuRef}>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setShowSystemMenu(false);
+                    setShowQuickCreate((v) => !v);
+                  }}
+                  aria-expanded={showQuickCreate}
+                  aria-haspopup="menu"
+                  title={tr('Quick actions', 'Actions rapides')}
+                  className="inline-flex items-center gap-1.5 px-3 h-10 rounded-xl bg-[#10345F] text-white hover:bg-[#0B2545] text-sm font-medium whitespace-nowrap transition-colors cursor-pointer"
+                >
+                  <Plus className="w-4 h-4" strokeWidth={2} aria-hidden="true" />
+                  <span className="hidden md:inline">{tr('Quick', 'Rapide')}</span>
+                </button>
+                {showQuickCreate && (
+                  <div
+                    role="menu"
+                    className="absolute right-0 mt-2 w-64 rounded-2xl bg-white border border-slate-200/90 shadow-xl p-1.5 z-50"
+                  >
+                    <p className="px-3 py-1.5 text-xs font-semibold text-[#10345F]/75">
+                      {tr('Quick Workflows', 'Actions rapides')}
+                    </p>
+                    {quickCreateActions.map((a) => {
+                      const Icon = a.icon;
+                      return (
+                        <button
+                          key={a.id}
+                          type="button"
+                          role="menuitem"
+                          onClick={() => {
+                            onSelectTab(a.tab);
+                            setShowQuickCreate(false);
+                          }}
+                          className="w-full px-3 py-2 rounded-xl text-sm text-slate-800 hover:bg-[#10345F]/[0.06] hover:text-[#10345F] flex items-center gap-2.5 text-left transition-colors cursor-pointer"
+                        >
+                          <Icon className="w-4 h-4 shrink-0 text-[#10345F]" strokeWidth={1.75} aria-hidden="true" />
+                          <span className="truncate font-medium">{a.label}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
             )}
+
+            <SyncStatusIndicator
+              language={language}
+              canOpenSyncQueue={hospitalStaff && canSeeTab(myRoles, 'sync')}
+              onOpenSyncQueue={() => onSelectTab('sync')}
+              onDataMutated={onDataMutated}
+            />
 
             {hospitalStaff && onOpenEmergencyModal && (
               <button
+                type="button"
                 onClick={onOpenEmergencyModal}
                 title="Broadcast a hospital emergency"
                 aria-label="Emergency"
-                className="inline-flex items-center gap-1.5 px-3 h-10 rounded-lg border border-red-300 bg-white text-red-700 hover:bg-red-50 text-sm font-medium transition-colors cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-3 h-10 rounded-xl border border-red-300 bg-white text-red-700 hover:bg-red-50 text-sm font-medium transition-colors whitespace-nowrap cursor-pointer"
               >
-                <Siren className="w-4 h-4" />
-                <span className="hidden md:inline">{language === 'fr' ? 'Urgence' : 'Emergency'}</span>
+                <Siren className="w-4 h-4" strokeWidth={1.75} aria-hidden="true" />
+                <span className="hidden 2xl:inline">{fr ? 'Urgence' : 'Emergency'}</span>
               </button>
             )}
 
@@ -273,7 +543,7 @@ export const TopBar: React.FC<TopBarProps> = ({
               value={language}
               onChange={(e) => onLanguageChange(e.target.value as Language)}
               aria-label="Select Language"
-              className="h-10 px-2 rounded-lg border border-slate-300 bg-white text-sm text-slate-800 cursor-pointer"
+              className="h-10 px-2.5 rounded-xl border border-slate-300 bg-white text-sm text-slate-800 cursor-pointer"
             >
               <option value="en">English</option>
               <option value="fr">Français</option>
@@ -284,213 +554,180 @@ export const TopBar: React.FC<TopBarProps> = ({
 
             {isBiometricAvailable && currentUser && (
               <button
+                type="button"
                 onClick={handleRegisterBiometrics}
                 disabled={isRegLoading}
                 title="Set up fingerprint or face sign-in on this device"
                 aria-label="Set up biometric sign-in"
-                className="hidden md:inline-flex w-10 h-10 items-center justify-center rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-100 transition-colors cursor-pointer"
+                className="hidden md:inline-flex w-10 h-10 items-center justify-center rounded-xl border border-slate-200 text-slate-600 hover:bg-slate-100 transition-colors cursor-pointer"
               >
                 {isRegLoading ? (
-                  <div className="w-4 h-4 border-2 border-teal-600/30 border-t-teal-600 rounded-full animate-spin" />
+                  <div className="w-4 h-4 border-2 border-[#10345F]/30 border-t-[#10345F] rounded-full animate-spin" />
                 ) : (
-                  <Fingerprint className="w-4 h-4" />
+                  <Fingerprint className="w-4 h-4" strokeWidth={1.75} aria-hidden="true" />
                 )}
               </button>
             )}
 
             {currentUser && (
               <div className="hidden lg:flex items-center gap-2 pl-2 border-l border-slate-200">
-                <div aria-hidden="true" className="w-9 h-9 rounded-full bg-slate-100 text-slate-700 flex items-center justify-center text-sm font-semibold">
+                <div
+                  aria-hidden="true"
+                  className="w-9 h-9 rounded-full bg-[#10345F]/10 text-[#10345F] flex items-center justify-center text-sm font-semibold"
+                >
                   {currentUser.fullName.replace(/^(Dr\.|Prof\.)\s*/i, '').charAt(0)}
                 </div>
                 <div className="leading-tight min-w-0">
-                  <span className="block text-sm font-medium text-slate-900 max-w-40 truncate">{currentUser.fullName}</span>
-                  <span className="block text-sm text-slate-500 max-w-40 truncate">{ROLE_LABELS[role]?.[language === 'fr' ? 'fr' : 'en'] ?? role}</span>
+                  <span className="block text-sm font-semibold text-slate-900 max-w-36 truncate">
+                    {currentUser.fullName}
+                  </span>
+                  <span className="block text-xs text-slate-500 max-w-36 truncate">
+                    {ROLE_LABELS[role]?.[fr ? 'fr' : 'en'] ?? role}
+                  </span>
                 </div>
               </div>
             )}
 
             {onLogout && (
               <button
+                type="button"
                 onClick={onLogout}
                 title="Log out"
                 aria-label="Logout"
-                className="inline-flex items-center gap-1.5 px-3 h-10 rounded-lg border border-slate-300 text-slate-700 hover:bg-slate-50 text-sm font-medium transition-colors cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-3 h-10 rounded-xl border border-slate-300 text-slate-700 hover:bg-slate-50 hover:border-[#10345F]/40 text-sm font-medium transition-colors whitespace-nowrap cursor-pointer"
               >
-                <LogOut className="w-4 h-4" />
-                <span className="hidden xl:inline">{language === 'fr' ? 'Déconnexion' : 'Logout'}</span>
+                <LogOut className="w-4 h-4" strokeWidth={1.75} aria-hidden="true" />
+                <span className="hidden 2xl:inline">{fr ? 'Déconnexion' : 'Logout'}</span>
               </button>
             )}
           </div>
         </div>
       </header>
 
-      {/* Search: patients and the screens this account can open (Ctrl+K) */}
+      {/* Frosted-Glass Command Palette (Ctrl+K) with Keyboard Navigation & Direct Patient Quick-View */}
       {showCommandModal && (
         <div
-          className="fixed inset-0 z-50 flex items-start justify-center pt-16 p-4 bg-slate-900/50"
-          onClick={(e) => { if (e.target === e.currentTarget) setShowCommandModal(false); }}
+          className="fixed inset-0 z-50 flex items-start justify-center pt-16 p-4 bg-slate-950/40 backdrop-blur-[2px]"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setShowCommandModal(false);
+          }}
         >
-          <div role="dialog" aria-modal="true" aria-label={fr ? 'Recherche' : 'Search'} className="bg-white rounded-xl max-w-xl w-full border border-slate-200 overflow-hidden">
-            <div className="px-4 h-14 border-b border-slate-200 flex items-center gap-3">
-              <Search className="w-4 h-4 text-slate-500 shrink-0" aria-hidden="true" />
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label={tr('Command search', 'Recherche rapide')}
+            className="bg-white/95 backdrop-blur-xl rounded-2xl max-w-xl w-full border border-slate-200/90 shadow-2xl overflow-hidden"
+          >
+            <div className="px-4 h-14 border-b border-slate-200/80 flex items-center gap-3">
+              <Search className="w-4 h-4 text-[#10345F] shrink-0" aria-hidden="true" strokeWidth={1.9} />
               <input
                 type="search"
                 autoFocus
                 value={cmdSearch}
                 onChange={(e) => setCmdSearch(e.target.value)}
-                aria-label={fr ? 'Rechercher un patient ou un écran' : 'Search patients or screens'}
-                placeholder={fr ? 'Nom du patient, numéro de dossier ou écran' : 'Patient name, clinic number or screen'}
+                onKeyDown={handlePaletteKeyDown}
+                aria-label={tr('Search patients or screens', 'Rechercher un patient ou un écran')}
+                placeholder={tr('Patient name, clinic ID, or screen…', 'Nom du patient, N° dossier ou écran…')}
                 className="flex-1 min-w-0 text-sm bg-transparent text-slate-900 placeholder:text-slate-400 focus:outline-none [&::-webkit-search-cancel-button]:hidden"
               />
               <button
                 type="button"
                 onClick={() => setShowCommandModal(false)}
-                aria-label={fr ? 'Fermer la recherche' : 'Close search'}
+                aria-label={tr('Close search', 'Fermer la recherche')}
                 className="w-9 h-9 inline-flex items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100 cursor-pointer"
               >
                 <X className="w-4 h-4" aria-hidden="true" />
               </button>
             </div>
 
-            <div className="p-4 space-y-5">
-              {canSearchPatients && (
+            <div className="p-4 space-y-5 max-h-[70vh] overflow-y-auto">
+              {canSearchPatients && cmdSearch.trim() && (
                 <section className="space-y-2">
-                  <h2 className="text-sm font-medium text-slate-500">{fr ? 'Patients' : 'Patients'}</h2>
+                  <h2 className="text-xs font-semibold text-slate-500">
+                    {tr('Patients (Opens Quick View)', 'Patients (Aperçu rapide)')}
+                  </h2>
                   {matchedPatients.length === 0 ? (
-                    <p className="text-sm text-slate-500">{fr ? 'Aucun patient ne correspond.' : 'No patient matches.'}</p>
+                    <p className="text-sm text-slate-500">{tr('No patient matches.', 'Aucun patient ne correspond.')}</p>
                   ) : (
-                    <ul className="divide-y divide-slate-100 border border-slate-200 rounded-lg">
-                      {matchedPatients.map((pt) => (
-                        <li key={pt.id}>
-                          <button
-                            type="button"
-                            onClick={() => { onSelectTab(patientTarget); setShowCommandModal(false); }}
-                            className="w-full px-3 py-2 flex items-center justify-between gap-3 text-left hover:bg-slate-50 cursor-pointer"
-                          >
-                            <span className="min-w-0">
-                              <span className="block text-sm font-medium text-slate-900 truncate">{pt.fullName}</span>
-                              <span className="block text-sm text-slate-500 truncate">{pt.clinicNumber} · {pt.age} · {pt.village}</span>
-                            </span>
-                            <ArrowRight className="w-4 h-4 text-slate-400 shrink-0" aria-hidden="true" />
-                          </button>
-                        </li>
-                      ))}
+                    <ul className="divide-y divide-slate-100 border border-slate-200/80 rounded-xl overflow-hidden">
+                      {matchedPatients.map((pt, idx) => {
+                        const isSelected = activeIndex === idx;
+                        return (
+                          <li key={pt.id}>
+                            <button
+                              type="button"
+                              onMouseEnter={() => setActiveIndex(idx)}
+                              onClick={() =>
+                                activatePaletteItem({
+                                  kind: 'patient',
+                                  id: pt.id,
+                                  title: pt.fullName,
+                                  subtitle: `${pt.clinicNumber} · ${pt.age} · ${pt.village}`,
+                                })
+                              }
+                              className={`w-full px-3.5 py-2.5 flex items-center justify-between gap-3 text-left transition-colors cursor-pointer ${
+                                isSelected ? 'bg-[#10345F]/8' : 'hover:bg-slate-50'
+                              }`}
+                            >
+                              <span className="min-w-0">
+                                <span className="block text-sm font-semibold text-slate-900 truncate">{pt.fullName}</span>
+                                <span className="block text-xs text-slate-500 truncate">
+                                  {pt.clinicNumber} · {pt.age} · {pt.village}
+                                </span>
+                              </span>
+                              <span className="text-xs font-medium text-[#10345F] inline-flex items-center gap-1 shrink-0">
+                                {tr('Quick View', 'Aperçu')}
+                                <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
+                              </span>
+                            </button>
+                          </li>
+                        );
+                      })}
                     </ul>
                   )}
                 </section>
               )}
 
               <section className="space-y-2">
-                <h2 className="text-sm font-medium text-slate-500">{fr ? 'Écrans' : 'Screens'}</h2>
+                <h2 className="text-xs font-semibold text-slate-500">
+                  {tr('Screens & Workspaces', 'Écrans et espaces')}
+                </h2>
                 {matchedScreens.length === 0 ? (
-                  <p className="text-sm text-slate-500">{fr ? 'Aucun écran ne correspond.' : 'No screen matches.'}</p>
+                  <p className="text-sm text-slate-500">{tr('No screen matches.', 'Aucun écran ne correspond.')}</p>
                 ) : (
                   <ul className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                    {matchedScreens.map((s) => (
-                      <li key={s.id}>
-                        <button
-                          type="button"
-                          onClick={() => { onSelectTab(s.id); setShowCommandModal(false); }}
-                          className="w-full min-h-10 px-3 py-2 rounded-lg border border-slate-200 hover:border-teal-700 hover:bg-teal-50 text-left text-sm text-slate-900 flex items-center justify-between gap-2 transition-colors cursor-pointer"
-                        >
-                          <span className="truncate">{fr ? s.fr : s.en}</span>
-                          <ArrowRight className="w-4 h-4 text-slate-400 shrink-0" aria-hidden="true" />
-                        </button>
-                      </li>
-                    ))}
+                    {matchedScreens.map((s, sIdx) => {
+                      const flatIdx = (canSearchPatients && cmdSearch.trim() ? matchedPatients.length : 0) + sIdx;
+                      const isSelected = activeIndex === flatIdx;
+                      const Icon = s.icon;
+                      return (
+                        <li key={s.id}>
+                          <button
+                            type="button"
+                            onMouseEnter={() => setActiveIndex(flatIdx)}
+                            onClick={() => activatePaletteItem({ kind: 'screen', id: s.id, title: fr ? s.fr : s.en })}
+                            className={`w-full min-h-10 px-3 py-2 rounded-xl border text-left text-sm flex items-center justify-between gap-2 transition-colors cursor-pointer ${
+                              isSelected
+                                ? 'border-[#10345F] bg-[#10345F]/8 text-[#10345F] font-medium'
+                                : 'border-slate-200/80 text-slate-800 hover:border-[#10345F]/50'
+                            }`}
+                          >
+                            <span className="inline-flex items-center gap-2 min-w-0">
+                              <Icon className="w-4 h-4 shrink-0 text-[#10345F]" strokeWidth={1.75} aria-hidden="true" />
+                              <span className="truncate">{fr ? s.fr : s.en}</span>
+                            </span>
+                            <ArrowRight className="w-3.5 h-3.5 text-slate-400 shrink-0" aria-hidden="true" />
+                          </button>
+                        </li>
+                      );
+                    })}
                   </ul>
                 )}
               </section>
             </div>
-          </div>
-        </div>
-      )}
 
-      {/* Backup & Restore Modal */}
-      {showBackupModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-xs">
-          <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-sm border border-slate-200">
-            <div className="flex items-center justify-between pb-4 border-b border-slate-100">
-              <div className="flex items-center gap-2">
-                <Database className="w-5 h-5 text-teal-600" />
-                <h3 className="text-base font-semibold text-slate-900">
-                  Offline Database & Backup
-                </h3>
-              </div>
-              <button
-                onClick={() => setShowBackupModal(false)}
-                className="text-slate-400 hover:text-slate-600 text-sm font-semibold p-1 cursor-pointer"
-              >
-                ✕
-              </button>
-            </div>
-
-            <div className="py-4 space-y-4">
-              <p className="text-xs text-slate-600 leading-relaxed">
-                Medicabria stores all clinical data directly in your browser’s local SQL engine. You can operate completely offline with no network connection.
-              </p>
-
-              <div className="grid grid-cols-2 gap-3">
-                <button
-                  onClick={handleDownloadSql}
-                  className="flex flex-col items-center justify-center p-3.5 rounded-xl border border-slate-200 hover:border-teal-500 bg-slate-50 transition-colors text-center cursor-pointer"
-                >
-                  <Download className="w-5 h-5 text-teal-600 mb-1.5" />
-                  <span className="text-xs font-semibold text-slate-900">
-                    {t.exportSql}
-                  </span>
-                  <span className="text-xs text-slate-500 mt-0.5">
-                    Full SQLite database dump (.sql)
-                  </span>
-                </button>
-
-                <button
-                  onClick={handleDownloadJson}
-                  className="flex flex-col items-center justify-center p-3.5 rounded-xl border border-slate-200 hover:border-teal-500 bg-slate-50 transition-colors text-center cursor-pointer"
-                >
-                  <Download className="w-5 h-5 text-blue-600 mb-1.5" />
-                  <span className="text-xs font-semibold text-slate-900">
-                    {t.exportJson}
-                  </span>
-                  <span className="text-xs text-slate-500 mt-0.5">
-                    Portable JSON snapshot
-                  </span>
-                </button>
-              </div>
-
-              <div className="pt-2 border-t border-slate-100">
-                <label className="block text-xs font-semibold text-slate-700 mb-1.5">
-                  {t.importData}
-                </label>
-                <label className="flex items-center justify-center gap-2 p-3 rounded-xl border-2 border-dashed border-slate-200 hover:border-teal-500 cursor-pointer bg-slate-50/50 transition-colors">
-                  <Upload className="w-4 h-4 text-slate-500" />
-                  <span className="text-xs text-slate-600">
-                    Upload .json backup file
-                  </span>
-                  <input
-                    type="file"
-                    accept=".json"
-                    onChange={handleFileUpload}
-                    className="hidden"
-                  />
-                </label>
-              </div>
-
-              {importStatus && (
-                <p className="text-xs text-center font-medium text-teal-600 mt-2">
-                  {importStatus}
-                </p>
-              )}
-            </div>
-
-            <div className="pt-3 border-t border-slate-100 flex justify-end">
-              <button
-                onClick={() => setShowBackupModal(false)}
-                className="px-4 py-2 text-xs font-medium text-slate-700 hover:bg-slate-100 rounded-lg transition-colors cursor-pointer"
-              >
-                {t.close}
-              </button>
+            <div className="px-4 py-2.5 border-t border-slate-200/80 bg-slate-50/70 flex items-center justify-between text-xs text-slate-500">
+              <span>{tr('Use ↑ ↓ to navigate · Enter to open · Esc to close', '↑ ↓ pour naviguer · Entrée pour ouvrir · Échap pour fermer')}</span>
             </div>
           </div>
         </div>

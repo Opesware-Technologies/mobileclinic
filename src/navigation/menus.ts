@@ -36,7 +36,7 @@ export const LANDING_TAB: Record<AppRole, string> = {
   triage_nurse: 'dash-nurse',
   pharmacist: 'dash-pharmacist',
   lab_technician: 'dash-lab',
-  radiographer: 'radiology',
+  radiographer: 'dash-radiographer',
   cashier: 'dash-cashier',
   accountant: 'dash-accountant',
   hr_payroll: 'dash-hr',
@@ -44,8 +44,8 @@ export const LANDING_TAB: Record<AppRole, string> = {
   // The platform operator's own console, not the hospital dashboard (a clinic admin and the platform admin are different jobs).
   saas_admin: 'platform-admin',
   platform_admin: 'platform-admin',
-  research_officer: 'deid-exports',
-  fhir_partner: 'gateway',
+  research_officer: 'dash-research',
+  fhir_partner: 'dash-partner',
   patient: 'patient-portal',
 };
 
@@ -72,7 +72,7 @@ export const ROLE_MENUS: Record<AppRole, MenuSection[]> = {
     { section: 'today', tabs: ['dash-lab', 'desk-lab', 'lab'] },
   ],
   radiographer: [
-    { section: 'today', tabs: ['radiology', 'dash-lab', 'desk-imaging', 'lab'] },
+    { section: 'today', tabs: ['dash-radiographer', 'radiology', 'desk-imaging', 'lab'] },
   ],
   cashier: [
     { section: 'today', tabs: ['dash-cashier', 'desk-cashier', 'billing'] },
@@ -86,10 +86,10 @@ export const ROLE_MENUS: Record<AppRole, MenuSection[]> = {
     { section: 'today', tabs: ['dash-hr', 'hr-management', 'payroll', 'payroll-approval', 'salaries-setup'] },
   ],
   research_officer: [
-    { section: 'today', tabs: ['deid-exports', 'pharmacy-data-engine'] },
+    { section: 'today', tabs: ['dash-research', 'deid-exports', 'pharmacy-data-engine'] },
   ],
   fhir_partner: [
-    { section: 'today', tabs: ['gateway'] },
+    { section: 'today', tabs: ['dash-partner', 'gateway'] },
   ],
   patient: [
     { section: 'today', tabs: ['patient-portal'] },
@@ -97,8 +97,8 @@ export const ROLE_MENUS: Record<AppRole, MenuSection[]> = {
   admin: [
     { section: 'today', tabs: ['dash-admin', 'facility', 'approvals', 'reports', 'alerts'] },
     { section: 'clinical', tabs: ['directory', 'ipd', 'lab', 'pharmacy', 'scheduling', 'scheduling-desk', 'templates', 'rule-policies'] },
-    { section: 'finance', tabs: ['billing', 'insurance', 'money-controls', 'prices-setup', 'catalogue', 'pricing-ledger', 'desk-cashier'] },
-    { section: 'people', tabs: ['hr-management', 'payroll', 'payroll-approval', 'salaries-setup', 'user-memberships', 'rbac'] },
+    { section: 'finance', tabs: ['billing', 'insurance', 'money-controls', 'prices-setup', 'facility-offer', 'catalogue', 'pricing-ledger', 'desk-cashier'] },
+    { section: 'people', tabs: ['hr-management', 'payroll', 'payroll-approval', 'salaries-setup', 'user-memberships', 'rbac', 'access-audit-log'] },
     { section: 'platform', tabs: ['admin-hub', 'facility-settings', 'system', 'go-live', 'api-access', 'gateway', 'data-import', 'sync', 'sync-review', 'deid-exports', 'pharmacy-data-engine'] },
   ],
   // The platform console: its own structure (customers, revenue, operations), not the hospital menu.
@@ -106,13 +106,13 @@ export const ROLE_MENUS: Record<AppRole, MenuSection[]> = {
     { section: 'today', tabs: ['platform-admin'] },
     { section: 'customers', tabs: ['platform-hospitals', 'tenant-onboarding'] },
     { section: 'revenue', tabs: ['platform-subscriptions', 'platform-pricing'] },
-    { section: 'operations', tabs: ['platform-features', 'platform-activity', 'platform-audit', 'system', 'gateway', 'deid-exports', 'pharmacy-data-engine', 'rule-policies', 'approvals'] },
+    { section: 'operations', tabs: ['platform-features', 'platform-activity', 'platform-audit', 'access-audit-log', 'system', 'gateway', 'deid-exports', 'pharmacy-data-engine', 'rule-policies', 'approvals'] },
   ],
   platform_admin: [
     { section: 'today', tabs: ['platform-admin'] },
-    { section: 'customers', tabs: ['platform-hospitals', 'tenant-onboarding'] },
+    { section: 'customers', tabs: ['platform-hospitals', 'tenant-onboarding', 'master-catalogue'] },
     { section: 'revenue', tabs: ['platform-subscriptions', 'platform-pricing'] },
-    { section: 'operations', tabs: ['platform-features', 'platform-activity', 'platform-audit', 'rule-policies', 'go-live'] },
+    { section: 'operations', tabs: ['platform-features', 'platform-activity', 'platform-audit', 'access-audit-log', 'rule-policies', 'go-live'] },
   ],
 };
 
@@ -153,3 +153,83 @@ export function bottomBarTabs(primary: AppRole, roles: readonly AppRole[], flagO
 export function landingTab(primary: AppRole, facilityType: FacilityType = getActiveFacilityType()): string {
   return facilityLandingTab(facilityType, primary) ?? LANDING_TAB[primary];
 }
+
+export interface SystemNavGroup {
+  id: 'access' | 'infrastructure' | 'operations';
+  en: string;
+  fr: string;
+  items: TabDef[];
+}
+
+export interface HeaderNavigation {
+  /** Highest-traffic daily operational modules for the user's role (ordered by priority). */
+  primary: TabDef[];
+  /** Administrative & system governance screens grouped logically for the 'System' dropdown. */
+  systemGroups: SystemNavGroup[];
+}
+
+const SYSTEM_GROUP_DEFS: ReadonlyArray<{
+  id: SystemNavGroup['id'];
+  en: string;
+  fr: string;
+  tabs: ReadonlyArray<string>;
+}> = [
+  {
+    id: 'access',
+    en: 'Access & Governance',
+    fr: 'Accès et gouvernance',
+    tabs: ['admin-hub', 'facility-settings', 'user-memberships', 'rbac', 'access-audit-log', 'platform-audit'],
+  },
+  {
+    id: 'infrastructure',
+    en: 'Infrastructure & Sync',
+    fr: 'Infrastructure et synchronisation',
+    tabs: ['system', 'go-live', 'api-access', 'gateway', 'sync', 'sync-review', 'data-import'],
+  },
+  {
+    id: 'operations',
+    en: 'Policies & Operations',
+    fr: 'Politiques et exploitation',
+    tabs: ['rule-policies', 'platform-features', 'platform-activity', 'deid-exports', 'pharmacy-data-engine'],
+  },
+];
+
+const SYSTEM_TAB_IDS = new Set<string>(SYSTEM_GROUP_DEFS.flatMap((g) => g.tabs));
+
+/**
+ * Computes role-scoped header navigation:
+ * - `primary`: up to `maxPrimary` high-traffic operational modules (never administrative/system utilities).
+ * - `systemGroups`: permitted administrative functions organized into logical sub-groups for the 'System' dropdown.
+ */
+export function headerNavigationFor(
+  primaryRole: AppRole,
+  roles: readonly AppRole[],
+  facilityType: FacilityType = getActiveFacilityType(),
+  maxPrimary = 4,
+): HeaderNavigation {
+  const sections = menuFor(primaryRole, roles, facilityType);
+  const allPermitted = sections.flatMap((s) => s.items);
+  const permittedById = new Map<string, TabDef>(allPermitted.map((t) => [t.id, t]));
+
+  const primary = allPermitted
+    .filter((item) => !SYSTEM_TAB_IDS.has(item.id))
+    .slice(0, maxPrimary);
+
+  const systemGroups: SystemNavGroup[] = [];
+  for (const group of SYSTEM_GROUP_DEFS) {
+    const items = group.tabs
+      .map((id) => permittedById.get(id))
+      .filter((item): item is TabDef => Boolean(item));
+    if (items.length > 0) {
+      systemGroups.push({
+        id: group.id,
+        en: group.en,
+        fr: group.fr,
+        items,
+      });
+    }
+  }
+
+  return { primary, systemGroups };
+}
+

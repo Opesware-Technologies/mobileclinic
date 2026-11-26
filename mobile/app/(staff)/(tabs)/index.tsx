@@ -5,7 +5,8 @@ import { useApp } from '../../../src/AppProvider';
 import { canOpen, canSee, ROLE_LABELS, primaryRole, workQueuesFor, type ScreenId } from '../../../src/auth/roles';
 import { useI18n } from '../../../src/i18n';
 import { AlertStrip } from '../../../src/home/AlertStrip';
-import { alertStrip, homeEmptyState, homeRole, PLAN, resolveSections, type ServerAlert, type SourceState, type Tile } from '../../../src/home/plan';
+import { alertStrip, homeEmptyState, homeRole, PLAN, resolveSections, type SourceState, type Tile } from '../../../src/home/plan';
+import { ActiveEmergencies, useActiveBroadcasts } from '../../../src/emergency/ui';
 import { useHt } from '../../../src/home/strings';
 import { Avatar, Badge, Empty, Hero, HeroPill, Row, Screen, Section, Skeleton } from '../../../src/ui/components';
 import { SyncBanner } from '../../../src/ui/SyncBanner';
@@ -37,6 +38,7 @@ export default function Dashboard() {
 
   const dash = useQuery({ queryKey: ['practitionerDashboard', facilityId], queryFn: () => ep.practitionerDashboard(facilityId ?? undefined), enabled: canOpen(roles, 'roleDashboard'), retry: false });
   const feed = useQuery({ queryKey: ['myNotifications'], queryFn: () => ep.myNotifications(), enabled: canOpen(roles, 'myNotifications'), retry: false });
+  const em = useActiveBroadcasts();
   const legacy = !dash.data;
   const queue = useQuery({ queryKey: ['tickets', 'waiting', facilityId], queryFn: () => ep.tickets({ status: 'waiting', facilityId: facilityId ?? undefined }), enabled: can('queue') });
   const emar = useQuery({ queryKey: ['emar', 'due'], queryFn: () => ep.emarDue(in4h), enabled: can('emar') && legacy });
@@ -46,7 +48,7 @@ export default function Dashboard() {
   const inv = useQuery({ queryKey: ['invoices', 'issued'], queryFn: () => ep.invoices('issued'), enabled: roles.includes('cashier') });
   // dashboard missing (404 on older servers) or failed: "to sign" falls back to the clinician inbox summary
   const inbox = useQuery({ queryKey: ['inbox', 'summary'], queryFn: ep.inboxSummary, enabled: canOpen(roles, 'inbox') && legacy && sourceState(dash) !== 'pending', retry: false });
-  const refetchAll = () => { [dash, feed, queue, emar, lab, work, inv, inbox].forEach((q) => q.refetch()); };
+  const refetchAll = () => { [dash, feed, queue, emar, lab, work, inv, inbox, em.q].forEach((q) => q.refetch()); };
   const toSign = inbox.data?.counts.filter((c) => c.status === 'pending').reduce((a, c) => a + c.count, 0);
 
   const labOpen = lab.data?.items.filter((o) => o.status !== 'completed' && o.status !== 'cancelled').length;
@@ -55,7 +57,8 @@ export default function Dashboard() {
     dosesDue: emar.data?.length, dosesOverdue: emar.data?.filter((d) => d.withinWindow === false).length,
     labOpen, labCritical: lab.data?.items.filter((o) => o.hasCriticalResult).length, work: work.data?.items.length, invoices: inv.data?.items.length, toSign,
   });
-  const alerts = alertStrip((dash.data as { alerts?: ServerAlert[] } | undefined)?.alerts, feed.data?.items);
+  // active broadcasts are pinned above as full cards, so the strip does not repeat them
+  const alerts = alertStrip(dash.data?.alerts, feed.data?.items, { hideEmergencyCodes: !em.off && !!em.q.data });
   const empty = homeEmptyState(sourceState(dash), [queue, emar, lab, work, inv, inbox].map(sourceState));
 
   return (
@@ -63,6 +66,7 @@ export default function Dashboard() {
       hero={<Hero title={`${t('hello')}, ${user?.name ?? ''}`} subtitle={[role ? ROLE_LABELS[role][lang] : null, facilityName].filter(Boolean).join(' · ')}
         right={<HeroPill icon={online ? (waiting ? 'cloud-upload-outline' : 'cloud-done-outline') : 'cloud-offline-outline'} text={online ? (waiting ? `${waiting} ${t('syncPending')}` : t('online')) : t('offline')} />} />}
       onRefresh={refetchAll} refreshing={false} footer>
+      <ActiveEmergencies />
       <AlertStrip alerts={alerts} />
       <SyncBanner />
       {shown.length ? (
@@ -83,6 +87,7 @@ export default function Dashboard() {
         {can('emar') ? <Row leading={<Avatar icon="medkit-outline" />} title={t('emarDue')} onPress={() => router.push('/(staff)/emar')} /> : null}
         {can('handover') ? <Row leading={<Avatar icon="swap-horizontal-outline" />} title={flowText(lang, 'handovers')} onPress={() => router.push('/(staff)/handovers')} /> : null}
         {can('patientRegister') ? <Row leading={<Avatar icon="person-add-outline" />} title={t('registerPatient')} onPress={() => router.push('/(staff)/register')} /> : null}
+        {!em.off && !em.q.error ? <Row leading={<Avatar icon="megaphone-outline" />} title={h('emergencyCodes')} onPress={() => router.push('/(staff)/emergency' as never)} /> : null}
         {can('verifyDocument') ? <Row last leading={<Avatar icon="qr-code-outline" />} title={t('verifyDocument')} onPress={() => router.push('/verify')} /> : null}
       </Section>
     </Screen>

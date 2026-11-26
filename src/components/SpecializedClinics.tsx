@@ -27,6 +27,7 @@ import { offlineDb } from '../db/offlineSqlEngine.ts';
 import { useModuleApi, useApiRead, useIdempotentWrite, problemMessage } from '../api/moduleSource';
 import { createSpecialtiesApi } from '../api/specialtiesApi';
 import { collectAll } from '../api/apiCommon';
+import { Dialog, DialogActions } from './ui/dialog.tsx';
 
 interface SpecializedClinicsProps {
   language: Language;
@@ -694,24 +695,15 @@ export const SpecializedClinics: React.FC<SpecializedClinicsProps> = ({
 
       {/* MODAL 1: ENROLL PATIENT IN SPECIALIZED PROGRAM */}
       {isEnrollOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 backdrop-blur-xs p-4">
-          <div className="bg-white rounded-2xl max-w-md w-full border border-slate-200 shadow-sm overflow-hidden">
-            <div className="px-6 py-4 border-b border-slate-200 flex items-center justify-between bg-slate-50">
-              <h3 className="text-sm font-bold text-slate-900">
-                Enroll Patient in {activeProgram.toUpperCase()} Program
-              </h3>
-              <button
-                onClick={() => setIsEnrollOpen(false)}
-                className="text-slate-400 hover:text-slate-600 cursor-pointer"
-              >
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-
-            {writeError && (
-              <div role="alert" className="mx-6 mt-4 p-3 rounded-xl border border-rose-300 bg-rose-50 text-rose-900 text-xs font-bold">{writeError}</div>
-            )}
-            <form onSubmit={handleEnrollSubmit} className="p-6 space-y-4">
+        <Dialog
+          title={`Enroll Patient in ${activeProgram.toUpperCase()} Program`}
+          onClose={() => setIsEnrollOpen(false)}
+          size="md"
+        >
+          {writeError && (
+            <div role="alert" className="mb-4 p-3 rounded-xl border border-rose-300 bg-rose-50 text-rose-900 text-xs font-bold">{writeError}</div>
+          )}
+          <form onSubmit={handleEnrollSubmit} className="space-y-4">
               <div>
                 <label className="block text-xs font-bold text-slate-700 mb-1">
                   Select Patient *
@@ -873,111 +865,99 @@ export const SpecializedClinics: React.FC<SpecializedClinicsProps> = ({
                 </>
               )}
 
-              <div className="flex justify-end gap-2 pt-3 border-t border-slate-200">
+              <DialogActions>
                 <button
                   type="button"
                   onClick={() => setIsEnrollOpen(false)}
-                  className="px-4 py-2 rounded-xl border border-slate-200 text-xs font-semibold text-slate-600 cursor-pointer"
+                  className="px-4 py-2 rounded-xl border border-slate-200 text-xs font-semibold text-slate-600 hover:bg-slate-50 transition-colors cursor-pointer"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  className="px-4 py-2 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-xs font-bold cursor-pointer"
+                  className="px-4 py-2 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-xs font-bold transition-colors cursor-pointer"
                 >
                   Confirm Enrollment
                 </button>
-              </div>
+              </DialogActions>
             </form>
-          </div>
-        </div>
+        </Dialog>
       )}
 
       {/* MODAL 2: NATIONAL PROTOCOL CLINICAL REFERENCE */}
       {activeProtocolKey && PROTOCOL_GUIDELINES[activeProtocolKey] && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 backdrop-blur-xs p-4">
-          <div className="bg-white rounded-2xl max-w-lg w-full border border-slate-200 shadow-sm overflow-hidden">
-            <div className="px-6 py-4 border-b border-slate-200 flex items-center justify-between bg-slate-50">
-              <div>
-                <div className="text-xs font-mono font-bold text-teal-700">
-                  {PROTOCOL_GUIDELINES[activeProtocolKey].authority}
-                </div>
-                <h3 className="text-sm font-bold text-slate-900">
-                  {PROTOCOL_GUIDELINES[activeProtocolKey].title}
-                </h3>
+        <Dialog
+          title={PROTOCOL_GUIDELINES[activeProtocolKey].title}
+          subtitle={PROTOCOL_GUIDELINES[activeProtocolKey].authority}
+          onClose={() => setActiveProtocolKey(null)}
+          size="lg"
+        >
+          <div className="space-y-4 text-xs">
+            <p className="text-slate-600 leading-relaxed">
+              {PROTOCOL_GUIDELINES[activeProtocolKey].summary}
+            </p>
+
+            <div className="space-y-2">
+              <div className="font-bold text-slate-900 uppercase tracking-wider text-xs">
+                Mandatory Clinical Checkpoints:
               </div>
+              {PROTOCOL_GUIDELINES[activeProtocolKey].checkpoints.map(
+                (pt, idx) => (
+                  <div
+                    key={idx}
+                    className="flex items-start gap-2 text-slate-700"
+                  >
+                    <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
+                    <span>{pt}</span>
+                  </div>
+                )
+              )}
+            </div>
+
+            <DialogActions>
               <button
+                type="button"
                 onClick={() => setActiveProtocolKey(null)}
-                className="text-slate-400 hover:text-slate-600 cursor-pointer"
+                className="px-4 py-2 rounded-xl bg-teal-700 hover:bg-teal-800 text-white font-bold cursor-pointer transition-colors"
               >
-                <X className="w-5 h-5" />
+                Close Guideline
               </button>
-            </div>
-
-            <div className="p-6 space-y-4 text-xs">
-              <p className="text-slate-600 leading-relaxed">
-                {PROTOCOL_GUIDELINES[activeProtocolKey].summary}
-              </p>
-
-              <div className="space-y-2">
-                <div className="font-bold text-slate-900 uppercase tracking-wider text-xs">
-                  Mandatory Clinical Checkpoints:
-                </div>
-                {PROTOCOL_GUIDELINES[activeProtocolKey].checkpoints.map(
-                  (pt, idx) => (
-                    <div
-                      key={idx}
-                      className="flex items-start gap-2 text-slate-700"
-                    >
-                      <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
-                      <span>{pt}</span>
-                    </div>
-                  )
-                )}
-              </div>
-
-              <div className="pt-3 flex justify-end border-t border-slate-200">
-                <button
-                  onClick={() => setActiveProtocolKey(null)}
-                  className="px-4 py-2 rounded-xl bg-teal-700 text-white font-bold cursor-pointer"
-                >
-                  Close Guideline
-                </button>
-              </div>
-            </div>
+            </DialogActions>
           </div>
-        </div>
+        </Dialog>
       )}
 
       {/* Official MINSANTE Longitudinal Program Dossier Modal */}
       {viewingCohortCard && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/70 p-4 backdrop-blur-xs overflow-y-auto">
-          <div className="bg-white w-full max-w-xl rounded-2xl border border-slate-200 p-6 sm:p-7 shadow-sm space-y-4 my-6">
-            <div className="flex items-start justify-between border-b border-slate-200 pb-3">
-              <div>
-                <div className="text-xs font-bold text-teal-700 uppercase tracking-widest">
-                  Republic of Cameroon · MINSANTE National Registry
-                </div>
-                <h3 className="text-base font-black text-slate-900 uppercase tracking-tight">
-                  {viewingCohortCard.program === 'anc'
-                    ? 'Antenatal Care (CPN/ANC) Longitudinal Health Pass'
-                    : viewingCohortCard.program === 'hiv'
-                    ? 'CNLS HIV/ART Cohort Treatment Passport'
-                    : 'PNLT Tuberculosis DOTS Treatment Card'}
-                </h3>
-                <p className="text-xs font-mono text-slate-500">
-                  Beneficiary: {viewingCohortCard.patient?.fullName || 'Patient'} ({viewingCohortCard.patient?.clinicNumber || 'MC-000'})
-                </p>
-              </div>
+        <Dialog
+          title={
+            viewingCohortCard.program === 'anc'
+              ? 'Antenatal Care (CPN/ANC) Longitudinal Health Pass'
+              : viewingCohortCard.program === 'hiv'
+              ? 'CNLS HIV/ART Cohort Treatment Passport'
+              : 'PNLT Tuberculosis DOTS Treatment Card'
+          }
+          subtitle={`Republic of Cameroon · MINSANTE National Registry — Beneficiary: ${viewingCohortCard.patient?.fullName || 'Patient'} (${viewingCohortCard.patient?.clinicNumber || 'MC-000'})`}
+          onClose={() => setViewingCohortCard(null)}
+          size="xl"
+          printable
+          footer={
+            <div className="flex items-center justify-between w-full">
+              <span className="text-xs font-mono text-slate-500">
+                Registry ID: {viewingCohortCard.record.id.toUpperCase()}
+              </span>
               <button
                 type="button"
-                onClick={() => setViewingCohortCard(null)}
-                className="p-1 rounded-lg border border-slate-200 text-slate-500 hover:text-slate-900 cursor-pointer"
+                onClick={() => window.print()}
+                className="px-4 py-2 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-xs font-bold flex items-center gap-1.5 cursor-pointer transition-colors"
               >
-                <X className="w-4 h-4" />
+                <Printer className="w-3.5 h-3.5" />
+                <span>Print Dossier Card</span>
               </button>
             </div>
-
+          }
+        >
+          <div className="space-y-4">
             <div className="grid grid-cols-2 gap-3 bg-slate-50/60 p-3.5 rounded-xl border border-slate-200/80 text-xs">
               <div>
                 <span className="text-xs text-slate-400 uppercase font-semibold block">Regimen / Status:</span>
@@ -1024,24 +1004,8 @@ export const SpecializedClinics: React.FC<SpecializedClinicsProps> = ({
                 ))}
               </div>
             </div>
-
-            <div className="flex items-center justify-between pt-3 border-t border-slate-200">
-              <span className="text-xs font-mono text-slate-500">
-                Registry ID: {viewingCohortCard.record.id.toUpperCase()}
-              </span>
-              <div className="flex gap-2">
-                <button
-                  type="button"
-                  onClick={() => window.print()}
-                  className="px-4 py-2 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-xs font-bold flex items-center gap-1.5 cursor-pointer"
-                >
-                  <Printer className="w-3.5 h-3.5" />
-                  <span>Print Dossier Card</span>
-                </button>
-              </div>
-            </div>
           </div>
-        </div>
+        </Dialog>
       )}
     </div>
   );

@@ -205,7 +205,7 @@ class MobilePractitionerGapsTest {
         var d = practitioner.dashboard(nurse, null);
         assertThat(d.roles()).containsExactly("triage_nurse");
         assertThat(d.tiles()).anyMatch(t -> t.key().equals("emar_doses_due") && t.status() == TileStatus.NOT_CONFIGURED && t.count() == null);
-        assertThat(d.tiles()).anyMatch(t -> t.key().equals("early_warning_alerts") && t.status() == TileStatus.NOT_AVAILABLE);
+        assertThat(d.tiles()).anyMatch(t -> t.key().equals("early_warning_alerts") && t.status() == TileStatus.NOT_CONFIGURED);
         owner.update("INSERT INTO orders_medication.emar_config (tenant_id, version, window_minutes, time_critical_window_minutes, updated_by, updated_at) VALUES ('ten_mp1',1,30,15,'synthetic',now())");
         d = practitioner.dashboard(nurse, null);
         assertThat(d.emarWindowMinutes()).isEqualTo(30);
@@ -215,8 +215,8 @@ class MobilePractitionerGapsTest {
         assertThat(pharm.tiles()).anyMatch(t -> t.key().equals("worklist_pharmacy_urgent") && t.count() == 1);
         assertThat(practitioner.dashboard(ctx("ten_mp1", "lab_technician", "f1"), null).tiles()).anyMatch(t -> t.key().equals("lab_orders_stat_open") && t.count() == 1);
         assertThat(fail(() -> practitioner.dashboard(nurse, "f2"))).isEqualTo(Kind.FACILITY_FORBIDDEN);
-        assertThat(fail(() -> practitioner.dashboard(ctx("ten_mp1", "cashier", "f1"), null))).isEqualTo(Kind.FORBIDDEN);
-        assertThat(practitioner.dashboard(ctx("ten_mp1", "admin", "*"), null).roles()).containsExactly("triage_nurse", "clinician", "pharmacist", "lab_technician");
+        assertThat(fail(() -> practitioner.dashboard(ctx("ten_mp1", "accountant", "f1"), null))).isEqualTo(Kind.FORBIDDEN);
+        assertThat(practitioner.dashboard(ctx("ten_mp1", "admin", "*"), null).roles()).containsExactly("triage_nurse", "clinician", "pharmacist", "lab_technician", "radiographer", "cashier");
 
         var doc = ctx("ten_mp1", "clinician", "f1");
         assertThat(critical(doc)).isEqualTo(1);   // tenant 2's critical result is never counted
@@ -356,8 +356,9 @@ class MobilePractitionerGapsTest {
         assertThat(fail(() -> loop.putSetting(admin, sin, "7"))).isEqualTo(Kind.VERSION_CONFLICT);
         assertThat(loop.loop(orderer, "cl-crit2").escalation().status()).isEqualTo("pending");
 
-        // level 1: the unacknowledged critical result (released 2 h ago > 30 min) escalates to the next level and the cover, once; the acknowledged one does not
-        assertThat(loop.route(sys, 100)).isEqualTo(2);
+        // owner re-alert (level 3) + level 1: the unacknowledged critical result (released 2 h ago > 30 min) re-alerts the orderer and escalates to the next level
+        // and the cover, once; the acknowledged one does not
+        assertThat(loop.route(sys, 100)).isEqualTo(3);
         assertThat(loop.route(sys, 100)).isZero();
         var head = new TenantContext(t, Set.of("*"), "cl-head", Set.of("clinician"), false);
         assertThat(feed.mine(head, false, null, 50).items()).extracting(e -> e.refId() + "|" + e.messageKey()).containsExactly("cl-crit2|result.critical_unacknowledged");

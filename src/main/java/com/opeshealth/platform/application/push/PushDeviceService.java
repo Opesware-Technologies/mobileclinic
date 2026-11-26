@@ -100,4 +100,42 @@ public class PushDeviceService {
         String inner = token.substring(open + 1, token.length() - 1);
         return token.substring(0, open + 1) + "…" + inner.substring(Math.max(0, inner.length() - 4)) + "]";
     }
+
+    // ---- tenant push alerting setting (admin) -----------------------------------------------------------------------------------------
+    public static final Set<String> SETTING_ROLES = Set.of("admin");
+    public record AlertSettingView(String status, PushDeviceRepository.AlertSetting setting) {}
+
+    public void authorizeSetting(TenantContext ctx) {
+        if (ctx.roles().stream().noneMatch(SETTING_ROLES::contains)) throw new Failure(Kind.FORBIDDEN, "role not permitted");
+    }
+
+    public AlertSettingView alertSetting(TenantContext ctx) {
+        authorizeSetting(ctx);
+        return tx.execute(ctx, () -> repo.alertSetting(ctx.tenantId()).map(s -> new AlertSettingView("configured", s)).orElse(new AlertSettingView("not_configured", null)));
+    }
+
+    /**
+     * Create (no If-Match / If-Match 0) or replace (If-Match = current version). iosCriticalAlerts lets EMERGENCY pushes break through iOS Focus / silent mode, and only
+     * when the build also carries Apple's critical-alerts entitlement (server configuration opes.push.ios-critical-entitlement). Audited; outbox event (no PHI).
+     */
+    public AlertSettingView putAlertSetting(TenantContext ctx, Boolean iosCriticalAlerts, Long ifMatch) {
+        authorizeSetting(ctx);
+        if (iosCriticalAlerts == null) throw new Failure(Kind.INVALID, "iosCriticalAlerts is required");
+        return tx.execute(ctx, () -> {
+            Instant now = Instant.now(clock).truncatedTo(ChronoUnit.MICROS);
+            var cur = repo.alertSetting(ctx.tenantId());
+            var s = new PushDeviceRepository.AlertSetting(iosCriticalAlerts, ctx.actorId(), now, 1);
+            if (cur.isEmpty()) {
+                if (ifMatch != null && ifMatch != 0) throw new Failure(Kind.VERSION_CONFLICT, "no setting exists yet (If-Match 0 or none to create)");
+                repo.insertAlertSetting(ctx.tenantId(), s);
+            } else {
+                if (ifMatch == null) throw new Failure(Kind.INVALID, "If-Match header (current version) is required to change the setting");
+                if (ifMatch != cur.get().version() || !repo.updateAlertSetting(ctx.tenantId(), s, ifMatch))
+                    throw new Failure(Kind.VERSION_CONFLICT, "If-Match does not match the current version " + cur.get().version());
+            }
+            events.publish(ctx, ctx.tenantId(), "platform.push_alert_setting.changed", "{\"iosCriticalAlerts\":" + iosCriticalAlerts + "}");
+            audit.record(ctx, null, "UPDATE_SYSTEM_CONFIG", "push-alert-setting", "Push alert setting changed (iOS critical alerts " + (iosCriticalAlerts ? "on" : "off") + ")");
+            return new AlertSettingView("configured", repo.alertSetting(ctx.tenantId()).orElseThrow());
+        });
+    }
 }
