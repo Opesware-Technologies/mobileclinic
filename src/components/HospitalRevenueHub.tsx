@@ -33,6 +33,7 @@ import { FinanceReportsPanel } from './finance/FinanceReportsPanel';
 import { PayrollRunPanel } from './finance/PayrollRunPanel';
 import { ClaimsRegisterPanel, CreditNotesPanel } from './ClaimsCreditNotesPanels.tsx';
 import { useApiFlag } from '../api/apiFlags';
+import { RevenueAnalyticsDashboard, useRevenueAnalyticsAllowed } from './dashboards/RevenueAnalyticsDashboard';
 import { ResponsiveContainer, BarChart, Bar, XAxis, YAxis, Tooltip, Legend, PieChart, Pie, Cell, CartesianGrid } from 'recharts';
 
 /** Chart palette: teal and slate only. */
@@ -117,8 +118,10 @@ export const HospitalRevenueHub: React.FC<HospitalRevenueHubProps> = ({ language
   // Active top-level tab
   const [activeTab, setActiveTab] = useState<
     'hospital_billing' | 'payments' | 'platform_saas' | 'gateway_manager' | 'cashier_shift'
-    | 'ledger' | 'finance_reports' | 'payroll' | 'claims' | 'credit_notes'
+    | 'ledger' | 'finance_reports' | 'payroll' | 'claims' | 'credit_notes' | 'analytics'
   >('hospital_billing');
+  // Revenue analytics: admin and accountant only (the cashier opens this screen too).
+  const analyticsOn = useRevenueAnalyticsAllowed();
   // Server-backed finance registers: their sub-views are offered only when their own tenant flag is ON (each panel renders nothing otherwise).
   const ledgerOn = useApiFlag('general_ledger');
   const reportsOn = useApiFlag('revenue_cycle');
@@ -573,6 +576,7 @@ export const HospitalRevenueHub: React.FC<HospitalRevenueHubProps> = ({ language
         options={[
           { value: 'hospital_billing', label: L('Invoices', 'Factures') },
           { value: 'payments', label: L('Payments', 'Paiements') },
+          ...(analyticsOn ? [{ value: 'analytics' as const, label: L('Analytics', 'Analyses') }] : []),
           { value: 'cashier_shift', label: L('Cashier shifts', 'Sessions de caisse') },
           { value: 'gateway_manager', label: L('Mobile money setup', 'Configuration mobile money') },
           { value: 'platform_saas', label: L('Platform subscriptions', 'Abonnements plateforme') },
@@ -962,6 +966,7 @@ export const HospitalRevenueHub: React.FC<HospitalRevenueHubProps> = ({ language
       )}
 
       {/* Server-backed registers: each renders nothing (and sends nothing) unless its own tenant flag is ON */}
+      {activeTab === 'analytics' && analyticsOn && <RevenueAnalyticsDashboard language={language} invoices={invoices} payments={payments} embedded />}
       {activeTab === 'ledger' && <GeneralLedgerPanel language={language} />}
       {activeTab === 'finance_reports' && <FinanceReportsPanel language={language} />}
       {activeTab === 'payroll' && <PayrollRunPanel language={language} />}

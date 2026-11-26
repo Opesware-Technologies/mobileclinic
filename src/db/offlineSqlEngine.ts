@@ -2210,8 +2210,11 @@ class OfflineSqlEngine {
   public logout(): void {
     this.logActivity('LOGOUT', 'User logged out of the session');
     this.state.currentUser = null;
+    // Logout forgets the remembered session too: nothing in this browser may sign the user back in afterwards.
+    this.state.rememberMeEmail = undefined;
     try {
       localStorage.removeItem('mobileemr_auth_session');
+      localStorage.removeItem('mobileemr_remember_email');
     } catch (e) {
       // ignore
     }
