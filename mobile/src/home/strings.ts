@@ -10,6 +10,7 @@ export const homeEn = {
   s_criticalToPhone: 'Critical values to phone', s_statSamples: 'STAT samples', s_collect: 'To collect / receive', s_inProgress: 'In progress', s_toRelease: 'To release',
   s_urgentStudies: 'Imaging worklist', s_pendingPayments: 'Invoices awaiting payment', s_operational: 'Operational worklists', s_approvals: 'Shift and time-off approvals',
   collapsed: 'Nothing pending: {list}',
+  k_emergency_code: 'Emergency code active', k_critical_result_unacknowledged: 'Critical result not acknowledged', k_news2_escalation: 'Early warning escalation (NEWS2)', emergencyCodes: 'Emergency codes',
 };
 export type HomeKey = keyof typeof homeEn;
 export const homeFr: Record<HomeKey, string> = {
@@ -21,6 +22,7 @@ export const homeFr: Record<HomeKey, string> = {
   s_criticalToPhone: 'Valeurs critiques à téléphoner', s_statSamples: 'Prélèvements STAT', s_collect: 'À prélever / réceptionner', s_inProgress: 'En cours', s_toRelease: 'À valider et diffuser',
   s_urgentStudies: 'Liste d’imagerie', s_pendingPayments: 'Factures en attente de paiement', s_operational: 'Listes de travail', s_approvals: 'Approbations gardes et congés',
   collapsed: 'Rien en attente : {list}',
+  k_emergency_code: 'Code d’urgence actif', k_critical_result_unacknowledged: 'Résultat critique non accusé', k_news2_escalation: 'Escalade d’alerte précoce (NEWS2)', emergencyCodes: 'Codes d’urgence',
 };
 export function homeText(lang: Lang, k: HomeKey, vars?: Record<string, string>) {
   let s = (lang === 'fr' ? homeFr : homeEn)[k];
