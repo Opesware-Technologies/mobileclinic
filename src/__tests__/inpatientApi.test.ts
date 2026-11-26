@@ -16,5 +16,11 @@ const rows: Row<A>[] = [
   { name: 'dischargePatient', call: (a) => a.dischargePatient('a1', body), method: 'POST', path: `${B}/admissions/a1/discharge`, idem: false, body: { x: 1 } },
   { name: 'listNursingNotes', call: (a) => a.listNursingNotes('a1'), method: 'GET', path: `${B}/admissions/a1/nursing-notes`, idem: false },
   { name: 'addNursingNote', call: (a) => a.addNursingNote('a1', body), method: 'POST', path: `${B}/admissions/a1/nursing-notes`, idem: false, body: { x: 1 } },
+  { name: 'transferAdmission', call: (a) => a.transferAdmission('a1', { toBedId: 'b2', reason: 'isolation' }, 4, 'k-transfer-1'), method: 'POST', path: `${B}/admissions/a1/transfer`, idem: true, ifMatch: '4', body: { toBedId: 'b2', reason: 'isolation' } },
+  { name: 'listTransfers', call: (a) => a.listTransfers('a1'), method: 'GET', path: `${B}/admissions/a1/transfers`, idem: false },
+  { name: 'evaluateNews2', call: (a) => a.evaluateNews2(body), method: 'POST', path: `${B}/news2/evaluations`, idem: false, body: { x: 1 } },
+  { name: 'listNursingForms', call: (a) => a.listNursingForms({ kind: 'intake_output_chart', patientId: 'p1' }), method: 'GET', path: `${B}/nursing/form-records?kind=intake_output_chart&patientId=p1`, idem: false },
+  { name: 'createNursingForm', call: (a) => a.createNursingForm(body), method: 'POST', path: `${B}/nursing/form-records`, idem: true, body: { x: 1 } },
+  { name: 'updateNursingForm', call: (a) => a.updateNursingForm('r1', body, 3), method: 'PUT', path: `${B}/nursing/form-records/r1`, idem: false, ifMatch: '3', body: { x: 1 } },
 ];
 describeClient('inpatient', (c) => createInpatientApi(c), rows, { idemRetry: (a, k) => a.admitPatient(body, k) });

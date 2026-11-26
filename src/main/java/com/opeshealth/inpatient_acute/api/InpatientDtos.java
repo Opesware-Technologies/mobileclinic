@@ -23,7 +23,8 @@ public final class InpatientDtos {
     public record AdmissionPage(List<AdmissionView> items, String nextCursor) {}
 
     public record NursingNoteRequest(String nurseName, Object vitals, String observation, String interventions) {}
-    public record NursingNoteView(String id, String admissionId, String nurseName, Object vitals, String observation, String interventions, String notedAt) {}
+    /** Nurse audit: {@code nurseName} is only the display label sent by the client; {@code recordedBy} is the authenticated actor who recorded the round (additive field). */
+    public record NursingNoteView(String id, String admissionId, String nurseName, Object vitals, String observation, String interventions, String notedAt, String recordedBy) {}
     public record NursingNotePage(List<NursingNoteView> items, String nextCursor) {}
 
     public record FlowsheetRequest(String unitType, String bedCode, String patientId, Integer sofaScore, Integer apacheIiScore, Integer rassSedationScore, String ventilatorMode, Integer fio2Pct, Double peepCmH2o,
@@ -42,7 +43,7 @@ public final class InpatientDtos {
     public static NursingNoteView view(NursingNote n, tools.jackson.databind.json.JsonMapper mapper) {
         Object vitals = null;
         if (n.vitalsJson() != null) vitals = mapper.readTree(n.vitalsJson());
-        return new NursingNoteView(n.id(), n.admissionId(), n.nurseName(), vitals, n.observation(), n.interventions(), s(n.notedAt()));
+        return new NursingNoteView(n.id(), n.admissionId(), n.nurseName(), vitals, n.observation(), n.interventions(), s(n.notedAt()), n.recordedByActor());
     }
     public static FlowsheetView view(Flowsheet f) {
         return new FlowsheetView(f.id(), f.facilityId(), f.unitType().db(), f.bedCode(), f.patientId(), f.patientName(), f.sofaScore(), f.apacheIiScore(), f.rassSedationScore(), f.ventilatorMode().db(),

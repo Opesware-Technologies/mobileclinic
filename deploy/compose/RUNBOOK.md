@@ -53,6 +53,39 @@ F. Verify:
 
 G. Open owner decisions (not settled by this repo): (1) how `platform_admin` is issued (blocker I6: deliberately not in the realm, so no token carries it and the control plane stays unreachable); (2) confirming on a real Keycloak 26 token that `amr` contains `otp` after TOTP (the backend sets `mfaVerified` only from `amr`; without it MFA-gated steps refuse, i.e. fail closed); (3) Keycloak 26 hostname/proxy behaviour behind Caddy and the first import on a clean volume are unproven.
 
+## Enable native sign-in / NFC (#342, #363)
+
+One script, run as root from `deploy/compose`, safe to re-run. It never prints a secret value (only `generated X` / `kept X`).
+```sh
+git pull                                                   # the checkout must contain #342 and #363
+sh scripts/enable-native-auth-nfc.sh --dry-run --native --nfc   # read the plan (names only), changes nothing
+sh scripts/enable-native-auth-nfc.sh --native --nfc        # or only --native / only --nfc
+```
+What it does: (1) backs up `.env` (`.env.bak-<time>`, chmod 600) before its first change and keeps `.env` chmod 600; (2) generates with `openssl rand` the
+missing `OPES_NATIVE_BROKER_SECRET`, `OPES_NATIVE_VERIFY_SECRET` (base64 48), `OPES_NATIVE_TOTP_KEY` (base64 32), `OPES_NFC_TAG_KEY` (base64 48); an
+existing value is never replaced (rotating the NFC key invalidates every written card; rotating the TOTP key loses app-enrolled TOTP); (3) with
+`--native` (or no flag), applies steps 1-4 of `docs/deploy/keycloak-changes/feat-native-auth.md` with kcadm in the keycloak container (flows
+`opes-native-direct-grant` / `opes-native-password-check`, clients `medicabria-native-broker` / `medicabria-native-verify` with the `.env` secrets piped in,
+flow bindings, broker role scope, service account view-users/query-users) and checks the result; (4) checks key lengths, then sets
+`OPES_NATIVE_AUTH_ENABLED=true` / `OPES_NFC_ENABLED=true`, runs `docker compose --env-file .env up -d app` (only if `.env` changed) and waits for
+`/actuator/health/liveness`; with `--native` it also checks that `POST /api/v1/auth/native/start` answers (400) instead of 404.
+Without `--native`/`--nfc` it only prepares (secrets + Keycloak) and restarts nothing. `--skip-keycloak` leaves Keycloak alone (NFC alone never touches it).
+
+- Keycloak login: it uses `KC_BOOTSTRAP_ADMIN_*` from the keycloak container's own environment. If the bootstrap admin was removed or its password changed,
+  log in once yourself (password prompted) and re-run; the script reuses that session:
+  `docker compose --env-file .env exec keycloak /opt/keycloak/bin/kcadm.sh config credentials --config /tmp/kcadm.config --server http://localhost:8080/auth --realm master --user <admin>`
+- It stops (no flag flipped) when the realm shows an older version of the native-auth note (realm direct-grant flow changed, admin roles in the broker
+  scope, extra service-account roles): do step 0 of that note by hand, then re-run.
+- After enabling: per clinic, the mobile features need the tenant flag `api.mobile_practitioner` (NFC cards, passkey registration). Then run the staging
+  checks of the Keycloak note (patient sign-in, staff without OTP -> `second_factor_required`, admin -> `not_permitted`).
+- Mobile builds: native sign-in needs a store build containing #339 (2026-11-21, `react-native-passkeys`); the in-app form is the app's main sign-in, so
+  turn the server flag on before (or with) shipping such a build. NFC needs a NEW store build containing #363 (`react-native-nfc-manager`, iOS NFC entitlement);
+  an OTA update cannot deliver it (runtime version = native fingerprint).
+- Rollback: `sh scripts/enable-native-auth-nfc.sh --disable` (both) or `--disable --native` / `--disable --nfc`: flag false, app restarted, routes 404. Secrets
+  and Keycloak clients stay (inert while off); delete the two clients by hand only if native sign-in is abandoned. Or restore the `.env.bak-*` file and
+  `docker compose --env-file .env up -d app`.
+- Self-test without a server: `sh scripts/enable-native-auth-nfc-selftest.sh` (stub docker/curl, temp `.env`).
+
 ## Small host memory limits (opt-in, ~2 GB VPS)
 
 Use when the host has about 2 GB RAM and `free -h` shows swap in use or Keycloak is slow (seconds per request). On a normal dedicated server leave it off.

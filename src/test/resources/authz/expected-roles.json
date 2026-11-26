@@ -1270,12 +1270,14 @@
  "GET /api/v1/immunisation-cold-chain/records": [
   "saas_admin",
   "admin",
-  "clinician"
+  "clinician",
+  "triage_nurse"
  ],
  "GET /api/v1/immunisation-cold-chain/records/{id}": [
   "saas_admin",
   "admin",
-  "clinician"
+  "clinician",
+  "triage_nurse"
  ],
  "GET /api/v1/immunisation-cold-chain/reports/counts": [
   "saas_admin",
@@ -1331,12 +1333,14 @@
  "GET /api/v1/inpatient-acute/admissions": [
   "saas_admin",
   "admin",
-  "clinician"
+  "clinician",
+  "triage_nurse"
  ],
  "GET /api/v1/inpatient-acute/admissions/{id}": [
   "saas_admin",
   "admin",
-  "clinician"
+  "clinician",
+  "triage_nurse"
  ],
  "GET /api/v1/inpatient-acute/admissions/{id}/discharge-summary": [
   "admin",
@@ -1347,7 +1351,8 @@
  "GET /api/v1/inpatient-acute/admissions/{id}/nursing-notes": [
   "saas_admin",
   "admin",
-  "clinician"
+  "clinician",
+  "triage_nurse"
  ],
  "GET /api/v1/inpatient-acute/admissions/{id}/transfers": [
   "admin",
@@ -1364,7 +1369,8 @@
  "GET /api/v1/inpatient-acute/beds": [
   "saas_admin",
   "admin",
-  "clinician"
+  "clinician",
+  "triage_nurse"
  ],
  "GET /api/v1/inpatient-acute/census": [
   "admin",
@@ -1400,15 +1406,18 @@
  ],
  "GET /api/v1/inpatient-acute/news2/escalation-levels": [
   "admin",
-  "clinician"
+  "clinician",
+  "triage_nurse"
  ],
  "GET /api/v1/inpatient-acute/nursing/form-records": [
   "admin",
-  "clinician"
+  "clinician",
+  "triage_nurse"
  ],
  "GET /api/v1/inpatient-acute/nursing/form-records/{id}": [
   "admin",
-  "clinician"
+  "clinician",
+  "triage_nurse"
  ],
  "GET /api/v1/inpatient-acute/paediatrics/growth-references": [
   "admin",
@@ -1437,7 +1446,8 @@
  "GET /api/v1/inpatient-acute/wards": [
   "saas_admin",
   "admin",
-  "clinician"
+  "clinician",
+  "triage_nurse"
  ],
  "GET /api/v1/inventory-procurement/catalogue-entries": [
   "saas_admin",
@@ -2133,11 +2143,13 @@
  ],
  "GET /api/v1/outpatient-clinical/emergency/visits": [
   "admin",
-  "clinician"
+  "clinician",
+  "triage_nurse"
  ],
  "GET /api/v1/outpatient-clinical/emergency/visits/{id}": [
   "admin",
-  "clinician"
+  "clinician",
+  "triage_nurse"
  ],
  "GET /api/v1/outpatient-clinical/encounters": [
   "saas_admin",
@@ -2236,7 +2248,8 @@
  "GET /api/v1/outpatient-clinical/patients/{patientId}/vitals-history": [
   "saas_admin",
   "admin",
-  "clinician"
+  "clinician",
+  "triage_nurse"
  ],
  "GET /api/v1/outpatient-clinical/portal/patients/{patientId}/appointments": [
   "patient"
@@ -2259,7 +2272,8 @@
  "GET /api/v1/outpatient-clinical/preconsults": [
   "saas_admin",
   "admin",
-  "clinician"
+  "clinician",
+  "triage_nurse"
  ],
  "GET /api/v1/outpatient-clinical/record-access-log": [
   "admin"
@@ -2441,7 +2455,8 @@
  "GET /api/v1/patient-access/patients": [
   "saas_admin",
   "admin",
-  "clinician"
+  "clinician",
+  "triage_nurse"
  ],
  "GET /api/v1/patient-access/patients/age-bracket-stats": [
   "saas_admin",
@@ -2451,7 +2466,8 @@
  "GET /api/v1/patient-access/patients/{id}": [
   "saas_admin",
   "admin",
-  "clinician"
+  "clinician",
+  "triage_nurse"
  ],
  "GET /api/v1/patient-access/patients/{id}/banner": [
   "admin",
@@ -5336,7 +5352,8 @@
  ],
  "POST /api/v1/immunisation-cold-chain/records": [
   "admin",
-  "clinician"
+  "clinician",
+  "triage_nurse"
  ],
  "POST /api/v1/immunisation-cold-chain/stock-log": [
   "admin",
@@ -5362,7 +5379,8 @@
  ],
  "POST /api/v1/inpatient-acute/admissions/{id}/nursing-notes": [
   "admin",
-  "clinician"
+  "clinician",
+  "triage_nurse"
  ],
  "POST /api/v1/inpatient-acute/admissions/{id}/structured-discharge": [
   "clinician"
@@ -5407,10 +5425,12 @@
  ],
  "POST /api/v1/inpatient-acute/news2/evaluations": [
   "admin",
-  "clinician"
+  "clinician",
+  "triage_nurse"
  ],
  "POST /api/v1/inpatient-acute/nursing/form-records": [
-  "clinician"
+  "clinician",
+  "triage_nurse"
  ],
  "POST /api/v1/inpatient-acute/paediatrics/growth-references": [
   "admin"
@@ -6094,7 +6114,8 @@
  ],
  "POST /api/v1/patient-access/patients": [
   "admin",
-  "clinician"
+  "clinician",
+  "triage_nurse"
  ],
  "POST /api/v1/patient-access/patients/{id}/archive": [
   "admin",
@@ -7465,7 +7486,8 @@
   "admin"
  ],
  "PUT /api/v1/inpatient-acute/nursing/form-records/{id}": [
-  "clinician"
+  "clinician",
+  "triage_nurse"
  ],
  "PUT /api/v1/inpatient-acute/theatre/cases/{id}": [
   "clinician"

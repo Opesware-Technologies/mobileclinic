@@ -62,6 +62,7 @@ import {
   type TrendPoint,
 } from './analytics';
 import { SystemActivityLog } from './SystemActivityLog';
+import { RevenueAnalyticsDashboardBlock } from './RevenueAnalyticsDashboard';
 import {
   DashboardShell,
   Widget,
@@ -627,6 +628,7 @@ export const AccountantDashboard: React.FC<DashboardProps> = (p) => {
               />
             </div>
           </div>
+          <RevenueAnalyticsDashboardBlock language={p.language} onNavigate={p.onNavigate} />
         </div>
       }
     >
@@ -1229,6 +1231,7 @@ export const AdminDashboard: React.FC<DashboardProps> = (p) => {
               />
             </div>
           </div>
+          <RevenueAnalyticsDashboardBlock language={p.language} onNavigate={p.onNavigate} />
           <SystemActivityLog language={p.language} />
         </div>
       }

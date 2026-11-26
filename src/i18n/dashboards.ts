@@ -48,6 +48,20 @@ const FR: Record<string, string> = {
   'Radiographer dashboard': 'Tableau de bord radiologie',
   'Research dashboard': 'Tableau de bord recherche',
   'Interoperability dashboard': 'Tableau de bord interopérabilité',
+  // Nurse dashboard (one source of truth, nurse widgets).
+  'Triaged, waiting for the doctor': 'Triés, en attente du médecin',
+  'Medication doses due / overdue': 'Doses de médicaments dues / en retard',
+  'Handovers to acknowledge': 'Relèves à accuser',
+  'My shift today': "Ma garde aujourd'hui",
+  'Admitted patients (ward round)': 'Patients hospitalisés (tour de salle)',
+  'Unknown patient': 'Patient inconnu', 'Overdue': 'En retard', 'Due next hr': 'Dû dans l’heure',
+  '{n} overdue': '{n} en retard', '{n} doses': '{n} doses',
+  'Available when the eMAR module is on.': 'Disponible lorsque le module eMAR est activé.',
+  'Available when the workforce module is on.': 'Disponible lorsque le module RH est activé.',
+  'Available when connected to the server.': 'Disponible une fois connecté au serveur.',
+  'Shift handover is not switched on for this facility.': 'La relève de service n’est pas activée pour cet établissement.',
+  'No shift scheduled today.': "Aucune garde prévue aujourd'hui.",
+  'Colleague on shift': 'Collègue de garde',
 };
 
 export function dt(language: string | undefined, s: string, n?: number | string): string {
