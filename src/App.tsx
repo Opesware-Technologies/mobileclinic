@@ -38,7 +38,7 @@ import { SpecializedClinics } from './components/SpecializedClinics.tsx';
 import { LabImagingWorkflow } from './components/LabImagingWorkflow.tsx';
 import { LabManagementDashboard } from './components/LabManagementDashboard.tsx';
 import { ClinicianCommunication } from './components/ClinicianCommunication.tsx';
-import { LoginView } from './components/LoginView.tsx';
+import { PublicSiteRouter } from './components/public/PublicSiteRouter.tsx';
 import { PublicHealthAlerts } from './components/PublicHealthAlerts.tsx';
 import { RemoteConsult } from './components/RemoteConsult.tsx';
 import { InsuranceVerifier } from './components/InsuranceVerifier.tsx';
@@ -48,13 +48,17 @@ import { FacilityOverview } from './components/FacilityOverview.tsx';
 import { EmergencyBroadcastBanner } from './components/EmergencyBroadcastBanner.tsx';
 import { TriggerEmergencyModal } from './components/TriggerEmergencyModal.tsx';
 import { Sidebar } from './components/Sidebar.tsx';
+import { WorkspaceFooter } from './components/WorkspaceFooter.tsx';
 import { FacilityManagementHub } from './components/FacilityManagementHub.tsx';
 import { SaasPlatformAdmin } from './components/SaasPlatformAdmin.tsx';
 import { SystemAdminHub } from './components/SystemAdminHub.tsx';
 import { PharmacyDataEngineView } from './components/PharmacyDataEngineView.tsx';
 import { ApiAccessAdmin } from './components/ApiAccessAdmin.tsx';
+import { AccessAuditLogDashboard } from './components/AccessAuditLogDashboard.tsx';
+import { RoleGuard } from './navigation/withRoleGuard.tsx';
 import { ApiAuthBanner } from './components/ApiAuthBanner.tsx';
 import { GoLiveDashboard } from './components/GoLiveDashboard.tsx';
+import { QuickViewDrawer, type QuickViewPayload } from './components/ui/QuickViewDrawer.tsx';
 import { DeidExportAdmin } from './components/DeidExportAdmin.tsx';
 import { ResearchOpsPanels } from './components/ResearchOpsPanels.tsx';
 import { MySubscriptionPanel } from './components/MySubscriptionPanel.tsx';
@@ -92,6 +96,7 @@ import { NotAuthorisedPanel, NotFoundPanel } from './navigation/panels';
 import { useNavFlags } from './components/Sidebar.tsx';
 import {
   NurseDashboard, PharmacistDashboard, LabDashboard, CashierDashboard, AccountantDashboard, HrDashboard, ClinicianDashboard, AdminDashboard,
+  RadiographerDashboard, ResearchDashboard, PartnerDashboard,
 } from './components/dashboards';
 import { Users, FileText, Network, Bed, Wallet, MessageSquare, TestTube2, Settings, BellRing, Video, LayoutGrid } from 'lucide-react';
 import { BRAND_NAME } from './brand';
@@ -132,6 +137,65 @@ export default function App() {
   const [dataVersion, setDataVersion] = useState<number>(0);
   const [isEmergencyModalOpen, setIsEmergencyModalOpen] = useState<boolean>(false);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState<boolean>(false);
+  const [quickViewItem, setQuickViewItem] = useState<QuickViewPayload | null>(null);
+  const [rbacToast, setRbacToast] = useState<string | null>(null);
+  const lastNonConsultTab = useRef<string>(home);
+
+  useEffect(() => {
+    if (currentTab && currentTab !== 'consult' && status === 'ok') {
+      lastNonConsultTab.current = currentTab;
+    }
+  }, [currentTab, status]);
+
+  // Log unauthorized deep-link attempts and guard patient URL tampering
+  const lastBlockedAudit = useRef<string | null>(null);
+  useEffect(() => {
+    if (!isAuthenticated) return;
+    if (role === 'patient' && hashTab && canonicalTab(hashTab) !== 'patient-portal') {
+      const attempted = canonicalTab(hashTab);
+      const key = `patient:${attempted}`;
+      if (lastBlockedAudit.current !== key) {
+        lastBlockedAudit.current = key;
+        try {
+          offlineDb.logActivity('UPDATE_RBAC', `Unauthorized access attempt by patient to module '${attempted}' redirected to 'patient-portal'.`, attempted, 'failure');
+        } catch {
+          // ignore
+        }
+      }
+      setRbacToast(
+        language === 'fr'
+          ? `Accès refusé au module ${attempted}. Redirection vers votre portail patient.`
+          : `Access denied to '${attempted}'. Redirected to your Patient Portal.`,
+      );
+      replaceTab('patient-portal');
+      return;
+    }
+    if (status === 'forbidden') {
+      const key = `${roles.join(',')}:${currentTab}`;
+      if (lastBlockedAudit.current !== key) {
+        lastBlockedAudit.current = key;
+        try {
+          offlineDb.logActivity('UPDATE_RBAC', `Unauthorized access attempt to module '${currentTab}' blocked by RBAC route guard.`, currentTab, 'failure');
+        } catch {
+          // ignore
+        }
+      }
+    }
+  }, [isAuthenticated, role, roles, hashTab, currentTab, status, language, replaceTab]);
+
+  useEffect(() => {
+    if (!rbacToast) return;
+    const timer = window.setTimeout(() => setRbacToast(null), 4500);
+    return () => window.clearTimeout(timer);
+  }, [rbacToast]);
+
+  const handleRoleGuardRedirect = React.useCallback(
+    (targetTab: string, alertMessage?: string) => {
+      if (alertMessage) setRbacToast(alertMessage);
+      replaceTab(targetTab);
+    },
+    [replaceTab],
+  );
 
   const t = translations[language];
   const pendingSyncCount = offlineDb.getPendingSyncCount();
@@ -143,6 +207,13 @@ export default function App() {
     if (!isAuthenticated) return;
     const switched = prevRole.current !== null && prevRole.current !== role;
     prevRole.current = role;
+    if (switched) {
+      try {
+        offlineDb.logActivity('UPDATE_RBAC', `Role switch performed to '${role}'.`, role, 'success');
+      } catch {
+        // ignore
+      }
+    }
     if (!hashTab || (switched && !canSeeTab(roles, canonicalTab(hashTab)))) replaceTab(landingTab(role));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [role, isAuthenticated]);
@@ -152,6 +223,14 @@ export default function App() {
   };
 
   const handleSelectPatientForConsult = (patientId: string) => {
+    if (!canSeeTab(roles, 'consult')) {
+      setRbacToast(
+        language === 'fr'
+          ? 'Accès consultation réservé aux médecins et administrateurs.'
+          : 'Consultation access is restricted to clinicians and administrators.',
+      );
+      return;
+    }
     setSelectedPatientId(patientId);
     setCurrentTab('consult');
   };
@@ -165,17 +244,14 @@ export default function App() {
     setDataVersion((v) => v + 1);
   };
 
-  // If not authenticated, render Login component with form validation & SQLite persistence
+  // If not authenticated, render the full public-facing website & classical sign-in router
   if (!isAuthenticated) {
     return (
-      <div className="min-h-screen app-bg text-slate-900">
-        <LoginView
-          language={language}
-          onLanguageChange={setLanguage}
-          onLoginSuccess={handleLoginSuccess}
-          variant={/^\/platform\/?$/.test(window.location.pathname) ? 'platform' : /^\/signup\/?$/.test(window.location.pathname) ? 'signup' : 'hospital'}
-        />
-      </div>
+      <PublicSiteRouter
+        language={language}
+        onLanguageChange={setLanguage}
+        onLoginSuccess={handleLoginSuccess}
+      />
     );
   }
 
@@ -195,13 +271,14 @@ export default function App() {
         onDataMutated={handleDataMutated}
         currentUser={currentUser}
         onLogout={() => {
-          // The platform operator returns to its own sign-in page, everyone else to the hospital page.
+          // The platform operator returns to /platform, facility staff and patients return to /login.
           const toPlatform = role === 'saas_admin' || role === 'platform_admin';
           logout();
-          window.history.replaceState(null, '', toPlatform ? '/platform' : '/');
+          window.history.replaceState(null, '', toPlatform ? '/platform' : '/login');
         }}
         onOpenEmergencyModal={() => setIsEmergencyModalOpen(true)}
         onToggleMobileMenu={() => setIsMobileMenuOpen((prev) => !prev)}
+        onQuickView={setQuickViewItem}
       />
 
       <div className="flex flex-1 min-h-0 overflow-hidden">
@@ -229,20 +306,95 @@ export default function App() {
           <>
             <ApiAuthBanner language={language === 'fr' ? 'fr' : 'en'} />
             <FacilitySelector language={language === 'fr' ? 'fr' : 'en'} />
+            {rbacToast && (
+              <div
+                role="alert"
+                data-testid="rbac-toast"
+                className="mx-4 sm:mx-6 lg:mx-8 mt-4 rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-sm font-medium text-amber-900 flex items-center justify-between gap-3 shadow-sm"
+              >
+                <span>{rbacToast}</span>
+                <button
+                  type="button"
+                  onClick={() => setRbacToast(null)}
+                  className="text-xs font-semibold text-amber-800 hover:text-amber-950 cursor-pointer shrink-0"
+                >
+                  ✕
+                </button>
+              </div>
+            )}
             {status === 'forbidden' && <NotAuthorisedPanel language={language} onHome={() => setCurrentTab(home)} />}
             {status === 'not-found' && <NotFoundPanel language={language} onHome={() => setCurrentTab(home)} />}
             {status === 'ok' && (<>
-            {currentTab === 'dash-clinician' && <ClinicianDashboard language={language} />}
-            {currentTab === 'dash-nurse' && <NurseDashboard language={language} />}
-            {currentTab === 'dash-pharmacist' && <PharmacistDashboard language={language} />}
-            {currentTab === 'dash-lab' && <LabDashboard language={language} />}
-            {currentTab === 'dash-cashier' && <CashierDashboard language={language} />}
-            {currentTab === 'dash-accountant' && <AccountantDashboard language={language} />}
-            {currentTab === 'dash-hr' && <HrDashboard language={language} />}
-            {currentTab === 'dash-admin' && <AdminDashboard language={language} />}
-            {currentTab === 'dash-pharmacy' && <PharmacyAdminDashboard language={language} onNavigate={setCurrentTab} />}
-            {currentTab === 'dash-imaging' && <ImagingAdminDashboard language={language} onNavigate={setCurrentTab} />}
-            {currentTab === 'dash-laboratory' && <LaboratoryAdminDashboard language={language} onNavigate={setCurrentTab} />}
+            {currentTab === 'dash-clinician' && (
+              <RoleGuard roles={roles} currentTab={currentTab} requiredTab="dash-clinician" onRedirect={handleRoleGuardRedirect} language={language === 'fr' ? 'fr' : 'en'}>
+                <ClinicianDashboard language={language} onNavigate={setCurrentTab} onQuickView={setQuickViewItem} />
+              </RoleGuard>
+            )}
+            {currentTab === 'dash-nurse' && (
+              <RoleGuard roles={roles} currentTab={currentTab} requiredTab="dash-nurse" onRedirect={handleRoleGuardRedirect} language={language === 'fr' ? 'fr' : 'en'}>
+                <NurseDashboard language={language} onNavigate={setCurrentTab} onQuickView={setQuickViewItem} />
+              </RoleGuard>
+            )}
+            {currentTab === 'dash-pharmacist' && (
+              <RoleGuard roles={roles} currentTab={currentTab} requiredTab="dash-pharmacist" onRedirect={handleRoleGuardRedirect} language={language === 'fr' ? 'fr' : 'en'}>
+                <PharmacistDashboard language={language} onNavigate={setCurrentTab} onQuickView={setQuickViewItem} />
+              </RoleGuard>
+            )}
+            {currentTab === 'dash-lab' && (
+              <RoleGuard roles={roles} currentTab={currentTab} requiredTab="dash-lab" onRedirect={handleRoleGuardRedirect} language={language === 'fr' ? 'fr' : 'en'}>
+                <LabDashboard language={language} onNavigate={setCurrentTab} onQuickView={setQuickViewItem} />
+              </RoleGuard>
+            )}
+            {currentTab === 'dash-radiographer' && (
+              <RoleGuard roles={roles} currentTab={currentTab} requiredTab="dash-radiographer" onRedirect={handleRoleGuardRedirect} language={language === 'fr' ? 'fr' : 'en'}>
+                <RadiographerDashboard language={language} onNavigate={setCurrentTab} onQuickView={setQuickViewItem} />
+              </RoleGuard>
+            )}
+            {currentTab === 'dash-research' && (
+              <RoleGuard roles={roles} currentTab={currentTab} requiredTab="dash-research" onRedirect={handleRoleGuardRedirect} language={language === 'fr' ? 'fr' : 'en'}>
+                <ResearchDashboard language={language} onNavigate={setCurrentTab} onQuickView={setQuickViewItem} />
+              </RoleGuard>
+            )}
+            {currentTab === 'dash-partner' && (
+              <RoleGuard roles={roles} currentTab={currentTab} requiredTab="dash-partner" onRedirect={handleRoleGuardRedirect} language={language === 'fr' ? 'fr' : 'en'}>
+                <PartnerDashboard language={language} onNavigate={setCurrentTab} onQuickView={setQuickViewItem} />
+              </RoleGuard>
+            )}
+            {currentTab === 'dash-cashier' && (
+              <RoleGuard roles={roles} currentTab={currentTab} requiredTab="dash-cashier" onRedirect={handleRoleGuardRedirect} language={language === 'fr' ? 'fr' : 'en'}>
+                <CashierDashboard language={language} onNavigate={setCurrentTab} onQuickView={setQuickViewItem} />
+              </RoleGuard>
+            )}
+            {currentTab === 'dash-accountant' && (
+              <RoleGuard roles={roles} currentTab={currentTab} requiredTab="dash-accountant" onRedirect={handleRoleGuardRedirect} language={language === 'fr' ? 'fr' : 'en'}>
+                <AccountantDashboard language={language} onNavigate={setCurrentTab} onQuickView={setQuickViewItem} />
+              </RoleGuard>
+            )}
+            {currentTab === 'dash-hr' && (
+              <RoleGuard roles={roles} currentTab={currentTab} requiredTab="dash-hr" onRedirect={handleRoleGuardRedirect} language={language === 'fr' ? 'fr' : 'en'}>
+                <HrDashboard language={language} onNavigate={setCurrentTab} onQuickView={setQuickViewItem} />
+              </RoleGuard>
+            )}
+            {currentTab === 'dash-admin' && (
+              <RoleGuard roles={roles} currentTab={currentTab} requiredTab="dash-admin" onRedirect={handleRoleGuardRedirect} language={language === 'fr' ? 'fr' : 'en'}>
+                <AdminDashboard language={language} onNavigate={setCurrentTab} onQuickView={setQuickViewItem} />
+              </RoleGuard>
+            )}
+            {currentTab === 'dash-pharmacy' && (
+              <RoleGuard roles={roles} currentTab={currentTab} requiredTab="dash-pharmacy" onRedirect={handleRoleGuardRedirect} language={language === 'fr' ? 'fr' : 'en'}>
+                <PharmacyAdminDashboard language={language} onNavigate={setCurrentTab} onQuickView={setQuickViewItem} />
+              </RoleGuard>
+            )}
+            {currentTab === 'dash-imaging' && (
+              <RoleGuard roles={roles} currentTab={currentTab} requiredTab="dash-imaging" onRedirect={handleRoleGuardRedirect} language={language === 'fr' ? 'fr' : 'en'}>
+                <ImagingAdminDashboard language={language} onNavigate={setCurrentTab} onQuickView={setQuickViewItem} />
+              </RoleGuard>
+            )}
+            {currentTab === 'dash-laboratory' && (
+              <RoleGuard roles={roles} currentTab={currentTab} requiredTab="dash-laboratory" onRedirect={handleRoleGuardRedirect} language={language === 'fr' ? 'fr' : 'en'}>
+                <LaboratoryAdminDashboard language={language} onNavigate={setCurrentTab} onQuickView={setQuickViewItem} />
+              </RoleGuard>
+            )}
             {currentTab === 'facility' && (
               <FacilityOverview
                 key={`facility-${dataVersion}-${language}`}
@@ -262,14 +414,44 @@ export default function App() {
             )}
 
             {currentTab === 'consult' && (
-              <DoctorConsultation
-                key={`consult-${dataVersion}-${language}`}
-                language={language}
-                selectedPatientId={selectedPatientId}
-                onSelectPatient={setSelectedPatientId}
-                onOpenEncounterSlip={setActiveSlipEncounter}
-                onDataMutated={handleDataMutated}
-              />
+              <div
+                role="dialog"
+                aria-modal="true"
+                aria-label="Clinical Consultation Modal"
+                className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-slate-950/40 backdrop-blur-xs overflow-y-auto"
+                onClick={(e) => {
+                  if (e.target === e.currentTarget) setCurrentTab(lastNonConsultTab.current || home);
+                }}
+              >
+                <div className="relative w-full max-w-5xl max-h-[92vh] flex flex-col bg-white/98 backdrop-blur-2xl rounded-2xl border border-slate-200/90 shadow-2xl overflow-hidden">
+                  <div className="flex items-center justify-between px-5 py-3.5 border-b border-slate-200/80 bg-slate-50/80 shrink-0">
+                    <div className="flex items-center gap-2">
+                      <span className="w-8 h-8 rounded-lg bg-[#1d4f91]/10 text-[#1d4f91] flex items-center justify-center font-semibold text-sm">🩺</span>
+                      <h2 className="text-sm font-semibold text-slate-900">
+                        {language === 'fr' ? 'Session de consultation médicale' : 'Clinical Consultation Session'}
+                      </h2>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setCurrentTab(lastNonConsultTab.current || home)}
+                      className="w-8 h-8 inline-flex items-center justify-center rounded-lg text-slate-500 hover:bg-slate-200 hover:text-slate-900 transition-colors cursor-pointer"
+                      aria-label="Close consultation modal"
+                    >
+                      ✕
+                    </button>
+                  </div>
+                  <div className="flex-1 overflow-y-auto p-4 sm:p-6">
+                    <DoctorConsultation
+                      key={`consult-${dataVersion}-${language}`}
+                      language={language}
+                      selectedPatientId={selectedPatientId}
+                      onSelectPatient={setSelectedPatientId}
+                      onOpenEncounterSlip={setActiveSlipEncounter}
+                      onDataMutated={handleDataMutated}
+                    />
+                  </div>
+                </div>
+              </div>
             )}
 
             {currentTab === 'directory' && (
@@ -483,23 +665,32 @@ export default function App() {
               <PharmacyDataEngineView key={`pharmacy-engine-${dataVersion}-${language}`} language={language} onNavigateTab={setCurrentTab} />
             )}
 
+            {currentTab === 'access-audit-log' && (
+              <RoleGuard roles={roles} currentTab={currentTab} requiredTab="access-audit-log" onRedirect={handleRoleGuardRedirect} language={language === 'fr' ? 'fr' : 'en'}>
+                <AccessAuditLogDashboard key={`access-audit-${dataVersion}-${language}`} language={language === 'fr' ? 'fr' : 'en'} roles={roles} />
+              </RoleGuard>
+            )}
+
             {(currentTab === 'system' || currentTab === 'audit') && (
               <SystemAdminHub key={`system-${dataVersion}-${language}`} language={language} />
             )}
 
             {PLATFORM_VIEWS[currentTab] && (
-              <SaasPlatformAdmin
-                key={`${currentTab}-${dataVersion}-${language}`}
-                view={PLATFORM_VIEWS[currentTab]}
-                language={language}
-                onSelectTab={setCurrentTab}
-                onDataMutated={handleDataMutated}
-              />
+              <RoleGuard roles={roles} currentTab={currentTab} requiredTab={currentTab} onRedirect={handleRoleGuardRedirect} language={language === 'fr' ? 'fr' : 'en'}>
+                <SaasPlatformAdmin
+                  key={`${currentTab}-${dataVersion}-${language}`}
+                  view={PLATFORM_VIEWS[currentTab]}
+                  language={language}
+                  onSelectTab={setCurrentTab}
+                  onDataMutated={handleDataMutated}
+                />
+              </RoleGuard>
             )}
 
             </>)}
           </>
         )}
+        <WorkspaceFooter language={language} />
         </main>
       </div>
 
@@ -550,6 +741,16 @@ export default function App() {
           onClose={() => setIsEmergencyModalOpen(false)}
         />
       )}
+
+      {/* Global Frosted-Glass Quick-View Slide-Over Drawer */}
+      <QuickViewDrawer
+        item={quickViewItem}
+        language={language}
+        roles={roles}
+        onClose={() => setQuickViewItem(null)}
+        onNavigate={setCurrentTab}
+        onOpenConsult={handleSelectPatientForConsult}
+      />
 
     </div>
   );

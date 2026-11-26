@@ -9,12 +9,13 @@
  */
 import type { LucideIcon } from 'lucide-react';
 import {
-  Stamp, Activity, ShieldAlert, DatabaseZap,
+  Stamp, Activity, ShieldAlert, ShieldCheck, DatabaseZap,
   LayoutDashboard, LayoutGrid, ClipboardList, HeartPulse, Stethoscope, Users, CalendarCheck, Video, Bed, HeartHandshake,
   TestTube2, Microscope, ScanLine, ScanSearch, Package, Pill, MessageSquare, FileText, FileBarChart2, BellRing, BadgeCheck,
   CalendarRange, Wallet, Banknote, Building2, Settings2, KeyRound, Network, RefreshCw, ScrollText,
   UserRound, Coins, CheckSquare, HandCoins, Webhook, Rocket, FlaskConical, UserCog, ListChecks, Globe2, Tags,
-  Receipt, Gauge, CalendarClock, DoorOpen, PiggyBank, ClipboardPlus, ListOrdered, BookOpen, Puzzle, Boxes, Scale,
+  Receipt, Gauge, CalendarClock, DoorOpen, PiggyBank, ClipboardPlus, ListOrdered, BookOpen, Puzzle, Boxes, Scale, Server,
+  Siren, Scissors, Wrench, ThermometerSnowflake,
 } from 'lucide-react';
 import type { AppRole } from '../types/index.ts';
 
@@ -39,7 +40,10 @@ export const TABS: TabDef[] = [
   { id: 'dash-clinician', en: 'My dashboard', fr: 'Mon tableau de bord', icon: LayoutDashboard, roles: ['clinician'], endpoints: [] },
   { id: 'dash-nurse', en: 'My dashboard', fr: 'Mon tableau de bord', icon: LayoutDashboard, roles: ['triage_nurse'], endpoints: [] },
   { id: 'dash-pharmacist', en: 'My dashboard', fr: 'Mon tableau de bord', icon: LayoutDashboard, roles: ['pharmacist'], endpoints: [] },
-  { id: 'dash-lab', en: 'My dashboard', fr: 'Mon tableau de bord', icon: LayoutDashboard, roles: ['lab_technician', 'radiographer'], endpoints: [] },
+  { id: 'dash-lab', en: 'My dashboard', fr: 'Mon tableau de bord', icon: LayoutDashboard, roles: ['lab_technician'], endpoints: [] },
+  { id: 'dash-radiographer', en: 'Radiology dashboard', fr: 'Tableau de bord radiologie', icon: LayoutDashboard, roles: ['radiographer'], endpoints: [] },
+  { id: 'dash-research', en: 'Research dashboard', fr: 'Tableau de bord recherche', icon: LayoutDashboard, roles: ['research_officer'], endpoints: [] },
+  { id: 'dash-partner', en: 'Interoperability dashboard', fr: 'Tableau de bord interopérabilité', icon: LayoutDashboard, roles: ['fhir_partner'], endpoints: [] },
   { id: 'dash-cashier', en: 'My dashboard', fr: 'Mon tableau de bord', icon: LayoutDashboard, roles: ['cashier'], endpoints: [] },
   { id: 'dash-accountant', en: 'Finance dashboard', fr: 'Tableau de bord financier', icon: LayoutDashboard, roles: ['accountant'], endpoints: [] },
   { id: 'dash-hr', en: 'My dashboard', fr: 'Mon tableau de bord', icon: LayoutDashboard, roles: ['hr_payroll'], endpoints: [] },
@@ -121,6 +125,7 @@ export const TABS: TabDef[] = [
   { id: 'sync', en: 'Sync manager', fr: 'Gestion de la synchronisation', icon: RefreshCw, roles: ['admin'], endpoints: ['platform/sync'] },
   { id: 'sync-review', en: 'Sync review queue', fr: 'Revue de synchronisation', icon: ListChecks, roles: ['admin'], endpoints: ['platform/sync-review'] },
   { id: 'system', en: 'Audit and governance', fr: 'Audit et gouvernance', icon: ShieldAlert, roles: ['admin', 'saas_admin'], endpoints: ['governance/audit-log-entries', 'governance/platform-audit-entries'] },
+  { id: 'access-audit-log', en: 'Access audit log', fr: 'Journal d’audit des accès', icon: ShieldCheck, roles: ['admin', 'saas_admin', 'platform_admin'], endpoints: [] },
   { id: 'go-live', en: 'Go-live status', fr: 'État de mise en service', icon: Gauge, roles: ['admin', 'platform_admin'], endpoints: ['platform/control-plane', 'platform/my-subscription'] },
 
   // Patient.
