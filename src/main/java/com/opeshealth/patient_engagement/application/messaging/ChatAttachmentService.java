@@ -103,7 +103,8 @@ public class ChatAttachmentService {
         authorize(ctx);
         if (key == null || key.isBlank() || key.length() > 200) throw invalid("Idempotency-Key header is required");
         if (rawName != null && rawName.length() > 300) throw invalid("file name is too long");
-        Policy policy = tx.execute(ctx, () -> current(ctx));
+        // membership first: a conversation the caller cannot see is 404 whatever the file is (no existence leak)
+        Policy policy = tx.execute(ctx, () -> { conversationAsMember(ctx, conversationId); return current(ctx); });
         ChatFileSanitizer.Clean clean;
         try { clean = ChatFileSanitizer.sanitize(contentType, bytes, policy.maxBytes(), policy.imagesEnabled(), policy.documentsEnabled()); }
         catch (ChatFileSanitizer.Rejected e) {
