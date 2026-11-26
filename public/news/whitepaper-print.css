@@ -56,7 +56,7 @@
   .paper section { background: transparent; border: 0; border-radius: 0; padding: 0; margin: 0 0 7mm; }
   .paper h2 { font-size: 16pt; color: #0B2545; border-bottom: 1pt solid #CBD5E1; padding-bottom: 2mm; margin-top: 2mm; break-after: avoid; page-break-after: avoid; }
   .paper h3 { font-size: 12pt; color: #10345F; break-after: avoid; page-break-after: avoid; }
-  #models, #interop, #security, #implementation { break-before: page; page-break-before: always; }
+  #mobile, #models, #interop, #security, #implementation { break-before: page; page-break-before: always; }
   p, li { orphans: 3; widows: 3; }
   .lead { font-size: 12pt; }
   .num { width: 8mm; height: 8mm; font-size: 10pt; }

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Medicabria IHIS White Paper: an integrated health information system for hospitals, clinics, laboratories and pharmacies | Medicabria</title>
-<meta name="description" content="The Medicabria IHIS white paper: who the platform is for, every clinical, operational and financial capability, interoperability (HL7 FHIR R4), security, and the three ways to adopt it: cloud SaaS, on-premise perpetual licence, or custom build with source code and IP transfer.">
+<meta name="description" content="The Medicabria IHIS white paper: who the platform is for, every clinical, operational and financial capability, the doctor, nurse and patient mobile apps, interoperability (HL7 FHIR R4) and the Opes Health Network for referrals, security, and the three ways to adopt it: cloud SaaS, on-premise perpetual licence, or custom build with source code and IP transfer.">
 <link rel="canonical" href="https://medicabria.com/news/medicabria-launch">
 <meta property="og:type" content="article">
 <meta property="og:site_name" content="Medicabria">
@@ -29,7 +29,7 @@
 <link rel="icon" type="image/svg+xml" href="/favicon.svg">
 <link rel="stylesheet" href="/news/news.css?v=2">
 <link rel="stylesheet" href="/news/whitepaper.css?v=2">
-<link rel="stylesheet" href="/news/whitepaper-print.css?v=2">
+<link rel="stylesheet" href="/news/whitepaper-print.css?v=3">
 <script type="application/ld+json">
 {"@context":"https://schema.org","@type":"Report","name":"Medicabria IHIS White Paper","headline":"Medicabria IHIS White Paper: an integrated health information system for hospitals, clinics, laboratories and pharmacies","image":["https://medicabria.com/news/img/medicabria-launch-og.jpg"],"datePublished":"2026-11-26T09:00:00Z","dateModified":"2026-11-26T15:00:00Z","version":"1.0","inLanguage":"en","author":{"@type":"Organization","name":"Opes Health Systems"},"publisher":{"@type":"Organization","name":"Opes Health Systems","logo":{"@type":"ImageObject","url":"https://medicabria.com/assets/aistudio/Medicabria_Transparent_Healthcare_Logo_d3671e32.webp"}},"mainEntityOfPage":"https://medicabria.com/news/medicabria-launch"}
 </script>
@@ -117,8 +117,8 @@ NOPARSE check-circle-2
     <li><a href="#roles">Fourteen role workspaces</a></li>
     <li><a href="#clinical">Clinical capabilities</a></li>
     <li><a href="#operations">Operations, finance and people</a></li>
-    <li><a href="#mobile">Mobile, offline and patient identity</a></li>
-    <li><a href="#interop">Interoperability and integration</a></li>
+    <li><a href="#mobile">Mobile apps for doctors, nurses, staff and patients</a></li>
+    <li><a href="#interop">Interoperability and the Opes Health Network</a></li>
     <li><a href="#security">Security, privacy and governance</a></li>
     <li><a href="#models">Deployment and licensing models</a></li>
     <li><a href="#implementation">Implementation and training</a></li>
@@ -148,7 +148,8 @@ NOPARSE check-circle-2
     <div class="callouts">
       <div class="callout"><svg class="ic lg"><use href="#i-hospital"/></svg><b>6 facility types</b><span>Hospitals, health centres, clinics, laboratories, imaging centres and pharmacies</span></div>
       <div class="callout"><svg class="ic lg"><use href="#i-users"/></svg><b>14 role workspaces</b><span>From triage nurse to OHADA accountant, each with its own dashboard</span></div>
-      <div class="callout"><svg class="ic lg"><use href="#i-network"/></svg><b>HL7 FHIR R4</b><span>Standards-based data exchange with laboratories, insurers and national systems</span></div>
+      <div class="callout"><svg class="ic lg"><use href="#i-network"/></svg><b>HL7 FHIR R4 and Opes Health Network</b><span>Standards-based exchange and easy referrals between facilities</span></div>
+      <div class="callout"><svg class="ic lg"><use href="#i-smartphone"/></svg><b>Doctor, nurse and patient apps</b><span>Rounds, triage, eMAR, pharmacy, handover, alerts and patient access on iOS and Android</span></div>
       <div class="callout"><svg class="ic lg"><use href="#i-key-round"/></svg><b>3 ways to adopt</b><span>Cloud SaaS, on-premise perpetual licence, or custom build with IP transfer</span></div>
     </div>
     <p>Medicabria is built for the realities of African healthcare: bilingual English and French operation, OHADA-compliant accounting, local payroll obligations (CNPS, DIPE), pricing in FCFA, and the ability to keep working when the internet connection does not.</p>
@@ -262,14 +263,53 @@ NOPARSE check-circle-2
   </section>
 
   <section id="mobile">
-    <h2><span class="num">8</span>Mobile, offline and patient identity</h2>
-    <p><svg class="ic inline"><use href="#i-smartphone"/></svg><b>Clinician and nurse mobile apps</b> (iOS and Android) support ward rounds, bedside vital signs with early-warning alerts, medication schedules, triage queues, critical-result notifications and secure team messaging.</p>
-    <p><svg class="ic inline"><use href="#i-wifi-off"/></svg><b>Offline resilience.</b> The web application keeps working when the connection drops and reconciles changes when it returns. On-premise installations run entirely on the hospital's own network, with no internet dependency for daily care.</p>
-    <p><svg class="ic inline"><use href="#i-key-round"/></svg><b>Patient health ID.</b> NFC health ID cards carry a signed, tamper-evident identifier, never clinical data, so a lost card exposes nothing.</p>
+    <h2><span class="num">8</span>Mobile apps for doctors, nurses, staff and patients</h2>
+    <p>Care does not happen at a desk. The Medicabria mobile app (iOS and Android) puts the platform in the hands of clinicians on rounds, nurses at the bedside, pharmacy and laboratory staff at the bench, and patients at home. It connects to the facility's own Medicabria server, in the cloud or on-premise over hospital Wi-Fi, and its menus follow the person's role and the services their facility offers.</p>
+
+    <h3><svg class="ic"><use href="#i-stethoscope"/></svg>Doctors and clinicians</h3>
+    <ul class="ticks">
+      <li><b>Ward rounds:</b> a patient list with one-tap access to each patient's health summary, encounters, results and documents.</li>
+      <li><b>Critical results:</b> push notifications for critical laboratory and imaging results, escalated until acknowledged.</li>
+      <li><b>Queue and worklist:</b> patients routed to the clinician after triage, sorted by acuity, with "ready for consultation" status.</li>
+      <li><b>Clinical documentation:</b> progress notes and encounter review at the bedside.</li>
+      <li><b>Secure team messaging:</b> patient-linked conversations with attachments (images and PDF), with a disclosure log.</li>
+      <li><b>Emergency codes:</b> raise and follow facility emergency codes from anywhere in the building.</li>
+    </ul>
+
+    <h3><svg class="ic"><use href="#i-heart-pulse"/></svg>Nurses and midwives</h3>
+    <ul class="ticks">
+      <li><b>Triage:</b> bedside vital signs with ESI acuity and NEWS2 early-warning alerts, feeding the live triage queue.</li>
+      <li><b>Medication administration (eMAR):</b> due and overdue doses, barcode scanning of wristband and medication for the five rights of administration.</li>
+      <li><b>Shift handover:</b> structured handovers between shifts, so nothing is lost at change of duty.</li>
+      <li><b>Patient registration and lookup:</b> register a patient or open the right record by scanning a barcode or tapping an NFC health ID card.</li>
+      <li><b>Tasks and inbox:</b> one personal worklist for acknowledgements, results to review and assigned tasks.</li>
+    </ul>
+
+    <h3><svg class="ic"><use href="#i-pill"/></svg>Pharmacy and laboratory staff</h3>
+    <ul class="ticks">
+      <li><b>Pharmacy:</b> prescription queue, verification and dispensing with barcode lot scanning for first-expiry-first-out stock control.</li>
+      <li><b>Laboratory:</b> laboratory worklist and result review on the move.</li>
+    </ul>
+
+    <h3><svg class="ic"><use href="#i-calendar-clock"/></svg>Every staff member</h3>
+    <ul class="ticks">
+      <li><b>Shifts:</b> rota, availability, shift swaps and time-off requests.</li>
+      <li><b>Notifications:</b> alerts routed by severity, with acknowledgement.</li>
+      <li><b>Secure sign-in:</b> in-app sign-in with two-step verification and passkey (Face ID, fingerprint) support.</li>
+    </ul>
+
+    <h3><svg class="ic"><use href="#i-users"/></svg>Patients</h3>
+    <p>Patients can use the same app to see their appointments and request new ones, view results, records and documents, check bills and receipts, receive notifications, and message their care team, according to what their facility enables.</p>
+
+    <h3><svg class="ic"><use href="#i-wifi-off"/></svg>Offline resilience</h3>
+    <p>The web application keeps working when the connection drops and reconciles changes when it returns. On-premise installations run entirely on the hospital's own network, with no internet dependency for daily care, and the mobile apps connect directly to the local server.</p>
+
+    <h3><svg class="ic"><use href="#i-key-round"/></svg>Patient health ID cards</h3>
+    <p>NFC health ID cards carry a signed, tamper-evident identifier, never clinical data, so a lost card exposes nothing. Tapping a card opens the right patient record instantly and prevents duplicate registrations.</p>
   </section>
 
   <section id="interop">
-    <h2><span class="num">9</span>Interoperability and integration</h2>
+    <h2><span class="num">9</span>Interoperability, integration and the Opes Health Network</h2>
     <p>Health data is only valuable when it moves safely to where it is needed. Medicabria is built on open standards and a documented API.</p>
     <table class="tbl">
       <thead><tr><th>Capability</th><th>What it enables</th></tr></thead>
@@ -283,6 +323,16 @@ NOPARSE check-circle-2
         <tr><td><b>Data import</b></td><td>Excel and CSV import with reconciliation against the master catalogue during onboarding, and legacy data migration during implementation.</td></tr>
       </tbody>
     </table>
+
+    <h3><svg class="ic"><use href="#i-network"/></svg>Integrated with the Opes Health Network</h3>
+    <p>Medicabria is designed to work as part of the <b>Opes Health Network</b>, a network that links participating facilities so patients can move between them without their history being lost.</p>
+    <ul class="ticks">
+      <li><b>Easy referrals:</b> a patient referred from a health centre to a district hospital, or from a clinic to a laboratory or imaging centre, arrives with the referral and the information the receiving team needs.</li>
+      <li><b>One patient identity across facilities:</b> the patient's NFC health ID card is recognised at participating facilities, so the receiving facility can find the patient on the network instead of starting a new file.</li>
+      <li><b>Shared summary for continuity of care:</b> allergies, conditions, current medications and immunisations exchanged as an HL7 FHIR R4 patient summary.</li>
+      <li><b>Privacy by design:</b> every network lookup states its purpose (treatment or emergency), is recorded in the audit trail, and network data is displayed to the clinician rather than silently copied into the local record.</li>
+    </ul>
+    <p class="note">The network connection is built into the platform. It is switched on for each facility as the Opes Health Network rolls out to participating facilities.</p>
   </section>
 
   <section id="security">
