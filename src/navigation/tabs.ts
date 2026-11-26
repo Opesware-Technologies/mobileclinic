@@ -15,7 +15,7 @@ import {
   CalendarRange, Wallet, Banknote, Building2, Settings2, KeyRound, Network, RefreshCw, ScrollText,
   UserRound, Coins, CheckSquare, HandCoins, Webhook, Rocket, FlaskConical, UserCog, ListChecks, Globe2, Tags,
   BookMarked, ListPlus, Receipt, Gauge, CalendarClock, DoorOpen, PiggyBank, ClipboardPlus, ListOrdered, BookOpen, Puzzle, Boxes, Scale, Server,
-  Siren, Scissors, Wrench, ThermometerSnowflake, Syringe, ArrowRightLeft, CalendarDays,
+  Siren, Scissors, Wrench, ThermometerSnowflake, Syringe, ArrowRightLeft, CalendarDays, Baby,
 } from 'lucide-react';
 import { TrendingUp } from 'lucide-react';
 import type { AppRole } from '../types/index.ts';
@@ -67,6 +67,8 @@ export const TABS: TabDef[] = [
   { id: 'ipd', en: 'Wards and admissions', fr: 'Services et hospitalisations', icon: Bed, short: { en: 'Wards', fr: 'Services' }, roles: ['admin', 'clinician', 'saas_admin', 'triage_nurse'], endpoints: ['inpatient-acute/admissions'] },
   // ED board: clinicians read ED visits; the triage nurse reads the ED service points' queue tickets (EmergencyDepartmentBoard.tsx).
   { id: 'ed-board', en: 'ED tracking board', fr: 'Tableau de suivi des urgences', icon: Siren, roles: ['admin', 'clinician', 'triage_nurse'], endpoints: ['outpatient-clinical/emergency/visits', 'outpatient-clinical/patient-queue'] },
+  // Paediatrics: measured-weight dosing, growth chart, vaccination history (clinician; vaccination records are the cold-chain register).
+  { id: 'paediatrics', en: 'Paediatrics', fr: 'Pédiatrie', icon: Baby, roles: ['admin', 'clinician'], endpoints: ['immunisation-cold-chain/records'] },
   // Nursing: medication rounds (eMAR), shift handover (SBAR) and the staff member's own rota.
   { id: 'emar', en: 'Medication rounds', fr: 'Tournée des médicaments', icon: Syringe, short: { en: 'Meds', fr: 'Médicaments' }, roles: ['admin', 'clinician', 'triage_nurse'], endpoints: ['orders-medication/emar/administrations'], flag: 'emar' },
   { id: 'handover', en: 'Shift handover', fr: 'Relève de service', icon: ArrowRightLeft, roles: ['clinician', 'triage_nurse'], endpoints: ['outpatient-clinical/handovers'], flag: 'mobile_practitioner' },

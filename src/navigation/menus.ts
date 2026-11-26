@@ -57,7 +57,7 @@ export const LANDING_TAB: Record<AppRole, string> = {
 export const ROLE_MENUS: Record<AppRole, MenuSection[]> = {
   clinician: [
     { section: 'today', tabs: ['dash-clinician', 'desk-doctor', 'consult', 'ordering-desk', 'lab', 'radiology', 'facility'] },
-    { section: 'care', tabs: ['ed-board', 'operating-theatre', 'directory', 'triage', 'intake', 'followups', 'scheduling-desk', 'telehealth', 'ipd', 'emar', 'handover', 'clinics', 'standards', 'cold-chain-calculators', 'my-shifts'] },
+    { section: 'care', tabs: ['ed-board', 'operating-theatre', 'directory', 'triage', 'intake', 'followups', 'scheduling-desk', 'telehealth', 'ipd', 'emar', 'handover', 'clinics', 'paediatrics', 'standards', 'cold-chain-calculators', 'my-shifts'] },
     { section: 'pharmacy', tabs: ['pharmacy'] },
     { section: 'records', tabs: ['templates', 'reports', 'alerts', 'comm', 'deid-exports', 'scheduling', 'approvals', 'rule-policies'] },
   ],

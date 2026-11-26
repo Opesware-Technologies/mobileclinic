@@ -446,7 +446,8 @@ export default function App() {
               <div
                 role="dialog"
                 aria-modal="true"
-                aria-label="Clinical Consultation Modal"
+                aria-label={language === 'fr' ? 'Consultation médicale' : 'Clinical consultation'}
+                onKeyDown={(e) => { if (e.key === 'Escape') setCurrentTab(lastNonConsultTab.current || home); }}
                 className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-slate-950/40 backdrop-blur-xs overflow-y-auto"
                 onClick={(e) => {
                   if (e.target === e.currentTarget) setCurrentTab(lastNonConsultTab.current || home);
@@ -464,14 +465,14 @@ export default function App() {
                       type="button"
                       onClick={() => setCurrentTab(lastNonConsultTab.current || home)}
                       className="w-8 h-8 inline-flex items-center justify-center rounded-lg text-slate-500 hover:bg-slate-200 hover:text-slate-900 transition-colors cursor-pointer"
-                      aria-label="Close consultation modal"
+                      aria-label={language === 'fr' ? 'Fermer la consultation' : 'Close consultation'}
                     >
                       ✕
                     </button>
                   </div>
                   <div className="flex-1 overflow-y-auto p-4 sm:p-6">
                     <DoctorConsultation
-                      key={`consult-${dataVersion}-${language}`}
+                      key={`consult-${language}`}
                       language={language}
                       selectedPatientId={selectedPatientId}
                       onSelectPatient={setSelectedPatientId}
