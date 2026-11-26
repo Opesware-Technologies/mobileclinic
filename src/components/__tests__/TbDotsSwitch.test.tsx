@@ -1,7 +1,7 @@
 /**
  * @license
  * SPDX-License-Identifier: Apache-2.0
- * TB DOTS (api.specialties): OFF => localStorage path, no specialties call; ON => typed client, no invented defaults
+ * TB DOTS (api.specialties): OFF => "needs server mode" (the device has no TB register; nothing in localStorage), no specialties call; ON => typed client, no invented defaults
  * (the clinician must choose phase and GeneXpert result), write error visible, retry reuses the key. Synthetic data only.
  */
 import React from 'react';
@@ -40,14 +40,22 @@ const openTb = async (reqs: Req[]) => {
   fireEvent.click(screen.getByText(/^Tuberculosis DOTS \(\d+\)$/));
   fireEvent.click(screen.getByText('Enroll Patient in TB'));
 };
+// No patient is pre-selected: the clinician picks one.
+const pickPatient = () => {
+  const sel = document.getElementById('enrol-patient') as HTMLSelectElement;
+  fireEvent.change(sel, { target: { value: sel.options[1].value } });
+};
 
 describe('TB DOTS switch', () => {
-  it('flag OFF: local enrolment, no specialties call', async () => {
+  it('flag OFF: TB DOTS needs server mode; no seeded records, no browser storage, no specialties call', async () => {
     const reqs = installApi(false);
     render(<SpecializedClinics language="en" onSelectPatientForConsult={vi.fn()} />);
     await openTb(reqs);
-    fireEvent.click(screen.getByText('Confirm Enrollment'));
-    expect(window.localStorage.getItem('mobileemr_tb_dots_v1')).toBeTruthy();
+    expect(screen.getByTestId('tb-needs-server')).toBeInTheDocument();
+    expect(screen.getByText('Tuberculosis DOTS (0)')).toBeInTheDocument();
+    expect((screen.getByText('Enroll Patient in TB').closest('button') as HTMLButtonElement).disabled).toBe(true);
+    expect(screen.queryByText('Confirm Enrollment')).toBeNull();
+    expect(window.localStorage.getItem('mobileemr_tb_dots_v1')).toBeNull();
     expect(reqs.some((r) => r.path.startsWith('/api/v1/specialties'))).toBe(false);
   });
 
@@ -56,6 +64,7 @@ describe('TB DOTS switch', () => {
     render(<SpecializedClinics language="en" onSelectPatientForConsult={vi.fn()} />);
     await openTb(reqs);
     await waitFor(() => expect(reqs.some((r) => r.method === 'GET' && r.path.startsWith(TB))).toBe(true));
+    pickPatient();
     fireEvent.change(screen.getByLabelText('DOTS phase'), { target: { value: 'Continuation (4HR)' } });
     fireEvent.change(screen.getByLabelText('GeneXpert result'), { target: { value: 'Smear Negative / Clinical TB' } });
     fireEvent.click(screen.getByText('Confirm Enrollment'));
@@ -82,6 +91,7 @@ describe('TB DOTS switch', () => {
     const reqs = installApi(true, 500);
     render(<SpecializedClinics language="en" onSelectPatientForConsult={vi.fn()} />);
     await openTb(reqs);
+    pickPatient();
     fireEvent.change(screen.getByLabelText('DOTS phase'), { target: { value: 'Intensive (2HRZE)' } });
     fireEvent.change(screen.getByLabelText('GeneXpert result'), { target: { value: 'MTB Detected / RIF Sensitive' } });
     fireEvent.click(screen.getByText('Confirm Enrollment'));

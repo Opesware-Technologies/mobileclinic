@@ -134,7 +134,10 @@ describe('ReferralsPanel', () => {
     const acc = apiCalls(reqs).find((r) => r.path.endsWith('/accept'))!;
     expect(acc.path).toBe('/api/v1/outpatient-clinical/referrals/r1/accept');
     expect(acc.headers['If-Match']).toBe('4');
-    type('Patient ID *', 'p2'); type('Reason *', 'ENT opinion');
+    // Patient from the picker (api.patient_access OFF here, so the ID is typed into the picker), not a raw "Patient ID" box.
+    fireEvent.change(screen.getByLabelText('Patient: Patient ID'), { target: { value: 'p2' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Use this patient' }));
+    type('Reason *', 'ENT opinion');
     fireEvent.click(screen.getByText('Request referral'));
     await waitFor(() => expect(apiCalls(reqs).some((r) => r.path === '/api/v1/outpatient-clinical/referrals' && r.method === 'POST')).toBe(true));
     const post = apiCalls(reqs).find((r) => r.path === '/api/v1/outpatient-clinical/referrals' && r.method === 'POST')!;

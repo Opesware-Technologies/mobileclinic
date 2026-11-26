@@ -16,10 +16,10 @@ describe('OrderingDeskPanel', () => {
     await new Promise((r) => setTimeout(r, 20));
     expect(reqs.filter((r) => r.path.startsWith(OM))).toHaveLength(0);
   });
-  it('order entry: states no safety check runs, validates, and posts with a key', async () => {
+  it('order entry: states the safety check is decision support, validates, and posts with a key', async () => {
     const reqs = installApi(['orders_medication'], { [`POST ${OM}/prescription-orders`]: () => ({ status: 201, body: { id: 'o1' } }) });
     render(<OrderingDeskPanel role="clinician" />);
-    expect(await screen.findByText(/No dose, allergy or interaction check runs/)).toBeInTheDocument();
+    expect(await screen.findByText(/safety check is decision support/)).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Sign and send order' }));
     expect(await screen.findByRole('alert')).toHaveTextContent('at least one complete line');
     fireEvent.change(screen.getByLabelText('Encounter ID'), { target: { value: 'e1' } });
@@ -66,5 +66,20 @@ describe('OrderingDeskPanel', () => {
     expect(reqs.find((r) => r.method === 'PUT')!.headers['If-Match']).toBe('1');
     expect(reqs.find((r) => r.path.endsWith('/completion'))!.headers['If-Match']).toBe('2');
     await waitFor(() => expect(screen.queryByRole('button', { name: 'Complete reconciliation' })).toBeNull());
+  });
+
+  it('safety check: shows the server findings and what was not coded (POST medication-safety/checks)', async () => {
+    const reqs = installApi(['orders_medication'], {
+      [`POST ${OM}/medication-safety/checks`]: () => ({ status: 200, body: {
+        dataset: { id: 'd', version: 1, source: 'ClinicSet', sourceVersion: '1', licence: 'x', entryCount: 1, active: true, importedBy: 'a', importedAt: 'now', contentSha256: 'h', replay: false },
+        findings: [{ type: 'interaction', severity: 'high', message: 'Synthetic interaction', codes: [] }], notChecked: [], review: 'r' } }),
+    });
+    render(<OrderingDeskPanel role="clinician" />);
+    fireEvent.change(await screen.findByLabelText('Medication name'), { target: { value: 'Amoxicillin' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Check medication safety' }));
+    const report = await screen.findByTestId('safety-report');
+    await waitFor(() => expect(report.textContent).toMatch(/Synthetic interaction/));
+    const p = reqs.find((r) => r.method === 'POST' && r.path.endsWith('/medication-safety/checks'))!;
+    expect(p.body.proposed[0].drug).toEqual({ system: 'ATC', code: 'J01CA04' });
   });
 });

@@ -114,7 +114,8 @@ export function classifyImci(a: ImciAnswers): ImciClassification[] {
   const muac = n(a.muacMm);
   const sam = a.oedemaBothFeet || a.whzBelowMinus3 || (muac !== null && muac < 115);
   const mam = !sam && (a.whzMinus3ToMinus2 || (muac !== null && muac >= 115 && muac < 125));
-  const complication = danger || out.some((c) => c.colour === 'pink' && c.section !== 'nutrition') || (age >= 6 && a.appetiteTestFailed);
+  // Medical complication: any general danger sign or other severe (pink) classification, severe anaemia included, or a failed appetite test.
+  const complication = danger || out.some((c) => c.colour === 'pink') || a.pallor === 'severe' || (age >= 6 && a.appetiteTestFailed);
   if (sam && complication) out.push({ section: 'nutrition', code: 'COMPLICATED_SAM', colour: 'pink', en: 'Complicated severe acute malnutrition', fr: 'Malnutrition aiguë sévère compliquée' });
   else if (sam) out.push({ section: 'nutrition', code: 'UNCOMPLICATED_SAM', colour: 'yellow', en: 'Uncomplicated severe acute malnutrition', fr: 'Malnutrition aiguë sévère non compliquée' });
   else if (mam) out.push({ section: 'nutrition', code: 'MAM', colour: 'yellow', en: 'Moderate acute malnutrition', fr: 'Malnutrition aiguë modérée' });

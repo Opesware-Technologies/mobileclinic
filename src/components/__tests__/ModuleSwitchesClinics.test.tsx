@@ -45,8 +45,19 @@ afterEach(() => { configureApiRuntime(null); vi.restoreAllMocks(); });
 
 describe('SpecializedClinics switch', () => {
   const preg = { id: 'pr-srv', patientId: 'p-101', expectedDeliveryDate: '2027-01-01', gravidity: 1, parity: 0, status: 'active', riskFactors: [], version: 1 };
+  // No pre-filled clinical values any more: the test fills the required enrolment fields.
   const enrol = (label: string) => {
     fireEvent.click(screen.getByText(label));
+    const sel = document.getElementById('enrol-patient') as HTMLSelectElement;
+    fireEvent.change(sel, { target: { value: sel.options[1].value } });
+    if (label.endsWith('ANC')) {
+      fireEvent.change(document.getElementById('enrol-edd')!, { target: { value: '2099-05-15' } });
+      fireEvent.change(document.getElementById('enrol-g')!, { target: { value: '2' } });
+      fireEvent.change(document.getElementById('enrol-p')!, { target: { value: '1' } });
+    } else if (label.endsWith('HIV')) {
+      const r = document.getElementById('enrol-regimen') as HTMLSelectElement;
+      fireEvent.change(r, { target: { value: r.options[1].value } });
+    }
     fireEvent.click(screen.getByText('Confirm Enrollment'));
   };
 

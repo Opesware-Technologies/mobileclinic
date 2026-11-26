@@ -164,4 +164,64 @@ describe('MedicationRounds', () => {
     await waitFor(() => expect(reqs.length).toBeGreaterThan(0));
     expect(apiCalls(reqs).filter((r) => r.path.includes('/emar'))).toHaveLength(0);
   });
+
+  it('prescriber order: frequency + first dose + duration => the whole schedule; the safety check runs first and its findings are shown before saving', async () => {
+    const reqs = installApi(['emar', 'inpatient_acute', 'orders_medication'], server((r) => {
+      if (r.path.endsWith('/medication-safety/checks')) return { status: 200, body: { dataset: {}, findings: [{ type: 'interaction', severity: 'moderate', message: 'QT prolongation', codes: [] }], notChecked: [], review: '' } };
+      if (r.method === 'POST' && r.path.endsWith('/emar/orders')) return { status: 201, body: { order: { ...order, id: 'o9' }, tasks: [] } };
+      return undefined;
+    }));
+    render(<MedicationRounds language="en" roles={['clinician']} />);
+    const form = await screen.findByTestId('emar-order-form');
+    const set = (l: RegExp, v: string) => fireEvent.change(within(form).getByLabelText(l), { target: { value: v } });
+    await within(form).findByRole('option', { name: 'Marie Ngono' });
+    set(/^Patient/, 'p1');
+    set(/^Drug name/, 'Artesunate');
+    set(/^Drug code/, 'P01BE03');
+    set(/^Dose/, '120'); set(/^Unit/, 'mg'); set(/^Route/, 'IV');
+    set(/^Frequency/, 'BD');
+    set(/^First dose time/, '2026-12-01T08:00');
+    fireEvent.click(within(form).getByText('Check and save order'));
+    expect(await within(form).findByRole('alert')).toHaveTextContent('duration');
+    set(/^Duration/, '3');
+    expect(within(form).getByTestId('emar-order-schedule')).toHaveTextContent('6 doses');
+    fireEvent.click(within(form).getByText('Check and save order'));
+    const safety = await within(form).findByTestId('emar-order-safety');
+    expect(safety).toHaveTextContent('QT prolongation');
+    expect(apiCalls(reqs).some((r) => r.method === 'POST' && r.path.endsWith('/emar/orders'))).toBe(false);
+    fireEvent.click(within(form).getByText('Save order'));
+    await waitFor(() => expect(apiCalls(reqs).some((r) => r.method === 'POST' && r.path.endsWith('/emar/orders'))).toBe(true));
+    const post = apiCalls(reqs).find((r) => r.method === 'POST' && r.path.endsWith('/emar/orders'))!;
+    expect(post.body.scheduledTimes).toHaveLength(6);
+    expect(new Date(post.body.scheduledTimes[1]).getTime() - new Date(post.body.scheduledTimes[0]).getTime()).toBe(12 * 3600_000);
+    expect(post.body).toMatchObject({ patientId: 'p1', drugName: 'Artesunate', doseValue: 120, route: 'IV', drugClass: null });
+    expect(post.body.prn).toBeUndefined();
+    const check = apiCalls(reqs).findIndex((r) => r.path.endsWith('/medication-safety/checks'));
+    const ord = apiCalls(reqs).findIndex((r) => r.method === 'POST' && r.path.endsWith('/emar/orders'));
+    expect(check).toBeGreaterThanOrEqual(0);
+    expect(check).toBeLessThan(ord);
+  });
+
+  it('prescriber order: an allergy finding blocks until acknowledged; PRN sends prn and the minimum interval', async () => {
+    const reqs = installApi(['emar', 'inpatient_acute'], server((r) => (r.method === 'POST' && r.path.endsWith('/emar/orders') ? { status: 201, body: { order, tasks: [] } } : undefined)));
+    const { offlineDb } = await import('../../db/offlineSqlEngine');
+    vi.spyOn(offlineDb, 'getPatients').mockReturnValue([{ id: 'p1', fullName: 'Marie Ngono', age: 40, knownAllergies: ['Penicillin'] } as never]);
+    render(<MedicationRounds language="en" roles={['clinician']} />);
+    const form = await screen.findByTestId('emar-order-form');
+    const set = (l: RegExp, v: string) => fireEvent.change(within(form).getByLabelText(l), { target: { value: v } });
+    await within(form).findByRole('option', { name: 'Marie Ngono' });
+    set(/^Patient/, 'p1'); set(/^Drug name/, 'Amoxicillin'); set(/^Drug code/, 'J01CA04'); set(/^Dose/, '500'); set(/^Unit/, 'mg'); set(/^Route/, 'PO');
+    set(/^Frequency/, 'PRN'); set(/^First available dose/, '2026-12-01T08:00'); set(/^Minimum interval/, '360');
+    fireEvent.click(within(form).getByText('Check and save order'));
+    const safety = await within(form).findByTestId('emar-order-safety');
+    expect(safety).toHaveTextContent('Allergy: Penicillin');
+    fireEvent.click(within(form).getByText('Save order'));
+    expect(apiCalls(reqs).some((r) => r.method === 'POST' && r.path.endsWith('/emar/orders'))).toBe(false);
+    fireEvent.click(within(safety).getByRole('checkbox'));
+    fireEvent.click(within(form).getByText('Save order'));
+    await waitFor(() => expect(apiCalls(reqs).some((r) => r.method === 'POST' && r.path.endsWith('/emar/orders'))).toBe(true));
+    const post = apiCalls(reqs).find((r) => r.method === 'POST' && r.path.endsWith('/emar/orders'))!;
+    expect(post.body).toMatchObject({ prn: true, prnMinIntervalMinutes: 360 });
+    expect(post.body.scheduledTimes).toHaveLength(1);
+  });
 });

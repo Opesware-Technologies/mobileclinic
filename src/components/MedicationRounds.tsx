@@ -540,7 +540,8 @@ const OrderForm: React.FC<{ language: Lang; api: EmarApi; patientOptions: { id: 
     } finally { setChecking(false); }
     const blockingNow = blocking;
     setSafety({ key: fingerprint, lines, blocking: blockingNow, acknowledged: false });
-    return !blockingNow;
+    // Anything to report is shown before saving (a second click saves; a blocking finding also needs the acknowledgement).
+    return !blockingNow && lines.length === 0;
   };
 
   const place = async () => {

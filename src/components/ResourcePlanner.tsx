@@ -26,9 +26,20 @@ import {
   X,
 } from 'lucide-react';
 import { Dialog, DialogActions } from './ui/dialog.tsx';
+import { useAuth } from '../context/AuthContext.tsx';
+import { anyRole } from '../auth/effectiveRoles';
+
+/** Roles the server lets edit the roster and read the staff-employee list (staff-employees / POST staff-shifts = admin or HR). */
+export const ROSTER_EDIT_ROLES = ['admin', 'hr_payroll'] as const;
 
 export const ResourcePlanner: React.FC<{ language?: 'en' | 'fr' }> = ({ language = 'en' }) => {
   const fr = language === 'fr';
+  let auth: ReturnType<typeof useAuth> | null = null;
+  try { auth = useAuth(); } catch { auth = null; }
+  const signedInName = auth?.currentUser?.fullName ?? '';
+  const roles: readonly string[] = auth?.roles ?? auth?.currentUser?.roles ?? (auth?.currentUser?.role ? [auth.currentUser.role] : []);
+  // Roster editing (and the staff-employee list it needs) only for the roles the server allows; everyone else sees the roster read-only.
+  const mayEditRoster = anyRole(roles, ROSTER_EDIT_ROLES);
   const [offlineResources, setResources] = useState<HospitalResource[]>([]);
   const [offlineBookings, setBookings] = useState<ResourceBooking[]>([]);
   // api.hospital_operations ON => typed client; OFF => old offline path untouched. Shifts switch separately on api.workforce (below).
@@ -44,7 +55,7 @@ export const ResourcePlanner: React.FC<{ language?: 'en' | 'fr' }> = ({ language
     })));
   // api.workforce ON => shifts and the staff picker come from the server (userId is the real staff-employee id). OFF => offline, unchanged.
   const workforce = useModuleApi('workforce', createWorkforceApi);
-  const staffRead = useApiRead(workforce, async (a) =>
+  const staffRead = useApiRead(mayEditRoster ? workforce : null, async (a) =>
     (await collectAll((cursor) => a.listStaffEmployees({ cursor, limit: 200 }))).filter((e) => e.status !== 'offboarded'));
   const shiftRead = useApiRead(workforce, async (a) =>
     (await collectAll((cursor) => a.listStaffShifts({ cursor, limit: 200 })))
@@ -66,12 +77,12 @@ export const ResourcePlanner: React.FC<{ language?: 'en' | 'fr' }> = ({ language
 
   // Booking Modal State
   const [bookingResource, setBookingResource] = useState<HospitalResource | null>(null);
-  const [bookingPurpose, setBookingPurpose] = useState('Emergency Surgical Preparation');
+  const [bookingPurpose, setBookingPurpose] = useState('');
   const [bookingDurationHours, setBookingDurationHours] = useState(2);
 
   // Staff Shift Modal State
   const [showShiftModal, setShowShiftModal] = useState(false);
-  const [shiftUserName, setShiftUserName] = useState('Dr. Nadine Nkeng, MD');
+  const [shiftUserName, setShiftUserName] = useState('');
   const [shiftRole, setShiftRole] = useState('Attending Physician');
   const [shiftArea, setShiftArea] = useState('Emergency & Triage Unit');
   const [shiftDurationHours, setShiftDurationHours] = useState(8);
@@ -105,6 +116,7 @@ export const ResourcePlanner: React.FC<{ language?: 'en' | 'fr' }> = ({ language
   const handleConfirmBooking = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!bookingResource) return;
+    if (!bookingPurpose.trim()) { setWriteError(fr ? 'Indiquez le motif de la réservation.' : 'Enter the purpose of the booking.'); return; }
 
     if (api) {
       // Retrying the same booking reuses both the Idempotency-Key and the same slot, so a lost response can never double-book.
@@ -130,13 +142,13 @@ export const ResourcePlanner: React.FC<{ language?: 'en' | 'fr' }> = ({ language
       return;
     }
 
-    const currentUser = offlineDb.getCurrentUser();
+    const currentUser = auth ? auth.currentUser : null;
     const start = new Date();
     const end = new Date(start.getTime() + bookingDurationHours * 3600000);
 
     offlineDb.bookResource({
       resourceId: bookingResource.id,
-      bookedBy: currentUser?.fullName || 'Dr. Kwame Mensah, MD',
+      bookedBy: signedInName || currentUser?.fullName || '',
       startTime: start.toISOString(),
       endTime: end.toISOString(),
       purpose: bookingPurpose,
@@ -150,6 +162,7 @@ export const ResourcePlanner: React.FC<{ language?: 'en' | 'fr' }> = ({ language
 
   const handleCreateShift = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!mayEditRoster) return;
     if (workforce) {
       const staff = (staffRead.items ?? []).find((x) => x.id === shiftStaffId);
       if (!staff) { setWriteError(fr ? 'Choisissez un membre du personnel dans la liste du serveur.' : 'Pick a staff member from the server list.'); return; }
@@ -199,7 +212,7 @@ export const ResourcePlanner: React.FC<{ language?: 'en' | 'fr' }> = ({ language
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2 self-start sm:self-auto">
-          <button
+          {mayEditRoster && <button
             onClick={() => {
               setActiveTab('roster');
               setShowShiftModal(true);
@@ -208,7 +221,7 @@ export const ResourcePlanner: React.FC<{ language?: 'en' | 'fr' }> = ({ language
           >
             <Users className="h-4 w-4 text-teal-600" />
             <span>Schedule Staff Shift</span>
-          </button>
+          </button>}
           <button
             onClick={() => setBookingResource(resources[0] || null)}
             className="flex items-center gap-1.5 px-4 py-2 bg-teal-700 hover:bg-teal-800 text-white rounded-xl text-xs font-bold transition-colors cursor-pointer"
@@ -385,13 +398,13 @@ export const ResourcePlanner: React.FC<{ language?: 'en' | 'fr' }> = ({ language
                 On-duty and scheduled medical, nursing, and diagnostic staff across hospital units
               </p>
             </div>
-            <button
+            {mayEditRoster && <button
               onClick={() => setShowShiftModal(true)}
               className="flex items-center gap-1.5 px-3.5 py-2 bg-teal-700 hover:bg-teal-800 text-white rounded-xl text-xs font-bold transition-colors cursor-pointer self-start sm:self-auto"
             >
               <Plus className="h-3.5 w-3.5" />
               <span>Add Clinical Shift</span>
-            </button>
+            </button>}
           </div>
           <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse">
@@ -539,7 +552,7 @@ export const ResourcePlanner: React.FC<{ language?: 'en' | 'fr' }> = ({ language
       )}
 
       {/* Schedule Staff Shift Modal */}
-      {showShiftModal && (
+      {showShiftModal && mayEditRoster && (
         <Dialog
           title="Schedule 24h Clinical Shift"
           subtitle="Assign a clinician, nurse, or laboratory specialist to an active hospital unit"
@@ -568,7 +581,7 @@ export const ResourcePlanner: React.FC<{ language?: 'en' | 'fr' }> = ({ language
                   required
                   value={shiftUserName}
                   onChange={(e) => setShiftUserName(e.target.value)}
-                  placeholder="e.g. Dr. Nadine Nkeng, MD"
+                  placeholder={fr ? 'Nom complet' : 'Full name'}
                   className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs text-slate-900 outline-none"
                 />
               )}
