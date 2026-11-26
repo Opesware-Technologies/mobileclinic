@@ -24,6 +24,9 @@
   "cashier",
   "radiographer"
  ],
+ "DELETE /api/v1/revenue-cycle/catalogue-items/{id}/master-link": [
+  "admin"
+ ],
  "GET /api/v1/adr-reporting/adr-reports": [
   "admin",
   "clinician",
@@ -102,6 +105,36 @@
   "saas_admin",
   "admin",
   "clinician"
+ ],
+ "GET /api/v1/auth/native/otp/enroll": [
+  "accountant",
+  "admin",
+  "cashier",
+  "clinician",
+  "hr_payroll",
+  "lab_technician",
+  "pharmacist",
+  "platform_admin",
+  "radiographer",
+  "research_officer",
+  "saas_admin",
+  "triage_nurse",
+  "patient"
+ ],
+ "GET /api/v1/auth/native/passkeys": [
+  "accountant",
+  "admin",
+  "cashier",
+  "clinician",
+  "hr_payroll",
+  "lab_technician",
+  "pharmacist",
+  "platform_admin",
+  "radiographer",
+  "research_officer",
+  "saas_admin",
+  "triage_nurse",
+  "patient"
  ],
  "GET /api/v1/biomedical-equipment/catalogue-entries": [
   "saas_admin",
@@ -1042,6 +1075,33 @@
   "admin",
   "clinician"
  ],
+ "GET /api/v1/hospital-operations/emergency-codes": [
+  "admin",
+  "cashier",
+  "clinician",
+  "lab_technician",
+  "pharmacist",
+  "radiographer",
+  "triage_nurse"
+ ],
+ "GET /api/v1/hospital-operations/emergency-codes/broadcasts/active": [
+  "admin",
+  "cashier",
+  "clinician",
+  "lab_technician",
+  "pharmacist",
+  "radiographer",
+  "triage_nurse"
+ ],
+ "GET /api/v1/hospital-operations/emergency-codes/{id}": [
+  "admin",
+  "cashier",
+  "clinician",
+  "lab_technician",
+  "pharmacist",
+  "radiographer",
+  "triage_nurse"
+ ],
  "GET /api/v1/hospital-operations/facility-account": [
   "saas_admin",
   "admin",
@@ -1115,12 +1175,14 @@
  "GET /api/v1/immunisation-cold-chain/records": [
   "saas_admin",
   "admin",
-  "clinician"
+  "clinician",
+  "triage_nurse"
  ],
  "GET /api/v1/immunisation-cold-chain/records/{id}": [
   "saas_admin",
   "admin",
-  "clinician"
+  "clinician",
+  "triage_nurse"
  ],
  "GET /api/v1/immunisation-cold-chain/reports/counts": [
   "saas_admin",
@@ -1176,12 +1238,14 @@
  "GET /api/v1/inpatient-acute/admissions": [
   "saas_admin",
   "admin",
-  "clinician"
+  "clinician",
+  "triage_nurse"
  ],
  "GET /api/v1/inpatient-acute/admissions/{id}": [
   "saas_admin",
   "admin",
-  "clinician"
+  "clinician",
+  "triage_nurse"
  ],
  "GET /api/v1/inpatient-acute/admissions/{id}/discharge-summary": [
   "admin",
@@ -1192,7 +1256,8 @@
  "GET /api/v1/inpatient-acute/admissions/{id}/nursing-notes": [
   "saas_admin",
   "admin",
-  "clinician"
+  "clinician",
+  "triage_nurse"
  ],
  "GET /api/v1/inpatient-acute/admissions/{id}/transfers": [
   "admin",
@@ -1209,7 +1274,8 @@
  "GET /api/v1/inpatient-acute/beds": [
   "saas_admin",
   "admin",
-  "clinician"
+  "clinician",
+  "triage_nurse"
  ],
  "GET /api/v1/inpatient-acute/census": [
   "admin",
@@ -1245,15 +1311,18 @@
  ],
  "GET /api/v1/inpatient-acute/news2/escalation-levels": [
   "admin",
-  "clinician"
+  "clinician",
+  "triage_nurse"
  ],
  "GET /api/v1/inpatient-acute/nursing/form-records": [
   "admin",
-  "clinician"
+  "clinician",
+  "triage_nurse"
  ],
  "GET /api/v1/inpatient-acute/nursing/form-records/{id}": [
   "admin",
-  "clinician"
+  "clinician",
+  "triage_nurse"
  ],
  "GET /api/v1/inpatient-acute/paediatrics/growth-references": [
   "admin",
@@ -1282,7 +1351,8 @@
  "GET /api/v1/inpatient-acute/wards": [
   "saas_admin",
   "admin",
-  "clinician"
+  "clinician",
+  "triage_nurse"
  ],
  "GET /api/v1/inventory-procurement/catalogue-entries": [
   "saas_admin",
@@ -1978,11 +2048,13 @@
  ],
  "GET /api/v1/outpatient-clinical/emergency/visits": [
   "admin",
-  "clinician"
+  "clinician",
+  "triage_nurse"
  ],
  "GET /api/v1/outpatient-clinical/emergency/visits/{id}": [
   "admin",
-  "clinician"
+  "clinician",
+  "triage_nurse"
  ],
  "GET /api/v1/outpatient-clinical/encounters": [
   "saas_admin",
@@ -2039,6 +2111,11 @@
   "admin",
   "clinician"
  ],
+ "GET /api/v1/outpatient-clinical/news2-alert-settings": [
+  "admin",
+  "clinician",
+  "triage_nurse"
+ ],
  "GET /api/v1/outpatient-clinical/patient-queue/board": [
   "admin",
   "clinician",
@@ -2076,7 +2153,8 @@
  "GET /api/v1/outpatient-clinical/patients/{patientId}/vitals-history": [
   "saas_admin",
   "admin",
-  "clinician"
+  "clinician",
+  "triage_nurse"
  ],
  "GET /api/v1/outpatient-clinical/portal/patients/{patientId}/appointments": [
   "patient"
@@ -2089,15 +2167,18 @@
  ],
  "GET /api/v1/outpatient-clinical/practitioner-dashboard": [
   "admin",
+  "cashier",
   "clinician",
   "lab_technician",
   "pharmacist",
+  "radiographer",
   "triage_nurse"
  ],
  "GET /api/v1/outpatient-clinical/preconsults": [
   "saas_admin",
   "admin",
-  "clinician"
+  "clinician",
+  "triage_nurse"
  ],
  "GET /api/v1/outpatient-clinical/record-access-log": [
   "admin"
@@ -2235,6 +2316,11 @@
  "GET /api/v1/patient-access/gateway/nodes/{id}/test-runs": [
   "admin"
  ],
+ "GET /api/v1/patient-access/health-id-tags": [
+  "admin",
+  "clinician",
+  "triage_nurse"
+ ],
  "GET /api/v1/patient-access/insurance-policies": [
   "saas_admin",
   "admin",
@@ -2274,7 +2360,8 @@
  "GET /api/v1/patient-access/patients": [
   "saas_admin",
   "admin",
-  "clinician"
+  "clinician",
+  "triage_nurse"
  ],
  "GET /api/v1/patient-access/patients/age-bracket-stats": [
   "saas_admin",
@@ -2284,7 +2371,8 @@
  "GET /api/v1/patient-access/patients/{id}": [
   "saas_admin",
   "admin",
-  "clinician"
+  "clinician",
+  "triage_nurse"
  ],
  "GET /api/v1/patient-access/patients/{id}/banner": [
   "admin",
@@ -2612,6 +2700,15 @@
  "GET /api/v1/platform/control-plane/changes/{id}": [
   "platform_admin"
  ],
+ "GET /api/v1/platform/control-plane/master-catalogue/items": [
+  "platform_admin"
+ ],
+ "GET /api/v1/platform/control-plane/master-catalogue/items/{id}/history": [
+  "platform_admin"
+ ],
+ "GET /api/v1/platform/control-plane/master-catalogue/proposals": [
+  "platform_admin"
+ ],
  "GET /api/v1/platform/control-plane/master-records": [
   "platform_admin"
  ],
@@ -2741,6 +2838,9 @@
   "patient"
  ],
  "GET /api/v1/platform/my-subscription": [
+  "admin"
+ ],
+ "GET /api/v1/platform/push-alert-settings": [
   "admin"
  ],
  "GET /api/v1/platform/push-devices": [
@@ -3196,6 +3296,16 @@
   "clinician"
  ],
  "GET /api/v1/revenue-cycle/letters-of-guarantee/{id}": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/revenue-cycle/master-catalogue/proposals": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/revenue-cycle/master-catalogue/search": [
   "saas_admin",
   "admin",
   "clinician"
@@ -4506,6 +4616,66 @@
   "admin",
   "clinician"
  ],
+ "POST /api/v1/auth/native/otp/enroll": [
+  "accountant",
+  "admin",
+  "cashier",
+  "clinician",
+  "hr_payroll",
+  "lab_technician",
+  "pharmacist",
+  "platform_admin",
+  "radiographer",
+  "research_officer",
+  "saas_admin",
+  "triage_nurse",
+  "patient"
+ ],
+ "POST /api/v1/auth/native/passkeys/register/options": [
+  "accountant",
+  "admin",
+  "cashier",
+  "clinician",
+  "hr_payroll",
+  "lab_technician",
+  "pharmacist",
+  "platform_admin",
+  "radiographer",
+  "research_officer",
+  "saas_admin",
+  "triage_nurse",
+  "patient"
+ ],
+ "POST /api/v1/auth/native/passkeys/register/verify": [
+  "accountant",
+  "admin",
+  "cashier",
+  "clinician",
+  "hr_payroll",
+  "lab_technician",
+  "pharmacist",
+  "platform_admin",
+  "radiographer",
+  "research_officer",
+  "saas_admin",
+  "triage_nurse",
+  "patient"
+ ],
+ "POST /api/v1/auth/native/passkeys/{id}/revoke": [
+  "accountant",
+  "admin",
+  "cashier",
+  "clinician",
+  "hr_payroll",
+  "lab_technician",
+  "pharmacist",
+  "platform_admin",
+  "radiographer",
+  "research_officer",
+  "saas_admin",
+  "triage_nurse",
+  "patient"
+ ],
  "POST /api/v1/biomedical-equipment/catalogue-entries": [
   "admin"
  ],
@@ -4979,6 +5149,36 @@
   "admin",
   "clinician"
  ],
+ "POST /api/v1/hospital-operations/emergency-codes": [
+  "admin"
+ ],
+ "POST /api/v1/hospital-operations/emergency-codes/broadcasts/{broadcastId}/acknowledgements": [
+  "admin",
+  "cashier",
+  "clinician",
+  "lab_technician",
+  "pharmacist",
+  "radiographer",
+  "triage_nurse"
+ ],
+ "POST /api/v1/hospital-operations/emergency-codes/broadcasts/{broadcastId}/end": [
+  "admin",
+  "cashier",
+  "clinician",
+  "lab_technician",
+  "pharmacist",
+  "radiographer",
+  "triage_nurse"
+ ],
+ "POST /api/v1/hospital-operations/emergency-codes/{id}/broadcasts": [
+  "admin",
+  "cashier",
+  "clinician",
+  "lab_technician",
+  "pharmacist",
+  "radiographer",
+  "triage_nurse"
+ ],
  "POST /api/v1/hospital-operations/inventory-items": [
   "admin",
   "clinician"
@@ -5023,7 +5223,8 @@
  ],
  "POST /api/v1/immunisation-cold-chain/records": [
   "admin",
-  "clinician"
+  "clinician",
+  "triage_nurse"
  ],
  "POST /api/v1/immunisation-cold-chain/stock-log": [
   "admin",
@@ -5049,7 +5250,8 @@
  ],
  "POST /api/v1/inpatient-acute/admissions/{id}/nursing-notes": [
   "admin",
-  "clinician"
+  "clinician",
+  "triage_nurse"
  ],
  "POST /api/v1/inpatient-acute/admissions/{id}/structured-discharge": [
   "clinician"
@@ -5094,10 +5296,12 @@
  ],
  "POST /api/v1/inpatient-acute/news2/evaluations": [
   "admin",
-  "clinician"
+  "clinician",
+  "triage_nurse"
  ],
  "POST /api/v1/inpatient-acute/nursing/form-records": [
-  "clinician"
+  "clinician",
+  "triage_nurse"
  ],
  "POST /api/v1/inpatient-acute/paediatrics/growth-references": [
   "admin"
@@ -5744,6 +5948,23 @@
  "POST /api/v1/patient-access/gateway/nodes/{id}/test-runs": [
   "admin"
  ],
+ "POST /api/v1/patient-access/health-id-tags": [
+  "admin",
+  "clinician",
+  "triage_nurse"
+ ],
+ "POST /api/v1/patient-access/health-id-tags/resolve": [
+  "admin",
+  "clinician",
+  "lab_technician",
+  "pharmacist",
+  "triage_nurse"
+ ],
+ "POST /api/v1/patient-access/health-id-tags/{id}/revocation": [
+  "admin",
+  "clinician",
+  "triage_nurse"
+ ],
  "POST /api/v1/patient-access/insurance-policies": [
   "admin",
   "clinician"
@@ -5764,7 +5985,8 @@
  ],
  "POST /api/v1/patient-access/patients": [
   "admin",
-  "clinician"
+  "clinician",
+  "triage_nurse"
  ],
  "POST /api/v1/patient-access/patients/{id}/archive": [
   "admin",
@@ -5976,6 +6198,18 @@
   "platform_admin"
  ],
  "POST /api/v1/platform/control-plane/impersonations/{id}/end": [
+  "platform_admin"
+ ],
+ "POST /api/v1/platform/control-plane/master-catalogue/import": [
+  "platform_admin"
+ ],
+ "POST /api/v1/platform/control-plane/master-catalogue/items": [
+  "platform_admin"
+ ],
+ "POST /api/v1/platform/control-plane/master-catalogue/items/{id}/merge": [
+  "platform_admin"
+ ],
+ "POST /api/v1/platform/control-plane/master-catalogue/proposals/{id}/decision": [
   "platform_admin"
  ],
  "POST /api/v1/platform/control-plane/price-catalogue/import": [
@@ -6288,7 +6522,19 @@
  "POST /api/v1/revenue-cycle/catalogue-items": [
   "admin"
  ],
+ "POST /api/v1/revenue-cycle/catalogue-items/from-master": [
+  "admin"
+ ],
  "POST /api/v1/revenue-cycle/catalogue-items/import": [
+  "admin"
+ ],
+ "POST /api/v1/revenue-cycle/catalogue-items/master-links/auto": [
+  "admin"
+ ],
+ "POST /api/v1/revenue-cycle/catalogue-items/reconcile-import": [
+  "admin"
+ ],
+ "POST /api/v1/revenue-cycle/catalogue-items/{id}/master-proposal": [
   "admin"
  ],
  "POST /api/v1/revenue-cycle/claims": [
@@ -6346,6 +6592,11 @@
  ],
  "POST /api/v1/revenue-cycle/letters-of-guarantee/{id}/consumptions": [
   "admin"
+ ],
+ "POST /api/v1/revenue-cycle/master-catalogue/match": [
+  "saas_admin",
+  "admin",
+  "clinician"
  ],
  "POST /api/v1/revenue-cycle/migrations": [
   "admin"
@@ -7078,6 +7329,9 @@
  "PUT /api/v1/governance/quality-severity-levels/{code}": [
   "admin"
  ],
+ "PUT /api/v1/hospital-operations/emergency-codes/{id}": [
+  "admin"
+ ],
  "PUT /api/v1/hospital-operations/facility-account": [
   "admin"
  ],
@@ -7101,7 +7355,8 @@
   "admin"
  ],
  "PUT /api/v1/inpatient-acute/nursing/form-records/{id}": [
-  "clinician"
+  "clinician",
+  "triage_nurse"
  ],
  "PUT /api/v1/inpatient-acute/theatre/cases/{id}": [
   "clinician"
@@ -7221,6 +7476,9 @@
  "PUT /api/v1/outpatient-clinical/external-physicians/{id}": [
   "admin"
  ],
+ "PUT /api/v1/outpatient-clinical/news2-alert-settings": [
+  "admin"
+ ],
  "PUT /api/v1/outpatient-clinical/patient-queue/service-points/{code}": [
   "admin"
  ],
@@ -7310,6 +7568,9 @@
   "admin",
   "platform_admin"
  ],
+ "PUT /api/v1/platform/control-plane/master-catalogue/items/{id}": [
+  "platform_admin"
+ ],
  "PUT /api/v1/platform/control-plane/plans/{id}/entitlements": [
   "platform_admin"
  ],
@@ -7330,6 +7591,9 @@
  ],
  "PUT /api/v1/platform/control-plane/tenants/{id}/subscription": [
   "platform_admin"
+ ],
+ "PUT /api/v1/platform/push-alert-settings": [
+  "admin"
  ],
  "PUT /api/v1/platform/push-devices/{deviceId}": [
   "admin",
@@ -7385,6 +7649,9 @@
   "clinician"
  ],
  "PUT /api/v1/revenue-cycle/catalogue-items/{id}": [
+  "admin"
+ ],
+ "PUT /api/v1/revenue-cycle/catalogue-items/{id}/master-link": [
   "admin"
  ],
  "PUT /api/v1/revenue-cycle/money-rules": [

@@ -1,5 +1,7 @@
 import { Stack } from 'expo-router';
 import { useI18n } from '../../src/i18n';
+import { emText } from '../../src/emergency/strings';
+import { notifText } from '../../src/notifications/strings';
 import { stackOptions } from '../../src/ui/nav';
 import { msgText } from '../../src/messaging/strings';
 
@@ -20,11 +22,15 @@ export default function StaffLayout() {
       <Stack.Screen name="result/[id]" options={{ title: t('resultDetail') }} />
       <Stack.Screen name="worklist/[queue]" options={{ title: t('worklist') }} />
       <Stack.Screen name="scan" options={{ title: t('scanWristband'), presentation: 'modal' }} />
+      <Stack.Screen name="nfc" options={{ title: t('nfcTap') }} />
       <Stack.Screen name="queue" options={{ title: t('queueTitle') }} />
       <Stack.Screen name="conversation/[id]" options={{ title: msgText(lang, 'messages') }} />
       <Stack.Screen name="conversation/new" options={{ title: msgText(lang, 'newConversation') }} />
       <Stack.Screen name="quoted-item" options={{ title: msgText(lang, 'itemDetail') }} />
       <Stack.Screen name="notifications" options={{ title: t('notifications') }} />
+      <Stack.Screen name="emergency/index" options={{ title: emText(lang, 'title') }} />
+      <Stack.Screen name="emergency/raise" options={{ title: emText(lang, 'raiseTitle') }} />
+      <Stack.Screen name="notifications-sent" options={{ title: notifText(lang, 'sentToPatients') }} />
     </Stack>
   );
 }

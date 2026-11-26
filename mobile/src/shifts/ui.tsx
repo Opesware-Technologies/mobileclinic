@@ -1,15 +1,18 @@
 /** "My shifts" building blocks: the today's-shift tile on every staff home, and the shift detail panel (phone page and iPad right column). */
+import { featureOn } from '../api/capabilities';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { useApp } from '../AppProvider';
-import { Avatar, Badge, Button, Card, Field, KeyValue, ProblemView, Row, Section, Skeleton, type Tone } from '../ui/components';
-import { isUnavailable } from '../ui/patterns';
+import { View } from 'react-native';
+import { Avatar, Badge, Button, Card, Field, KeyValue, ProblemView, Row, Section, Skeleton, T, type Tone } from '../ui/components';
+import { space } from '../ui/theme';
 import { useSnackbar } from '../ui/Snackbar';
 import { facilityLabel } from '../shell/api';
 import { useFacilityNames } from '../shell/hooks';
 import { shiftEndpoints, type MyShiftDetail, type ShiftStatus } from './api';
-import { dateLabel, dayWindow, timeRange } from './logic';
+import { useNow } from '../lib/useNow';
+import { dateLabel, dayWindow, formatIn, shiftChip, timeRange } from './logic';
 import { useSt } from './strings';
 
 export const STATUS_TONE: Record<ShiftStatus, Tone> = { scheduled: 'info', active: 'success', completed: 'neutral', absent: 'warning', reassigned: 'neutral' };
@@ -23,24 +26,56 @@ export function flagTexts(d: MyShiftDetail, s: ReturnType<typeof useSt>['s']): {
   return out;
 }
 
-/** Home tile: today's shift (start/end, ward, facility, role, colleagues). Hidden when the roster API is off for the tenant. */
+/**
+ * Home shift card: compact, one primary action. Time range (never truncated, tabular), ward/unit, a status chip
+ * (On shift now / Starts in 2 h / Shift ended / Off today) and ONE action: Clock in when allowed, otherwise View shift.
+ * Colleagues, facility, role and attendance live on the shift detail page. No fixed widths: wraps at 320 pt and large text.
+ */
 export function TodayShiftTile() {
   const { api } = useApp();
-  const { s, locale } = useSt();
-  const names = useFacilityNames();
+  const { s, locale, lang } = useSt();
+  const snack = useSnackbar();
+  const qc = useQueryClient();
   const [w] = useState(() => dayWindow(new Date()));
-  const q = useQuery({ queryKey: ['myShifts', 'today', w.from], queryFn: () => shiftEndpoints(api).today(w.from, w.to), retry: false });
-  if (q.error && isUnavailable(q.error)) return null;
-  if (q.error) return null;
-  const d = q.data?.shift;
+  const now = useNow(); // refreshed every minute and on focus so the status chip stays accurate
+  const se = shiftEndpoints(api);
+  const on = featureOn('shifts');
+  const q = useQuery({ queryKey: ['myShifts', 'today', w.from], queryFn: () => se.today(w.from, w.to), retry: false, enabled: on });
+  const none = q.isSuccess && !q.data?.shift;
+  const next = useQuery({ queryKey: ['myShifts', 'upcoming', 'first'], queryFn: () => se.myShifts({ when: 'upcoming' }), enabled: none, retry: false });
+  const clockIn = useMutation({
+    mutationFn: (d: MyShiftDetail) => se.clockIn(d.shift),
+    onSuccess: () => { qc.invalidateQueries({ queryKey: ['myShifts'] }); snack.show({ text: s('done'), tone: 'success' }); },
+  });
+  if (!on || q.error) return null; // roster API off for the tenant (or unreachable): the home stays useful without the card
+  const d = q.data?.shift ?? null;
+  const upcoming = none ? next.data?.items.find((x) => Date.parse(x.startTime) > now) ?? null : null;
+  const chip = shiftChip(d?.shift, now);
+  const shown = d?.shift ?? upcoming;
+  const time = shown ? timeRange(shown, locale) : null;
+  const statusText = chip.key === 'startsIn' ? s('startsIn', { t: formatIn(chip.minutes ?? 0, lang) }) : s(chip.key);
   return (
-    <Section title={s('todayShift')} right={<Button compact kind="secondary" title={s('viewAll')} onPress={() => router.push('/(staff)/shifts')} />}>
-      {q.isPending ? <Skeleton rows={1} /> : !d ? <Row last leading={<Avatar icon="calendar-outline" />} title={s('noShiftToday')} onPress={() => router.push('/(staff)/shifts')} /> : (
-        <Row last leading={<Avatar icon="time-outline" tone="teal" />} title={`${timeRange(d.shift, locale)} · ${d.shift.assignedArea}`}
-          subtitle={[d.shift.role, d.shift.facilityId ? facilityLabel(d.shift.facilityId, names.data, '') : null, d.colleagues.length ? `${s('colleagues')}: ${d.colleagues.join(', ')}` : null].filter(Boolean).join(' · ')}
-          right={<Badge text={s(`st_${d.shift.status}`)} tone={STATUS_TONE[d.shift.status]} />} onPress={() => router.push(`/(staff)/shifts/${d.shift.id}`)} />
+    <Card>
+      {q.isPending ? <Skeleton rows={2} /> : (
+        <View style={{ gap: space.s }}>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: space.s }}>
+            <T variant="small" muted style={{ fontWeight: '600' }} accessibilityRole="header">{(d ? s('todayShift') : s('nextShift')).toUpperCase()}</T>
+            <Badge text={statusText} tone={chip.tone} />
+          </View>
+          {shown ? (
+            <View accessible accessibilityLabel={s('shiftCardLabel', { status: statusText, time: `${d ? '' : `${dateLabel(shown.startTime, locale)} · `}${time}`, ward: shown.assignedArea })}>
+              <T variant="title" num>{time}</T>
+              {!d ? <T variant="secondary" muted>{dateLabel(shown.startTime, locale)}</T> : null}
+              <T variant="secondary" muted numberOfLines={2}>{shown.assignedArea}</T>
+            </View>
+          ) : <T variant="secondary" muted>{s('noShiftToday')}</T>}
+          {d && d.clockEnabled && d.canClockIn
+            ? <Button title={s('clockIn')} haptic busy={clockIn.isPending} onPress={() => clockIn.mutate(d)} />
+            : <Button kind="secondary" title={shown ? s('viewShift') : s('viewAll')} onPress={() => router.push(shown ? `/(staff)/shifts/${shown.id}` : '/(staff)/shifts')} />}
+          {clockIn.error ? <ProblemView error={clockIn.error} /> : null}
+        </View>
       )}
-    </Section>
+    </Card>
   );
 }
 

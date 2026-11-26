@@ -34,7 +34,7 @@ public final class ApiProducts {
         String api = "/api/v1/";
         PREFIXES.put(api + "patient-access/insurance-policies", "billing-claims");
         PREFIXES.put(api + "patient-access/gateway", "patient-health-id");
-        for (String r : new String[] {"patients", "numbering", "migrations", "duplicate-candidates", "merge-requests", "portal-links", "portal", "patient-lookup", "wristbands", "portal-policy", "registrations"}) PREFIXES.put(api + "patient-access/" + r, "patient-health-id");
+        for (String r : new String[] {"patients", "numbering", "migrations", "duplicate-candidates", "merge-requests", "portal-links", "portal", "patient-lookup", "wristbands", "health-id-tags", "portal-policy", "registrations"}) PREFIXES.put(api + "patient-access/" + r, "patient-health-id");
         PREFIXES.put(api + "analytics-ai", "analytics-ai");
         for (String r : new String[] {"licensing-agreements", "pipelines", "scrubbing-logs", "deid-exports", "migrations", "interop-partners", "pharmacy-dispensations", "study-salts", "fhir", "pharmacy-exports"}) PREFIXES.put(api + "research-ctms/" + r, "de-identified-research-data");
         PREFIXES.put(api + "outpatient-clinical", "clinical-records");
@@ -64,7 +64,7 @@ public final class ApiProducts {
         PREFIXES.put(api + "public-health", "public-health-surveillance");
         PREFIXES.put(api + "patient-engagement", "patient-messaging");
         PREFIXES.put(api + "revenue-cycle", "billing-payments");
-        for (String r : new String[] {"bookings", "resources", "migrations", "emergency-broadcasts", "facility-account"}) PREFIXES.put(api + "hospital-operations/" + r, "resource-scheduling");
+        for (String r : new String[] {"bookings", "resources", "migrations", "emergency-broadcasts", "emergency-codes", "facility-account"}) PREFIXES.put(api + "hospital-operations/" + r, "resource-scheduling");
         // care workflow (D370, D380): the role worklists and the actions on them are clinical records, not resource scheduling
         for (String r : new String[] {"queues", "worklist-items", "check-ins", "admission-requests", "administrations"}) PREFIXES.put(api + "hospital-operations/" + r, "clinical-records");
         // D600 operational registers (one URL segment per module)
@@ -75,7 +75,7 @@ public final class ApiProducts {
         for (String r : new String[] {"lab-interface", "imaging", "partner-bindings"}) PREFIXES.put(api + "device-interop/" + r, "lab-imaging-results");   // analyser results, imaging study references, partner bindings
         PREFIXES.put(api + "device-interop/remote-monitoring", "clinical-records");   // patient vital signs
         for (String r : new String[] {"staff-learning", "medical-education"}) PREFIXES.put(api + r, "hr-payroll");
-        for (String r : new String[] {"payslips", "staff-employees", "staff-shifts", "staff-credentials", "migrations", "pay-scales", "pay-period-settings", "pay-configurations", "pay-changes", "payroll-runs"}) PREFIXES.put(api + "workforce/" + r, "hr-payroll");
+        for (String r : new String[] {"payslips", "staff-employees", "staff-shifts", "staff-credentials", "staff-profiles", "staff-profile-settings", "staff-id-prefixes", "migrations", "pay-scales", "pay-period-settings", "pay-configurations", "pay-changes", "payroll-runs"}) PREFIXES.put(api + "workforce/" + r, "hr-payroll");
         for (String r : new String[] {"migrations", "audit-log-entries", "platform-audit-entries", "change-requests", "form-submissions", "forms", "terminology-concepts", "terminology-imports", "workflow-rules", "generated-documents"}) PREFIXES.put(api + "governance/" + r, "platform-governance");
         for (String r : new String[] {"payslips", "staff-employees", "staff-shifts", "migrations", "pay-scales", "pay-period-settings", "pay-configurations", "pay-changes", "payroll-runs"}) PREFIXES.put(api + "workforce/" + r, "hr-payroll");
         for (String r : new String[] {"migrations", "audit-log-entries", "platform-audit-entries", "change-requests", "form-submissions", "forms", "terminology-concepts", "terminology-imports", "workflow-rules", "generated-documents", "quality-incidents", "quality-capas", "quality-severity-levels"}) PREFIXES.put(api + "governance/" + r, "platform-governance");

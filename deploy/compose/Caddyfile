@@ -34,7 +34,14 @@
 	# SPA
 	handle {
 		root * /srv
-		try_files {path} /index.html
+		# Hashed build files never change: cache for a year. Everything else (index.html and every SPA route) is revalidated on
+		# each load, so a deploy is visible at once instead of after the browser's heuristic cache expires.
+		@hashed path /assets/index-* /assets/*-*.js /assets/*-*.css
+		header @hashed Cache-Control "public, max-age=31536000, immutable"
+		@nothashed not path /assets/index-* /assets/*-*.js /assets/*-*.css
+		header @nothashed Cache-Control "no-cache"
+		# Static pages (e.g. /news/<article>) are served from their own index.html, so link previews (LinkedIn, Facebook) see their tags.
+		try_files {path} {path}/index.html /index.html
 		file_server
 	}
 }

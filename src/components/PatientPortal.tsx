@@ -13,12 +13,13 @@ import { useModuleApi } from '../api/moduleSource';
 import { createRevenueCycleApi, type Payment } from '../api/revenueCycleApi';
 import { newIdempotencyKey } from '../api/apiCommon';
 import { gatewayT } from '../i18n/gatewayScreens';
-import { VitalsTrendChart } from './VitalsTrendChart.tsx';
+import { PatientVitalsTrend } from './ui/PatientVitalsTrend.tsx';
 import { PatientQRCodeModal } from './PatientQRCodeModal.tsx';
-import { Badge, Button, EmptyState, FormField, PageHeader, controlCls } from './ui/index.tsx';
+import { Badge, Button, EmptyState, FormField, PageHeader, controlCls, Dialog, DialogActions } from './ui/index.tsx';
 import { Page, Panel, Segmented } from './ui/page.tsx';
 import { Pagination, usePagination } from './ui/list.tsx';
 import { useAuth } from '../context/AuthContext.tsx';
+import { PatientCommandStrip } from './dashboards/specialized';
 
 interface PatientPortalProps {
   language: Language;
@@ -32,8 +33,11 @@ export const PatientPortal: React.FC<PatientPortalProps> = ({
   onDataMutated,
   ownRecordOnly = false,
 }) => {
-  let ownName: string | null = null;
-  try { ownName = useAuth().currentUser?.fullName ?? null; } catch { ownName = null; }
+  let authUser: { id?: string; email?: string; fullName?: string } | null = null;
+  try { authUser = useAuth().currentUser ?? null; } catch { authUser = null; }
+  const ownName = authUser?.fullName ?? null;
+  const ownId = authUser?.id ?? null;
+  const ownEmail = authUser?.email ?? null;
   const t = translations[language];
   const tr = (en: string, fr: string) => (language === 'fr' ? fr : en);
 
@@ -83,14 +87,20 @@ export const PatientPortal: React.FC<PatientPortalProps> = ({
     setPatientEncounters(encounters);
   };
 
-  // A signed-in patient: open their own record (matched on the account's name) and nothing else.
+  // A signed-in patient: open their own record (preferring exact ID/clinicNumber/email match, then full name) and nothing else.
   useEffect(() => {
     if (!ownRecordOnly) return;
-    const mine = (ownName || '').trim().toLowerCase();
-    const me = mine ? offlineDb.getPatients().find((p) => p.fullName.trim().toLowerCase() === mine) : undefined;
+    const all = offlineDb.getPatients();
+    const normId = (ownId || '').trim().toLowerCase();
+    const normEmail = (ownEmail || '').trim().toLowerCase();
+    const normName = (ownName || '').trim().toLowerCase();
+    const me =
+      (normId ? all.find((p) => p.id.toLowerCase() === normId || p.clinicNumber.toLowerCase() === normId) : undefined) ??
+      (normEmail ? all.find((p) => p.clinicNumber.toLowerCase() === normEmail.split('@')[0]) : undefined) ??
+      (normName ? all.find((p) => p.fullName.trim().toLowerCase() === normName) : undefined);
     setSearchPerformed(true);
     if (me) selectPatientProfile(me);
-  }, [ownRecordOnly, ownName]);
+  }, [ownRecordOnly, ownId, ownEmail, ownName]);
 
   const handleConfirmFollowUp = (followUpId: string) => {
     offlineDb.updateFollowUpStatus(followUpId, 'contacted', 'Patient confirmed attendance via Patient Portal');
@@ -249,6 +259,20 @@ export const PatientPortal: React.FC<PatientPortalProps> = ({
         subtitle={tr('Your health record, medicines and next visits.', 'Votre dossier de santé, vos médicaments et vos prochaines visites.')}
       />
 
+      {activePatient && !showSelfIntake && (
+        <div className="flex items-center gap-2 mb-4 -mt-2">
+          <span className="px-2 py-0.5 rounded bg-slate-100 text-slate-700 text-xs font-semibold">
+            Age: {activePatient.age}
+          </span>
+          <span className="px-2 py-0.5 rounded bg-slate-100 text-slate-700 text-xs font-semibold uppercase">
+            Gender: {activePatient.gender === 'male' ? 'M' : activePatient.gender === 'female' ? 'F' : activePatient.gender}
+          </span>
+          <span className="px-2 py-0.5 rounded bg-[#1d4f91]/10 text-[#1d4f91] text-xs font-semibold tabular-nums">
+            ID: {activePatient.clinicNumber}
+          </span>
+        </div>
+      )}
+
       {gatewayRefused && (
         <div role="alert" className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-900">{GATEWAY_REFUSED}</div>
       )}
@@ -307,6 +331,17 @@ export const PatientPortal: React.FC<PatientPortalProps> = ({
               {alertToast && (
                 <div role="status" className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-base text-emerald-900">{alertToast}</div>
               )}
+
+              <PatientCommandStrip
+                language={language}
+                patientId={activePatient.id}
+                encounters={patientEncounters}
+                onShowQr={() => setShowQRModal(true)}
+                onStartSelfCheckIn={() => {
+                  setShowSelfIntake(true);
+                  setIntakeSuccess(false);
+                }}
+              />
 
               <Panel
                 title={tr('My details', 'Mes informations')}
@@ -601,9 +636,8 @@ export const PatientPortal: React.FC<PatientPortalProps> = ({
                 );
               })()}
 
-              <VitalsTrendChart
-                patientId={activePatient.id}
-                patientName={activePatient.fullName}
+              <PatientVitalsTrend
+                patient={activePatient}
                 language={language}
               />
             </>
@@ -722,18 +756,25 @@ export const PatientPortal: React.FC<PatientPortalProps> = ({
 
       {/* Dialog: bill details, printable */}
       {viewingReceiptInvoice && (
-        <div className="fixed inset-0 z-50 flex items-start sm:items-center justify-center bg-slate-900/50 p-4 overflow-y-auto">
-          <div role="dialog" aria-modal="true" aria-label={tr('Bill details', 'Détail de la facture')} className="bg-white w-full max-w-xl rounded-2xl border border-slate-200 shadow-lg my-auto p-5 space-y-4">
-            <div className="flex items-start justify-between gap-3">
-              <div className="min-w-0">
-                <h2 className="text-base font-semibold text-slate-900">{tr('Bill', 'Facture')} {viewingReceiptInvoice.id.toUpperCase()}</h2>
-                <p className="text-sm text-slate-600 break-words">{viewingReceiptInvoice.patientName} · {tr('Status', 'Statut')}: {sentenceCase(viewingReceiptInvoice.status)}</p>
-              </div>
+        <Dialog
+          title={`${tr('Bill', 'Facture')} ${viewingReceiptInvoice.id.toUpperCase()}`}
+          subtitle={`${viewingReceiptInvoice.patientName} · ${tr('Status', 'Statut')}: ${sentenceCase(viewingReceiptInvoice.status)}`}
+          onClose={() => setViewingReceiptInvoice(null)}
+          size="xl"
+          printable
+          footer={
+            <div className="no-print flex flex-wrap items-center justify-between gap-3 w-full">
               <Badge tone={viewingReceiptInvoice.balanceDue === 0 ? 'ok' : 'warn'}>
                 {viewingReceiptInvoice.balanceDue === 0 ? tr('Paid', 'Payée') : tr('To pay', 'À payer')}
               </Badge>
+              <div className="flex gap-2">
+                <Button tone="plain" onClick={() => setViewingReceiptInvoice(null)}>{tr('Close', 'Fermer')}</Button>
+                <Button onClick={() => window.print()}>{tr('Print', 'Imprimer')}</Button>
+              </div>
             </div>
-
+          }
+        >
+          <div className="space-y-4">
             <ul className="divide-y divide-slate-200/70 text-sm">
               {viewingReceiptInvoice.lines.map((ln) => (
                 <li key={ln.id} className="py-2 flex items-start justify-between gap-3">
@@ -765,13 +806,8 @@ export const PatientPortal: React.FC<PatientPortalProps> = ({
                 <dd className="tabular-nums">{money(viewingReceiptInvoice.balanceDue)}</dd>
               </div>
             </dl>
-
-            <div className="no-print flex flex-wrap justify-end gap-2 pt-1">
-              <Button tone="plain" onClick={() => setViewingReceiptInvoice(null)}>{tr('Close', 'Fermer')}</Button>
-              <Button onClick={() => window.print()}>{tr('Print', 'Imprimer')}</Button>
-            </div>
           </div>
-        </div>
+        </Dialog>
       )}
     </Page>
   );

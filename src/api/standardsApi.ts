@@ -28,9 +28,54 @@ export interface AssessmentFilters { rule?: string; status?: string }
 export interface AssessmentInput { facilityId: string; rule: string; subject?: string; inputs: Record<string, InputValue> }
 
 export const ruleOf = (def: StandardsModuleDef, a: Assessment): string => (def.ruleField === 'instrument' ? a.instrument : a.ruleCode) ?? '';
-export const canWriteStandards = (role: string) => role === 'admin' || role === 'clinician';
+
+/**
+ * Per-module server role sets (the same lists as src/test/resources/authz/expected-roles.json, asserted by standardsRoles.test.ts):
+ * read = GET .../standards and .../assessments, write = POST .../assessments, review = POST .../assessments/{id}/review,
+ * config = PUT .../rule-config/{ruleCode} (only the packs that have clinic rule parameters).
+ */
+export interface StandardsRoleSet { read: readonly string[]; write: readonly string[]; review: readonly string[]; config: readonly string[] }
+const ACS = ['admin', 'clinician', 'saas_admin'] as const;
+const AC = ['admin', 'clinician'] as const;
+const ACN = ['admin', 'clinician', 'triage_nurse'] as const;
+const CN = ['clinician', 'triage_nurse'] as const;
+const C = ['clinician'] as const;
+const A = ['admin'] as const;
+/** Diagnostics, operations-pack and specialty standards: admin/clinician/saas_admin read, admin/clinician write and review, admin configures. */
+const CLINICAL_PACK: StandardsRoleSet = { read: ACS, write: AC, review: AC, config: A };
+/** Clinical "standards-pack" modules recorded by the clinician only (admin reads). */
+const CLINICIAN_PACK: StandardsRoleSet = { read: AC, write: C, review: C, config: [] };
+/** Community and nursing packs: the nurse reads and records; the clinician reviews. */
+const NURSING_PACK: StandardsRoleSet = { read: ACN, write: CN, review: C, config: [] };
+export const STANDARDS_ROLES: Readonly<Record<string, StandardsRoleSet>> = {
+  anatomic_pathology: CLINICAL_PACK, procedure_diagnostics: CLINICAL_PACK,
+  ambulance_fleet: CLINICAL_PACK, cssd: CLINICAL_PACK, dietary_food_services: CLINICAL_PACK, facility_preparedness: CLINICAL_PACK,
+  housekeeping: CLINICAL_PACK, infection_control: CLINICAL_PACK, linen_laundry: CLINICAL_PACK, medical_education: CLINICAL_PACK,
+  medical_waste: CLINICAL_PACK, mortuary: CLINICAL_PACK, patient_transport: CLINICAL_PACK, staff_learning: CLINICAL_PACK, visitor_security: CLINICAL_PACK,
+  cardiology: CLINICAL_PACK, dental: CLINICAL_PACK, ent: CLINICAL_PACK, neurology: CLINICAL_PACK, ophthalmology: CLINICAL_PACK,
+  behavioural_health: { read: C, write: C, review: C, config: [] },
+  budgeting_treasury_assets: { read: A, write: A, review: A, config: [] },
+  charity_donor_grants: { read: A, write: A, review: A, config: [] },
+  clinical_coding_cdi: { read: AC, write: AC, review: AC, config: [] },
+  chw_mobile: NURSING_PACK, dermatology_wound_care: NURSING_PACK, home_health_palliative: NURSING_PACK,
+  contact_centre: { read: ACN, write: CN, review: CN, config: [] },
+  clinical_nutrition: CLINICIAN_PACK, fertility_ivf: CLINICIAN_PACK, forensic_medico_legal: CLINICIAN_PACK, occupational_health: CLINICIAN_PACK,
+  rehabilitation: CLINICIAN_PACK, sports_pain_integrative: CLINICIAN_PACK, transplant_management: CLINICIAN_PACK,
+};
+const EMPTY_SET: StandardsRoleSet = { read: [], write: [], review: [], config: [] };
+export const standardsRoles = (module: string): StandardsRoleSet => STANDARDS_ROLES[module] ?? EMPTY_SET;
+const has = (list: readonly string[], roles: string | readonly string[]) => (typeof roles === 'string' ? [roles] : roles).some((r) => list.includes(r));
+export const canReadStandardsModule = (module: string, roles: string | readonly string[]) => has(standardsRoles(module).read, roles);
+export const canWriteStandardsModule = (module: string, roles: string | readonly string[]) => has(standardsRoles(module).write, roles);
+export const canReviewStandardsModule = (module: string, roles: string | readonly string[]) => has(standardsRoles(module).review, roles);
+export const canConfigureStandardsModule = (module: string, roles: string | readonly string[]) => has(standardsRoles(module).config, roles);
+
+/** @deprecated Module-blind; use canWriteStandardsModule. Kept for backward compatibility (true when the role may write ANY pack). */
+export const canWriteStandards = (role: string) => Object.values(STANDARDS_ROLES).some((s) => s.write.includes(role));
+/** @deprecated Module-blind; use canConfigureStandardsModule. */
 export const canConfigureStandards = (role: string) => role === 'admin';
-export const canReadStandards = (role: string) => role === 'admin' || role === 'clinician' || role === 'saas_admin';
+/** @deprecated Module-blind; use canReadStandardsModule. True when the role may read ANY pack. */
+export const canReadStandards = (role: string) => Object.values(STANDARDS_ROLES).some((s) => s.read.includes(role));
 
 export function createStandardsApi(client: Client, def: StandardsModuleDef) {
   const m = moduleCalls(client, def.basePath);

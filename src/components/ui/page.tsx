@@ -46,11 +46,11 @@ export const Panel: React.FC<React.HTMLAttributes<HTMLElement> & { title?: strin
 
 export type StatTone = 'neutral' | 'ok' | 'warn' | 'danger' | 'info';
 const statValue: Record<StatTone, string> = {
-  neutral: 'text-slate-900', ok: 'text-emerald-700', warn: 'text-amber-700', danger: 'text-red-700', info: 'text-blue-700',
+  neutral: 'text-slate-900', ok: 'text-emerald-700', warn: 'text-amber-700', danger: 'text-red-700', info: 'text-[#1d4f91]',
 };
 const statChip: Record<StatTone, string> = {
   neutral: 'bg-slate-100 text-slate-600', ok: 'bg-emerald-50 text-emerald-700', warn: 'bg-amber-50 text-amber-700',
-  danger: 'bg-red-50 text-red-700', info: 'bg-blue-50 text-blue-700',
+  danger: 'bg-red-50 text-red-700', info: 'bg-[#1d4f91]/10 text-[#1d4f91]',
 };
 
 /** One key number: label, value, optional hint and icon. Colour only when the number is a status (overdue, critical, paid). */
@@ -63,7 +63,7 @@ export const StatTile: React.FC<{
         <span className="text-sm font-medium text-slate-600">{label}</span>
         {Icon && (
           <span aria-hidden="true" className={cx('w-9 h-9 shrink-0 rounded-xl inline-flex items-center justify-center', statChip[tone])}>
-            <Icon className="w-[18px] h-[18px]" />
+            <Icon className="w-[18px] h-[18px]" strokeWidth={1.75} />
           </span>
         )}
       </div>
@@ -73,14 +73,12 @@ export const StatTile: React.FC<{
   );
   const cls = 'glass rounded-2xl p-4 sm:p-5 min-w-0 text-left';
   return onClick
-    ? <button type="button" data-testid={testId} onClick={onClick} className={cx(cls, 'w-full cursor-pointer hover:border-teal-700 transition-colors')}>{body}</button>
+    ? <button type="button" data-testid={testId} onClick={onClick} className={cx(cls, 'w-full cursor-pointer hover:border-[#1d4f91]/50 transition-colors')}>{body}</button>
     : <div data-testid={testId} className={cls}>{body}</div>;
 };
 
-/** Row of stat tiles: 2 across on phones, up to 5 on wide screens. */
-export const StatGrid: React.FC<{ children: React.ReactNode; className?: string }> = ({ children, className }) => (
-  <div className={cx('grid grid-cols-2 md:grid-cols-3 xl:grid-cols-5 gap-3 sm:gap-4', className)}>{children}</div>
-);
+/** Row of stat tiles: exported from dedicated StatGrid module (supports declarative items or StatTile children). */
+export { StatGrid, type StatGridItem, type StatGridProps } from './StatGrid';
 
 /** Search and filters above a list: search grows, filters keep their width, wraps cleanly on phones. */
 export const Toolbar: React.FC<{ children: React.ReactNode; className?: string }> = ({ children, className }) => (
@@ -105,7 +103,7 @@ export function Segmented<T extends string>({ value, onChange, options, label, c
             aria-selected={on}
             onClick={() => onChange(o.value)}
             className={cx('min-h-9 px-3 rounded-lg text-sm whitespace-nowrap transition-colors cursor-pointer inline-flex items-center gap-2',
-              on ? 'bg-teal-700 text-white font-semibold' : 'text-slate-700 font-medium hover:bg-white')}
+              on ? 'bg-[#1d4f91] text-white font-semibold' : 'text-slate-700 font-medium hover:bg-white')}
           >
             {o.label}
             {typeof o.count === 'number' && (
@@ -117,3 +115,5 @@ export function Segmented<T extends string>({ value, onChange, options, label, c
     </div>
   );
 }
+
+export { Dialog, DialogActions, Field, FormModal, Modal, type DialogProps, type DialogSize } from './dialog';

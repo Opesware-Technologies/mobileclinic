@@ -24,7 +24,9 @@ export function apiAuthModeFromEnv(): ApiAuthMode {
   }
 }
 
-export function getApiAuthMode(): ApiAuthMode { return modeOverride ?? apiAuthModeFromEnv(); }
+/** A live-site demo session (sessionStorage flag, see db/demoMode.ts) runs as the offline sandbox: no server auth. */
+function liveDemoSession(): boolean { try { return window.sessionStorage.getItem('opes.demo.session') === '1'; } catch { return false; } }
+export function getApiAuthMode(): ApiAuthMode { return modeOverride ?? (liveDemoSession() ? 'none' : apiAuthModeFromEnv()); }
 
 /** For tests and explicit wiring only; null restores the environment value. */
 export function setApiAuthMode(mode: ApiAuthMode | null): void { modeOverride = mode; }

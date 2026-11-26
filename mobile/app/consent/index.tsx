@@ -4,7 +4,7 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import { Linking, Pressable, View } from 'react-native';
 import { useApp } from '../../src/AppProvider';
-import { Button, Card, Screen, Skeleton, T } from '../../src/ui/components';
+import { Button, Card, ProblemView, Screen, Skeleton, T } from '../../src/ui/components';
 import { colors, space } from '../../src/ui/theme';
 import { currentAppVersion, useAudience, usePolicy, useShellApi } from '../../src/shell/hooks';
 import { useST, type ShellKey } from '../../src/shell/strings';
@@ -24,7 +24,8 @@ export default function Consent() {
     mutationFn: () => s.accept(policy!.currentVersion, currentAppVersion()),
     onSuccess: () => { qc.invalidateQueries({ queryKey: ['shell', 'policy'] }).finally(() => router.replace('/')); },
   });
-  if (!policy) return <Screen><Skeleton rows={4} /></Screen>;
+  // policy endpoint off for this clinic / unreachable: never an endless skeleton (the root gate does not block on it either)
+  if (!policy) return <Screen>{query.error ? <ProblemView error={query.error} onRetry={() => query.refetch()} /> : <Skeleton rows={4} />}</Screen>;
   return (
     <Screen footer actionBar={<View style={{ gap: space.s }}>
       <Button title={t('accept')} haptic disabled={!agree} busy={accept.isPending} onPress={() => accept.mutate()} />

@@ -59,6 +59,30 @@ eas build -p ios --profile production       # App Store / TestFlight
 eas submit -p android|ios --profile production
 ```
 
+The `preview` profile is the installable live build: an APK pointed at `https://medicabria.com` (API) and
+`https://medicabria.com/auth/realms/opes` (Keycloak client `medicabria-mobile`), signed with the EAS keystore whose SHA-256 is in
+`deploy/mobile-app-links/.well-known/assetlinks.json`, so the website sign-in link returns to the app.
+
+## Local Android build (no Expo account)
+
+Needs JDK 17 or 21 (`JAVA_HOME`) and the Android SDK (Android Studio, or the command-line tools with `platform-tools`,
+`platforms;android-<compileSdk>`, `build-tools;<version>` and the NDK version that `expo prebuild` asks for), with `ANDROID_HOME`
+pointing at it (Windows default `%LOCALAPPDATA%\Android\Sdk`).
+
+```bash
+# same live values as the preview profile (also the defaults in app.config.ts / src/config.ts)
+export EXPO_PUBLIC_API_BASE_URL=https://medicabria.com
+export EXPO_PUBLIC_KEYCLOAK_ISSUER=https://medicabria.com/auth/realms/opes
+export EXPO_PUBLIC_BROWSER_SIGNIN=1
+npx expo prebuild --platform android --clean   # generates android/ (never committed)
+cd android && ./gradlew assembleRelease         # android/app/build/outputs/apk/release/app-release.apk
+```
+
+Without a release keystore configured in `android/app/build.gradle`, the generated project signs `assembleRelease` with the debug key.
+Such an APK installs and works with the in-app sign-in form, but its certificate is not in `assetlinks.json`, so Android does not verify the
+`https://<host>/app/auth` App Link: the optional "Sign in with the Medicabria website" link then ends in the browser instead of the app,
+and passkeys are not offered. Use the EAS `preview` APK for that path.
+
 ## Keycloak client
 
 The realm export (`config/keycloak/opes-realm-export.json`) contains the public client **`medicabria-mobile`**:

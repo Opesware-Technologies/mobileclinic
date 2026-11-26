@@ -6,6 +6,7 @@
  * "Sign in with the Medicabria website" link (Keycloak browser + PKCE, EXPO_PUBLIC_BROWSER_SIGNIN=1) and "Try a demo" (on-device demo
  * session with synthetic data, src/demo/demo.ts).
  */
+import { oauthErrorText } from '../src/auth/oauthErrors';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type ComponentRef } from 'react';
 import { KeyboardAvoidingView, Linking, Platform, ScrollView, StyleSheet, TextInput, View, useWindowDimensions } from 'react-native';
@@ -20,7 +21,9 @@ import { useLT, waitText, type LoginKey } from '../src/auth/native/strings';
 import { BrandMark, ClinicCodeField, IdentifierField, LangToggle, OtpBoxes, PasswordField, SelectField } from '../src/auth/native/ui';
 import { experienceFor, type AppRole } from '../src/auth/roles';
 import { DEVELOPED_BY, SHOW_DEMO_PICKER, SHOW_WEBSITE_SIGNIN_LINK } from '../src/config';
-import { DEMO_LOGIN_STEP, DEMO_ROLES } from '../src/demo/demo';
+import { DEMO_FACILITY_TYPES, DEMO_LOGIN_STEP, DEMO_ROLES } from '../src/demo/demo';
+import type { FacilityType } from '../src/workspace/types';
+import { KAV_BEHAVIOR } from '../src/ui/keyboard';
 import { useI18n } from '../src/i18n';
 import { Button, T } from '../src/ui/components';
 import { QRCode } from '../src/ui/patterns';
@@ -29,7 +32,7 @@ import { colors, radius, shadow, space, WIDE_BREAKPOINT } from '../src/ui/theme'
 export default function Login() {
   const { t: ti } = useI18n();
   const { t, lang } = useLT();
-  const { session, user, signOut } = useApp();
+  const { session, user, signOut, online } = useApp();
   const insets = useSafeAreaInsets();
   const { width, height } = useWindowDimensions();
   const tablet = width >= WIDE_BREAKPOINT;
@@ -43,6 +46,7 @@ export default function Login() {
   const [password, setPassword] = useState('');
   const [clinic, setClinic] = useState('');
   const [demoRole, setDemoRole] = useState<AppRole>('clinician');
+  const [demoType, setDemoType] = useState<FacilityType>('hospital');
   const [demoBusy, setDemoBusy] = useState(false);
   const staffId = detectIdentifier(identifier) === 'staffId';
   const [otp, setOtp] = useState('');
@@ -80,13 +84,16 @@ export default function Login() {
 
   const errorText = (e: LoginError | null): string | null => {
     if (!e) return null;
+    if (!online && e !== 'rateLimited' && e !== 'locked') return t('errNetwork'); // NetInfo says the phone is offline
     if (e === 'rateLimited') return st.retryAt && waiting ? t('errRateLimited', { time: waitText(st.retryAt, now, t) }) : t('errRateLimitedNoTime');
     if (e === 'locked') return st.retryAt && waiting ? t('errLocked', { time: waitText(st.retryAt, now, t) }) : t('errLockedNoTime');
     const map: Record<Exclude<LoginError, 'rateLimited' | 'locked'>, LoginKey> = {
-      generic: 'errGeneric', otpInvalid: 'errOtp', expired: 'errExpired', network: 'errUnavailable', unavailable: 'errUnavailable', passkeyUnavailable: 'errPasskeyUnavailable',
+      server: 'errGeneric', generic: 'errGeneric', otpInvalid: 'errOtp', expired: 'errExpired', network: 'errNetwork', unavailable: 'errUnavailable', passkeyUnavailable: 'errPasskeyUnavailable',
     };
+    if (e === 'server') return oauthErrorText(st.errorCode, lang);
     return t(map[e]);
   };
+  const [browserErr, setBrowserErr] = useState<string | null>(null);
   const err = errorText(st.error);
 
   const body = (() => {
@@ -135,7 +142,8 @@ export default function Login() {
         {SHOW_WEBSITE_SIGNIN_LINK ? (
           <View style={s.website} testID="website-signin">
             {/* Keycloak browser + PKCE; refresh is routed back to Keycloak by azp (routing.ts) */}
-            <BrowserSignIn kind="tertiary" title={t('browserFallback')} onError={() => undefined} />
+            <BrowserSignIn kind="tertiary" title={t('browserFallback')} onError={(code) => setBrowserErr(oauthErrorText(code, lang))} />
+            {browserErr ? <ErrorLine text={browserErr} /> : null}
             <T variant="small" muted style={{ textAlign: 'center' }}>{t('browserHelp')}</T>
           </View>
         ) : null}
@@ -144,7 +152,7 @@ export default function Login() {
   })();
 
   return (
-    <KeyboardAvoidingView style={{ flex: 1, backgroundColor: colors.bg }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+    <KeyboardAvoidingView style={{ flex: 1, backgroundColor: colors.bg }} behavior={KAV_BEHAVIOR}>
       <ScrollView keyboardShouldPersistTaps="handled" contentInsetAdjustmentBehavior="never"
         contentContainerStyle={[s.scroll, { paddingTop: insets.top + space.m, paddingBottom: insets.bottom + space.l, minHeight: height, paddingHorizontal: compact ? space.l : space.xl }]}>
         <View style={s.topBar}>
@@ -163,8 +171,10 @@ export default function Login() {
               <T variant="secondary" muted style={{ marginTop: space.xs, marginBottom: space.m }}>{t('demoSub')}</T>
               <SelectField label={t('demoRole')} pickTitle={t('demoRolePick')} value={demoRole} onChange={setDemoRole} testID="demo-role"
                 options={DEMO_ROLES.map((r) => ({ value: r.role, label: lang === 'fr' ? r.fr : r.en }))} />
+              <SelectField label={t('demoFacilityType')} pickTitle={t('demoFacilityTypePick')} value={demoType} onChange={setDemoType} testID="demo-facility-type"
+                options={DEMO_FACILITY_TYPES.map((f) => ({ value: f.type, label: lang === 'fr' ? f.fr : f.en }))} />
               <Button kind="secondary" icon="flask-outline" title={t('demoStart')} accessibilityHint={t('demoStartHint')} busy={demoBusy} disabled={demoBusy || st.busy !== null}
-                onPress={async () => { setDemoBusy(true); try { await startDemoSession(demoRole); } finally { setDemoBusy(false); } }} />
+                onPress={async () => { setDemoBusy(true); try { await startDemoSession(demoRole, demoType); } finally { setDemoBusy(false); } }} />
             </View>
           ) : null}
           {st.step === 'credentials' && !unsupported ? (

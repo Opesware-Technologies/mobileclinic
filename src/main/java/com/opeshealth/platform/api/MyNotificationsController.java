@@ -17,7 +17,7 @@ import org.springframework.web.bind.annotation.*;
 public class MyNotificationsController {
     public static final String FLAG = "api.mobile_practitioner";
 
-    public record EntryView(String id, String facilityId, String category, String messageKey, String refType, String refId, String createdAt, String readAt, long version) {}
+    public record EntryView(String id, String facilityId, String category, String messageKey, String refType, String refId, String createdAt, String readAt, long version, String severity) {}
     public record FeedPage(List<EntryView> items, String nextCursor, long unread) {}
 
     private final StaffNotificationService service;
@@ -32,7 +32,8 @@ public class MyNotificationsController {
     }
 
     static EntryView view(StaffNotificationService.Entry e) {
-        return new EntryView(e.id(), e.facilityId(), e.category(), e.messageKey(), e.refType(), e.refId(), e.createdAt().toString(), e.readAt() == null ? null : e.readAt().toString(), e.version());
+        return new EntryView(e.id(), e.facilityId(), e.category(), e.messageKey(), e.refType(), e.refId(), e.createdAt().toString(), e.readAt() == null ? null : e.readAt().toString(), e.version(),
+                com.opeshealth.platform.application.push.PushNotificationSender.severity(e.messageKey()).db());
     }
 
     @GetMapping

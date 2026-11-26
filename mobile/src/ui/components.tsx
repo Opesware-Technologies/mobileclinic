@@ -12,11 +12,15 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useI18n } from '../i18n';
-import { toProblemInfo } from '../api/problem';
+import { ApiProblem, toProblemInfo } from '../api/problem';
+import { isFeatureOff } from '../api/capabilities';
 import { BUTTON_HEIGHT, colors, COMPACT_BREAKPOINT, MAX_FONT_SCALE, MIN_TOUCH, radius, shadow, space, tabular, type, WIDE_BREAKPOINT } from './theme';
 import { BRAND_FOOTER } from '../config';
 import { formatDate, formatTime } from './format';
 import { FreshnessNote } from '../offline/FreshnessNote';
+import { useHeaderAccessory } from './headerAccessory';
+import { KeyboardFrame, useBottomBarPadding } from './keyboard';
+import { osCap, useDisplay } from './a11y';
 
 export const useWide = () => useWindowDimensions().width >= WIDE_BREAKPOINT;
 /** < 360 compact · 360–767 phone · >= 768 tablet. */
@@ -27,10 +31,14 @@ export function useBreakpoint(): 'compact' | 'phone' | 'tablet' {
 type IconName = keyof typeof Ionicons.glyphMap;
 
 type Variant = keyof typeof type;
-export function T({ variant = 'body', muted, num, style, ...rest }: TextProps & { variant?: Variant; muted?: boolean; num?: boolean }) {
+/** Text: type scale x in-app Text size; the OS multiplier is capped so the product never exceeds MAX_FONT_SCALE (decorative glyphs pass a lower cap). */
+export function T({ variant = 'body', muted, num, style, maxFontSizeMultiplier, ...rest }: TextProps & { variant?: Variant; muted?: boolean; num?: boolean }) {
+  const d = useDisplay();
+  const flat = StyleSheet.flatten([type[variant], style]) as TextStyle;
+  const scaled = d.appScale === 1 ? null : { fontSize: (flat.fontSize ?? 17) * d.appScale, lineHeight: flat.lineHeight ? flat.lineHeight * d.appScale : undefined };
   return (
-    <Text allowFontScaling maxFontSizeMultiplier={MAX_FONT_SCALE} {...rest}
-      style={[type[variant], { color: muted ? colors.textMuted : colors.text }, num && tabular, style]} />
+    <Text allowFontScaling {...rest} maxFontSizeMultiplier={Math.min(maxFontSizeMultiplier ?? MAX_FONT_SCALE, osCap(d.appScale))}
+      style={[type[variant], { color: muted ? colors.textMuted : colors.text }, num && tabular, style, scaled]} />
   );
 }
 
@@ -49,22 +57,27 @@ export function Screen({ children, onRefresh, refreshing, footer, title, subtitl
   const bp = useBreakpoint();
   const wide = bp === 'tablet';
   const pad = bp === 'compact' ? space.m : wide ? space.xl : space.l;
+  const accessory = useHeaderAccessory();
+  const barPad = useBottomBarPadding();
   return (
-    <View style={styles.screen}>
+    <KeyboardFrame style={styles.screen}>
       {stickyHeader ? <View style={[wide && styles.innerWide, { width: '100%', alignSelf: 'center', paddingHorizontal: pad, paddingTop: space.m }]}>{stickyHeader}</View> : null}
       <ScrollView
         style={styles.screen}
         contentInsetAdjustmentBehavior="automatic"
-        contentContainerStyle={{ paddingBottom: (actionBar ? 96 : 0) + insets.bottom + space.xxl }}
+        contentContainerStyle={{ paddingBottom: (actionBar ? 96 + barPad : insets.bottom) + space.xxl }}
         keyboardShouldPersistTaps="handled"
         refreshControl={onRefresh ? <RefreshControl refreshing={!!refreshing} onRefresh={onRefresh} tintColor={colors.navy} /> : undefined}
       >
         {hero}
         <View style={[styles.inner, wide && styles.innerWide, { paddingHorizontal: pad }, hero ? { marginTop: -56 } : null]}>
           {title ? (
-            <View style={{ marginTop: space.l, marginBottom: space.xs }}>
-              <T variant="largeTitle" accessibilityRole="header">{title}</T>
-              {subtitle ? <T variant="secondary" muted>{subtitle}</T> : null}
+            <View style={{ marginTop: space.l, marginBottom: space.xs, flexDirection: 'row', alignItems: 'flex-start', gap: space.s }}>
+              <View style={{ flex: 1 }}>
+                <T variant="largeTitle" accessibilityRole="header">{title}</T>
+                {subtitle ? <T variant="secondary" muted>{subtitle}</T> : null}
+              </View>
+              {accessory && !hero ? accessory(false) : null}
             </View>
           ) : null}
           {children}
@@ -72,15 +85,15 @@ export function Screen({ children, onRefresh, refreshing, footer, title, subtitl
         </View>
       </ScrollView>
       {actionBar ? <ActionBar>{actionBar}</ActionBar> : null}
-    </View>
+    </KeyboardFrame>
   );
 }
 
 /** Sticky bottom bar on glass chrome. */
 export function ActionBar({ children }: { children: ReactNode }) {
-  const insets = useSafeAreaInsets();
+  const pad = useBottomBarPadding();
   return (
-    <View style={[styles.actionBar, { paddingBottom: Math.max(insets.bottom, space.m) }]}>
+    <View style={[styles.actionBar, { paddingBottom: pad }]} testID="action-bar">
       <GlassBackground />
       <View style={{ width: '100%', maxWidth: 720, alignSelf: 'center', flexDirection: 'row', flexWrap: 'wrap', gap: space.s }}>{children}</View>
     </View>
@@ -124,8 +137,8 @@ export function GlassBackground() {
 }
 
 /** primary filled navy · secondary tinted · tertiary text · destructive red. 50 pt (44 compact), spinner keeps width. */
-export function Button({ title, onPress, kind = 'primary', disabled, busy, haptic, style, accessibilityHint, compact, icon }: {
-  title: string; onPress: () => void; kind?: 'primary' | 'secondary' | 'tertiary' | 'danger' | 'ghost'; disabled?: boolean; busy?: boolean;
+export function Button({ title, onPress, kind = 'primary', disabled, busy, haptic, style, accessibilityHint, accessibilityLabel, compact, icon }: {
+  title: string; accessibilityLabel?: string; onPress: () => void; kind?: 'primary' | 'secondary' | 'tertiary' | 'danger' | 'ghost'; disabled?: boolean; busy?: boolean;
   haptic?: boolean; style?: StyleProp<ViewStyle>; accessibilityHint?: string; compact?: boolean; icon?: IconName;
 }) {
   const k = kind === 'ghost' ? 'tertiary' : kind;
@@ -136,14 +149,14 @@ export function Button({ title, onPress, kind = 'primary', disabled, busy, hapti
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={title}
+      accessibilityLabel={accessibilityLabel ?? title}
       accessibilityState={{ disabled: !!disabled || !!busy, busy: !!busy }}
       accessibilityHint={accessibilityHint}
       disabled={disabled || busy}
-      hitSlop={compact ? 4 : undefined}
+      hitSlop={undefined}
       onPress={() => { if (haptic) Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => undefined); onPress(); }}
       style={({ pressed }) => [
-        styles.button, { minHeight: compact ? 36 : BUTTON_HEIGHT, paddingVertical: space.xs, backgroundColor: bg, opacity: disabled && !off ? 0.4 : pressed ? 0.85 : 1 },
+        styles.button, { minHeight: compact ? MIN_TOUCH : BUTTON_HEIGHT, paddingVertical: space.xs, backgroundColor: bg, opacity: disabled && !off ? 0.4 : pressed ? 0.85 : 1 },
         compact && { flexGrow: 0, paddingHorizontal: space.l, borderRadius: radius.button },
         k === 'secondary' && { borderWidth: 1, borderColor: colors.border },
         k === 'tertiary' && { paddingHorizontal: space.s }, style,
@@ -165,6 +178,7 @@ export function Field({ label, error, hint, unit, style, forceError, onBlur, req
   required?: boolean; requiredText?: string;
 }) {
   const [touched, setTouched] = useState(false);
+  const display = useDisplay();
   const [focused, setFocused] = useState(false);
   const showError = !!error && (touched || forceError);
   return (
@@ -172,12 +186,12 @@ export function Field({ label, error, hint, unit, style, forceError, onBlur, req
       <T variant="label" style={{ marginBottom: space.s }}>{required ? `${label} *` : label}</T>
       <View style={[styles.inputWrap, focused && { borderColor: colors.teal, borderWidth: 2 }, showError && { borderColor: colors.danger, borderWidth: 2 }]}>
         <TextInput
-          allowFontScaling maxFontSizeMultiplier={MAX_FONT_SCALE} placeholderTextColor={colors.textMuted}
+          allowFontScaling maxFontSizeMultiplier={osCap(display.appScale)} placeholderTextColor={colors.textMuted}
           accessibilityLabel={`${unit ? `${label} (${unit})` : label}${required ? `, ${requiredText}` : ''}`} accessibilityHint={showError ? error ?? undefined : hint}
           {...input}
           onFocus={(e) => { setFocused(true); input.onFocus?.(e); }}
           onBlur={(e) => { setFocused(false); setTouched(true); onBlur?.(e); }}
-          style={[styles.input, unit ? tabular : null, style]}
+          style={[styles.input, unit ? tabular : null, style, display.appScale !== 1 ? { fontSize: 17 * display.appScale } : null]}
         />
         {unit ? <T variant="secondary" muted style={{ paddingRight: space.m }}>{unit}</T> : null}
       </View>
@@ -218,15 +232,16 @@ export function Row({ title, subtitle, right, onPress, accessibilityLabel, leadi
   priority?: 'critical' | 'urgent';
 }) {
   const { t } = useI18n();
+  const { large } = useDisplay();
   const body = (
-    <View style={[styles.row, last && { borderBottomWidth: 0 }]}>
+    <View style={[styles.row, last && { borderBottomWidth: 0 }, large && right ? { flexWrap: 'wrap' } : null]}>
       {priority ? <View style={{ position: 'absolute', left: -space.l, top: 8, bottom: 8, width: 3, borderRadius: radius.pill, backgroundColor: priority === 'critical' ? colors.danger : colors.urgent }} /> : null}
       {leading ? <View style={{ marginRight: space.m }}>{leading}</View> : null}
-      <View style={{ flex: 1, paddingVertical: space.m }}>
+      <View style={{ flex: 1, minWidth: large ? '70%' : undefined, paddingVertical: space.m }}>
         <T variant="body" style={{ fontWeight: '600' }}>{title}</T>
         {subtitle ? <T variant="secondary" muted style={{ marginTop: 2 }}>{subtitle}</T> : null}
       </View>
-      {right ? <View style={{ marginLeft: space.s }}>{right}</View> : null}
+      {right ? <View style={large ? { flexBasis: '100%', paddingBottom: space.m } : { marginLeft: space.s }}>{right}</View> : null}
       {onPress ? <Ionicons name="chevron-forward" size={18} color={colors.textMuted} style={{ marginLeft: space.s }} /> : null}
     </View>
   );
@@ -237,10 +252,11 @@ export function Row({ title, subtitle, right, onPress, accessibilityLabel, leadi
 }
 
 export function KeyValue({ k, v, num, last }: { k: string; v?: string | number | null; num?: boolean; last?: boolean }) {
+  const { large } = useDisplay();
   return (
-    <View style={[styles.kv, last && { borderBottomWidth: 0 }]} accessible accessibilityLabel={`${k}: ${v ?? '—'}`}>
-      <T variant="secondary" muted style={{ flex: 1 }}>{k}</T>
-      <T variant="body" num={num} style={{ flex: 1.4, textAlign: 'right' }}>{v === null || v === undefined || v === '' ? '—' : String(v)}</T>
+    <View style={[styles.kv, last && { borderBottomWidth: 0 }, large && { flexDirection: 'column', alignItems: 'flex-start' }]} accessible accessibilityLabel={`${k}: ${v ?? '—'}`}>
+      <T variant="secondary" muted style={large ? undefined : { flex: 1 }}>{k}</T>
+      <T variant="body" num={num} style={large ? undefined : { flex: 1.4, textAlign: 'right' }}>{v === null || v === undefined || v === '' ? '—' : String(v)}</T>
     </View>
   );
 }
@@ -316,39 +332,56 @@ export function Empty({ text, title, icon = 'file-tray-outline' }: { text: strin
   );
 }
 
+/** Calm state for a feature the clinic has not switched on (server answers 404 "module API not enabled"), or that the server does not offer. */
 export function NotAvailable({ what }: { what?: string }) {
   const { t } = useI18n();
   return (
     <Card>
-      <View style={{ flexDirection: 'row', gap: space.m, alignItems: 'flex-start' }}>
+      <View testID="feature-off" style={{ flexDirection: 'row', gap: space.m, alignItems: 'flex-start' }}>
         <Ionicons name="time-outline" size={22} color={colors.textMuted} />
         <View style={{ flex: 1 }}>
-          <T variant="heading">{what ? `${what} · ` : ''}{t('notAvailable')}</T>
-          <T variant="secondary" muted style={{ marginTop: space.xs }}>{t('notAvailableBody')}</T>
+          <T variant="heading">{what ? `${what} · ` : ''}{t('featureOffTitle')}</T>
+          <T variant="secondary" muted style={{ marginTop: space.xs }}>{t('featureOffBody')}</T>
         </View>
       </View>
     </Card>
   );
 }
 
-/** Any error as a calm, specific message (RFC 9457 detail when the server gave one). */
+/**
+ * Any error as a calm, specific message. Switched-off features get the calm "not switched on for your clinic" state (never an error);
+ * server errors and unknown failures get a friendly retry state (raw server text is never shown for those); validation / conflict keep
+ * the server's RFC 9457 detail because it tells the user what to fix.
+ */
 export function ProblemView({ error, onRetry }: { error: unknown; onRetry?: () => void }) {
   const { t } = useI18n();
+  if (isFeatureOff(error)) return <NotAvailable />;
   const info = toProblemInfo(error);
   let title = info.title;
   let body = info.message;
   let icon: IconName = 'alert-circle';
-  if (info.kind === 'forbidden') { title = t('forbiddenTitle'); body = t('forbiddenBody'); icon = 'lock-closed'; }
+  let tone: string = colors.danger;
+  let retry = !!onRetry;
+  if (info.kind === 'forbidden') { title = t('forbiddenTitle'); body = t('forbiddenBody'); icon = 'lock-closed'; tone = colors.navy; retry = false; }
   else if (info.kind === 'conflict' || info.kind === 'precondition_failed') { title = t('conflictTitle'); body = info.message || t('conflictBody'); icon = 'git-compare'; }
-  else if (info.kind === 'network') { title = t('offline'); body = t('offlineCached'); icon = 'cloud-offline'; }
+  else if (info.kind === 'network') { title = t('offline'); body = t('offlineCached'); icon = 'cloud-offline'; tone = colors.textMuted; }
+  else if (info.kind === 'not_found') { title = t('notFoundTitle'); body = t('notFoundBody'); icon = 'search-outline'; tone = colors.textMuted; retry = false; }
+  else if (info.kind === 'server' || info.kind === 'rate_limited') { title = t('serverErrorTitle'); body = t('serverErrorBody'); icon = 'refresh-circle-outline'; tone = colors.textMuted; }
+  else if (info.kind === 'validation') { title = info.message; body = ''; icon = 'alert-circle-outline'; }
+  else if (info.kind === 'unauthorized') { title = t('sessionExpiredTitle'); body = t('sessionExpiredBody'); icon = 'time-outline'; tone = colors.navy; retry = false; }
+  else if (info.kind === 'unknown') {
+    // A plain Error thrown by the app itself carries a translated message (e.g. "No bills"); anything else gets the generic text.
+    const own = !(error instanceof ApiProblem) && error instanceof Error && !!error.message && !/^(HTTP|TypeError|undefined|null|Cannot|Network request)/.test(error.message);
+    title = own ? error.message : t('genericErrorTitle'); body = own ? '' : t('genericErrorBody'); icon = 'alert-circle-outline'; tone = colors.textMuted;
+  }
   return (
     <Card>
-      <View style={{ flexDirection: 'row', gap: space.m, alignItems: 'flex-start' }}>
-        <Ionicons name={icon} size={22} color={info.kind === 'forbidden' ? colors.navy : colors.danger} />
+      <View testID={`problem-${info.kind}`} style={{ flexDirection: 'row', gap: space.m, alignItems: 'flex-start' }}>
+        <Ionicons name={icon} size={22} color={tone} />
         <View style={{ flex: 1 }}>
           <T variant="heading" accessibilityRole="alert">{title}</T>
-          <T variant="secondary" muted style={{ marginTop: space.xs }}>{body}</T>
-          {onRetry && info.kind !== 'forbidden' ? <Button kind="secondary" compact title={t('retry')} onPress={onRetry} style={{ marginTop: space.m, alignSelf: 'flex-start' }} /> : null}
+          {body ? <T variant="secondary" muted style={{ marginTop: space.xs }}>{body}</T> : null}
+          {retry && onRetry ? <Button kind="secondary" compact title={t('retry')} onPress={onRetry} style={{ marginTop: space.m, alignSelf: 'flex-start' }} /> : null}
         </View>
       </View>
     </Card>
@@ -374,9 +407,11 @@ export function Skeleton({ rows = 3 }: { rows?: number }) {
 }
 
 /** Loading / error / data for a TanStack query result. Cached data stays visible offline. */
-export function QueryView<D>({ q, children }: { q: { data: D | undefined; error: unknown; isPending: boolean; refetch: () => unknown; dataUpdatedAt?: number }; children: (d: D) => ReactNode }) {
+export function QueryView<D>({ q, children }: { q: { data: D | undefined; error: unknown; isPending: boolean; refetch: () => unknown; dataUpdatedAt?: number; fetchStatus?: string }; children: (d: D) => ReactNode }) {
   if (q.data !== undefined) return <>{q.dataUpdatedAt ? <FreshnessNote updatedAt={q.dataUpdatedAt} /> : null}{q.error ? <OfflineNote /> : null}{children(q.data)}</>;
-  if (q.isPending) return <Skeleton />;
+  // a disabled query (e.g. a search that waits for 2 letters) is "pending" forever: show nothing rather than an endless skeleton
+  if (q.isPending && !q.error && q.fetchStatus === 'idle') return null;
+  if (q.isPending && !q.error) return <Skeleton />;
   return <ProblemView error={q.error} onRetry={() => q.refetch()} />;
 }
 
@@ -405,10 +440,11 @@ export function Toast({ text, tone = 'success' }: { text: string; tone?: Tone })
 /** The status line shows only when there is something to say (D-05): an off-nominal `chip`, or an explicit `okText`. */
 export function Stat({ label, value, tone = 'neutral', onPress, icon, chip, okText }: { label: string; value: string; tone?: Tone; onPress?: () => void; icon?: IconName; chip?: string; okText?: string }) {
   const bp = useBreakpoint();
+  const { large } = useDisplay();
   const line = chip ?? okText;
   return (
     <Pressable accessibilityRole={onPress ? 'button' : 'summary'} accessibilityLabel={`${label}: ${value}${chip ? `, ${chip}` : ''}`} onPress={onPress} disabled={!onPress}
-      style={({ pressed }) => [styles.card, styles.stat, bp === 'tablet' && { flexBasis: '22%' }, bp === 'compact' && { flexBasis: '100%' }, pressed && { opacity: 0.85 }]}>
+      style={({ pressed }) => [styles.card, styles.stat, bp === 'tablet' && { flexBasis: '22%' }, (bp === 'compact' || large) && { flexBasis: '100%' }, pressed && { opacity: 0.85 }]}>
       <T variant="small" muted style={styles.overline}>{label.toUpperCase()}</T>
       <T variant="largeTitle" num style={{ marginTop: space.xs, color: colors.navy }}>{value}</T>
       {line ? (
@@ -465,6 +501,7 @@ export function Hero({ title, subtitle, right }: { title: string; subtitle?: str
   const insets = useSafeAreaInsets();
   const wide = useWide();
   const { lang } = useI18n();
+  const accessory = useHeaderAccessory();
   const [now, setNow] = useState(() => new Date());
   useEffect(() => { const h = setInterval(() => setNow(new Date()), 30_000); return () => clearInterval(h); }, []);
   return (
@@ -475,7 +512,10 @@ export function Hero({ title, subtitle, right }: { title: string; subtitle?: str
           <T variant="secondary" style={{ color: colors.onNavy, fontWeight: '600' }} num>
             {formatDate(now, lang, 'long')} · {formatTime(now, lang)}
           </T>
-          {right}
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.s, flexWrap: 'wrap', marginLeft: 'auto' }}>
+            {right}
+            {accessory ? accessory(true) : null}
+          </View>
         </View>
         <T variant="largeTitle" style={{ color: colors.white, marginTop: space.s }} accessibilityRole="header">{title}</T>
         {subtitle ? <T variant="secondary" style={{ color: colors.onNavy }}>{subtitle}</T> : null}

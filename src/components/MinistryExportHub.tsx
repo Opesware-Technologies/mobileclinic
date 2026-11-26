@@ -33,6 +33,7 @@ import { collectAll } from '../api/apiCommon';
 import { usePatientPickerSource, searchPatientList } from '../api/patientDataSource';
 import { usePharmacyStockSource } from '../api/pharmacyStockSource';
 import { offlineDb } from '../db/offlineSqlEngine.ts';
+import { Dialog } from './ui/dialog.tsx';
 
 interface MinistryExportHubProps {
   language: Language;
@@ -508,14 +509,25 @@ export const MinistryExportHub: React.FC<MinistryExportHubProps> = ({ language }
 
       {/* Modal for Official Printable Report */}
       {showPrintModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/70 backdrop-blur-xs overflow-y-auto">
-          <div className="relative w-full max-w-4xl bg-white text-slate-950 rounded-2xl shadow-sm p-6 sm:p-8 space-y-6 max-h-[90vh] overflow-y-auto font-sans">
-            {/* Modal Controls Bar */}
-            <div className="no-print flex items-center justify-between border-b border-slate-200 pb-3">
-              <span className="text-xs font-bold text-slate-500 uppercase tracking-wider">
-                Official Ministry Print Preview (A4 Standard)
+        <Dialog
+          title="Official Ministry Print Preview (A4 Standard)"
+          subtitle={`RÉPUBLIQUE DU CAMEROUN · MINISTÈRE DE LA SANTÉ PUBLIQUE · ${selectedRegion}`}
+          onClose={() => setShowPrintModal(false)}
+          size="4xl"
+          printable
+          footer={
+            <div className="no-print flex items-center justify-between w-full">
+              <span className="text-xs text-slate-500 font-mono">
+                DHIS2 Compatible Clinical Archival Dossier
               </span>
               <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => setShowPrintModal(false)}
+                  className="px-3.5 py-1.5 rounded-lg border border-slate-200 text-xs font-bold text-slate-600 hover:bg-slate-50 cursor-pointer transition-colors"
+                >
+                  Close
+                </button>
                 <button
                   type="button"
                   onClick={() => window.print()}
@@ -524,15 +536,10 @@ export const MinistryExportHub: React.FC<MinistryExportHubProps> = ({ language }
                   <Printer className="w-3.5 h-3.5" />
                   <span>Print Document</span>
                 </button>
-                <button
-                  type="button"
-                  onClick={() => setShowPrintModal(false)}
-                  className="p-1.5 rounded-lg text-slate-400 hover:text-slate-800 transition cursor-pointer"
-                >
-                  <X className="w-5 h-5" />
-                </button>
               </div>
             </div>
+          }
+        >
 
             {/* Official MINSANTE Report Sheet */}
             <div className="space-y-6 font-serif">
@@ -700,8 +707,7 @@ export const MinistryExportHub: React.FC<MinistryExportHubProps> = ({ language }
                 </div>
               </div>
             </div>
-          </div>
-        </div>
+        </Dialog>
       )}
     </div>
   );

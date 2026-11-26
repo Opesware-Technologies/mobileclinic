@@ -21,7 +21,9 @@ describe('role routing', () => {
     expect(canOpen(['cashier'], 'inbox')).toBe(false);
   });
   it('builds at most five tabs per role', () => {
-    expect(staffTabsFor(['triage_nurse'])).toEqual(['home', 'patients', 'tasks', 'inbox', 'more']);
+    // notifications live behind the header bell; Inbox is the clinical task list (clinician / admin)
+    expect(staffTabsFor(['triage_nurse'])).toEqual(['home', 'patients', 'tasks', 'more']);
+    expect(staffTabsFor(['pharmacist'])).not.toContain('inbox');
     expect(staffTabsFor(['clinician'])).toEqual(['home', 'patients', 'tasks', 'inbox', 'more']);
     for (const r of ['admin', 'pharmacist', 'cashier', 'radiographer'] as const) expect(staffTabsFor([r]).length).toBeLessThanOrEqual(5);
   });

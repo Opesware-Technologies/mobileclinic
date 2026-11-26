@@ -12,7 +12,6 @@ import {
   Download,
   X,
   FileText,
-  HeartPulse,
   Activity,
   Calendar,
   User,
@@ -33,6 +32,12 @@ import {
   Language,
 } from '../types/index.ts';
 import { translations } from '../i18n/translations.ts';
+import {
+  BRAND_EMBLEM_WHITE,
+  BRAND_LOGO_HORIZONTAL,
+  BRAND_NAME,
+  BRAND_SEAL,
+} from '../brand';
 
 interface PatientHistoryPdfModalProps {
   patient: Patient;
@@ -40,6 +45,7 @@ interface PatientHistoryPdfModalProps {
   followUps: FollowUpRecord[];
   language: Language;
   onClose: () => void;
+  onPrinted?: () => void;
 }
 
 export const PatientHistoryPdfModal: React.FC<PatientHistoryPdfModalProps> = ({
@@ -48,6 +54,7 @@ export const PatientHistoryPdfModal: React.FC<PatientHistoryPdfModalProps> = ({
   followUps,
   language,
   onClose,
+  onPrinted,
 }) => {
   const t = translations[language];
   const printContentRef = useRef<HTMLDivElement>(null);
@@ -68,6 +75,7 @@ export const PatientHistoryPdfModal: React.FC<PatientHistoryPdfModalProps> = ({
       console.warn('Native window.print failed or was blocked by sandbox, offering file download fallback.', err);
       handleDownloadHtmlDoc();
     }
+    onPrinted?.();
   };
 
   // Generate a standalone, fully self-contained HTML/PDF-ready document export
@@ -97,7 +105,10 @@ export const PatientHistoryPdfModal: React.FC<PatientHistoryPdfModalProps> = ({
     .diagnosis { font-size: 11pt; font-weight: 700; color: #0d9488; }
     .vitals-strip { background: #f8fafc; padding: 6px 10px; border-radius: 6px; font-family: monospace; font-size: 8.5pt; margin: 6px 0; }
     .rx-box { background: #f0fdfa; border-left: 3px solid #0d9488; padding: 6px 10px; margin-top: 6px; font-size: 8.5pt; }
-    .signature-area { margin-top: 30px; display: flex; justify-content: space-between; border-top: 1px dashed #94a3b8; padding-top: 12px; font-size: 9pt; color: #475569; page-break-inside: avoid; }
+    .signature-area { margin-top: 30px; display: flex; justify-content: space-between; align-items: flex-end; border-top: 1px dashed #94a3b8; padding-top: 12px; font-size: 9pt; color: #475569; page-break-inside: avoid; }
+    .doc-wrap { position: relative; }
+    .emblem-watermark { position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); width: 340px; height: 340px; opacity: 0.045; filter: brightness(0); pointer-events: none; z-index: 0; }
+    .doc-content { position: relative; z-index: 1; }
     @media print {
       body { padding: 0; }
       .no-print { display: none !important; }
@@ -105,8 +116,11 @@ export const PatientHistoryPdfModal: React.FC<PatientHistoryPdfModalProps> = ({
   </style>
 </head>
 <body>
+  <img class="emblem-watermark" src="${window.location.origin}${BRAND_EMBLEM_WHITE}" alt="" />
+  <div class="doc-content">
   <div class="header">
     <div>
+      <img src="${window.location.origin}${BRAND_LOGO_HORIZONTAL}" alt="${BRAND_NAME} IHIS" style="height: 36px; margin-bottom: 6px; display: block;" />
       <h1 class="title">Medicabria Longitudinal Clinical Summary</h1>
       <div class="subtitle">Medicabria · Developed by Opes Health Systems</div>
       <div class="subtitle">Official Patient Encounter History & Field Record · Date: ${todayStr}</div>
@@ -193,10 +207,14 @@ export const PatientHistoryPdfModal: React.FC<PatientHistoryPdfModalProps> = ({
       <div>Attending Medical Officer: __________________________</div>
       <div style="font-size: 8pt; color: #64748b; margin-top: 4px;">Medicabria</div>
     </div>
-    <div style="text-align: right;">
-      <div>Verification Stamp & Signature: __________________________</div>
-      <div style="font-size: 8pt; color: #64748b; margin-top: 4px;">Not a verifiable document: summary printed from this device</div>
+    <div style="text-align: right; display: flex; align-items: center; gap: 12px;">
+      <div>
+        <div>Verification Stamp & Signature: __________________________</div>
+        <div style="font-size: 8pt; color: #64748b; margin-top: 4px;">Not a verifiable document: summary printed from this device</div>
+      </div>
+      <img src="${window.location.origin}${BRAND_SEAL}" alt="${BRAND_NAME} Official Seal" style="width: 56px; height: 56px; object-fit: contain;" />
     </div>
+  </div>
   </div>
 </body>
 </html>`;
@@ -232,14 +250,19 @@ export const PatientHistoryPdfModal: React.FC<PatientHistoryPdfModalProps> = ({
               <FileText className="w-5 h-5" />
             </div>
             <div>
-              <h3 className="text-sm sm:text-base font-bold text-slate-900 flex items-center gap-2">
+              <h3 className="text-sm sm:text-base font-bold text-slate-900 flex items-center gap-2 flex-wrap">
                 <span>{patient.fullName} — Encounter History PDF Summary</span>
                 <span className="text-xs font-mono font-semibold px-2 py-0.5 rounded bg-teal-50 text-teal-700 border border-teal-200">
                   {patient.clinicNumber}
                 </span>
+                <span className="text-xs font-semibold px-2 py-0.5 rounded bg-[#1d4f91]/10 text-[#1d4f91] border border-[#1d4f91]/20">
+                  {language === 'fr' ? 'Aperçu avant impression' : 'Pre-Print Preview'}
+                </span>
               </h3>
               <p className="text-xs text-slate-500">
-                Formatted longitudinal medical report ready for printing, PDF export, or patient transfer
+                {language === 'fr'
+                  ? 'Vérifiez le contenu du résumé de consultation avant d’ouvrir la boîte de dialogue d’impression.'
+                  : 'Verify the formatted encounter summary contents before opening the native print dialog.'}
               </p>
             </div>
           </div>
@@ -247,11 +270,12 @@ export const PatientHistoryPdfModal: React.FC<PatientHistoryPdfModalProps> = ({
           <div className="flex items-center gap-2">
             <button
               type="button"
+              data-testid="quick-view-confirm-print-btn"
               onClick={handlePrint}
               className="flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-teal-600 hover:bg-teal-700 text-white text-xs font-semibold shadow-xs transition-colors cursor-pointer"
             >
               <Printer className="w-4 h-4" />
-              <span>Print / Save as PDF</span>
+              <span>{language === 'fr' ? 'Imprimer / Enregistrer en PDF' : 'Print / Save as PDF'}</span>
             </button>
 
             <button
@@ -278,30 +302,37 @@ export const PatientHistoryPdfModal: React.FC<PatientHistoryPdfModalProps> = ({
         {/* Printable Document Body */}
         <div
           ref={printContentRef}
-          className="flex-1 overflow-y-auto p-6 sm:p-8 space-y-6 text-slate-900 bg-white print:p-0 print:m-0 print:text-black print:bg-white"
+          className="relative flex-1 overflow-y-auto p-6 sm:p-8 text-slate-900 bg-white print:p-0 print:m-0 print:text-black print:bg-white"
         >
+          {/* Official Medicabria IHIS Emblem Watermark */}
+          <div
+            aria-hidden="true"
+            className="pointer-events-none select-none absolute inset-0 flex items-center justify-center overflow-hidden"
+          >
+            <img
+              src={BRAND_EMBLEM_WHITE}
+              alt=""
+              referrerPolicy="no-referrer"
+              className="w-80 h-80 sm:w-96 sm:h-96 object-contain brightness-0 opacity-[0.045]"
+            />
+          </div>
+
+          <div className="relative z-10 space-y-6">
           {/* Document Header */}
-          <div className="border-b-2 border-teal-700 pb-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-            <div className="flex items-start gap-3.5">
-              <div className="w-12 h-12 rounded-xl bg-teal-700 text-white flex items-center justify-center font-bold shrink-0 shadow-xs">
-                <HeartPulse className="w-7 h-7" />
-              </div>
-              <div>
-                <div className="flex items-center gap-2">
-                  <h1 className="text-xl sm:text-2xl font-black tracking-tight text-slate-900 uppercase font-display">
-                    Medicabria
-                  </h1>
-                  <span className="text-xs font-bold px-2 py-0.5 rounded bg-teal-100 text-teal-800">
-                    Opes Health Systems
-                  </span>
-                </div>
-                <p className="text-xs text-slate-600 font-medium mt-0.5">
-                  Medicabria
-                </p>
-                <p className="text-xs text-slate-500">
-                  Comprehensive Longitudinal Patient Encounter & Clinical History Summary
-                </p>
-              </div>
+          <div className="border-b-2 border-[#10345F] pb-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div className="space-y-1.5">
+              <img
+                src={BRAND_LOGO_HORIZONTAL}
+                alt={`${BRAND_NAME} Integrated Healthcare Information System`}
+                referrerPolicy="no-referrer"
+                className="h-9 sm:h-10 w-auto object-contain"
+              />
+              <p className="text-xs text-slate-600 font-medium">
+                Comprehensive Longitudinal Patient Encounter & Clinical History Summary
+              </p>
+              <p className="text-xs text-slate-500">
+                Opes Health Systems
+              </p>
             </div>
 
             <div className="flex items-center gap-3 self-end sm:self-auto shrink-0">
@@ -630,17 +661,26 @@ export const PatientHistoryPdfModal: React.FC<PatientHistoryPdfModalProps> = ({
               </span>
             </div>
 
-            <div className="text-right space-y-1">
-              <div className="inline-block p-2 border border-slate-300 rounded text-center text-xs font-mono text-slate-500">
-                [ CLINICAL FIELD VERIFICATION STAMP ]
+            <div className="flex items-center gap-3 self-end sm:self-auto">
+              <div className="text-right space-y-1">
+                <div className="text-xs font-semibold text-[#10345F]">
+                  Medicabria IHIS Clinical Record
+                </div>
+                <div className="text-xs text-slate-500 font-mono">
+                  Printed from this device; not server-verified
+                </div>
+                <div className="text-xs text-slate-400">
+                  Confidential Medical Document — Clinical Care Continuity Only
+                </div>
               </div>
-              <div className="text-xs text-slate-400 font-mono">
-                Printed from this device; not server-verified
-              </div>
-              <div className="text-xs text-slate-400">
-                Confidential Medical Document — Intended for Clinical Care Continuity Only
-              </div>
+              <img
+                src={BRAND_SEAL}
+                alt={`${BRAND_NAME} Official Institutional Seal`}
+                referrerPolicy="no-referrer"
+                className="w-16 h-16 object-contain shrink-0"
+              />
             </div>
+          </div>
           </div>
         </div>
 

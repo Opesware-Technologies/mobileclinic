@@ -4,10 +4,11 @@ import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import * as Notifications from 'expo-notifications';
 import { Platform } from 'react-native';
-import { ensureNotificationChannels } from '../src/push';
+import { ensureNotificationChannels, pushTarget } from '../src/push';
 import { useEffect, useSyncExternalStore } from 'react';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { applyCapturePolicy } from '../src/auth/privacy';
+import { useClientTelemetry } from '../src/lib/clientTelemetry';
 import { experienceFor } from '../src/auth/roles';
 import { stackOptions } from '../src/ui/nav';
 import { useI18n } from '../src/i18n';
@@ -19,17 +20,20 @@ import { useST } from '../src/shell/strings';
 import { UpdateBanner } from '../src/release/UpdateBanner';
 import { UpdatesProvider } from '../src/release/updates';
 import { useRT } from '../src/release/strings';
+import { dndText } from '../src/emergency/dnd';
 
 SplashScreen.preventAutoHideAsync().catch(() => undefined);
 // Android notification channels (incl. "shifts": sound + high importance; Do Not Disturb respected) exist before the first push arrives.
 ensureNotificationChannels(Notifications as never, Platform.OS).catch(() => undefined);
+
+let handledColdStart: string | null = null;
 
 function Gate() {
   const status = useSessionStatus();
   const { user } = useApp();
   const segments = useSegments();
   const router = useRouter();
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
   const navReady = !!useRootNavigationState()?.key;
   const st = useST().t;
   const rt = useRT().t;
@@ -42,6 +46,8 @@ function Gate() {
   // S-04: screenshots / recording blocked everywhere except the allow-listed routes without patient data
   const top0 = segments[0] as string | undefined;
   useEffect(() => { applyCapturePolicy(ScreenCapture, top0 ? [top0] : []); }, [top0]);
+  // iOS screenshot detection on protected routes, push_opened and ota_applied telemetry (best effort)
+  useClientTelemetry();
 
   useEffect(() => {
     if (status === 'loading' || !navReady) return;
@@ -62,6 +68,22 @@ function Gate() {
     if (exp === 'unsupported' && top !== 'login') router.replace('/login');
   }, [status, user, segments, router, navReady, appCfg.state, endReason, policy.consent, onboarded, audience]);
 
+  // Push: an `emergency.*` data key opens the active emergency broadcasts screen, when tapped and when it arrives in the foreground
+  // (signed-in staff only; the payload carries no patient data and the screen fetches details itself).
+  const staffReady = status === 'signedIn' && navReady && !!user && experienceFor(user.roles) === 'practitioner';
+  useEffect(() => {
+    if (!staffReady || Platform.OS === 'web') return;
+    const go = (data: unknown) => { const to = pushTarget(data); if (to) router.push(to as never); };
+    // cold start from a tap: handled once per notification (not again after every unlock)
+    Notifications.getLastNotificationResponseAsync?.().then((r) => {
+      if (!r || handledColdStart === r.notification.request.identifier) return;
+      handledColdStart = r.notification.request.identifier; go(r.notification.request.content.data);
+    }).catch(() => undefined);
+    const tap = Notifications.addNotificationResponseReceivedListener((r) => go(r.notification.request.content.data));
+    const recv = Notifications.addNotificationReceivedListener((n) => go(n.request.content.data));
+    return () => { tap.remove(); recv.remove(); };
+  }, [staffReady, router]);
+
   return (
     <Stack screenOptions={stackOptions}>
       <Stack.Screen name="index" options={{ headerShown: false }} />
@@ -71,6 +93,7 @@ function Gate() {
       <Stack.Screen name="(patient)" options={{ headerShown: false }} />
       <Stack.Screen name="settings" options={{ title: t('settings') }} />
       <Stack.Screen name="about" options={{ title: t('about') }} />
+      <Stack.Screen name="dnd-access" options={{ title: dndText(lang, 'title') }} />
       <Stack.Screen name="whats-new" options={{ title: rt('whatsNew'), presentation: 'modal' }} />
       <Stack.Screen name="sync" options={{ title: t('sync') }} />
       <Stack.Screen name="verify" options={{ title: t('verifyDocument') }} />

@@ -43861,7 +43861,7 @@
         ],
         "operationId": "createServicePoint",
         "x-opes-product": "clinical-records",
-        "description": "Flag api.outpatient_clinical (default OFF => 404). Creates a service point. Admin only.",
+        "description": "Flag api.outpatient_clinical (default OFF => 404). Creates a service point (code, nameEn, nameFr, active, kind registration|triage|consultation|nursing|laboratory|imaging|pharmacy|cashier|procedure|other, optional). Admin only.",
         "parameters": [
           {
             "$ref": "#/components/parameters/IdempotencyKeyRequired"
@@ -43917,7 +43917,7 @@
         ],
         "operationId": "updateServicePoint",
         "x-opes-product": "clinical-records",
-        "description": "Flag api.outpatient_clinical (default OFF => 404). Updates a service point. Admin only.",
+        "description": "Flag api.outpatient_clinical (default OFF => 404). Updates a service point (names, active, kind; kind omitted = unchanged). Admin only.",
         "parameters": [
           {
             "name": "code",
@@ -44188,7 +44188,7 @@
         ],
         "operationId": "transitionQueueTicket",
         "x-opes-product": "clinical-records",
-        "description": "Flag api.outpatient_clinical (default OFF => 404). action call|serve|route (+ servicePointCode)|exit (+ reason). Read and operate admin|clinician|triage_nurse (placeholders).",
+        "description": "Flag api.outpatient_clinical (default OFF => 404). action call|serve|route (+ servicePointCode, + assignedClinicianId optional: only to a consultation or procedure point, an active staff member of the facility)|exit (+ reason). Read and operate admin|clinician|triage_nurse (placeholders).",
         "parameters": [
           {
             "name": "id",
@@ -89845,7 +89845,7 @@
         ],
         "x-opes-product": "clinical-records",
         "operationId": "getPractitionerDashboard",
-        "description": "Flag api.mobile_practitioner (default OFF => 404). The role check runs before any header, path or body validation. admin|clinician|triage_nurse|pharmacist|lab_technician. Counts only, one tile set per role the caller holds (admin: all). eMAR due = scheduled within the clinic's administration window either side of now, overdue = scheduled before now minus that window; without a configured window both are not_configured. early_warning_alerts is not_available (NEWS2 evaluations are not stored). Facility-scoped; facilityId narrows to one allowed facility.",
+        "description": "Flag api.mobile_practitioner (default OFF => 404). The role check runs before any header, path or body validation. admin|clinician|triage_nurse|pharmacist|lab_technician|radiographer|cashier. Counts only, one tile set per role the caller holds (admin: all), sorted by clinical order with a severity per tile. eMAR due/overdue use the clinic's eMAR window (else not_configured). early_warning_alerts / early_warning_obs_due are live only with the clinic's NEWS2 alert window and escalation levels (else not_configured). Radiographer: urgent/STAT imaging, today's studies, studies awaiting report. Cashier: payment counts only, no clinical field. alerts: the caller's open emergency/urgent items (ids only). 'today' is since 00:00 UTC. Facility-scoped; facilityId narrows to one allowed facility.",
         "parameters": [
           {
             "name": "facilityId",
@@ -90592,6 +90592,231 @@
         "summary": "lookupPatientWristband"
       }
     },
+    "/api/v1/patient-access/health-id-tags": {
+      "get": {
+        "tags": [
+          "mobile_practitioner"
+        ],
+        "x-opes-product": "patient-health-id",
+        "operationId": "listHealthIdTags",
+        "description": "Flag api.mobile_practitioner (default OFF => 404). The role check runs before any header, path or body validation. admin|clinician|triage_nurse. A patient's NFC health ID tags, newest first (tokens are never listed). Facility-scoped.",
+        "parameters": [
+          {
+            "name": "patientId",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "maxLength": 120
+            }
+          },
+          {
+            "$ref": "#/components/parameters/Cursor"
+          },
+          {
+            "$ref": "#/components/parameters/Limit"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Page",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HealthIdTagPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "listHealthIdTags"
+      },
+      "post": {
+        "tags": [
+          "mobile_practitioner"
+        ],
+        "x-opes-product": "patient-health-id",
+        "operationId": "issueHealthIdTag",
+        "description": "Flag api.mobile_practitioner (default OFF => 404). The role check runs before any header, path or body validation. admin|clinician|triage_nurse. 404 when OPES_NFC_TAG_KEY / opes.nfc.enabled is not configured on the server. Issues a signed NFC tag token for the patient and revokes the previous tag; returns the NDEF payload to write (URI or external type opeshealth.net:hid). Idempotency-Key required; audited ISSUE_HEALTH_ID_TAG.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdempotencyKeyRequired"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HealthIdTagIssueRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Issued",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HealthIdTagIssued"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "issueHealthIdTag"
+      }
+    },
+    "/api/v1/patient-access/health-id-tags/resolve": {
+      "post": {
+        "tags": [
+          "mobile_practitioner"
+        ],
+        "x-opes-product": "patient-health-id",
+        "operationId": "resolveHealthIdTag",
+        "description": "Flag api.mobile_practitioner (default OFF => 404). The role check runs before any header, path or body validation. admin|clinician|triage_nurse|pharmacist|lab_technician. 404 when OPES_NFC_TAG_KEY / opes.nfc.enabled is not configured on the server. Verifies the scanned tag (HMAC, constant time) and returns the minimum-necessary patient banner; 409 for a revoked tag (lost / replaced card); 404 for an unknown, expired, forged or other-facility tag. A valid tag not registered here is delegated to the OPES Health Network (outcome network) or answers outcome network_not_configured. Rate limited per user (429); every call audited NFC_RESOLVE.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HealthIdTagResolveRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Resolution",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HealthIdTagResolution"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "429": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "resolveHealthIdTag"
+      }
+    },
+    "/api/v1/patient-access/health-id-tags/{id}/revocation": {
+      "post": {
+        "tags": [
+          "mobile_practitioner"
+        ],
+        "x-opes-product": "patient-health-id",
+        "operationId": "revokeHealthIdTag",
+        "description": "Flag api.mobile_practitioner (default OFF => 404). The role check runs before any header, path or body validation. admin|clinician|triage_nurse. Revokes a tag (lost, damaged, other); the card stops resolving at once. If-Match = tag version (412); 409 when already revoked. Audited REVOKE_HEALTH_ID_TAG.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "maxLength": 64
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HealthIdTagRevokeRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Revoked",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HealthIdTag"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "412": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "revokeHealthIdTag"
+      }
+    },
     "/api/v1/platform/push-devices": {
       "get": {
         "tags": [
@@ -91098,6 +91323,270 @@
           }
         },
         "summary": "listMyFacilities"
+      }
+    },
+    "/api/v1/auth/native/otp/enroll": {
+      "get": {
+        "tags": [
+          "platform"
+        ],
+        "x-opes-product": "platform",
+        "operationId": "getMyNativeTotpEnrollment",
+        "description": "Flag api.mobile_practitioner (default OFF => 404). The role check runs before any header, path or body validation. Every staff login role and patient; the caller's OWN sign-in factors only (actor from the token). Requires opes.native-auth.enabled. Whether an authenticator app is enrolled; when not, a fresh pending secret (5 minutes, kept in memory only).",
+        "responses": {
+          "200": {
+            "description": "Status",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NativeTotpStatus"
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "getMyNativeTotpEnrollment"
+      },
+      "post": {
+        "tags": [
+          "platform"
+        ],
+        "x-opes-product": "platform",
+        "operationId": "confirmMyNativeTotpEnrollment",
+        "description": "Flag api.mobile_practitioner (default OFF => 404). The role check runs before any header, path or body validation. Every staff login role and patient; the caller's OWN sign-in factors only (actor from the token). Requires opes.native-auth.enabled. Confirms the pending secret with a current code; the secret is stored encrypted. 409 when already enrolled. Audited (UPDATE_RBAC).",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NativeTotpConfirm"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Enrolled",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "enrolled": {
+                      "type": "boolean"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "confirmMyNativeTotpEnrollment"
+      }
+    },
+    "/api/v1/auth/native/passkeys/register/options": {
+      "post": {
+        "tags": [
+          "platform"
+        ],
+        "x-opes-product": "platform",
+        "operationId": "createMyPasskeyRegistrationOptions",
+        "description": "Flag api.mobile_practitioner (default OFF => 404). The role check runs before any header, path or body validation. Every staff login role and patient; the caller's OWN sign-in factors only (actor from the token). Requires opes.native-auth.enabled. WebAuthn creation options (discoverable credential, user verification required, attestation none); 422 at the per-user limit.",
+        "responses": {
+          "200": {
+            "description": "Options",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NativePasskeyRegistrationOptions"
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "422": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "createMyPasskeyRegistrationOptions"
+      }
+    },
+    "/api/v1/auth/native/passkeys/register/verify": {
+      "post": {
+        "tags": [
+          "platform"
+        ],
+        "x-opes-product": "platform",
+        "operationId": "registerMyPasskey",
+        "description": "Flag api.mobile_practitioner (default OFF => 404). The role check runs before any header, path or body validation. Every staff login role and patient; the caller's OWN sign-in factors only (actor from the token). Requires opes.native-auth.enabled. Verifies the attestation (webauthn4j; RP ID and app origins from configuration) and stores the public key. registrationId is single use. Audited (UPDATE_RBAC).",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NativePasskeyRegistration"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Registered",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NativePasskey"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "registerMyPasskey"
+      }
+    },
+    "/api/v1/auth/native/passkeys": {
+      "get": {
+        "tags": [
+          "platform"
+        ],
+        "x-opes-product": "platform",
+        "operationId": "listMyPasskeys",
+        "description": "Flag api.mobile_practitioner (default OFF => 404). The role check runs before any header, path or body validation. Every staff login role and patient; the caller's OWN sign-in factors only (actor from the token). Requires opes.native-auth.enabled. Active passkeys, newest first.",
+        "responses": {
+          "200": {
+            "description": "Passkeys",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NativePasskeyList"
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "listMyPasskeys"
+      }
+    },
+    "/api/v1/auth/native/passkeys/{id}/revoke": {
+      "post": {
+        "tags": [
+          "platform"
+        ],
+        "x-opes-product": "platform",
+        "operationId": "revokeMyPasskey",
+        "description": "Flag api.mobile_practitioner (default OFF => 404). The role check runs before any header, path or body validation. Every staff login role and patient; the caller's OWN sign-in factors only (actor from the token). Requires opes.native-auth.enabled. Soft revocation; If-Match = passkey version (412). Audited (UPDATE_RBAC).",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "maxLength": 64
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Revoked",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "status": {
+                      "type": "string",
+                      "enum": [
+                        "revoked"
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "412": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "revokeMyPasskey"
       }
     },
     "/api/v1/patient-access/registrations": {
@@ -92019,6 +92508,593 @@
         "summary": "revokeMyAchievementShare"
       }
     },
+    "/api/v1/outpatient-clinical/news2-alert-settings": {
+      "get": {
+        "tags": [
+          "mobile_practitioner"
+        ],
+        "x-opes-product": "clinical-records",
+        "operationId": "getNews2AlertSetting",
+        "description": "Flag api.mobile_practitioner (default OFF => 404). The role check runs before any header, path or body validation. admin|clinician|triage_nurse. The thresholds are the NEWS2 escalation levels configured in inpatient-acute.",
+        "responses": {
+          "200": {
+            "description": "Setting",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/News2AlertSetting"
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "getNews2AlertSetting"
+      },
+      "put": {
+        "tags": [
+          "mobile_practitioner"
+        ],
+        "x-opes-product": "clinical-records",
+        "operationId": "putNews2AlertSetting",
+        "description": "Flag api.mobile_practitioner (default OFF => 404). The role check runs before any header, path or body validation. admin only. Create without If-Match (or 0); change with If-Match = current version. Audited.",
+        "parameters": [
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/News2AlertSettingRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Saved",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/News2AlertSetting"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "412": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "putNews2AlertSetting"
+      }
+    },
+    "/api/v1/platform/push-alert-settings": {
+      "get": {
+        "tags": [
+          "mobile_practitioner"
+        ],
+        "operationId": "getPushAlertSetting",
+        "description": "Flag api.mobile_practitioner (default OFF => 404). The role check runs before any header, path or body validation. admin only. Includes the Android channel list the app must register.",
+        "responses": {
+          "200": {
+            "description": "Setting",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PushAlertSetting"
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "getPushAlertSetting"
+      },
+      "put": {
+        "tags": [
+          "mobile_practitioner"
+        ],
+        "operationId": "putPushAlertSetting",
+        "description": "Flag api.mobile_practitioner (default OFF => 404). The role check runs before any header, path or body validation. admin only. Create without If-Match (or 0); change with If-Match = current version. Audited.",
+        "parameters": [
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PushAlertSettingRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Saved",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PushAlertSetting"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "412": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "putPushAlertSetting"
+      }
+    },
+    "/api/v1/hospital-operations/emergency-codes": {
+      "get": {
+        "tags": [
+          "hospital_operations"
+        ],
+        "x-opes-product": "resource-scheduling",
+        "operationId": "listEmergencyCodes",
+        "description": "Flag api.hospital_operations (default OFF => 404). The role check runs before any header or body validation. admin|clinician|triage_nurse|pharmacist|lab_technician|radiographer|cashier. The tenant catalogue (nothing is seeded), ordered by code.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Cursor"
+          },
+          {
+            "$ref": "#/components/parameters/Limit"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Page",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmergencyCodePage"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "listEmergencyCodes"
+      },
+      "post": {
+        "tags": [
+          "hospital_operations"
+        ],
+        "x-opes-product": "resource-scheduling",
+        "operationId": "createEmergencyCode",
+        "description": "Flag api.hospital_operations (default OFF => 404). The role check runs before any header or body validation. admin only. Idempotency-Key required; codes are unique per tenant (409). Audited.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdempotencyKeyRequired"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EmergencyCodeRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmergencyCode"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "createEmergencyCode"
+      }
+    },
+    "/api/v1/hospital-operations/emergency-codes/{id}": {
+      "get": {
+        "tags": [
+          "hospital_operations"
+        ],
+        "x-opes-product": "resource-scheduling",
+        "operationId": "getEmergencyCode",
+        "description": "Flag api.hospital_operations (default OFF => 404). The role check runs before any header or body validation. admin|clinician|triage_nurse|pharmacist|lab_technician|radiographer|cashier. ",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "maxLength": 120
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmergencyCode"
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "getEmergencyCode"
+      },
+      "put": {
+        "tags": [
+          "hospital_operations"
+        ],
+        "x-opes-product": "resource-scheduling",
+        "operationId": "replaceEmergencyCode",
+        "description": "Flag api.hospital_operations (default OFF => 404). The role check runs before any header or body validation. admin only. Full replacement; If-Match required (409 on mismatch). Disable to retire a code. Audited.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "maxLength": 120
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EmergencyCodeRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Replaced",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmergencyCode"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "replaceEmergencyCode"
+      }
+    },
+    "/api/v1/hospital-operations/emergency-codes/{id}/broadcasts": {
+      "post": {
+        "tags": [
+          "hospital_operations"
+        ],
+        "x-opes-product": "resource-scheduling",
+        "operationId": "broadcastEmergencyCode",
+        "description": "Flag api.hospital_operations (default OFF => 404). The role check runs before any header or body validation. admin|clinician|triage_nurse|pharmacist|lab_technician|radiographer|cashier. Only the code's trigger roles (403) and only an enabled code (409). Pushes severity emergency (generic key emergency.code_called) to the code's audience roles at the facility. Idempotency-Key required. Audited.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "maxLength": 120
+            }
+          },
+          {
+            "$ref": "#/components/parameters/IdempotencyKeyRequired"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EmergencyCodeBroadcastRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Broadcast",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmergencyCodeBroadcast"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "broadcastEmergencyCode"
+      }
+    },
+    "/api/v1/hospital-operations/emergency-codes/broadcasts/active": {
+      "get": {
+        "tags": [
+          "hospital_operations"
+        ],
+        "x-opes-product": "resource-scheduling",
+        "operationId": "listActiveEmergencyCodeBroadcasts",
+        "description": "Flag api.hospital_operations (default OFF => 404). The role check runs before any header or body validation. admin|clinician|triage_nurse|pharmacist|lab_technician|radiographer|cashier. Active broadcasts in the caller's facilities whose audience includes the caller's role (admin: all); newest first, at most 100.",
+        "parameters": [
+          {
+            "name": "facilityId",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "maxLength": 64
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Active",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmergencyCodeBroadcastList"
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "listActiveEmergencyCodeBroadcasts"
+      }
+    },
+    "/api/v1/hospital-operations/emergency-codes/broadcasts/{broadcastId}/acknowledgements": {
+      "post": {
+        "tags": [
+          "hospital_operations"
+        ],
+        "x-opes-product": "resource-scheduling",
+        "operationId": "acknowledgeEmergencyCodeBroadcast",
+        "description": "Flag api.hospital_operations (default OFF => 404). The role check runs before any header or body validation. admin|clinician|triage_nurse|pharmacist|lab_technician|radiographer|cashier. Audience members only (403); naturally idempotent (a repeat changes nothing). Audited once.",
+        "parameters": [
+          {
+            "name": "broadcastId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "maxLength": 120
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Acknowledged",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmergencyCodeBroadcast"
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "acknowledgeEmergencyCodeBroadcast"
+      }
+    },
+    "/api/v1/hospital-operations/emergency-codes/broadcasts/{broadcastId}/end": {
+      "post": {
+        "tags": [
+          "hospital_operations"
+        ],
+        "x-opes-product": "resource-scheduling",
+        "operationId": "endEmergencyCodeBroadcast",
+        "description": "Flag api.hospital_operations (default OFF => 404). The role check runs before any header or body validation. admin|clinician|triage_nurse|pharmacist|lab_technician|radiographer|cashier. The raiser, a trigger role of the code or an admin; If-Match required. Audited.",
+        "parameters": [
+          {
+            "name": "broadcastId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "maxLength": 120
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Ended",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmergencyCodeBroadcast"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "endEmergencyCodeBroadcast"
+      }
+    },
     "/api/v1/sync/push": {
       "post": {
         "tags": [
@@ -92107,6 +93183,925 @@
           }
         },
         "summary": "syncPull"
+      }
+    },
+    "/api/v1/revenue-cycle/master-catalogue/search": {
+      "get": {
+        "tags": [
+          "revenue_cycle"
+        ],
+        "operationId": "searchMasterCatalogue",
+        "x-opes-product": "billing-payments",
+        "description": "admin, clinician or saas_admin. Typeahead over the platform master catalogue: exact, synonym (brand, local, FR/EN) and fuzzy (trigram) matches with a 0..1 score, best first. q needs 2+ characters; limit at most 50.",
+        "parameters": [
+          {
+            "name": "type",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "drug",
+                "lab_test",
+                "imaging",
+                "service"
+              ]
+            }
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "maxLength": 200
+            }
+          },
+          {
+            "$ref": "#/components/parameters/Cursor"
+          },
+          {
+            "$ref": "#/components/parameters/Limit"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Candidates",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MasterCandidatePage"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "searchMasterCatalogue"
+      }
+    },
+    "/api/v1/revenue-cycle/master-catalogue/match": {
+      "post": {
+        "tags": [
+          "revenue_cycle"
+        ],
+        "operationId": "matchMasterCatalogue",
+        "x-opes-product": "billing-payments",
+        "description": "admin, clinician or saas_admin. Batch reconciliation of free-text rows (at most 500): best candidates with scores and a suggested action link | review | new. Nothing is written.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MasterMatchRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Matches",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MasterMatchResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "matchMasterCatalogue"
+      }
+    },
+    "/api/v1/revenue-cycle/master-catalogue/proposals": {
+      "get": {
+        "tags": [
+          "revenue_cycle"
+        ],
+        "operationId": "listMyMasterProposals",
+        "x-opes-product": "billing-payments",
+        "description": "admin, clinician or saas_admin. This facility's proposals of unmatched items and the platform's decisions (applied to the catalogue on read).",
+        "parameters": [
+          {
+            "name": "status",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "pending",
+                "accepted",
+                "merged",
+                "rejected"
+              ]
+            }
+          },
+          {
+            "$ref": "#/components/parameters/Cursor"
+          },
+          {
+            "$ref": "#/components/parameters/Limit"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Proposals",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MasterProposalPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "listMyMasterProposals"
+      }
+    },
+    "/api/v1/revenue-cycle/catalogue-items/from-master": {
+      "post": {
+        "tags": [
+          "revenue_cycle"
+        ],
+        "operationId": "createCatalogueItemFromMaster",
+        "x-opes-product": "billing-payments",
+        "description": "Admin only; role checked before the body. Adds a catalogue item that REFERENCES a master entry (no retyping). 409 when this facility already has that master item (unique per facility).",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CatalogueFromMasterRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CatalogueItem"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "createCatalogueItemFromMaster"
+      }
+    },
+    "/api/v1/revenue-cycle/catalogue-items/{id}/master-link": {
+      "put": {
+        "tags": [
+          "revenue_cycle"
+        ],
+        "operationId": "linkCatalogueItemToMaster",
+        "x-opes-product": "billing-payments",
+        "description": "Admin only; role checked before the body. Links an existing item to a master entry of the same type. 409 when another item of the facility already references it.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CatalogueMasterLinkRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Linked",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CatalogueItem"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "linkCatalogueItemToMaster"
+      },
+      "delete": {
+        "tags": [
+          "revenue_cycle"
+        ],
+        "operationId": "unlinkCatalogueItemFromMaster",
+        "x-opes-product": "billing-payments",
+        "description": "Admin only; role checked before the body. Removes the link (the item stays, as unmatched).",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Unlinked",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CatalogueItem"
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "unlinkCatalogueItemFromMaster"
+      }
+    },
+    "/api/v1/revenue-cycle/catalogue-items/{id}/master-proposal": {
+      "post": {
+        "tags": [
+          "revenue_cycle"
+        ],
+        "operationId": "proposeCatalogueItemToMaster",
+        "x-opes-product": "billing-payments",
+        "description": "Admin only; role checked before the body. Proposes an unmatched item for the master catalogue (pending review; one open proposal per item).",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CatalogueMasterProposalRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Proposed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MasterProposal"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "proposeCatalogueItemToMaster"
+      }
+    },
+    "/api/v1/revenue-cycle/catalogue-items/master-links/auto": {
+      "post": {
+        "tags": [
+          "revenue_cycle"
+        ],
+        "operationId": "autoLinkCatalogueToMaster",
+        "x-opes-product": "billing-payments",
+        "description": "Admin only; role checked before the body. Matches every unlinked item: high-confidence matches are linked, items without any candidate are proposed, the rest are left for review. dryRun (default true) writes nothing.",
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CatalogueAutoLinkRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CatalogueAutoLinkResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "autoLinkCatalogueToMaster"
+      }
+    },
+    "/api/v1/revenue-cycle/catalogue-items/reconcile-import": {
+      "post": {
+        "tags": [
+          "revenue_cycle"
+        ],
+        "operationId": "reconcileImportCatalogue",
+        "x-opes-product": "billing-payments",
+        "description": "Admin only; role checked before the body. Onboarding import (.xlsx base64 or CSV) reconciled against the master catalogue. dryRun=true: every row with candidates and a suggested action, nothing written. dryRun=false: applies the per-row decisions (unconfirmed review rows become unmatched items + proposals, never a guessed link). Idempotent, all or nothing, audited.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CatalogueReconcileRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CatalogueReconcileResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "reconcileImportCatalogue"
+      }
+    },
+    "/api/v1/platform/control-plane/master-catalogue/items": {
+      "get": {
+        "tags": [
+          "platform"
+        ],
+        "operationId": "listMasterItems",
+        "x-opes-product": "platform",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "description": "platform_admin only; role checked before the body. The master catalogue, filtered by type/status/text.",
+        "parameters": [
+          {
+            "name": "type",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "drug",
+                "lab_test",
+                "imaging",
+                "service"
+              ]
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "active",
+                "deprecated",
+                "merged"
+              ]
+            }
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/Cursor"
+          },
+          {
+            "$ref": "#/components/parameters/Limit"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Items",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MasterItemPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "listMasterItems"
+      },
+      "post": {
+        "tags": [
+          "platform"
+        ],
+        "operationId": "createMasterItem",
+        "x-opes-product": "platform",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "description": "platform_admin only; role checked before the body. Adds an entry. 409 when the normalised identity (name | strength | form) already exists: add a synonym there instead. Versioned and audited.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MasterItemRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MasterItem"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "createMasterItem"
+      }
+    },
+    "/api/v1/platform/control-plane/master-catalogue/items/{id}": {
+      "put": {
+        "tags": [
+          "platform"
+        ],
+        "operationId": "updateMasterItem",
+        "x-opes-product": "platform",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "description": "platform_admin only; role checked before the body. Edits an entry or deprecates it (optimistic version). Never deleted.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MasterItemRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Updated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MasterItem"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "updateMasterItem"
+      }
+    },
+    "/api/v1/platform/control-plane/master-catalogue/items/{id}/merge": {
+      "post": {
+        "tags": [
+          "platform"
+        ],
+        "operationId": "mergeMasterItem",
+        "x-opes-product": "platform",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "description": "platform_admin only; role checked before the body. Folds a duplicate entry into another (its names become synonyms; facility links follow merged-into).",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MasterMergeRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Surviving entry",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MasterItem"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "mergeMasterItem"
+      }
+    },
+    "/api/v1/platform/control-plane/master-catalogue/items/{id}/history": {
+      "get": {
+        "tags": [
+          "platform"
+        ],
+        "operationId": "listMasterItemHistory",
+        "x-opes-product": "platform",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "description": "platform_admin only; role checked before the body. Every version of one entry, oldest first.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/Cursor"
+          },
+          {
+            "$ref": "#/components/parameters/Limit"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Versions",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MasterHistoryPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "listMasterItemHistory"
+      }
+    },
+    "/api/v1/platform/control-plane/master-catalogue/import": {
+      "post": {
+        "tags": [
+          "platform"
+        ],
+        "operationId": "importMasterCatalogue",
+        "x-opes-product": "platform",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "description": "platform_admin only; role checked before the body. CSV or .xlsx. dryRun (default true) counts and reasons; apply is all or nothing. A row matching an existing identity adds its new names as synonyms (never a duplicate).",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MasterImportRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MasterImportResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "importMasterCatalogue"
+      }
+    },
+    "/api/v1/platform/control-plane/master-catalogue/proposals": {
+      "get": {
+        "tags": [
+          "platform"
+        ],
+        "operationId": "listMasterProposals",
+        "x-opes-product": "platform",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "description": "platform_admin only; role checked before the body. Facility proposals of unmatched items, every tenant.",
+        "parameters": [
+          {
+            "name": "status",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "pending",
+                "accepted",
+                "merged",
+                "rejected"
+              ]
+            }
+          },
+          {
+            "$ref": "#/components/parameters/Cursor"
+          },
+          {
+            "$ref": "#/components/parameters/Limit"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Proposals",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MasterProposalPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "listMasterProposals"
+      }
+    },
+    "/api/v1/platform/control-plane/master-catalogue/proposals/{id}/decision": {
+      "post": {
+        "tags": [
+          "platform"
+        ],
+        "operationId": "decideMasterProposal",
+        "x-opes-product": "platform",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "description": "platform_admin only; role checked before the body. accept (creates the entry, or reuses an identical one), merge (into masterItemId; the name becomes a synonym) or reject (note required). The facility's item is linked on its next read.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MasterDecisionRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Decided",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MasterProposal"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "decideMasterProposal"
       }
     },
     "/api/v1/platform/api-flags": {
@@ -106744,6 +108739,27 @@
           "version": {
             "type": "integer",
             "format": "int64"
+          },
+          "masterItemId": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "platform master catalogue entry this item references"
+          },
+          "masterStatus": {
+            "type": "string",
+            "enum": [
+              "linked",
+              "unmatched",
+              "pending_review"
+            ]
+          },
+          "masterName": {
+            "type": [
+              "string",
+              "null"
+            ]
           }
         }
       },
@@ -115590,6 +117606,22 @@
             "items": {
               "type": "string"
             }
+          },
+          "facilityPublicCodes": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "description": "Public facility IDs aligned with facilityIds"
+            }
+          },
+          "publicCode": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "pattern": "^(PHA|HOS|CLI|LAB|IMG)-[A-Z]{2}-[0-9A-HJKMNP-TV-Z]{4,9}$",
+            "maxLength": 16,
+            "description": "Public ID of the first facility"
           }
         }
       },
@@ -151570,7 +153602,9 @@
         "required": [
           "key",
           "role",
-          "status"
+          "status",
+          "order",
+          "severity"
         ],
         "properties": {
           "key": {
@@ -151589,7 +153623,17 @@
               "lab_orders_pending",
               "lab_orders_in_progress",
               "lab_orders_stat_open",
-              "worklist_lab_open"
+              "worklist_lab_open",
+              "early_warning_obs_due",
+              "worklist_imaging_urgent",
+              "imaging_studies_today",
+              "imaging_reports_pending",
+              "worklist_imaging_open",
+              "payment_collections_pending",
+              "payment_collections_failed_today",
+              "worklist_cashier_open",
+              "payments_today_count",
+              "payments_today_amount"
             ]
           },
           "role": {
@@ -151598,7 +153642,9 @@
               "triage_nurse",
               "clinician",
               "pharmacist",
-              "lab_technician"
+              "lab_technician",
+              "radiographer",
+              "cashier"
             ]
           },
           "count": {
@@ -151622,6 +153668,19 @@
               "string",
               "null"
             ]
+          },
+          "order": {
+            "type": "integer",
+            "description": "Clinical sort position, lower first"
+          },
+          "severity": {
+            "type": "string",
+            "enum": [
+              "emergency",
+              "urgent",
+              "important",
+              "routine"
+            ]
           }
         }
       },
@@ -151630,7 +153689,8 @@
         "required": [
           "generatedAt",
           "roles",
-          "tiles"
+          "tiles",
+          "alerts"
         ],
         "properties": {
           "generatedAt": {
@@ -151651,7 +153711,9 @@
                 "triage_nurse",
                 "clinician",
                 "pharmacist",
-                "lab_technician"
+                "lab_technician",
+                "radiographer",
+                "cashier"
               ]
             }
           },
@@ -151666,6 +153728,12 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/PractitionerDashboardTile"
+            }
+          },
+          "alerts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PractitionerAlert"
             }
           }
         }
@@ -152049,7 +154117,8 @@
                   "acknowledged",
                   "escalated",
                   "pending",
-                  "not_configured"
+                  "not_configured",
+                  "owner_realerted"
                 ]
               },
               "dueAt": {
@@ -152080,8 +154149,11 @@
                   "type": "integer",
                   "enum": [
                     0,
-                    1
-                  ]
+                    1,
+                    2,
+                    3
+                  ],
+                  "description": "0 cover routing, 1 next level, 2 charge person, 3 owner re-alert"
                 },
                 "recipient": {
                   "type": "string"
@@ -152099,7 +154171,6 @@
         "type": "object",
         "required": [
           "criticalAckMinutes",
-          "escalateToActor",
           "active"
         ],
         "properties": {
@@ -152110,11 +154181,54 @@
             "description": "Clinic policy (verification required); no default is shipped"
           },
           "escalateToActor": {
-            "type": "string",
-            "maxLength": 120
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 120,
+            "description": "Next-level recipient; required unless escalateToRole is set"
           },
           "active": {
             "type": "boolean"
+          },
+          "escalateToRole": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "clinician",
+              "triage_nurse",
+              "admin",
+              null
+            ],
+            "description": "On-call holders of this role at the result's facility"
+          },
+          "nextLevelDelayMinutes": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 0,
+            "maximum": 10080,
+            "description": "Minutes after the owner re-alert before the next level; null = 0 (verification required)"
+          },
+          "chargeActor": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 120,
+            "description": "Optional last level"
+          },
+          "chargeDelayMinutes": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 1,
+            "maximum": 10080,
+            "description": "Minutes after criticalAckMinutes; required with chargeActor, > nextLevelDelayMinutes"
           }
         }
       },
@@ -152169,6 +154283,30 @@
               "null"
             ],
             "format": "int64"
+          },
+          "escalateToRole": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "nextLevelDelayMinutes": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "chargeActor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "chargeDelayMinutes": {
+            "type": [
+              "integer",
+              "null"
+            ]
           }
         }
       },
@@ -152457,6 +154595,291 @@
           }
         }
       },
+      "HealthIdTag": {
+        "type": "object",
+        "required": [
+          "id",
+          "patientId",
+          "keyId",
+          "issuedBy",
+          "issuedAt",
+          "active",
+          "version"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "patientId": {
+            "type": "string"
+          },
+          "facilityId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "keyId": {
+            "type": "string",
+            "description": "Signing key id (rotation)"
+          },
+          "issuedBy": {
+            "type": "string"
+          },
+          "issuedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "expiresAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "active": {
+            "type": "boolean"
+          },
+          "revokedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "revokedBy": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "revokeReason": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "lost",
+              "damaged",
+              "replaced",
+              "other",
+              null
+            ]
+          },
+          "version": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "HealthIdTagNdef": {
+        "type": "object",
+        "required": [
+          "externalType",
+          "token"
+        ],
+        "properties": {
+          "uri": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "NDEF URI record https://<domain>/h/<token>; null when opes.nfc.uri-base is not set"
+          },
+          "externalType": {
+            "type": "string",
+            "enum": [
+              "opeshealth.net:hid"
+            ],
+            "description": "NDEF external type; payload = token"
+          },
+          "token": {
+            "type": "string",
+            "pattern": "^v1\\.[A-Za-z0-9_-]{22}\\.[a-z0-9]{1,16}\\.[A-Za-z0-9_-]{22}$",
+            "description": "Opaque signed identifier v1.<healthIdRef>.<keyId>.<sig>; write it, never log it"
+          }
+        }
+      },
+      "HealthIdTagIssued": {
+        "type": "object",
+        "required": [
+          "tag",
+          "ndef"
+        ],
+        "properties": {
+          "tag": {
+            "$ref": "#/components/schemas/HealthIdTag"
+          },
+          "ndef": {
+            "$ref": "#/components/schemas/HealthIdTagNdef"
+          }
+        }
+      },
+      "HealthIdTagIssueRequest": {
+        "type": "object",
+        "required": [
+          "patientId"
+        ],
+        "properties": {
+          "patientId": {
+            "type": "string",
+            "maxLength": 120
+          }
+        }
+      },
+      "HealthIdTagResolveRequest": {
+        "type": "object",
+        "required": [
+          "payload"
+        ],
+        "properties": {
+          "payload": {
+            "type": "string",
+            "maxLength": 300,
+            "description": "The scanned NDEF URI or token"
+          },
+          "purposeOfUse": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "treatment",
+              "emergency",
+              null
+            ],
+            "description": "Default treatment; carried to the OPES Health Network"
+          }
+        }
+      },
+      "NetworkPatientSummary": {
+        "type": "object",
+        "required": [
+          "networkPatientId"
+        ],
+        "properties": {
+          "networkPatientId": {
+            "type": "string"
+          },
+          "displayName": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "ageYears": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "sex": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "homeFacilityName": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "allergyFlags": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "HealthIdTagResolution": {
+        "type": "object",
+        "required": [
+          "outcome"
+        ],
+        "properties": {
+          "outcome": {
+            "type": "string",
+            "enum": [
+              "local",
+              "network",
+              "network_not_configured"
+            ]
+          },
+          "tag": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/HealthIdTag"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "banner": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/PatientBanner"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "network": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/NetworkPatientSummary"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Shown, never stored (import is a TODO)"
+          }
+        }
+      },
+      "HealthIdTagRevokeRequest": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "lost",
+              "damaged",
+              "other",
+              null
+            ]
+          }
+        }
+      },
+      "HealthIdTagPage": {
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/HealthIdTag"
+            }
+          },
+          "nextCursor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
       "PushDeviceRequest": {
         "type": "object",
         "required": [
@@ -152659,6 +155082,16 @@
           "version": {
             "type": "integer",
             "format": "int64"
+          },
+          "severity": {
+            "type": "string",
+            "enum": [
+              "emergency",
+              "urgent",
+              "important",
+              "routine"
+            ],
+            "description": "Alerting-standard severity of the message key"
           }
         }
       },
@@ -152848,6 +155281,15 @@
           },
           "name": {
             "type": "string"
+          },
+          "publicCode": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "pattern": "^(PHA|HOS|CLI|LAB|IMG)-[A-Z]{2}-[0-9A-HJKMNP-TV-Z]{4,9}$",
+            "maxLength": 16,
+            "description": "Public facility ID <TYPE>-<CC>-<CODE> (e.g. PHA-CM-1HSMN4); generated by the server, immutable"
           }
         }
       },
@@ -152862,6 +155304,178 @@
             "items": {
               "$ref": "#/components/schemas/MyFacility"
             }
+          }
+        }
+      },
+      "NativeTotpEnrollment": {
+        "type": "object",
+        "required": [
+          "enrollmentId",
+          "secret",
+          "otpauthUri",
+          "digits",
+          "period",
+          "algorithm"
+        ],
+        "properties": {
+          "enrollmentId": {
+            "type": "string"
+          },
+          "secret": {
+            "type": "string",
+            "description": "base32 secret for manual entry"
+          },
+          "otpauthUri": {
+            "type": "string",
+            "description": "otpauth:// URI for the QR code"
+          },
+          "digits": {
+            "type": "integer"
+          },
+          "period": {
+            "type": "integer"
+          },
+          "algorithm": {
+            "type": "string"
+          }
+        }
+      },
+      "NativeTotpStatus": {
+        "type": "object",
+        "required": [
+          "enrolled",
+          "keycloakOtp"
+        ],
+        "properties": {
+          "enrolled": {
+            "type": "boolean"
+          },
+          "keycloakOtp": {
+            "type": "boolean"
+          },
+          "enrollment": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/NativeTotpEnrollment"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        }
+      },
+      "NativeTotpConfirm": {
+        "type": "object",
+        "required": [
+          "enrollmentId",
+          "code"
+        ],
+        "properties": {
+          "enrollmentId": {
+            "type": "string",
+            "maxLength": 64
+          },
+          "code": {
+            "type": "string",
+            "pattern": "^[0-9]{6}$"
+          }
+        }
+      },
+      "NativePasskey": {
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "createdAt",
+          "transports",
+          "version"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "lastUsedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "transports": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "version": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "NativePasskeyList": {
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/NativePasskey"
+            }
+          }
+        }
+      },
+      "NativePasskeyRegistrationOptions": {
+        "type": "object",
+        "required": [
+          "registrationId",
+          "expiresIn",
+          "publicKey"
+        ],
+        "properties": {
+          "registrationId": {
+            "type": "string"
+          },
+          "expiresIn": {
+            "type": "integer"
+          },
+          "publicKey": {
+            "type": "object",
+            "description": "WebAuthn PublicKeyCredentialCreationOptions (JSON, binary fields base64url)"
+          }
+        }
+      },
+      "NativePasskeyRegistration": {
+        "type": "object",
+        "required": [
+          "registrationId",
+          "name",
+          "credential"
+        ],
+        "properties": {
+          "registrationId": {
+            "type": "string",
+            "maxLength": 64
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64
+          },
+          "credential": {
+            "type": "object",
+            "description": "WebAuthn RegistrationResponseJSON: id, rawId, type, response{clientDataJSON, attestationObject, transports}"
           }
         }
       },
@@ -153773,6 +156387,575 @@
           }
         }
       },
+      "PractitionerAlert": {
+        "type": "object",
+        "required": [
+          "kind",
+          "severity",
+          "refType",
+          "refId"
+        ],
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "emergency_code",
+              "critical_result_unacknowledged",
+              "news2_escalation"
+            ]
+          },
+          "severity": {
+            "type": "string",
+            "enum": [
+              "emergency",
+              "urgent",
+              "important",
+              "routine"
+            ]
+          },
+          "refType": {
+            "type": "string"
+          },
+          "refId": {
+            "type": "string"
+          },
+          "facilityId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          }
+        }
+      },
+      "News2AlertSettingRequest": {
+        "type": "object",
+        "required": [
+          "alertWindowMinutes"
+        ],
+        "properties": {
+          "alertWindowMinutes": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 10080,
+            "description": "How long a NEWS2 escalation stays open (clinic policy, verification required; no default)"
+          },
+          "observationIntervalMinutes": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 1,
+            "maximum": 10080,
+            "description": "Observation due interval (clinic policy); null = obs-due tile not configured"
+          }
+        }
+      },
+      "News2AlertSetting": {
+        "type": "object",
+        "required": [
+          "status",
+          "escalationTriggers"
+        ],
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "not_configured",
+              "configured"
+            ]
+          },
+          "alertWindowMinutes": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "observationIntervalMinutes": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "updatedBy": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "updatedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "version": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64"
+          },
+          "escalationTriggers": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "LOW",
+                "RED_SINGLE_PARAMETER",
+                "MEDIUM",
+                "HIGH"
+              ]
+            }
+          }
+        }
+      },
+      "PushAlertChannel": {
+        "type": "object",
+        "required": [
+          "id",
+          "severity",
+          "importance",
+          "bypassDnd",
+          "nameEn",
+          "nameFr"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "severity": {
+            "type": "string",
+            "enum": [
+              "emergency",
+              "urgent",
+              "important",
+              "routine"
+            ]
+          },
+          "importance": {
+            "type": "string",
+            "enum": [
+              "MAX",
+              "HIGH",
+              "DEFAULT"
+            ]
+          },
+          "sound": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "bypassDnd": {
+            "type": "boolean"
+          },
+          "nameEn": {
+            "type": "string"
+          },
+          "nameFr": {
+            "type": "string"
+          }
+        }
+      },
+      "PushAlertSettingRequest": {
+        "type": "object",
+        "required": [
+          "iosCriticalAlerts"
+        ],
+        "properties": {
+          "iosCriticalAlerts": {
+            "type": "boolean"
+          }
+        }
+      },
+      "PushAlertSetting": {
+        "type": "object",
+        "required": [
+          "status",
+          "androidChannels"
+        ],
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "not_configured",
+              "configured"
+            ]
+          },
+          "iosCriticalAlerts": {
+            "type": [
+              "boolean",
+              "null"
+            ],
+            "description": "EMERGENCY pushes use the iOS critical level only when true AND the build has the critical-alerts entitlement"
+          },
+          "updatedBy": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "updatedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "version": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64"
+          },
+          "androidChannels": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PushAlertChannel"
+            }
+          }
+        }
+      },
+      "EmergencyCodeRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "code",
+          "labelEn",
+          "labelFr",
+          "colourToken",
+          "severity",
+          "audienceRoles"
+        ],
+        "properties": {
+          "code": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{1,40}$"
+          },
+          "labelEn": {
+            "type": "string",
+            "maxLength": 120
+          },
+          "labelFr": {
+            "type": "string",
+            "maxLength": 120
+          },
+          "colourToken": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_.-]{0,39}$"
+          },
+          "severity": {
+            "type": "string",
+            "enum": [
+              "emergency",
+              "urgent",
+              "important",
+              "routine"
+            ]
+          },
+          "audienceRoles": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "admin",
+                "clinician",
+                "triage_nurse",
+                "pharmacist",
+                "lab_technician",
+                "radiographer",
+                "cashier"
+              ]
+            }
+          },
+          "triggerRoles": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "type": "string",
+              "enum": [
+                "admin",
+                "clinician",
+                "triage_nurse",
+                "pharmacist",
+                "lab_technician",
+                "radiographer",
+                "cashier"
+              ]
+            },
+            "description": "Default admin, clinician, triage_nurse"
+          },
+          "responseEn": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 1000
+          },
+          "responseFr": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 1000
+          },
+          "enabled": {
+            "type": [
+              "boolean",
+              "null"
+            ],
+            "description": "Default false"
+          }
+        }
+      },
+      "EmergencyCode": {
+        "type": "object",
+        "required": [
+          "id",
+          "code",
+          "labelEn",
+          "labelFr",
+          "colourToken",
+          "severity",
+          "audienceRoles",
+          "triggerRoles",
+          "enabled",
+          "version"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "code": {
+            "type": "string"
+          },
+          "labelEn": {
+            "type": "string"
+          },
+          "labelFr": {
+            "type": "string"
+          },
+          "colourToken": {
+            "type": "string"
+          },
+          "severity": {
+            "type": "string",
+            "enum": [
+              "emergency",
+              "urgent",
+              "important",
+              "routine"
+            ]
+          },
+          "audienceRoles": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "triggerRoles": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "responseEn": {
+            "type": "string"
+          },
+          "responseFr": {
+            "type": "string"
+          },
+          "enabled": {
+            "type": "boolean"
+          },
+          "createdBy": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updatedBy": {
+            "type": "string"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "version": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "EmergencyCodePage": {
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/EmergencyCode"
+            }
+          },
+          "nextCursor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "EmergencyCodeBroadcastRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "facilityId",
+          "locationText"
+        ],
+        "properties": {
+          "facilityId": {
+            "type": "string",
+            "maxLength": 64
+          },
+          "locationText": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200,
+            "description": "A place only; never patient details. Any other field is refused (400)."
+          }
+        }
+      },
+      "EmergencyCodeBroadcast": {
+        "type": "object",
+        "required": [
+          "id",
+          "codeId",
+          "code",
+          "labelEn",
+          "labelFr",
+          "colourToken",
+          "severity",
+          "facilityId",
+          "locationText",
+          "raisedBy",
+          "raisedAt",
+          "recipients",
+          "status",
+          "acknowledgements",
+          "acknowledgedByMe",
+          "version"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "codeId": {
+            "type": "string"
+          },
+          "code": {
+            "type": "string"
+          },
+          "labelEn": {
+            "type": "string"
+          },
+          "labelFr": {
+            "type": "string"
+          },
+          "colourToken": {
+            "type": "string"
+          },
+          "severity": {
+            "type": "string",
+            "enum": [
+              "emergency",
+              "urgent",
+              "important",
+              "routine"
+            ]
+          },
+          "responseEn": {
+            "type": "string"
+          },
+          "responseFr": {
+            "type": "string"
+          },
+          "facilityId": {
+            "type": "string"
+          },
+          "locationText": {
+            "type": "string"
+          },
+          "raisedBy": {
+            "type": "string"
+          },
+          "raisedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "recipients": {
+            "type": "integer"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "active",
+              "ended"
+            ]
+          },
+          "endedBy": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "endedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "acknowledgements": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "acknowledgedByMe": {
+            "type": "boolean"
+          },
+          "version": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "EmergencyCodeBroadcastList": {
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/EmergencyCodeBroadcast"
+            }
+          }
+        }
+      },
       "SyncChange": {
         "type": "object",
         "required": [
@@ -153847,6 +157030,936 @@
               "string",
               "null"
             ]
+          }
+        }
+      },
+      "MasterItem": {
+        "type": "object",
+        "required": [
+          "id",
+          "type",
+          "name",
+          "synonyms",
+          "status",
+          "version"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "drug",
+              "lab_test",
+              "imaging",
+              "service"
+            ]
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 300
+          },
+          "strength": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "drug, e.g. 500 mg"
+          },
+          "form": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "drug, e.g. tablet"
+          },
+          "route": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "atcCode": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "loincCode": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "specimen": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "unit": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "referenceRange": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "modality": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "bodyPart": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "category": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "synonyms": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "description": "brand, local or FR/EN name"
+            }
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "active",
+              "deprecated",
+              "merged"
+            ]
+          },
+          "mergedInto": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "version": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "MasterItemRequest": {
+        "type": "object",
+        "required": [
+          "type",
+          "name"
+        ],
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "drug",
+              "lab_test",
+              "imaging",
+              "service"
+            ]
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 300
+          },
+          "strength": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "drug, e.g. 500 mg"
+          },
+          "form": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "drug, e.g. tablet"
+          },
+          "route": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "atcCode": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "loincCode": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "specimen": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "unit": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "referenceRange": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "modality": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "bodyPart": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "category": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "synonyms": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "description": "brand, local or FR/EN name"
+            }
+          },
+          "version": {
+            "type": "integer",
+            "format": "int64",
+            "description": "required on update"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "active",
+              "deprecated"
+            ],
+            "description": "update only"
+          }
+        }
+      },
+      "MasterItemPage": {
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MasterItem"
+            }
+          },
+          "nextCursor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "MasterCandidate": {
+        "type": "object",
+        "required": [
+          "item",
+          "score",
+          "matchedOn",
+          "matchedText"
+        ],
+        "properties": {
+          "item": {
+            "$ref": "#/components/schemas/MasterItem"
+          },
+          "score": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+          },
+          "matchedOn": {
+            "type": "string",
+            "enum": [
+              "exact",
+              "synonym",
+              "fuzzy"
+            ]
+          },
+          "matchedText": {
+            "type": "string"
+          }
+        }
+      },
+      "MasterCandidatePage": {
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MasterCandidate"
+            }
+          },
+          "nextCursor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "MasterMatchRequest": {
+        "type": "object",
+        "required": [
+          "rows"
+        ],
+        "properties": {
+          "rows": {
+            "type": "array",
+            "maxItems": 500,
+            "items": {
+              "type": "object",
+              "required": [
+                "type",
+                "name"
+              ],
+              "properties": {
+                "type": {
+                  "type": "string",
+                  "enum": [
+                    "drug",
+                    "lab_test",
+                    "imaging",
+                    "service",
+                    "medication"
+                  ]
+                },
+                "name": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 300
+                }
+              }
+            }
+          }
+        }
+      },
+      "MasterMatchResponse": {
+        "type": "object",
+        "required": [
+          "results"
+        ],
+        "properties": {
+          "results": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "row",
+                "type",
+                "name",
+                "action",
+                "candidates"
+              ],
+              "properties": {
+                "row": {
+                  "type": "integer"
+                },
+                "type": {
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "normalized": {
+                  "type": "string"
+                },
+                "action": {
+                  "type": "string",
+                  "enum": [
+                    "link",
+                    "review",
+                    "new"
+                  ],
+                  "description": "link: best >= 0.92 and 0.03 ahead of the next; review: >= 0.60; new otherwise"
+                },
+                "candidates": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/MasterCandidate"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "MasterProposal": {
+        "type": "object",
+        "required": [
+          "id",
+          "tenantId",
+          "type",
+          "proposedName",
+          "status",
+          "createdAt",
+          "createdBy"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "tenantId": {
+            "type": "string"
+          },
+          "catalogueItemId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "drug",
+              "lab_test",
+              "imaging",
+              "service"
+            ]
+          },
+          "proposedName": {
+            "type": "string"
+          },
+          "detail": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "pending",
+              "accepted",
+              "merged",
+              "rejected"
+            ]
+          },
+          "masterItemId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "createdBy": {
+            "type": "string"
+          },
+          "decidedBy": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "decidedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "note": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "MasterProposalPage": {
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MasterProposal"
+            }
+          },
+          "nextCursor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "MasterHistoryPage": {
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "id",
+                "version",
+                "action",
+                "actor",
+                "at",
+                "snapshot"
+              ],
+              "properties": {
+                "id": {
+                  "type": "integer",
+                  "format": "int64"
+                },
+                "version": {
+                  "type": "integer",
+                  "format": "int64"
+                },
+                "action": {
+                  "type": "string"
+                },
+                "actor": {
+                  "type": "string"
+                },
+                "at": {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                "snapshot": {
+                  "type": "string",
+                  "description": "JSON snapshot"
+                }
+              }
+            }
+          },
+          "nextCursor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "MasterImportRequest": {
+        "type": "object",
+        "properties": {
+          "csv": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "header type,name[,strength,form,route,atc,loinc,specimen,unit,referenceRange,modality,bodyPart,category,synonyms(|-separated)]"
+          },
+          "xlsxBase64": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "first worksheet, same columns; at most 2.5 MB"
+          },
+          "dryRun": {
+            "type": "boolean",
+            "default": true
+          }
+        }
+      },
+      "MasterImportResult": {
+        "type": "object",
+        "required": [
+          "dryRun",
+          "created",
+          "synonymsAdded",
+          "duplicates",
+          "rejected",
+          "rejects"
+        ],
+        "properties": {
+          "dryRun": {
+            "type": "boolean"
+          },
+          "created": {
+            "type": "integer"
+          },
+          "synonymsAdded": {
+            "type": "integer"
+          },
+          "duplicates": {
+            "type": "integer"
+          },
+          "rejected": {
+            "type": "integer"
+          },
+          "rejects": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "row",
+                "reason"
+              ],
+              "properties": {
+                "row": {
+                  "type": "integer"
+                },
+                "reason": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      },
+      "MasterDecisionRequest": {
+        "type": "object",
+        "required": [
+          "action"
+        ],
+        "properties": {
+          "action": {
+            "type": "string",
+            "enum": [
+              "accept",
+              "merge",
+              "reject"
+            ]
+          },
+          "masterItemId": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "merge target"
+          },
+          "item": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MasterItemRequest"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "note": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 300,
+            "description": "required to reject"
+          }
+        }
+      },
+      "MasterMergeRequest": {
+        "type": "object",
+        "required": [
+          "intoId"
+        ],
+        "properties": {
+          "intoId": {
+            "type": "string"
+          }
+        }
+      },
+      "CatalogueFromMasterRequest": {
+        "type": "object",
+        "required": [
+          "masterItemId"
+        ],
+        "properties": {
+          "masterItemId": {
+            "type": "string"
+          },
+          "code": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "generated from the name when absent"
+          },
+          "tariffCode": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "CatalogueMasterLinkRequest": {
+        "type": "object",
+        "required": [
+          "masterItemId"
+        ],
+        "properties": {
+          "masterItemId": {
+            "type": "string"
+          }
+        }
+      },
+      "CatalogueMasterProposalRequest": {
+        "type": "object",
+        "properties": {
+          "note": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 500
+          }
+        }
+      },
+      "CatalogueAutoLinkRequest": {
+        "type": "object",
+        "properties": {
+          "dryRun": {
+            "type": "boolean",
+            "default": true
+          }
+        }
+      },
+      "CatalogueAutoLinkResult": {
+        "type": "object",
+        "required": [
+          "dryRun",
+          "linked",
+          "proposed",
+          "review",
+          "unchanged"
+        ],
+        "properties": {
+          "dryRun": {
+            "type": "boolean"
+          },
+          "linked": {
+            "type": "integer"
+          },
+          "proposed": {
+            "type": "integer"
+          },
+          "review": {
+            "type": "integer"
+          },
+          "unchanged": {
+            "type": "integer"
+          }
+        }
+      },
+      "CatalogueReconcileRequest": {
+        "type": "object",
+        "properties": {
+          "fileName": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "csv": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "header kind,name[,code,tariffCode,active]"
+          },
+          "xlsxBase64": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "first worksheet; at most 2.5 MB / 2000 rows"
+          },
+          "dryRun": {
+            "type": "boolean",
+            "default": true
+          },
+          "decisions": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "row",
+                "action"
+              ],
+              "properties": {
+                "row": {
+                  "type": "integer",
+                  "description": "1-based data row"
+                },
+                "action": {
+                  "type": "string",
+                  "enum": [
+                    "link",
+                    "new",
+                    "skip"
+                  ]
+                },
+                "masterItemId": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      },
+      "CatalogueReconcileResult": {
+        "type": "object",
+        "required": [
+          "dryRun",
+          "rows",
+          "created",
+          "linked",
+          "proposed",
+          "skipped",
+          "rejected"
+        ],
+        "properties": {
+          "dryRun": {
+            "type": "boolean"
+          },
+          "rows": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "row",
+                "action",
+                "candidates",
+                "status"
+              ],
+              "properties": {
+                "row": {
+                  "type": "integer"
+                },
+                "kind": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "code": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "name": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "tariffCode": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "action": {
+                  "type": "string",
+                  "enum": [
+                    "link",
+                    "review",
+                    "new",
+                    "skip"
+                  ]
+                },
+                "masterItemId": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "candidates": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/MasterCandidate"
+                  }
+                },
+                "existingItemId": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "status": {
+                  "type": "string",
+                  "enum": [
+                    "create",
+                    "link_existing",
+                    "unchanged",
+                    "duplicate",
+                    "rejected"
+                  ]
+                },
+                "reason": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                }
+              }
+            }
+          },
+          "created": {
+            "type": "integer"
+          },
+          "linked": {
+            "type": "integer"
+          },
+          "proposed": {
+            "type": "integer"
+          },
+          "skipped": {
+            "type": "integer"
+          },
+          "rejected": {
+            "type": "integer"
           }
         }
       },

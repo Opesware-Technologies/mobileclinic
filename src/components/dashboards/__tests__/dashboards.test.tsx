@@ -107,7 +107,10 @@ describe('dashboard behaviour', () => {
     installApi([], 'data');
     const tabs: string[] = [];
     render(<NurseDashboard language="en" onNavigate={(t) => tabs.push(t)} />);
-    expect(within(await screen.findByTestId('w-vitals')).getByText('Not available yet')).toBeInTheDocument();
+    // Offline, the eMAR widget says honestly that it needs the eMAR module (no guessed doses), and shows no error.
+    const meds = await screen.findByTestId('w-meds');
+    expect(within(meds).queryByRole('alert')).toBeNull();
+    expect(within(meds).getByText('Available when the eMAR module is on.')).toBeInTheDocument();
     fireEvent.click(within(screen.getByTestId('w-triage')).getByText('Open'));
     expect(tabs).toEqual(['triage']);
   });

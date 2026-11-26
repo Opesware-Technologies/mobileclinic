@@ -35,6 +35,9 @@ public class PatientService {
     /** Cross-module summary: the read roles plus the internal {@code system} identity of the workflow consumers (a JWT can never carry it: unknown roles are dropped). */
     public static final Set<String> SUMMARY_ROLES = Set.of("admin", "clinician", "saas_admin", "system", "triage_nurse", "pharmacist");   // D760: the desk roles that check in / dispense need the narrow patient summary (no patient route is opened)
     public static final Set<String> WRITE_ROLES = Set.of("admin", "clinician");
+    /** Nurse audit (X5): the triage nurse finds a patient (GET /patients, GET /patients/{id}) and registers a walk-in at triage (POST /patients); update, archive and merge stay WRITE_ROLES. */
+    public static final Set<String> DIRECTORY_READ_ROLES = Set.of("admin", "clinician", "saas_admin", "triage_nurse");
+    public static final Set<String> REGISTER_ROLES = Set.of("admin", "clinician", "triage_nurse");
     static final String COUNTER = "clinic_number";
 
     /** Event sink inside the same transaction (platform outbox). */
@@ -69,7 +72,7 @@ public class PatientService {
 
     /** Same, with an Idempotency-Key: a retry with the same key and body returns the original patient; the same key with a different body is a conflict. */
     public Patient register(TenantContext ctx, String facilityId, Patient draft, String idempotencyKey) {
-        requireRole(ctx, WRITE_ROLES);
+        requireRole(ctx, REGISTER_ROLES);
         requireFacility(ctx, facilityId);
         return tx.execute(ctx, () -> {
             String hash = null;
@@ -273,12 +276,12 @@ public class PatientService {
     }
 
     public Patient get(TenantContext ctx, String id) {
-        requireRole(ctx, READ_ROLES);
+        requireRole(ctx, DIRECTORY_READ_ROLES);
         return tx.execute(ctx, () -> load(ctx, id, false));
     }
 
     public Page list(TenantContext ctx, String text, PatientRepository.AgeBracket bracket, boolean includeArchived, String cursor, int limit) {
-        requireRole(ctx, READ_ROLES);
+        requireRole(ctx, DIRECTORY_READ_ROLES);
         int l = Math.max(1, Math.min(limit, 200));
         return tx.execute(ctx, () -> repo.list(ctx.tenantId(),
                 new Query(text == null ? "" : text.trim(), bracket == null ? PatientRepository.AgeBracket.ALL : bracket, includeArchived,

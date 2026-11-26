@@ -39,12 +39,20 @@ export const msgEn = {
   needsAppUpdate: 'Needs an app update', cameraDenied: 'Camera access is off. Allow it in Settings to take a photo.', libraryDenied: 'Photo access is off. Allow it in Settings.',
   fileTooBig: 'This file is larger than {size}.', fileWrongType: 'Only JPEG, PNG and PDF files can be sent.', fileHeic: 'HEIC photos cannot be sent. Take or choose the photo again (it is converted to JPEG).',
   fileDisabled: 'Your organisation does not allow this type of file.', fileTooMany: 'At most {n} files per message.',
-  uploading: 'Uploading {p}%', uploadWaiting: 'Waiting for network', uploadFailed: 'Upload failed', uploaded: 'Ready to send', retry: 'Retry', cancel: 'Cancel',
+  uploading: 'Uploading {p}%', uploadWaiting: 'Waiting for network', uploadFailed: 'Upload failed', uploaded: 'Ready to send', cancel: 'Cancel',
   filesQueued: 'Files queued: they will upload and send when back online', filesPending: 'Wait for the files to finish uploading',
   photo: 'Photo', document: 'Document', openImage: 'Open photo {name}', openDocument: 'Open document {name}, {type}, {size}',
   viewerClose: 'Close viewer', viewerZoomHint: 'Pinch or double-tap to zoom', share: 'Share', shareBlocked: 'Sharing outside the app is turned off by your organisation for this chat.',
   pdfNoViewer: 'This app version has no built-in PDF viewer, and your organisation does not allow opening patient files in other apps. Ask an administrator, or view it on the web.',
   pdfOpening: 'Opening document…', fileUnavailable: 'This file is no longer available to you.', removeFile: 'Remove {name}',
+  purposeLoading: 'Loading the purposes of sharing…', purposeUnavailable: 'The purposes of sharing could not be loaded, so this message cannot be sent yet.', retry: 'Try again',
+  purpose: 'Purpose of sharing', purposeHint: 'This chat shares patient data. Choose why; it is recorded in the disclosure log.',
+  purposeText: 'State the purpose', purposeInvalid: 'The purpose was not accepted. Choose a purpose from the list and try again.',
+  purpose_consult: 'Consult', purpose_second_opinion: 'Second opinion', purpose_handover: 'Handover', purpose_referral: 'Referral',
+  purpose_medication_query: 'Medication query', purpose_result_review: 'Result review', purpose_other: 'Other (state the purpose)',
+  purposeResolve: 'Mark purpose resolved', purposeNotNeeded: 'Not needed', purposeResolvedDone: 'Purpose marked resolved',
+  purposeNotNeededDone: 'Marked not needed', purposeAlready: 'Already resolved', purposeNothing: 'Nothing to resolve for this message',
+  screenshotTitle: 'Screenshot detected', screenshotBody: 'This screen shows confidential patient information. Screenshots are recorded in the audit log. Delete the image and do not share it.',
 } as const;
 
 export type MsgKey = keyof typeof msgEn;
@@ -84,12 +92,20 @@ export const msgFr: Record<MsgKey, string> = {
   needsAppUpdate: 'Mise à jour de l’application requise', cameraDenied: 'L’accès à l’appareil photo est désactivé. Autorisez-le dans les Réglages.', libraryDenied: 'L’accès aux photos est désactivé. Autorisez-le dans les Réglages.',
   fileTooBig: 'Ce fichier dépasse {size}.', fileWrongType: 'Seuls les fichiers JPEG, PNG et PDF peuvent être envoyés.', fileHeic: 'Les photos HEIC ne peuvent pas être envoyées. Reprenez ou choisissez à nouveau la photo (elle est convertie en JPEG).',
   fileDisabled: 'Votre organisation n’autorise pas ce type de fichier.', fileTooMany: '{n} fichiers au maximum par message.',
-  uploading: 'Envoi {p} %', uploadWaiting: 'En attente du réseau', uploadFailed: 'Échec de l’envoi', uploaded: 'Prêt à envoyer', retry: 'Réessayer', cancel: 'Annuler',
+  uploading: 'Envoi {p} %', uploadWaiting: 'En attente du réseau', uploadFailed: 'Échec de l’envoi', uploaded: 'Prêt à envoyer', cancel: 'Annuler',
   filesQueued: 'Fichiers en attente : ils seront envoyés au retour du réseau', filesPending: 'Attendez la fin de l’envoi des fichiers',
   photo: 'Photo', document: 'Document', openImage: 'Ouvrir la photo {name}', openDocument: 'Ouvrir le document {name}, {type}, {size}',
   viewerClose: 'Fermer la visionneuse', viewerZoomHint: 'Pincez ou touchez deux fois pour zoomer', share: 'Partager', shareBlocked: 'Le partage hors de l’application est désactivé par votre organisation pour cette discussion.',
   pdfNoViewer: 'Cette version de l’application n’a pas de lecteur PDF intégré, et votre organisation n’autorise pas l’ouverture des fichiers patients dans d’autres applications. Contactez un administrateur, ou consultez-le sur le web.',
   pdfOpening: 'Ouverture du document…', fileUnavailable: 'Ce fichier ne vous est plus accessible.', removeFile: 'Retirer {name}',
+  purposeLoading: 'Chargement des finalités du partage…', purposeUnavailable: 'Impossible de charger les finalités du partage : ce message ne peut pas encore être envoyé.', retry: 'Réessayer',
+  purpose: 'Finalité du partage', purposeHint: 'Cette discussion partage des données patient. Indiquez pourquoi ; c’est consigné dans le registre des communications.',
+  purposeText: 'Précisez la finalité', purposeInvalid: 'La finalité n’a pas été acceptée. Choisissez une finalité dans la liste et réessayez.',
+  purpose_consult: 'Avis', purpose_second_opinion: 'Second avis', purpose_handover: 'Relève', purpose_referral: 'Orientation',
+  purpose_medication_query: 'Question sur un médicament', purpose_result_review: 'Revue de résultat', purpose_other: 'Autre (précisez la finalité)',
+  purposeResolve: 'Finalité atteinte', purposeNotNeeded: 'Sans objet', purposeResolvedDone: 'Finalité marquée comme atteinte',
+  purposeNotNeededDone: 'Marqué sans objet', purposeAlready: 'Déjà clôturé', purposeNothing: 'Rien à clôturer pour ce message',
+  screenshotTitle: 'Capture d’écran détectée', screenshotBody: 'Cet écran contient des informations patient confidentielles. Les captures d’écran sont consignées dans le journal d’audit. Supprimez l’image et ne la partagez pas.',
 };
 
 export function msgText(lang: Lang, key: MsgKey, vars?: Record<string, string | number>): string {
@@ -107,4 +123,10 @@ export function useMt() {
 export function itemLabel(lang: Lang, type: string | null | undefined): string {
   const k = `item_${type ?? ''}` as MsgKey;
   return k in msgEn ? msgText(lang, k) : msgText(lang, 'clinicalItem');
+}
+
+/** Localised purpose label: built-in codes are translated, tenant-defined ones use the server label. */
+export function purposeLabel(lang: Lang, code: string, serverLabel?: string | null): string {
+  const k = `purpose_${code}` as MsgKey;
+  return k in msgEn ? msgText(lang, k) : serverLabel || code;
 }

@@ -3,7 +3,8 @@ import { Stack, useLocalSearchParams } from 'expo-router';
 import { useApp } from '../../../src/AppProvider';
 import { canOpen } from '../../../src/auth/roles';
 import { useI18n } from '../../../src/i18n';
-import { Empty, KeyValue, NotAvailable, QueryView, Screen, Section } from '../../../src/ui/components';
+import { Empty, KeyValue, QueryView, Screen, Section } from '../../../src/ui/components';
+import { RequireScreen } from '../../../src/ui/nav';
 import { flowLabel, useFt } from '../../../src/flows/strings';
 import { formatDateTime } from '../../../src/flows/display';
 
@@ -17,9 +18,9 @@ export default function AdminNotificationDetail() {
   const { ep, user } = useApp();
   const admin = canOpen(user?.roles ?? [], 'notifications');
   const q = useQuery({ queryKey: ['notifications'], queryFn: ep.notifications, enabled: admin });
-  if (!admin) return <Screen><NotAvailable what={t('notifications')} /></Screen>;
   const n = q.data?.items.find((x) => String(x.id) === id);
   return (
+    <RequireScreen id="notifications">
     <Screen onRefresh={() => q.refetch()} refreshing={q.isRefetching}>
       <Stack.Screen options={{ title: ft('notificationDetail') }} />
       <QueryView q={q}>{() => !n ? <Empty text={ft('notFound')} /> : (
@@ -30,5 +31,6 @@ export default function AdminNotificationDetail() {
         </Section>
       )}</QueryView>
     </Screen>
+    </RequireScreen>
   );
 }

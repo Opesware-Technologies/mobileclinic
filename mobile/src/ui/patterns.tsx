@@ -6,9 +6,10 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { toQR } from 'toqr';
 import { useMemo, type ReactNode } from 'react';
-import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { KAV_BEHAVIOR, useKeyboardVisible } from './keyboard';
+import { KeyboardAvoidingView, Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { ApiProblem } from '../api/problem';
+import { isFeatureOff } from '../api/capabilities';
 import { useI18n } from '../i18n';
 import { Badge, Card, Empty, GlassBackground, NotAvailable, OfflineNote, ProblemView, Screen, Skeleton, T, useWide, type Tone } from './components';
 import { sheetAnimation, useReduceMotion } from './motion';
@@ -16,16 +17,17 @@ import { colors, MAX_FONT_SCALE, radius, shadow, space } from './theme';
 
 type IconName = keyof typeof Ionicons.glyphMap;
 
-/** 404 without a problem type, or 501: the server does not offer this endpoint yet. */
-export const isUnavailable = (e: unknown) => e instanceof ApiProblem && (e.status === 501 || (e.status === 404 && !e.problem.type));
+/** The feature is switched off for this clinic (module gate 404), or the server does not offer the endpoint (bare 404 / 501). */
+export const isUnavailable = (e: unknown) => isFeatureOff(e);
 
 /** Loading skeleton · instructive empty · error with retry · "not available yet" · data. Cached data stays visible offline. */
 export function ListState<I>({ q, empty, emptyIcon, what, children, rows }: {
-  q: { data?: { items: I[] }; error: unknown; isPending: boolean; refetch: () => unknown }; empty: string; emptyIcon?: IconName; what?: string;
+  q: { data?: { items: I[] }; error: unknown; isPending: boolean; refetch: () => unknown; fetchStatus?: string }; empty: string; emptyIcon?: IconName; what?: string;
   children: (items: I[]) => ReactNode; rows?: number;
 }) {
   if (q.data) return q.data.items.length === 0 ? <>{q.error ? <OfflineNote /> : null}<Card><Empty text={empty} icon={emptyIcon} /></Card></> : <>{q.error ? <OfflineNote /> : null}{children(q.data.items)}</>;
   if (q.error) return isUnavailable(q.error) ? <NotAvailable what={what} /> : <ProblemView error={q.error} onRetry={() => q.refetch()} />;
+  if (q.fetchStatus === 'idle') return null; // disabled query: nothing to wait for
   return <Card><Skeleton rows={rows ?? 3} /></Card>;
 }
 
@@ -48,14 +50,15 @@ export function SelectPrompt({ text }: { text?: string }) {
 /** Bottom sheet: glass chrome, grabber, title, consequence text, then the form/actions. Closes on backdrop tap. Fades under Reduce Motion. */
 export function Sheet({ visible, onClose, title, body, children }: { visible: boolean; onClose: () => void; title: string; body?: string; children: ReactNode }) {
   const insets = useSafeAreaInsets();
+  const kb = useKeyboardVisible();
   const wide = useWide();
   const reduce = useReduceMotion();
   const { t } = useI18n();
   return (
     <Modal visible={visible} transparent animationType={sheetAnimation(reduce)} onRequestClose={onClose} statusBarTranslucent>
-      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1, justifyContent: wide ? 'center' : 'flex-end' }}>
+      <KeyboardAvoidingView behavior={KAV_BEHAVIOR} style={{ flex: 1, justifyContent: wide ? 'center' : 'flex-end' }}>
         <Pressable style={[StyleSheet.absoluteFill, { backgroundColor: colors.scrim }]} onPress={onClose} accessibilityRole="button" accessibilityLabel={t('close')} />
-        <View accessibilityViewIsModal style={[s.sheet, wide && s.sheetWide, { paddingBottom: Math.max(insets.bottom, space.l) }]}>
+        <View accessibilityViewIsModal style={[s.sheet, wide && s.sheetWide, { paddingBottom: kb ? space.l : Math.max(insets.bottom, space.l) }]}>
           <GlassBackground />
           {!wide ? <View style={s.grabber} /> : null}
           <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: space.l, gap: space.m }}>

@@ -47,6 +47,11 @@ export type EmarAdministerRequest = S['EmarAdministerRequest'];
 export type EmarNotGivenRequest = S['EmarNotGivenRequest'];
 export type EmarConfig = S['EmarConfig'];
 export type EmarHighAlertDrug = S['EmarHighAlert'];
+export type EmarSafetyCheck = S['EmarSafetyCheck'];
+export type EmarWitnessGrant = S['EmarWitnessGrant'];
+export type EmarWitnessRequest = S['EmarWitnessRequest'];
+export type EmarWitnessPinRequest = S['EmarWitnessPinRequest'];
+export type EmarNotGivenReason = EmarNotGivenRequest['reasonCode'];
 
 export function createEmarApi(client: Client) {
   const m = moduleCalls(client, '/api/v1/orders-medication/emar');
@@ -57,6 +62,12 @@ export function createEmarApi(client: Client) {
     /** The server refuses these without an Idempotency-Key; pass the action's retry-stable key. */
     administer: (id: string, input: EmarAdministerRequest, key?: string) => m.create<EmarTask>(`/administrations/${enc(id)}/administer`, input, key),
     notGiven: (id: string, input: EmarNotGivenRequest, key?: string) => m.create<EmarTask>(`/administrations/${enc(id)}/not-given`, input, key),
+    /** Bedside safety check before giving (high-alert flag, allergy level). Nurse, clinician or admin. */
+    safetyCheck: (id: string) => m.get<EmarSafetyCheck>(`/administrations/${enc(id)}/safety-check`),
+    /** High-alert double check: the SECOND checker authenticates with their own PIN; the server returns a one-time witnessToken for the administer call. */
+    witness: (id: string, input: EmarWitnessRequest, key?: string) => m.create<EmarWitnessGrant>(`/administrations/${enc(id)}/witness`, input, key),
+    /** Sets (or, with currentPin, changes) the signed-in user's own witness PIN (6-12 digits). */
+    setWitnessPin: (input: EmarWitnessPinRequest) => m.put<void>('/witness-pin', input),
     getConfig: () => m.get<EmarConfig>('/config'),
     putConfig: (input: { windowMinutes: number; timeCriticalWindowMinutes: number }, version: number) => m.put<EmarConfig>('/config', input, version),
     listHighAlert: () => m.get<EmarHighAlertDrug[]>('/high-alert-drugs'),

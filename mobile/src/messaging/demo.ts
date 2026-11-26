@@ -33,4 +33,7 @@ export const messagingDemoRoutes: [RegExp, () => unknown][] = [
   [/clinical-messaging\/on-call$/, () => []],
   [/clinical-messaging\/attachment-policy$/, () => ({ maxBytes: 10 * 1024 * 1024, imagesEnabled: true, documentsEnabled: true, imageTypes: ['image/jpeg', 'image/png'], documentTypes: ['application/pdf'],
     maxPerMessage: 5, maxImageSide: 4096, sharePatientData: false, shareOther: false, updatedBy: null, updatedAt: null, version: 0 })],
+  // built-in purpose list (tenant not configured); POST .../disclosures/resolution and /platform/my-telemetry use the generic demo 201
+  [/clinical-messaging\/disclosure-purposes$/, () => ({ version: 0, configured: false, purposes: ['consult', 'second_opinion', 'handover', 'referral', 'medication_query', 'result_review', 'other']
+    .map((code, position) => ({ code, label: code, requiresText: code === 'other', active: true, position })) })],
 ];

@@ -46,7 +46,9 @@ export interface SessionUser {
 
 export type SessionStatus = 'loading' | 'signedOut' | 'locked' | 'signedIn';
 
-export interface Prefs { biometricEnabled: boolean; autoLockMinutes: number; language: 'en' | 'fr' | null; lastUserName: string | null; lastSubject: string | null }
+export interface Prefs { biometricEnabled: boolean; autoLockMinutes: number; language: 'en' | 'fr' | null; lastUserName: string | null; lastSubject: string | null;
+  /** in-app Text size (x OS scale, capped 2.0) and high contrast (null = follow the OS) */
+  textSize?: 'small' | 'default' | 'large' | 'xl'; highContrast?: boolean | null }
 
 export const K_REFRESH = 'mb.refresh';
 export const K_PREFS = 'mb.prefs';
@@ -149,6 +151,18 @@ export function createSession(deps: SessionDeps) {
     getPrefs: () => prefs,
     getEndReason: () => endReason,
     clearEndReason() { if (endReason !== null) { endReason = null; emit(); } },
+
+    /**
+     * The server rejected this session (a 401 that a token refresh could not fix: no refresh token, refresh rejected, or the new token
+     * rejected too). Ends it with reason "expired" so the root gate shows "Your session expired — sign in again". Idempotent.
+     */
+    async expire() {
+      if (status !== 'signedIn') return;
+      await clearLocal();
+      user = null;
+      endReason = 'expired';
+      set('signedOut');
+    },
     subscribe(fn: () => void) { listeners.add(fn); return () => { listeners.delete(fn); }; },
 
     /** App start: read prefs; with biometrics enabled and a stored refresh token, start LOCKED (unlock needs biometrics). */
@@ -209,6 +223,7 @@ export function createSession(deps: SessionDeps) {
 
     setAutoLockMinutes: (m: number) => savePrefs({ autoLockMinutes: m }),
     setLanguage: (l: 'en' | 'fr') => savePrefs({ language: l }),
+    setDisplayPrefs: (p: Pick<Prefs, 'textSize' | 'highContrast'>) => savePrefs(p),
 
     /**
      * S-02 "switch user" / sign-out from the LOCK screen. Tokens are not in memory while locked, so the biometric-protected refresh

@@ -11,6 +11,7 @@ import { adminT, type AdminLanguage } from '../i18n/adminScreens';
 import { KeyRound, Webhook, Copy, ShieldAlert } from 'lucide-react';
 import { useModuleApi, useApiRead, useIdempotentWrite, problemMessage } from '../api/moduleSource';
 import { createApiKeysApi, createWebhooksApi, type ApiKeyScope } from '../api/apiAccessApi';
+import { Dialog, DialogActions } from './ui/dialog.tsx';
 
 const PRODUCTS: ApiKeyScope['product'][] = [
   'analytics-ai', 'billing-claims', 'billing-payments', 'clinical-records', 'e-prescribing-pharmacy', 'hr-payroll',
@@ -22,19 +23,35 @@ const PRODUCTS: ApiKeyScope['product'][] = [
 const OneTimeSecret: React.FC<{ title: string; value: string; onClose: () => void; t: (en: string) => string }> = ({ title, value, onClose, t }) => {
   const [copied, setCopied] = useState(false);
   return (
-    <div role="dialog" aria-label={title} className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
-      <div className="bg-white rounded-xl p-6 max-w-lg w-full space-y-3">
-        <h3 className="text-base font-bold flex items-center gap-2"><ShieldAlert className="w-4 h-4 text-amber-600" aria-hidden="true" />{title}</h3>
-        <p className="text-xs text-rose-700">{t('This is shown ONCE. Copy it now: it cannot be displayed again (only a hash is stored).')}</p>
-        <code data-testid="one-time-secret" className="block break-all p-2 rounded bg-slate-100 text-xs">{value}</code>
-        <div className="flex justify-end gap-2">
-          <button type="button" onClick={() => { void navigator.clipboard?.writeText(value); setCopied(true); }} className="px-3 py-2 text-xs border rounded-lg inline-flex items-center gap-1">
-            <Copy className="w-3 h-3" aria-hidden="true" />{copied ? t('Copied') : t('Copy')}
+    <Dialog
+      title={title}
+      subtitle={t('This is shown ONCE. Copy it now: it cannot be displayed again (only a hash is stored).')}
+      icon={<ShieldAlert className="w-5 h-5 text-amber-600" aria-hidden="true" />}
+      onClose={onClose}
+      size="md"
+      footer={
+        <DialogActions>
+          <button
+            type="button"
+            onClick={() => { void navigator.clipboard?.writeText(value); setCopied(true); }}
+            className="px-3.5 py-2 text-xs border border-slate-200 rounded-xl inline-flex items-center gap-1.5 font-bold hover:bg-slate-50 cursor-pointer transition-colors"
+          >
+            <Copy className="w-3.5 h-3.5" aria-hidden="true" />{copied ? t('Copied') : t('Copy')}
           </button>
-          <button type="button" onClick={onClose} className="px-3 py-2 text-xs rounded-lg bg-teal-700 text-white font-bold">{t('I have stored it')}</button>
-        </div>
-      </div>
-    </div>
+          <button
+            type="button"
+            onClick={onClose}
+            className="px-4 py-2 text-xs rounded-xl bg-teal-700 hover:bg-teal-800 text-white font-bold cursor-pointer transition-colors"
+          >
+            {t('I have stored it')}
+          </button>
+        </DialogActions>
+      }
+    >
+      <code data-testid="one-time-secret" className="block break-all p-3 rounded-xl bg-slate-100 text-xs font-mono text-slate-900 border border-slate-200 select-all">
+        {value}
+      </code>
+    </Dialog>
   );
 };
 

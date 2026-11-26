@@ -27,8 +27,12 @@ import org.springframework.web.bind.annotation.*;
 public class PractitionerController {
     public static final String FLAG = "api.mobile_practitioner";
 
-    public record TileView(String key, String role, Long count, String status, String note) {}
-    public record DashboardView(String generatedAt, String facilityId, List<String> roles, Integer emarWindowMinutes, List<TileView> tiles) {}
+    public record TileView(String key, String role, Long count, String status, String note, int order, String severity) {}
+    public record AlertView(String kind, String severity, String refType, String refId, String facilityId, String at) {}
+    public record DashboardView(String generatedAt, String facilityId, List<String> roles, Integer emarWindowMinutes, List<TileView> tiles, List<AlertView> alerts) {}
+    public record News2SettingRequest(Integer alertWindowMinutes, Integer observationIntervalMinutes) {}
+    public record News2SettingView(String status, Integer alertWindowMinutes, Integer observationIntervalMinutes, String updatedBy, String updatedAt, Long version,
+                                   List<String> escalationTriggers) {}
     public record AckView(String id, String labOrderId, long orderVersion, String facilityId, String patientId, String acknowledgedBy, String acknowledgedAt, String note, String actingAs) {}
     public record AckList(List<AckView> items) {}
     public record CoverView(String id, String principal, String coverActor, String kind, String validFrom, String validTo, String createdBy, String createdAt, String endedBy,
@@ -42,8 +46,10 @@ public class PractitionerController {
     public record ResultLoopView(String labOrderId, long orderVersion, String status, boolean critical, String testName, String accessionNumber, String patientId, String facilityId,
                                  String orderingClinician, String releasedAt, List<CoverView> activeCovers, List<AckView> acknowledgements, boolean acknowledged, boolean canAcknowledge,
                                  String actingAs, List<CommunicationView> communications, boolean communicated, EscalationView escalation, List<RoutingView> routings) {}
-    public record SettingRequest(Integer criticalAckMinutes, String escalateToActor, Boolean active) {}
-    public record SettingView(String status, Integer criticalAckMinutes, String escalateToActor, Boolean active, String updatedBy, String updatedAt, Long version) {}
+    public record SettingRequest(Integer criticalAckMinutes, String escalateToActor, Boolean active, String escalateToRole, Integer nextLevelDelayMinutes, String chargeActor,
+                                 Integer chargeDelayMinutes) {}
+    public record SettingView(String status, Integer criticalAckMinutes, String escalateToActor, Boolean active, String updatedBy, String updatedAt, Long version,
+                              String escalateToRole, Integer nextLevelDelayMinutes, String chargeActor, Integer chargeDelayMinutes) {}
 
     private final PractitionerService service;
     private final ResultLoopService loop;
@@ -95,8 +101,9 @@ public class PractitionerController {
 
     static SettingView view(ResultLoopService.SettingView v) {
         var s = v.setting();
-        return s == null ? new SettingView(v.status(), null, null, null, null, null, null)
-                : new SettingView(v.status(), s.criticalAckMinutes(), s.escalateToActor(), s.active(), s.updatedBy(), str(s.updatedAt()), s.version());
+        return s == null ? new SettingView(v.status(), null, null, null, null, null, null, null, null, null, null)
+                : new SettingView(v.status(), s.criticalAckMinutes(), s.escalateToActor(), s.active(), s.updatedBy(), str(s.updatedAt()), s.version(), s.escalateToRole(),
+                        s.nextLevelDelayMinutes(), s.chargeActor(), s.chargeDelayMinutes());
     }
 
     @GetMapping("/practitioner-dashboard")
@@ -105,7 +112,30 @@ public class PractitionerController {
         service.authorizeDashboard(ctx);
         var d = service.dashboard(ctx, facilityId);
         return new DashboardView(d.generatedAt().toString(), d.facilityId(), d.roles(), d.emarWindowMinutes(),
-                d.tiles().stream().map(t -> new TileView(t.key(), t.role(), t.count(), t.status().db(), t.note())).toList());
+                d.tiles().stream().map(t -> new TileView(t.key(), t.role(), t.count(), t.status().db(), t.note(), t.order(), t.severity())).toList(),
+                d.alerts().stream().map(a -> new AlertView(a.kind(), a.severity(), a.refType(), a.refId(), a.facilityId(), str(a.at()))).toList());
+    }
+
+    static News2SettingView view(PractitionerService.News2SettingView v) {
+        var s = v.setting();
+        return s == null ? new News2SettingView(v.status(), null, null, null, null, null, v.escalationTriggers())
+                : new News2SettingView(v.status(), s.alertWindowMinutes(), s.observationIntervalMinutes(), s.updatedBy(), str(s.updatedAt()), s.version(), v.escalationTriggers());
+    }
+
+    /** NEWS2 alert window for the early-warning tiles and the alert strip; the thresholds are the inpatient-acute NEWS2 escalation levels (read-only here). */
+    @GetMapping("/news2-alert-settings")
+    public News2SettingView news2Setting() {
+        TenantContext ctx = gate();
+        service.authorizeNews2SettingRead(ctx);
+        return view(service.news2Setting(ctx));
+    }
+
+    @PutMapping("/news2-alert-settings")
+    public News2SettingView putNews2Setting(@RequestHeader(value = "If-Match", required = false) String ifMatch, @RequestBody(required = false) String raw) {
+        TenantContext ctx = gate();
+        service.authorizeNews2SettingWrite(ctx);
+        News2SettingRequest in = body(raw, News2SettingRequest.class);
+        return view(service.putNews2Setting(ctx, new PractitionerService.News2SettingInput(in.alertWindowMinutes(), in.observationIntervalMinutes()), ifMatch));
     }
 
     @PostMapping("/lab-results/{labOrderId}/acknowledgements")
@@ -175,6 +205,7 @@ public class PractitionerController {
         TenantContext ctx = gate();
         loop.authorizeSettingWrite(ctx);
         SettingRequest in = body(raw, SettingRequest.class);
-        return view(loop.putSetting(ctx, new ResultLoopService.SettingInput(in.criticalAckMinutes(), in.escalateToActor(), in.active()), ifMatch));
+        return view(loop.putSetting(ctx, new ResultLoopService.SettingInput(in.criticalAckMinutes(), in.escalateToActor(), in.active(), in.escalateToRole(),
+                in.nextLevelDelayMinutes(), in.chargeActor(), in.chargeDelayMinutes()), ifMatch));
     }
 }

@@ -13,7 +13,13 @@ public final class SchedulingCatalogue {
         public enum Status { WAITING, BOOKED, CANCELLED; public String db() { return name().toLowerCase(); } public static Status fromDb(String v) { return Appointment.parse(values(), v); } }
     }
 
-    public record ServicePoint(String code, String nameEn, String nameFr, boolean active, String createdBy, Instant createdAt, Instant updatedAt, long version) {}
+    public record ServicePoint(String code, String nameEn, String nameFr, boolean active, String createdBy, Instant createdAt, Instant updatedAt, long version, String kind) {
+        /** What a stop is for; routing finds the consultation room by kind, never by its display name. */
+        public static final java.util.Set<String> KINDS = java.util.Set.of("registration", "triage", "consultation", "nursing", "laboratory", "imaging", "pharmacy", "cashier", "procedure", "other");
+        public ServicePoint(String code, String nameEn, String nameFr, boolean active, String createdBy, Instant createdAt, Instant updatedAt, long version) {
+            this(code, nameEn, nameFr, active, createdBy, createdAt, updatedAt, version, null);
+        }
+    }
 
     public record ExternalPhysician(String id, String displayName, String specialty, String organisation, String phone, String email, boolean active, String createdBy,
                                     Instant createdAt, Instant updatedAt, long version) {}

@@ -11,11 +11,11 @@ import { Badge, Button, Empty, Field, Row, Segmented, T } from '../ui/components
 import { formatDate } from '../ui/format';
 import { colors, MAX_FONT_SCALE, MIN_TOUCH, radius, space } from '../ui/theme';
 import { useComposerBottomPadding } from './chatLayout';
-import type { ChatMessage, ItemInput, OpenedItem, Priority, Template , AttachmentPolicy, AttachmentView } from './api';
-import { awaitingMyAck, canSend, PRIORITIES, systemText, TEMPLATE_FIELDS, TEMPLATES } from './logic';
+import type { AttachmentPolicy, AttachmentView, ChatMessage, DisclosurePurpose, ItemInput, OpenedItem, Priority, Template } from './api';
+import { activePurposes, awaitingMyAck, canSend, needsPurpose, PRIORITIES, purposeOk, systemText, TEMPLATE_FIELDS, TEMPLATES, type PurposeListState } from './logic';
 import { allUploaded, type PendingFile } from './attachments';
 import { AttachMenu, MessageAttachments, PendingFileRow, type AttachSource } from './attachmentsUi';
-import { itemLabel, useMt, type MsgKey } from './strings';
+import { itemLabel, purposeLabel, useMt, type MsgKey } from './strings';
 
 type IconName = keyof typeof Ionicons.glyphMap;
 const ITEM_ICON: Record<string, IconName> = {
@@ -90,8 +90,10 @@ function ContentView({ value, depth = 0 }: { value: unknown; depth?: number }): 
 const humanize = (k: string) => k.replace(/([A-Z])/g, ' $1').replace(/_/g, ' ').replace(/^./, (c) => c.toUpperCase());
 
 /** One message. Structured templates render as a card of labelled fields. */
-export function MessageBubble({ m, onOpenItem, onAck, onLongPress, onChart, canChart, token = null, onOpenImage, onOpenDocument }: {
+export function MessageBubble({ m, onOpenItem, onAck, onLongPress, onChart, canChart, onResolve, resolving, token = null, onOpenImage, onOpenDocument }: {
   m: ChatMessage; onOpenItem: (pos: number) => void; onAck: () => void; onLongPress: () => void; onChart: () => void; canChart: boolean;
+  /** Shared patient data: "Mark purpose resolved" / "Not needed" (disclosure log). Omitted = no actions. */
+  onResolve?: (status: 'resolved' | 'not_needed') => void; resolving?: boolean;
   token?: string | null; onOpenImage?: (a: AttachmentView) => void; onOpenDocument?: (a: AttachmentView) => void;
 }) {
   const { lang, mt } = useMt();
@@ -129,6 +131,12 @@ export function MessageBubble({ m, onOpenItem, onAck, onLongPress, onChart, canC
       </View>
       {awaitingMyAck(m) ? <Button title={mt('acknowledge')} onPress={onAck} compact style={{ marginTop: space.s }} /> : null}
       {canChart && !m.chartedNoteId ? <Button title={mt('saveToChart')} kind="secondary" onPress={onChart} compact style={{ marginTop: space.s }} /> : null}
+      {onResolve ? (
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.s, marginTop: space.s }}>
+          <Button title={mt('purposeResolve')} kind="secondary" icon="checkmark-done-outline" compact busy={resolving} onPress={() => onResolve('resolved')} />
+          <Button title={mt('purposeNotNeeded')} kind="tertiary" compact disabled={resolving} onPress={() => onResolve('not_needed')} />
+        </View>
+      ) : null}
     </Pressable>
   );
 }
@@ -167,9 +175,15 @@ export interface ComposerFiles {
   add: (s: Exclude<AttachSource, 'record'>) => void; cancel: (id: string) => void; retry: (id: string) => void; remove: (id: string) => void;
 }
 
-export function Composer({ onSend, busy, picker, allowPriority = true, files }: {
-  onSend: (x: { text: string; priority: Priority; template: Template | null; fields: Record<string, string>; items: PickedItem[]; files: PendingFile[] }) => Promise<boolean>;
+export interface ComposerOutput { text: string; priority: Priority; template: Template | null; fields: Record<string, string>; items: PickedItem[]; files: PendingFile[]; purposeCode: string | null; purposeText: string | null }
+
+export function Composer({ onSend, busy, picker, allowPriority = true, files, purposes, purposesState = 'ready', onRetryPurposes, patientId, configuredPurposes = false }: {
+  onSend: (x: ComposerOutput) => Promise<boolean>;
   busy?: boolean; picker: (close: () => void, pick: (it: PickedItem) => void) => ReactNode; allowPriority?: boolean; files?: ComposerFiles;
+  /** Disclosure purposes (staff chats). The picker shows when the chat has a patient or an item is quoted; omitted = never (patient portal). */
+  purposes?: DisclosurePurpose[]; patientId?: string | null; configuredPurposes?: boolean;
+  /** Tenant purpose list state: while loading or failed (network / 5xx), a required purpose shows that state and blocks sending. */
+  purposesState?: PurposeListState; onRetryPurposes?: () => void;
 }) {
   const { lang, mt } = useMt();
   const { height, fontScale } = useWindowDimensions();
@@ -182,13 +196,21 @@ export function Composer({ onSend, busy, picker, allowPriority = true, files }: 
   const [showPicker, setShowPicker] = useState(false);
   const [showOptions, setShowOptions] = useState(false);
   const [showAttach, setShowAttach] = useState(false);
+  const [purposeCode, setPurposeCode] = useState<string | null>(null);
+  const [purposeText, setPurposeText] = useState('');
   const pending = files?.pending ?? [];
   // offline: files wait and go out with the message on reconnect; online: every file must be uploaded first
   const filesReady = pending.length === 0 || (files?.online ? allUploaded(pending) : pending.every((f) => f.status !== 'uploading'));
-  const ready = canSend(text, template, fields, items.length + pending.length) && !busy && filesReady;
+  const plist = purposes && purposesState === 'ready' ? activePurposes(purposes) : [];
+  const askPurpose = !!purposes && needsPurpose(patientId, items.length);
+  const chosen = plist.find((p) => p.code === purposeCode);
+  // a required purpose blocks sending until the tenant list is loaded and one is chosen (never a guessed built-in list on a network error / 5xx)
+  const ready = canSend(text, template, fields, items.length + pending.length) && purposeOk(askPurpose, purposeCode, plist, purposeText) && !busy && filesReady;
   const send = async () => {
     if (!ready) return;
-    if (await onSend({ text: text.trim(), priority, template, fields, items, files: pending })) { setText(''); setFields({}); setTemplate(null); setItems([]); setPriority('routine'); setShowOptions(false); }
+    const out: ComposerOutput = { text: text.trim(), priority, template, fields, items, files: pending,
+      purposeCode: askPurpose ? purposeCode : null, purposeText: askPurpose && chosen?.requiresText ? purposeText.trim() : null };
+    if (await onSend(out)) { setText(''); setFields({}); setTemplate(null); setItems([]); setPriority('routine'); setShowOptions(false); setPurposeCode(null); setPurposeText(''); }
   };
   const pickSource = (src: AttachSource) => {
     setShowAttach(false);
@@ -233,6 +255,29 @@ export function Composer({ onSend, busy, picker, allowPriority = true, files }: 
         <View testID="composer-files" style={{ gap: space.xs }}>
           {pending.map((f) => <PendingFileRow key={f.localId} f={f} onCancel={() => files?.cancel(f.localId)} onRetry={() => files?.retry(f.localId)} onRemove={() => files?.remove(f.localId)} />)}
           {!files?.online ? <T variant="small" muted>{mt('filesQueued')}</T> : !filesReady ? <T variant="small" muted>{mt('filesPending')}</T> : null}
+        </View>
+      ) : null}
+      {askPurpose ? (
+        <View style={{ gap: space.xs }} testID="purpose-picker">
+          <T variant="small" style={{ fontWeight: '600' }}>{mt('purpose')}</T>
+          {purposesState === 'loading' ? <T variant="small" muted testID="purpose-loading">{mt('purposeLoading')}</T>
+            : purposesState === 'error' ? (
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space.s }} testID="purpose-error">
+                <T variant="small" muted style={{ flex: 1 }}>{mt('purposeUnavailable')}</T>
+                {onRetryPurposes ? <Button compact kind="secondary" title={mt('retry')} onPress={onRetryPurposes} /> : null}
+              </View>
+            ) : (
+              <>
+                <T variant="small" muted>{mt('purposeHint')}</T>
+                <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: space.s }}>
+                  {plist.map((p) => (
+                    <Button key={p.code} compact kind={p.code === purposeCode ? 'primary' : 'secondary'} title={purposeLabel(lang, p.code, configuredPurposes ? p.label : null)}
+                      accessibilityHint={p.code === purposeCode ? `${mt('purpose')} ✓` : mt('purpose')} onPress={() => setPurposeCode(p.code)} />
+                  ))}
+                </ScrollView>
+                {chosen?.requiresText ? <Field label={mt('purposeText')} value={purposeText} onChangeText={setPurposeText} maxLength={500} /> : null}
+              </>
+            )}
         </View>
       ) : null}
       <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: space.s }}>

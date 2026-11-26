@@ -5,6 +5,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { router } from 'expo-router';
+import * as ScreenCapture from 'expo-screen-capture';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { ActionSheetIOS, Alert, Platform, ScrollView, View } from 'react-native';
 import { useApp } from '../AppProvider';
@@ -15,18 +16,30 @@ import { Avatar, Badge, Button, Card, Empty, Field, ProblemView, QueryView, Row,
 import { formatDate } from '../ui/format';
 import { bannerFrom, PatientBanner } from '../ui/PatientBanner';
 import { colors, space } from '../ui/theme';
-import { messagingApi, messagingPaths, type ChatMessage, type ConversationKind, type ConversationSummary, type StaffEntry , AttachmentView } from './api';
-import { awaitingMyAck, breakGlassPurposeOk, effectivePriority, mergeMessages, pollMs, requiresAck } from './logic';
+import { messagingApi, messagingPaths, type AttachmentView, type ChatMessage, type ConversationKind, type ConversationSummary, type StaffEntry } from './api';
+import { awaitingMyAck, breakGlassPurposeOk, effectivePriority, isSharedMessage, mergeMessages, pollMs, purposeListFor, requiresAck } from './logic';
+import { holdChatCaptureLock } from './privacy';
 import { itemLabel, useMt, type MsgKey } from './strings';
 import { ChatFrame } from './chatLayout';
 import { chatOutbox, useChatFiles } from './chatFiles';
 import { ImageViewer, openDocument, shareOutside } from './attachmentsUi';
-import type { PendingFile } from './attachments';
-import { Composer, MessageBubble, OrdersNotice, OpenedItemView, PickList, PickerShell, PriorityBadge, type PickedItem } from './ui';
+import { Composer, MessageBubble, OrdersNotice, OpenedItemView, PickList, PickerShell, PriorityBadge, type ComposerOutput, type PickedItem } from './ui';
 
 export function useMessaging() {
   const { api } = useApp();
   return useMemo(() => messagingApi(api), [api]);
+}
+
+/** Health Chat capture lock on top of S-04 (see ./privacy). */
+export function useChatCaptureLock() {
+  useEffect(() => holdChatCaptureLock(ScreenCapture), []);
+}
+
+/** Maps a resolution failure to a message: 409 already resolved, 404 nothing recorded for this message (or server without the log). */
+export function resolutionNote(e: unknown): MsgKey | null {
+  if (e instanceof ApiProblem && e.status === 409) return 'purposeAlready';
+  if (e instanceof ApiProblem && e.status === 404) return 'purposeNothing';
+  return null;
 }
 
 const KIND_ICON: Record<ConversationKind, 'person-outline' | 'people-outline' | 'medkit-outline' | 'business-outline' | 'help-buoy-outline'> = {
@@ -39,6 +52,7 @@ export function MessagesHome() {
   const m = useMessaging();
   const wide = useWide();
   const [sel, setSel] = useState<string | null>(null);
+  useChatCaptureLock();
   const q = useQuery({ queryKey: ['messaging', 'conversations'], queryFn: m.conversations, refetchInterval: pollMs(false, false), retry: false });
   const open = (c: ConversationSummary) => (wide ? setSel(c.id) : router.push(`/(staff)/conversation/${c.id}`));
   const list = (
@@ -75,7 +89,11 @@ export function ConversationScreen({ id }: { id: string }) {
   const m = useMessaging();
   const { user, online, queue, api } = useApp();
   const qc = useQueryClient();
+  useChatCaptureLock();
   const conv = useQuery({ queryKey: ['messaging', 'conversation', id], queryFn: () => m.conversation(id), retry: false });
+  const purposes = useQuery({ queryKey: ['messaging', 'purposes'], queryFn: m.purposes, retry: false, staleTime: 10 * 60_000 });
+  // 404 -> built-in list (api helper); network error / 5xx -> last fetched list, else an error state that blocks a required purpose
+  const pl = purposeListFor(purposes);
   const [older, setOlder] = useState<ChatMessage[]>([]);
   const msgs = useQuery({ queryKey: ['messaging', 'messages', id], queryFn: () => m.messages(id), retry: false,
     refetchInterval: (query) => pollMs(true, (query.state.data?.items ?? []).some(awaitingMyAck)) });
@@ -87,6 +105,11 @@ export function ConversationScreen({ id }: { id: string }) {
   const ack = useMutation({ mutationFn: (mid: string) => m.acknowledge(mid), onSuccess: refresh });
   const chart = useMutation({ mutationFn: (mid: string) => m.saveToChart(mid, newIdempotencyKey()), onSuccess: () => { setNote(mt('savedToChart')); refresh(); } });
   const hide = useMutation({ mutationFn: (mid: string) => m.hide(mid), onSuccess: refresh });
+  const resolve = useMutation({
+    mutationFn: (x: { mid: string; status: 'resolved' | 'not_needed' }) => m.resolveDisclosure(x.mid, x.status),
+    onSuccess: (_d, x) => setNote(mt(x.status === 'resolved' ? 'purposeResolvedDone' : 'purposeNotNeededDone')),
+    onError: (e) => { const k = resolutionNote(e); if (k) setNote(mt(k)); },
+  });
   const mute = useMutation({ mutationFn: (v: boolean) => m.mute(id, v), onSuccess: () => qc.invalidateQueries({ queryKey: ['messaging'] }) });
   const [busy, setBusy] = useState(false);
   const list = useRef<{ scrollToEnd: (o?: { animated?: boolean }) => void } | null>(null);
@@ -100,10 +123,11 @@ export function ConversationScreen({ id }: { id: string }) {
     if (Platform.OS === 'ios') ActionSheetIOS.showActionSheetWithOptions({ options: [mt('deleteForMe'), mt('close')], destructiveButtonIndex: 0, cancelButtonIndex: 1, message: mt('deleteForMeHint') }, (i) => { if (i === 0) go(); });
     else Alert.alert(mt('deleteForMe'), mt('deleteForMeHint'), [{ text: mt('close'), style: 'cancel' }, { text: mt('deleteForMe'), style: 'destructive', onPress: go }]);
   };
-  const send = async (x: { text: string; priority: 'routine' | 'urgent' | 'stat'; template: ChatMessage['template']; fields: Record<string, string>; items: PickedItem[]; files: PendingFile[] }) => {
+  const send = async (x: ComposerOutput) => {
     setBusy(true); setErr(null);
     try {
-      const base = { body: x.text || null, priority: effectivePriority(x.priority, x.template, x.fields), template: x.template, fields: x.template ? x.fields : null, items: x.items.map(({ type, id: iid }) => ({ type, id: iid })) };
+      const base = { body: x.text || null, priority: effectivePriority(x.priority, x.template, x.fields), template: x.template, fields: x.template ? x.fields : null, items: x.items.map(({ type, id: iid }) => ({ type, id: iid })),
+        ...(x.purposeCode ? { purposeCode: x.purposeCode, purposeText: x.purposeText } : {}) };
       const ready = x.files.every((f) => f.status === 'done' && f.attachmentId);
       if (x.files.length && !ready) {
         // offline (or a file not uploaded yet): the message waits in the file outbox and goes out on reconnect
@@ -118,7 +142,11 @@ export function ConversationScreen({ id }: { id: string }) {
       setNote(out.kind === 'queued' ? mt('queued') : requiresAck(body.priority, x.template) ? mt('ackRequired') : null);
       refresh();
       return true;
-    } catch (e) { setErr(e); return false; } finally { setBusy(false); }
+    } catch (e) {
+      // 400: the purpose (or another field) was refused; keep the draft and say so
+      if (e instanceof ApiProblem && e.status === 400 && x.purposeCode) setNote(mt('purposeInvalid'));
+      setErr(e); return false;
+    } finally { setBusy(false); }
   };
   if (conv.error) return <Screen><ProblemView error={conv.error} onRetry={() => conv.refetch()} /></Screen>;
   const c = conv.data;
@@ -146,15 +174,19 @@ export function ConversationScreen({ id }: { id: string }) {
           <Button compact kind="tertiary" title={mt('loadingOlder')} onPress={async () => { const p = await m.messages(id, (older[0]?.seq ?? msgs.data!.oldestSeq!)); setOlder(mergeMessages(p.items, older)); }} />
         ) : null}
         {msgs.isPending ? <Skeleton /> : all.length === 0 ? <Empty text={mt('noMessages')} icon="chatbubble-ellipses-outline" /> : all.map((x) => (
-          <MessageBubble key={x.id} m={x} canChart={canChart && x.kind === 'user'} onAck={() => ack.mutate(x.id)} onChart={() => chart.mutate(x.id)} onLongPress={() => askHide(x.id)}
+          <MessageBubble key={x.id} m={x} canChart={canChart && x.kind === 'user'} onAck={() => ack.mutate(x.id)}
+            onResolve={c && isSharedMessage(x, c.patientId) ? (status) => resolve.mutate({ mid: x.id, status }) : undefined}
+            resolving={resolve.isPending && resolve.variables?.mid === x.id} onChart={() => chart.mutate(x.id)} onLongPress={() => askHide(x.id)}
             token={files.token} onOpenImage={setViewing} onOpenDocument={(a) => void openDocument(a, files.token, mt)}
             onOpenItem={(pos) => router.push({ pathname: '/(staff)/quoted-item', params: { message: x.id, position: String(pos) } })} />
         ))}
         {note ? <Toast text={note} tone="info" /> : null}
         {err || ack.error || chart.error ? <ProblemView error={err ?? ack.error ?? chart.error} /> : null}
+        {resolve.error && !resolutionNote(resolve.error) ? <ProblemView error={resolve.error} /> : null}
       </ScrollView>
       </View>
-      <Composer onSend={send} busy={busy} files={files} picker={(close, pick) => <StaffItemPicker onClose={close} onPick={pick} patientId={c?.patientId ?? null} />} />
+      <Composer onSend={send} busy={busy} files={files} purposes={pl.purposes} purposesState={pl.state} onRetryPurposes={() => purposes.refetch()} configuredPurposes={pl.configured}
+        patientId={c?.patientId ?? null} picker={(close, pick) => <StaffItemPicker onClose={close} onPick={pick} patientId={c?.patientId ?? null} />} />
       {viewing ? <ImageViewer a={viewing} token={files.token} onClose={() => setViewing(null)}
         onShare={() => void shareOutside(viewing, files.token).then((ok) => { if (!ok) Alert.alert(viewing.fileName, mt('shareBlocked')); }).catch(() => undefined)} /> : null}
     </ChatFrame>
@@ -226,6 +258,7 @@ export function NewConversationScreen({ initialKind }: { initialKind?: Conversat
   const [pq, setPq] = useState('');
   const [patient, setPatient] = useState<{ id: string; name: string } | null>(null);
   const [purpose, setPurpose] = useState('');
+  useChatCaptureLock();
   const dir = useQuery({ queryKey: ['messaging', 'directory', q], queryFn: () => m.directory(q.trim()), enabled: q.trim().length >= 2, retry: false });
   const onCall = useQuery({ queryKey: ['messaging', 'onCall', department], queryFn: () => m.onCall(department.trim() || undefined), enabled: kind === 'consult' && department.trim().length >= 2, retry: false });
   const pats = useQuery({ queryKey: ['messaging', 'pickPatient', pq], queryFn: () => ep.lookupPatients(pq), enabled: pq.trim().length >= 3 && !patient, retry: false });
@@ -282,6 +315,7 @@ export function NewConversationScreen({ initialKind }: { initialKind?: Conversat
 export function StaffQuotedItemScreen({ messageId, position }: { messageId: string; position: number }) {
   const { mt } = useMt();
   const m = useMessaging();
+  useChatCaptureLock();
   const q = useQuery({ queryKey: ['messaging', 'item', messageId, position], queryFn: () => m.openItem(messageId, position), retry: false, gcTime: 0 });
   return (
     <Screen title={mt('itemDetail')}>
