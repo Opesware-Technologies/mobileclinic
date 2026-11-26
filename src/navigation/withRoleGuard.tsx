@@ -6,7 +6,7 @@
  */
 import React, { useEffect, useRef } from 'react';
 import type { AppRole, Language } from '../types/index';
-import { canSeeTab } from './permissions';
+import { canSeeTab, getActiveFacilityType } from './permissions';
 import { primaryRole } from './roles';
 import { landingTab } from './menus';
 import { offlineDb } from '../db/offlineSqlEngine';
@@ -22,7 +22,7 @@ export interface RoleGuardProps {
 }
 
 export function getDefaultLandingTab(roles: AppRole[]): string {
-  return landingTab(primaryRole(roles));
+  return landingTab(primaryRole(roles), getActiveFacilityType());
 }
 
 export const RoleGuard: React.FC<RoleGuardProps> = ({
@@ -34,7 +34,7 @@ export const RoleGuard: React.FC<RoleGuardProps> = ({
   children,
 }) => {
   const fr = language === 'fr';
-  const permitted = canSeeTab(roles, requiredTab);
+  const permitted = canSeeTab(roles, requiredTab, getActiveFacilityType());
   const loggedRef = useRef<string | null>(null);
 
   useEffect(() => {

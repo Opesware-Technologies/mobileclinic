@@ -393,7 +393,9 @@ export const LoginView: React.FC<LoginViewProps> = ({
   const [showPassword, setShowPassword] = useState(false);
   const [rememberMe, setRememberMe] = useState(true);
   const [showForgotInfo, setShowForgotInfo] = useState(false);
-  const [demoExpanded, setDemoExpanded] = useState(false);
+  // One-click demo profiles are sample data in this browser only: never offered when Keycloak or a real tenant is configured.
+  const demoOn = isDemoSeedEnabled() && getApiAuthMode() !== 'keycloak';
+  const [demoExpanded, setDemoExpanded] = useState(true);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [busy, setBusy] = useState<'password' | 'google' | 'biometric' | null>(null);
 
@@ -406,6 +408,7 @@ export const LoginView: React.FC<LoginViewProps> = ({
   };
 
   const enterDemo = (entry: DemoRole) => {
+    if (!demoOn) return;
     const user = demoAccount(entry);
     updateCurrentUser(user);
     onLoginSuccess(user);
@@ -463,10 +466,10 @@ export const LoginView: React.FC<LoginViewProps> = ({
       language={lang === 'fr' ? 'fr' : 'en'}
       mode={getApiAuthMode() === 'keycloak' ? 'server' : 'offline'}
       initialFacilityType={initialFacilityType}
-      onEnterDemo={(user) => {
+      onEnterDemo={demoOn ? (user) => {
         updateCurrentUser(user);
         onLoginSuccess(user);
-      }}
+      } : undefined}
       onBackToSignIn={() => navigateOrHref('login', '/login')}
       onNavigate={onNavigatePublic}
     />
@@ -729,6 +732,7 @@ export const LoginView: React.FC<LoginViewProps> = ({
       </div>
 
       {/* Collapsible Interactive Role Demo Explorer Drawer */}
+      {demoOn && (
       <section aria-labelledby="demo-drawer-title" className="rounded-2xl border border-slate-200/90 bg-white shadow-2xs overflow-hidden">
         <button
           type="button"
@@ -798,6 +802,7 @@ export const LoginView: React.FC<LoginViewProps> = ({
               </div>
             )}
           </section>
+      )}
     </main>
   );
 

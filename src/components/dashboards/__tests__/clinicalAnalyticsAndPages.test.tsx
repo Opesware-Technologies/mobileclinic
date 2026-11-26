@@ -296,8 +296,7 @@ describe('Multi-page Public Website Router', () => {
 
     // Toggle collapsible Role-Demo Drawer open
     const toggle = screen.getByTestId('demo-drawer-toggle');
-    expect(toggle).toHaveAttribute('aria-expanded', 'false');
-    fireEvent.click(toggle);
+    // Sandbox build: the drawer starts open so the one-click demo profiles are visible.
     expect(toggle).toHaveAttribute('aria-expanded', 'true');
     expect(screen.getByTestId('demo-drawer-content')).toBeInTheDocument();
     expect(screen.getByTestId('demo-role-clinician')).toBeInTheDocument();

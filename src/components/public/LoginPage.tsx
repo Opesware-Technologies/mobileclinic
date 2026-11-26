@@ -210,7 +210,9 @@ export const LoginPage: React.FC<LoginPageProps> = ({
   const [rememberMe, setRememberMe] = useState(true);
   const [showForgotInfo, setShowForgotInfo] = useState(false);
   const [ssoNotice, setSsoNotice] = useState<string | null>(null);
-  const [demoExpanded, setDemoExpanded] = useState(false);
+  // One-click demo profiles are sample data in this browser only: never offered when Keycloak or a real tenant is configured.
+  const demoOn = isDemoSeedEnabled() && getApiAuthMode() !== 'keycloak';
+  const [demoExpanded, setDemoExpanded] = useState(true);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [busy, setBusy] = useState<'password' | 'google' | 'biometric' | null>(null);
 
@@ -289,6 +291,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({
   };
 
   const enterDemo = (entry: DemoRoleEntry) => {
+    if (!demoOn) return;
     const user = buildDemoAccount(entry);
     updateCurrentUser(user);
     onLoginSuccess(user);
@@ -668,6 +671,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({
       </div>
 
       {/* Collapsible Role-Demo Drawer */}
+      {demoOn && (
       <section
         aria-labelledby="public-demo-drawer-title"
         className="rounded-2xl border border-slate-200/90 bg-white shadow-2xs overflow-hidden"
@@ -756,6 +760,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({
           </div>
         )}
       </section>
+      )}
       </div>
     </div>
   );

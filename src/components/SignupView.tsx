@@ -874,7 +874,7 @@ export const SignupView: React.FC<SignupViewProps> = ({
                           <p className="text-xs sm:text-sm text-slate-500">
                             {t('This is a demo: the facility and its data stay in this browser.')}
                           </p>
-                          <div className="pt-2">
+                          <div className="pt-2" hidden={!onEnterDemo}>
                             <button
                               type="button"
                               onClick={() => onEnterDemo?.(result.admin)}

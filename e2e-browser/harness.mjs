@@ -23,7 +23,7 @@ export async function startServer() {
   server = spawn('npx', ['vite', '--port', String(PORT), '--strictPort'], {
     // NO_COLOR: picocolors enables ANSI colours when CI and GITHUB_ACTIONS are set, even on a pipe; Vite then prints the port in bold and the
     // ready line no longer contains the plain text `localhost:<port>` (the 'vite did not start within 60 s' failure seen only in GitHub Actions).
-    env: { ...process.env, VITE_OPES_API_BASE_URL: API, DISABLE_HMR: 'true', NO_COLOR: '1', FORCE_COLOR: '0' },
+    env: { ...process.env, VITE_OPES_API_BASE_URL: API, VITE_DEMO_SEED: 'true', DISABLE_HMR: 'true', NO_COLOR: '1', FORCE_COLOR: '0' },
     stdio: ['ignore', 'pipe', 'pipe'],
     detached: true, // own process group so stopServer can stop npx AND vite
   });
