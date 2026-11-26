@@ -1,7 +1,7 @@
 -- Workspace catalogue (DATA, not code): what each SERVICE shows, and what each facility TYPE pre-selects. Read by GET /api/v1/platform/workspace, which
 -- intersects (common services + the facility's enabled services) with the caller's roles. It only drives what is SHOWN; it never blocks an API call.
 -- Global reference data (no tenant rows): readable by any tenant-bound session and by the control-plane role, written only by migrations
--- (tenant-specific changes go to platform.workspace_override, V60704). Bump catalogue_version in workspace_meta whenever a later migration changes it
+-- (tenant-specific changes go to platform.workspace_override, V60764). Bump catalogue_version in workspace_meta whenever a later migration changes it
 -- (it feeds the ETag).
 
 CREATE TABLE platform.workspace_meta (

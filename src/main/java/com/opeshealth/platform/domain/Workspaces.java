@@ -8,7 +8,7 @@ import java.util.regex.Pattern;
 /**
  * Pure workspace rules (services-based workspaces, owner decision): workspace = common services + the facility's enabled services, intersected with the
  * caller's roles. It only decides what the apps SHOW; it never blocks an API call (module flags and RBAC stay the enforcement). The catalogue is data
- * (platform.workspace_*, V60703); this class only evaluates it.
+ * (platform.workspace_*, V60763); this class only evaluates it.
  */
 public final class Workspaces {
     private Workspaces() {}

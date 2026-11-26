@@ -16,7 +16,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.jdbc.core.JdbcTemplate;
 
 /**
- * V60700-V60707 against data that existed BEFORE them: every existing facility gets its type from the tenant category / name and ALL services (nothing
+ * V60760-V60767 against data that existed BEFORE them: every existing facility gets its type from the tenant category / name and ALL services (nothing
  * disappears for anyone live); the category CHECK accepts the non-hospital categories; the catalogue is readable by a tenant-bound app session only.
  */
 class WorkspaceBackfillMigrationTest {

@@ -151,7 +151,7 @@ class PricingConfigTest {
         // W5 (D1075): V36600 cleared the old seeded band/trial; nothing is a default, everything reads UNCONFIGURED (null)
         for (String k : List.of("min_monthly_fee_xaf", "max_monthly_fee_xaf", "quarterly_discount_pct", "annual_discount_pct", "trial_months")) assertThat(shipped.get(k)).as(k).isNull();
         assertThat(shippedEntitlements).extracting(m -> m.get("plan_id")).containsExactlyInAnyOrder("enterprise-health-system", "regional-network-tier", "district-hospital-tier", "standard-clinic-tier", "mobile-outreach-free",
-                // V60706 (feat/workspaces D7): the seven per-facility-type plans, shipped with no price, limits or modules
+                // V60766 (feat/workspaces D7): the seven per-facility-type plans, shipped with no price, limits or modules
                 "plan-hospital", "plan-health-centre", "plan-clinic", "plan-pharmacy", "plan-laboratory", "plan-imaging-centre", "plan-diagnostic-centre");
         for (var m : shippedEntitlements) {
             assertThat(m.get("max_beds")).isNull();

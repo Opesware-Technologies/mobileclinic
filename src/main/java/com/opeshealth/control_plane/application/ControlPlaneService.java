@@ -495,7 +495,7 @@ public class ControlPlaneService {
     }
 
     static final java.util.Set<String> OPTIONAL_SERVICES = java.util.Set.of("consultation", "triage", "emergency", "pharmacy_dispensing", "laboratory", "imaging", "inpatient",
-            "theatre", "maternity", "immunisation", "care_plans", "telehealth", "community_outreach");   // = platform.facilities services CHECK (V60700)
+            "theatre", "maternity", "immunisation", "care_plans", "telehealth", "community_outreach");   // = platform.facilities services CHECK (V60760)
     static final java.util.Set<String> COMMON_SERVICES = java.util.Set.of("patient_directory", "staff_hr", "billing", "health_chats", "settings", "reports", "notifications", "profile");
 
     /** null = the type's defaults (platform.workspace_profile); common services are always on and never stored. */

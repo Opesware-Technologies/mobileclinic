@@ -37,7 +37,7 @@ public final class ControlPlane {
     /** TypeScript TenantHospital.category, verbatim. */
     public static final Set<String> CATEGORIES = Set.of("National Referral", "Regional Hospital", "District Hospital", "Sub-Divisional (CMA)",
             "Integrated Health Centre (CSI)", "Mobile Outreach Fleet", "Faith-Based Mission",
-            "Clinic", "Pharmacy", "Laboratory", "Imaging Centre", "Diagnostic Centre");   // feat/workspaces: non-hospital categories (V60701)
+            "Clinic", "Pharmacy", "Laboratory", "Imaging Centre", "Diagnostic Centre");   // feat/workspaces: non-hospital categories (V60761)
 
     private static final Pattern ID = Pattern.compile("^[a-z0-9][a-z0-9_-]{2,62}$");
     private static final Pattern PLAN = Pattern.compile("^[a-z0-9-]{3,40}$");
