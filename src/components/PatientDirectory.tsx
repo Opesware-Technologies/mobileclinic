@@ -29,6 +29,7 @@ import { PatientDuplicatesPanel } from './PatientDuplicatesPanel.tsx';
 import { useDebouncedValue, usePagination, Pagination, SearchInput } from './ui/list.tsx';
 import { PageHeader, Button, Badge, Table, EmptyState } from './ui/index.tsx';
 import { Page, Panel, StatGrid, StatTile, Toolbar } from './ui/page.tsx';
+import { Dialog, DialogActions, Field } from './ui/dialog.tsx';
 
 interface PatientDirectoryProps {
   language: Language;
@@ -1547,54 +1548,3 @@ const CAMPAIGN_PRESETS: ReadonlyArray<{ label: string; name: string; reason: str
     days: 7,
   },
 ];
-
-const DIALOG_WIDTH = { sm: 'max-w-md', md: 'max-w-xl', lg: 'max-w-3xl' } as const;
-
-/** Dialog shell: solid white on a scrim, one title, close button; long content scrolls with the dialog. */
-const Dialog: React.FC<{
-  title: string; subtitle?: string; onClose: () => void; closeLabel: string; size?: keyof typeof DIALOG_WIDTH; children: React.ReactNode;
-}> = ({ title, subtitle, onClose, closeLabel, size = 'md', children }) => {
-  const id = useId();
-  return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50">
-      <div
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby={id}
-        className={`bg-white rounded-2xl w-full ${DIALOG_WIDTH[size]} max-h-[90vh] overflow-y-auto p-5 sm:p-6`}
-      >
-        <div className="flex items-start justify-between gap-3 mb-4">
-          <div className="min-w-0">
-            <h2 id={id} className="text-base font-semibold text-slate-900 break-words">{title}</h2>
-            {subtitle && <p className="text-sm text-slate-600 mt-0.5 break-words">{subtitle}</p>}
-          </div>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label={closeLabel}
-            className="w-10 h-10 -mt-2 -mr-2 shrink-0 inline-flex items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100 cursor-pointer"
-          >
-            <X className="w-5 h-5" aria-hidden="true" />
-          </button>
-        </div>
-        {children}
-      </div>
-    </div>
-  );
-};
-
-/** Dialog footer: actions bottom right, secondary left of primary. */
-const DialogActions: React.FC<{ children: React.ReactNode }> = ({ children }) => (
-  <div className="mt-5 pt-4 border-t border-slate-200/70 flex flex-wrap justify-end gap-2">{children}</div>
-);
-
-/** Label above one control; the validation message sits under it. */
-const Field: React.FC<{ label: string; error?: React.ReactNode; children: React.ReactNode }> = ({ label, error, children }) => (
-  <div className="min-w-0">
-    <label className="block">
-      <span className="block text-sm font-medium text-slate-800 mb-1">{label}</span>
-      {children}
-    </label>
-    {error}
-  </div>
-);

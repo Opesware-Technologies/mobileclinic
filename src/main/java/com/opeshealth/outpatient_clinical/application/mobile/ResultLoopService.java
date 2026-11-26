@@ -29,9 +29,11 @@ import java.util.UUID;
  * <li>Result loop view: ordering clinician, active covers, acknowledgements, whether the caller may acknowledge, the lab's critical-call log (who called whom,
  * role, time, read-back) and the routing/escalation trail. A critical result counts as COMMUNICATED only when a call with confirmed read-back is logged.</li>
  * <li>Covers: a clinician names a covering clinician or delegate for their results (an admin may do it for anyone). Ended, never deleted.</li>
- * <li>Escalation setting: the clinic's interval and next-level recipient. No default is shipped (clinical policy, verification required).</li>
- * <li>Job ({@link #route}): released results are routed to the ordering clinician's active covers (level 0) and unacknowledged CRITICAL results are escalated
- * after the configured interval to the next level plus the covers (level 1), as staff notifications. One row per (order version, level, recipient): replay-safe.</li>
+ * <li>Escalation setting: the clinic's interval and next-level recipient (named actor, or the on-call holders of a role), optional delay before the next level and
+ * optional charge person. No interval is shipped (clinical policy, verification required); a missing next-level delay means 0 (verification required).</li>
+ * <li>Job ({@link #route}): released results are routed to the ordering clinician's active covers (level 0). Unacknowledged CRITICAL results then climb the ladder:
+ * owner re-alert at the interval (level 3), next level plus covers at interval + delay (level 1), charge person at interval + charge delay (level 2). One routing
+ * row per (order version, level, recipient) and a per-tenant FOR UPDATE SKIP LOCKED run lock: replay-safe and multi-instance safe; each step is audited.</li>
  * </ul>
  * The ordering clinician is notified at release by the platform staff-notification producer (lab_result source); this class only adds covers and escalation.
  */
@@ -45,7 +47,12 @@ public class ResultLoopService {
     public interface StaffAlerts { void alert(TenantContext ctx, String recipient, String facilityId, String messageKey, String labOrderId); }
 
     public record CoverInput(String principal, String coverActor, String kind, Instant validFrom, Instant validTo) {}
-    public record SettingInput(Integer criticalAckMinutes, String escalateToActor, Boolean active) {}
+    public record SettingInput(Integer criticalAckMinutes, String escalateToActor, Boolean active, String escalateToRole, Integer nextLevelDelayMinutes, String chargeActor,
+                               Integer chargeDelayMinutes) {
+        public SettingInput(Integer criticalAckMinutes, String escalateToActor, Boolean active) { this(criticalAckMinutes, escalateToActor, active, null, null, null, null); }
+    }
+    /** Roles whose on-call holders can be the next level when no named actor is set (placeholders, D37). */
+    public static final Set<String> ESCALATION_ROLES = Set.of("clinician", "triage_nurse", "admin");
     public record SettingView(String status, EscalationSetting setting) {}
     public record Escalation(String status, Instant dueAt) {}
     public record Loop(String labOrderId, long orderVersion, String status, boolean critical, String testName, String accessionNumber, String patientId, String facilityId,
@@ -90,7 +97,8 @@ public class ResultLoopService {
             Escalation esc;
             if (!lo.hasCritical() || !completed) esc = new Escalation("not_applicable", null);
             else if (ackedNow) esc = new Escalation("acknowledged", null);
-            else if (routes.stream().anyMatch(r -> r.level() == 1 && r.orderVersion() == lo.version())) esc = new Escalation("escalated", null);
+            else if (routes.stream().anyMatch(r -> (r.level() == 1 || r.level() == 2) && r.orderVersion() == lo.version())) esc = new Escalation("escalated", null);
+            else if (routes.stream().anyMatch(r -> r.level() == 3 && r.orderVersion() == lo.version())) esc = new Escalation("owner_realerted", null);
             else {
                 var s = read.escalationSetting(t).filter(EscalationSetting::active);
                 esc = s.isEmpty() || lo.releasedAt() == null ? new Escalation("not_configured", null)
@@ -166,12 +174,23 @@ public class ResultLoopService {
         requireRole(ctx, SETTING_WRITE_ROLES);
         if (in == null || in.criticalAckMinutes() == null || in.criticalAckMinutes() < 1 || in.criticalAckMinutes() > 10080)
             throw new Failure(Kind.INVALID, "criticalAckMinutes is required (1..10080); the clinic chooses it, no default is shipped");
-        if (in.escalateToActor() == null || in.escalateToActor().isBlank() || in.escalateToActor().length() > 120) throw new Failure(Kind.INVALID, "escalateToActor is required");
+        String toActor = in.escalateToActor() == null || in.escalateToActor().isBlank() ? null : in.escalateToActor().trim();
+        String toRole = in.escalateToRole() == null || in.escalateToRole().isBlank() ? null : in.escalateToRole().trim();
+        if (toActor == null && toRole == null) throw new Failure(Kind.INVALID, "escalateToActor is required (or escalateToRole: the on-call holders of that role at the result's facility)");
+        if (toActor != null && toActor.length() > 120) throw new Failure(Kind.INVALID, "escalateToActor too long");
+        if (toRole != null && !ESCALATION_ROLES.contains(toRole)) throw new Failure(Kind.INVALID, "escalateToRole must be one of " + new java.util.TreeSet<>(ESCALATION_ROLES));
         if (in.active() == null) throw new Failure(Kind.INVALID, "active is required");
+        if (in.nextLevelDelayMinutes() != null && (in.nextLevelDelayMinutes() < 0 || in.nextLevelDelayMinutes() > 10080)) throw new Failure(Kind.INVALID, "nextLevelDelayMinutes must be 0..10080");
+        String charge = in.chargeActor() == null || in.chargeActor().isBlank() ? null : in.chargeActor().trim();
+        if (charge != null && charge.length() > 120) throw new Failure(Kind.INVALID, "chargeActor too long");
+        if ((charge == null) != (in.chargeDelayMinutes() == null)) throw new Failure(Kind.INVALID, "chargeActor and chargeDelayMinutes go together");
+        if (in.chargeDelayMinutes() != null && (in.chargeDelayMinutes() < 1 || in.chargeDelayMinutes() > 10080)) throw new Failure(Kind.INVALID, "chargeDelayMinutes must be 1..10080");
+        if (in.chargeDelayMinutes() != null && in.chargeDelayMinutes() <= (in.nextLevelDelayMinutes() == null ? 0 : in.nextLevelDelayMinutes()))
+            throw new Failure(Kind.INVALID, "chargeDelayMinutes must be greater than nextLevelDelayMinutes (the charge person is the last level)");
         Long expected = ifMatch == null || ifMatch.isBlank() ? null : version(ifMatch);
         return tx.execute(ctx, () -> {
             var cur = read.escalationSetting(ctx.tenantId());
-            var s = new EscalationSetting(in.criticalAckMinutes(), in.escalateToActor().trim(), in.active(), ctx.actorId(), now(), 1);
+            var s = new EscalationSetting(in.criticalAckMinutes(), toActor, in.active(), ctx.actorId(), now(), 1, toRole, in.nextLevelDelayMinutes(), charge, in.chargeDelayMinutes());
             if (cur.isEmpty()) {
                 if (expected != null && expected != 0) throw new Failure(Kind.VERSION_CONFLICT, "no setting exists yet (If-Match 0 or none to create)");
                 read.insertEscalationSetting(ctx.tenantId(), s);
@@ -200,17 +219,35 @@ public class ResultLoopService {
             for (Map.Entry<Due, String> e : read.dueCoverRouting(t, now, lim))
                 if (read.insertRouting(t, e.getKey(), 0, e.getValue(), now)) out.add(new Send(e.getValue(), e.getKey().facilityId(), "result.routed_to_cover", e.getKey().labOrderId()));
             var setting = read.escalationSetting(t).filter(EscalationSetting::active);
-            if (setting.isPresent()) {
-                for (Due d : read.dueCriticalEscalation(t, now.minus(setting.get().criticalAckMinutes(), ChronoUnit.MINUTES), lim)) {
+            // multi-instance safe: one instance per tenant runs the ladder (FOR UPDATE SKIP LOCKED on the setting row); the others skip this run.
+            // Routing rows are unique per (order version, level, recipient), so even a replay inserts, notifies, publishes and audits nothing twice.
+            if (setting.isPresent() && read.lockEscalationRun(t)) {
+                EscalationSetting st = setting.get();
+                // level 3: re-alert the ordering clinician once the clinic's acknowledgement interval has passed
+                for (Due d : read.dueCriticalEscalation(t, now.minus(st.criticalAckMinutes(), ChronoUnit.MINUTES), PractitionerReadModel.LEVEL_OWNER_REALERT, lim)) {
+                    if (d.orderingActor() == null || !read.insertRouting(t, d, PractitionerReadModel.LEVEL_OWNER_REALERT, d.orderingActor(), now)) continue;
+                    out.add(new Send(d.orderingActor(), d.facilityId(), "result.critical_realert", d.labOrderId()));
+                    escalated(ctx, d, "owner_realert", 1, "Unacknowledged critical result: ordering clinician re-alerted");
+                }
+                // level 1: the next level (named actor, or the on-call holders of the role at the facility) plus the orderer's active covers
+                for (Due d : read.dueCriticalEscalation(t, now.minus(st.nextLevelMinutes(), ChronoUnit.MINUTES), PractitionerReadModel.LEVEL_NEXT, lim)) {
                     Set<String> to = new LinkedHashSet<>();
-                    to.add(setting.get().escalateToActor());
+                    if (st.escalateToActor() != null) to.add(st.escalateToActor());
+                    else if (st.escalateToRole() != null) to.addAll(read.onCall(t, st.escalateToRole(), d.facilityId(), now));
                     read.activeCovers(t, d.orderingActor(), now).forEach(c -> to.add(c.coverActor()));
                     to.remove(d.orderingActor());
+                    int n = 0;
                     for (String r : to)
-                        if (read.insertRouting(t, d, 1, r, now)) out.add(new Send(r, d.facilityId(), "result.critical_unacknowledged", d.labOrderId()));
-                    events.publish(ctx, d.facilityId(), d.labOrderId(), "lab_order", "outpatient_clinical.result.critical_escalated",
-                            "{\"labOrderId\":\"" + d.labOrderId() + "\",\"orderVersion\":" + d.orderVersion() + ",\"recipients\":" + to.size() + "}");
-                    audit.record(ctx, d.facilityId(), "UPDATE_LAB_ORDER", d.labOrderId(), "Unacknowledged critical result escalated to the next level");
+                        if (read.insertRouting(t, d, PractitionerReadModel.LEVEL_NEXT, r, now)) { out.add(new Send(r, d.facilityId(), "result.critical_unacknowledged", d.labOrderId())); n++; }
+                    if (n > 0) escalated(ctx, d, "next_level", n, "Unacknowledged critical result escalated to the next level");
+                }
+                // level 2: the charge person, only when the clinic configured one
+                if (st.chargeActor() != null && st.chargeDelayMinutes() != null) {
+                    for (Due d : read.dueCriticalEscalation(t, now.minus(st.criticalAckMinutes() + st.chargeDelayMinutes(), ChronoUnit.MINUTES), PractitionerReadModel.LEVEL_CHARGE, lim)) {
+                        if (st.chargeActor().equals(d.orderingActor()) || !read.insertRouting(t, d, PractitionerReadModel.LEVEL_CHARGE, st.chargeActor(), now)) continue;
+                        out.add(new Send(st.chargeActor(), d.facilityId(), "result.critical_unacknowledged", d.labOrderId()));
+                        escalated(ctx, d, "charge", 1, "Unacknowledged critical result escalated to the charge person");
+                    }
                 }
             }
             return out;
@@ -219,6 +256,12 @@ public class ResultLoopService {
             try { alerts.alert(ctx, s.recipient(), s.facilityId(), s.key(), s.labOrderId()); } catch (RuntimeException ignored) { /* the routing row is stored; delivery is best effort */ }
         }
         return sends.size();
+    }
+
+    private void escalated(TenantContext ctx, Due d, String step, int recipients, String detail) {
+        events.publish(ctx, d.facilityId(), d.labOrderId(), "lab_order", "owner_realert".equals(step) ? "outpatient_clinical.result.critical_realerted" : "outpatient_clinical.result.critical_escalated",
+                "{\"labOrderId\":\"" + d.labOrderId() + "\",\"orderVersion\":" + d.orderVersion() + ",\"step\":\"" + step + "\",\"recipients\":" + recipients + "}");
+        audit.record(ctx, d.facilityId(), "UPDATE_LAB_ORDER", d.labOrderId(), detail + " (order version " + d.orderVersion() + ")");
     }
 
     private static long version(String ifMatch) {

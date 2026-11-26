@@ -114,7 +114,7 @@ class ConsultationRecordControlsTest {
         var p = patient(t);
         var rec = encounters.record(doc, enc(p.id(), ClinicianRole.NURSE, false), "k1");                  // old behaviour: a nurse-role record is accepted
         assertThat(rec.encounter().clinicianRole()).isEqualTo(ClinicianRole.NURSE);
-        assertThat(count(doc, "select count(*) from outpatient_clinical.encounter_signature")).isZero();
+        assertThat(count(doc, "select count(*) from outpatient_clinical.encounter_signature")).isEqualTo(1);   // every note is signed, gate or not
         encounters.get(doc, rec.encounter().id());
         assertThat(count(doc, "select count(*) from outpatient_clinical.record_access_log")).isZero();    // nothing is logged while the gate is OFF
         assertThatThrownBy(() -> controls.addAddendum(doc, rec.encounter().id(), "addendum", "why", "text", null, "a1")).isInstanceOf(W3FeatureNotEnabledException.class);

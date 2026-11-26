@@ -24,7 +24,10 @@ import java.util.UUID;
  *
  * <p>Dashboard: counts only, per role the caller holds (admin sees every tile). No clinical threshold is defined here: "due" and "overdue" eMAR doses use the
  * clinic's own eMAR administration window (orders_medication.emar_config); without it those tiles say {@code not_configured}. Early-warning (NEWS2) alerts are
- * {@code not_available}: NEWS2 is computed on request by inpatient-acute and no evaluation is stored, so there is nothing to count.
+ * live only with the clinic's NEWS2 alert window (outpatient_clinical.news2_alert_setting) and escalation levels (inpatient_acute.news2_escalation_level), else
+ * {@code not_configured}. Radiographer and cashier homes use existing data only; the cashier sees payment counts and no clinical field. Tiles carry a clinical sort
+ * order and a severity; {@code alerts} lists the caller's open emergency/urgent items (emergency codes for their roles; for clinicians, critical results awaiting
+ * their acknowledgement and NEWS2 escalations routed to them inside the alert window).
  *
  * <p>Acknowledgement: a clinician acknowledges a COMPLETED lab result at the order version they saw (If-Match = lab order version, 412 when the result was
  * corrected since). Append-only; one acknowledgement per (order version, clinician). Roles are placeholders (D37).
@@ -33,14 +36,55 @@ import java.util.UUID;
  * time of acknowledgement ({@link ResultLoopService}) may acknowledge; anyone else gets 403. The capacity is stored with the acknowledgement.
  */
 public class PractitionerService {
-    public static final Set<String> DASHBOARD_ROLES = Set.of("admin", "clinician", "triage_nurse", "pharmacist", "lab_technician");
+    public static final Set<String> DASHBOARD_ROLES = Set.of("admin", "clinician", "triage_nurse", "pharmacist", "lab_technician", "radiographer", "cashier");
+    /** Roles that see clinical tiles and clinical alerts (cashier is deliberately absent: counts of payments only, no clinical field). */
+    static final Set<String> CLINICAL_ROLES = Set.of("admin", "clinician", "triage_nurse", "pharmacist", "lab_technician", "radiographer");
+    public static final Set<String> NEWS2_SETTING_READ_ROLES = Set.of("admin", "clinician", "triage_nurse");
+    public static final Set<String> NEWS2_SETTING_WRITE_ROLES = Set.of("admin");
+    static final int ALERT_LIMIT = 20;
+
+    /** Clinical sort order (lower first) and severity per tile key; the app sorts by order and colours by severity. Unknown keys sort last as routine. */
+    static final Map<String, Object[]> TILE_META = Map.ofEntries(
+            Map.entry("critical_results_unacknowledged", new Object[] {10, "urgent"}),
+            Map.entry("early_warning_alerts", new Object[] {12, "urgent"}),
+            Map.entry("lab_orders_stat_open", new Object[] {14, "urgent"}),
+            Map.entry("worklist_imaging_urgent", new Object[] {15, "urgent"}),
+            Map.entry("worklist_pharmacy_urgent", new Object[] {16, "urgent"}),
+            Map.entry("emar_doses_overdue", new Object[] {20, "important"}),
+            Map.entry("early_warning_obs_due", new Object[] {22, "important"}),
+            Map.entry("payment_collections_failed_today", new Object[] {24, "important"}),
+            Map.entry("queue_waiting", new Object[] {30, "important"}),
+            Map.entry("worklist_triage_open", new Object[] {32, "important"}),
+            Map.entry("worklist_doctor_open", new Object[] {32, "important"}),
+            Map.entry("inbox_unsigned_mine", new Object[] {34, "important"}),
+            Map.entry("imaging_reports_pending", new Object[] {36, "important"}),
+            Map.entry("payment_collections_pending", new Object[] {38, "important"}),
+            Map.entry("emar_doses_due", new Object[] {40, "routine"}),
+            Map.entry("worklist_pharmacy_open", new Object[] {42, "routine"}),
+            Map.entry("lab_orders_pending", new Object[] {44, "routine"}),
+            Map.entry("lab_orders_in_progress", new Object[] {46, "routine"}),
+            Map.entry("worklist_lab_open", new Object[] {48, "routine"}),
+            Map.entry("imaging_studies_today", new Object[] {50, "routine"}),
+            Map.entry("worklist_imaging_open", new Object[] {52, "routine"}),
+            Map.entry("worklist_cashier_open", new Object[] {54, "routine"}),
+            Map.entry("payments_today_count", new Object[] {60, "routine"}),
+            Map.entry("payments_today_amount", new Object[] {61, "routine"}));
     public static final Set<String> ACK_ROLES = Set.of("clinician");
     public static final Set<String> ACK_READ_ROLES = Set.of("admin", "clinician");
 
     public enum TileStatus { OK, NOT_CONFIGURED, NOT_AVAILABLE;
         public String db() { return name().toLowerCase(); } }
-    public record Tile(String key, String role, Long count, TileStatus status, String note) {}
-    public record Dashboard(Instant generatedAt, String facilityId, List<String> roles, Integer emarWindowMinutes, List<Tile> tiles) {}
+    /** order: clinical sort position (lower first); severity: emergency|urgent|important|routine (the alerting standard). */
+    public record Tile(String key, String role, Long count, TileStatus status, String note, int order, String severity) {
+        public Tile(String key, String role, Long count, TileStatus status, String note) {
+            this(key, role, count, status, note, (int) TILE_META.getOrDefault(key, new Object[] {99, "routine"})[0], (String) TILE_META.getOrDefault(key, new Object[] {99, "routine"})[1]);
+        }
+    }
+    /** alerts: the caller's open emergency/urgent items for the pinned alert strip (ids only). */
+    public record Dashboard(Instant generatedAt, String facilityId, List<String> roles, Integer emarWindowMinutes, List<Tile> tiles, List<PractitionerReadModel.AlertItem> alerts) {}
+    public record News2SettingInput(Integer alertWindowMinutes, Integer observationIntervalMinutes) {}
+    /** status: not_configured | configured; escalationTriggers: the NEWS2 escalation levels configured in inpatient-acute (the thresholds). */
+    public record News2SettingView(String status, PractitionerReadModel.News2AlertSetting setting, List<String> escalationTriggers) {}
 
     private final TenantScopedTransactions tx;
     private final PractitionerReadModel read;
@@ -63,11 +107,15 @@ public class PractitionerService {
         Scope scope = facilityId != null ? new Scope(Set.of(facilityId), true) : new Scope(ctx.allowedFacilityIds(), false);
         boolean admin = ctx.hasRole("admin");
         List<String> roles = new ArrayList<>();
-        for (String r : List.of("triage_nurse", "clinician", "pharmacist", "lab_technician")) if (admin || ctx.hasRole(r)) roles.add(r);
+        for (String r : List.of("triage_nurse", "clinician", "pharmacist", "lab_technician", "radiographer", "cashier")) if (admin || ctx.hasRole(r)) roles.add(r);
+        boolean clinical = ctx.roles().stream().anyMatch(CLINICAL_ROLES::contains);
         Instant now = now();
+        Instant today = now.truncatedTo(ChronoUnit.DAYS);   // "today" = since 00:00 UTC
         String t = ctx.tenantId();
         return tx.execute(ctx, () -> {
-            Integer window = read.emarWindowMinutes(t).orElse(null);
+            Integer window = clinical ? read.emarWindowMinutes(t).orElse(null) : null;
+            var news2 = clinical ? read.news2AlertSetting(t) : java.util.Optional.<PractitionerReadModel.News2AlertSetting>empty();
+            Set<String> triggers = clinical ? read.news2EscalationTriggers(t) : Set.of();
             Map<String, Tile> tiles = new LinkedHashMap<>();
             for (String role : roles) {
                 switch (role) {
@@ -82,13 +130,14 @@ public class PractitionerService {
                             put(tiles, ok("emar_doses_due", role, read.scheduledDoses(t, scope, edge, now.plus(window, ChronoUnit.MINUTES))));
                             put(tiles, ok("emar_doses_overdue", role, read.scheduledDoses(t, scope, null, edge)));
                         }
-                        put(tiles, new Tile("early_warning_alerts", role, null, TileStatus.NOT_AVAILABLE, "NEWS2 is stored with each triage vitals set, but the clinic has not defined the window an alert stays open, so there is no alert count"));
+                        earlyWarning(tiles, role, t, scope, now, news2, triggers);
                     }
                     case "clinician" -> {
                         put(tiles, ok("queue_waiting", role, read.queueTickets(t, scope, "waiting")));
                         put(tiles, ok("worklist_doctor_open", role, read.openWorklist(t, scope, "doctor", Set.of())));
                         put(tiles, ok("critical_results_unacknowledged", role, read.criticalResultsUnacknowledged(t, scope)));
                         put(tiles, ok("inbox_unsigned_mine", role, read.unsignedInboxTasks(t, scope, ctx.actorId())));
+                        earlyWarning(tiles, role, t, scope, now, news2, triggers);
                     }
                     case "pharmacist" -> {
                         put(tiles, ok("worklist_pharmacy_open", role, read.openWorklist(t, scope, "pharmacy", Set.of())));
@@ -100,10 +149,85 @@ public class PractitionerService {
                         put(tiles, ok("lab_orders_stat_open", role, read.labOrders(t, scope, Set.of("pending", "in_progress"), Set.of("stat_emergency"))));
                         put(tiles, ok("worklist_lab_open", role, read.openWorklist(t, scope, "lab", Set.of())));
                     }
+                    case "radiographer" -> {
+                        // urgent/STAT imaging work, today's studies (the schedule), and studies performed but not yet reported/signed (pending checks)
+                        put(tiles, ok("worklist_imaging_urgent", role, read.openWorklist(t, scope, "imaging", Set.of("urgent", "stat"))));
+                        put(tiles, ok("imaging_studies_today", role, read.radiologyStudies(t, scope, Set.of("ordered", "performed", "interpreted", "completed"), today)));
+                        put(tiles, ok("imaging_reports_pending", role, read.radiologyStudies(t, scope, Set.of("performed", "interpreted"), null)));
+                        put(tiles, ok("worklist_imaging_open", role, read.openWorklist(t, scope, "imaging", Set.of())));
+                    }
+                    case "cashier" -> {
+                        // payments only: no patient, clinical or order field is read for these tiles
+                        put(tiles, ok("payment_collections_pending", role, read.paymentCollections(t, scope, Set.of("pending", "review"), null)));
+                        put(tiles, ok("payment_collections_failed_today", role, read.paymentCollections(t, scope, Set.of("failed", "expired"), today)));
+                        put(tiles, ok("worklist_cashier_open", role, read.openWorklist(t, scope, "cashier", Set.of())));
+                        long[] paid = read.paymentsSince(t, scope, today);
+                        put(tiles, ok("payments_today_count", role, paid[0]));
+                        put(tiles, new Tile("payments_today_amount", role, paid[1], TileStatus.OK, "Sum of payments recorded since 00:00 UTC, in minor units of the invoice currency"));
+                    }
                     default -> { }
                 }
             }
-            return new Dashboard(now, facilityId, roles, window, List.copyOf(tiles.values()));
+            List<PractitionerReadModel.AlertItem> alerts = new ArrayList<>(read.activeEmergencyCodes(t, scope, ctx.roles(), ALERT_LIMIT));
+            if (ctx.hasRole("clinician")) {
+                alerts.addAll(read.criticalResultsAwaitingAck(t, scope, ctx.actorId(), now, ALERT_LIMIT));
+                if (news2.isPresent()) alerts.addAll(read.news2EscalationsFor(t, scope, ctx.actorId(), now.minus(news2.get().alertWindowMinutes(), ChronoUnit.MINUTES), ALERT_LIMIT));
+            }
+            List<Tile> sorted = tiles.values().stream().sorted(java.util.Comparator.comparingInt(Tile::order)).toList();
+            return new Dashboard(now, facilityId, roles, window, sorted, List.copyOf(alerts));
+        });
+    }
+
+    /** NEWS2 tiles: live only when the clinic configured the alert window (and, for the escalation count, at least one escalation level); else "not configured". */
+    private void earlyWarning(Map<String, Tile> tiles, String role, String t, Scope scope, Instant now, java.util.Optional<PractitionerReadModel.News2AlertSetting> setting, Set<String> triggers) {
+        if (setting.isEmpty()) {
+            put(tiles, new Tile("early_warning_alerts", role, null, TileStatus.NOT_CONFIGURED, "Not configured: the clinic has not set the NEWS2 alert window"));
+            put(tiles, new Tile("early_warning_obs_due", role, null, TileStatus.NOT_CONFIGURED, "Not configured: the clinic has not set the NEWS2 alert window"));
+            return;
+        }
+        var s = setting.get();
+        if (triggers.isEmpty()) put(tiles, new Tile("early_warning_alerts", role, null, TileStatus.NOT_CONFIGURED, "Not configured: no NEWS2 escalation level is configured"));
+        else put(tiles, ok("early_warning_alerts", role, read.news2Escalations(t, scope, now.minus(s.alertWindowMinutes(), ChronoUnit.MINUTES), triggers)));
+        if (s.observationIntervalMinutes() == null)
+            put(tiles, new Tile("early_warning_obs_due", role, null, TileStatus.NOT_CONFIGURED, "Not configured: the clinic has not set the observation interval"));
+        else put(tiles, ok("early_warning_obs_due", role, read.news2ObservationsDue(t, scope, now.minus(s.observationIntervalMinutes(), ChronoUnit.MINUTES))));
+    }
+
+    // ---- NEWS2 alert window setting -------------------------------------------------------------------------------------------------
+    public void authorizeNews2SettingRead(TenantContext ctx) { requireRole(ctx, NEWS2_SETTING_READ_ROLES); }
+    public void authorizeNews2SettingWrite(TenantContext ctx) { requireRole(ctx, NEWS2_SETTING_WRITE_ROLES); }
+
+    public News2SettingView news2Setting(TenantContext ctx) {
+        requireRole(ctx, NEWS2_SETTING_READ_ROLES);
+        return tx.execute(ctx, () -> new News2SettingView(read.news2AlertSetting(ctx.tenantId()).isPresent() ? "configured" : "not_configured",
+                read.news2AlertSetting(ctx.tenantId()).orElse(null), List.copyOf(read.news2EscalationTriggers(ctx.tenantId()))));
+    }
+
+    /** Create (no If-Match / If-Match 0) or replace (If-Match = current version). The clinic chooses both intervals; nothing is shipped (verification required). */
+    public News2SettingView putNews2Setting(TenantContext ctx, News2SettingInput in, String ifMatch) {
+        requireRole(ctx, NEWS2_SETTING_WRITE_ROLES);
+        if (in == null || in.alertWindowMinutes() == null || in.alertWindowMinutes() < 1 || in.alertWindowMinutes() > 10080)
+            throw new Failure(Kind.INVALID, "alertWindowMinutes is required (1..10080); the clinic chooses it, no default is shipped");
+        if (in.observationIntervalMinutes() != null && (in.observationIntervalMinutes() < 1 || in.observationIntervalMinutes() > 10080))
+            throw new Failure(Kind.INVALID, "observationIntervalMinutes must be 1..10080");
+        Long expected;
+        if (ifMatch == null || ifMatch.isBlank()) expected = null;
+        else try { expected = Long.parseLong(ifMatch.trim().replace("\"", "")); } catch (NumberFormatException e) { throw new Failure(Kind.INVALID, "If-Match must be an integer version"); }
+        return tx.execute(ctx, () -> {
+            String t = ctx.tenantId();
+            var cur = read.news2AlertSetting(t);
+            var s = new PractitionerReadModel.News2AlertSetting(in.alertWindowMinutes(), in.observationIntervalMinutes(), ctx.actorId(), now(), 1);
+            if (cur.isEmpty()) {
+                if (expected != null && expected != 0) throw new Failure(Kind.VERSION_CONFLICT, "no setting exists yet (If-Match 0 or none to create)");
+                read.insertNews2AlertSetting(t, s);
+            } else {
+                if (expected == null) throw new Failure(Kind.INVALID, "If-Match header (current version) is required to change the setting");
+                if (expected != cur.get().version() || !read.updateNews2AlertSetting(t, s, expected))
+                    throw new Failure(Kind.VERSION_CONFLICT, "If-Match does not match the current version " + cur.get().version());
+            }
+            events.publish(ctx, null, t, "news2_alert_setting", "outpatient_clinical.news2_alert_setting.changed", "{\"alertWindowMinutes\":" + in.alertWindowMinutes() + "}");
+            audit.record(ctx, null, "UPDATE_SYSTEM_CONFIG", t, "NEWS2 alert window setting changed");
+            return new News2SettingView("configured", read.news2AlertSetting(t).orElseThrow(), List.copyOf(read.news2EscalationTriggers(t)));
         });
     }
 

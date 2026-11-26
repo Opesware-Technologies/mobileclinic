@@ -33,6 +33,7 @@ import { useModuleApi, useApiRead, problemMessage } from '../api/moduleSource';
 import { SecureCommsPanel } from './SecureCommsPanel.tsx';
 import { createEngagementApi } from '../api/engagementApi';
 import { collectAll } from '../api/apiCommon';
+import { Dialog, DialogActions, Field } from './ui/dialog.tsx';
 
 interface ClinicianCommunicationProps {
   language: Language;
@@ -469,107 +470,83 @@ export const ClinicianCommunication: React.FC<ClinicianCommunicationProps> = ({ 
 
       {/* New SMS Broadcast Modal */}
       {showSmsModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/70 p-4 backdrop-blur-xs">
-          <div className="bg-white rounded-2xl max-w-md w-full border border-slate-200 p-6 shadow-sm space-y-4">
-            <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-              <div className="flex items-center gap-2">
-                <Smartphone className="w-5 h-5 text-teal-600" />
-                <h3 className="text-sm font-bold text-slate-900">
-                  Dispatch Patient SMS Notification
-                </h3>
-              </div>
+        <Dialog
+          title="Dispatch Patient SMS Notification"
+          subtitle="Direct cellular gateway dispatch via Orange / MTN Cameroon"
+          icon={<Smartphone className="w-5 h-5 text-teal-600" />}
+          onClose={() => setShowSmsModal(false)}
+          size="md"
+        >
+          <form onSubmit={handleSendSms} className="space-y-4 text-xs">
+            <Field label="Select Patient Recipient" required>
+              <select
+                value={smsPatientId}
+                onChange={(e) => {
+                  setSmsPatientId(e.target.value);
+                  const found = patients.find((p) => p.id === e.target.value);
+                  if (found) setSmsPhone(found.phone);
+                }}
+                className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-slate-900 font-semibold focus:outline-none focus:ring-2 focus:ring-navy-600"
+              >
+                {patients.map((p) => (
+                  <option key={p.id} value={p.id}>
+                    {p.fullName} ({p.clinicNumber}) — {p.phone}
+                  </option>
+                ))}
+              </select>
+            </Field>
+
+            <div className="grid grid-cols-2 gap-3">
+              <Field label="Recipient Phone (Cameroon)" required>
+                <input
+                  type="text"
+                  required
+                  value={smsPhone}
+                  onChange={(e) => setSmsPhone(e.target.value)}
+                  className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-slate-900 font-mono focus:outline-none focus:ring-2 focus:ring-navy-600"
+                />
+              </Field>
+              <Field label="Template Category">
+                <select
+                  value={smsType}
+                  onChange={(e) => setSmsType(e.target.value as any)}
+                  className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-slate-900 font-semibold focus:outline-none focus:ring-2 focus:ring-navy-600"
+                >
+                  <option value="appointment_reminder">Appointment Reminder</option>
+                  <option value="lab_ready">Lab Results Ready</option>
+                  <option value="medication_alert">Medication Refill Alert</option>
+                </select>
+              </Field>
+            </div>
+
+            <Field label="SMS Payload (160 chars GSM-7)" required>
+              <textarea
+                rows={3}
+                required
+                value={smsMessage}
+                onChange={(e) => setSmsMessage(e.target.value)}
+                className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-slate-900 focus:outline-none focus:ring-2 focus:ring-navy-600"
+              />
+            </Field>
+
+            <DialogActions>
               <button
                 type="button"
                 onClick={() => setShowSmsModal(false)}
-                className="text-slate-400 hover:text-slate-600 cursor-pointer"
+                className="px-4 py-2 rounded-xl border border-slate-200 text-slate-600 hover:bg-slate-50 font-bold cursor-pointer transition-colors"
               >
-                <X className="w-4 h-4" />
+                Cancel
               </button>
-            </div>
-
-            <form onSubmit={handleSendSms} className="space-y-4 text-xs">
-              <div>
-                <label className="block font-bold text-slate-700 mb-1">
-                  Select Patient Recipient
-                </label>
-                <select
-                  value={smsPatientId}
-                  onChange={(e) => {
-                    setSmsPatientId(e.target.value);
-                    const found = patients.find((p) => p.id === e.target.value);
-                    if (found) setSmsPhone(found.phone);
-                  }}
-                  className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-slate-900 font-semibold"
-                >
-                  {patients.map((p) => (
-                    <option key={p.id} value={p.id}>
-                      {p.fullName} ({p.clinicNumber}) — {p.phone}
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block font-bold text-slate-700 mb-1">
-                    Recipient Phone (Cameroon)
-                  </label>
-                  <input
-                    type="text"
-                    required
-                    value={smsPhone}
-                    onChange={(e) => setSmsPhone(e.target.value)}
-                    className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-slate-900 font-mono"
-                  />
-                </div>
-                <div>
-                  <label className="block font-bold text-slate-700 mb-1">
-                    Template Category
-                  </label>
-                  <select
-                    value={smsType}
-                    onChange={(e) => setSmsType(e.target.value as any)}
-                    className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-slate-900 font-semibold"
-                  >
-                    <option value="appointment_reminder">Appointment Reminder</option>
-                    <option value="lab_ready">Lab Results Ready</option>
-                    <option value="medication_alert">Medication Refill Alert</option>
-                  </select>
-                </div>
-              </div>
-
-              <div>
-                <label className="block font-bold text-slate-700 mb-1">
-                  SMS Payload (160 chars GSM-7)
-                </label>
-                <textarea
-                  rows={3}
-                  required
-                  value={smsMessage}
-                  onChange={(e) => setSmsMessage(e.target.value)}
-                  className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-slate-900"
-                />
-              </div>
-
-              <div className="flex justify-end gap-2 pt-2 border-t border-slate-100">
-                <button
-                  type="button"
-                  onClick={() => setShowSmsModal(false)}
-                  className="px-4 py-2 rounded-xl border border-slate-200 text-slate-600 font-bold cursor-pointer"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  className="px-4 py-2 rounded-xl bg-teal-700 hover:bg-teal-800 text-white font-bold flex items-center gap-1.5 cursor-pointer"
-                >
-                  <Send className="w-3.5 h-3.5" />
-                  <span>Dispatch SMS</span>
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
+              <button
+                type="submit"
+                className="px-4 py-2 rounded-xl bg-teal-700 hover:bg-teal-800 text-white font-bold flex items-center gap-1.5 cursor-pointer transition-colors"
+              >
+                <Send className="w-3.5 h-3.5" />
+                <span>Dispatch SMS</span>
+              </button>
+            </DialogActions>
+          </form>
+        </Dialog>
       )}
     </div>
   );

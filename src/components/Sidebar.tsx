@@ -19,7 +19,9 @@ import { menuFor, SECTION_LABELS } from '../navigation/menus';
 import { canSeeTab } from '../navigation/permissions';
 import { DYNAMIC_PREFIXES, TAB_BY_ID, canonicalTab, type ModuleFlag } from '../navigation/tabs';
 import { MODULE_OFF } from '../navigation/panels';
+import { useNavModuleState } from '../api/apiFlags';
 import { useAuth } from '../context/AuthContext.tsx';
+import { BRAND_EMBLEM_WHITE, BRAND_ICON_SVG, BRAND_NAME } from '../brand';
 
 interface SidebarProps {
   currentTab: string;
@@ -35,15 +37,9 @@ interface SidebarProps {
 interface NavItem { id: string; label: string; icon: React.ComponentType<{ className?: string }>; disabled?: boolean; badge?: number }
 interface NavSection { title: string; items: NavItem[]; collapsible?: boolean }
 
-/** Reads the four module flags the navigation needs (hooks are always called in the same order). */
+/** Module state for the menu: a server-only screen is listed only when it can open (see useNavModuleState). */
 export function useNavFlags(): (flag: string) => boolean {
-  const flags: Record<ModuleFlag, boolean> = {
-    hospital_operations: useApiFlag('hospital_operations'),
-    revenue_cycle: useApiFlag('revenue_cycle'),
-    outpatient_clinical: useApiFlag('outpatient_clinical'),
-    orders_medication: useApiFlag('orders_medication'),
-  };
-  return (f: string) => !!flags[f as ModuleFlag];
+  return useNavModuleState();
 }
 
 export const Sidebar: React.FC<SidebarProps> = ({
@@ -76,11 +72,12 @@ export const Sidebar: React.FC<SidebarProps> = ({
       items: s.items
         // the generic standards screen is only listed when a standards module is ON
         .filter((t) => t.id !== 'standards' || standardsModules.length > 0)
+        // server-only screens are listed only when they can open (see useNavModuleState); never a dead "Module not enabled" entry
+        .filter((t) => !t.flag || flagOn(t.flag))
         .map((t) => ({
           id: t.id,
           label: fr ? t.fr : t.en,
           icon: t.icon,
-          disabled: !!t.flag && !flagOn(t.flag),
           badge: t.id === 'telehealth' ? queuedConsultsCount : undefined,
         })),
     }))
@@ -119,7 +116,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
   const isOpen = (section: NavSection) => !section.collapsible || (openGroups[section.title] ?? section.items.length <= 6) || section.items.some((i) => i.id === active);
 
   const renderNavContent = () => (
-    <nav aria-label={fr ? 'Navigation principale' : 'Main navigation'} className="flex-1 py-4 px-3 space-y-4">
+    <nav aria-label={fr ? 'Navigation principale' : 'Main navigation'} className="flex-1 min-h-0 overflow-y-auto py-4 px-3 space-y-4">
       {sections.map((section) => (
         <div key={section.title} className="space-y-1.5" data-testid="nav-section">
           {section.collapsible ? (
@@ -181,19 +178,56 @@ export const Sidebar: React.FC<SidebarProps> = ({
   // After every hook: a patient-only account has no staff navigation.
   if (role === 'patient' && allRoles.length === 1) return null;
 
+  const renderSidebarEmblem = () => (
+    <div
+      data-testid="sidebar-white-emblem"
+      className="mt-auto shrink-0 border-t border-white/10 px-4 py-3.5 flex items-center justify-start gap-3 select-none"
+    >
+      <img
+        src={BRAND_EMBLEM_WHITE}
+        alt={`${BRAND_NAME} IHIS Official Emblem`}
+        referrerPolicy="no-referrer"
+        className="w-12 h-12 shrink-0 object-contain opacity-90"
+      />
+      <div className="min-w-0 leading-tight">
+        <p className="text-xs font-semibold text-white/90 truncate">{BRAND_NAME} IHIS</p>
+        <p className="text-[12px] text-[#8fb0dd] truncate">Opes Health Systems</p>
+      </div>
+    </div>
+  );
+
   return (
     <>
-      <aside data-console={consoleMode || undefined} className="app-nav no-print hidden lg:flex flex-col w-64 border-r h-full overflow-y-auto shrink-0">
-        <p className="app-nav-label shrink-0 px-6 pt-5 truncate" title={workspaceLabel}>{workspaceLabel}</p>
+      <aside data-console={consoleMode || undefined} className="app-nav no-print hidden lg:flex flex-col w-64 border-r h-full overflow-hidden shrink-0">
+        <div className="shrink-0 px-5 pt-5 pb-1 flex items-center gap-2.5 min-w-0">
+          <img
+            src={BRAND_ICON_SVG}
+            alt=""
+            aria-hidden="true"
+            referrerPolicy="no-referrer"
+            className="w-6 h-6 shrink-0 object-contain"
+          />
+          <p className="app-nav-label truncate" title={workspaceLabel}>{workspaceLabel}</p>
+        </div>
         {renderNavContent()}
+        {renderSidebarEmblem()}
       </aside>
 
       {isOpenMobile && (
         <div className="no-print lg:hidden fixed inset-0 z-50 flex">
           <div className="fixed inset-0 bg-slate-950/50" onClick={onCloseMobile} />
-          <aside data-console={consoleMode || undefined} className="app-nav relative z-10 flex flex-col w-72 max-w-[85vw] border-r h-full overflow-y-auto">
-            <div className="app-nav-head px-4 py-4 flex items-center justify-between sticky top-0 z-10">
-              <span className="app-nav-label truncate">{workspaceLabel}</span>
+          <aside data-console={consoleMode || undefined} className="app-nav relative z-10 flex flex-col w-72 max-w-[85vw] border-r h-full overflow-hidden">
+            <div className="app-nav-head px-4 py-4 flex items-center justify-between gap-2 shrink-0 z-10">
+              <div className="flex items-center gap-2 min-w-0">
+                <img
+                  src={BRAND_ICON_SVG}
+                  alt=""
+                  aria-hidden="true"
+                  referrerPolicy="no-referrer"
+                  className="w-6 h-6 shrink-0 object-contain"
+                />
+                <span className="app-nav-label truncate">{workspaceLabel}</span>
+              </div>
               <button
                 onClick={onCloseMobile}
                 className="app-nav-close p-2 rounded-lg cursor-pointer"
@@ -203,6 +237,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
               </button>
             </div>
             {renderNavContent()}
+            {renderSidebarEmblem()}
           </aside>
         </div>
       )}

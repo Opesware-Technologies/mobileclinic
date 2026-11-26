@@ -29,6 +29,9 @@ public class FlowConfig {
                 .withDirectory(new com.opeshealth.outpatient_clinical.infrastructure.DirectoryClinicDirectory(staff.getIfAvailable(), rooms.getIfAvailable()));
     }
     @Bean QueueService queueService(TenantScopedTransactions tx, JdbcTemplate jdbc, FlowSettingsService s, @Qualifier("outpatientPatientDirectory") PatientDirectory dir, OutpatientEvents ev, IdempotencyKeys idem, Clock clock, AuditRecorder audit) {
-        return new QueueService(tx, new JdbcQueueRepository(jdbc), s, dir, ev, idem, clock).withAudit(audit);
+        return new QueueService(tx, new JdbcQueueRepository(jdbc), s, dir, ev, idem, clock).withAudit(audit)
+                .withStaff((t, subject, facility) -> Boolean.TRUE.equals(jdbc.queryForObject(
+                        "select exists (select 1 from platform.user_memberships where tenant_id = ? and subject_id = ? and status = 'active' and (? = any (facility_ids) or '*' = any (facility_ids)))",
+                        Boolean.class, t, subject, facility)));
     }
 }

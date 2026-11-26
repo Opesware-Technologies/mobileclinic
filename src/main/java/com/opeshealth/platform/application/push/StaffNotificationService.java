@@ -79,12 +79,37 @@ public class StaffNotificationService {
         return e;
     }
 
-    /** Pushes a generic key to every device of the recipients; tokens the provider reports as unregistered are removed. Never throws. */
-    public void push(TenantContext ctx, List<String> recipients, String messageKey) {
+    /**
+     * Internal producer for one fact sent to many recipients (e.g. an emergency code): stores one feed entry per recipient in one transaction, then ONE push at
+     * {@code severity}. @return the number of entries stored.
+     */
+    public int publishAll(TenantContext ctx, List<String> recipients, String facilityId, String category, String messageKey, String refType, String refId,
+                          PushNotificationSender.Severity severity) {
+        if (!CATEGORIES.contains(category)) throw new Failure(Kind.INVALID, "unknown category");
+        if (messageKey == null || !messageKey.matches("^[a-z][a-z0-9_.]{0,79}$")) throw new Failure(Kind.INVALID, "messageKey must be a generic key");
+        List<String> to = recipients.stream().filter(r -> r != null && !r.isBlank()).distinct().toList();
+        if (to.isEmpty()) return 0;
+        Instant now = now();
+        tx.execute(ctx, () -> {
+            for (String r : to) repo.insert(ctx.tenantId(), new Entry(UUID.randomUUID().toString(), r, facilityId, category, messageKey, refType, refId, now, null, 1));
+            return null;
+        });
+        push(ctx, to, messageKey, severity);
+        return to.size();
+    }
+
+    /** Pushes a generic key to every device of the recipients at the key's default severity ({@link PushNotificationSender#severity}). Never throws. */
+    public void push(TenantContext ctx, List<String> recipients, String messageKey) { push(ctx, recipients, messageKey, PushNotificationSender.severity(messageKey)); }
+
+    /** Pushes a generic key at an explicit severity; tokens the provider reports as unregistered are removed. Never throws. */
+    public void push(TenantContext ctx, List<String> recipients, String messageKey, PushNotificationSender.Severity severity) {
         try {
-            List<String> tokens = tx.execute(ctx, () -> recipients.stream().distinct().flatMap(r -> devices.list(ctx.tenantId(), r).stream()).map(PushDeviceRepository.Device::pushToken).toList());
+            record Target(List<String> tokens, boolean critical) {}
+            Target target = tx.execute(ctx, () -> new Target(recipients.stream().distinct().flatMap(r -> devices.list(ctx.tenantId(), r).stream()).map(PushDeviceRepository.Device::pushToken).toList(),
+                    severity == PushNotificationSender.Severity.EMERGENCY && devices.iosCriticalAlertsEnabled(ctx.tenantId())));
+            List<String> tokens = target.tokens();
             if (tokens.isEmpty()) return;
-            var outcome = sender.send(ctx.tenantId(), tokens, messageKey);
+            var outcome = sender.send(ctx.tenantId(), tokens, messageKey, severity, target.critical());
             if (!outcome.invalidTokens().isEmpty()) tx.execute(ctx, () -> { outcome.invalidTokens().forEach(t -> devices.deleteByToken(ctx.tenantId(), t)); return null; });
         } catch (RuntimeException ex) {
             // delivery is best effort: the feed entry is already stored

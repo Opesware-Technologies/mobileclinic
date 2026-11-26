@@ -55,4 +55,22 @@ public class JdbcPushDeviceRepository implements PushDeviceRepository {
     public int releaseFromOtherActors(String t, String actor, String deviceId, String token) {
         return jdbc.update("delete from platform.push_device where tenant_id = ? and actor_id <> ? and (device_id = ? or push_token = ?)", t, actor, deviceId, token);
     }
+
+    @Override
+    public Optional<AlertSetting> alertSetting(String t) {
+        return jdbc.query("select ios_critical_alerts, updated_by, updated_at, version from platform.push_alert_setting where tenant_id = ?",
+                (rs, n) -> new AlertSetting(rs.getBoolean(1), rs.getString(2), rs.getTimestamp(3).toInstant(), rs.getLong(4)), t).stream().findFirst();
+    }
+
+    @Override
+    public void insertAlertSetting(String t, AlertSetting s) {
+        jdbc.update("insert into platform.push_alert_setting (tenant_id, ios_critical_alerts, updated_by, updated_at, version) values (?,?,?,?,1)", t, s.iosCriticalAlerts(), s.updatedBy(),
+                Timestamp.from(s.updatedAt()));
+    }
+
+    @Override
+    public boolean updateAlertSetting(String t, AlertSetting s, long expectedVersion) {
+        return jdbc.update("update platform.push_alert_setting set ios_critical_alerts = ?, updated_by = ?, updated_at = ?, version = version + 1 where tenant_id = ? and version = ?",
+                s.iosCriticalAlerts(), s.updatedBy(), Timestamp.from(s.updatedAt()), t, expectedVersion) == 1;
+    }
 }
