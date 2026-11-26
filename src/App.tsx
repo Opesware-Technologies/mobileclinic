@@ -327,14 +327,6 @@ export default function App() {
           <>
             <ApiAuthBanner language={language === 'fr' ? 'fr' : 'en'} />
             <FacilitySelector language={language === 'fr' ? 'fr' : 'en'} />
-            {admissionFor && (
-              <AdmissionRequestDialog
-                patientId={admissionFor}
-                patientName={offlineDb.getPatients().find((p) => p.id === admissionFor)?.fullName}
-                language={language === 'fr' ? 'fr' : 'en'}
-                onClose={() => setAdmissionFor(null)}
-              />
-            )}
             {rbacToast && (
               <div
                 role="alert"
@@ -790,6 +782,16 @@ export default function App() {
             <span className="text-xs tracking-tight mt-1 truncate">{language === 'fr' ? 'Menu' : 'Menu'}</span>
           </button>
         </nav>
+      )}
+
+      {/* Admission request (from the consultation or the ED board): rendered after the consultation modal so it opens on top of it. */}
+      {admissionFor && (
+        <AdmissionRequestDialog
+          patientId={admissionFor}
+          patientName={offlineDb.getPatients().find((p) => p.id === admissionFor)?.fullName}
+          language={language === 'fr' ? 'fr' : 'en'}
+          onClose={() => setAdmissionFor(null)}
+        />
       )}
 
       {/* Clinical Encounter Slip Modal */}

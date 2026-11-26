@@ -1861,6 +1861,11 @@
   "clinician",
   "triage_nurse"
  ],
+ "GET /api/v1/orders-medication/emar/orders/{id}/safety-check": [
+  "admin",
+  "clinician",
+  "triage_nurse"
+ ],
  "GET /api/v1/orders-medication/emar/product-barcodes": [
   "admin",
   "clinician",
@@ -5545,6 +5550,16 @@
  "POST /api/v1/orders-medication/emar/orders": [
   "admin",
   "clinician"
+ ],
+ "POST /api/v1/orders-medication/emar/orders/{id}/prn-administrations": [
+  "admin",
+  "clinician",
+  "triage_nurse"
+ ],
+ "POST /api/v1/orders-medication/emar/orders/{id}/witness": [
+  "admin",
+  "clinician",
+  "triage_nurse"
  ],
  "POST /api/v1/orders-medication/emar/product-barcodes": [
   "admin",

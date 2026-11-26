@@ -17,13 +17,21 @@ describe('medication schedule', () => {
     expect(r.times[0]).toBe('2026-11-26T08:00:00.000Z');
     expect(r.times[5]).toBe('2026-11-28T20:00:00.000Z');
   });
-  it('q4h for 7 days = 42; STAT and PRN = one time; nothing is defaulted', () => {
+  it('q4h for 7 days = 42; STAT = one time; nothing is defaulted', () => {
     expect(buildSchedule({ frequency: 'Q4H', start, durationDays: 7 }).times).toHaveLength(42);
     expect(buildSchedule({ frequency: 'STAT', start }).times).toEqual([start.toISOString()]);
-    expect(buildSchedule({ frequency: 'PRN', start }).times).toEqual([start.toISOString()]);
     expect(buildSchedule({ frequency: 'TDS', start, durationDays: null }).problem).toBe('duration');
     expect(buildSchedule({ frequency: '', start, durationDays: 2 }).problem).toBe('frequency');
     expect(buildSchedule({ frequency: 'OD', start: null, durationDays: 2 }).problem).toBe('start');
+  });
+  // Changed: PRN used to schedule one dose at the start because the server required >= 1 time, which showed an as-needed drug as "due".
+  // The server now accepts a PRN order with no time and PRN doses are given on demand, so no time is generated.
+  it('PRN generates no scheduled time (no start needed); only fixed times the prescriber added are sent, sorted and de-duplicated', () => {
+    expect(buildSchedule({ frequency: 'PRN', start })).toEqual({ times: [], problem: null });
+    expect(buildSchedule({ frequency: 'PRN', start: null })).toEqual({ times: [], problem: null });
+    const a = new Date('2026-11-27T20:00:00Z'), b = new Date('2026-11-27T08:00:00Z');
+    expect(buildSchedule({ frequency: 'PRN', start: null, fixedTimes: [a, b, new Date(a)] }).times).toEqual([b.toISOString(), a.toISOString()]);
+    expect(buildSchedule({ frequency: 'PRN', start: null, fixedTimes: [new Date('nope')] }).problem).toBe('fixed_time');
   });
   it('more than 200 doses is refused (server limit)', () => {
     expect(buildSchedule({ frequency: 'Q4H', start, durationDays: 40 }).problem).toBe('too_many');

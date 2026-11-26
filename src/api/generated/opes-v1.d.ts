@@ -24238,7 +24238,7 @@ export interface paths {
         };
         /**
          * listEmarOrders
-         * @description Standards: five rights of medication administration (ISMP; Joint Commission NPSG.03.06.01; WHO Medication Without Harm), administration windows per CMS 42 CFR 482.23(c) and ISMP timing guidelines (clinic-configurable), high-alert list per ISMP List of High-Alert Medications in Acute Care Settings (2024) held as clinic data. Nurse, clinician or admin.
+         * @description Standards: five rights of medication administration (ISMP; Joint Commission NPSG.03.06.01; WHO Medication Without Harm), administration windows per CMS 42 CFR 482.23(c) and ISMP timing guidelines (clinic-configurable), high-alert list per ISMP List of High-Alert Medications in Acute Care Settings (2024) held as clinic data. Nurse, clinician or admin. Each PRN order carries lastGivenAt and nextDoseAllowedAt.
          */
         get: operations["listEmarOrders"];
         put?: never;
@@ -24267,6 +24267,66 @@ export interface paths {
         get: operations["getEmarOrder"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/orders-medication/emar/orders/{id}/prn-administrations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * administerEmarPrnDose
+         * @description Standards: five rights of medication administration (ISMP; Joint Commission NPSG.03.06.01; WHO Medication Without Harm), administration windows per CMS 42 CFR 482.23(c) and ISMP timing guidelines (clinic-configurable), high-alert list per ISMP List of High-Alert Medications in Acute Care Settings (2024) held as clinic data. Nurse, clinician or admin. PRN (as-needed) dose given now: 409 when the order is not PRN; 422 inside the prescriber's minimum interval since the last given dose (the detail names when the next dose is allowed). The dose is created at the server time and goes through the same checks as a scheduled dose (wristband or reasoned manual id, two identifiers, barcode or reasoned manual product, dose and route, allergy stop/override, high-alert witness token from POST .../orders/{id}/witness); no time window or late reason. Online only.
+         */
+        post: operations["administerEmarPrnDose"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/orders-medication/emar/orders/{id}/safety-check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * getEmarPrnSafetyCheck
+         * @description Standards: five rights of medication administration (ISMP; Joint Commission NPSG.03.06.01; WHO Medication Without Harm), administration windows per CMS 42 CFR 482.23(c) and ISMP timing guidelines (clinic-configurable), high-alert list per ISMP List of High-Alert Medications in Acute Care Settings (2024) held as clinic data. Nurse, clinician or admin. PRN order: high-alert flag (clinic list) and the allergy check before a dose is given on demand. 409 when the order is not PRN.
+         */
+        get: operations["getEmarPrnSafetyCheck"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/orders-medication/emar/orders/{id}/witness": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * witnessEmarPrnDose
+         * @description Standards: five rights of medication administration (ISMP; Joint Commission NPSG.03.06.01; WHO Medication Without Harm), administration windows per CMS 42 CFR 482.23(c) and ISMP timing guidelines (clinic-configurable), high-alert list per ISMP List of High-Alert Medications in Acute Care Settings (2024) held as clinic data. Nurse, clinician or admin. PRN order, high-alert drug: the second checker authenticates with their own eMAR PIN on the giver's device (same rules as POST .../administrations/{id}/witness); the one-time token (5 min) is bound to the order and the giver. 409 when the order is not PRN.
+         */
+        post: operations["witnessEmarPrnDose"];
         delete?: never;
         options?: never;
         head?: never;
@@ -42366,6 +42426,7 @@ export interface components {
             prn?: boolean;
             /** @description Prescriber's minimum interval between PRN doses; only on a PRN order; never defaulted */
             prnMinIntervalMinutes?: number | null;
+            /** @description 1-200 times for a scheduled order; 0-200 for a PRN order (a PRN dose is given on demand via POST .../orders/{id}/prn-administrations; fixed times are optional) */
             scheduledTimes: string[];
         };
         EmarOrder: {
@@ -42385,6 +42446,16 @@ export interface components {
             prn?: boolean;
             /** @description As written by the prescriber; null when not on the order */
             prnMinIntervalMinutes?: number | null;
+            /**
+             * Format: date-time
+             * @description PRN order: the latest given dose of the order; null when never given or not PRN
+             */
+            lastGivenAt?: string | null;
+            /**
+             * Format: date-time
+             * @description PRN order: lastGivenAt plus prnMinIntervalMinutes; null when nothing restricts the next dose (never given, no interval) or not PRN
+             */
+            nextDoseAllowedAt?: string | null;
         };
         EmarTask: {
             id: string;
@@ -42470,6 +42541,43 @@ export interface components {
             allergyLevel: "none" | "warning" | "stop";
             allergyMatches: string[];
             allergiesRecorded: boolean;
+        };
+        EmarPrnSafetyCheck: {
+            orderId: string;
+            patientId: string;
+            highAlert: boolean;
+            highAlertLabel?: string | null;
+            /** @enum {string} */
+            allergyLevel: "none" | "warning" | "stop";
+            allergyMatches: string[];
+            allergiesRecorded: boolean;
+        };
+        EmarPrnAdministerRequest: {
+            /**
+             * @description How the patient was identified (C-02). manual_override needs identificationOverrideReason and is audited
+             * @enum {string}
+             */
+            identificationMethod: "wristband_scan" | "manual_override";
+            /** @description The scanned wristband code; the server resolves it to the patient (wristband_scan) */
+            wristbandCode?: string | null;
+            /** @description Only with manual_override */
+            patientId?: string | null;
+            identificationOverrideReason?: string | null;
+            /** @description The nurse confirmed two identifiers (name + DOB or MRN) with the patient */
+            identityConfirmed: boolean;
+            /** @description Medication barcode as scanned (GS1 element string, GTIN, or the clinic's unit-dose code); the server maps it to a drug and refuses a mismatch */
+            productBarcode?: string | null;
+            /** @description Required when no productBarcode; audited */
+            productOverrideReason?: string | null;
+            /** @description Only with productOverrideReason */
+            drugCode?: string | null;
+            doseValue: number;
+            doseUnit: string;
+            route: string;
+            /** @description Required when the server raised an allergy warning */
+            allergyOverrideReason?: string | null;
+            /** @description High-alert drug: one-time token from POST .../orders/{id}/witness after the second checker authenticated */
+            witnessToken?: string | null;
         };
         EmarWitnessRequest: {
             witnessUserId: string;
@@ -89780,6 +89888,8 @@ export interface operations {
         parameters: {
             query?: {
                 patientId?: string;
+                /** @description true = PRN orders only, false = scheduled orders only, absent = all */
+                prn?: boolean;
                 limit?: number;
             };
             header?: never;
@@ -89859,6 +89969,101 @@ export interface operations {
             403: components["responses"]["Problem"];
             404: components["responses"]["Problem"];
             409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    administerEmarPrnDose: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EmarPrnAdministerRequest"];
+            };
+        };
+        responses: {
+            /** @description Given */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EmarTask"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            422: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getEmarPrnSafetyCheck: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EmarPrnSafetyCheck"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    witnessEmarPrnDose: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EmarWitnessRequest"];
+            };
+        };
+        responses: {
+            /** @description Granted */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EmarWitnessGrant"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            422: components["responses"]["Problem"];
             default: components["responses"]["Problem"];
         };
     };

@@ -3,8 +3,8 @@
  * SPDX-License-Identifier: Apache-2.0
  * Dose schedule of an inpatient medication order: frequency + first dose + duration => the scheduledTimes the eMAR server accepts (1 to 200).
  * Fixed intervals from the first dose the prescriber chose (BD = every 12 h from that time, and so on); nothing is defaulted: no start, no duration => no schedule.
- * STAT = one dose at the start. PRN = one first available dose at the start (the server needs at least one time); further PRN doses follow the
- * prescriber's minimum interval written on the order.
+ * STAT = one dose at the start. PRN = NO generated time: the server accepts a PRN order with 0 scheduledTimes and the nurse gives each dose on demand
+ * (POST .../orders/{id}/prn-administrations), no closer than the prescriber's minimum interval. Only fixed times the prescriber added explicitly are sent.
  */
 export type Frequency = 'OD' | 'BD' | 'TDS' | 'QID' | 'Q4H' | 'Q6H' | 'Q8H' | 'Q12H' | 'STAT' | 'PRN';
 export const FREQUENCIES: readonly Frequency[] = ['OD', 'BD', 'TDS', 'QID', 'Q4H', 'Q6H', 'Q8H', 'Q12H', 'STAT', 'PRN'];
@@ -26,14 +26,23 @@ export function frequencyLabel(lang: 'en' | 'fr', f: Frequency): string {
   return (lang === 'fr' ? fr : en)[f];
 }
 
-export type ScheduleProblem = 'frequency' | 'start' | 'duration' | 'too_many';
+export type ScheduleProblem = 'frequency' | 'start' | 'duration' | 'too_many' | 'fixed_time';
 export interface ScheduleResult { times: string[]; problem: ScheduleProblem | null }
 
-/** `durationDays` is required for the regular frequencies (1-90 days); ignored for STAT and PRN. */
-export function buildSchedule(i: { frequency: Frequency | ''; start: Date | null; durationDays?: number | null }): ScheduleResult {
+/**
+ * `durationDays` is required for the regular frequencies (1-90 days); ignored for STAT and PRN. PRN needs no start: its times are only the optional
+ * `fixedTimes` the prescriber added (sorted, de-duplicated); with none, the order is sent with no scheduled time.
+ */
+export function buildSchedule(i: { frequency: Frequency | ''; start: Date | null; durationDays?: number | null; fixedTimes?: readonly Date[] }): ScheduleResult {
   if (!i.frequency) return { times: [], problem: 'frequency' };
+  if (i.frequency === 'PRN') {
+    const fixed = i.fixedTimes ?? [];
+    if (fixed.some((d) => !(d instanceof Date) || Number.isNaN(d.getTime()))) return { times: [], problem: 'fixed_time' };
+    const times = [...new Set(fixed.map((d) => d.toISOString()))].sort();
+    return times.length > MAX_SCHEDULED_TIMES ? { times: [], problem: 'too_many' } : { times, problem: null };
+  }
   if (!i.start || Number.isNaN(i.start.getTime())) return { times: [], problem: 'start' };
-  if (i.frequency === 'STAT' || i.frequency === 'PRN') return { times: [i.start.toISOString()], problem: null };
+  if (i.frequency === 'STAT') return { times: [i.start.toISOString()], problem: null };
   const d = i.durationDays;
   if (d === null || d === undefined || !Number.isFinite(d) || d <= 0 || d > MAX_DURATION_DAYS) return { times: [], problem: 'duration' };
   const hours = INTERVAL_HOURS[i.frequency]!;
@@ -51,5 +60,6 @@ export function scheduleProblemText(lang: 'en' | 'fr', p: ScheduleProblem): stri
     case 'start': return t('Enter the first dose time.', 'Saisissez l’heure de la première dose.');
     case 'duration': return t(`Enter the duration in days (1 to ${MAX_DURATION_DAYS}).`, `Saisissez la durée en jours (1 à ${MAX_DURATION_DAYS}).`);
     case 'too_many': return t(`That makes more than ${MAX_SCHEDULED_TIMES} doses: shorten the duration.`, `Cela fait plus de ${MAX_SCHEDULED_TIMES} doses : raccourcissez la durée.`);
+    case 'fixed_time': return t('One of the fixed dose times is not a valid date and time.', 'Une des heures de dose fixes n’est pas une date et heure valide.');
   }
 }

@@ -544,7 +544,7 @@ public class EmarService {
                 throw new StockException(Kind.RESOLUTION_REFUSED, "PRN minimum interval of " + o.prnMinIntervalMinutes() + " minutes not reached: last dose given at " + last + "; the next dose is allowed from " + next + "; nothing was recorded as given");
             Administration a = new Administration(UUID.randomUUID().toString(), o.id(), o.facilityId(), o.patientId(), at, "scheduled", null, null, null, null, null, null, null);
             repo.insertAdministration(ctx.tenantId(), a);
-            Administration done = give(ctx, a, o, in, Timing.NONE, null, null, true);
+            Administration done = give(ctx, a, o, in, new Timing(at, null, false), null, null, true);   // given at the time it was created (online, server clock)
             audit.record(ctx, o.facilityId(), "DISPENSE_INVENTORY", o.patientId(), "eMAR PRN dose " + a.id() + " of order " + o.id() + " given on demand"
                     + (o.prnMinIntervalMinutes() == null ? " (no minimum interval on the order)" : " (minimum interval " + o.prnMinIntervalMinutes() + " min)")
                     + (last == null ? "; first dose" : "; previous dose at " + last));
@@ -620,7 +620,7 @@ public class EmarService {
                 manualProduct ? "manual_override" : "barcode_scan", manualProduct ? in.productOverrideReason().trim() : null, scan == null ? null : scan.key(), scan == null ? null : scan.lot(),
                 "warning".equals(ac.level()) ? in.allergyOverrideReason().trim() : null, checker == null ? null : verifiedOffline != null ? "witness_pin_offline" : "witness_pin",
                 checker == null ? null : verifiedOffline != null ? (offline.witnessedAt() != null ? offline.witnessedAt().truncatedTo(ChronoUnit.MICROS) : at) : at));
-        Administration done = new Administration(a.id(), a.orderId(), a.facilityId(), a.patientId(), a.scheduledAt(), "given", null, null, at, ctx.actorId(), checker, prn ? null : within, within ? null : in.lateReason().trim());
+        Administration done = new Administration(a.id(), a.orderId(), a.facilityId(), a.patientId(), a.scheduledAt(), "given", null, null, at, ctx.actorId(), checker, within, within ? null : in.lateReason().trim());
         repo.recordReceipt(ctx.tenantId(), a.id(), rt.receipt());
         if (!repo.decide(ctx.tenantId(), done)) throw new StockException(Kind.CONFLICT, "task was decided concurrently");
         StringBuilder d = new StringBuilder("eMAR administration " + a.id() + " given" + (prn ? " (PRN, on demand)" : within ? "" : " outside window") + receiptNote(rt));

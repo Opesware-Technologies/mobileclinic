@@ -730,6 +730,9 @@ Roles tested: saas_admin, research_officer, admin, clinician, patient, fhir_part
 | `GET /api/v1/orders-medication/emar/orders` | e-prescribing-pharmacy | api.emar | admin, clinician, triage_nurse | scope e-prescribing-pharmacy:read |  |
 | `POST /api/v1/orders-medication/emar/orders` | e-prescribing-pharmacy | api.emar | admin, clinician | scope e-prescribing-pharmacy:write |  |
 | `GET /api/v1/orders-medication/emar/orders/{id}` | e-prescribing-pharmacy | api.emar | admin, clinician, triage_nurse | scope e-prescribing-pharmacy:read |  |
+| `POST /api/v1/orders-medication/emar/orders/{id}/prn-administrations` | e-prescribing-pharmacy | api.emar | admin, clinician, triage_nurse | scope e-prescribing-pharmacy:write |  |
+| `GET /api/v1/orders-medication/emar/orders/{id}/safety-check` | e-prescribing-pharmacy | api.emar | admin, clinician, triage_nurse | scope e-prescribing-pharmacy:read |  |
+| `POST /api/v1/orders-medication/emar/orders/{id}/witness` | e-prescribing-pharmacy | api.emar | admin, clinician, triage_nurse | scope e-prescribing-pharmacy:write |  |
 | `GET /api/v1/orders-medication/emar/product-barcodes` | e-prescribing-pharmacy | api.emar | admin, clinician, pharmacist, triage_nurse | scope e-prescribing-pharmacy:read |  |
 | `POST /api/v1/orders-medication/emar/product-barcodes` | e-prescribing-pharmacy | api.emar | admin, pharmacist | scope e-prescribing-pharmacy:write |  |
 | `DELETE /api/v1/orders-medication/emar/product-barcodes/{id}` | e-prescribing-pharmacy | api.emar | admin, pharmacist | scope e-prescribing-pharmacy:write |  |
@@ -1779,17 +1782,17 @@ Roles tested: saas_admin, research_officer, admin, clinician, patient, fhir_part
 
 ## Operations reachable per role
 
-- saas_admin: 487 of 1761
-- research_officer: 42 of 1761
-- admin: 1539 of 1761
-- clinician: 1161 of 1761
-- patient: 47 of 1761
-- fhir_partner: 13 of 1761
-- platform_admin: 84 of 1761
-- triage_nurse: 221 of 1761
-- pharmacist: 135 of 1761
-- cashier: 107 of 1761
-- lab_technician: 114 of 1761
-- radiographer: 99 of 1761
-- hr_payroll: 108 of 1761
-- accountant: 65 of 1761
+- saas_admin: 487 of 1764
+- research_officer: 42 of 1764
+- admin: 1542 of 1764
+- clinician: 1164 of 1764
+- patient: 47 of 1764
+- fhir_partner: 13 of 1764
+- platform_admin: 84 of 1764
+- triage_nurse: 224 of 1764
+- pharmacist: 135 of 1764
+- cashier: 107 of 1764
+- lab_technician: 114 of 1764
+- radiographer: 99 of 1764
+- hr_payroll: 108 of 1764
+- accountant: 65 of 1764

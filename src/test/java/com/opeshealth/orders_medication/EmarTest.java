@@ -294,4 +294,96 @@ class EmarTest {
         assertThat(regular.order().prn()).isFalse();
         assertThat(fail(() -> svc.createOrder(admin, new OrderInput("p1", "x", "X", null, new BigDecimal("1"), "mg", "oral", false, List.of(Instant.now()), false, 60), "prn4")).kind()).isEqualTo(Kind.INVALID);
     }
+
+    /** PRN tests use their own patient pq so the scheduled-task counts of p1 elsewhere are unaffected. */
+    private static Presented okq(String code) { return p("WB-pq", code, new BigDecimal("500.0"), "MG", "ORAL", null, null); }
+    private static OrderInput prnOrder(String code, Integer minInterval, List<Instant> times) { return new OrderInput("pq", code, "Drug", null, new BigDecimal("500"), "mg", "oral", false, times, true, minInterval); }
+
+    @Test
+    void prnOrderNeedsNoScheduledTimeAndIsGivenOnDemandNoCloserThanTheMinimumInterval() {
+        var doc = ctx("ten_m1", "clinician", "doc-prn");
+        var nurse = ctx("ten_m1", "triage_nurse", "nurse-prn");
+        var prn = svc.createOrder(doc, prnOrder("prnpara", 240, List.of()), "prn-o1");
+        assertThat(prn.tasks()).isEmpty();                                                                     // nothing is invented as due
+        assertThat(svc.createOrder(doc, prnOrder("prnpara", null, null), "prn-o0").tasks()).isEmpty();
+        assertThat(svc.createOrder(doc, prnOrder("prnpara", 240, List.of(Instant.now())), "prn-o4").tasks()).hasSize(1);   // fixed times are still allowed on a PRN order
+        assertThat(fail(() -> svc.createOrder(doc, new OrderInput("pq", "x", "X", null, new BigDecimal("1"), "mg", "oral", false, List.of(), false, null), "prn-o2")).getMessage()).contains("1-200");
+        assertThat(fail(() -> svc.createOrder(doc, new OrderInput("pq", "x", "X", null, new BigDecimal("1"), "mg", "oral", false, null), "prn-o5")).kind()).isEqualTo(Kind.INVALID);
+        assertThat(svc.tasks(nurse, "pq", "scheduled", null, 200)).extracting(a -> a.orderId()).doesNotContain(prn.order().id());
+        String id = prn.order().id();
+        java.util.function.Supplier<OrderState> state = () -> svc.orderStates(nurse, "pq", true, 200).stream().filter(x -> x.order().id().equals(id)).findFirst().orElseThrow();
+        assertThat(state.get().lastGivenAt()).isNull();
+        assertThat(state.get().nextDoseAllowedAt()).isNull();
+        assertThat(svc.orderStates(nurse, "pq", false, 200)).noneMatch(x -> x.order().prn());
+
+        var dose = svc.administerPrn(nurse, id, okq("PRNPARA"), "prn-g1");
+        assertThat(dose.status()).isEqualTo("given");
+        assertThat(dose.withinWindow()).isTrue();                                                              // no window applies to an on-demand dose
+        assertThat(dose.scheduledAt()).isEqualTo(dose.administeredAt());
+        assertThat(svc.administerPrn(nurse, id, okq("PRNPARA"), "prn-g1").id()).isEqualTo(dose.id());           // same Idempotency-Key = same dose
+        assertThat(fail(() -> svc.administerPrn(nurse, id, okq("other"), "prn-g1")).kind()).isEqualTo(Kind.IDEMPOTENCY_CONFLICT);
+        Instant next = dose.administeredAt().plus(java.time.Duration.ofMinutes(240));
+        var tooSoon = fail(() -> svc.administerPrn(nurse, id, okq("prnpara"), "prn-g2"));
+        assertThat(tooSoon.kind()).isEqualTo(Kind.RESOLUTION_REFUSED);
+        assertThat(tooSoon.getMessage()).contains("240 minutes").contains("next dose is allowed from " + next);
+        assertThat(state.get().lastGivenAt()).isEqualTo(dose.administeredAt());
+        assertThat(state.get().nextDoseAllowedAt()).isEqualTo(next);
+        assertThat(svc.order(nurse, id).tasks()).extracting(a -> a.status()).containsExactly("given");      // the refused dose recorded nothing
+
+        // the same bedside checks as a scheduled dose
+        var free = svc.createOrder(doc, prnOrder("prnfree", null, List.of()), "prn-o6").order().id();
+        assertThat(fail(() -> svc.administerPrn(nurse, free, p("WB-other", "prnfree", new BigDecimal("500"), "mg", "oral", null, null), "prn-f0")).getMessage()).contains("patient");
+        assertThat(fail(() -> svc.administerPrn(nurse, free, p("WB-pq", "prnfree", new BigDecimal("500"), "mg", "oral", null, "late"), "prn-f0")).kind()).isEqualTo(Kind.INVALID);
+        assertThat(svc.order(nurse, free).tasks()).isEmpty();
+        assertThat(svc.administerPrn(nurse, free, okq("prnfree"), "prn-f1").status()).isEqualTo("given");
+        assertThat(svc.administerPrn(nurse, free, okq("prnfree"), "prn-f2").status()).isEqualTo("given");      // no interval on the order: nothing invented
+
+        // a non-PRN order is refused on every PRN route
+        var reg = svc.createOrder(doc, new OrderInput("pq", "regprn", "Drug", null, new BigDecimal("500"), "mg", "oral", false, List.of(Instant.now())), "prn-o3").order().id();
+        assertThat(fail(() -> svc.administerPrn(nurse, reg, okq("regprn"), "prn-g3")).kind()).isEqualTo(Kind.CONFLICT);
+        assertThat(fail(() -> svc.prnSafety(nurse, reg)).kind()).isEqualTo(Kind.CONFLICT);
+        assertThat(fail(() -> svc.witnessPrn(nurse, reg, "anyone", "123456")).kind()).isEqualTo(Kind.CONFLICT);
+        assertThat(fail(() -> svc.administerPrn(nurse, "no-such-order", okq("x"), "prn-g4")).kind()).isEqualTo(Kind.NOT_FOUND);
+    }
+
+    @Test
+    void highAlertPrnDoseNeedsAWitnessTokenBoundToThatOrder() {
+        var admin = ctx("ten_m1", "admin", "adm-prn");
+        var nurse = ctx("ten_m1", "triage_nurse", "giver-prn");
+        svc.addHighAlert(admin, "prnmorph", null, null);
+        String id = svc.createOrder(admin, prnOrder("prnmorph", 60, List.of()), "prn-h-o").order().id();
+        assertThat(svc.prnSafety(nurse, id).highAlert()).isTrue();
+        assertThat(svc.prnSafety(nurse, id).orderId()).isEqualTo(id);
+        assertThat(fail(() -> svc.administerPrn(nurse, id, okq("prnmorph"), "prn-h0")).getMessage()).contains("double check");
+        STAFF.put("prn-w", new Staff("prn-w", true, Set.of("clinician"), Set.of("f1")));
+        svc.setWitnessPin(ctx("ten_m1", "clinician", "prn-w"), "583920", null);
+        assertThat(fail(() -> svc.witnessPrn(nurse, id, "giver-prn", "583920")).getMessage()).contains("different person");
+        assertThat(fail(() -> svc.witnessPrn(nurse, id, "prn-w", "000111")).getMessage()).contains("wrong");
+        // a token granted for another dose (a scheduled task) does not open this PRN order
+        var task = svc.createOrder(admin, new OrderInput("pq", "prnmorph", "Drug", null, new BigDecimal("500"), "mg", "oral", false, List.of(Instant.now())), "prn-h-t").tasks().get(0);
+        var taskToken = svc.witness(nurse, task.id(), "prn-w", "583920");
+        java.util.function.Function<String, Presented> withToken = tok -> p("WB-pq", "prnmorph", new BigDecimal("500"), "mg", "oral", tok, null);
+        assertThat(fail(() -> svc.administerPrn(nurse, id, withToken.apply(taskToken.witnessToken()), "prn-h1")).getMessage()).contains("invalid, used or expired");
+        var g = svc.witnessPrn(nurse, id, "prn-w", "583920");
+        assertThat(fail(() -> svc.administerPrn(ctx("ten_m1", "triage_nurse", "someone-else"), id, withToken.apply(g.witnessToken()), "prn-h2")).getMessage()).contains("invalid, used or expired");   // bound to the giver
+        var dose = svc.administerPrn(nurse, id, withToken.apply(g.witnessToken()), "prn-h3");
+        assertThat(dose.secondChecker()).isEqualTo("prn-w");
+        assertThat(tx.execute(admin, () -> app.queryForObject("select second_check_method from orders_medication.emar_administration where tenant_id = 'ten_m1' and id = ?", String.class, dose.id()))).isEqualTo("witness_pin");
+    }
+
+    @Test
+    void prnRoutesAreForTheRolesThatGiveDoses() {
+        var doc = ctx("ten_m1", "clinician", "doc-prn-r");
+        String id = svc.createOrder(doc, prnOrder("prnrole", null, List.of()), "prn-r-o").order().id();
+        assertThat(svc.administerPrn(ctx("ten_m1", "triage_nurse", "nurse-r"), id, okq("prnrole"), "prn-r1").status()).isEqualTo("given");
+        assertThat(svc.administerPrn(doc, id, okq("prnrole"), "prn-r2").status()).isEqualTo("given");
+        for (String role : List.of("pharmacist", "cashier")) {
+            var c = ctx("ten_m1", role, "r-" + role);
+            assertThat(fail(() -> svc.administerPrn(c, id, okq("prnrole"), "prn-r-" + role)).kind()).isEqualTo(Kind.FORBIDDEN);
+            assertThat(fail(() -> svc.witnessPrn(c, id, "prn-w", "583920")).kind()).isEqualTo(Kind.FORBIDDEN);
+            assertThat(fail(() -> svc.prnSafety(c, id)).kind()).isEqualTo(Kind.FORBIDDEN);
+            assertThat(fail(() -> svc.orderStates(c, "p1", true, 10)).kind()).isEqualTo(Kind.FORBIDDEN);
+        }
+        assertThat(fail(() -> svc.administerPrn(ctx("ten_m2", "admin", "other-tenant"), id, okq("prnrole"), "prn-r3")).kind()).isEqualTo(Kind.NOT_FOUND);   // tenant isolation
+    }
 }

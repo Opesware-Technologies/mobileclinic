@@ -83449,7 +83449,7 @@
         ],
         "operationId": "listEmarOrders",
         "x-opes-product": "e-prescribing-pharmacy",
-        "description": "Standards: five rights of medication administration (ISMP; Joint Commission NPSG.03.06.01; WHO Medication Without Harm), administration windows per CMS 42 CFR 482.23(c) and ISMP timing guidelines (clinic-configurable), high-alert list per ISMP List of High-Alert Medications in Acute Care Settings (2024) held as clinic data. Nurse, clinician or admin. ",
+        "description": "Standards: five rights of medication administration (ISMP; Joint Commission NPSG.03.06.01; WHO Medication Without Harm), administration windows per CMS 42 CFR 482.23(c) and ISMP timing guidelines (clinic-configurable), high-alert list per ISMP List of High-Alert Medications in Acute Care Settings (2024) held as clinic data. Nurse, clinician or admin. Each PRN order carries lastGivenAt and nextDoseAllowedAt.",
         "parameters": [
           {
             "name": "patientId",
@@ -83457,6 +83457,14 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "name": "prn",
+            "in": "query",
+            "schema": {
+              "type": "boolean"
+            },
+            "description": "true = PRN orders only, false = scheduled orders only, absent = all"
           },
           {
             "name": "limit",
@@ -83599,6 +83607,182 @@
           }
         },
         "summary": "getEmarOrder"
+      }
+    },
+    "/api/v1/orders-medication/emar/orders/{id}/prn-administrations": {
+      "post": {
+        "tags": [
+          "emar"
+        ],
+        "operationId": "administerEmarPrnDose",
+        "x-opes-product": "e-prescribing-pharmacy",
+        "description": "Standards: five rights of medication administration (ISMP; Joint Commission NPSG.03.06.01; WHO Medication Without Harm), administration windows per CMS 42 CFR 482.23(c) and ISMP timing guidelines (clinic-configurable), high-alert list per ISMP List of High-Alert Medications in Acute Care Settings (2024) held as clinic data. Nurse, clinician or admin. PRN (as-needed) dose given now: 409 when the order is not PRN; 422 inside the prescriber's minimum interval since the last given dose (the detail names when the next dose is allowed). The dose is created at the server time and goes through the same checks as a scheduled dose (wristband or reasoned manual id, two identifiers, barcode or reasoned manual product, dose and route, allergy stop/override, high-alert witness token from POST .../orders/{id}/witness); no time window or late reason. Online only.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/IdempotencyKeyRequired"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EmarPrnAdministerRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Given",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmarTask"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "422": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "administerEmarPrnDose"
+      }
+    },
+    "/api/v1/orders-medication/emar/orders/{id}/safety-check": {
+      "get": {
+        "tags": [
+          "emar"
+        ],
+        "operationId": "getEmarPrnSafetyCheck",
+        "x-opes-product": "e-prescribing-pharmacy",
+        "description": "Standards: five rights of medication administration (ISMP; Joint Commission NPSG.03.06.01; WHO Medication Without Harm), administration windows per CMS 42 CFR 482.23(c) and ISMP timing guidelines (clinic-configurable), high-alert list per ISMP List of High-Alert Medications in Acute Care Settings (2024) held as clinic data. Nurse, clinician or admin. PRN order: high-alert flag (clinic list) and the allergy check before a dose is given on demand. 409 when the order is not PRN.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmarPrnSafetyCheck"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "getEmarPrnSafetyCheck"
+      }
+    },
+    "/api/v1/orders-medication/emar/orders/{id}/witness": {
+      "post": {
+        "tags": [
+          "emar"
+        ],
+        "operationId": "witnessEmarPrnDose",
+        "x-opes-product": "e-prescribing-pharmacy",
+        "description": "Standards: five rights of medication administration (ISMP; Joint Commission NPSG.03.06.01; WHO Medication Without Harm), administration windows per CMS 42 CFR 482.23(c) and ISMP timing guidelines (clinic-configurable), high-alert list per ISMP List of High-Alert Medications in Acute Care Settings (2024) held as clinic data. Nurse, clinician or admin. PRN order, high-alert drug: the second checker authenticates with their own eMAR PIN on the giver's device (same rules as POST .../administrations/{id}/witness); the one-time token (5 min) is bound to the order and the giver. 409 when the order is not PRN.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/IdempotencyKeyRequired"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EmarWitnessRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Granted",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmarWitnessGrant"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "422": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "witnessEmarPrnDose"
       }
     },
     "/api/v1/orders-medication/emar/administrations": {
@@ -149043,8 +149227,8 @@
               "type": "string",
               "format": "date-time"
             },
-            "minItems": 1,
-            "maxItems": 200
+            "maxItems": 200,
+            "description": "1-200 times for a scheduled order; 0-200 for a PRN order (a PRN dose is given on demand via POST .../orders/{id}/prn-administrations; fixed times are optional)"
           }
         }
       },
@@ -149111,6 +149295,22 @@
               "null"
             ],
             "description": "As written by the prescriber; null when not on the order"
+          },
+          "lastGivenAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "PRN order: the latest given dose of the order; null when never given or not PRN"
+          },
+          "nextDoseAllowedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "PRN order: lastGivenAt plus prnMinIntervalMinutes; null when nothing restricts the next dose (never given, no interval) or not PRN"
           }
         }
       },
@@ -149413,6 +149613,142 @@
           },
           "allergiesRecorded": {
             "type": "boolean"
+          }
+        }
+      },
+      "EmarPrnSafetyCheck": {
+        "type": "object",
+        "required": [
+          "orderId",
+          "patientId",
+          "highAlert",
+          "allergyLevel",
+          "allergyMatches",
+          "allergiesRecorded"
+        ],
+        "properties": {
+          "orderId": {
+            "type": "string"
+          },
+          "patientId": {
+            "type": "string"
+          },
+          "highAlert": {
+            "type": "boolean"
+          },
+          "highAlertLabel": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "allergyLevel": {
+            "type": "string",
+            "enum": [
+              "none",
+              "warning",
+              "stop"
+            ]
+          },
+          "allergyMatches": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "allergiesRecorded": {
+            "type": "boolean"
+          }
+        }
+      },
+      "EmarPrnAdministerRequest": {
+        "type": "object",
+        "required": [
+          "identificationMethod",
+          "identityConfirmed",
+          "doseValue",
+          "doseUnit",
+          "route"
+        ],
+        "properties": {
+          "identificationMethod": {
+            "type": "string",
+            "enum": [
+              "wristband_scan",
+              "manual_override"
+            ],
+            "description": "How the patient was identified (C-02). manual_override needs identificationOverrideReason and is audited"
+          },
+          "wristbandCode": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The scanned wristband code; the server resolves it to the patient (wristband_scan)"
+          },
+          "patientId": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Only with manual_override"
+          },
+          "identificationOverrideReason": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 300
+          },
+          "identityConfirmed": {
+            "type": "boolean",
+            "description": "The nurse confirmed two identifiers (name + DOB or MRN) with the patient"
+          },
+          "productBarcode": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Medication barcode as scanned (GS1 element string, GTIN, or the clinic's unit-dose code); the server maps it to a drug and refuses a mismatch"
+          },
+          "productOverrideReason": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 300,
+            "description": "Required when no productBarcode; audited"
+          },
+          "drugCode": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Only with productOverrideReason"
+          },
+          "doseValue": {
+            "type": "number"
+          },
+          "doseUnit": {
+            "type": "string"
+          },
+          "route": {
+            "type": "string"
+          },
+          "allergyOverrideReason": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 300,
+            "description": "Required when the server raised an allergy warning"
+          },
+          "witnessToken": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "High-alert drug: one-time token from POST .../orders/{id}/witness after the second checker authenticated"
           }
         }
       },
