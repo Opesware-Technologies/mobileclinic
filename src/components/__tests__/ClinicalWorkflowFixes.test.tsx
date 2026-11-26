@@ -14,6 +14,7 @@ vi.mock('../../context/AuthContext.tsx', () => ({ useAuth: () => ({ currentUser:
 import { DoctorConsultation, consultationModes } from '../DoctorConsultation.tsx';
 import { OrderingDeskPanel } from '../OrderingDeskPanel.tsx';
 import { buildLabOrder, LAB_TEST_NAMES } from '../../api/diagnosticsLabOrder';
+const esc = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 import { offlineDb } from '../../db/offlineSqlEngine.ts';
 import { configureApiRuntime } from '../../api/apiRuntime';
 import { translations } from '../../i18n/translations.ts';
@@ -97,6 +98,7 @@ describe('DoctorConsultation', () => {
     expect(screen.getByText(/Hb: 11 g\/dL/)).toBeInTheDocument();
     expect(reqs.some((r) => r.method === 'GET' && r.path.includes(`patientId=${p.id}`))).toBe(true);
     expect(screen.getByTestId('consult-modes')).toHaveTextContent(/Lab orders: server/);
+    fireEvent.change(screen.getByLabelText(/^Indication/), { target: { value: 'Pallor' } });
     fireEvent.click(screen.getByText('Send to laboratory'));
     await waitFor(() => expect(reqs.some((r) => r.method === 'POST' && r.path === '/api/v1/diagnostics/lab-orders')).toBe(true));
     expect(reqs.find((r) => r.method === 'POST' && r.path === '/api/v1/diagnostics/lab-orders')!.body.requestedBy).toBe('Synthetic Clinician');
@@ -119,7 +121,16 @@ describe('DoctorConsultation', () => {
     expect(await screen.findByTestId('rx-order-row')).toHaveTextContent('Synthetic drug x3');
     await waitFor(() => expect(reqs.some((r) => r.path.startsWith('/api/v1/orders-medication/stock-lots'))).toBe(true));
     await new Promise((r) => setTimeout(r, 20));
+    // Nothing is pre-filled: the prescriber picks every field of the line.
+    const t = translations.en;
+    fireEvent.change(screen.getByLabelText(new RegExp(`^${esc(t.selectMedication)}`)), { target: { value: 'lot-1' } });
+    fireEvent.change(screen.getByPlaceholderText('e.g. 500 mg or 1 tablet'), { target: { value: '1 tablet' } });
+    fireEvent.change(screen.getByLabelText(new RegExp(`^${esc(t.frequency)}`)), { target: { value: t.freqBD } });
+    fireEvent.change(screen.getByLabelText(new RegExp(`^${esc(t.rxDurationDays || t.durationDays)}`)), { target: { value: '3' } });
+    fireEvent.change(screen.getByLabelText(new RegExp(`^${esc(t.quantity)}`)), { target: { value: '3' } });
     fireEvent.click(screen.getByRole('button', { name: new RegExp(translations.en.addPrescription, 'i') }));
+    fireEvent.change(screen.getByPlaceholderText('Reason for this visit, in the patient’s words'), { target: { value: 'Fever' } });
+    fireEvent.change(screen.getByPlaceholderText(t.examNotesPlaceholder), { target: { value: 'Febrile' } });
     fireEvent.change(screen.getByPlaceholderText('e.g. Malaria (Uncomplicated)'), { target: { value: 'Dx' } });
     fireEvent.change(screen.getByLabelText('Signature reference'), { target: { value: 'sig-1' } });
     fireEvent.click(screen.getByRole('button', { name: new RegExp(translations.en.completeEncounter, 'i') }));

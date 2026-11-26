@@ -5,7 +5,7 @@
  * Opes Health Systems
  */
 
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import {
   Calculator,
   Sparkles,
@@ -26,64 +26,73 @@ import {
 } from 'lucide-react';
 import { InventoryItem, Language } from '../types/index.ts';
 import { translations } from '../i18n/translations.ts';
-import { defaultWeightKg, isPediatricPatient, suggestRegimen, type DosingSuggestion } from '../lib/dosing.ts';
+import { isPediatricPatient, suggestRegimen, localiseSuggestion, validateMeasuredWeight, weightProblemText, type DosingSuggestion } from '../lib/dosing.ts';
+import { useModuleApi } from '../api/moduleSource';
+import { createPaediatricDosingApi } from '../api/paediatricsApi';
+import { ServerDoseCalculator } from './paediatrics/ServerDoseCalculator.tsx';
+import { formatDate } from '../hooks';
 
 export type CalculatedPrescriptionSuggestion = DosingSuggestion;
+
+export interface PrescriptionHelperApplyData {
+  medicationId: string;
+  medicationName: string;
+  dosage: string;
+  frequency: string;
+  durationDays: number;
+  quantityDispensed: number;
+  instructions: string;
+}
 
 interface PrescriptionHelperProps {
   patientAge: number;
   patientGender?: string;
+  /** The MEASURED weight (kg) from vitals, when there is one. Never an estimate: without it the prescriber must enter a weight. */
   initialWeight?: number;
+  /** ISO date/time the initialWeight was measured, shown as "weight measured on <date>". */
+  weightMeasuredOn?: string;
   inventory: InventoryItem[];
   language: Language;
-  onApplyPrescription: (data: {
-    medicationId: string;
-    medicationName: string;
-    dosage: string;
-    frequency: string;
-    durationDays: number;
-    quantityDispensed: number;
-    instructions: string;
-  }) => void;
-  onDispenseDirectly: (data: {
-    medicationId: string;
-    medicationName: string;
-    dosage: string;
-    frequency: string;
-    durationDays: number;
-    quantityDispensed: number;
-    instructions: string;
-  }) => void;
+  /** Optional: without it the suggestion cards are read-only (e.g. the paediatrics screen's calculator). */
+  onApplyPrescription?: (data: PrescriptionHelperApplyData) => void;
+  onDispenseDirectly?: (data: PrescriptionHelperApplyData) => void;
 }
 
 export const PrescriptionHelper: React.FC<PrescriptionHelperProps> = ({
   patientAge,
-  patientGender = 'female',
   initialWeight,
+  weightMeasuredOn,
   inventory,
   language,
   onApplyPrescription,
   onDispenseDirectly,
 }) => {
   const t = translations[language];
+  const fr = language === 'fr';
+  const L = (en: string, frText: string) => (fr ? frText : en);
+  const measured = initialWeight !== undefined && initialWeight !== null && Number.isFinite(initialWeight) && initialWeight > 0 ? initialWeight : undefined;
 
-  // Default weight calculation if unrecorded:
-  // Pediatric standard: 0-1y: ~8kg, 1-5y: (age*2)+8, 6-12y: (age*3)+3, Adults: female ~65kg, male ~70kg
-  const defaultWeight = useMemo(() => {
-    return defaultWeightKg(initialWeight, patientAge, patientGender);
-  }, [initialWeight, patientAge, patientGender]);
+  // The weight is the measured one or what the prescriber types. It is NEVER estimated from age/sex, and clearing it blocks dosing.
+  const [weightText, setWeightText] = useState<string>(measured !== undefined ? String(measured) : '');
+  useEffect(() => { setWeightText(measured !== undefined ? String(measured) : ''); }, [measured]);
+  const weightCheck = useMemo(() => validateMeasuredWeight(weightText, patientAge), [weightText, patientAge]);
+  const currentWeight = weightCheck.ok ? weightCheck.kg : null;
+  const weightError = weightProblemText(weightCheck, language);
+  const usingMeasured = measured !== undefined && currentWeight === measured;
 
-  const [currentWeight, setCurrentWeight] = useState<number>(defaultWeight);
   const [selectedFilterCategory, setSelectedFilterCategory] = useState<string>('all');
   const [appliedItemIds, setAppliedItemIds] = useState<Set<string>>(new Set());
   const [isExpanded, setIsExpanded] = useState<boolean>(true);
 
-  const isPediatric = isPediatricPatient(patientAge, currentWeight);
+  // Children are paediatric by age even before a weight is entered (the dose table itself stays blocked until then).
+  const isPediatric = currentWeight === null ? patientAge < 12 : isPediatricPatient(patientAge, currentWeight);
+  const dosingApi = useModuleApi('orders_medication', createPaediatricDosingApi);
 
-  // Generate standardized dosage suggestions based on weight, age, and local SQLite stock
+  // Device dose table (local rules, labelled as such), only with a valid measured weight.
   const suggestions: CalculatedPrescriptionSuggestion[] = useMemo(() => {
-    return inventory.map((item) => suggestRegimen(item, { currentWeight, patientAge, isPediatric, t }));
-  }, [inventory, currentWeight, patientAge, isPediatric, t]);
+    if (currentWeight === null) return [];
+    return inventory.map((item) => localiseSuggestion(suggestRegimen(item, { currentWeight, patientAge, isPediatric, t }), language));
+  }, [inventory, currentWeight, patientAge, isPediatric, t, language]);
 
   const filteredSuggestions = useMemo(() => {
     if (selectedFilterCategory === 'all') return suggestions;
@@ -96,44 +105,37 @@ export const PrescriptionHelper: React.FC<PrescriptionHelperProps> = ({
     return Array.from(set);
   }, [inventory]);
 
-  const handleApply = (sug: CalculatedPrescriptionSuggestion) => {
-    onApplyPrescription({
-      medicationId: sug.item.id,
-      medicationName: sug.item.name,
-      dosage: sug.dosage,
-      frequency: sug.frequency,
-      durationDays: sug.durationDays,
-      quantityDispensed: sug.quantityDispensed,
-      instructions: sug.instructions,
-    });
-    setAppliedItemIds((prev) => new Set(prev).add(sug.item.id));
+  const toData = (sug: CalculatedPrescriptionSuggestion): PrescriptionHelperApplyData => ({
+    medicationId: sug.item.id,
+    medicationName: sug.item.name,
+    dosage: sug.dosage,
+    frequency: sug.frequency,
+    durationDays: sug.durationDays,
+    quantityDispensed: sug.quantityDispensed,
+    instructions: sug.instructions,
+  });
+
+  const markApplied = (id: string) => {
+    setAppliedItemIds((prev) => new Set(prev).add(id));
     setTimeout(() => {
       setAppliedItemIds((prev) => {
         const next = new Set(prev);
-        next.delete(sug.item.id);
+        next.delete(id);
         return next;
       });
     }, 2500);
   };
 
+  const handleApply = (sug: CalculatedPrescriptionSuggestion) => {
+    if (!onApplyPrescription || currentWeight === null) return;
+    onApplyPrescription(toData(sug));
+    markApplied(sug.item.id);
+  };
+
   const handleDirectDispense = (sug: CalculatedPrescriptionSuggestion) => {
-    onDispenseDirectly({
-      medicationId: sug.item.id,
-      medicationName: sug.item.name,
-      dosage: sug.dosage,
-      frequency: sug.frequency,
-      durationDays: sug.durationDays,
-      quantityDispensed: sug.quantityDispensed,
-      instructions: sug.instructions,
-    });
-    setAppliedItemIds((prev) => new Set(prev).add(sug.item.id));
-    setTimeout(() => {
-      setAppliedItemIds((prev) => {
-        const next = new Set(prev);
-        next.delete(sug.item.id);
-        return next;
-      });
-    }, 2500);
+    if (!onDispenseDirectly || currentWeight === null) return;
+    onDispenseDirectly(toData(sug));
+    markApplied(sug.item.id);
   };
 
   return (
@@ -150,7 +152,7 @@ export const PrescriptionHelper: React.FC<PrescriptionHelperProps> = ({
                 <span>{t.prescriptionHelperTitle}</span>
                 <span className="inline-flex items-center gap-1 text-xs font-semibold uppercase tracking-wider bg-teal-100 text-teal-800 px-2 py-0.5 rounded-full border border-teal-200">
                   <Sparkles className="w-3 h-3 text-teal-600" />
-                  SQLite Smart Dosing
+                  {L('Device dose table', 'Table de doses de l’appareil')}
                 </span>
               </h3>
             </div>
@@ -166,7 +168,7 @@ export const PrescriptionHelper: React.FC<PrescriptionHelperProps> = ({
           onClick={() => setIsExpanded(!isExpanded)}
           className="self-end sm:self-auto flex items-center gap-1 text-xs text-teal-700 hover:text-teal-900 font-semibold cursor-pointer px-2.5 py-1 rounded-lg hover:bg-teal-100/50 transition"
         >
-          <span>{isExpanded ? 'Hide Calculations' : 'Expand Suggestions'}</span>
+          <span>{isExpanded ? L('Hide calculations', 'Masquer les calculs') : L('Show suggestions', 'Afficher les suggestions')}</span>
           {isExpanded ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
         </button>
       </div>
@@ -174,6 +176,10 @@ export const PrescriptionHelper: React.FC<PrescriptionHelperProps> = ({
       {isExpanded && (
         <>
           {/* Patient Parameters Tuning Strip (Weight & Age Indicator) */}
+          <p className="text-xs text-slate-600" data-testid="dose-table-label">
+            {L('Device dose table: local reference rules on this device, not clinically validated. Check every dose against your formulary.',
+              'Table de doses de l’appareil : règles de référence locales, non validées cliniquement. Vérifiez chaque dose dans votre formulaire.')}
+          </p>
           <div className="bg-white/80 rounded-xl p-3 border border-teal-100 flex flex-wrap items-center justify-between gap-3 shadow-xs">
             <div className="flex flex-wrap items-center gap-3 sm:gap-6">
               {/* Patient Category Badge */}
@@ -189,10 +195,10 @@ export const PrescriptionHelper: React.FC<PrescriptionHelperProps> = ({
                 </div>
                 <div>
                   <span className="text-xs font-bold uppercase tracking-wider text-slate-400 block">
-                    Patient Cohort
+                    {L('Patient group', 'Groupe de patient')}
                   </span>
                   <span className="text-xs font-bold text-slate-900">
-                    {patientAge}y · {isPediatric ? t.pediatricDosing : t.adultDosing}
+                    {L(`${patientAge} y`, `${patientAge} ans`)} · {isPediatric ? t.pediatricDosing : t.adultDosing}
                   </span>
                 </div>
               </div>
@@ -209,59 +215,47 @@ export const PrescriptionHelper: React.FC<PrescriptionHelperProps> = ({
                   <div className="flex items-center gap-1.5 mt-0.5">
                     <input
                       type="number"
-                      step="0.5"
-                      min="2"
-                      max="200"
-                      value={currentWeight}
-                      onChange={(e) => setCurrentWeight(Math.max(2, parseFloat(e.target.value) || 10))}
-                      className="w-16 px-2 py-0.5 text-xs font-bold font-mono rounded border border-teal-300 bg-white text-slate-900 text-center focus:outline-none focus:ring-1 focus:ring-teal-500"
+                      inputMode="decimal"
+                      step="0.1"
+                      min="0.3"
+                      max="300"
+                      aria-label={t.patientWeightLabel}
+                      aria-invalid={weightError ? true : undefined}
+                      value={weightText}
+                      onChange={(e) => setWeightText(e.target.value)}
+                      className={`w-20 px-2 py-0.5 text-xs font-bold font-mono rounded border bg-white text-slate-900 text-center focus:outline-none focus:ring-1 focus:ring-teal-500 ${weightError ? 'border-red-400' : 'border-teal-300'}`}
                     />
                     <span className="text-xs text-slate-500 font-medium">kg</span>
-                    {initialWeight && initialWeight > 0 && initialWeight !== currentWeight && (
+                    {measured !== undefined && !usingMeasured && (
                       <button
                         type="button"
-                        onClick={() => setCurrentWeight(initialWeight)}
-                        className="text-xs text-teal-600 underline cursor-pointer ml-1"
-                        title={`Reset to triage vitals weight (${initialWeight} kg)`}
+                        onClick={() => setWeightText(String(measured))}
+                        className="text-xs text-teal-700 underline cursor-pointer ml-1"
                       >
-                        Reset ({initialWeight}kg)
+                        {L(`Use measured weight (${measured} kg)`, `Utiliser le poids mesuré (${measured} kg)`)}
                       </button>
                     )}
                   </div>
+                  {usingMeasured && (
+                    <span className="text-xs text-slate-600 block mt-0.5" data-testid="weight-measured-on">
+                      {weightMeasuredOn
+                        ? L(`Weight measured on ${formatDate(weightMeasuredOn, language)} (vitals)`, `Poids mesuré le ${formatDate(weightMeasuredOn, language)} (constantes)`)
+                        : L('Weight from the vitals of this visit', 'Poids issu des constantes de cette visite')}
+                    </span>
+                  )}
                 </div>
               </div>
-
-              {/* Weight Bands Shortcuts for Children */}
-              {isPediatric && (
-                <div className="hidden lg:flex items-center gap-1 text-xs">
-                  <span className="text-slate-400 font-semibold mr-1">Presets:</span>
-                  {[10, 15, 18.5, 25, 30].map((wt) => (
-                    <button
-                      key={wt}
-                      type="button"
-                      onClick={() => setCurrentWeight(wt)}
-                      className={`px-1.5 py-0.5 rounded text-xs font-mono font-semibold transition cursor-pointer ${
-                        currentWeight === wt
-                          ? 'bg-teal-600 text-white'
-                          : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
-                      }`}
-                    >
-                      {wt}kg
-                    </button>
-                  ))}
-                </div>
-              )}
             </div>
 
             {/* Inventory Category Filter */}
             <div className="flex items-center gap-1.5">
-              <span className="text-xs text-slate-500 font-medium hidden sm:inline">Category:</span>
+              <span className="text-xs text-slate-500 font-medium hidden sm:inline">{L('Category', 'Catégorie')}:</span>
               <select
                 value={selectedFilterCategory}
                 onChange={(e) => setSelectedFilterCategory(e.target.value)}
                 className="text-xs px-2.5 py-1 rounded-lg border border-slate-200 bg-white text-slate-900 font-medium focus:ring-1 focus:ring-teal-500"
               >
-                <option value="all">All Inventory ({inventory.length})</option>
+                <option value="all">{L('All stock', 'Tout le stock')} ({inventory.length})</option>
                 {uniqueCategories.map((cat) => (
                   <option key={cat} value={cat}>
                     {cat}
@@ -271,7 +265,18 @@ export const PrescriptionHelper: React.FC<PrescriptionHelperProps> = ({
             </div>
           </div>
 
-          {/* Dosing Suggestion Cards Grid */}
+          {weightError && (
+            <div role="alert" data-testid="weight-required" className="p-2.5 rounded-lg border border-amber-300 bg-amber-50 text-amber-900 text-xs flex items-start gap-1.5">
+              <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
+              <span>{weightError}</span>
+            </div>
+          )}
+
+          {/* Server mode: the server's mg/kg calculation (BR-009) with its guard/notice, for children. */}
+          {dosingApi && isPediatric && <ServerDoseCalculator language={language} api={dosingApi} weightKg={currentWeight} />}
+
+          {/* Dosing Suggestion Cards Grid (device dose table) */}
+          {currentWeight !== null && (
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3 max-h-96 overflow-y-auto pr-1">
             {filteredSuggestions.map((sug) => {
               const isApplied = appliedItemIds.has(sug.item.id);
@@ -311,9 +316,9 @@ export const PrescriptionHelper: React.FC<PrescriptionHelperProps> = ({
                             ? 'bg-rose-100 text-rose-800 font-bold'
                             : 'bg-teal-50 text-teal-800'
                         }`}
-                        title={`Lot #${sug.item.batchNumber} · Exp: ${sug.item.expiryDate}`}
+                        title={`${L('Lot', 'Lot')} ${sug.item.batchNumber} · ${L('Exp.', 'Pér.')} ${sug.item.expiryDate}`}
                       >
-                        {sug.item.stockQuantity} {sug.item.unit} in van
+                        {sug.item.stockQuantity} {sug.item.unit} {language === 'fr' ? 'en stock' : 'in stock'}
                       </span>
                     </div>
                   </div>
@@ -331,8 +336,8 @@ export const PrescriptionHelper: React.FC<PrescriptionHelperProps> = ({
                       </div>
 
                       <div className="flex items-center justify-between text-xs text-slate-600 pt-1 border-t border-slate-200/60">
-                        <span>Duration: <strong>{sug.durationDays} days</strong></span>
-                        <span>Dispense: <strong>{sug.quantityDispensed} {sug.item.unit}</strong></span>
+                        <span>{L('Duration', 'Durée')}: <strong>{L(`${sug.durationDays} days`, `${sug.durationDays} jours`)}</strong></span>
+                        <span>{L('Dispense', 'Délivrer')}: <strong>{sug.quantityDispensed} {sug.item.unit}</strong></span>
                       </div>
 
                       <p className="text-xs text-slate-500 italic">
@@ -353,18 +358,18 @@ export const PrescriptionHelper: React.FC<PrescriptionHelperProps> = ({
                   </div>
 
                   {/* Quick Action Buttons */}
-                  {sug.suitable && (
+                  {sug.suitable && (onApplyPrescription || onDispenseDirectly) && (
                     <div className="mt-3 pt-2.5 border-t border-slate-100 flex items-center justify-end gap-2">
                       <button
                         type="button"
                         onClick={() => handleApply(sug)}
                         className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-teal-300 bg-teal-50/60 hover:bg-teal-100 text-teal-800 text-xs font-semibold transition cursor-pointer"
-                        title="Fill dosage, frequency, and instructions into the form below"
+                        title={L('Fill dosage, frequency and instructions into the form below', 'Remplir dose, fréquence et consignes dans le formulaire ci-dessous')}
                       >
                         {isApplied ? (
                           <>
                             <Check className="w-3.5 h-3.5 text-emerald-600" />
-                            <span>Applied!</span>
+                            <span>{L('Applied', 'Appliqué')}</span>
                           </>
                         ) : (
                           <>
@@ -378,7 +383,7 @@ export const PrescriptionHelper: React.FC<PrescriptionHelperProps> = ({
                         type="button"
                         onClick={() => handleDirectDispense(sug)}
                         className="flex items-center gap-1 px-3 py-1.5 rounded-lg bg-teal-600 hover:bg-teal-700 text-white text-xs font-semibold shadow-xs transition cursor-pointer"
-                        title="Immediately add this pre-calculated medicine to patient's prescription list"
+                        title={L('Add this medicine to the prescription list', 'Ajouter ce médicament à la prescription')}
                       >
                         <Plus className="w-3.5 h-3.5" />
                         <span>{t.dispenseDirectly}</span>
@@ -389,6 +394,7 @@ export const PrescriptionHelper: React.FC<PrescriptionHelperProps> = ({
               );
             })}
           </div>
+          )}
         </>
       )}
     </div>

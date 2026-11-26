@@ -42,7 +42,11 @@ describe('DoctorConsultation: Send to Central LIS (api.diagnostics)', () => {
     render(<DoctorConsultation language="en" selectedPatientId={patient.id} onSelectPatient={vi.fn()} onOpenEncounterSlip={vi.fn()} onDataMutated={vi.fn()} />);
     return patient;
   };
-  const send = () => fireEvent.click(screen.getByText('Send to laboratory'));
+  // The indication is required (no canned "Ordered from Doctor Consultation" text).
+  const send = () => {
+    fireEvent.change(screen.getByLabelText(/^Indication/), { target: { value: 'Fever, rule out malaria' } });
+    fireEvent.click(screen.getByText('Send to laboratory'));
+  };
 
   it('(a) OFF: offline createLabOrder, no diagnostics request', async () => {
     const reqs = installApi([], () => undefined);
@@ -88,11 +92,16 @@ describe('DoctorConsultation: Send to Central LIS (api.diagnostics)', () => {
 describe('RemoteConsult (api.outpatient_clinical)', () => {
   const RC = '/api/v1/outpatient-clinical/remote-consults';
   const srv = { id: 'rc-srv', patientId: 'p1', patientName: 'Server Consult Patient', requestingClinician: 'actor', priority: 'urgent', status: 'queued', reason: 'server reason', requestedAt: '2026-11-14T10:00:00Z', version: 1 };
-  const create = (patientId: string) => {
-    fireEvent.click(screen.getByText('Request Specialist Consult'));
+  // Device mode picks from the device patients; server mode uses the server patient picker (here api.patient_access is OFF, so the ID is typed).
+  const create = (patientId: string, server = false) => {
+    fireEvent.click(screen.getAllByRole('button', { name: /Request specialist consult/ })[0]);
+    if (server) {
+      fireEvent.change(screen.getByLabelText('Patient: Patient ID'), { target: { value: patientId } });
+      fireEvent.click(screen.getByRole('button', { name: 'Use this patient' }));
+    }
     const reason = screen.getByPlaceholderText(/28 weeks gestational/);
     const form = reason.closest('form')!;
-    fireEvent.change(form.querySelector('select')!, { target: { value: patientId } });
+    if (!server) fireEvent.change(form.querySelector('select')!, { target: { value: patientId } });
     fireEvent.change(reason, { target: { value: 'Synthetic reason' } });
     fireEvent.submit(form);
   };
@@ -115,12 +124,13 @@ describe('RemoteConsult (api.outpatient_clinical)', () => {
     const spy = vi.spyOn(offlineDb, 'createRemoteConsultRequest');
     render(<RemoteConsult language="en" />);
     expect((await screen.findAllByText(/Server Consult Patient/)).length).toBeGreaterThan(0);
-    create(offlineDb.getPatients()[0].id);
+    create('srv-patient-1', true);
     await waitFor(() => expect(posts(reqs, RC)).toHaveLength(1));
     const p = posts(reqs, RC)[0];
     expect(p.headers['Idempotency-Key']).toMatch(/\S{8,}/);
     expect(p.body).not.toHaveProperty('meetingUrl');
     expect(p.body).not.toHaveProperty('requestingClinician');
+    expect(p.body.patientId).toBe('srv-patient-1');
     expect(spy).not.toHaveBeenCalled();
   });
 
@@ -129,7 +139,7 @@ describe('RemoteConsult (api.outpatient_clinical)', () => {
     const spy = vi.spyOn(offlineDb, 'createRemoteConsultRequest');
     render(<RemoteConsult language="en" />);
     await new Promise((r) => setTimeout(r, 20));
-    create(offlineDb.getPatients()[0].id);
+    create('srv-patient-1', true);
     expect(await screen.findByText(/Remote consult not created/)).toBeInTheDocument();
     expect(spy).not.toHaveBeenCalled();
   });

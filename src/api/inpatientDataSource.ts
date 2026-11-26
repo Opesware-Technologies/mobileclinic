@@ -5,12 +5,22 @@
  *  - mode 'offline' (flag api.inpatient_acute OFF or runtime missing): the screen uses offlineDb exactly as before.
  *  - mode 'api': typed inpatient client. Reads may fall back to the offline copy ONLY with a visible banner; writes never fall back.
  *  Server-only extras (no offline store exists for them): bed transfer, NEWS2 evaluation, nursing form records (fluid balance, care plan).
+ *  Bed controls (gate inpatient_bed_controls): probed once per load with GET /census (200 = ON, 403 FEATURE_NOT_ENABLED = OFF, anything else = unknown);
+ *  a refusal seen later (plain discharge => ON, transfer => OFF) corrects it. ON => structured discharge + census sign-off; OFF => plain discharge, no transfer.
  */
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import type { Ward, Bed, InpatientAdmission, NursingNote } from '../types/index';
 import { collectAll } from './apiCommon';
-import { createInpatientApi, type Admission, type NursingNote as ApiNote, type News2Request, type News2Result, type NursingFormKind, type ClinicalRecord } from './inpatientApi';
+import {
+  createInpatientApi, isFeatureNotEnabled, isStructuredDischargeRequired, type Admission, type NursingNote as ApiNote, type News2Request, type News2Result,
+  type NursingFormKind, type ClinicalRecord, type Census, type StructuredDischargeRequest, type DischargeSummary,
+} from './inpatientApi';
 import { useModuleApi, useIdempotencyKeys, useApiLoad } from './dataSourceCommon';
+import { getActiveFacility } from './activeFacility';
+
+/** Tenant gate inpatient_bed_controls as seen by this screen; 'unknown' when it could not be determined (the screen then keeps both paths and reacts to refusals). */
+export type BedControls = 'on' | 'off' | 'unknown';
+export const BED_CONTROLS_GATE = 'inpatient_bed_controls';
 
 export type InpatientApi = ReturnType<typeof createInpatientApi>;
 
@@ -58,6 +68,28 @@ export function useInpatientSource() {
   const reload = useCallback(() => setTick((n) => n + 1), []);
   const { data, loadError } = useApiLoad(api, api ? () => loadInpatientSnapshot(api) : null, tick);
 
+  // Bed controls: the census read tells ON (200) from OFF (403 FEATURE_NOT_ENABLED). Needs a facility (active facility, else the wards' facility).
+  const facilityId = getActiveFacility() || data?.wards.find((w) => w.facilityId)?.facilityId || null;
+  const [probe, setProbe] = useState<{ controls: BedControls; census: Census | null }>({ controls: 'unknown', census: null });
+  const [override, setOverride] = useState<BedControls | null>(null);
+  useEffect(() => {
+    if (!api || !facilityId) { setProbe({ controls: 'unknown', census: null }); return; }
+    let live = true;
+    api.getCensus(facilityId).then(
+      // Only a real census body means ON (a proxy or stub answering 200 with something else proves nothing).
+      (c) => { if (live) setProbe(c && typeof c.signed === 'boolean' && Array.isArray(c.wards) ? { controls: 'on', census: c } : { controls: 'unknown', census: null }); },
+      (e) => { if (live) setProbe({ controls: isFeatureNotEnabled(e, BED_CONTROLS_GATE) ? 'off' : 'unknown', census: null }); },
+    );
+    return () => { live = false; };
+  }, [api, facilityId, tick]);
+  const bedControls: BedControls = api ? (override ?? probe.controls) : 'unknown';
+  /** Learns the gate from a refusal: plain discharge refused => ON; a FEATURE_NOT_ENABLED for the bed-controls gate => OFF. Returns true when it changed the mode. */
+  const learnFromRefusal = useCallback((e: unknown): boolean => {
+    if (isStructuredDischargeRequired(e)) { setOverride('on'); return true; }
+    if (isFeatureNotEnabled(e, BED_CONTROLS_GATE)) { setOverride('off'); return true; }
+    return false;
+  }, []);
+
   const admit = useCallback(async (f: AdmitForm): Promise<Admission> => {
     if (!api) throw new Error('The inpatient API is not enabled for this tenant.');
     const input = { patientId: f.patientId, bedId: f.bedId, wardId: f.wardId, provisionalDiagnosis: f.provisionalDiagnosis, admittedBy: f.admittedBy };
@@ -68,8 +100,39 @@ export function useInpatientSource() {
 
   const discharge = useCallback(async (id: string, summary: string) => {
     if (!api) throw new Error('The inpatient API is not enabled for this tenant.');
-    const out = await api.dischargePatient(id, { summary }); reload(); return out;
-  }, [api, reload]);
+    try {
+      const out = await api.dischargePatient(id, { summary }); reload(); return out;
+    } catch (e) { learnFromRefusal(e); throw e; }
+  }, [api, reload, learnFromRefusal]);
+
+  /** Signed structured discharge (gate ON, clinician). If-Match is the admission version; the same form reuses one Idempotency-Key until it succeeds. */
+  const structuredDischarge = useCallback(async (id: string, input: Omit<StructuredDischargeRequest, 'signed'>) => {
+    if (!api) throw new Error('The inpatient API is not enabled for this tenant.');
+    const version = data?.admissionVersions?.[id];
+    if (version === undefined) throw new Error('The admission version is not loaded; reload the ward and try again.');
+    const body: StructuredDischargeRequest = { ...input, signed: true };
+    const fp = { structuredDischarge: id, body };
+    try {
+      const out = await api.structuredDischarge(id, body, version, keys.keyFor(fp));
+      keys.done(fp); reload();
+      return out;
+    } catch (e) { learnFromRefusal(e); throw e; }
+  }, [api, data, keys, reload, learnFromRefusal]);
+
+  const loadDischargeSummary = useCallback(async (id: string): Promise<DischargeSummary> => {
+    if (!api) throw new Error('The inpatient API is not enabled for this tenant.');
+    return api.getDischargeSummary(id);
+  }, [api]);
+
+  /** Census sign-off (gate ON): admissions are refused until the facility census is signed and current. */
+  const signCensus = useCallback(async (reference: string): Promise<Census> => {
+    if (!api) throw new Error('The inpatient API is not enabled for this tenant.');
+    if (!facilityId) throw new Error('No facility is selected.');
+    const input = { facilityId, reference };
+    const out = await api.signCensus(input, keys.keyFor(input));
+    keys.done(input); setProbe({ controls: 'on', census: out });
+    return out;
+  }, [api, facilityId, keys]);
 
   const markClean = useCallback(async (bedId: string) => {
     if (!api) throw new Error('The inpatient API is not enabled for this tenant.');
@@ -93,10 +156,12 @@ export function useInpatientSource() {
     const version = data?.admissionVersions?.[admissionId];
     if (version === undefined) throw new Error('The admission version is not loaded; reload the ward and try again.');
     const fp = { transfer: admissionId, toBedId, reason };
-    const out = await api.transferAdmission(admissionId, { toBedId, reason }, version, keys.keyFor(fp));
-    keys.done(fp); reload();
-    return out;
-  }, [api, data, keys, reload]);
+    try {
+      const out = await api.transferAdmission(admissionId, { toBedId, reason }, version, keys.keyFor(fp));
+      keys.done(fp); reload();
+      return out;
+    } catch (e) { learnFromRefusal(e); throw e; }
+  }, [api, data, keys, reload, learnFromRefusal]);
 
   const evaluateNews2 = useCallback(async (input: News2Request): Promise<News2Result> => {
     if (!api) throw new Error('The inpatient API is not enabled for this tenant.');
@@ -123,5 +188,8 @@ export function useInpatientSource() {
     return api.updateNursingForm(record.id, { reference: record.reference ?? null, answers, notes: notes ?? record.notes ?? null }, record.version);
   }, [api]);
 
-  return { mode: (api ? 'api' : 'offline') as 'api' | 'offline', api, snapshot: data, loadError, reload, tick, admit, discharge, markClean, addNote, loadNotes, transfer, evaluateNews2, loadForms, createForm, updateForm };
+  return {
+    mode: (api ? 'api' : 'offline') as 'api' | 'offline', api, snapshot: data, loadError, reload, tick, admit, discharge, markClean, addNote, loadNotes, transfer, evaluateNews2, loadForms, createForm, updateForm,
+    bedControls, census: probe.census, facilityId, learnFromRefusal, structuredDischarge, loadDischargeSummary, signCensus,
+  };
 }

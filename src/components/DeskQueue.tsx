@@ -22,6 +22,7 @@ import { anyRole, effectiveRoles } from '../auth/effectiveRoles';
 import { Pagination, SearchInput, useDebouncedValue, usePagination } from './ui/list';
 import { Badge, Button, EmptyState, FormField, PageHeader, Table, controlCls, type BadgeTone } from './ui';
 import { Page, Panel, StatGrid, StatTile, Toolbar } from './ui/page';
+import { Dialog } from './ui/dialog';
 import { localeFor } from '../hooks/formatters';
 
 /**
@@ -83,9 +84,11 @@ export interface DeskQueueProps {
   baseMs?: number;
   /** Triage desk: opens the triage screen for the row's patient ("Start triage"). Not shown when absent. */
   onStartTriage?: (patientId: string) => void;
+  /** Doctor desk: opens the consultation for the row's patient ("Open consultation"). Not shown when absent. */
+  onOpenConsult?: (patientId: string) => void;
 }
 
-export const DeskQueue: React.FC<DeskQueueProps> = ({ desk, role, roles, language = 'en', baseMs, onStartTriage }) => {
+export const DeskQueue: React.FC<DeskQueueProps> = ({ desk, role, roles, language = 'en', baseMs, onStartTriage, onOpenConsult }) => {
   const rs = effectiveRoles(role, roles);
   const t = wfT(language);
   const fr = language === 'fr';
@@ -96,6 +99,7 @@ export const DeskQueue: React.FC<DeskQueueProps> = ({ desk, role, roles, languag
   const mayDispense = anyRole(rs, canDispenseDesk);
   const mayWork = anyRole(rs, (r) => canWorkDesk(r, desk)) || (desk === 'pharmacy' && mayDispense);
   const showStartTriage = desk === 'triage' && !!onStartTriage;
+  const showOpenConsult = desk === 'doctor' && !!onOpenConsult && mayWork;
   const showActions = mayWork || showStartTriage;
   const locale = localeFor(language);
 
@@ -119,6 +123,8 @@ export const DeskQueue: React.FC<DeskQueueProps> = ({ desk, role, roles, languag
   const [form, setForm] = useState<FormState | null>(null);
   const [dispensed, setDispensed] = useState<Record<string, DispenseResult>>({});
   const [moreRowId, setMoreRowId] = useState<string | null>(null);
+  /** Doctor desk: "Mark done" closes the item WITHOUT an encounter, so it is confirmed first. */
+  const [confirmDone, setConfirmDone] = useState<WorkItem | null>(null);
 
   const fail = useCallback((e: unknown) => { setOutcome(null); setActionError(problemText(toProblemInfo(e), t)); }, [t]);
   const run = async (id: string | null, fn: () => Promise<void>) => {
@@ -126,6 +132,7 @@ export const DeskQueue: React.FC<DeskQueueProps> = ({ desk, role, roles, languag
     try { await fn(); poll.refresh(); } catch (e) { fail(e); } finally { setBusyId(null); }
   };
 
+  const askComplete = (it: WorkItem) => (desk === 'doctor' ? setConfirmDone(it) : complete(it));
   const complete = (it: WorkItem) => run(it.id, async () => { await api!.completeItem(it.id); setOutcome({ tone: 'ok', text: t('Marked as done.') }); });
   const dispense = (it: WorkItem) => run(it.id, async () => {
     const r = await api!.dispense(it.id);
@@ -239,6 +246,11 @@ export const DeskQueue: React.FC<DeskQueueProps> = ({ desk, role, roles, languag
                           {showActions && (
                             <td className="text-right whitespace-nowrap">
                               <div className="inline-flex items-center justify-end gap-2">
+                                {showOpenConsult && (
+                                  <Button size="sm" onClick={() => onOpenConsult!(it.patientId)} aria-label={`${L('Open consultation', 'Ouvrir la consultation')} ${who}`}>
+                                    {L('Open consultation', 'Ouvrir la consultation')}
+                                  </Button>
+                                )}
                                 {showStartTriage && (
                                   <Button size="sm" onClick={() => onStartTriage!(it.patientId)} aria-label={`${L('Start triage', 'Commencer le triage')} ${who}`}>
                                     {L('Start triage', 'Commencer le triage')}
@@ -247,7 +259,7 @@ export const DeskQueue: React.FC<DeskQueueProps> = ({ desk, role, roles, languag
                                 {!mayWork ? null : desk === 'pharmacy' ? (mayDispense ? (
                                   <Button size="sm" disabled={busyId === it.id} onClick={() => dispense(it)} aria-label={`${t('Dispense')} ${who}`}>{busyId === it.id ? t('Working…') : t('Dispense')}</Button>
                                 ) : <span className="text-xs text-slate-600">{t('Only a pharmacist dispenses.')}</span>) : (
-                                  <Button size="sm" tone={showStartTriage ? 'plain' : undefined} disabled={busyId === it.id} onClick={() => complete(it)} aria-label={`${desk === 'admission' ? t('Mark admitted') : t('Mark done')} ${who}`}>{desk === 'admission' ? t('Mark admitted') : t('Mark done')}</Button>
+                                  <Button size="sm" tone={showStartTriage || showOpenConsult ? 'plain' : undefined} disabled={busyId === it.id} onClick={() => askComplete(it)} aria-label={`${desk === 'admission' ? t('Mark admitted') : t('Mark done')} ${who}`}>{desk === 'admission' ? t('Mark admitted') : t('Mark done')}</Button>
                                 )}
                                 {mayWork && extras.length === 1 && <Button size="sm" tone="plain" onClick={extras[0].open}>{extras[0].label}</Button>}
                                 {mayWork && extras.length > 1 && (
@@ -283,6 +295,36 @@ export const DeskQueue: React.FC<DeskQueueProps> = ({ desk, role, roles, languag
             </p>
           </Panel>
         </>
+      )}
+      {confirmDone && (
+        <Dialog
+          role="alertdialog"
+          title={L('Close without a consultation?', 'Clôturer sans consultation ?')}
+          closeLabel={L('Close', 'Fermer')}
+          onClose={() => setConfirmDone(null)}
+          size="max-w-md"
+          testId="desk-confirm-done"
+          footer={(
+            <>
+              <Button tone="plain" onClick={() => setConfirmDone(null)}>{L('Cancel', 'Annuler')}</Button>
+              {onOpenConsult && (
+                <Button tone="plain" onClick={() => { const pid = confirmDone.patientId; setConfirmDone(null); onOpenConsult(pid); }}>
+                  {L('Open consultation', 'Ouvrir la consultation')}
+                </Button>
+              )}
+              <Button tone="danger" onClick={() => { const it = confirmDone; setConfirmDone(null); void complete(it); }}>
+                {L('Mark done without a consultation', 'Clôturer sans consultation')}
+              </Button>
+            </>
+          )}
+        >
+          <p className="text-sm text-slate-700">
+            {L(
+              `${confirmDone.patientName || confirmDone.patientId} leaves the doctor queue and no consultation is recorded. To see the patient, open the consultation instead.`,
+              `${confirmDone.patientName || confirmDone.patientId} quitte la file du médecin et aucune consultation n’est enregistrée. Pour voir le patient, ouvrez plutôt la consultation.`,
+            )}
+          </p>
+        </Dialog>
       )}
       {desk === 'pharmacy' && <PrescriptionOrdersPanel language={language} />}
     </Page>

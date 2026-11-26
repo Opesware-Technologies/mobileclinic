@@ -8,7 +8,12 @@ import React, { useState } from 'react';
 import { Language, FollowUpRecord, FollowUpStatus } from '../types/index.ts';
 import { offlineDb } from '../db/offlineSqlEngine.ts';
 import { useFollowUpSource } from '../api/outpatientDataSource';
-import { toProblemInfo } from '../api/apiCommon';
+import { collectAll, toProblemInfo } from '../api/apiCommon';
+import { useApiRead, useIdempotentWrite, useModuleApi } from '../api/moduleSource';
+import { createRemoteConsultApi } from '../api/remoteConsultApi';
+import { createEngagementApi } from '../api/engagementApi';
+import { useAuth } from '../context/AuthContext.tsx';
+import { anyRole } from '../auth/effectiveRoles';
 import { todayIso } from '../hooks';
 import { Badge, Button, EmptyState, PageHeader, Table, controlCls, type BadgeTone } from './ui/index.tsx';
 import { Page, Panel, Segmented, StatGrid, StatTile, Toolbar } from './ui/page.tsx';
@@ -40,6 +45,13 @@ export const FollowUpTracker: React.FC<FollowUpTrackerProps> = ({
   const [openId, setOpenId] = useState<string | null>(null);
 
   const source = useFollowUpSource();
+  const consultApi = useModuleApi('outpatient_clinical', createRemoteConsultApi);
+  const engagementApi = useModuleApi('patient_engagement', createEngagementApi);
+  let auth: ReturnType<typeof useAuth> | null = null;
+  try { auth = useAuth(); } catch { auth = null; }
+  // The signed-in user only (no demo fallback); roles decide which server actions are offered.
+  const signedIn = auth?.currentUser ?? null;
+  const roles: readonly string[] = auth?.roles ?? signedIn?.roles ?? (signedIn?.role ? [signedIn.role] : []);
   const [apiWriteError, setApiWriteError] = useState<string | null>(null);
   // Flag OFF (or API read failed): the offline list, exactly as before.
   const followups = source.followUps ?? offlineDb.getFollowUps();
@@ -87,58 +99,77 @@ export const FollowUpTracker: React.FC<FollowUpTrackerProps> = ({
     onDataMutated();
   };
 
-  const handleDispatchSmsReminder = (record: FollowUpRecord) => {
-    if (source.mode === 'api') {
-      setApiWriteError(tr('SMS reminders are not available yet. Nothing was sent.', "Les rappels par SMS ne sont pas encore disponibles. Rien n'a été envoyé."));
-      return;
+  // SMS: only through the server notification route (patient_engagement), which QUEUES the message for the clinic's gateway.
+  // On the device nothing can be sent, so the action is not offered (no fake "delivered" log).
+  const smsAllowed = !!engagementApi && anyRole(roles, ['clinician', 'admin']);
+  const smsTemplates = useApiRead(smsAllowed ? engagementApi : null, async (a) =>
+    (await collectAll((cursor) => a.listNotificationTemplates({ cursor, limit: 200, active: true })))
+      .filter((tp) => tp.isActive && tp.channels.includes('sms')));
+  const [smsTemplateId, setSmsTemplateId] = useState('');
+  const smsWrite = useIdempotentWrite();
+  const handleQueueSmsReminder = async (record: FollowUpRecord) => {
+    if (!engagementApi) return;
+    setApiWriteError(null);
+    if (!smsTemplateId) { setApiWriteError(tr('Choose a message template first.', "Choisissez d'abord un modèle de message.")); return; }
+    const facilityName = (signedIn?.facilityName ?? '').trim();
+    if (!facilityName) { setApiWriteError(tr('Your account has no facility name, so the message cannot be addressed. Nothing was sent.', "Votre compte n'a pas de nom d'établissement : le message ne peut pas être adressé. Rien n'a été envoyé.")); return; }
+    const input = { templateId: smsTemplateId, patientId: record.patientId, channel: 'sms' as const, facilityName };
+    try {
+      const log = await smsWrite(input, (key) => engagementApi.dispatchNotification(input, key));
+      setOutreachNotice(tr(
+        `SMS reminder for ${record.patientName} queued (status: ${log.status}). It is sent only when the clinic's messaging gateway delivers it.`,
+        `Rappel SMS pour ${record.patientName} mis en file d'attente (statut : ${log.status}). Il n'est envoyé que lorsque la passerelle de messagerie de la clinique le transmet.`,
+      ));
+    } catch (err) {
+      setApiWriteError(`${tr('SMS reminder was not queued', "Le rappel SMS n'a pas été mis en file d'attente")}: ${toProblemInfo(err).message}`);
     }
-    const msg =
-      language === 'fr'
-        ? `Bonjour ${record.patientName}, rappel Medicabria : suivi prévu le ${record.dueDate} (${record.reason}).`
-        : `Hello ${record.patientName}, Medicabria reminder: follow-up due ${record.dueDate} (${record.reason}).`;
-
-    offlineDb.logSms({
-      patientId: record.patientId,
-      phone: record.patientPhone,
-      message: msg,
-      type: 'appointment_reminder',
-      status: 'delivered',
-    });
-    offlineDb.updateFollowUpStatus(
-      record.id,
-      'contacted',
-      `Automated SMPP SMS reminder dispatched to ${record.patientPhone}`
-    );
-    onDataMutated();
-    setOutreachNotice(tr(`SMS reminder sent to ${record.patientName} (${record.patientPhone}).`, `Rappel SMS envoyé à ${record.patientName} (${record.patientPhone}).`));
-    setTimeout(() => setOutreachNotice(null), 4000);
   };
 
-  const handleEscalateTeleConsult = (record: FollowUpRecord) => {
+  // Escalation to a video remote consult: the consultant is named by the clinician (never invented); no meeting link is made up.
+  const [escalation, setEscalation] = useState<{ id: string; consultantName: string; meetingUrl: string } | null>(null);
+  const escalateWrite = useIdempotentWrite();
+  const handleEscalateTeleConsult = async (record: FollowUpRecord) => {
+    if (!escalation || escalation.id !== record.id) return;
+    const consultantName = escalation.consultantName.trim();
+    const meetingUrl = escalation.meetingUrl.trim();
+    setApiWriteError(null);
+    if (!consultantName) { setApiWriteError(tr('Name the consultant before requesting the consultation.', 'Indiquez le consultant avant de demander la consultation.')); return; }
+    if (meetingUrl && !/^https:\/\//i.test(meetingUrl)) { setApiWriteError(tr('The meeting link must start with https://', 'Le lien de réunion doit commencer par https://')); return; }
     if (source.mode === 'api') {
-      setApiWriteError(tr('Video consultations cannot be requested from here yet. Nothing was created.', "Les consultations vidéo ne peuvent pas encore être demandées ici. Rien n'a été créé."));
+      if (!consultApi) { setApiWriteError(tr('Video consultations are not enabled for your clinic. Nothing was created.', "Les consultations vidéo ne sont pas activées pour votre clinique. Rien n'a été créé.")); return; }
+      const input = { consultantName, meetingUrl: meetingUrl || null };
+      try {
+        await escalateWrite(input, (key) => consultApi.escalateFollowUp(record.id, input, key));
+      } catch (err) {
+        setApiWriteError(`${tr('Video consultation was not requested', "La consultation vidéo n'a pas été demandée")}: ${toProblemInfo(err).message}`);
+        return;
+      }
+      setEscalation(null);
+      source.reload();
+      onDataMutated();
+      setOutreachNotice(tr(`Video consultation requested for ${record.patientName}.`, `Consultation vidéo demandée pour ${record.patientName}.`));
       return;
     }
     const pat = offlineDb.getPatients().find((p) => p.id === record.patientId);
     offlineDb.createRemoteConsultRequest({
       patientId: record.patientId,
       patientName: record.patientName,
-      clinicNumber: pat?.clinicNumber || 'MC-FOLLOWUP',
-      requestingClinician: record.assignedStaff || 'Dr. Kwame Mensah, MD',
-      consultantName: 'Dr. André Mballa',
+      clinicNumber: pat?.clinicNumber ?? '',
+      requestingClinician: signedIn?.fullName || record.assignedStaff || '',
+      consultantName,
       priority: record.status === 'requires_visit' ? 'urgent' : 'routine',
       consultationType: 'video',
       reason: `Follow-Up Review (${record.dueDate}): ${record.reason}`,
-      meetingUrl: `https://telehealth.mobileemr.cm/room/fu-${Date.now()}`,
+      ...(meetingUrl ? { meetingUrl } : {}),
     });
     offlineDb.updateFollowUpStatus(
       record.id,
       'contacted',
       `Scheduled remote specialist tele-consultation for ${record.reason}`
     );
+    setEscalation(null);
     onDataMutated();
     setOutreachNotice(tr(`Video consultation requested for ${record.patientName}.`, `Consultation vidéo demandée pour ${record.patientName}.`));
-    setTimeout(() => setOutreachNotice(null), 4000);
   };
 
   // Calendar groupings by date
@@ -292,10 +323,40 @@ export const FollowUpTracker: React.FC<FollowUpTrackerProps> = ({
                                 <Button tone="plain" onClick={() => handleStatusChange(record.id, 'contacted')}>{tr('Contacted', 'Contacté')}</Button>
                                 <Button tone="plain" onClick={() => handleStatusChange(record.id, 'requires_visit')}>{tr('Needs a visit', 'Visite nécessaire')}</Button>
                               </div>
-                              <div className="flex flex-wrap items-center gap-2">
-                                <Button tone="plain" onClick={() => handleDispatchSmsReminder(record)}>{tr('Send SMS reminder', 'Envoyer un rappel SMS')}</Button>
-                                <Button tone="plain" onClick={() => handleEscalateTeleConsult(record)}>{tr('Request video consultation', 'Demander une consultation vidéo')}</Button>
-                              </div>
+                              {smsAllowed && (
+                                <div className="flex flex-wrap items-center gap-2">
+                                  {smsTemplates.loadError ? (
+                                    <span className="text-sm text-amber-800">{tr('Message templates could not be loaded', "Les modèles de message n'ont pas pu être chargés")}: {smsTemplates.loadError}</span>
+                                  ) : (smsTemplates.items ?? []).length === 0 ? (
+                                    <span className="text-sm text-slate-600">{tr('No active SMS template is set up for your clinic, so no SMS can be queued.', "Aucun modèle SMS actif n'est configuré pour votre clinique : aucun SMS ne peut être mis en file d'attente.")}</span>
+                                  ) : (
+                                    <>
+                                      <select aria-label={tr('SMS template', 'Modèle SMS')} value={smsTemplateId} onChange={(e) => setSmsTemplateId(e.target.value)} className={`${controlCls} min-h-10 max-w-xs`}>
+                                        <option value="">{tr('Choose a template', 'Choisir un modèle')}</option>
+                                        {(smsTemplates.items ?? []).map((tp) => <option key={tp.id} value={tp.id}>{(language === 'fr' ? tp.nameFr : tp.nameEn) || tp.templateCode}</option>)}
+                                      </select>
+                                      <Button tone="plain" onClick={() => void handleQueueSmsReminder(record)}>{tr('Queue SMS reminder', 'Mettre un rappel SMS en file')}</Button>
+                                    </>
+                                  )}
+                                </div>
+                              )}
+                              {escalation?.id === record.id ? (
+                                <form className="flex flex-wrap items-end gap-2" aria-label={tr('Request video consultation', 'Demander une consultation vidéo')}
+                                  onSubmit={(e) => { e.preventDefault(); void handleEscalateTeleConsult(record); }}>
+                                  <label className="text-sm flex flex-col gap-1 flex-1 basis-48">{tr('Consultant', 'Consultant')}
+                                    <input required value={escalation.consultantName} onChange={(e) => setEscalation({ ...escalation, consultantName: e.target.value })} className={`${controlCls} min-h-10`} />
+                                  </label>
+                                  <label className="text-sm flex flex-col gap-1 flex-1 basis-48">{tr('Meeting link (optional)', 'Lien de réunion (facultatif)')}
+                                    <input type="url" placeholder="https://" value={escalation.meetingUrl} onChange={(e) => setEscalation({ ...escalation, meetingUrl: e.target.value })} className={`${controlCls} min-h-10`} />
+                                  </label>
+                                  <Button type="submit" tone="primary">{tr('Request', 'Demander')}</Button>
+                                  <Button tone="ghost" onClick={() => setEscalation(null)}>{tr('Cancel', 'Annuler')}</Button>
+                                </form>
+                              ) : (
+                                <div className="flex flex-wrap items-center gap-2">
+                                  <Button tone="plain" onClick={() => setEscalation({ id: record.id, consultantName: '', meetingUrl: '' })}>{tr('Request video consultation', 'Demander une consultation vidéo')}</Button>
+                                </div>
+                              )}
                             </div>
                           </td>
                         </tr>

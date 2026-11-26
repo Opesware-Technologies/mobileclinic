@@ -31,10 +31,11 @@ describe('ImmunisationAdministrationForm', () => {
     render(<PaediatricsPanel />);
     await screen.findByText(/Clinic EPI import/);
     fireEvent.click(screen.getByText('Record vaccination'));
-    const pid = screen.getByLabelText('Patient ID');
-    expect(pid.getAttribute('aria-invalid')).toBe('true');
-    expect(document.activeElement).toBe(pid);
-    expect(document.getElementById(pid.getAttribute('aria-describedby')!)!.textContent).toMatch(/required/);
+    // The patient is chosen with the picker (no typed free-text ID field in the form); its error is shown under the picker.
+    expect(screen.getByTestId('paed-vacc-patient-picker').parentElement!.textContent).toMatch(/required/);
+    const vac = screen.getByLabelText('Vaccine');
+    expect(vac.getAttribute('aria-invalid')).toBe('true');
+    expect(document.activeElement).toBe(vac);
     expect(apiCalls(reqs).filter((r) => r.method === 'POST')).toHaveLength(0);
   });
 
@@ -47,7 +48,7 @@ describe('ImmunisationAdministrationForm', () => {
     });
     render(<PaediatricsPanel />);
     await screen.findByText(/Clinic EPI import/);
-    change('Patient ID', 'p-1'); change('Vaccine', 'OPV'); change('Dose number', '2'); change('Date given', '2026-01-05');
+    change('Patient *: Patient ID', 'p-1'); fireEvent.click(screen.getByText('Use this patient')); change('Vaccine', 'OPV'); change('Dose number', '2'); change('Date given', '2026-01-05');
     change('Lot number', 'L-42'); change('Site', 'oral');
     const btn = screen.getByText('Record vaccination');
     fireEvent.click(btn); fireEvent.click(btn);

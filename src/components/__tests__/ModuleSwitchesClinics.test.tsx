@@ -7,6 +7,8 @@
 import React from 'react';
 import { describe, it, expect, afterEach, beforeEach, vi } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+// The device-mode chat signs messages with the signed-in user (never a fixed name), so a signed-in user is provided.
+vi.mock('../../context/AuthContext.tsx', () => ({ useAuth: () => ({ currentUser: { id: 'u-test', fullName: 'Synthetic Clinician', role: 'clinician' }, roles: ['clinician'] }) }));
 import { SpecializedClinics } from '../SpecializedClinics.tsx';
 import { ClinicianCommunication } from '../ClinicianCommunication.tsx';
 import { offlineDb } from '../../db/offlineSqlEngine.ts';
@@ -117,6 +119,7 @@ describe('ClinicianCommunication switch', () => {
     await waitFor(() => expect(reqs.length).toBeGreaterThan(0));
     sendMsg('hello offline');
     expect(spy).toHaveBeenCalledTimes(1);
+    expect(spy.mock.calls[0][0]).toMatchObject({ senderId: 'u-test', senderName: 'Synthetic Clinician' });
     expect(moduleReqs(reqs, '/api/v1/patient-engagement')).toHaveLength(0);
   });
 

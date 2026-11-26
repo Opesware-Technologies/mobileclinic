@@ -11,7 +11,10 @@ import { KeyRound, Pill } from 'lucide-react';
 import type { AppRole, InpatientAdmission } from '../types/index';
 import { useModuleApi } from '../api/moduleSource';
 import { newIdempotencyKey, toProblemInfo } from '../api/apiCommon';
-import { createEmarApi, type EmarNotGivenReason, type EmarOrder, type EmarSafetyCheck, type EmarTask, type EmarWitnessGrant } from '../api/clinicalWiringApi';
+import { createEmarApi, type EmarNotGivenReason, type EmarOrder, type EmarOrderCreateRequest, type EmarSafetyCheck, type EmarTask, type EmarWitnessGrant } from '../api/clinicalWiringApi';
+import { createMasterCatalogueApi, type MasterCandidate } from '../api/masterCatalogueApi';
+import { buildSafetyCheckRequest, checkMedicationSafety, findingsOf, isBlockingFinding, localAllergyConflicts } from '../api/medicationSafetyApi';
+import { FREQUENCIES, buildSchedule, frequencyLabel, scheduleProblemText, type Frequency } from './ward/medicationSchedule';
 import { useInpatientSource } from '../api/inpatientDataSource';
 import { usePatientDirectorySource } from '../api/patientDataSource';
 import { offlineDb } from '../db/offlineSqlEngine';
@@ -110,6 +113,11 @@ export const MedicationRounds: React.FC<MedicationRoundsProps> = ({ language, ro
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [admissions, wardsBeds, lang]);
   const nameOf = (pid: string) => names.get(pid) ?? pid;
+  /** Recorded allergies and age for the prescribing safety check (directory first, then the device copy); null when the patient is not loaded. */
+  const patientInfo = useCallback((pid: string) => {
+    const p = (dir.patients ?? []).find((x) => x.id === pid) ?? (() => { try { return offlineDb.getPatients().find((x) => x.id === pid); } catch { return undefined; } })();
+    return p ? { allergies: p.knownAllergies ?? [], age: typeof p.age === 'number' ? p.age : null } : null;
+  }, [dir.patients]);
 
   const orderList = arr(orders.data);
   const orderOf = (id: string) => orderList.find((o) => o.id === id);
@@ -235,7 +243,7 @@ export const MedicationRounds: React.FC<MedicationRoundsProps> = ({ language, ro
         </Table>
       )}
       {hasAnyRole(roles, EMAR_ORDER_ROLES) && (
-        <OrderForm language={lang} api={api} patientOptions={patientOptions} defaultPatient={filter} onSaved={() => { orders.reload(); scheduled.reload(); }} />
+        <OrderForm language={lang} api={api} patientOptions={patientOptions} defaultPatient={filter} patientInfo={patientInfo} onSaved={() => { orders.reload(); scheduled.reload(); }} />
       )}
       {open && (
         <DoseDialog
@@ -457,47 +465,199 @@ const WitnessPinDialog: React.FC<{ api: EmarApi; language: Lang; onClose: () => 
   );
 };
 
-/** Prescribers only (server ORDER_ROLES admin, clinician): one order with its first dose time. */
-const OrderForm: React.FC<{ language: Lang; api: EmarApi; patientOptions: { id: string; label: string }[]; defaultPatient: string; onSaved: () => void }> = ({ language, api, patientOptions, defaultPatient, onSaved }) => {
+/** Allergies and age of the patient being prescribed for (from the directory or the device copy); null when unknown. */
+export interface PrescribingPatient { allergies: string[]; age?: number | null }
+
+const ROUTES = ['PO', 'IV', 'IM', 'SC', 'PR', 'SL', 'INH', 'TOP', 'NG'];
+type SafetyState = { key: string; lines: string[]; blocking: boolean; acknowledged: boolean } | null;
+
+/**
+ * Prescribers only (server ORDER_ROLES admin, clinician): one inpatient order with its whole dose schedule (frequency, first dose, duration => 1-200
+ * scheduledTimes; STAT; PRN with the prescriber's minimum interval), the drug from the master formulary when the catalogue is on (free text otherwise),
+ * and a safety check before saving: the device allergy check, then the server medication-safety check when it is available. Findings must be
+ * acknowledged; nothing is defaulted.
+ */
+const OrderForm: React.FC<{ language: Lang; api: EmarApi; patientOptions: { id: string; label: string }[]; defaultPatient: string; patientInfo: (id: string) => PrescribingPatient | null; onSaved: () => void }> = ({ language, api, patientOptions, defaultPatient, patientInfo, onSaved }) => {
   const t = (en: string, fr: string) => (language === 'fr' ? fr : en);
   const [o, setO] = useState<Record<string, string>>({});
   const v = (k: string) => o[k] ?? (k === 'patientId' ? defaultPatient : '');
-  const set = (k: string) => (x: string) => setO((p) => ({ ...p, [k]: x }));
+  const set = (k: string) => (x: string) => { setO((p) => ({ ...p, [k]: x })); setSafety(null); };
   const a = useAction(language);
-  const place = async () => {
-    const dose = num(v('doseValue')); const when = v('scheduledAt') ? new Date(v('scheduledAt')) : null;
-    if (!nonEmpty(v('patientId')) || !nonEmpty(v('drugCode')) || !nonEmpty(v('drugName')) || dose === undefined || !nonEmpty(v('doseUnit')) || !nonEmpty(v('route')) || !when || Number.isNaN(when.getTime())) {
-      a.setNotice(null); a.setError(t('Patient, drug code and name, dose, unit, route and first time are required.', 'Patient, code et nom du médicament, dose, unité, voie et première heure sont obligatoires.')); return;
-    }
-    const body = { patientId: v('patientId').trim(), drugCode: v('drugCode').trim(), drugName: v('drugName').trim(), doseValue: dose, doseUnit: v('doseUnit').trim(), route: v('route').trim(), timeCritical: o.timeCritical === 'true', scheduledTimes: [when.toISOString()] };
-    const out = await a.run(t('Order not saved', 'Prescription non enregistrée'), body, (key) => api.createOrder(body, key), t('Order saved with its dose schedule.', 'Prescription enregistrée avec son calendrier de doses.'));
-    if (out) { setO({}); onSaved(); }
+  const formulary = useModuleApi('revenue_cycle', createMasterCatalogueApi);
+  const safetyClient = useModuleApi('orders_medication', (c) => c);
+  const [hits, setHits] = useState<MasterCandidate[] | null>(null);
+  const [searching, setSearching] = useState(false);
+  const [safety, setSafety] = useState<SafetyState>(null);
+  const [checking, setChecking] = useState(false);
+
+  const freq = v('frequency') as Frequency | '';
+  const start = v('scheduledAt') ? new Date(v('scheduledAt')) : null;
+  const schedule = buildSchedule({ frequency: freq, start, durationDays: num(v('durationDays')) ?? null });
+  const isPrn = freq === 'PRN';
+
+  const searchFormulary = async () => {
+    if (!formulary || !v('drugQuery').trim()) return;
+    setSearching(true);
+    try { setHits((await formulary.search({ type: 'drug', q: v('drugQuery').trim(), limit: 10 })).items ?? []); } catch (e) { setHits(null); a.setError(`${t('Formulary search failed', 'Recherche dans le formulaire impossible')}: ${toProblemInfo(e).message}`); } finally { setSearching(false); }
   };
+  const pickDrug = (c: MasterCandidate) => {
+    const it = c.item;
+    setO((p) => ({ ...p, drugName: [it.name, it.strength, it.form].filter(Boolean).join(' '), drugCode: it.atcCode || it.id, ...(it.route && !p.route ? { route: it.route } : {}), ...(it.category && !p.drugClass ? { drugClass: it.category } : {}) }));
+    setHits(null); setSafety(null);
+  };
+
+  const fingerprint = JSON.stringify([v('patientId'), v('drugName'), v('drugCode')]);
+  /** Device allergy check, then the server check. Returns true when the order may be saved now. */
+  const runSafety = async (): Promise<boolean> => {
+    if (safety && safety.key === fingerprint) return !safety.blocking || safety.acknowledged;
+    setChecking(true);
+    const lines: string[] = [];
+    let blocking = false;
+    const info = patientInfo(v('patientId'));
+    try {
+      if (!info) lines.push(t('The patient’s allergies are not loaded on this screen: check them in the chart before ordering.', 'Les allergies du patient ne sont pas chargées ici : vérifiez-les dans le dossier avant de prescrire.'));
+      for (const c of localAllergyConflicts([{ medicationName: v('drugName') }], info?.allergies ?? [])) {
+        blocking = true;
+        lines.push(t(`Allergy: ${c.allergy} (${c.match === 'class' ? `drug class ${c.drugClass}` : 'name match'}).`, `Allergie : ${c.allergy} (${c.match === 'class' ? `classe ${c.drugClass}` : 'même nom'}).`));
+      }
+      if (safetyClient) {
+        const req = buildSafetyCheckRequest({ lines: [{ medicationName: v('drugName') }], allergies: info?.allergies ?? [], age: info?.age ?? null });
+        if (!req.body) lines.push(t('The server could not check this drug: its name is not coded.', 'Le serveur n’a pas pu vérifier ce médicament : son nom n’est pas codé.'));
+        else {
+          try {
+            const view = await checkMedicationSafety(safetyClient, req.body);
+            for (const f of findingsOf(view)) { if (isBlockingFinding(f)) blocking = true; lines.push(`${f.severity}: ${f.message}`); }
+            for (const n of Array.isArray(view?.notChecked) ? view.notChecked : []) lines.push(`${t('Not checked', 'Non vérifié')}: ${n}`);
+          } catch (e) {
+            blocking = true;
+            lines.push(`${t('The server safety check could not run', 'Le contrôle de sécurité du serveur n’a pas pu être fait')}: ${toProblemInfo(e).message}`);
+          }
+        }
+        if (req.uncodedAllergies.length) lines.push(`${t('Allergies not checked by the server (not coded)', 'Allergies non vérifiées par le serveur (non codées)')}: ${req.uncodedAllergies.join(', ')}`);
+      } else {
+        lines.push(t('The server medication-safety check is not available here: only the recorded allergies were compared.', 'Le contrôle de sécurité du serveur n’est pas disponible ici : seules les allergies enregistrées ont été comparées.'));
+      }
+    } finally { setChecking(false); }
+    const blockingNow = blocking;
+    setSafety({ key: fingerprint, lines, blocking: blockingNow, acknowledged: false });
+    return !blockingNow;
+  };
+
+  const place = async () => {
+    a.setNotice(null);
+    const dose = num(v('doseValue'));
+    if (!nonEmpty(v('patientId')) || !nonEmpty(v('drugCode')) || !nonEmpty(v('drugName')) || dose === undefined || dose <= 0 || !nonEmpty(v('doseUnit')) || !nonEmpty(v('route'))) {
+      a.setError(t('Patient, drug, dose, unit and route are required.', 'Patient, médicament, dose, unité et voie sont obligatoires.')); return;
+    }
+    if (schedule.problem) { a.setError(scheduleProblemText(language, schedule.problem)); return; }
+    const minInterval = num(v('prnMinIntervalMinutes'));
+    if (isPrn && (minInterval === undefined || !Number.isInteger(minInterval) || minInterval < 1 || minInterval > 10080)) {
+      a.setError(t('Enter the minimum interval between PRN doses (1 to 10080 minutes).', 'Saisissez l’intervalle minimum entre deux doses PRN (1 à 10080 minutes).')); return;
+    }
+    a.setError(null);
+    if (!(await runSafety())) return;
+    const body: EmarOrderCreateRequest = {
+      patientId: v('patientId').trim(), drugCode: v('drugCode').trim(), drugName: v('drugName').trim(), drugClass: nonEmpty(v('drugClass')) ?? null,
+      doseValue: dose, doseUnit: v('doseUnit').trim(), route: v('route').trim(), timeCritical: o.timeCritical === 'true', scheduledTimes: schedule.times,
+      ...(isPrn ? { prn: true, prnMinIntervalMinutes: minInterval } : {}),
+    };
+    const out = await a.run(t('Order not saved', 'Prescription non enregistrée'), body, (key) => api.createOrder(body, key),
+      t(`Order saved with ${schedule.times.length} scheduled dose${schedule.times.length === 1 ? '' : 's'}.`, `Prescription enregistrée avec ${schedule.times.length} dose${schedule.times.length === 1 ? '' : 's'} prévue${schedule.times.length === 1 ? '' : 's'}.`));
+    if (out) { setO({}); setSafety(null); onSaved(); }
+  };
+
+  const fmt = (iso: string) => fmtTime(iso, language);
   return (
-    <details className="rounded-xl border border-slate-200 bg-white p-3" data-testid="emar-order-form">
-      <summary className="cursor-pointer text-sm font-semibold text-slate-900">{t('New medication order (prescribers)', 'Nouvelle prescription (prescripteurs)')}</summary>
-      <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        <FormField label={t('Patient', 'Patient')} required>
-          {(p) => (
-            <select {...p} value={v('patientId')} onChange={(e) => set('patientId')(e.target.value)} className={fieldCls}>
-              <option value="">{t('Choose a patient', 'Choisir un patient')}</option>
-              {patientOptions.map((x) => <option key={x.id} value={x.id}>{x.label}</option>)}
-            </select>
+    <Panel title={t('New medication order', 'Nouvelle prescription')} data-testid="emar-order-form">
+      <div className="space-y-4">
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          <FormField label={t('Patient', 'Patient')} required>
+            {(p) => (
+              <select {...p} value={v('patientId')} onChange={(e) => set('patientId')(e.target.value)} className={fieldCls}>
+                <option value="">{t('Choose a patient', 'Choisir un patient')}</option>
+                {patientOptions.map((x) => <option key={x.id} value={x.id}>{x.label}</option>)}
+              </select>
+            )}
+          </FormField>
+          {formulary && (
+            <div className="sm:col-span-1 lg:col-span-3 flex flex-wrap items-end gap-2">
+              <div className="flex-1 min-w-48"><TextField label={t('Search the formulary', 'Rechercher dans le formulaire')} value={v('drugQuery')} onChange={set('drugQuery')} /></div>
+              <Button tone="plain" busy={searching} onClick={searchFormulary}>{t('Search', 'Rechercher')}</Button>
+            </div>
           )}
-        </FormField>
-        <TextField label={t('Drug code', 'Code du médicament')} value={v('drugCode')} onChange={set('drugCode')} required />
-        <TextField label={t('Drug name', 'Nom du médicament')} value={v('drugName')} onChange={set('drugName')} required />
-        <TextField label={t('Dose', 'Dose')} value={v('doseValue')} onChange={set('doseValue')} required inputMode="numeric" />
-        <TextField label={t('Unit', 'Unité')} value={v('doseUnit')} onChange={set('doseUnit')} required />
-        <TextField label={t('Route', 'Voie')} value={v('route')} onChange={set('route')} required />
-        <TextField label={t('First dose time', 'Heure de la première dose')} value={v('scheduledAt')} onChange={set('scheduledAt')} type="datetime-local" required />
-        <label className="inline-flex items-center gap-2 text-sm min-h-10 self-end">
-          <input type="checkbox" checked={o.timeCritical === 'true'} onChange={(e) => set('timeCritical')(e.target.checked ? 'true' : 'false')} className="w-4 h-4 accent-teal-700" />
-          {t('Time-critical', 'Horaire critique')}
-        </label>
+        </div>
+        {hits && (
+          hits.length === 0 ? <p className="text-sm text-slate-600">{t('No drug found in the formulary: type the drug below.', 'Aucun médicament trouvé : saisissez-le ci-dessous.')}</p> : (
+            <ul className="rounded-lg border border-slate-200 divide-y divide-slate-200" aria-label={t('Formulary results', 'Résultats du formulaire')}>
+              {hits.map((c) => (
+                <li key={c.item.id}>
+                  <button type="button" onClick={() => pickDrug(c)} className="w-full text-left px-3 py-2 text-sm hover:bg-slate-50 cursor-pointer">
+                    <span className="font-medium text-slate-900">{c.item.name}</span>{' '}
+                    <span className="text-slate-600">{[c.item.strength, c.item.form, c.item.route, c.item.atcCode].filter(Boolean).join(' · ')}</span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )
+        )}
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          <TextField label={t('Drug name', 'Nom du médicament')} value={v('drugName')} onChange={set('drugName')} required />
+          <TextField label={t('Drug code', 'Code du médicament')} value={v('drugCode')} onChange={set('drugCode')} required />
+          <TextField label={t('Drug class (optional, for example insulin)', 'Classe (facultatif, par exemple insuline)')} value={v('drugClass')} onChange={set('drugClass')} />
+          <TextField label={t('Dose', 'Dose')} value={v('doseValue')} onChange={set('doseValue')} required inputMode="numeric" />
+          <TextField label={t('Unit', 'Unité')} value={v('doseUnit')} onChange={set('doseUnit')} required />
+          <FormField label={t('Route', 'Voie')} required>
+            {(p) => (
+              <>
+                <input {...p} list="emar-routes" value={v('route')} onChange={(e) => set('route')(e.target.value)} className={fieldCls} />
+                <datalist id="emar-routes">{ROUTES.map((r) => <option key={r} value={r} />)}</datalist>
+              </>
+            )}
+          </FormField>
+          <FormField label={t('Frequency', 'Fréquence')} required>
+            {(p) => (
+              <select {...p} value={freq} onChange={(e) => set('frequency')(e.target.value)} className={fieldCls}>
+                <option value="">{t('Choose', 'Choisir')}</option>
+                {FREQUENCIES.map((f) => <option key={f} value={f}>{frequencyLabel(language, f)}</option>)}
+              </select>
+            )}
+          </FormField>
+          <TextField label={isPrn ? t('First available dose', 'Première dose possible') : t('First dose time', 'Heure de la première dose')} value={v('scheduledAt')} onChange={set('scheduledAt')} type="datetime-local" required />
+          {freq && freq !== 'STAT' && freq !== 'PRN' && (
+            <TextField label={t('Duration (days)', 'Durée (jours)')} value={v('durationDays')} onChange={set('durationDays')} required inputMode="numeric" />
+          )}
+          {isPrn && (
+            <TextField label={t('Minimum interval between doses (minutes)', 'Intervalle minimum entre deux doses (minutes)')} value={v('prnMinIntervalMinutes')} onChange={set('prnMinIntervalMinutes')} required inputMode="numeric" />
+          )}
+          <label className="inline-flex items-center gap-2 text-sm min-h-10 self-end">
+            <input type="checkbox" checked={o.timeCritical === 'true'} onChange={(e) => set('timeCritical')(e.target.checked ? 'true' : 'false')} className="w-4 h-4 accent-teal-700" />
+            {t('Time-critical', 'Horaire critique')}
+          </label>
+        </div>
+        {!schedule.problem && (
+          <p className="text-sm text-slate-700" data-testid="emar-order-schedule">
+            {isPrn
+              ? t(`PRN: available from ${fmt(schedule.times[0])}; the nurse gives it when needed, no closer than the minimum interval.`, `PRN : disponible dès ${fmt(schedule.times[0])} ; l’infirmier la donne si besoin, pas avant l’intervalle minimum.`)
+              : schedule.times.length === 1
+                ? t(`1 dose at ${fmt(schedule.times[0])}.`, `1 dose à ${fmt(schedule.times[0])}.`)
+                : t(`${schedule.times.length} doses, from ${fmt(schedule.times[0])} to ${fmt(schedule.times[schedule.times.length - 1])}.`, `${schedule.times.length} doses, du ${fmt(schedule.times[0])} au ${fmt(schedule.times[schedule.times.length - 1])}.`)}
+          </p>
+        )}
+        {safety && safety.key === fingerprint && (
+          <div className={`rounded-xl border px-4 py-3 text-sm space-y-1 ${safety.blocking ? 'border-red-300 bg-red-50 text-red-900' : 'border-slate-200 bg-slate-50 text-slate-800'}`} data-testid="emar-order-safety">
+            <p className="font-semibold">{safety.blocking ? t('Safety check: review before ordering', 'Contrôle de sécurité : à revoir avant de prescrire') : t('Safety check done', 'Contrôle de sécurité effectué')}</p>
+            {safety.lines.length ? <ul className="list-disc pl-5">{safety.lines.map((l, i) => <li key={i}>{l}</li>)}</ul> : <p>{t('No finding. This does not prove the drug is safe for this patient.', 'Aucune alerte. Cela ne prouve pas que le médicament est sûr pour ce patient.')}</p>}
+            {safety.blocking && (
+              <label className="flex items-center gap-2 min-h-10">
+                <input type="checkbox" checked={safety.acknowledged} onChange={(e) => setSafety({ ...safety, acknowledged: e.target.checked })} className="w-4 h-4 accent-teal-700" />
+                {t('I have reviewed these findings and still want to order', 'J’ai revu ces alertes et je maintiens la prescription')}
+              </label>
+            )}
+          </div>
+        )}
+        <div><Button busy={a.busy || checking} onClick={place}>{safety && safety.key === fingerprint ? t('Save order', 'Enregistrer la prescription') : t('Check and save order', 'Vérifier et enregistrer')}</Button></div>
+        <Feedback error={a.error} notice={a.notice} />
       </div>
-      <div className="mt-3"><Button busy={a.busy} onClick={place}>{t('Save order', 'Enregistrer la prescription')}</Button></div>
-      <Feedback error={a.error} notice={a.notice} />
-    </details>
+    </Panel>
   );
 };

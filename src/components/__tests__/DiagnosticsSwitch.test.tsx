@@ -12,8 +12,10 @@ import { LabImagingWorkflow } from '../LabImagingWorkflow.tsx';
 import { offlineDb } from '../../db/offlineSqlEngine.ts';
 import { configureApiRuntime } from '../../api/apiRuntime';
 
+// The bench actions follow the server role lists, so the signed-in user carries a role (the doctor unless a test changes it).
+const auth = vi.hoisted(() => ({ user: { fullName: 'Test Clinician', role: 'clinician', roles: ['clinician'] } as { fullName: string; role: string; roles: string[]; facilityName?: string } }));
 vi.mock('../../context/AuthContext.tsx', () => ({
-  useAuth: () => ({ currentUser: { fullName: 'Test Clinician' } }),
+  useAuth: () => ({ currentUser: auth.user }),
 }));
 
 const BASE = 'https://api.test';
@@ -65,6 +67,12 @@ function installApi(opts: { flagOn: boolean; writeStatus?: number; getStatus?: n
   }) as unknown as typeof fetch;
   configureApiRuntime({ baseUrl: BASE, getToken: async () => 'tok', fetchImpl, flagTtlMs: 0 });
   return reqs;
+}
+
+/** Server mode with patient search off: the shared patient picker takes a typed server patient ID. */
+function pickPatientById(id: string) {
+  fireEvent.change(screen.getByLabelText('Patient: Patient ID'), { target: { value: id } });
+  fireEvent.click(screen.getByText('Use this patient'));
 }
 
 /** Status tab of the lab list; its text is the label followed by the count over the full list. */
@@ -124,7 +132,7 @@ describe('LabManagementDashboard DataSource switch', () => {
     renderLab();
     await screen.findByText('Server CBC');
     fireEvent.click(screen.getByText('Walk-in lab order'));
-    fireEvent.change(screen.getByLabelText('Patient ID'), { target: { value: 'srv-p1' } });
+    pickPatientById('srv-p1');
     fireEvent.click(screen.getByText('Place order'));
     await waitFor(() => expect(reqs.some((r) => r.method === 'POST' && r.url.endsWith('/diagnostics/lab-orders'))).toBe(true));
     const post = reqs.find((r) => r.url.endsWith('/diagnostics/lab-orders') && r.method === 'POST')!;
@@ -139,7 +147,7 @@ describe('LabManagementDashboard DataSource switch', () => {
     renderLab();
     await screen.findByText('Server CBC');
     fireEvent.click(screen.getByText('Walk-in lab order'));
-    fireEvent.change(screen.getByLabelText('Patient ID'), { target: { value: 'srv-p1' } });
+    pickPatientById('srv-p1');
     fireEvent.click(screen.getByText('Place order'));
     expect(await screen.findByRole('alert')).toHaveTextContent('server refused the write');
     expect(spy).not.toHaveBeenCalled();
@@ -232,7 +240,8 @@ describe('LabImagingWorkflow DataSource switch (radiology read)', () => {
     render(<LabImagingWorkflow language="en" />);
     expect(await screen.findByText(/Server Chest/)).toBeInTheDocument();
     fireEvent.click(screen.getByText('Order imaging study'));
-    fireEvent.change(screen.getByLabelText('Radiology patient ID'), { target: { value: 'srv-p1' } });
+    pickPatientById('srv-p1');
+    fireEvent.change(screen.getByLabelText(/Body region/), { target: { value: 'Chest PA' } });
     fireEvent.click(screen.getByText('Place order'));
     await waitFor(() => expect(reqs.some((r) => r.method === 'POST' && r.url.endsWith('/radiology-studies'))).toBe(true));
     expect(spy).not.toHaveBeenCalled();

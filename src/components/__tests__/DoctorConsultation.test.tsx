@@ -10,6 +10,7 @@ import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 vi.mock('../../context/AuthContext.tsx', () => ({ useAuth: () => ({ currentUser: { fullName: 'Synthetic Signed-in Clinician', clinicianRole: 'doctor' } }) }));
 import { DoctorConsultation } from '../DoctorConsultation.tsx';
+const esc = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 import { offlineDb } from '../../db/offlineSqlEngine.ts';
 import { translations } from '../../i18n/translations.ts';
 
@@ -76,11 +77,11 @@ describe('DoctorConsultation Component', () => {
     const diagnosisInput = screen.getByPlaceholderText('e.g. Malaria (Uncomplicated)') as HTMLInputElement;
     expect(diagnosisInput.value).toBe('');
 
-    // Click quick diagnosis chip
-    const quickMalariaBtn = screen.getByRole('button', { name: 'Malaria (Uncomplicated)' });
+    // Quick-pick chips are ICD-10 codes: the code is stored with its name ("CODE — name").
+    const quickMalariaBtn = screen.getByRole('button', { name: /B54 Unspecified malaria/ });
     fireEvent.click(quickMalariaBtn);
 
-    expect(diagnosisInput.value).toBe('Malaria (Uncomplicated)');
+    expect(diagnosisInput.value).toBe('B54 — Unspecified malaria');
   });
 
   it('orders a diagnostic rapid lab test and records it in encounter list', async () => {
@@ -122,11 +123,15 @@ describe('DoctorConsultation Component', () => {
       />
     );
 
-    // Set dosage and instructions
-    const dosageInput = screen.getByPlaceholderText('e.g. 500mg or 1 strip');
+    // Nothing is pre-filled: choose the medicine, dose, frequency, duration and quantity.
+    fireEvent.change(screen.getByLabelText(new RegExp(`^${esc(t.selectMedication)}`)), { target: { value: offlineDb.getInventory()[0].id } });
+    fireEvent.change(screen.getByLabelText(new RegExp(`^${esc(t.frequency)}`)), { target: { value: t.freqBD } });
+    fireEvent.change(screen.getByLabelText(new RegExp(`^${esc(t.rxDurationDays || t.durationDays)}`)), { target: { value: '3' } });
+    fireEvent.change(screen.getByLabelText(new RegExp(`^${esc(t.quantity)}`)), { target: { value: '6' } });
+    const dosageInput = screen.getByPlaceholderText('e.g. 500 mg or 1 tablet');
     fireEvent.change(dosageInput, { target: { value: '20/120mg' } });
 
-    const instructionsInput = screen.getByPlaceholderText('e.g. Take with food, finish course');
+    const instructionsInput = screen.getByPlaceholderText('e.g. Take with food, finish the course');
     fireEvent.change(instructionsInput, { target: { value: 'Take with fatty meal or milk' } });
 
     // Add to prescription
@@ -153,6 +158,9 @@ describe('DoctorConsultation Component', () => {
       />
     );
 
+    // Chief complaint and examination findings are required (no canned text is saved).
+    fireEvent.change(screen.getByPlaceholderText('Reason for this visit, in the patient’s words'), { target: { value: 'Fever for two days' } });
+    fireEvent.change(screen.getByPlaceholderText(t.examNotesPlaceholder), { target: { value: 'Febrile, chest clear.' } });
     // Set primary diagnosis
     const diagnosisInput = screen.getByPlaceholderText('e.g. Malaria (Uncomplicated)');
     fireEvent.change(diagnosisInput, { target: { value: 'Uncomplicated Falciparum Malaria' } });
@@ -172,6 +180,9 @@ describe('DoctorConsultation Component', () => {
     const savedEncounter = encounters.find((enc) => enc.patientId === activePatient.id && enc.primaryDiagnosis.includes('Malaria'));
     expect(savedEncounter).toBeDefined();
     expect(savedEncounter?.clinicianName).toBe('Synthetic Signed-in Clinician');
+    expect(savedEncounter?.chiefComplaint).toBe('Fever for two days');
+    expect(savedEncounter?.examinationNotes).toBe('Febrile, chest clear.');
+    expect(savedEncounter?.followUpRequired).toBe(false);
   });
 
   it('allows quick switching between patients from the triage queue header bar', () => {
@@ -227,7 +238,7 @@ describe('DoctorConsultation Component', () => {
     // After debounce, persists to offlineDb and updates confirmation text
     await waitFor(
       () => {
-        expect(screen.getByTestId('clinical-notes-autosave')).toHaveTextContent('Saved to offline SQLite');
+        expect(screen.getByTestId('clinical-notes-autosave')).toHaveTextContent('Draft kept on this device');
       },
       { timeout: 2000 },
     );

@@ -48,3 +48,6 @@ export function createHospitalOperationsApi(client: Client) {
       m.post<ServerEmergencyBroadcast>(`/emergency-broadcasts/${enc(id)}/stand-down`, input),
   };
 }
+
+// Admission requests and bed assignment (ADMISSION worklist queue) live in their own client; re-exported here for discoverability.
+export { createAdmissionRequestsApi, requestAdmission, ADMISSION_PRIORITY_RECORDED, type RequestAdmissionInput, type AdmissionRequestsApi } from './admissionRequestsApi';

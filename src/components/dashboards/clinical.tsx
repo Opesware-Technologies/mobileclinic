@@ -31,7 +31,6 @@ import {
   UserPlus,
   UserRound,
   BedDouble,
-  X,
 } from 'lucide-react';
 import { offlineDb } from '../../db/offlineSqlEngine';
 import { createOutpatientApi } from '../../api/outpatientApi';
@@ -41,12 +40,15 @@ import { createEmarApi, createReferralsApi } from '../../api/clinicalWiringApi';
 import { createPharmacyStockApi } from '../../api/pharmacyStockApi';
 import { createInpatientApi } from '../../api/inpatientApi';
 import { createPatientAccessApi } from '../../api/patientAccessApi';
+import { createResultAcknowledgementApi } from '../../api/resultAcknowledgementApi';
 import { useModuleApi } from '../../api/moduleSource';
 import { useApiFlag } from '../../api/apiFlags';
 import { qs, toProblemInfo, type Client } from '../../api/apiCommon';
 import { dt } from '../../i18n/dashboards';
 import type { QuickViewKind } from '../ui/QuickViewDrawer';
 import { StatGrid, StatTile } from '../ui/StatGrid';
+import { Button, FormField, controlCls } from '../ui';
+import { Dialog } from '../ui/dialog';
 import {
   DistributionBarCard,
   QuickActionStrip,
@@ -656,10 +658,316 @@ export const NurseDashboard: React.FC<DashboardProps> = (p) => {
 };
 
 // ---- Clinician ----
+// One source of truth, as for the nurse: the KPI tiles, gauge and chart read the SAME stores as the widgets beside them. The waiting room
+// comes from the server preconsults when api.outpatient_clinical is ON (else the device queue), beds from api.inpatient_acute, results
+// from api.diagnostics (completed orders, filtered by the server). No tile ever mixes the device copy with server widgets.
+
+export interface ClinicianQueueRow {
+  patientId: string;
+  patientName: string;
+  clinicNumber: string;
+  acuity: Acuity;
+  triaged: boolean;
+  createdAt: string;
+}
+export interface ClinicianSnapshot {
+  source: 'server' | 'offline';
+  loading: boolean;
+  error: string | null;
+  queue: ClinicianQueueRow[];
+  more: boolean;
+  beds: { occupied: number; total: number; more: boolean } | null;
+  bedsError: string | null;
+  labs: { critical: number; review: number; more: boolean } | null;
+  labsError: string | null;
+}
+
+/** Device copy of the waiting room, normalised like the server rows. */
+export function offlineClinicianQueue(): ClinicianQueueRow[] {
+  return offlineDb.getPreconsultQueue().map((q) => ({
+    patientId: q.patientId,
+    patientName: q.patientName,
+    clinicNumber: q.clinicNumber,
+    acuity: asAcuity(q.triageAcuity),
+    triaged: q.vitals != null,
+    createdAt: q.createdAt,
+  }));
+}
+
+const ACUITY_RANK: Record<Acuity, number> = { emergency: 0, urgent: 1, routine: 2 };
+/** The next patient for the doctor: the most acute triaged patient, then the longest waiting. Never an arbitrary patient. */
+export function nextClinicianPatient(rows: ClinicianQueueRow[]): ClinicianQueueRow | null {
+  const ready = rows.filter((r) => r.triaged && r.patientId);
+  if (!ready.length) return null;
+  return [...ready].sort((a, b) => ACUITY_RANK[a.acuity] - ACUITY_RANK[b.acuity] || a.createdAt.localeCompare(b.createdAt))[0];
+}
+
+/** Completed lab results only (the server filters on status): critical not yet verified, and completed awaiting review. */
+const clinicianLabFigures = (xs: LabLike[]) => ({ critical: xs.filter(critOpen).length, review: xs.filter(toReview).length });
+
+export function useClinicianSnapshot(): ClinicianSnapshot {
+  const opd = useModuleApi('outpatient_clinical', createOutpatientApi);
+  const ipd = useModuleApi('inpatient_acute', createInpatientApi);
+  const diag = useModuleApi('diagnostics', createDiagnosticsApi);
+  const [queueState, setQueueState] = React.useState<{ rows: ClinicianQueueRow[]; more: boolean; loading: boolean; error: string | null }>(
+    () => ({ rows: [], more: false, loading: !!opd, error: null }),
+  );
+  const [bedState, setBedState] = React.useState<{ beds: ClinicianSnapshot['beds']; error: string | null }>({ beds: null, error: null });
+  const [labState, setLabState] = React.useState<{ labs: ClinicianSnapshot['labs']; error: string | null }>({ labs: null, error: null });
+
+  React.useEffect(() => {
+    if (!opd) {
+      setQueueState({ rows: offlineClinicianQueue(), more: false, loading: false, error: null });
+      return;
+    }
+    let on = true;
+    setQueueState((s) => ({ ...s, loading: true, error: null }));
+    opd.listWaitingPreconsults({ limit: PAGE }).then(
+      (pg) => {
+        if (!on) return;
+        setQueueState({
+          rows: pg.items.map((e) => ({
+            patientId: e.preconsult.patientId,
+            patientName: e.preconsult.patientName,
+            clinicNumber: e.preconsult.clinicNumber,
+            acuity: asAcuity(e.latestVitals?.acuity ?? e.preconsult.triageAcuity),
+            triaged: e.latestVitals != null,
+            createdAt: e.preconsult.createdAt,
+          })),
+          more: !!pg.nextCursor,
+          loading: false,
+          error: null,
+        });
+      },
+      (e) => {
+        if (on) setQueueState({ rows: [], more: false, loading: false, error: toProblemInfo(e).message });
+      },
+    );
+    return () => {
+      on = false;
+    };
+  }, [opd]);
+
+  React.useEffect(() => {
+    if (!ipd) {
+      const beds = offlineDb.getBeds();
+      setBedState({ beds: { occupied: beds.filter((b) => b.status === 'occupied').length, total: beds.length, more: false }, error: null });
+      return;
+    }
+    let on = true;
+    setBedState({ beds: null, error: null });
+    ipd.listBeds({ limit: PAGE }).then(
+      (pg) => {
+        if (on)
+          setBedState({
+            beds: { occupied: pg.items.filter((b) => b.status === 'occupied').length, total: pg.items.length, more: !!pg.nextCursor },
+            error: null,
+          });
+      },
+      (e) => {
+        if (on) setBedState({ beds: null, error: toProblemInfo(e).message });
+      },
+    );
+    return () => {
+      on = false;
+    };
+  }, [ipd]);
+
+  React.useEffect(() => {
+    if (!diag) {
+      setLabState({ labs: { ...clinicianLabFigures(offlineDb.getLabOrders() as LabLike[]), more: false }, error: null });
+      return;
+    }
+    let on = true;
+    setLabState({ labs: null, error: null });
+    diag.listLabOrders({ status: 'completed', limit: PAGE }).then(
+      (pg) => {
+        if (on) setLabState({ labs: { ...clinicianLabFigures(pg.items as LabLike[]), more: !!pg.nextCursor }, error: null });
+      },
+      (e) => {
+        if (on) setLabState({ labs: null, error: toProblemInfo(e).message });
+      },
+    );
+    return () => {
+      on = false;
+    };
+  }, [diag]);
+
+  return {
+    source: opd ? 'server' : 'offline',
+    loading: queueState.loading,
+    error: queueState.error,
+    queue: queueState.rows,
+    more: queueState.more,
+    beds: bedState.beds,
+    bedsError: bedState.error,
+    labs: labState.labs,
+    labsError: labState.error,
+  };
+}
+
+/** Lab widgets of the doctor: completed results, filtered by the server (status=completed), not page 1 of every order. */
+export const clinicianLabSpec = (pick: (o: LabLike) => boolean, critical = false): WidgetSpec => ({
+  module: 'diagnostics',
+  server: async (c) => {
+    const p = await createDiagnosticsApi(c).listLabOrders({ status: 'completed', limit: PAGE });
+    return {
+      ...listCount((p.items as LabLike[]).filter(pick), labItem, critical ? 'critical' : undefined),
+      more: !!p.nextCursor,
+    };
+  },
+  offline: () =>
+    listCount((offlineDb.getLabOrders() as LabLike[]).filter((o) => o.status === 'completed' && pick(o)), labItem, critical ? 'critical' : undefined),
+});
+
+/** Most results checked against the acknowledgement loop in one refresh (one GET each). */
+export const CRITICAL_ACK_CHECK_LIMIT = 20;
+
+/**
+ * Critical results still waiting for a clinician's acknowledgement (closed loop, api.mobile_practitioner). Completed critical results come
+ * from the server (status=completed); each one's loop says whether it is acknowledged at its current version and whether this doctor may.
+ */
+export const criticalAckSpec = (language?: string): WidgetSpec => ({
+  module: 'mobile_practitioner',
+  server: async (c) => {
+    let page: Awaited<ReturnType<ReturnType<typeof createDiagnosticsApi>['listLabOrders']>>;
+    try {
+      page = await createDiagnosticsApi(c).listLabOrders({ status: 'completed', limit: PAGE });
+    } catch (e) {
+      if (toProblemInfo(e).status === 404) return { count: null, display: '—', sub: tr(language, 'The laboratory module is not switched on.', 'Le module laboratoire n’est pas activé.') };
+      throw e;
+    }
+    const crit = page.items.filter((o) => isCritical(o as LabLike) && o.status !== 'cancelled');
+    const checked = crit.slice(0, CRITICAL_ACK_CHECK_LIMIT);
+    const ack = createResultAcknowledgementApi(c);
+    let featureOff = false;
+    const loops = await Promise.all(
+      checked.map((o) =>
+        ack.loop(o.id).catch((e) => {
+          if (toProblemInfo(e).status === 404) featureOff = true;
+          return null; // unknown: kept in the list, never counted as acknowledged
+        }),
+      ),
+    );
+    if (featureOff && loops.every((l) => l === null)) {
+      return { count: null, display: '—', sub: tr(language, 'Result acknowledgement is not switched on for this facility.', 'L’accusé de réception des résultats n’est pas activé pour cet établissement.') };
+    }
+    const pending = checked.filter((_, i) => !loops[i]?.acknowledged);
+    return {
+      ...listCount(
+        pending,
+        (o) => {
+          const loop = loops[checked.indexOf(o)];
+          return {
+            id: o.id,
+            label: `${o.patientName || dt(language, 'Unknown patient')} · ${o.testName}`,
+            detail: loop?.canAcknowledge
+              ? tr(language, 'You can acknowledge', 'Vous pouvez accuser réception')
+              : loop
+                ? `${tr(language, 'Ordered by', 'Demandé par')} ${loop.orderingClinician}`
+                : tr(language, 'Acknowledgement status unknown', 'État de l’accusé inconnu'),
+            tone: 'critical' as const,
+            quickViewKind: 'lab' as const,
+          };
+        },
+        'critical',
+      ),
+      more: !!page.nextCursor || crit.length > checked.length,
+    };
+  },
+  offline: () => ({ count: null, display: '—', sub: tr(language, 'Available when connected to the server.', 'Disponible une fois connecté au serveur.') }),
+});
+
+const RX_STATE: Record<string, [string, string]> = {
+  ordered: ['Awaiting pharmacist verification', 'En attente de vérification'],
+  pharmacist_verified: ['Verified', 'Vérifiée'],
+  partially_dispensed: ['Partly dispensed', 'Partiellement délivrée'],
+};
+
+/** Prescription orders not yet verified, with the patient's name (never a raw id) and the drugs; a row opens the patient. */
+export const clinicianRxSpec = (language?: string): WidgetSpec => ({
+  module: 'orders_medication',
+  server: async (c) => {
+    const p = await createOrderingApi(c).listPrescriptionOrders({ state: 'ordered', limit: PAGE });
+    const names = await resolvePatientNames(c, p.items.map((o) => o.patientId));
+    return {
+      ...listCount(p.items, (o) => {
+        const lines = o.lines ?? [];
+        const drugs = lines.slice(0, 2).map((l) => l.medicationName).join(', ') + (lines.length > 2 ? ` +${lines.length - 2}` : '');
+        return {
+          id: o.patientId,
+          label: names.get(o.patientId) ?? dt(language, 'Unknown patient'),
+          detail: [drugs, RX_STATE[o.state] ? tr(language, ...RX_STATE[o.state]) : o.state].filter(Boolean).join(' · '),
+          quickViewKind: 'patient',
+        };
+      }),
+      more: !!p.nextCursor,
+    };
+  },
+  offline: () => {
+    const patientsById = new Map(offlineDb.getPatients().map((pt) => [pt.id, pt.fullName]));
+    const rows = offlineDb.getEncounters().flatMap((enc) =>
+      (enc.prescriptions || [])
+        .filter((rx) => !rx.quantityDispensed)
+        .map((rx, idx) => ({
+          id: enc.patientId || `${enc.id}-rx-${idx}`,
+          label: `${patientsById.get(enc.patientId) ?? enc.patientName ?? dt(language, 'Unknown patient')} · ${rx.medicationName}`,
+          detail: [rx.dosage, rx.frequency].filter(Boolean).join(' · '),
+          tone: 'warn' as const,
+          quickViewKind: 'patient' as const,
+        })),
+    );
+    return listCount(rows, (x) => x, 'warn');
+  },
+});
+
+const REFERRAL_PRIORITY: Record<string, [string, string]> = {
+  routine: ['Routine', 'Routine'],
+  urgent: ['Urgent', 'Urgent'],
+  asap: ['As soon as possible', 'Dès que possible'],
+  stat: ['Immediate', 'Immédiat'],
+};
+
+/** Referrals waiting for a decision (server only). The device keeps no referral list, and remote consults are not referrals. */
+export const clinicianReferralsSpec = (language?: string): WidgetSpec => ({
+  module: 'referrals',
+  server: async (c) => {
+    const xs = await createReferralsApi(c).list({ workflowStatus: 'requested', limit: PAGE });
+    const names = await resolvePatientNames(c, xs.map((r) => r.patientId));
+    return listCount(
+      xs,
+      (r) => ({
+        id: r.patientId || r.id,
+        label: `${names.get(r.patientId) ?? dt(language, 'Unknown patient')} · ${r.recipientName ?? r.targetService ?? r.reason}`,
+        detail: REFERRAL_PRIORITY[r.priority] ? tr(language, ...REFERRAL_PRIORITY[r.priority]) : r.priority,
+        tone: r.priority === 'stat' ? 'critical' : r.priority === 'routine' ? undefined : 'warn',
+        quickViewKind: 'patient',
+      }),
+      xs.some((r) => r.priority === 'stat') ? 'critical' : xs.some((r) => r.priority !== 'routine') ? 'warn' : undefined,
+    );
+  },
+  offline: () => ({
+    count: null,
+    display: '—',
+    sub: tr(language, 'Referrals are kept on the server: available when the referrals module is on.', 'Les références sont conservées sur le serveur : disponibles quand le module des références est activé.'),
+  }),
+});
+
+interface QrPatient {
+  id: string;
+  fullName: string;
+  clinicNumber: string;
+}
+
 export const ClinicianDashboard: React.FC<DashboardProps> = (p) => {
+  const L = p.language;
   const [qrOpen, setQrOpen] = React.useState(false);
   const [qrInput, setQrInput] = React.useState('');
   const [qrError, setQrError] = React.useState<string | null>(null);
+  const [qrBusy, setQrBusy] = React.useState(false);
+  const [qrMatches, setQrMatches] = React.useState<QrPatient[] | null>(null);
+  const patientsApi = useModuleApi('patient_access', createPatientAccessApi);
+  const snap = useClinicianSnapshot();
   const today = todayIso();
   const followUps: WidgetSpec = {
     module: 'outpatient_clinical',
@@ -667,7 +975,7 @@ export const ClinicianDashboard: React.FC<DashboardProps> = (p) => {
       const pg = await createOutpatientApi(c).listFollowUps({ status: 'pending', limit: PAGE });
       const xs = pg.items.filter((f) => f.dueDate.slice(0, 10) <= today);
       return {
-        ...listCount(xs, (f) => ({ id: f.id, label: f.patientName, detail: f.dueDate.slice(0, 10), quickViewKind: 'patient' })),
+        ...listCount(xs, (f) => ({ id: f.patientId || f.id, label: f.patientName, detail: f.dueDate.slice(0, 10), quickViewKind: 'patient' })),
         more: !!pg.nextCursor,
       };
     },
@@ -677,121 +985,139 @@ export const ClinicianDashboard: React.FC<DashboardProps> = (p) => {
         (f) => ({ id: f.patientId || f.id, label: f.patientName, detail: f.dueDate.slice(0, 10), quickViewKind: 'patient' }),
       ),
   };
-  const referrals: WidgetSpec = {
-    module: 'referrals',
-    server: async (c) =>
-      listCount(await createReferralsApi(c).list({ workflowStatus: 'requested', limit: PAGE }), (r) => ({
-        id: r.id,
-        label: r.recipientName ?? r.reason,
-        detail: r.priority,
-        tone: r.priority === 'routine' ? undefined : 'warn',
-      })),
-    offline: () => {
-      const pending = offlineDb.getRemoteConsults().filter((r) => r.status === 'queued' || r.status === 'active');
-      return listCount(
-        pending,
-        (r) => ({
-          id: r.patientId || r.id,
-          label: `${r.patientName} · ${r.reason}`,
-          detail: r.priority,
-          tone: r.priority === 'emergency' ? 'critical' : r.priority === 'urgent' ? 'warn' : undefined,
-          quickViewKind: 'patient',
-        }),
-        pending.some((r) => r.priority === 'emergency') ? 'critical' : pending.length > 0 ? 'warn' : undefined,
-      );
-    },
-  };
 
-  const encounters = offlineDb.getEncounters();
-  const encountersTodayCount = encounters.filter((e) => isToday(e.date)).length;
-  const queue = offlineDb.getPreconsultQueue();
-  const pendingTriageClin = queue.filter((q) => q.vitals == null).length;
-  const readyForDoctor = queue.filter((q) => q.vitals != null).length;
-  const totalToday = encountersTodayCount + readyForDoctor;
-  const completedPct = totalToday > 0 ? Math.round((encountersTodayCount / totalToday) * 100) : 100;
-  const clinBeds = offlineDb.getBeds();
-  const clinOccupied = clinBeds.filter((b) => b.status === 'occupied').length;
-  const clinBedPct = clinBeds.length > 0 ? Math.round((clinOccupied / clinBeds.length) * 100) : 0;
-  const clinLabs = offlineDb.getLabOrders() as LabLike[];
-  const critLabCount = clinLabs.filter(critOpen).length;
-  const reviewLabCount = clinLabs.filter(toReview).length;
-  const allPatients = offlineDb.getPatients();
-  const nextPatient = queue.find((q) => q.vitals != null)?.patient ?? allPatients[0];
+  const queue = snap.queue;
+  const readyForDoctor = queue.filter((q) => q.triaged).length;
+  const pendingTriage = queue.length - readyForDoctor;
+  const readyEmergency = queue.filter((q) => q.triaged && q.acuity === 'emergency').length;
+  const readyUrgent = queue.filter((q) => q.triaged && q.acuity === 'urgent').length;
+  const readyPct = queue.length > 0 ? Math.round((readyForDoctor / queue.length) * 100) : 0;
+  const plus = snap.more ? '+' : '';
+  const v = (n: number) => (snap.loading ? '…' : snap.error ? '—' : `${n}${plus}`);
+  const sourceHint = snap.error
+    ? `${dt(L, 'Could not load this item.')} ${snap.error}`
+    : dt(L, snap.source === 'server' ? 'Server data' : 'Offline data');
+  const queueHint = (text: string) => (snap.loading || snap.error ? sourceHint : text);
+  const beds = snap.beds;
+  const bedPct = beds && beds.total > 0 ? Math.round((beds.occupied / beds.total) * 100) : 0;
+  const labs = snap.labs;
+  const labPlus = labs?.more ? '+' : '';
+  const nextPatient = snap.loading || snap.error ? null : nextClinicianPatient(queue);
+  const quickPick = queue.filter((q) => q.triaged && q.patientId).slice(0, 4);
 
-  const handleQrSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    const needle = qrInput.trim().toLowerCase();
-    if (!needle) return;
-    const hit = allPatients.find(
-      (pt) =>
-        pt.clinicNumber.toLowerCase() === needle ||
-        pt.id.toLowerCase() === needle ||
-        pt.fullName.toLowerCase().includes(needle),
-    );
-    if (!hit) {
-      setQrError(tr(p.language, 'No patient matched that QR code or clinic number.', 'Aucun patient trouvé pour ce code QR ou numéro de dossier.'));
-      return;
-    }
+  const openPatient = (pt: QrPatient) => {
     setQrError(null);
+    setQrMatches(null);
     setQrOpen(false);
     setQrInput('');
     if (p.onQuickView) {
-      p.onQuickView({
-        kind: 'patient',
-        id: hit.id,
-        title: hit.fullName,
-        subtitle: hit.clinicNumber,
-        targetTab: 'consult',
-      });
+      p.onQuickView({ kind: 'patient', id: pt.id, title: pt.fullName, subtitle: pt.clinicNumber, targetTab: 'consult' });
     } else {
       p.onNavigate?.('consult');
     }
   };
 
+  const handleQrSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const raw = qrInput.trim();
+    const needle = raw.toLowerCase();
+    if (!needle) return;
+    setQrError(null);
+    setQrMatches(null);
+    let list: QrPatient[];
+    if (patientsApi) {
+      // Server mode: the patient registry on the server, never the device copy.
+      setQrBusy(true);
+      try {
+        const pg = await patientsApi.listPatients({ q: raw, limit: 10 });
+        list = pg.items.map((pt) => ({ id: pt.id, fullName: pt.fullName, clinicNumber: pt.clinicNumber }));
+      } catch (err) {
+        setQrError(`${tr(L, 'Patient search failed.', 'La recherche de patient a échoué.')} ${toProblemInfo(err).message}`);
+        return;
+      } finally {
+        setQrBusy(false);
+      }
+    } else {
+      list = offlineDb
+        .getPatients()
+        .filter((pt) => pt.clinicNumber.toLowerCase() === needle || pt.id.toLowerCase() === needle || pt.fullName.toLowerCase().includes(needle))
+        .map((pt) => ({ id: pt.id, fullName: pt.fullName, clinicNumber: pt.clinicNumber }));
+    }
+    const exact = list.find((pt) => pt.clinicNumber.toLowerCase() === needle || pt.id.toLowerCase() === needle);
+    const hit = exact ?? (list.length === 1 ? list[0] : null);
+    if (hit) {
+      openPatient(hit);
+      return;
+    }
+    if (list.length > 1) {
+      setQrMatches(list.slice(0, 10));
+      return;
+    }
+    setQrError(tr(L, 'No patient matched that QR code or clinic number.', 'Aucun patient trouvé pour ce code QR ou numéro de dossier.'));
+  };
+
+  const closeQr = () => {
+    setQrOpen(false);
+    setQrMatches(null);
+    setQrError(null);
+  };
+
   return (
     <>
       <DashboardShell
-        title={dt(p.language, 'Clinician dashboard')}
-        subtitle={tr(p.language, 'Triaged consultation queue, critical laboratory escalations, prescriptions, and clinical follow-ups.', 'File de consultation triée, alertes labo critiques, ordonnances et suivis cliniques.')}
-        badge={tr(p.language, 'Clinical Practice', 'Pratique clinique')}
-        language={p.language}
+        title={dt(L, 'Clinician dashboard')}
+        subtitle={tr(L, 'Triaged consultation queue, critical laboratory escalations, prescriptions, and clinical follow-ups.', 'File de consultation triée, alertes labo critiques, ordonnances et suivis cliniques.')}
+        badge={tr(L, 'Clinical Practice', 'Pratique clinique')}
+        language={L}
         testId="dash-clinician"
         kpiBar={
-          <StatGrid className="xl:grid-cols-4">
+          <StatGrid className="xl:grid-cols-4" testId="kpi-clinician-grid">
             <StatTile
               testId="kpi-clinician-encounters"
-              label={tr(p.language, 'Total encounters today', 'Consultations du jour')}
-              value={encountersTodayCount}
-              hint={tr(p.language, `${readyForDoctor} triaged ready for consult`, `${readyForDoctor} triés prêts pour consultation`)}
+              label={tr(L, 'Ready for consultation', 'Prêts pour la consultation')}
+              value={v(readyForDoctor)}
+              hint={queueHint(tr(L, `${readyEmergency} emergency · ${readyUrgent} urgent`, `${readyEmergency} vitales · ${readyUrgent} urgents`))}
               icon={Stethoscope}
-              tone="info"
+              tone={readyEmergency > 0 ? 'danger' : readyUrgent > 0 ? 'warn' : 'info'}
               onClick={() => p.onNavigate?.('consult')}
             />
             <StatTile
               testId="kpi-clinician-triage"
-              label={tr(p.language, 'Pending triage cases', 'Cas en attente de triage')}
-              value={pendingTriageClin}
-              hint={tr(p.language, `${queue.length} active in waiting room`, `${queue.length} actifs en salle d’attente`)}
+              label={tr(L, 'Waiting for triage', 'En attente de triage')}
+              value={v(pendingTriage)}
+              hint={queueHint(tr(L, `${queue.length}${plus} in the waiting room`, `${queue.length}${plus} en salle d’attente`))}
               icon={ClipboardList}
-              tone={pendingTriageClin > 0 ? 'warn' : 'ok'}
+              tone={pendingTriage > 0 ? 'warn' : 'ok'}
               onClick={() => p.onNavigate?.('triage')}
             />
             <StatTile
               testId="kpi-clinician-beds"
-              label={tr(p.language, 'Bed occupancy', 'Occupation des lits')}
-              value={`${clinBedPct}%`}
-              hint={tr(p.language, `${clinOccupied} of ${clinBeds.length} beds occupied`, `${clinOccupied} sur ${clinBeds.length} lits occupés`)}
+              label={tr(L, 'Bed occupancy', 'Occupation des lits')}
+              value={beds ? `${bedPct}%` : snap.bedsError ? '—' : '…'}
+              hint={
+                beds
+                  ? tr(L, `${beds.occupied} of ${beds.total}${beds.more ? '+' : ''} beds occupied`, `${beds.occupied} sur ${beds.total}${beds.more ? '+' : ''} lits occupés`)
+                  : snap.bedsError
+                    ? `${dt(L, 'Could not load this item.')} ${snap.bedsError}`
+                    : dt(L, 'Loading…')
+              }
               icon={BedDouble}
-              tone={clinBedPct > 90 ? 'danger' : clinBedPct > 75 ? 'warn' : 'info'}
+              tone={bedPct > 90 ? 'danger' : bedPct > 75 ? 'warn' : 'info'}
               onClick={() => p.onNavigate?.('ipd')}
             />
             <StatTile
               testId="kpi-clinician-critical-labs"
-              label={tr(p.language, 'Critical lab results', 'Résultats labo critiques')}
-              value={critLabCount}
-              hint={tr(p.language, `${reviewLabCount} completed awaiting review`, `${reviewLabCount} terminés à valider`)}
+              label={tr(L, 'Critical lab results', 'Résultats labo critiques')}
+              value={labs ? `${labs.critical}${labPlus}` : snap.labsError ? '—' : '…'}
+              hint={
+                labs
+                  ? tr(L, `${labs.review}${labPlus} completed awaiting review`, `${labs.review}${labPlus} terminés à revoir`)
+                  : snap.labsError
+                    ? `${dt(L, 'Could not load this item.')} ${snap.labsError}`
+                    : dt(L, 'Loading…')
+              }
               icon={AlertTriangle}
-              tone={critLabCount > 0 ? 'danger' : reviewLabCount > 0 ? 'warn' : 'ok'}
+              tone={labs && labs.critical > 0 ? 'danger' : labs && labs.review > 0 ? 'warn' : 'ok'}
               onClick={() => p.onNavigate?.('lab')}
             />
           </StatGrid>
@@ -800,26 +1126,26 @@ export const ClinicianDashboard: React.FC<DashboardProps> = (p) => {
           <QuickActionStrip
             onNavigate={p.onNavigate}
             actions={[
-              { id: 'qa-consult', label: tr(p.language, 'Open Consultation', 'Ouvrir consultation'), tab: 'consult', icon: Stethoscope, primary: true },
+              { id: 'qa-consult', label: tr(L, 'Open Consultation', 'Ouvrir consultation'), tab: 'consult', icon: Stethoscope, primary: true },
               ...(nextPatient && p.onQuickView
                 ? [
                     {
                       id: 'qa-patient-qv',
-                      label: tr(p.language, 'Patient Health Summary', 'Synthèse patient'),
+                      label: tr(L, `Next patient: ${nextPatient.patientName}`, `Patient suivant : ${nextPatient.patientName}`),
                       icon: UserRound,
                       onClick: () =>
                         p.onQuickView?.({
                           kind: 'patient',
-                          id: nextPatient.id,
-                          title: nextPatient.fullName,
+                          id: nextPatient.patientId,
+                          title: nextPatient.patientName,
                           subtitle: nextPatient.clinicNumber,
                           targetTab: 'consult',
                         }),
                     },
                   ]
                 : []),
-              { id: 'qa-lab', label: tr(p.language, 'Lab & Imaging', 'Labo & Imagerie'), tab: 'lab', icon: TestTube2 },
-              { id: 'qa-dir', label: tr(p.language, 'Register Patient', 'Nouveau patient'), tab: 'directory', icon: UserPlus },
+              { id: 'qa-lab', label: tr(L, 'Lab & Imaging', 'Labo & Imagerie'), tab: 'lab', icon: TestTube2 },
+              { id: 'qa-dir', label: tr(L, 'Register Patient', 'Nouveau patient'), tab: 'directory', icon: UserPlus },
             ]}
           />
         }
@@ -827,22 +1153,22 @@ export const ClinicianDashboard: React.FC<DashboardProps> = (p) => {
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
             <div className="lg:col-span-4">
               <RadialGaugeCard
-                title={tr(p.language, 'Consultation Throughput', 'Avancement des consultations')}
-                subtitle={tr(p.language, 'Completed vs waiting triaged patients', 'Terminées vs file triée')}
-                valuePct={completedPct}
-                caption={tr(p.language, `${readyForDoctor} waiting for doctor`, `${readyForDoctor} en attente du médecin`)}
+                title={tr(L, 'Waiting room readiness', 'Préparation de la salle d’attente')}
+                subtitle={tr(L, 'Waiting patients already triaged', 'Patients en attente déjà triés')}
+                valuePct={snap.loading || snap.error ? 0 : readyPct}
+                caption={snap.loading || snap.error ? sourceHint : tr(L, `${readyForDoctor} of ${queue.length}${plus} waiting for the doctor`, `${readyForDoctor} sur ${queue.length}${plus} attendent le médecin`)}
                 tone={readyForDoctor > 8 ? 'warn' : 'blue'}
                 icon={Stethoscope}
-                language={p.language}
+                language={L}
                 onClick={() => p.onNavigate?.('consult')}
               />
             </div>
             <div className="lg:col-span-8">
               <TrendChartCard
-                title={tr(p.language, '7-Day Encounters Volume', 'Consultations sur 7 jours')}
-                subtitle={tr(p.language, 'Daily clinical consultations recorded', 'Consultations cliniques quotidiennes')}
-                data={buildSevenDayTrend(encounters.map((e) => e.date), p.language)}
-                primaryName={tr(p.language, 'Encounters', 'Consultations')}
+                title={tr(L, 'Waiting room arrivals (7 days)', 'Arrivées en salle d’attente (7 jours)')}
+                subtitle={tr(L, 'Patients still waiting, by arrival day', 'Patients encore en attente, par jour d’arrivée')}
+                data={buildSevenDayTrend(queue.map((q) => q.createdAt), L)}
+                primaryName={tr(L, 'Arrivals', 'Arrivées')}
                 icon={TrendingUp}
               />
             </div>
@@ -852,10 +1178,11 @@ export const ClinicianDashboard: React.FC<DashboardProps> = (p) => {
         {render(
           [
             { key: 'queue', title: 'My queue (triaged, waiting consult)', spec: queueSpec(true), tab: 'consult', icon: Stethoscope, quickViewKind: 'patient' },
-            { key: 'critical', title: 'Critical results', spec: labSpec(critOpen, true), tab: 'lab', icon: AlertTriangle, quickViewKind: 'lab' },
-            { key: 'results', title: 'Results to review', spec: labSpec(toReview), tab: 'lab', icon: TestTube2, quickViewKind: 'lab' },
-            { key: 'orders', title: 'Pending prescription orders', spec: rxState(['ordered']), tab: 'ordering-desk', icon: ScrollText, quickViewKind: 'prescription' },
-            { key: 'referrals', title: 'Referrals awaiting decision', spec: referrals, tab: 'telehealth', icon: Activity, quickViewKind: 'patient' },
+            { key: 'critical-ack', title: tr(L, 'Critical results to acknowledge', 'Résultats critiques à accuser'), spec: criticalAckSpec(L), tab: 'lab', icon: Siren, quickViewKind: 'lab' },
+            { key: 'critical', title: 'Critical results', spec: clinicianLabSpec(critOpen, true), tab: 'lab', icon: AlertTriangle, quickViewKind: 'lab' },
+            { key: 'results', title: 'Results to review', spec: clinicianLabSpec(toReview), tab: 'lab', icon: TestTube2, quickViewKind: 'lab' },
+            { key: 'orders', title: 'Pending prescription orders', spec: clinicianRxSpec(L), tab: 'ordering-desk', icon: ScrollText, quickViewKind: 'patient' },
+            { key: 'referrals', title: 'Referrals awaiting decision', spec: clinicianReferralsSpec(L), tab: 'scheduling-desk', icon: Activity, quickViewKind: 'patient' },
             { key: 'followups', title: 'Follow-ups due', spec: followUps, tab: 'followups', icon: CalendarCheck, quickViewKind: 'patient' },
           ],
           p,
@@ -868,95 +1195,77 @@ export const ClinicianDashboard: React.FC<DashboardProps> = (p) => {
         data-testid="clinician-scan-qr-fab"
         onClick={() => {
           setQrError(null);
+          setQrMatches(null);
           setQrOpen(true);
         }}
         className="no-print fixed bottom-20 lg:bottom-6 right-5 z-30 inline-flex items-center gap-2 h-12 px-4 rounded-2xl bg-[#1d4f91] text-white text-sm font-semibold shadow-lg hover:bg-[#173f75] transition-colors cursor-pointer"
       >
         <QrCode className="w-4 h-4 shrink-0" aria-hidden="true" />
-        <span>{tr(p.language, 'Scan QR', 'Scanner QR')}</span>
+        <span>{tr(L, 'Scan QR', 'Scanner QR')}</span>
       </button>
 
       {qrOpen && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/40 backdrop-blur-[2px]"
-          onClick={(e) => {
-            if (e.target === e.currentTarget) setQrOpen(false);
-          }}
+        <Dialog
+          title={tr(L, 'Scan Patient QR / Clinic ID', 'Scanner QR / N° Dossier')}
+          subtitle={tr(L, 'Scan the card, type a clinic number or name, or pick a patient waiting for you.', 'Scannez la carte, saisissez un numéro de dossier ou un nom, ou choisissez un patient qui vous attend.')}
+          icon={QrCode}
+          size="max-w-md"
+          closeLabel={tr(L, 'Close', 'Fermer')}
+          onClose={closeQr}
+          testId="clinician-qr-dialog"
         >
-          <div
-            role="dialog"
-            aria-modal="true"
-            aria-label={tr(p.language, 'Scan Patient QR Card', 'Scanner la carte QR patient')}
-            className="w-full max-w-md rounded-2xl bg-white border border-slate-200 shadow-2xl p-5 space-y-4"
-          >
-            <div className="flex items-start justify-between gap-3">
-              <div className="flex items-center gap-2.5">
-                <span className="w-9 h-9 rounded-xl bg-[#1d4f91]/10 text-[#1d4f91] inline-flex items-center justify-center">
-                  <QrCode className="w-5 h-5" />
-                </span>
-                <div>
-                  <h3 className="text-base font-semibold text-slate-900">
-                    {tr(p.language, 'Scan Patient QR / Clinic ID', 'Scanner QR / N° Dossier')}
-                  </h3>
-                  <p className="text-xs text-slate-500">
-                    {tr(p.language, 'Focus scanner input or select a queued patient below.', 'Scannez le QR ou sélectionnez un patient ci-dessous.')}
-                  </p>
-                </div>
-              </div>
-              <button
-                type="button"
-                onClick={() => setQrOpen(false)}
-                aria-label={tr(p.language, 'Close', 'Fermer')}
-                className="w-8 h-8 rounded-lg inline-flex items-center justify-center text-slate-500 hover:bg-slate-100 cursor-pointer"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-            <form onSubmit={handleQrSubmit} className="space-y-3">
-              <input
-                type="text"
-                autoFocus
-                value={qrInput}
-                onChange={(e) => setQrInput(e.target.value)}
-                placeholder={tr(p.language, 'e.g. MC-2026-001 or patient name…', 'ex. MC-2026-001 ou nom du patient…')}
-                className="w-full h-10 px-3 rounded-xl border border-slate-300 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#1d4f91]/30 focus:border-[#1d4f91]"
-              />
-              {qrError && <p role="alert" className="text-xs text-red-700">{qrError}</p>}
-              {allPatients.length > 0 && (
-                <div className="space-y-1.5">
-                  <p className="text-xs font-medium text-slate-500">{tr(p.language, 'Quick select patient', 'Sélection rapide')}</p>
-                  <div className="flex flex-wrap gap-1.5">
-                    {allPatients.slice(0, 4).map((pt) => (
-                      <button
-                        key={pt.id}
-                        type="button"
-                        onClick={() => setQrInput(pt.clinicNumber)}
-                        className="px-2.5 py-1 rounded-lg border border-slate-200 bg-slate-50 hover:border-[#1d4f91]/50 text-xs font-medium text-slate-700 cursor-pointer"
-                      >
-                        {pt.clinicNumber} · {pt.fullName}
-                      </button>
-                    ))}
-                  </div>
-                </div>
+          <form onSubmit={handleQrSubmit} className="space-y-3">
+            <FormField label={tr(L, 'QR code, clinic number or name', 'Code QR, numéro de dossier ou nom')}>
+              {(fp) => (
+                <input
+                  {...fp}
+                  type="text"
+                  autoFocus
+                  value={qrInput}
+                  onChange={(e) => setQrInput(e.target.value)}
+                  placeholder={tr(L, 'e.g. MC-2026-001 or patient name…', 'ex. MC-2026-001 ou nom du patient…')}
+                  className={`${controlCls} h-10`}
+                />
               )}
-              <div className="flex justify-end gap-2 pt-1">
-                <button
-                  type="button"
-                  onClick={() => setQrOpen(false)}
-                  className="h-9 px-3.5 rounded-lg border border-slate-200 text-xs font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer"
-                >
-                  {tr(p.language, 'Cancel', 'Annuler')}
-                </button>
-                <button
-                  type="submit"
-                  className="h-9 px-4 rounded-lg bg-[#1d4f91] text-white text-xs font-semibold hover:bg-[#173f75] cursor-pointer"
-                >
-                  {tr(p.language, 'Open Patient', 'Ouvrir patient')}
-                </button>
+            </FormField>
+            {qrError && <p role="alert" className="text-xs text-red-700">{qrError}</p>}
+            {qrMatches && (
+              <div className="space-y-1.5" data-testid="clinician-qr-matches">
+                <p className="text-xs font-medium text-slate-600">{tr(L, 'Several patients match: choose one.', 'Plusieurs patients correspondent : choisissez-en un.')}</p>
+                <ul className="divide-y divide-slate-100 rounded-xl border border-slate-200">
+                  {qrMatches.map((pt) => (
+                    <li key={pt.id}>
+                      <button type="button" onClick={() => openPatient(pt)} className="w-full px-3 py-2 text-left text-sm hover:bg-slate-50 cursor-pointer">
+                        <span className="font-medium text-slate-900">{pt.fullName}</span> <span className="text-xs text-slate-500">{pt.clinicNumber}</span>
+                      </button>
+                    </li>
+                  ))}
+                </ul>
               </div>
-            </form>
-          </div>
-        </div>
+            )}
+            {quickPick.length > 0 && (
+              <div className="space-y-1.5">
+                <p className="text-xs font-medium text-slate-500">{tr(L, 'Waiting for you', 'Vous attendent')}</p>
+                <div className="flex flex-wrap gap-1.5">
+                  {quickPick.map((q) => (
+                    <button
+                      key={q.patientId}
+                      type="button"
+                      onClick={() => openPatient({ id: q.patientId, fullName: q.patientName, clinicNumber: q.clinicNumber })}
+                      className="px-2.5 py-1 rounded-lg border border-slate-200 bg-slate-50 hover:border-[#1d4f91]/50 text-xs font-medium text-slate-700 cursor-pointer"
+                    >
+                      {q.clinicNumber} · {q.patientName}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+            <div className="flex justify-end gap-2 pt-1">
+              <Button tone="plain" size="sm" onClick={closeQr}>{tr(L, 'Cancel', 'Annuler')}</Button>
+              <Button type="submit" size="sm" disabled={qrBusy}>{qrBusy ? tr(L, 'Searching…', 'Recherche…') : tr(L, 'Open Patient', 'Ouvrir patient')}</Button>
+            </div>
+          </form>
+        </Dialog>
       )}
     </>
   );
