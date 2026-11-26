@@ -9,6 +9,9 @@ import { AppRole, Language } from '../types/index.ts';
 import { useAuth } from '../context/AuthContext.tsx';
 import { canSeeTab } from '../navigation/permissions';
 import { useWardReads } from '../api/overviewReadSource';
+import { useApiRead, useModuleApi } from '../api/moduleSource';
+import { createWorkflowApi } from '../api/workflowApi';
+import { createOutpatientApi } from '../api/outpatientApi';
 import { offlineDb } from '../db/offlineSqlEngine.ts';
 import { Badge, Button, PageHeader } from './ui/index.tsx';
 import { Page, Panel, StatGrid, StatTile } from './ui/page.tsx';
@@ -35,11 +38,28 @@ export const FacilityOverview: React.FC<FacilityOverviewProps> = ({
   const wards = remoteWards.data?.wards ?? offlineDb.getWards();
   const beds = remoteWards.data?.beds ?? offlineDb.getBeds();
   const alerts = offlineDb.getPublicHealthAlerts();
-  const preconsultQueue = offlineDb.getPreconsultQueue();
 
-  // Metrics Calculation
+  // Waiting patients: the server triage desk queue (api.hospital_operations) when ON, else the server preconsult queue
+  // (api.outpatient_clinical), else the device queue. The tile and the panel read the same source.
+  const opsApi = useModuleApi('hospital_operations', createWorkflowApi);
+  const opdApi = useModuleApi('outpatient_clinical', createOutpatientApi);
+  const deskQueue = useApiRead(opsApi, async (api) => (await api.listQueue('triage', { status: 'open', limit: 200 })).items);
+  const preQueue = useApiRead(opsApi ? null : opdApi, async (api) => (await api.listWaitingPreconsults({ limit: 200 })).items);
+  type Waiting = { acuity: 'emergency' | 'urgent' | 'routine' };
+  const waiting: { rows: Waiting[]; source: 'desk' | 'server' | 'device'; loading: boolean; error: string | null } = deskQueue.items
+    ? { rows: deskQueue.items.map((w) => ({ acuity: w.priority === 'stat' ? 'emergency' : w.priority === 'urgent' ? 'urgent' : 'routine' })), source: 'desk', loading: deskQueue.loading, error: null }
+    : preQueue.items
+      ? { rows: preQueue.items.map((e) => ({ acuity: (e.latestVitals?.acuity ?? e.preconsult.triageAcuity) as Waiting['acuity'] })), source: 'server', loading: preQueue.loading, error: null }
+      : {
+          rows: offlineDb.getPreconsultQueue().map((q) => ({ acuity: q.triageAcuity })),
+          source: 'device',
+          loading: false,
+          error: deskQueue.loadError ?? preQueue.loadError,
+        };
+
+  // Visits today: only encounters dated today (never "all encounters" when there are none today).
   const today = new Date().toISOString().split('T')[0];
-  const todayEncounters = encounters.filter((e) => e.date === today).length || encounters.length;
+  const todayEncounters = encounters.filter((e) => (e.date ?? '').slice(0, 10) === today).length;
 
   const totalBeds = beds.length;
   const occupiedBeds = beds.filter((b) => b.status === 'occupied').length;
@@ -51,13 +71,23 @@ export const FacilityOverview: React.FC<FacilityOverviewProps> = ({
   const urgentAlerts = alerts.filter((a) => a.severity === 'critical' || a.severity === 'high');
   const alertsPg = usePagination(urgentAlerts, { pageSize: 10 });
 
-  const emergencyTriageCount = preconsultQueue.filter((q) => q.triageAcuity === 'emergency').length;
-  const urgentTriageCount = preconsultQueue.filter((q) => q.triageAcuity === 'urgent').length;
-  const routineTriageCount = preconsultQueue.filter((q) => q.triageAcuity === 'routine').length;
+  const emergencyTriageCount = waiting.rows.filter((q) => q.acuity === 'emergency').length;
+  const urgentTriageCount = waiting.rows.filter((q) => q.acuity === 'urgent').length;
+  const routineTriageCount = waiting.rows.filter((q) => q.acuity === 'routine').length;
 
   // Shortcuts to the admin screens the original overview linked to, shown only when this account may open them.
   let myRoles: AppRole[] = [];
   try { myRoles = useAuth().roles; } catch { myRoles = []; }
+  /** Navigation only to screens this account may open; otherwise the tile/button is not clickable (or not shown). */
+  const go = (tab: string): (() => void) | undefined =>
+    onSelectTab && myRoles.length > 0 && canSeeTab(myRoles, tab) ? () => onSelectTab(tab) : undefined;
+  const waitingHint = waiting.loading
+    ? tr('Loading…', 'Chargement…')
+    : waiting.source === 'desk'
+      ? tr('Triage desk queue (server)', 'File du poste de triage (serveur)')
+      : waiting.source === 'server'
+        ? tr('Triage queue (server)', 'File de triage (serveur)')
+        : tr('Triage queue on this device', 'File de triage sur cet appareil');
   const shortcuts = [
     { tab: 'facility-settings', label: tr('Facility settings', 'Paramètres de l’établissement'), hint: tr('Departments, beds, hours and numbering', 'Services, lits, horaires et numérotation') },
     { tab: 'admin-hub', label: tr('Onboarding and setup', 'Mise en service'), hint: tr('Set up a facility step by step', 'Configurer un établissement étape par étape') },
@@ -91,37 +121,52 @@ export const FacilityOverview: React.FC<FacilityOverviewProps> = ({
         </div>
       )}
 
+      {waiting.error && (
+        <div role="alert" className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+          {tr(
+            `Server queue unavailable (${waiting.error}). Showing the copy saved on this device.`,
+            `File du serveur indisponible (${waiting.error}). Affichage de la copie enregistrée sur cet appareil.`,
+          )}
+        </div>
+      )}
+
       <StatGrid>
         <StatTile
           label={tr('Bed occupancy', 'Occupation des lits')}
           value={`${occupancyRate}%`}
           hint={tr(`${occupiedBeds} of ${totalBeds} beds`, `${occupiedBeds} sur ${totalBeds} lits`)}
           tone={occupancyRate > 90 ? 'danger' : occupancyRate > 70 ? 'warn' : 'neutral'}
-          onClick={() => onSelectTab?.('ipd')}
+          onClick={go('ipd')}
+          testId="overview-tile-beds"
         />
         <StatTile
           label={tr('Staff on duty', 'Personnel en poste')}
           value={activeShifts}
           hint={tr(`${scheduledShifts} scheduled`, `${scheduledShifts} planifiés`)}
-          onClick={() => onSelectTab?.('scheduling')}
+          onClick={go('scheduling')}
+          testId="overview-tile-staff"
         />
         <StatTile
           label={tr('Visits today', "Consultations aujourd'hui")}
           value={todayEncounters}
-          onClick={() => onSelectTab?.('consult')}
+          hint={tr('Recorded on this device', 'Enregistrées sur cet appareil')}
+          onClick={go('consult')}
+          testId="overview-tile-visits"
         />
         <StatTile
           label={tr('Patients waiting', 'Patients en attente')}
-          value={preconsultQueue.length}
-          hint={emergencyTriageCount > 0 ? tr(`${emergencyTriageCount} emergency`, `${emergencyTriageCount} en urgence`) : undefined}
+          value={waiting.loading ? '…' : waiting.rows.length}
+          hint={emergencyTriageCount > 0 ? `${tr(`${emergencyTriageCount} emergency`, `${emergencyTriageCount} en urgence`)} · ${waitingHint}` : waitingHint}
           tone={emergencyTriageCount > 0 ? 'danger' : 'neutral'}
-          onClick={() => onSelectTab?.('triage')}
+          onClick={go('triage')}
+          testId="overview-tile-waiting"
         />
         <StatTile
           label={tr('Urgent health alerts', 'Alertes sanitaires urgentes')}
           value={urgentAlerts.length}
           tone={urgentAlerts.length > 0 ? 'danger' : 'neutral'}
-          onClick={() => onSelectTab?.('alerts')}
+          onClick={go('alerts')}
+          testId="overview-tile-alerts"
         />
       </StatGrid>
 
@@ -133,7 +178,7 @@ export const FacilityOverview: React.FC<FacilityOverviewProps> = ({
                 key={sc.tab}
                 type="button"
                 data-testid={`overview-shortcut-${sc.tab}`}
-                onClick={() => onSelectTab?.(sc.tab)}
+                onClick={go(sc.tab)}
                 className="min-h-14 px-3 py-2 rounded-xl border border-slate-200/80 bg-white/70 hover:bg-white hover:border-teal-700 text-left transition-colors cursor-pointer"
               >
                 <span className="block text-sm font-medium text-slate-900">{sc.label}</span>
@@ -148,7 +193,7 @@ export const FacilityOverview: React.FC<FacilityOverviewProps> = ({
         <Panel
           className="lg:col-span-2"
           title={tr('Ward occupancy', 'Occupation des services')}
-          actions={<Button tone="plain" size="sm" onClick={() => onSelectTab?.('ipd')}>{tr('Open wards', 'Ouvrir les services')}</Button>}
+          actions={go('ipd') && <Button tone="plain" size="sm" onClick={go('ipd')}>{tr('Open wards', 'Ouvrir les services')}</Button>}
         >
           {wards.length === 0 ? (
             <p className="text-sm text-slate-500">{tr('No wards yet.', 'Aucun service pour le moment.')}</p>
@@ -179,7 +224,7 @@ export const FacilityOverview: React.FC<FacilityOverviewProps> = ({
 
         <Panel
           title={tr('Patients waiting', 'Patients en attente')}
-          actions={<Button tone="plain" size="sm" onClick={() => onSelectTab?.('triage')}>{tr('Open triage', 'Ouvrir le triage')}</Button>}
+          actions={go('triage') && <Button tone="plain" size="sm" onClick={go('triage')}>{tr('Open triage', 'Ouvrir le triage')}</Button>}
         >
           <ul className="divide-y divide-slate-200/70 text-sm">
             <li className="min-h-11 flex items-center justify-between gap-3">
@@ -200,19 +245,15 @@ export const FacilityOverview: React.FC<FacilityOverviewProps> = ({
 
       <Panel
         title={tr(`Urgent health alerts (${urgentAlerts.length})`, `Alertes sanitaires urgentes (${urgentAlerts.length})`)}
-        actions={<Button tone="plain" size="sm" onClick={() => onSelectTab?.('alerts')}>{tr('View all alerts', 'Voir toutes les alertes')}</Button>}
+        actions={go('alerts') && <Button tone="plain" size="sm" onClick={go('alerts')}>{tr('View all alerts', 'Voir toutes les alertes')}</Button>}
       >
         {urgentAlerts.length === 0 ? (
           <p className="text-sm text-slate-500">{tr('No urgent alerts.', 'Aucune alerte urgente.')}</p>
         ) : (
           <ul className="divide-y divide-slate-200/70">
-            {alertsPg.pageItems.map((alert) => (
-              <li key={alert.id}>
-                <button
-                  type="button"
-                  onClick={() => onSelectTab?.('alerts')}
-                  className="w-full text-left py-3 flex items-start gap-3 cursor-pointer rounded-lg hover:bg-white/60"
-                >
+            {alertsPg.pageItems.map((alert) => {
+              const body = (
+                <>
                   <Badge tone={alert.severity === 'critical' ? 'danger' : 'warn'} className="mt-0.5 shrink-0">
                     {alert.severity === 'critical' ? tr('Critical', 'Critique') : tr('High', 'Élevée')}
                   </Badge>
@@ -221,9 +262,21 @@ export const FacilityOverview: React.FC<FacilityOverviewProps> = ({
                     <span className="block text-sm text-slate-600 line-clamp-2">{alert.description}</span>
                   </span>
                   <span className="shrink-0 text-xs text-slate-500 tabular-nums whitespace-nowrap">{alert.publishedDate}</span>
-                </button>
-              </li>
-            ))}
+                </>
+              );
+              const openAlerts = go('alerts');
+              return (
+                <li key={alert.id}>
+                  {openAlerts ? (
+                    <button type="button" onClick={openAlerts} className="w-full text-left py-3 flex items-start gap-3 cursor-pointer rounded-lg hover:bg-white/60">
+                      {body}
+                    </button>
+                  ) : (
+                    <div className="w-full py-3 flex items-start gap-3">{body}</div>
+                  )}
+                </li>
+              );
+            })}
           </ul>
         )}
         <Pagination {...alertsPg.bar} language={language} />

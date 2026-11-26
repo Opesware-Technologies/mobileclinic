@@ -5,9 +5,11 @@
  * location, assigned clinician and where they are in the visit (waiting / in treatment / awaiting results / disposition).
  *
  * Data, server first (nothing is invented; a value the record does not carry is shown as "Not recorded"):
- *  - api.emergency ON and the role may read ED visits (admin, clinician): GET /outpatient-clinical/emergency/visits. The status is the
- *    server's (arrival, triage, bay, treatment, disposition); triage colour, bay, clinician and arrival time come from the visit answers.
- *  - a role that may not read ED visits (the triage nurse) with api.outpatient_clinical ON: the patient-queue tickets of the ED service points.
+ *  - api.emergency ON and the role may read ED visits (admin, clinician, triage nurse): GET /outpatient-clinical/emergency/visits. The status
+ *    is the server's (arrival, triage, bay, treatment, disposition); triage colour, bay, clinician and arrival time come from the visit answers.
+ *  - a role that may not read ED visits with api.outpatient_clinical ON: the patient-queue tickets of the ED service points. A queue ticket
+ *    carries no triage field, so those rows show "Not triaged" (the colour is only ever read from an ED visit).
+ *  - Rows open the patient quick view when the screen is given onQuickView.
  *  - otherwise (offline / sandbox): the offline engine's waiting triage queue, the patients' pending lab orders and, in the sandbox only,
  *    the sample ED bays.
  * Developed by Opes Health Systems
@@ -24,6 +26,7 @@ import { createSchedulingApi, type QueueTicket } from '../api/schedulingApi';
 import { useApiLoad, useModuleApi } from '../api/dataSourceCommon';
 import { Badge, Button, EmptyState, PageHeader, Table, controlCls, type BadgeTone } from './ui/index.tsx';
 import { Page, Panel, Segmented, StatGrid, StatTile, Toolbar } from './ui/page.tsx';
+import type { QuickViewPayload } from './ui/QuickViewDrawer.tsx';
 import { Pagination, SearchInput, useDebouncedValue, usePagination } from './ui/list.tsx';
 
 type Lang = 'en' | 'fr';
@@ -127,7 +130,8 @@ export function fromTicket(t: QueueTicket, now: number): EdPatient | null {
     id: t.id,
     patientId: t.patientId ?? null,
     patientName: t.label ?? t.token ?? t.patientId ?? t.id,
-    acuity: toAcuity((t as Record<string, unknown>).priority ?? (t as Record<string, unknown>).triageCategory),
+    // QueueTicket has no triage field: the colour is read from ED visits only, never guessed from a ticket.
+    acuity: 0,
     arrivedAt: wait !== null ? new Date(now - wait * 60_000).toISOString() : null,
     location: t.servicePointCode ?? null,
     clinician: null,
@@ -200,10 +204,17 @@ export interface EmergencyDepartmentBoardProps {
   roles: readonly AppRole[];
   /** Fixed clock for tests. */
   now?: number;
+  /** Opens the patient quick view (App passes its drawer opener); rows are not clickable without it. */
+  onQuickView?: (item: QuickViewPayload) => void;
 }
 
 const emergencyDef = getClinicalModule('emergency');
 const VISITS = emergencyDef?.collections.find((c) => c.id === 'visits');
+/**
+ * Roles the server lets read ED visits: the generated list plus the triage nurse, whom GET /outpatient-clinical/emergency/visits now admits
+ * (src/test/resources/authz/expected-roles.json); the union is harmless once the generated registry lists the nurse too.
+ */
+export const ED_VISIT_READ_ROLES: readonly string[] = Array.from(new Set([...(VISITS?.read ?? []), 'triage_nurse']));
 
 export const AcuitySwatch: React.FC<{ acuity: Acuity; language: Lang; withLabel?: boolean }> = ({ acuity, language, withLabel = true }) => {
   const m = ACUITY_META[acuity];
@@ -215,7 +226,7 @@ export const AcuitySwatch: React.FC<{ acuity: Acuity; language: Lang; withLabel?
   );
 };
 
-export const EmergencyDepartmentBoard: React.FC<EmergencyDepartmentBoardProps> = ({ language, roles, now: fixedNow }) => {
+export const EmergencyDepartmentBoard: React.FC<EmergencyDepartmentBoardProps> = ({ language, roles, now: fixedNow, onQuickView }) => {
   const L = (en: string, fr: string) => tr(language, en, fr);
   const [tick, setTick] = useState(0);
   const [clock, setClock] = useState(() => fixedNow ?? Date.now());
@@ -226,11 +237,11 @@ export const EmergencyDepartmentBoard: React.FC<EmergencyDepartmentBoardProps> =
   }, [fixedNow]);
   const now = fixedNow ?? clock;
 
-  const canReadVisits = !!VISITS && roles.some((r) => VISITS.read.includes(r));
+  const canReadVisits = !!VISITS && roles.some((r) => ED_VISIT_READ_ROLES.includes(r));
   const edApi = useModuleApi('emergency', (c) => (emergencyDef ? createClinicalApi(c, emergencyDef) : null));
   const queueApi = useModuleApi('outpatient_clinical', createSchedulingApi);
   const visitsApi = canReadVisits ? edApi : null;
-  // A role that may not read ED visits (the triage nurse) gets the ED queue tickets instead.
+  // A role that may not read ED visits gets the ED queue tickets instead.
   const ticketsApi = !canReadVisits ? queueApi : null;
 
   const visits = useApiLoad<ClinicalRow[]>(visitsApi, visitsApi ? () => collectAll((cursor) => visitsApi.list('visits', { cursor, limit: 200 })) : null, tick);
@@ -315,21 +326,15 @@ export const EmergencyDepartmentBoard: React.FC<EmergencyDepartmentBoardProps> =
       </StatGrid>
 
       <Panel title={L('By triage colour', 'Par couleur de triage')}>
-        <ul className="flex flex-wrap gap-2" aria-label={L('Patients by triage colour', 'Patients par couleur de triage')}>
-          {ACUITY_ORDER.map((a) => {
-            const on = acuityFilter === a;
-            return (
-              <li key={a}>
-                <button type="button" aria-pressed={on} data-testid={`ed-acuity-${a}`}
-                  onClick={() => setAcuityFilter(on ? 'all' : a)}
-                  className={`min-h-10 px-3 rounded-xl border inline-flex items-center gap-2 text-sm cursor-pointer transition-colors ${on ? 'border-[#1d4f91] bg-[#1d4f91]/5' : 'border-slate-200 bg-white/70 hover:border-[#1d4f91]/50'}`}>
-                  <AcuitySwatch acuity={a} language={language} />
-                  <span className="font-semibold tabular-nums text-slate-900">{byAcuity.get(a) ?? 0}</span>
-                </button>
-              </li>
-            );
-          })}
-        </ul>
+        <Segmented
+          label={L('Patients by triage colour', 'Patients par couleur de triage')}
+          value={String(acuityFilter) as 'all' | `${Acuity}`}
+          onChange={(v) => setAcuityFilter(v === 'all' ? 'all' : (Number(v) as Acuity))}
+          options={[
+            { value: 'all' as const, label: L('All colours', 'Toutes les couleurs'), count: patients.length },
+            ...ACUITY_ORDER.map((a) => ({ value: String(a) as `${Acuity}`, label: L(ACUITY_META[a].en, ACUITY_META[a].fr), count: byAcuity.get(a) ?? 0 })),
+          ]}
+        />
       </Panel>
 
       <Segmented
@@ -382,7 +387,22 @@ export const EmergencyDepartmentBoard: React.FC<EmergencyDepartmentBoardProps> =
                     <tr key={p.id} data-testid="ed-row" className={p.acuity === 1 ? 'bg-red-50/60' : undefined}>
                       <td><AcuitySwatch acuity={p.acuity} language={language} /></td>
                       <td className="min-w-48">
-                        <div className="font-medium text-slate-900">{p.patientName}</div>
+                        {onQuickView && p.patientId ? (
+                          <button type="button" data-testid="ed-row-open"
+                            onClick={() => onQuickView({
+                              kind: 'patient', id: p.patientId!, title: p.patientName,
+                              subtitle: p.complaint ?? undefined,
+                              badge: { label: L(ACUITY_META[p.acuity].en, ACUITY_META[p.acuity].fr), tone: p.acuity === 1 ? 'danger' : p.acuity === 2 || p.acuity === 3 ? 'warn' : 'info' },
+                              meta: [
+                                { label: L('Status', 'Statut'), value: L(STATUS_LABEL[p.status].en, STATUS_LABEL[p.status].fr) },
+                                ...(p.location ? [{ label: L('Location', 'Emplacement'), value: p.location }] : []),
+                                ...(p.clinician ? [{ label: L('Clinician', 'Soignant'), value: p.clinician }] : []),
+                              ],
+                            })}
+                            className="font-medium text-[#1d4f91] hover:underline text-left cursor-pointer">
+                            {p.patientName}
+                          </button>
+                        ) : <div className="font-medium text-slate-900">{p.patientName}</div>}
                         {p.complaint && <div className="text-xs text-slate-600 line-clamp-2">{p.complaint}</div>}
                       </td>
                       <td className="whitespace-nowrap tabular-nums">

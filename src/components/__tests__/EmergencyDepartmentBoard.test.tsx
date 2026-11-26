@@ -48,6 +48,8 @@ describe('ED board model', () => {
     expect(isEdServicePoint('PHARMACY')).toBe(false);
     const p = fromTicket({ id: 't1', status: 'waiting', waitMinutes: 30, servicePointCode: 'ED-TRIAGE', label: 'A-012' }, NOW)!;
     expect(p).toMatchObject({ status: 'waiting', patientName: 'A-012', location: 'ED-TRIAGE', arrivedAt: '2026-11-26T11:30:00.000Z' });
+    // A queue ticket has no triage field: never a colour guessed from it.
+    expect(fromTicket({ id: 't3', status: 'waiting', servicePointCode: 'ED', priority: 'red' } as never, NOW)!.acuity).toBe(0);
     expect(fromTicket({ id: 't2', status: 'exited' }, NOW)).toBeNull();
   });
 
@@ -85,9 +87,10 @@ describe('EmergencyDepartmentBoard screen', () => {
     expect(within(screen.getByTestId('ed-total')).getByText(String(rows.length))).toBeInTheDocument();
     // sicker first: the first row is red
     expect(within(rows[0]).getByTestId('acuity-1')).toBeInTheDocument();
-    fireEvent.click(screen.getByTestId('ed-acuity-1'));
+    // The colour filter is the shared Segmented control (one tab per colour, with its count).
+    fireEvent.click(screen.getByRole('tab', { name: /Red: immediate/ }));
     expect(screen.getAllByTestId('ed-row').every((r) => within(r).queryByTestId('acuity-1'))).toBe(true);
-    fireEvent.click(screen.getByTestId('ed-acuity-1'));
+    fireEvent.click(screen.getByRole('tab', { name: /All colours/ }));
     expect(screen.getAllByTestId('ed-row')).toHaveLength(rows.length);
     fireEvent.click(screen.getByRole('tab', { name: /Waiting/ }));
     expect(screen.getAllByTestId('ed-row').every((r) => within(r).queryByText('Waiting'))).toBe(true);
@@ -127,7 +130,26 @@ describe('EmergencyDepartmentBoard screen', () => {
     expect(reqs.some((r) => r.path.includes('/patient-queue/tickets'))).toBe(false);
   });
 
-  it('triage nurse (cannot read ED visits): reads the ED queue tickets instead', async () => {
+  it('triage nurse: reads the ED visits like a clinician (triage colour and clinician shown), rows open the quick view', async () => {
+    setDemoSeedOverride(false);
+    offlineDb.resetToDefault();
+    const reqs = installMockApi({ emergency: true, outpatient_clinical: true }, {
+      'GET /api/v1/outpatient-clinical/emergency/visits': () => page([
+        { id: 'v1', kind: 'emergency_visit', status: 'triage', patientId: 'p-7', answers: { patientName: 'Nurse View', triageCategory: 'orange', clinician: 'Dr Server' }, version: 1 },
+      ]),
+    });
+    const onQuickView = vi.fn();
+    render(<EmergencyDepartmentBoard language="en" roles={['triage_nurse']} now={NOW} onQuickView={onQuickView} />);
+    const name = await screen.findByText('Nurse View');
+    const row = name.closest('tr')!;
+    expect(within(row).getByTestId('acuity-2')).toBeInTheDocument();
+    expect(within(row).getByText('Dr Server')).toBeInTheDocument();
+    fireEvent.click(within(row).getByTestId('ed-row-open'));
+    expect(onQuickView).toHaveBeenCalledWith(expect.objectContaining({ kind: 'patient', id: 'p-7', title: 'Nurse View' }));
+    expect(reqs.some((r) => r.path.includes('/patient-queue/tickets'))).toBe(false);
+  });
+
+  it('a role that may not read ED visits reads the ED queue tickets instead (no triage colour invented)', async () => {
     setDemoSeedOverride(false);
     offlineDb.resetToDefault();
     const reqs = installMockApi({ emergency: true, outpatient_clinical: true }, {
@@ -136,9 +158,10 @@ describe('EmergencyDepartmentBoard screen', () => {
         { id: 't2', label: 'PH-001', status: 'waiting', servicePointCode: 'PHARMACY', waitMinutes: 3, version: 1 },
       ]),
     });
-    render(<EmergencyDepartmentBoard language="en" roles={['triage_nurse']} now={NOW} />);
+    render(<EmergencyDepartmentBoard language="en" roles={['pharmacist']} now={NOW} />);
     expect(await screen.findByText('ED-007')).toBeInTheDocument();
     expect(screen.queryByText('PH-001')).toBeNull();
+    expect(within(screen.getByText('ED-007').closest('tr')!).getByTestId('acuity-0')).toBeInTheDocument();
     await waitFor(() => expect(reqs.some((r) => r.path.includes('/emergency/visits'))).toBe(false));
   });
 });
