@@ -85,23 +85,25 @@ export function useApiFlag(module: ApiModule): boolean {
 }
 
 /**
- * Navigation view of the module flags. A menu entry is greyed out ONLY when the server answered and said the module is OFF for this
- * tenant. With no server runtime (offline sandbox, live demo session), while the flags are loading, or when the flag request failed,
- * every entry stays clickable: the screens themselves choose the server or the local data source with useApiFlag.
+ * Navigation view of the module flags (server-only screens: desk queues, scheduling, ordering, money controls, catalogue).
+ *  - no server runtime (offline sandbox, live demo session): false - these screens cannot work without the server, so they are not listed;
+ *  - the server answered and the module is OFF for the tenant: false;
+ *  - the module is ON, or the answer is still loading or failed (network, expired session): true - never hide a working screen on a hiccup.
  */
 export function useNavModuleState(): (module: string) => boolean {
   const [runtimeVersion, setRuntimeVersion] = useState(getApiRuntimeVersion());
-  const [answer, setAnswer] = useState<ModuleFlags | null>(() => {
+  const [state, setState] = useState<{ server: boolean; answer: ModuleFlags | null }>(() => {
     const rt = getApiRuntime();
-    return rt && rt.flags.lastFetchOk() === true ? rt.flags.peek() : null;
+    return { server: !!rt, answer: rt && rt.flags.lastFetchOk() === true ? rt.flags.peek() : null };
   });
   useEffect(() => subscribeApiRuntime(() => setRuntimeVersion(getApiRuntimeVersion())), []);
   useEffect(() => {
     const rt = getApiRuntime();
-    if (!rt) { setAnswer(null); return; }
+    if (!rt) { setState({ server: false, answer: null }); return; }
+    setState((s) => ({ server: true, answer: s.answer }));
     let live = true;
-    void rt.flags.get().then((f) => { if (live) setAnswer(rt.flags.lastFetchOk() === true ? f : null); });
+    void rt.flags.get().then((f) => { if (live) setState({ server: true, answer: rt.flags.lastFetchOk() === true ? f : null }); });
     return () => { live = false; };
   }, [runtimeVersion]);
-  return (module: string) => answer === null || answer[module as ApiModule] === true;
+  return (module: string) => state.server && (state.answer === null || state.answer[module as ApiModule] === true);
 }

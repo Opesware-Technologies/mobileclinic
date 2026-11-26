@@ -37,7 +37,7 @@ interface SidebarProps {
 interface NavItem { id: string; label: string; icon: React.ComponentType<{ className?: string }>; disabled?: boolean; badge?: number }
 interface NavSection { title: string; items: NavItem[]; collapsible?: boolean }
 
-/** Module state for the menu: greyed out only when the server explicitly reports the module OFF for this tenant (see useNavModuleState). */
+/** Module state for the menu: a server-only screen is listed only when it can open (see useNavModuleState). */
 export function useNavFlags(): (flag: string) => boolean {
   return useNavModuleState();
 }
@@ -72,11 +72,12 @@ export const Sidebar: React.FC<SidebarProps> = ({
       items: s.items
         // the generic standards screen is only listed when a standards module is ON
         .filter((t) => t.id !== 'standards' || standardsModules.length > 0)
+        // server-only screens are listed only when they can open (see useNavModuleState); never a dead "Module not enabled" entry
+        .filter((t) => !t.flag || flagOn(t.flag))
         .map((t) => ({
           id: t.id,
           label: fr ? t.fr : t.en,
           icon: t.icon,
-          disabled: !!t.flag && !flagOn(t.flag),
           badge: t.id === 'telehealth' ? queuedConsultsCount : undefined,
         })),
     }))
