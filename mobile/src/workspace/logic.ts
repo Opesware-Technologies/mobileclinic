@@ -2,9 +2,11 @@
  * Pure workspace filters. Rule: role check AND (no workspace => today's role-only behaviour; workspace => it must list the item).
  * Hide, never block: deep links still open, the server still answers per RBAC.
  */
+import { CATALOGUE_SCREENS } from './catalogue';
 import type { Workspace } from './types';
 
-export const screenInWorkspace = (ws: Workspace | null | undefined, screen: string) => !ws || ws.mobile.screens.includes(screen);
+/** Screens the workspace catalogue does not know (e.g. achievements, nfcTap: not in V60703 yet) stay role-only: never hidden by a workspace. */
+export const screenInWorkspace = (ws: Workspace | null | undefined, screen: string) => !ws || !CATALOGUE_SCREENS.has(screen) || ws.mobile.screens.includes(screen);
 export const queueInWorkspace = (ws: Workspace | null | undefined, queue: string) => !ws || ws.mobile.queues.includes(queue);
 export const quickActionInWorkspace = (ws: Workspace | null | undefined, id: string) => !ws || ws.quickActions.some((a) => a.id === id);
 
@@ -15,9 +17,13 @@ export function orderHome<T extends { id: string }>(defs: T[], ws: Workspace | n
   return defs.filter((d) => order.includes(d.id)).sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id));
 }
 
-/** The facility the workspace is fetched for: the switcher's choice, else the only/first allowed facility, else the first named one. */
+/**
+ * The facility the workspace is fetched for: the switcher's choice, else the user's ONLY facility. With several facilities in scope
+ * and none chosen ("All facilities"), null: the role-only view, never an arbitrary first facility (whose type could hide sections).
+ */
 export function workspaceFacility(selected: string | null, allowed: readonly string[], named?: readonly { facilityId: string }[]): string | null {
-  if (selected) return selected;
+  if (selected && selected !== '*') return selected;
   const own = allowed.filter((f) => f !== '*');
-  return own[0] ?? named?.[0]?.facilityId ?? null;
+  if (own.length) return own.length === 1 && !allowed.includes('*') ? own[0]! : null;
+  return named?.length === 1 ? named[0]!.facilityId : null;
 }

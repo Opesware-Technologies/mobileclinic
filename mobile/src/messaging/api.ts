@@ -4,6 +4,7 @@
  * (message.new / message.urgent / message.stat) only tells the app to poll. Quoted items are references; content is fetched per reader.
  */
 import type { ApiClient } from '../api/client';
+import { newIdempotencyKey } from '../api/client';
 
 const base = '/api/v1/patient-engagement/clinical-messaging';
 
@@ -40,10 +41,20 @@ export interface OpenedItem {
   title: string | null; content: Record<string, unknown> | null;
 }
 export interface ItemInput { type: string; id: string }
-export interface SendBody { body?: string | null; priority: Priority; template?: Template | null; fields?: Record<string, string> | null; items?: ItemInput[] }
+export interface SendBody { body?: string | null; priority: Priority; template?: Template | null; fields?: Record<string, string> | null; items?: ItemInput[];
+  /** Why patient data is shared (required by the server when the chat has a patient or an item is quoted); purposeText when the purpose requires it. */
+  purposeCode?: string | null; purposeText?: string | null }
+export interface DisclosurePurpose { code: string; label: string; requiresText: boolean; active: boolean; position?: number }
+export interface PurposeList { purposes: DisclosurePurpose[]; version: number; configured: boolean; builtIn?: boolean }
+export type ResolutionStatus = 'resolved' | 'not_needed';
+export interface DisclosureRow { id: string; recipientActor: string; purposeCode: string | null; resolutionStatus: string; resolvedAt: string | null; resolvedBy: string | null }
 export interface CreateBody { kind: ConversationKind; title?: string | null; facilityId?: string | null; patientId?: string | null; encounterId?: string | null; department?: string | null; members?: { actorId: string; displayName: string }[];
   /** care_team only: emergency access to an existing care team you were not invited to (10-500 chars; audited, members alerted). */
   breakGlassPurpose?: string | null }
+
+/** Built-in purposes (mirrors ClinicalMessagingService.DEFAULT_PURPOSES); labels are localised by code in the app. */
+export const BUILT_IN_PURPOSES: DisclosurePurpose[] = (['consult', 'second_opinion', 'handover', 'referral', 'medication_query', 'result_review', 'other'] as const)
+  .map((code, position) => ({ code, label: code, requiresText: code === 'other', active: true, position }));
 
 export const messagingPaths = {
   conversations: `${base}/conversations`,
@@ -57,6 +68,8 @@ export const messagingPaths = {
   item: (id: string, pos: number) => `${base}/messages/${e(id)}/items/${pos}`,
   chart: (id: string) => `${base}/messages/${e(id)}/chart-entries`,
   directory: `${base}/directory`,
+  purposes: `${base}/disclosure-purposes`,
+  resolution: (id: string) => `${base}/messages/${e(id)}/disclosures/resolution`,
   onCall: `${base}/on-call`,
   portalItem: (pid: string, mid: string, pos: number) => `/api/v1/patient-engagement/portal/patients/${e(pid)}/messages/${e(mid)}/items/${pos}`,
 };
@@ -93,6 +106,15 @@ export function messagingApi(c: ApiClient) {
     saveToChart: (id: string, key: string) => c.request<ChatMessage>('POST', messagingPaths.chart(id), { idempotencyKey: key }),
     directory: (q: string, department?: string) => c.get<StaffEntry[]>(messagingPaths.directory, { q: q || undefined, department, limit: 30 }),
     onCall: (department?: string) => c.get<OnCall[]>(messagingPaths.onCall, { department }),
+    /** Tenant purpose list; a 404 (server without the disclosure log yet) falls back to the built-in list. */
+    purposes: async (): Promise<PurposeList> => {
+      try { return await c.get<PurposeList>(messagingPaths.purposes); } catch (err) {
+        if ((err as { status?: number })?.status === 404) return { purposes: BUILT_IN_PURPOSES, version: 0, configured: false, builtIn: true };
+        throw err;
+      }
+    },
+    resolveDisclosure: (id: string, status: ResolutionStatus, note?: string | null) =>
+      c.post<{ items: DisclosureRow[] }>(messagingPaths.resolution(id), { status, note: note ?? null }, { idempotencyKey: newIdempotencyKey() }),
     openPortalItem: (pid: string, mid: string, pos: number) => c.get<OpenedItem>(messagingPaths.portalItem(pid, mid, pos)),
   };
 }

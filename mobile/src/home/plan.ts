@@ -10,7 +10,7 @@ export interface Tile { key: string; count: number | null; status: string; order
 export interface ServerAlert { id: string; severity: Severity; messageKey?: string | null; title?: string | null; refType?: string | null; refId?: string | null; notificationId?: string | null; version?: number | null; createdAt?: string | null }
 export type HomeRole = 'clinician' | 'triage_nurse' | 'pharmacist' | 'pharmacy_assistant' | 'lab_technician' | 'radiographer' | 'cashier' | 'admin';
 export interface SectionDef { id: HomeKey; tile?: string; legacy?: LegacyKey; route: string; icon: string; severity?: Severity }
-export type LegacyKey = 'queue' | 'breaches' | 'dosesDue' | 'dosesOverdue' | 'labOpen' | 'labCritical' | 'work' | 'invoices' | 'handovers';
+export type LegacyKey = 'queue' | 'breaches' | 'dosesDue' | 'dosesOverdue' | 'labOpen' | 'labCritical' | 'work' | 'invoices' | 'handovers' | 'toSign';
 
 const S = (id: HomeKey, route: string, icon: string, src: { tile?: string; legacy?: LegacyKey; severity?: Severity }): SectionDef => ({ id, route, icon, ...src });
 export const PLAN: Record<HomeRole, SectionDef[]> = {
@@ -20,7 +20,7 @@ export const PLAN: Record<HomeRole, SectionDef[]> = {
     S('s_myPatients', '/(staff)/ready', 'people-outline', { tile: 'worklist_doctor_open', legacy: 'work' }),
     S('s_urgentChats', '/(staff)/notifications', 'chatbubbles-outline', {}),
     S('s_todayClinic', '/(staff)/queue', 'time-outline', { tile: 'queue_waiting', legacy: 'queue' }),
-    S('s_toSign', '/(staff)/(tabs)/inbox', 'create-outline', { tile: 'inbox_unsigned_mine' }),
+    S('s_toSign', '/(staff)/(tabs)/inbox', 'create-outline', { tile: 'inbox_unsigned_mine', legacy: 'toSign' }),
     S('s_handover', '/(staff)/handovers', 'swap-horizontal-outline', { legacy: 'handovers' }),
   ],
   triage_nurse: [
@@ -107,4 +107,20 @@ export function alertStrip(server: ServerAlert[] | undefined, feed: { id: string
     : (feed ?? []).filter((n) => !n.readAt && (EMERGENCY_KEYS.test(n.messageKey) || URGENT_KEYS.test(n.messageKey)))
       .map((n) => ({ id: n.id, severity: EMERGENCY_KEYS.test(n.messageKey) ? 'emergency' : 'urgent', messageKey: n.messageKey, refType: n.refType, refId: n.refId, notificationId: n.id, version: n.version, createdAt: n.createdAt }));
   return [...list].sort((a, b) => (a.severity === b.severity ? 0 : a.severity === 'emergency' ? -1 : 1));
+}
+
+/** State of one count source: disabled (not asked for this role), loading, failed, or confirmed. */
+export type SourceState = 'off' | 'pending' | 'error' | 'success';
+export type HomeEmpty = 'loading' | 'unavailable' | 'clear';
+/**
+ * What the home shows when no section has anything: "all clear" only when the counts were confirmed.
+ * The dashboard counts as confirmation; when it failed, every legacy count asked for must have loaded.
+ */
+export function homeEmptyState(dashboard: SourceState, legacy: SourceState[]): HomeEmpty {
+  if (dashboard === 'pending') return 'loading';
+  if (dashboard === 'success') return 'clear';
+  const on = legacy.filter((x) => x !== 'off');
+  if (on.some((x) => x === 'pending')) return 'loading';
+  if (!on.length || on.some((x) => x === 'error')) return 'unavailable';
+  return 'clear';
 }

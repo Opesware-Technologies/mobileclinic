@@ -159,6 +159,7 @@ const routes: [RegExp, () => unknown][] = [
   ] })],
   [/patients\/p\d\/precautions$/, () => ({ items: [] })],
   [/patient-lookup$/, () => ({ items: patients.map((p) => ({ patientId: p.id, facilityId: 'FAC-DEMO-1', fullName: p.fullName, ageYears: p.age, sex: p.gender, mrn: p.clinicNumber })), nextCursor: null })],
+  [/health-id-tags$/, () => ({ items: [DEMO_TAG], nextCursor: null })],
   [/wristbands\/[^/]+$/, () => ({ wristband: { code: 'WB-DEMO-1', patientId: 'p1', facilityId: 'FAC-DEMO-1', issuedBy: 'demo', issuedAt: iso(500), active: true, revokedAt: null }, banner: banner('p1') })],
   [/lab-results\/[^/]+\/acknowledgements$/, () => ({ items: [] })],
   [/my-notifications/, () => ({ items: [
@@ -223,7 +224,7 @@ const routes: [RegExp, () => unknown][] = [
   [/app-config\/mobile$/, () => ({ minVersion: '1.0.0', latestVersion: '1.0.0', maintenance: false, maintenanceMessage: { en: '', fr: '' }, storeUrlIos: null, storeUrlAndroid: null })],
   [/my-policy-acceptance$/, () => ({ audience: 'staff', currentVersion: '2026-11-01', policyUrl: null, acceptedVersion: '2026-11-01', acceptedAt: iso(3000), accepted: true })],
   [/platform\/workspace$/, () => resolveWorkspace('FAC-DEMO-1', demoType, demoRole().split(','))],
-  [/my-facilities$/, () => ({ items: [{ facilityId: 'FAC-DEMO-1', name: 'Demo District Hospital' }, { facilityId: 'FAC-DEMO-2', name: 'Demo Health Centre' }] })],
+  [/my-facilities$/, () => ({ items: [{ facilityId: 'FAC-DEMO-1', name: 'Demo District Hospital', publicCode: 'HOS-CM-D3M0K1' }, { facilityId: 'FAC-DEMO-2', name: 'Demo Health Centre', publicCode: 'CLI-CM-D3M0K2' }] })],
   [/my-privacy-requests$/, () => ({ items: [] })],
   // pharmacy dispense review for queue item w1 (synthetic order, no real drug data beyond names)
   [/prescription-orders\/[^/]+\/dispense-review$/, () => ({
@@ -236,6 +237,11 @@ const routes: [RegExp, () => unknown][] = [
   [/prescription-orders$/, () => ({ items: [DEMO_RX], nextCursor: null })],
 ];
 
+/** Synthetic NFC card token (demo signature, verifies nowhere). */
+export const DEMO_NFC_TOKEN = 'v1.AAAAAAAAAAAAAAAAAAAAAA.demo.AAAAAAAAAAAAAAAAAAAAAA';
+const DEMO_TAG = { id: 'tag-demo-1', patientId: 'p1', facilityId: 'FAC-DEMO-1', keyId: 'demo', issuedBy: 'demo', issuedAt: iso(900), expiresAt: null, active: true, revokedAt: null, revokedBy: null, revokeReason: null, version: 1 };
+function demoNfcResolution() { return { outcome: 'local', tag: DEMO_TAG, banner: banner('p1'), network: null }; }
+
 let lastPath = '';
 let lastQuery = '';
 export const demoFetch: typeof fetch = async (input, init) => {
@@ -247,7 +253,10 @@ export const demoFetch: typeof fetch = async (input, init) => {
   if (init?.method === 'DELETE') return new Response(null, { status: 204 });
   if (init?.method === 'POST' && /\/auth\/native\//.test(path)) return demoNativeAuth(path, init.body);
   if (init?.method && init.method !== 'GET') {
-    const body = /\/wristbands$/.test(path) ? { code: 'WB-DEMO-2', patientId: 'p1', facilityId: 'FAC-DEMO-1', issuedBy: 'demo', issuedAt: iso(0), active: true, revokedAt: null }
+    // NFC health ID card (synthetic): a tap resolves to the demo patient p1; writing returns a synthetic token (never a real key)
+    if (/health-id-tags\/resolve$/.test(path)) return new Response(JSON.stringify(demoNfcResolution()), { status: 200, headers: { 'Content-Type': 'application/json' } });
+    const body = /health-id-tags$/.test(path) ? { tag: { ...DEMO_TAG, issuedAt: iso(0) }, ndef: { uri: null, externalType: 'opeshealth.net:hid', token: DEMO_NFC_TOKEN } }
+      : /\/wristbands$/.test(path) ? { code: 'WB-DEMO-2', patientId: 'p1', facilityId: 'FAC-DEMO-1', issuedBy: 'demo', issuedAt: iso(0), active: true, revokedAt: null }
       : /\/precautions$/.test(path) ? { id: 'pr2', patientId: 'p1', facilityId: 'FAC-DEMO-1', type: 'droplet', note: null, startedAt: iso(0), startedBy: 'demo', endedAt: null, endedBy: null, active: true, version: 1 }
       : /my-achievements\/shares$/.test(path) ? demoShare
       : /acknowledgements$/.test(path) ? { id: 'ack1', labOrderId: 'l2', orderVersion: 3, facilityId: 'FAC-DEMO-1', patientId: 'p1', acknowledgedBy: 'demo-user', acknowledgedAt: iso(0), note: null }

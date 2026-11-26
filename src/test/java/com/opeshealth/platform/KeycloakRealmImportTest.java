@@ -8,6 +8,7 @@ import com.opeshealth.platform.infrastructure.security.KeycloakJwtConverter;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Set;
 import org.junit.jupiter.api.Test;
 
@@ -120,5 +121,76 @@ class KeycloakRealmImportTest {
         }
         assertThat(alias).isNotNull();
         for (JsonNode c : r.get("authenticatorConfig")) if (alias.equals(c.get("alias").asText())) assertThat(c.at("/config/default.reference.value").asText()).isIn("otp", "mfa");
+    }
+
+    /** Native in-app sign-in broker: two CONFIDENTIAL server-side clients (secrets set by kcadm from the environment, never in git), no browser flow. */
+    @Test
+    void nativeSignInBrokerClientsAreConfidentialServerSideOnly() throws Exception {
+        JsonNode r = realm();
+        JsonNode broker = null, verify = null;
+        for (JsonNode c : r.get("clients")) {
+            if ("medicabria-native-broker".equals(c.get("clientId").asText())) broker = c;
+            if ("medicabria-native-verify".equals(c.get("clientId").asText())) verify = c;
+            // the app's public clients keep the password grant OFF (OAuth 2.1: no ROPC for public clients)
+            if (c.path("publicClient").asBoolean(false)) assertThat(c.path("directAccessGrantsEnabled").asBoolean(false)).as(c.get("clientId").asText()).isFalse();
+        }
+        assertThat(broker).as("medicabria-native-broker").isNotNull();
+        assertThat(broker.get("publicClient").asBoolean()).isFalse();
+        assertThat(broker.get("clientAuthenticatorType").asText()).isEqualTo("client-secret");
+        assertThat(broker.has("secret")).isFalse();
+        assertThat(broker.get("standardFlowEnabled").asBoolean()).isFalse();
+        assertThat(broker.get("implicitFlowEnabled").asBoolean()).isFalse();
+        assertThat(broker.get("directAccessGrantsEnabled").asBoolean()).isTrue();
+        assertThat(broker.get("serviceAccountsEnabled").asBoolean()).isTrue();   // identifier lookup only (view-users, query-users): no impersonation
+        assertThat(broker.get("fullScopeAllowed").asBoolean()).isFalse();
+        assertThat(broker.get("redirectUris")).isEmpty();
+        assertThat(broker.get("defaultClientScopes").toString()).contains("opes-tenant");
+        assertThat(Integer.parseInt(broker.at("/attributes/access.token.lifespan").asText())).isLessThanOrEqualTo(300);
+        assertThat(Integer.parseInt(broker.at("/attributes/client.session.max.lifespan").asText())).isLessThanOrEqualTo(r.get("ssoSessionMaxLifespan").asInt());
+        java.util.Set<String> mapped = new java.util.TreeSet<>();
+        for (JsonNode m : r.get("scopeMappings")) if ("medicabria-native-broker".equals(m.path("client").asText())) m.get("roles").forEach(x -> mapped.add(x.asText()));
+        // blocker of the PR #342 review: the broker secret must not be able to obtain administrator tokens
+        assertThat(mapped).contains("clinician", "patient").doesNotContain("fhir_partner", "offline_access", "platform_admin", "saas_admin", "admin");
+        assertThat(r.toString()).doesNotContain("token-exchange").doesNotContain("requested_subject").doesNotContain("impersonation\"");
+
+        assertThat(verify).as("medicabria-native-verify").isNotNull();
+        assertThat(verify.get("publicClient").asBoolean()).isFalse();
+        assertThat(verify.has("secret")).isFalse();
+        assertThat(verify.get("standardFlowEnabled").asBoolean()).isFalse();
+        assertThat(verify.get("serviceAccountsEnabled").asBoolean()).isFalse();
+        assertThat(verify.get("fullScopeAllowed").asBoolean()).isFalse();
+        assertThat(verify.get("defaultClientScopes")).isEmpty();   // no audience opes-api: its tokens are useless against the API
+        assertThat(Integer.parseInt(verify.at("/attributes/access.token.lifespan").asText())).isLessThanOrEqualTo(60);
+
+        // the realm direct-grant flow is NOT replaced; the native flows are bound to their client only (authenticationFlowBindingOverrides.direct_grant)
+        assertThat(r.has("directGrantFlow")).as("realm directGrantFlow stays the built-in one").isFalse();
+        java.util.Map<String, JsonNode> flows = new java.util.HashMap<>();
+        for (JsonNode f : r.get("authenticationFlows")) flows.put(f.get("alias").asText(), f);
+        // bindings take flow ids (not importable by alias): the kcadm steps bind each native flow to its own client, and no other client is bound
+        for (JsonNode c : r.get("clients")) assertThat(c.has("authenticationFlowBindingOverrides")).as(c.get("clientId").asText()).isFalse();
+        for (String doc : List.of("config/keycloak/README.md", "docs/deploy/keycloak-changes/feat-native-auth.md")) {
+            String d = Files.readString(Path.of(doc));
+            assertThat(d).as(doc).contains("authenticationFlowBindingOverrides.direct_grant=$GRANT_FLOW").contains("authenticationFlowBindingOverrides.direct_grant=$CHECK_FLOW")
+                    .doesNotContain("-s directGrantFlow=opes-native");
+        }
+        // broker flow: username, password, then OTP REQUIRED for every non-patient (staff) and for patients who configured one; the two branches are disjoint
+        java.util.List<String> top = new java.util.ArrayList<>();
+        flows.get("opes-native-direct-grant").get("authenticationExecutions").forEach(e -> top.add(e.path("authenticator").asText(e.path("flowAlias").asText()) + ":" + e.get("requirement").asText()));
+        assertThat(top).containsExactly("direct-grant-validate-username:REQUIRED", "direct-grant-validate-password:REQUIRED",
+                "opes-native-direct-grant staff-otp:CONDITIONAL", "opes-native-direct-grant otp:CONDITIONAL");
+        String staff = flows.get("opes-native-direct-grant staff-otp").get("authenticationExecutions").toString();
+        assertThat(staff).contains("conditional-user-role").contains("opes-mfa-unless-patient").contains("direct-grant-validate-otp").doesNotContain("conditional-user-configured");
+        String patient = flows.get("opes-native-direct-grant otp").get("authenticationExecutions").toString();
+        assertThat(patient).contains("opes-native-patient-role").contains("conditional-user-configured").contains("direct-grant-validate-otp");
+        for (JsonNode c : r.get("authenticatorConfig")) {
+            if ("opes-mfa-unless-patient".equals(c.get("alias").asText())) assertThat(c.at("/config/negate").asText()).isEqualTo("true");
+            if ("opes-native-patient-role".equals(c.get("alias").asText())) assertThat(c.at("/config/condUserRole").asText() + c.at("/config/negate").asText()).isEqualTo("patientfalse");
+        }
+        for (String alias : List.of("opes-native-direct-grant staff-otp", "opes-native-direct-grant otp"))
+            for (JsonNode e : flows.get(alias).get("authenticationExecutions"))
+                if ("direct-grant-validate-otp".equals(e.path("authenticator").asText())) assertThat(e.path("authenticatorConfig").asText()).isEqualTo("opes-otp-amr");
+        assertThat(flows.get("opes-native-password-check").get("authenticationExecutions").toString()).doesNotContain("otp");
+        // staff keep Keycloak's CONFIGURE_TOTP required action (no enrolment with the password alone)
+        assertThat(r.get("requiredActions").toString()).contains("CONFIGURE_TOTP");
     }
 }

@@ -48,6 +48,7 @@ export default function More() {
       <Group title={n('grpClinical')} items={[
         { key: 'register', icon: 'person-add-outline', title: t('registerPatient'), to: '/(staff)/register', show: canOpen(roles, 'patientRegister') && quickActionInWorkspace(ws, 'qa_register') },
         { key: 'scan', icon: 'scan-outline', title: t('scanWristband'), to: '/(staff)/scan', show: canOpen(roles, 'wristbandScan') && quickActionInWorkspace(ws, 'qa_scan') },
+        { key: 'nfc', icon: 'radio-outline', title: t('nfcTap'), to: '/(staff)/nfc', show: canOpen(roles, 'nfcTap') },
         { key: 'verify', icon: 'qr-code-outline', title: t('verifyDocument'), to: '/verify', show: canOpen(roles, 'verifyDocument') && quickActionInWorkspace(ws, 'qa_verify') },
       ]} />
       <Group title={n('grpAccount')} items={[

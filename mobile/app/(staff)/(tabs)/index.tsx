@@ -5,9 +5,9 @@ import { useApp } from '../../../src/AppProvider';
 import { canOpen, canSee, ROLE_LABELS, primaryRole, workQueuesFor, type ScreenId } from '../../../src/auth/roles';
 import { useI18n } from '../../../src/i18n';
 import { AlertStrip } from '../../../src/home/AlertStrip';
-import { alertStrip, HOME_LIST_ROWS, homeList, homeRole, PLAN, resolveSections, type ServerAlert, type Tile } from '../../../src/home/plan';
+import { alertStrip, HOME_LIST_ROWS, homeEmptyState, homeList, homeRole, PLAN, resolveSections, type ServerAlert, type SourceState, type Tile } from '../../../src/home/plan';
 import { useHt } from '../../../src/home/strings';
-import { Avatar, Badge, Empty, Hero, HeroPill, Row, Screen, Section } from '../../../src/ui/components';
+import { Avatar, Badge, Empty, Hero, HeroPill, Row, Screen, Section, Skeleton } from '../../../src/ui/components';
 import { SyncBanner } from '../../../src/ui/SyncBanner';
 import { TodayShiftTile } from '../../../src/shifts/ui';
 import { headerFacility } from '../../../src/shell/api';
@@ -47,7 +47,10 @@ export default function Dashboard() {
   const myQueue = workQueuesFor(roles, ws).filter((q) => q !== 'admission')[0];
   const work = useQuery({ queryKey: ['work', myQueue], queryFn: () => ep.workQueue(myQueue!), enabled: !!myQueue && (legacy || !roleHasTiles(hr)) });
   const inv = useQuery({ queryKey: ['invoices', 'issued'], queryFn: () => ep.invoices('issued'), enabled: roles.includes('cashier') });
-  const refetchAll = () => { [dash, feed, queue, emar, lab, work, inv].forEach((q) => q.refetch()); };
+  // dashboard missing (404 on older servers) or failed: "to sign" falls back to the clinician inbox summary
+  const inbox = useQuery({ queryKey: ['inbox', 'summary'], queryFn: ep.inboxSummary, enabled: canOpen(roles, 'inbox') && legacy && sourceState(dash) !== 'pending', retry: false });
+  const refetchAll = () => { [dash, feed, queue, emar, lab, work, inv, inbox].forEach((q) => q.refetch()); };
+  const toSign = inbox.data?.counts.filter((c) => c.status === 'pending').reduce((a, c) => a + c.count, 0);
 
   const list = homeList(hr, can('queue'), workQueuesFor(roles, ws));
   const { f: fl } = useFt();
@@ -55,10 +58,10 @@ export default function Dashboard() {
   const { shown } = resolveSections(hr ? orderHome(PLAN[hr], ws) : [], dash.data?.tiles as Tile[] | undefined, {
     queue: queue.data?.items.length, breaches: queue.data?.items.filter((x) => x.targetState === 'EXCEEDED').length,
     dosesDue: emar.data?.length, dosesOverdue: emar.data?.filter((d) => d.withinWindow === false).length,
-    labOpen, labCritical: lab.data?.items.filter((o) => o.hasCriticalResult).length, work: work.data?.items.length, invoices: inv.data?.items.length,
+    labOpen, labCritical: lab.data?.items.filter((o) => o.hasCriticalResult).length, work: work.data?.items.length, invoices: inv.data?.items.length, toSign,
   });
   const alerts = alertStrip((dash.data as { alerts?: ServerAlert[] } | undefined)?.alerts, feed.data?.items);
-  const loading = dash.isPending && dash.fetchStatus !== 'idle';
+  const empty = homeEmptyState(sourceState(dash), [queue, emar, lab, work, inv, inbox].map(sourceState));
 
   return (
     <Screen
@@ -80,7 +83,9 @@ export default function Dashboard() {
               accessibilityLabel={`${h(s.id)}: ${s.count}`} onPress={() => router.push(s.route as never)} />
           ))}
         </Section>
-      ) : loading ? null : <Empty text={h('allClear')} icon="checkmark-done-outline" />}
+      ) : empty === 'loading' ? <Skeleton rows={3} />
+        : empty === 'unavailable' ? <Empty text={h('countsUnavailable')} icon="cloud-offline-outline" />
+        : <Empty text={h('allClear')} icon="checkmark-done-outline" />}
       <TodayShiftTile />
       <Section title={t('quickActions')}>
         {can('queue') ? <Row leading={<Avatar icon="pulse-outline" />} title={t('triage')} subtitle={t('queueTitle')} onPress={() => router.push('/(staff)/queue')} /> : null}
@@ -92,5 +97,9 @@ export default function Dashboard() {
     </Screen>
   );
 }
+
+/** A query's state for the home: disabled queries (pending and idle) are 'off'. */
+const sourceState = (q: { status: 'pending' | 'error' | 'success'; fetchStatus: string }): SourceState =>
+  q.status === 'pending' ? (q.fetchStatus === 'idle' ? 'off' : 'pending') : q.status;
 
 const roleHasTiles = (r: string | null) => r === 'clinician' || r === 'triage_nurse' || r === 'pharmacist' || r === 'lab_technician';

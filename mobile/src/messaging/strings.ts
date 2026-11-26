@@ -12,7 +12,7 @@ export const msgEn = {
   title: 'Title', department: 'Department / specialty', create: 'Create', start: 'Start conversation', chooseKind: 'Conversation type',
   carePatient: 'Patient for the care team', pickPatient: 'Find a patient', searchPatient: 'Name or clinic number (3+ characters)',
   routedTo: 'Routed to on-call', noOnCall: 'Nobody is entered as on-call for this department. The consult is open for the department.',
-  composerPlaceholder: 'Write a message', send: 'Send', sending: 'Sending…', queued: 'Queued: will send when back online', attach: 'Attach from Medicabria',
+  composerOptions: 'Message options: priority, template, attach', composerPlaceholder: 'Write a message', send: 'Send', sending: 'Sending…', queued: 'Queued: will send when back online', attach: 'Attach from Medicabria',
   attachTitle: 'Attach from Medicabria', attachHint: 'Only a reference is shared. Each reader sees the item only if they are cleared to view it.',
   remove: 'Remove', ordersNotice: 'Chat is not an order channel: place orders through ordering, never by message.',
   priority: 'Priority', prio_routine: 'Routine', prio_urgent: 'Urgent', prio_stat: 'STAT',
@@ -33,6 +33,14 @@ export const msgEn = {
   patientContext: 'Patient', allergies: 'Allergies', nkda: 'No known allergies', allergiesNotRecorded: 'Allergies not recorded', mrn: 'MRN',
   selectConversation: 'Select a conversation', loadingOlder: 'Load older', onCall: 'On call', noStaff: 'No staff found.',
   pickType: 'Record type', close: 'Close', noRecords: 'No records of this type.', polling: 'Updates every few seconds while open.',
+  purposeLoading: 'Loading the purposes of sharing…', purposeUnavailable: 'The purposes of sharing could not be loaded, so this message cannot be sent yet.', retry: 'Try again',
+  purpose: 'Purpose of sharing', purposeHint: 'This chat shares patient data. Choose why; it is recorded in the disclosure log.',
+  purposeText: 'State the purpose', purposeInvalid: 'The purpose was not accepted. Choose a purpose from the list and try again.',
+  purpose_consult: 'Consult', purpose_second_opinion: 'Second opinion', purpose_handover: 'Handover', purpose_referral: 'Referral',
+  purpose_medication_query: 'Medication query', purpose_result_review: 'Result review', purpose_other: 'Other (state the purpose)',
+  purposeResolve: 'Mark purpose resolved', purposeNotNeeded: 'Not needed', purposeResolvedDone: 'Purpose marked resolved',
+  purposeNotNeededDone: 'Marked not needed', purposeAlready: 'Already resolved', purposeNothing: 'Nothing to resolve for this message',
+  screenshotTitle: 'Screenshot detected', screenshotBody: 'This screen shows confidential patient information. Screenshots are recorded in the audit log. Delete the image and do not share it.',
 } as const;
 
 export type MsgKey = keyof typeof msgEn;
@@ -45,7 +53,7 @@ export const msgFr: Record<MsgKey, string> = {
   title: 'Titre', department: 'Service / spécialité', create: 'Créer', start: 'Démarrer la conversation', chooseKind: 'Type de conversation',
   carePatient: 'Patient de l’équipe de soins', pickPatient: 'Trouver un patient', searchPatient: 'Nom ou numéro de dossier (3 caractères min.)',
   routedTo: 'Transmis à l’astreinte', noOnCall: 'Personne n’est inscrit d’astreinte pour ce service. La demande d’avis reste ouverte au service.',
-  composerPlaceholder: 'Écrire un message', send: 'Envoyer', sending: 'Envoi…', queued: 'En attente : sera envoyé au retour du réseau', attach: 'Joindre depuis Medicabria',
+  composerOptions: 'Options du message : priorité, modèle, pièce jointe', composerPlaceholder: 'Écrire un message', send: 'Envoyer', sending: 'Envoi…', queued: 'En attente : sera envoyé au retour du réseau', attach: 'Joindre depuis Medicabria',
   attachTitle: 'Joindre depuis Medicabria', attachHint: 'Seule une référence est partagée. Chaque lecteur ne voit l’élément que s’il y est habilité.',
   remove: 'Retirer', ordersNotice: 'La messagerie n’est pas un canal de prescription : passez les ordres par la prescription, jamais par message.',
   priority: 'Priorité', prio_routine: 'Routine', prio_urgent: 'Urgent', prio_stat: 'Immédiat (STAT)',
@@ -66,6 +74,14 @@ export const msgFr: Record<MsgKey, string> = {
   patientContext: 'Patient', allergies: 'Allergies', nkda: 'Aucune allergie connue', allergiesNotRecorded: 'Allergies non renseignées', mrn: 'N° dossier',
   selectConversation: 'Sélectionnez une conversation', loadingOlder: 'Messages plus anciens', onCall: 'Astreinte', noStaff: 'Aucun membre du personnel trouvé.',
   pickType: 'Type d’élément', close: 'Fermer', noRecords: 'Aucun élément de ce type.', polling: 'Mise à jour toutes les quelques secondes.',
+  purposeLoading: 'Chargement des finalités du partage…', purposeUnavailable: 'Impossible de charger les finalités du partage : ce message ne peut pas encore être envoyé.', retry: 'Réessayer',
+  purpose: 'Finalité du partage', purposeHint: 'Cette discussion partage des données patient. Indiquez pourquoi ; c’est consigné dans le registre des communications.',
+  purposeText: 'Précisez la finalité', purposeInvalid: 'La finalité n’a pas été acceptée. Choisissez une finalité dans la liste et réessayez.',
+  purpose_consult: 'Avis', purpose_second_opinion: 'Second avis', purpose_handover: 'Relève', purpose_referral: 'Orientation',
+  purpose_medication_query: 'Question sur un médicament', purpose_result_review: 'Revue de résultat', purpose_other: 'Autre (précisez la finalité)',
+  purposeResolve: 'Finalité atteinte', purposeNotNeeded: 'Sans objet', purposeResolvedDone: 'Finalité marquée comme atteinte',
+  purposeNotNeededDone: 'Marqué sans objet', purposeAlready: 'Déjà clôturé', purposeNothing: 'Rien à clôturer pour ce message',
+  screenshotTitle: 'Capture d’écran détectée', screenshotBody: 'Cet écran contient des informations patient confidentielles. Les captures d’écran sont consignées dans le journal d’audit. Supprimez l’image et ne la partagez pas.',
 };
 
 export function msgText(lang: Lang, key: MsgKey, vars?: Record<string, string | number>): string {
@@ -83,4 +99,10 @@ export function useMt() {
 export function itemLabel(lang: Lang, type: string | null | undefined): string {
   const k = `item_${type ?? ''}` as MsgKey;
   return k in msgEn ? msgText(lang, k) : msgText(lang, 'clinicalItem');
+}
+
+/** Localised purpose label: built-in codes are translated, tenant-defined ones use the server label. */
+export function purposeLabel(lang: Lang, code: string, serverLabel?: string | null): string {
+  const k = `purpose_${code}` as MsgKey;
+  return k in msgEn ? msgText(lang, k) : serverLabel || code;
 }
