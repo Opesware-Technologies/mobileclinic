@@ -6,6 +6,7 @@
  * automatic abnormal-range point highlighting, interactive data point click modal for Detailed Vitals History,
  * demographic badges, linear regression 6h trend prediction forecasting, summary statistics, timeline events, and PDF export.
  */
+import { escapeHtml } from '../../lib/escapeHtml';
 import React, { useMemo, useState } from 'react';
 import {
   ResponsiveContainer,
@@ -199,11 +200,14 @@ export const PatientVitalsTrend: React.FC<PatientVitalsTrendProps> = ({
   const handleExportPdf = () => {
     const win = window.open('', '_blank');
     if (!win) return;
+    // Cut the link back to this window so the print document cannot reach the app.
+    win.opener = null;
+    const e = escapeHtml;
     const html = `
       <!DOCTYPE html>
       <html>
         <head>
-          <title>Patient Vitals Trend Report — ${patient.fullName} (${patient.clinicNumber})</title>
+          <title>Patient Vitals Trend Report — ${e(patient.fullName)} (${e(patient.clinicNumber)})</title>
           <style>
             @page { size: A4; margin: 16mm; }
             body { font-family: system-ui, -apple-system, sans-serif; padding: 40px; color: #0f2340; background: #fff; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
@@ -220,17 +224,17 @@ export const PatientVitalsTrend: React.FC<PatientVitalsTrendProps> = ({
           </style>
         </head>
         <body>
-          <img class="emblem-watermark" src="${window.location.origin}${BRAND_EMBLEM_WHITE}" alt="" />
+          <img class="emblem-watermark" src="${e(window.location.origin + BRAND_EMBLEM_WHITE)}" alt="" />
           <div class="report-content">
           <div class="header">
             <div>
-              <img src="${window.location.origin}${BRAND_LOGO_HORIZONTAL}" alt="${BRAND_NAME} IHIS" style="height: 34px; display: block;" />
+              <img src="${e(window.location.origin + BRAND_LOGO_HORIZONTAL)}" alt="${e(BRAND_NAME)} IHIS" style="height: 34px; display: block;" />
               <h1>Medicabria Clinical Intelligence — Vitals Trend Report</h1>
-              <p><strong>Patient:</strong> ${patient.fullName} &nbsp;|&nbsp; <strong>Clinic ID:</strong> ${patient.clinicNumber} &nbsp;|&nbsp; <strong>Age/Gender:</strong> ${patient.age}y / ${patient.gender}</p>
+              <p><strong>Patient:</strong> ${e(patient.fullName)} &nbsp;|&nbsp; <strong>Clinic ID:</strong> ${e(patient.clinicNumber)} &nbsp;|&nbsp; <strong>Age/Gender:</strong> ${e(patient.age)}y / ${e(patient.gender)}</p>
             </div>
             <div style="text-align: right;">
-              <p><strong>Time Range:</strong> ${timeRange.toUpperCase()}</p>
-              <p><strong>Generated:</strong> ${new Date().toLocaleString()}</p>
+              <p><strong>Time Range:</strong> ${e(timeRange.toUpperCase())}</p>
+              <p><strong>Generated:</strong> ${e(new Date().toLocaleString())}</p>
             </div>
           </div>
           <table>
@@ -247,10 +251,10 @@ export const PatientVitalsTrend: React.FC<PatientVitalsTrendProps> = ({
                 .map(
                   (row) => `
                 <tr>
-                  <td>${row.date}</td>
-                  <td>${row.systolicBp ?? '—'}/${row.diastolicBp ?? '—'}</td>
-                  <td>${row.heartRate ?? '—'}</td>
-                  <td>${row.spO2Percent != null ? row.spO2Percent + '%' : '—'}</td>
+                  <td>${e(row.date)}</td>
+                  <td>${e(row.systolicBp ?? '—')}/${e(row.diastolicBp ?? '—')}</td>
+                  <td>${e(row.heartRate ?? '—')}</td>
+                  <td>${e(row.spO2Percent != null ? row.spO2Percent + '%' : '—')}</td>
                 </tr>
               `,
                 )
@@ -262,7 +266,7 @@ export const PatientVitalsTrend: React.FC<PatientVitalsTrendProps> = ({
               <div>Opes Health Systems — Secure Clinical Cloud Infrastructure</div>
               <div>Confidential Medical Record</div>
             </div>
-            <img src="${window.location.origin}${BRAND_SEAL}" alt="${BRAND_NAME} Official Seal" style="width: 48px; height: 48px; object-fit: contain;" />
+            <img src="${e(window.location.origin + BRAND_SEAL)}" alt="${e(BRAND_NAME)} Official Seal" style="width: 48px; height: 48px; object-fit: contain;" />
           </div>
           </div>
           <script>
