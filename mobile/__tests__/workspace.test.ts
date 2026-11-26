@@ -128,3 +128,22 @@ describe('demo facility types', () => {
     expect(demoFacilityType()).toBe('hospital');
   });
 });
+
+describe('Codex #355 review', () => {
+  it('"All facilities" with several facilities in scope: role-only (null), never the first facility', () => {
+    expect(workspaceFacility(null, ['F-PHARMACY', 'F-HOSPITAL'])).toBeNull();
+    expect(workspaceFacility('*', ['F-PHARMACY', 'F-HOSPITAL'])).toBeNull();
+    expect(workspaceFacility(null, ['*'], [{ facilityId: 'F1' }, { facilityId: 'F2' }])).toBeNull();
+    expect(workspaceFacility(null, ['*', 'F1'])).toBeNull();
+    expect(workspaceFacility(null, ['F1'])).toBe('F1');
+  });
+  it('screens the workspace catalogue does not know (achievements, nfcTap) stay visible by role in any workspace', () => {
+    const ws = resolveWorkspace('F1', 'pharmacy', ['pharmacist']);
+    expect(screenInWorkspace(ws, 'achievements')).toBe(true);
+    expect(screenInWorkspace(ws, 'nfcTap')).toBe(true);
+    expect(screenInWorkspace(ws, 'emar')).toBe(false); // known and not offered at a pharmacy
+    const hosp = resolveWorkspace('F1', 'hospital', ['clinician']);
+    expect(canSee(['clinician'], 'achievements', hosp)).toBe(true);
+    expect(canSee(['clinician'], 'nfcTap', hosp)).toBe(true);
+  });
+});
