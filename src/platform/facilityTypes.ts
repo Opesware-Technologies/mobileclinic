@@ -46,7 +46,7 @@ const SCOPED_SCREENS: Record<FacilityType, readonly string[] | null> = {
   health_centre: null,
   clinic: null,
   pharmacy: ['dash-pharmacy', 'dash-pharmacist', 'desk-pharmacy', 'ordering-desk', 'pharmacy', 'directory', ...FINANCE, ...ADMIN],
-  imaging_centre: ['dash-imaging', 'radiology', 'desk-imaging', 'lab', 'directory', ...FINANCE, ...ADMIN],
+  imaging_centre: ['dash-imaging', 'dash-radiographer', 'radiology', 'desk-imaging', 'lab', 'directory', ...FINANCE, ...ADMIN],
   laboratory: ['dash-laboratory', 'dash-lab', 'desk-lab', 'lab', 'directory', ...FINANCE, ...ADMIN],
 };
 

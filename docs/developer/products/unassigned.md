@@ -1,6 +1,6 @@
 # Unassigned operations (generic resources)
 
-Product slug: `unassigned`. 50 operations.
+Product slug: `unassigned`. 52 operations.
 
 These operations are generic module resources that are not assigned to an API product yet.
 
@@ -51,6 +51,8 @@ These operations are generic module resources that are not assigned to an API pr
 | POST | `/api/v1/platform/my-policy-acceptance` | acceptMyPolicy |
 | GET | `/api/v1/platform/my-privacy-requests` | listMyPrivacyRequests |
 | POST | `/api/v1/platform/my-privacy-requests` | createMyPrivacyRequest |
+| GET | `/api/v1/platform/push-alert-settings` | getPushAlertSetting |
+| PUT | `/api/v1/platform/push-alert-settings` | putPushAlertSetting |
 | GET | `/api/v1/platform/push-devices` | listMyPushDevices |
 | PUT | `/api/v1/platform/push-devices/{deviceId}` | registerPushDevice |
 | DELETE | `/api/v1/platform/push-devices/{deviceId}` | removePushDevice |
@@ -1007,6 +1009,46 @@ Request body: `PrivacyRequestInput`
 | 403 | RFC 9457 problem details | ProblemDetail |
 | 404 | RFC 9457 problem details | ProblemDetail |
 | 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/platform/push-alert-settings`
+
+Operation: `getPushAlertSetting`  
+Tag: mobile_practitioner
+
+Flag api.mobile_practitioner (default OFF => 404). The role check runs before any header, path or body validation. admin only. Includes the Android channel list the app must register.
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Setting | PushAlertSetting |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `PUT /api/v1/platform/push-alert-settings`
+
+Operation: `putPushAlertSetting`  
+Tag: mobile_practitioner
+
+Flag api.mobile_practitioner (default OFF => 404). The role check runs before any header, path or body validation. admin only. Create without If-Match (or 0); change with If-Match = current version. Audited.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `If-Match` | header | no | integer (int64) |
+
+Request body: `PushAlertSettingRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `iosCriticalAlerts` | boolean | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Saved | PushAlertSetting |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
 | default | RFC 9457 problem details | ProblemDetail |
 
 ### `GET /api/v1/platform/push-devices`

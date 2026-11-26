@@ -300,8 +300,8 @@ public class ClinicalJourneySeeder {
             }
         } else skipped.add("wards and beds (service absent)");
         if (svc.queue() != null) {
-            once("servicepoint:TRIAGE", () -> svc.queue().createServicePoint(admin, new QueueService.ServicePointInput("TRIAGE", "Triage", "Triage", true), PREFIX + ":sp:TRIAGE").code());
-            once("servicepoint:CONSULT", () -> svc.queue().createServicePoint(admin, new QueueService.ServicePointInput("CONSULT", "Consultation", "Consultation", true), PREFIX + ":sp:CONSULT").code());
+            once("servicepoint:TRIAGE", () -> svc.queue().createServicePoint(admin, new QueueService.ServicePointInput("TRIAGE", "Triage", "Triage", true, "triage"), PREFIX + ":sp:TRIAGE").code());
+            once("servicepoint:CONSULT", () -> svc.queue().createServicePoint(admin, new QueueService.ServicePointInput("CONSULT", "Consultation", "Consultation", true, "consultation"), PREFIX + ":sp:CONSULT").code());
         } else skipped.add("queue (service absent)");
         if (svc.scheduling() != null) {
             once("visittype:FOLLOWUP", () -> svc.scheduling().createVisitType(admin, new SchedulingService.VisitTypeInput("FOLLOWUP", "Follow-up visit", "Visite de suivi", "#2E7D32", 20, true), PREFIX + ":vt:FOLLOWUP").code());

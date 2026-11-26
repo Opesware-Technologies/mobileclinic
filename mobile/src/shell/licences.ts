@@ -39,6 +39,7 @@ export const LICENCES: Licence[] = [
   { name: 'react', licence: 'MIT' },
   { name: 'react-dom', licence: 'MIT' },
   { name: 'react-native', licence: 'MIT' },
+  { name: 'react-native-nfc-manager', licence: 'MIT' },
   { name: 'react-native-passkeys', licence: 'MIT' },
   { name: 'react-native-safe-area-context', licence: 'MIT' },
   { name: 'react-native-screens', licence: 'MIT' },

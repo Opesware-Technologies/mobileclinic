@@ -104,6 +104,19 @@ public class OperationsConfig {
         return new com.opeshealth.hospital_operations.application.FacilityAccountService(tx, repo, events, clock).withAudit(auditRecorder);
     }
 
+    // ---- emergency-code catalogue + broadcasts (alerting standard) -----------------------------------------------------------------
+    @Bean
+    com.opeshealth.hospital_operations.application.EmergencyCodeService emergencyCodeService(TenantScopedTransactions tx, JdbcTemplate jdbc, OperationsEvents events, IdempotencyKeys idem,
+            com.opeshealth.platform.application.push.StaffNotificationService feed, Clock clock) {
+        return new com.opeshealth.hospital_operations.application.EmergencyCodeService(tx, new JdbcEmergencyCodeRepository(jdbc), events, idem, auditRecorder, emergencyAlerts(feed), clock);
+    }
+
+    /** Emergency codes reach the audience through the platform staff feed: generic key, broadcast id, severity EMERGENCY. */
+    public static com.opeshealth.hospital_operations.application.EmergencyCodeService.Alerts emergencyAlerts(com.opeshealth.platform.application.push.StaffNotificationService feed) {
+        return (ctx, recipients, facilityId, broadcastId) -> feed.publishAll(ctx, recipients, facilityId, "system", "emergency.code_called", "emergency_code_broadcast", broadcastId,
+                com.opeshealth.platform.application.push.PushNotificationSender.Severity.EMERGENCY);
+    }
+
     // ---- emergency broadcasts (D483-D487) ---------------------------------------------------------------------------------------
     @Bean com.opeshealth.hospital_operations.application.EmergencyRepository emergencyRepository(JdbcTemplate jdbc) { return new JdbcEmergencyRepository(jdbc); }
 

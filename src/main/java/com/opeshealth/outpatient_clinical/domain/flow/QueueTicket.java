@@ -9,7 +9,12 @@ import java.util.Optional;
  * The wait at a stop is derived (called - entered), never stored; any target is a clinic setting.
  */
 public record QueueTicket(String id, String facilityId, String patientId, String appointmentId, String tokenLabel, String servicePointCode, Status status, Instant checkedInAt,
-                          Instant exitedAt, String exitReason, String createdBy, Instant updatedAt, long version, List<Movement> movements) {
+                          Instant exitedAt, String exitReason, String createdBy, Instant updatedAt, long version, List<Movement> movements, String assignedClinicianId) {
+
+    public QueueTicket(String id, String facilityId, String patientId, String appointmentId, String tokenLabel, String servicePointCode, Status status, Instant checkedInAt,
+                       Instant exitedAt, String exitReason, String createdBy, Instant updatedAt, long version, List<Movement> movements) {
+        this(id, facilityId, patientId, appointmentId, tokenLabel, servicePointCode, status, checkedInAt, exitedAt, exitReason, createdBy, updatedAt, version, movements, null);
+    }
 
     public enum Status { WAITING, CALLED, SERVED, EXITED; public String db() { return name().toLowerCase(); } public static Status fromDb(String v) { return Appointment.parse(values(), v); } }
 
@@ -34,6 +39,6 @@ public record QueueTicket(String id, String facilityId, String patientId, String
     }
 
     public QueueTicket withMovements(List<Movement> m) {
-        return new QueueTicket(id, facilityId, patientId, appointmentId, tokenLabel, servicePointCode, status, checkedInAt, exitedAt, exitReason, createdBy, updatedAt, version, List.copyOf(m));
+        return new QueueTicket(id, facilityId, patientId, appointmentId, tokenLabel, servicePointCode, status, checkedInAt, exitedAt, exitReason, createdBy, updatedAt, version, List.copyOf(m), assignedClinicianId);
     }
 }

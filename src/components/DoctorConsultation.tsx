@@ -6,7 +6,7 @@
  */
 
 import React, { useState, useMemo, useRef, useEffect } from 'react';
-import { Plus, Trash2, Printer } from 'lucide-react';
+import { Plus, Trash2, Printer, CheckCircle2, Circle, Loader2 } from 'lucide-react';
 import {
   Language,
   ClinicalEncounter,
@@ -96,6 +96,9 @@ const FR: Record<string, string> = {
   'Send to laboratory': 'Envoyer au laboratoire', 'Remove': 'Retirer', 'days': 'jours', 'Qty': 'Qté', 'Print label': "Imprimer l'étiquette",
   'Follow-up required': 'Suivi nécessaire', 'Sign and save': 'Signer et enregistrer', 'Clinician': 'Clinicien',
   'Create the invoice when saving': "Créer la facture à l'enregistrement", 'without a price': 'sans prix',
+  'Encounter checklist': 'Progression de la consultation', 'Vitals': 'Constantes', 'SOAP Note': 'Note SOAP',
+  'Medications': 'Médicaments', 'Follow-up': 'Suivi', 'Required': 'Requis', 'Ready to sign': 'Prêt à signer',
+  'Auto-saving...': 'Enregistrement auto...', 'Saved to offline SQLite': 'Enregistré en SQLite hors ligne',
 };
 
 const ACUITY_TONE: Record<TriageAcuity, BadgeTone> = { emergency: 'danger', urgent: 'warn', routine: 'ok' };
@@ -181,7 +184,9 @@ export const DoctorConsultation: React.FC<DoctorConsultationProps> = ({
   const [licence, setLicence] = useState(authUser?.minSanteId ?? '');
   const [signatureRef, setSignatureRef] = useState('');
   const [pendingRx, setPendingRx] = useState<PrescriptionOrderRequest | null>(null);
-  const [examNotes, setExamNotes] = useState('');
+  const [examNotes, setExamNotes] = useState(() => offlineDb.getConsultationNoteDraft(selectedPatientId)?.examNotes ?? '');
+  const [notesSaveStatus, setNotesSaveStatus] = useState<'idle' | 'saving' | 'saved'>('idle');
+  const notesSaveTimerRef = useRef<number | null>(null);
   const [primaryDiagnosis, setPrimaryDiagnosis] = useState('');
   const [secondaryDiagnosis, setSecondaryDiagnosis] = useState('');
 
@@ -217,22 +222,54 @@ export const DoctorConsultation: React.FC<DoctorConsultationProps> = ({
     return () => window.clearTimeout(id);
   }, [notification]);
 
+  const clearNotesTimer = () => {
+    if (notesSaveTimerRef.current !== null) {
+      window.clearTimeout(notesSaveTimerRef.current);
+      notesSaveTimerRef.current = null;
+    }
+  };
+
+  useEffect(() => clearNotesTimer, []);
+
+  const handleExamNotesChange = (value: string) => {
+    setExamNotes(value);
+    clearNotesTimer();
+    if (!selectedPatientId) {
+      setNotesSaveStatus('idle');
+      return;
+    }
+    setNotesSaveStatus('saving');
+    const targetPatientId = selectedPatientId;
+    notesSaveTimerRef.current = window.setTimeout(() => {
+      offlineDb.saveConsultationNoteDraft(targetPatientId, value);
+      setNotesSaveStatus(value.trim().length > 0 ? 'saved' : 'idle');
+      notesSaveTimerRef.current = null;
+    }, 450);
+  };
+
   // F2: the draft belongs to ONE patient. Any change of the selected patient clears it, so it can never be saved under another patient.
   const draftDirty = !!(examNotes.trim() || primaryDiagnosis.trim() || secondaryDiagnosis.trim() || labTests.length || prescriptions.length);
-  const resetDraft = () => {
-    setExamNotes(''); setPrimaryDiagnosis(''); setSecondaryDiagnosis(''); setLabTests([]); setPrescriptions([]);
+  const resetDraft = (nextPatientId?: string) => {
+    clearNotesTimer();
+    const restoredNotes = nextPatientId ? offlineDb.getConsultationNoteDraft(nextPatientId)?.examNotes ?? '' : '';
+    setExamNotes(restoredNotes);
+    setNotesSaveStatus('idle');
+    setPrimaryDiagnosis(''); setSecondaryDiagnosis(''); setLabTests([]); setPrescriptions([]);
     setNewTestResult(''); setPendingRx(null); setApiWriteError(null);
   };
   const draftOwner = useRef(selectedPatientId);
   useEffect(() => {
     if (draftOwner.current === selectedPatientId) return;
     draftOwner.current = selectedPatientId;
-    resetDraft();
+    resetDraft(selectedPatientId);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selectedPatientId]);
   const selectPatient = (id: string) => {
     if (id === selectedPatientId) return;
     if (draftDirty && !window.confirm(tx('Discard the unsaved consultation draft for this patient?'))) return;
+    if (draftDirty && selectedPatientId) {
+      offlineDb.clearConsultationNoteDraft(selectedPatientId);
+    }
     onSelectPatient(id);
   };
   const [showVitalsChart, setShowVitalsChart] = useState(true);
@@ -434,6 +471,7 @@ export const DoctorConsultation: React.FC<DoctorConsultationProps> = ({
         setNotification(t.encounterSaved);
         const rxLines = prescriptions;
         onOpenEncounterSlip(serverRx ? { ...r.encounter, prescriptions: rxLines } : r.encounter);
+        offlineDb.clearConsultationNoteDraft(activePatient.id);
         resetDraft();
         if (serverRx) {
           await sendRxOrder({
@@ -541,6 +579,7 @@ export const DoctorConsultation: React.FC<DoctorConsultationProps> = ({
     // Open printable slip
     onOpenEncounterSlip(saved);
 
+    offlineDb.clearConsultationNoteDraft(activePatient.id);
     resetDraft();
   };
 
@@ -557,6 +596,27 @@ export const DoctorConsultation: React.FC<DoctorConsultationProps> = ({
   const pickerPages = usePagination(pickerRows, { pageSize: 10, resetKey: `${pickerView}|${pickerQuery}` });
   const allergies = activePatient ? (activePatient.knownAllergies ?? []).filter((a) => a && a !== 'None known') : [];
   const vitals = activePreconsult?.vitals;
+  const hasVitals = Boolean(
+    vitals && (vitals.systolicBp || vitals.heartRate || vitals.temperatureC || vitals.spO2Percent || vitals.bloodGlucoseMgDl),
+  );
+  const encounterSteps = [
+    { id: 'consult-vitals', label: tx('Vitals'), done: hasVitals, required: false },
+    { id: 'consult-soap', label: tx('SOAP Note'), done: examNotes.trim().length > 0, required: true },
+    { id: 'consult-diagnosis', label: tx('Diagnosis'), done: primaryDiagnosis.trim().length > 0, required: true },
+    { id: 'consult-meds', label: tx('Medications'), done: prescriptions.length > 0 || rxOrders.length > 0, required: false },
+    { id: 'consult-plan', label: tx('Follow-up'), done: !followUpRequired || Boolean(followUpDate.trim()), required: false },
+  ];
+  const completedStepsCount = encounterSteps.filter((s) => s.done).length;
+  const completionPct = Math.round((completedStepsCount / encounterSteps.length) * 100);
+  const requiredComplete = encounterSteps.filter((s) => s.required).every((s) => s.done);
+
+  const jumpToSection = (sectionId: string) => {
+    const el = document.getElementById(sectionId);
+    if (el && typeof el.scrollIntoView === 'function') {
+      el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+  };
+
   const refusedLabsMsg = tx('Lab orders are refused: the encounter is saved on the server but lab orders would stay on this device. Ask an administrator to turn on server lab orders too.');
   const refusedRxMsg = tx('Prescribing is refused: pharmacy orders are on the server but the encounter would stay on this device, so the pharmacy would not see them. Ask an administrator to turn on server consultations too.');
 
@@ -657,11 +717,93 @@ export const DoctorConsultation: React.FC<DoctorConsultationProps> = ({
             </Panel>
           ) : (
             <>
+              {/* Visual Encounter Completion Progress Indicator */}
+              <div
+                data-testid="consultation-progress-indicator"
+                className="sticky top-0 z-20 rounded-xl border border-[#1d4f91]/20 bg-white/95 backdrop-blur-md p-3.5 shadow-sm space-y-2.5"
+                role="region"
+                aria-label={tx('Encounter checklist')}
+              >
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex items-center gap-2">
+                    <span className="text-xs font-semibold text-[#0f2340] uppercase tracking-wider">
+                      {tx('Encounter checklist')}
+                    </span>
+                    {requiredComplete && (
+                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-emerald-50 border border-emerald-200 text-emerald-800 text-[11px] font-semibold">
+                        <CheckCircle2 className="w-3 h-3" aria-hidden="true" />
+                        {tx('Ready to sign')}
+                      </span>
+                    )}
+                  </div>
+                  <span className="text-xs font-semibold text-[#1d4f91] tabular-nums">
+                    {completedStepsCount}/{encounterSteps.length} · {completionPct}%
+                  </span>
+                </div>
+
+                {/* Progress Bar */}
+                <div
+                  className="w-full h-2 rounded-full bg-slate-100 overflow-hidden border border-slate-200/70"
+                  role="progressbar"
+                  aria-valuenow={completionPct}
+                  aria-valuemin={0}
+                  aria-valuemax={100}
+                >
+                  <div
+                    className={`h-full rounded-full transition-all duration-300 ${
+                      completionPct === 100 ? 'bg-emerald-600' : 'bg-[#1d4f91]'
+                    }`}
+                    style={{ width: `${completionPct}%` }}
+                  />
+                </div>
+
+                {/* Interactive Milestone Stepper */}
+                <div className="grid grid-cols-2 sm:grid-cols-5 gap-1.5">
+                  {encounterSteps.map((step) => (
+                    <button
+                      key={step.id}
+                      type="button"
+                      onClick={() => jumpToSection(step.id)}
+                      className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border text-left text-xs font-medium transition-colors cursor-pointer ${
+                        step.done
+                          ? 'bg-emerald-50/80 border-emerald-200 text-emerald-900 hover:bg-emerald-100/70'
+                          : step.required
+                            ? 'bg-amber-50/60 border-amber-200 text-amber-950 hover:bg-amber-100/70'
+                            : 'bg-slate-50 border-slate-200 text-slate-600 hover:bg-slate-100'
+                      }`}
+                    >
+                      {step.done ? (
+                        <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0" aria-hidden="true" />
+                      ) : (
+                        <Circle
+                          className={`w-3.5 h-3.5 shrink-0 ${step.required ? 'text-amber-600' : 'text-slate-400'}`}
+                          aria-hidden="true"
+                        />
+                      )}
+                      <span className="truncate">{step.label}</span>
+                      {step.required && !step.done && (
+                        <span className="ml-auto text-[10px] font-semibold text-amber-700 shrink-0">*</span>
+                      )}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
               {/* Patient summary */}
               <Panel>
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div className="min-w-0">
-                    <h2 className="text-base font-semibold text-slate-900 break-words">{activePatient.fullName}</h2>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <h2 className="text-base font-semibold text-slate-900 break-words">{activePatient.fullName}</h2>
+                      <div className="flex items-center gap-1.5">
+                        <span className="px-1.5 py-0.5 rounded bg-slate-100 text-slate-700 text-xs font-semibold">
+                          Age: {activePatient.age}
+                        </span>
+                        <span className="px-1.5 py-0.5 rounded bg-slate-100 text-slate-700 text-xs font-semibold uppercase">
+                          Gender: {activePatient.gender === 'male' ? 'M' : activePatient.gender === 'female' ? 'F' : activePatient.gender}
+                        </span>
+                      </div>
+                    </div>
                     <p className="mt-1 text-sm text-slate-600 flex flex-wrap gap-x-2 gap-y-0.5">
                       <span>{activePatient.clinicNumber}</span>
                       <span>· {activePatient.age} {tx('yrs')}</span>
@@ -682,6 +824,7 @@ export const DoctorConsultation: React.FC<DoctorConsultationProps> = ({
               </Panel>
 
               {/* Triage summary */}
+              <div id="consult-vitals" className="scroll-mt-28">
               <Panel title={t.preconsultSummary}>
                 {activePreconsult ? (
                   <>
@@ -754,6 +897,7 @@ export const DoctorConsultation: React.FC<DoctorConsultationProps> = ({
                   <p className="text-sm text-slate-600">{tx('No triage record for this visit.')}</p>
                 )}
               </Panel>
+              </div>
 
               <Panel
                 title={tx('Vitals trend')}
@@ -766,15 +910,44 @@ export const DoctorConsultation: React.FC<DoctorConsultationProps> = ({
 
               <form onSubmit={handleSaveEncounter} className="space-y-6">
                 {/* Examination */}
-                <Panel title={tx('Examination')}>
+                <div id="consult-soap" className="scroll-mt-28">
+                <Panel
+                  title={tx('Examination')}
+                  actions={
+                    notesSaveStatus !== 'idle' ? (
+                      <span
+                        role="status"
+                        aria-live="polite"
+                        data-testid="clinical-notes-autosave"
+                        className={`inline-flex items-center gap-1.5 text-xs font-medium ${
+                          notesSaveStatus === 'saving' ? 'text-[#1d4f91]' : 'text-emerald-700'
+                        }`}
+                      >
+                        {notesSaveStatus === 'saving' ? (
+                          <>
+                            <Loader2 className="w-3.5 h-3.5 animate-spin shrink-0" aria-hidden="true" />
+                            <span>{tx('Auto-saving...')}</span>
+                          </>
+                        ) : (
+                          <>
+                            <CheckCircle2 className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                            <span>{tx('Saved to offline SQLite')}</span>
+                          </>
+                        )}
+                      </span>
+                    ) : undefined
+                  }
+                >
                   <FormField label={t.examNotesTitle}>
                     {(p) => (
-                      <textarea {...p} rows={4} value={examNotes} onChange={(e) => setExamNotes(e.target.value)} placeholder={t.examNotesPlaceholder} className={`${controlCls} leading-relaxed`} />
+                      <textarea {...p} rows={4} value={examNotes} onChange={(e) => handleExamNotesChange(e.target.value)} placeholder={t.examNotesPlaceholder} className={`${controlCls} leading-relaxed`} />
                     )}
                   </FormField>
                 </Panel>
+                </div>
 
                 {/* Diagnosis */}
+                <div id="consult-diagnosis" className="scroll-mt-28">
                 <Panel title={tx('Diagnosis')}>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <FormField label={t.primaryDiagnosis} required>
@@ -797,6 +970,7 @@ export const DoctorConsultation: React.FC<DoctorConsultationProps> = ({
                     </div>
                   </div>
                 </Panel>
+                </div>
 
                 {/* Laboratory */}
                 <Panel title={tx('Laboratory tests')} actions={<span className="text-xs text-slate-500 tabular-nums">{patientLisOrders.length} {tx('lab orders')}</span>}>
@@ -891,6 +1065,7 @@ export const DoctorConsultation: React.FC<DoctorConsultationProps> = ({
                 </Panel>
 
                 {/* Prescription */}
+                <div id="consult-meds" className="scroll-mt-28">
                 <Panel title={t.rxTitle} actions={<span className="text-xs text-slate-500">{tx('Dispensing deducts from the van stock')}</span>}>
                   <PrescriptionHelper
                     patientAge={activePatient.age}
@@ -997,6 +1172,7 @@ export const DoctorConsultation: React.FC<DoctorConsultationProps> = ({
                     </ul>
                   )}
                 </Panel>
+                </div>
 
                 {modes.rx === 'server-orders' && (
                   <Panel title={`${tx('Prescription orders for this patient')} (${rxOrders.length})`} data-testid="rx-orders">
@@ -1022,6 +1198,7 @@ export const DoctorConsultation: React.FC<DoctorConsultationProps> = ({
                 )}
 
                 {/* Plan */}
+                <div id="consult-plan" className="scroll-mt-28">
                 <Panel title={t.scheduleFollowUpPrompt}>
                   <label className="flex items-center gap-2 min-h-10 text-sm text-slate-800 cursor-pointer">
                     <input type="checkbox" checked={followUpRequired} onChange={(e) => setFollowUpRequired(e.target.checked)} className="w-4 h-4 rounded accent-teal-700" />
@@ -1038,6 +1215,7 @@ export const DoctorConsultation: React.FC<DoctorConsultationProps> = ({
                     </div>
                   )}
                 </Panel>
+                </div>
 
                 {/* Sign and save */}
                 <Panel title={tx('Sign and save')}>

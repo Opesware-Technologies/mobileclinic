@@ -166,6 +166,10 @@ class EmergencyBroadcastService {
     initiatorName: string;
     initiatorRole: string;
     notes?: string;
+    priority?: 'standard' | 'critical_lab';
+    sourceModule?: 'emergency_console' | 'laboratory';
+    labAlertMeta?: EmergencyBroadcast['labAlertMeta'];
+    checklistLabels?: string[];
   }): EmergencyBroadcast {
     const defaultChecklists: Record<EmergencyCode, string[]> = {
       code_blue: [
@@ -208,9 +212,17 @@ class EmergencyBroadcastService {
       ],
     };
 
+    const checklistSource =
+      params.checklistLabels && params.checklistLabels.length > 0
+        ? params.checklistLabels
+        : defaultChecklists[params.codeType] || defaultChecklists.code_blue;
+
     const broadcast: EmergencyBroadcast = {
       id: `EMG-${Date.now().toString(36).toUpperCase()}`,
       codeType: params.codeType,
+      priority: params.priority ?? 'standard',
+      sourceModule: params.sourceModule ?? 'emergency_console',
+      labAlertMeta: params.labAlertMeta,
       title: params.title,
       location: params.location,
       wardId: params.wardId,
@@ -226,7 +238,7 @@ class EmergencyBroadcastService {
         role: params.initiatorRole,
         timestamp: new Date().toISOString(),
       }],
-      checklist: (defaultChecklists[params.codeType] || defaultChecklists.code_blue).map((label, index) => ({
+      checklist: checklistSource.map((label, index) => ({
         id: `chk-${index}`,
         label,
         checked: false,
@@ -265,6 +277,71 @@ class EmergencyBroadcastService {
       this.serverIds.set(broadcast.id, pending);
     }
     return broadcast;
+  }
+
+  /**
+   * Triggers a priority alert in EmergencyBroadcastBanner when critical lab results are finalized.
+   * Idempotent for duplicate delivery of the same finalized order + timestamp.
+   */
+  public triggerCriticalLabAlert(event: {
+    orderId: string;
+    accessionNumber: string;
+    patientId: string;
+    patientName: string;
+    testName: string;
+    criticalFindings: Array<{ parameter: string; value: string; unit: string; referenceRange: string }>;
+    interpretation?: string;
+    finalizedBy: string;
+    finalizedAt: string;
+    facilityLocation?: string;
+  }): EmergencyBroadcast {
+    if (
+      this.activeBroadcast &&
+      this.activeBroadcast.status !== 'resolved' &&
+      this.activeBroadcast.labAlertMeta?.orderId === event.orderId &&
+      this.activeBroadcast.labAlertMeta?.finalizedAt === event.finalizedAt
+    ) {
+      return this.activeBroadcast;
+    }
+
+    const findingsSummary =
+      event.criticalFindings.length > 0
+        ? event.criticalFindings
+            .map((f) => `${f.parameter}: ${f.value}${f.unit ? ` ${f.unit}` : ''}${f.referenceRange ? ` (Ref: ${f.referenceRange})` : ''}`)
+            .join(' • ')
+        : 'Critical abnormal laboratory value flagged upon finalization.';
+
+    const notesParts = [
+      `Accession ${event.accessionNumber} — ${findingsSummary}`,
+      event.interpretation ? `Clinical Interpretation: ${event.interpretation}` : '',
+    ].filter(Boolean);
+
+    return this.triggerBroadcast({
+      codeType: 'code_blue',
+      priority: 'critical_lab',
+      sourceModule: 'laboratory',
+      title: `CRITICAL LAB RESULT: ${event.testName}`,
+      location: event.facilityLocation || 'Central Clinical Laboratory',
+      patientId: event.patientId,
+      patientName: event.patientName,
+      initiatorName: event.finalizedBy || 'Laboratory Verifier',
+      initiatorRole: 'Laboratory',
+      notes: notesParts.join(' | '),
+      labAlertMeta: {
+        orderId: event.orderId,
+        accessionNumber: event.accessionNumber,
+        testName: event.testName,
+        criticalFindings: event.criticalFindings,
+        finalizedBy: event.finalizedBy || 'Laboratory Verifier',
+        finalizedAt: event.finalizedAt,
+      },
+      checklistLabels: [
+        'Ordering Clinician Notified Directly (Closed-Loop Call)',
+        'Critical Value Read-Back Confirmed & Documented',
+        'Patient Bedside Reassessment Initiated',
+        'Specimen Integrity & Repeat Assay Evaluated',
+      ],
+    });
   }
 
   public acknowledgeBroadcast(responderName: string, role: string) {

@@ -11,10 +11,11 @@ import { useApp } from '../../AppProvider';
 import { KEYCLOAK_CLIENT_ID, KEYCLOAK_ISSUER, REDIRECT_URI } from '../../config';
 import { Button } from '../../ui/components';
 import { tokenSetFrom } from '../oidc';
+import { oauthCodeOf } from '../oauthErrors';
 
 WebBrowser.maybeCompleteAuthSession();
 
-export function BrowserSignIn({ title, onError, kind = 'tertiary' }: { title: string; onError: () => void; kind?: 'primary' | 'tertiary' }) {
+export function BrowserSignIn({ title, onError, kind = 'tertiary' }: { title: string; onError: (code: string) => void; kind?: 'primary' | 'tertiary' }) {
   const { session, setAuthInProgress } = useApp();
   const discovery = AuthSession.useAutoDiscovery(KEYCLOAK_ISSUER);
   const [busy, setBusy] = useState(false);
@@ -30,14 +31,15 @@ export function BrowserSignIn({ title, onError, kind = 'tertiary' }: { title: st
     setBusy(true); setAuthInProgress(true);
     try {
       const res = await promptAsync();
-      if (res.type !== 'success') { if (res.type === 'error') onError(); return; }
+      // error: Keycloak redirected back with ?error=invalid_scope&... (cancel / dismiss = the user closed the browser: no message)
+      if (res.type !== 'success') { if (res.type === 'error') onError(oauthCodeOf(res)); return; }
       const tok = await AuthSession.exchangeCodeAsync(
         { clientId: KEYCLOAK_CLIENT_ID, code: res.params.code!, redirectUri, extraParams: { code_verifier: request.codeVerifier ?? '' } },
         discovery,
       );
       await session.completeLogin(tokenSetFrom({ access_token: tok.accessToken, refresh_token: tok.refreshToken, id_token: tok.idToken, expires_in: tok.expiresIn }, Date.now()));
-    } catch {
-      onError();
+    } catch (e) {
+      onError(oauthCodeOf(e)); // token exchange refused (TokenError carries the OAuth code)
     } finally {
       setBusy(false); setAuthInProgress(false);
     }

@@ -15,6 +15,10 @@ export interface ClientDeps {
   refreshAccessToken: () => Promise<string | null>;
   /** Called on a 401 that a refresh could not fix, and on 403 (for the global "not authorised" state). */
   onAuthFailure?: (status: 401 | 403, method: string, path: string) => void;
+  /** A 401 that the one refresh + retry could not fix: the session is over (never a feature/module signal). */
+  onSessionRejected?: (method: string, path: string) => void;
+  /** Every non-2xx answer, before it is thrown (capability learning: a switched-off module's 404 hides the feature). */
+  onProblem?: (method: string, path: string, problem: ApiProblem) => void;
   fetchImpl?: typeof fetch;
   acceptLanguage?: () => string;
   timeoutMs?: number;
@@ -93,7 +97,10 @@ export function createApiClient(deps: ClientDeps) {
         if (text) problem = { status: res.status, ...(JSON.parse(text) as ProblemDetail) };
       } catch { /* non-JSON body */ }
       if (res.status === 401 || res.status === 403) deps.onAuthFailure?.(res.status, method, path);
-      throw new ApiProblem(res.status, problem);
+      if (res.status === 401) { try { deps.onSessionRejected?.(method, path); } catch { /* observers never break a request */ } }
+      const err = new ApiProblem(res.status, problem);
+      try { deps.onProblem?.(method, path, err); } catch { /* observers never break a request */ }
+      throw err;
     }
     if (res.status === 204) return undefined as T;
     const text = await res.text();

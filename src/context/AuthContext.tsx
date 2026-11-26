@@ -5,6 +5,7 @@
  * Developed by Opes Health Systems
  */
 
+import { isLiveDemoSession, endLiveDemoSession } from '../db/demoMode';
 import React, { createContext, useContext, useState, useEffect, ReactNode } from 'react';
 import { AppRole, UserAccount } from '../types/index.ts';
 import { offlineDb, INITIAL_USERS } from '../db/offlineSqlEngine.ts';
@@ -28,7 +29,7 @@ interface AuthContextType {
   login: (email: string, password: string, rememberMe?: boolean) => { success: boolean; user?: UserAccount; error?: string };
   loginWithGoogle: () => Promise<{ success: boolean; user?: UserAccount; error?: string }>;
   getFirebaseIdToken: () => Promise<string | null>;
-  loginWithKeycloak: () => Promise<void>;
+  loginWithKeycloak: (loginHint?: string) => Promise<void>;
   keycloakError: string | null;
   logout: () => void;
   switchRole: (newRole: AppRole) => void;
@@ -146,7 +147,8 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     const kc = kcRef.current;
     if (getApiAuthMode() === 'keycloak' && kc) setIdTokenSource(() => kc.getAccessToken());
     else setIdTokenSource(() => firebaseIdTokenOrNull());
-    const baseUrl = apiBaseUrlFromEnv();
+    // A live-site demo session never talks to the server (db/demoMode.ts).
+    const baseUrl = isLiveDemoSession() ? null : apiBaseUrlFromEnv();
     if (baseUrl && identityBridgeModeFromEnv() === 'exchange' && getApiAuthMode() === 'firebase') {
       const bridge = createIdentityBridge({
         baseUrl,
@@ -186,12 +188,13 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     return () => { unsub(); };
   }, []);
 
-  const loginWithKeycloak = async () => {
+  const loginWithKeycloak = async (loginHint?: string) => {
     setKeycloakError(null);
-    try { await kcRef.current?.login(); } catch (e) { setKeycloakError(e instanceof Error ? e.message : 'login_failed'); }
+    try { await kcRef.current?.login(loginHint); } catch (e) { setKeycloakError(e instanceof Error ? e.message : 'login_failed'); }
   };
 
   const logout = () => {
+    if (isLiveDemoSession()) { endLiveDemoSession(); offlineDb.logout(); setCurrentUser(null); window.location.assign('/login'); return; }
     void kcRef.current?.logout();
     offlineDb.logout();
     void loadFirebase()?.then((m) => m.signOutFirebase()).catch(() => {});
