@@ -19,7 +19,7 @@ import org.springframework.web.bind.annotation.*;
 @RequestMapping("/api/v1/outpatient-clinical/patient-queue")
 @ConditionalOnProperty(name = "opes.api.v1.enabled", havingValue = "true")
 public class PatientQueueController {
-    public record TransitionBody(String action, String servicePointCode, String reason) {}
+    public record TransitionBody(String action, String servicePointCode, String reason, String assignedClinicianId) {}
     public record SettingBody(String value, String decisionReference) {}
     public record TicketPage(List<QueueService.TicketView> items, String nextCursor) {}
     public record SummaryView(List<QueueRepository.Count> counts) {}
@@ -72,7 +72,7 @@ public class PatientQueueController {
     @PostMapping("/tickets/{id}/transitions")
     public QueueService.TicketView transition(@PathVariable String id, @RequestBody(required = false) TransitionBody b, @RequestHeader("If-Match") long ifMatch) {
         TenantContext ctx = gate(flags); service.authorizeOperate(ctx);
-        return service.transition(ctx, id, b == null ? null : parse(b.action(), QueueTicket.Action::fromDb, "action"), b == null ? null : b.servicePointCode(), b == null ? null : b.reason(), ifMatch);
+        return service.transition(ctx, id, b == null ? null : parse(b.action(), QueueTicket.Action::fromDb, "action"), b == null ? null : b.servicePointCode(), b == null ? null : b.reason(), b == null ? null : b.assignedClinicianId(), ifMatch);
     }
 
     /** Waiting-room display feed: token labels only, no patient data. */
