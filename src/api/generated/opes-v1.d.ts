@@ -27480,6 +27480,66 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/platform/article-feedback/comments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * listArticleComments
+         * @description saas_admin or platform_admin only; role checked first. Reader comments of the public articles, newest first; status defaults to PENDING (the moderation queue).
+         */
+        get: operations["listArticleComments"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/article-feedback/comments/{id}/approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * approveArticleComment
+         * @description saas_admin or platform_admin only; role checked first. Publishes a PENDING (or previously rejected) comment on its article page. 409 when already approved. Audited APPROVE_ARTICLE_COMMENT.
+         */
+        post: operations["approveArticleComment"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/article-feedback/comments/{id}/reject": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * rejectArticleComment
+         * @description saas_admin or platform_admin only; role checked first. Keeps a comment off the page (also takes an approved one down); never deleted. 409 when already rejected. Audited REJECT_ARTICLE_COMMENT.
+         */
+        post: operations["rejectArticleComment"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/platform/api-flags": {
         parameters: {
             query?: never;
@@ -44539,6 +44599,29 @@ export interface components {
             proposed: number;
             skipped: number;
             rejected: number;
+        };
+        /** @description The reader's e-mail is write-only and never returned. */
+        ArticleComment: {
+            /** Format: uuid */
+            id: string;
+            /** @description article at https://medicabria.com/news/<slug> */
+            slug: string;
+            name: string;
+            /** @description plain text; render escaped, never as HTML */
+            body: string;
+            /** @enum {string} */
+            status: "PENDING" | "APPROVED" | "REJECTED";
+            /** Format: date-time */
+            createdAt: string;
+            decidedBy?: string | null;
+            /** Format: date-time */
+            decidedAt?: string | null;
+            /** Format: int64 */
+            version: number;
+        };
+        ArticleCommentPage: {
+            items: components["schemas"]["ArticleComment"][];
+            nextCursor?: string | null;
         };
         ApiFlags: {
             /** @description api.<module> switches of the caller's own tenant, keyed by module name (patient_access, ...). false = off. */
@@ -95485,6 +95568,86 @@ export interface operations {
                 };
             };
             400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    listArticleComments: {
+        parameters: {
+            query?: {
+                status?: "PENDING" | "APPROVED" | "REJECTED";
+                slug?: string;
+                cursor?: components["parameters"]["Cursor"];
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Comments */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ArticleCommentPage"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    approveArticleComment: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Approved */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ArticleComment"];
+                };
+            };
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    rejectArticleComment: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Rejected */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ArticleComment"];
+                };
+            };
             403: components["responses"]["Problem"];
             404: components["responses"]["Problem"];
             409: components["responses"]["Problem"];

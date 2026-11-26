@@ -44,7 +44,9 @@ public final class AuditEntries {
             "CLOCK_IN_SHIFT", "CLOCK_OUT_SHIFT", "REQUEST_SHIFT_SWAP", "RESPOND_SHIFT_SWAP", "APPROVE_SHIFT_SWAP", "REJECT_SHIFT_SWAP", "CANCEL_SHIFT_SWAP",
             "REQUEST_TIME_OFF", "DECIDE_TIME_OFF", "CANCEL_TIME_OFF", "RECORD_UNAVAILABILITY", "WITHDRAW_UNAVAILABILITY",
             // V60672: NFC patient health ID tags (issue, revoke, every resolve); not in the TypeScript list
-            "ISSUE_HEALTH_ID_TAG", "REVOKE_HEALTH_ID_TAG", "NFC_RESOLVE");
+            "ISSUE_HEALTH_ID_TAG", "REVOKE_HEALTH_ID_TAG", "NFC_RESOLVE",
+            // V60721: public article feedback moderation by a platform operator (approve / reject a reader comment); not in the TypeScript list
+            "APPROVE_ARTICLE_COMMENT", "REJECT_ARTICLE_COMMENT");
 
     /** TypeScript PlatformGlobalAuditEntry.actionType, verbatim. */
     public static final Set<String> PLATFORM_ACTIONS = Set.of(

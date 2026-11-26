@@ -1,6 +1,6 @@
 # Platform
 
-Product slug: `platform`. 182 operations.
+Product slug: `platform`. 185 operations.
 
 | Method | Path | Operation |
 |---|---|---|
@@ -68,6 +68,9 @@ Product slug: `platform`. 182 operations.
 | POST | `/api/v1/platform/api-keys/{id}/revoke` | revokeApiKey |
 | POST | `/api/v1/platform/api-keys/{id}/rotate` | rotateApiKey |
 | GET | `/api/v1/platform/api-usage` | getApiUsage |
+| GET | `/api/v1/platform/article-feedback/comments` | listArticleComments |
+| POST | `/api/v1/platform/article-feedback/comments/{id}/approve` | approveArticleComment |
+| POST | `/api/v1/platform/article-feedback/comments/{id}/reject` | rejectArticleComment |
 | GET | `/api/v1/platform/billing-standing` | getBillingStanding |
 | GET | `/api/v1/platform/clinical-gates` | listClinicalGates |
 | PUT | `/api/v1/platform/clinical-gates` | setClinicalGate |
@@ -1667,6 +1670,65 @@ The caller's own tenant, aggregated per day, key and product (UTC days, at most 
 | 200 | Page | ApiUsagePage |
 | 400 | RFC 9457 problem details | ProblemDetail |
 | 403 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/platform/article-feedback/comments`
+
+Operation: `listArticleComments`  
+Tag: platform
+
+saas_admin or platform_admin only; role checked first. Reader comments of the public articles, newest first; status defaults to PENDING (the moderation queue).
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `status` | query | no | string (PENDING, APPROVED, REJECTED) |
+| `slug` | query | no | string |
+| `cursor` | query | no | string |
+| `limit` | query | no | integer |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Comments | ArticleCommentPage |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/platform/article-feedback/comments/{id}/approve`
+
+Operation: `approveArticleComment`  
+Tag: platform
+
+saas_admin or platform_admin only; role checked first. Publishes a PENDING (or previously rejected) comment on its article page. 409 when already approved. Audited APPROVE_ARTICLE_COMMENT.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Approved | ArticleComment |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/platform/article-feedback/comments/{id}/reject`
+
+Operation: `rejectArticleComment`  
+Tag: platform
+
+saas_admin or platform_admin only; role checked first. Keeps a comment off the page (also takes an approved one down); never deleted. 409 when already rejected. Audited REJECT_ARTICLE_COMMENT.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Rejected | ArticleComment |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
 | 409 | RFC 9457 problem details | ProblemDetail |
 | default | RFC 9457 problem details | ProblemDetail |
 

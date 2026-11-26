@@ -2627,6 +2627,10 @@
  "GET /api/v1/platform/api-usage": [
   "admin"
  ],
+ "GET /api/v1/platform/article-feedback/comments": [
+  "saas_admin",
+  "platform_admin"
+ ],
  "GET /api/v1/platform/billing-standing": [
   "saas_admin",
   "admin",
@@ -6124,6 +6128,14 @@
  ],
  "POST /api/v1/platform/api-keys/{id}/rotate": [
   "admin"
+ ],
+ "POST /api/v1/platform/article-feedback/comments/{id}/approve": [
+  "saas_admin",
+  "platform_admin"
+ ],
+ "POST /api/v1/platform/article-feedback/comments/{id}/reject": [
+  "saas_admin",
+  "platform_admin"
  ],
  "POST /api/v1/platform/control-plane/changes/{id}/approve": [
   "platform_admin"
