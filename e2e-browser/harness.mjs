@@ -110,7 +110,9 @@ export async function openApp(api, who = 'admin') {
       }
     }, who);
   }
-  await page.reload();
+  // A role-only account opens the app root, so it lands on its own dashboard (not the admin landing screen it was signed in on).
+  if (ROLE_ONLY.has(who)) await page.goto(`${APP}/`);
+  else await page.reload();
   await page.getByRole('button', { name: 'Logout' }).first().waitFor();
   return { context, page };
 }

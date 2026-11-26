@@ -107,8 +107,10 @@ describe('dashboard behaviour', () => {
     installApi([], 'data');
     const tabs: string[] = [];
     render(<NurseDashboard language="en" onNavigate={(t) => tabs.push(t)} />);
-    // The vitals-due widget now falls back to this browser's records when no endpoint answers (upgrade bundle, Nov 21-25).
-    expect(within(await screen.findByTestId('w-vitals')).queryByRole('alert')).toBeNull();
+    // Offline, the eMAR widget says honestly that it needs the eMAR module (no guessed doses), and shows no error.
+    const meds = await screen.findByTestId('w-meds');
+    expect(within(meds).queryByRole('alert')).toBeNull();
+    expect(within(meds).getByText('Available when the eMAR module is on.')).toBeInTheDocument();
     fireEvent.click(within(screen.getByTestId('w-triage')).getByText('Open'));
     expect(tabs).toEqual(['triage']);
   });

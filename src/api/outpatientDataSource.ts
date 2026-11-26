@@ -15,7 +15,7 @@ import { getApiRuntime, getApiRuntimeVersion, subscribeApiRuntime } from './apiR
 import { collectAll, toProblemInfo, newIdempotencyKey } from './apiCommon';
 import {
   createOutpatientApi, type Encounter as ApiEncounter, type EncounterRequest, type FollowUp as ApiFollowUp,
-  type QueueEntry, type TriageOutcome, type TriageRequest,
+  type QueueEntry, type TriageObservations, type TriageOutcome, type TriageRequest,
 } from './outpatientApi';
 
 export type OutpatientApi = ReturnType<typeof createOutpatientApi>;
@@ -134,10 +134,29 @@ export interface TriageForm {
   priorMedicationDetails?: string;
   painScore: number;
   vitals?: VitalSigns;
+  /** NEWS2 inputs the nurse recorded (ACVPU, supplemental oxygen). Absent = not recorded, never assumed. */
+  observations?: TriageObservationsForm;
+}
+
+export type Consciousness = 'A' | 'C' | 'V' | 'P' | 'U';
+export interface TriageObservationsForm {
+  consciousness?: Consciousness | null;
+  onSupplementalO2?: boolean | null;
+}
+
+/** Only recorded observations are sent; nothing recorded => the block is omitted. */
+export function toApiObservations(o: TriageObservationsForm | undefined): TriageObservations | undefined {
+  if (!o) return undefined;
+  const out: TriageObservations = {};
+  if (o.consciousness) out.consciousness = o.consciousness;
+  if (typeof o.onSupplementalO2 === 'boolean') out.onSupplementalO2 = o.onSupplementalO2;
+  return Object.keys(out).length ? out : undefined;
 }
 
 export function toTriageRequest(f: TriageForm): TriageRequest {
+  const observations = toApiObservations(f.observations);
   return {
+    ...(observations ? { observations } : {}),
     patientId: f.patientId,
     reasonForVisit: f.reasonForVisit,
     symptoms: f.symptoms,
@@ -151,14 +170,22 @@ export function toTriageRequest(f: TriageForm): TriageRequest {
   };
 }
 
+/**
+ * Which server route records the triage: 'clinician' = POST /preconsults (clinician only), 'nursing' = POST /nursing/preconsults
+ * (triage_nurse or clinician; needs the tenant gate consultation_record_controls).
+ */
+export type TriageRoute = 'clinician' | 'nursing';
+
 export interface TriageQueueSource {
   mode: 'offline' | 'api';
   /** API queue (empty while loading); null = the caller uses the offline queue (flag OFF or the read failed). */
   queue: QueueItem[] | null;
+  /** True while the first API read is in flight (the empty queue is not "nobody waiting" yet). */
+  loading: boolean;
   loadError: string | null;
   api: OutpatientApi | null;
-  /** Rejects with the server problem; the caller MUST show it. Acuity and score come back from the server. */
-  recordTriage: (form: TriageForm) => Promise<TriageOutcome>;
+  /** Rejects with the server problem; the caller MUST show it. Acuity, score and NEWS2 come back from the server. */
+  recordTriage: (form: TriageForm, opts?: { route?: TriageRoute }) => Promise<TriageOutcome>;
   reload: () => void;
 }
 
@@ -180,17 +207,19 @@ export function useTriageQueueSource(): TriageQueueSource {
   }, [api, tick]);
 
   const reload = useCallback(() => setTick((n) => n + 1), []);
-  const recordTriage = useCallback(async (form: TriageForm) => {
+  const recordTriage = useCallback(async (form: TriageForm, opts?: { route?: TriageRoute }) => {
     if (!api) throw new Error('The outpatient API is not enabled for this tenant.');
     const input = toTriageRequest(form);
-    const out = await api.recordTriage(input, idem.keyFor(input));
+    const key = idem.keyFor(input);
+    const out = opts?.route === 'nursing' ? await api.recordNursingTriage(input, key) : await api.recordTriage(input, key);
     idem.done();
     setTick((n) => n + 1);
     return out;
   }, [api, idem]);
 
-  const shown = api && !loadError && queue === null ? [] : queue;
-  return { mode: api ? 'api' : 'offline', queue: shown, loadError, api, recordTriage, reload };
+  const loading = !!api && !loadError && queue === null;
+  const shown = loading ? [] : queue;
+  return { mode: api ? 'api' : 'offline', queue: shown, loading, loadError, api, recordTriage, reload };
 }
 
 // ---------- encounter recording ----------
@@ -249,4 +278,52 @@ export function useFollowUpSource(): FollowUpSource {
 
   const shown = api && !loadError && items === null ? [] : items;
   return { mode: api ? 'api' : 'offline', followUps: shown, loadError, api, updateStatus, reload };
+}
+
+// ---------- NEWS2 (Royal College of Physicians, 2017) ----------
+export type News2Parameter = 'respiratoryRate' | 'spO2Percent' | 'supplementalO2' | 'temperatureC' | 'systolicBp' | 'heartRate' | 'consciousness';
+export type News2Risk = 'low' | 'low_medium' | 'medium' | 'high';
+export interface News2Input {
+  respiratoryRate?: number | null;
+  spO2Percent?: number | null;
+  onSupplementalO2?: boolean | null;
+  temperatureC?: number | null;
+  systolicBp?: number | null;
+  heartRate?: number | null;
+  consciousness?: Consciousness | null;
+}
+export interface News2Result {
+  /** Sum of the parameters that were recorded (the full NEWS2 only when `complete`). */
+  score: number;
+  /** All seven parameters recorded: only then is `score` a NEWS2 score and `risk` set. */
+  complete: boolean;
+  missing: News2Parameter[];
+  /** Parameters scoring 3 (a single red score). */
+  redParameters: News2Parameter[];
+  parts: Partial<Record<News2Parameter, number>>;
+  risk: News2Risk | null;
+}
+
+const isNum = (v: number | null | undefined): v is number => typeof v === 'number' && Number.isFinite(v);
+
+/**
+ * NEWS2 with SpO2 scale 1 (RCP 2017 thresholds). Pure: nothing is assumed for a parameter that was not recorded.
+ * Risk: 0-4 low (any single 3 => low-medium), 5-6 medium, 7+ high.
+ */
+export function computeNews2(v: News2Input): News2Result {
+  const parts: Partial<Record<News2Parameter, number>> = {};
+  if (isNum(v.respiratoryRate)) { const r = v.respiratoryRate; parts.respiratoryRate = r <= 8 ? 3 : r <= 11 ? 1 : r <= 20 ? 0 : r <= 24 ? 2 : 3; }
+  if (isNum(v.spO2Percent)) { const s = v.spO2Percent; parts.spO2Percent = s <= 91 ? 3 : s <= 93 ? 2 : s <= 95 ? 1 : 0; }
+  if (typeof v.onSupplementalO2 === 'boolean') parts.supplementalO2 = v.onSupplementalO2 ? 2 : 0;
+  if (isNum(v.temperatureC)) { const t = v.temperatureC; parts.temperatureC = t <= 35.0 ? 3 : t <= 36.0 ? 1 : t <= 38.0 ? 0 : t <= 39.0 ? 1 : 2; }
+  if (isNum(v.systolicBp)) { const b = v.systolicBp; parts.systolicBp = b <= 90 ? 3 : b <= 100 ? 2 : b <= 110 ? 1 : b <= 219 ? 0 : 3; }
+  if (isNum(v.heartRate)) { const h = v.heartRate; parts.heartRate = h <= 40 ? 3 : h <= 50 ? 1 : h <= 90 ? 0 : h <= 110 ? 1 : h <= 130 ? 2 : 3; }
+  if (v.consciousness) parts.consciousness = v.consciousness === 'A' ? 0 : 3;
+  const all: News2Parameter[] = ['respiratoryRate', 'spO2Percent', 'supplementalO2', 'temperatureC', 'systolicBp', 'heartRate', 'consciousness'];
+  const missing = all.filter((k) => parts[k] === undefined);
+  const score = Object.values(parts).reduce<number>((a, b) => a + (b ?? 0), 0);
+  const redParameters = all.filter((k) => parts[k] === 3);
+  const complete = missing.length === 0;
+  const risk: News2Risk | null = !complete ? null : score >= 7 ? 'high' : score >= 5 ? 'medium' : redParameters.length > 0 ? 'low_medium' : 'low';
+  return { score, complete, missing, redParameters, parts, risk };
 }

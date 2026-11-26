@@ -58,6 +58,12 @@ import { AccessAuditLogDashboard } from './components/AccessAuditLogDashboard.ts
 import { RoleGuard } from './navigation/withRoleGuard.tsx';
 import { ApiAuthBanner } from './components/ApiAuthBanner.tsx';
 import { GoLiveDashboard } from './components/GoLiveDashboard.tsx';
+import { EmergencyDepartmentBoard } from './components/EmergencyDepartmentBoard.tsx';
+import { OperatingTheatreBoard } from './components/OperatingTheatreBoard.tsx';
+import { RevenueAnalyticsDashboard } from './components/dashboards/RevenueAnalyticsDashboard.tsx';
+import { ProcurementBiomedHub } from './components/ProcurementBiomedHub.tsx';
+import { ColdChainCalculatorsHub } from './components/ColdChainCalculatorsHub.tsx';
+import { SpringBootOperationsDeck } from './components/SpringBootOperationsDeck.tsx';
 import { QuickViewDrawer, type QuickViewPayload } from './components/ui/QuickViewDrawer.tsx';
 import { DeidExportAdmin } from './components/DeidExportAdmin.tsx';
 import { ResearchOpsPanels } from './components/ResearchOpsPanels.tsx';
@@ -69,6 +75,9 @@ import { SyncReviewQueue } from './components/SyncReviewQueue.tsx';
 import { FacilitySelector } from './components/FacilitySelector.tsx';
 import { MoneyControlsPanel } from './components/MoneyControlsPanel.tsx';
 import { SchedulingDeskPanel } from './components/SchedulingDeskPanel.tsx';
+import { ShiftHandover } from './components/ShiftHandover.tsx';
+import { MedicationRounds } from './components/MedicationRounds.tsx';
+import { MyShifts } from './components/MyShifts.tsx';
 import { OrderingDeskPanel } from './components/OrderingDeskPanel.tsx';
 import { RulePoliciesPanel } from './components/RulePoliciesPanel.tsx';
 import { PayrollRunPanel } from './components/finance/PayrollRunPanel';
@@ -140,6 +149,10 @@ export default function App() {
   const [isEmergencyModalOpen, setIsEmergencyModalOpen] = useState<boolean>(false);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState<boolean>(false);
   const [quickViewItem, setQuickViewItem] = useState<QuickViewPayload | null>(null);
+  // Patient preselected on the triage screen when a nurse starts triage from the triage desk.
+  const [triagePatientId, setTriagePatientId] = useState<string | undefined>(undefined);
+  // Patient whose medication record opens when a nurse clicks "Medication record" on a bed.
+  const [marPatientId, setMarPatientId] = useState<string | undefined>(undefined);
   const [rbacToast, setRbacToast] = useState<string | null>(null);
   const lastNonConsultTab = useRef<string>(home);
 
@@ -407,19 +420,34 @@ export default function App() {
             )}
 
             {currentTab === 'triage' && (
-              <TriageStation
-                key={`triage-${dataVersion}-${language}`}
-                language={language}
-                onSelectPatientForConsult={handleSelectPatientForConsult}
-                onDataMutated={handleDataMutated}
-              />
+              <RoleGuard roles={roles} currentTab={currentTab} requiredTab="triage" onRedirect={handleRoleGuardRedirect} language={language === 'fr' ? 'fr' : 'en'}>
+                <TriageStation
+                  key={`triage-${language}`}
+                  language={language}
+                  initialPatientId={triagePatientId}
+                  onSelectPatientForConsult={handleSelectPatientForConsult}
+                  onDataMutated={handleDataMutated}
+                />
+              </RoleGuard>
+            )}
+
+            {currentTab === 'ed-board' && (
+              <RoleGuard roles={roles} currentTab={currentTab} requiredTab="ed-board" onRedirect={handleRoleGuardRedirect} language={language === 'fr' ? 'fr' : 'en'}>
+                <EmergencyDepartmentBoard key={`ed-board-${dataVersion}-${language}`} language={language === 'fr' ? 'fr' : 'en'} roles={roles} onQuickView={setQuickViewItem} />
+              </RoleGuard>
+            )}
+            {currentTab === 'operating-theatre' && (
+              <RoleGuard roles={roles} currentTab={currentTab} requiredTab="operating-theatre" onRedirect={handleRoleGuardRedirect} language={language === 'fr' ? 'fr' : 'en'}>
+                <OperatingTheatreBoard key={`operating-theatre-${dataVersion}-${language}`} language={language === 'fr' ? 'fr' : 'en'} roles={roles} onQuickView={setQuickViewItem} />
+              </RoleGuard>
             )}
 
             {currentTab === 'consult' && (
               <div
                 role="dialog"
                 aria-modal="true"
-                aria-label="Clinical Consultation Modal"
+                aria-label={language === 'fr' ? 'Consultation médicale' : 'Clinical consultation'}
+                onKeyDown={(e) => { if (e.key === 'Escape') setCurrentTab(lastNonConsultTab.current || home); }}
                 className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-slate-950/40 backdrop-blur-xs overflow-y-auto"
                 onClick={(e) => {
                   if (e.target === e.currentTarget) setCurrentTab(lastNonConsultTab.current || home);
@@ -437,14 +465,14 @@ export default function App() {
                       type="button"
                       onClick={() => setCurrentTab(lastNonConsultTab.current || home)}
                       className="w-8 h-8 inline-flex items-center justify-center rounded-lg text-slate-500 hover:bg-slate-200 hover:text-slate-900 transition-colors cursor-pointer"
-                      aria-label="Close consultation modal"
+                      aria-label={language === 'fr' ? 'Fermer la consultation' : 'Close consultation'}
                     >
                       ✕
                     </button>
                   </div>
                   <div className="flex-1 overflow-y-auto p-4 sm:p-6">
                     <DoctorConsultation
-                      key={`consult-${dataVersion}-${language}`}
+                      key={`consult-${language}`}
                       language={language}
                       selectedPatientId={selectedPatientId}
                       onSelectPatient={setSelectedPatientId}
@@ -480,9 +508,12 @@ export default function App() {
 
             {currentTab === 'ipd' && (
               <InpatientWardManager
-                key={`ipd-${dataVersion}-${language}`}
+                // Not keyed on dataVersion: a saved nursing round must not remount the screen (it closed the rounds dialog and dropped the NEWS2 escalation).
+                key={`ipd-${language}`}
+                onOpenMar={canSeeTab(roles, 'emar') ? (id) => { setMarPatientId(id); setCurrentTab('emar'); } : undefined}
                 language={language}
-                onSelectPatientForConsult={handleSelectPatientForConsult}
+                // A nurse cannot open the consultation: no dead "Consult" button on the bed card.
+                onSelectPatientForConsult={canSeeTab(roles, 'consult') ? handleSelectPatientForConsult : undefined}
                 onDataMutated={handleDataMutated}
               />
             )}
@@ -532,6 +563,11 @@ export default function App() {
                 key={`billing-${dataVersion}-${language}`}
                 language={language}
               />
+            )}
+            {currentTab === 'revenue-analytics' && (
+              <RoleGuard roles={roles} currentTab={currentTab} requiredTab="revenue-analytics" onRedirect={handleRoleGuardRedirect} language={language === 'fr' ? 'fr' : 'en'}>
+                <RevenueAnalyticsDashboard key={`revenue-analytics-${dataVersion}-${language}`} language={language === 'fr' ? 'fr' : 'en'} onNavigate={setCurrentTab} />
+              </RoleGuard>
             )}
 
             {currentTab === 'templates' && (
@@ -604,10 +640,13 @@ export default function App() {
             )}
 
             {currentTab === 'intake' && (
-              <ClinicalIntakeWizard
-                key={`intake-${dataVersion}-${language}`}
-                onDataMutated={handleDataMutated}
-              />
+              <RoleGuard roles={roles} currentTab={currentTab} requiredTab="intake" onRedirect={handleRoleGuardRedirect} language={language === 'fr' ? 'fr' : 'en'}>
+                <ClinicalIntakeWizard
+                  key={`intake-${dataVersion}-${language}`}
+                  language={language}
+                  onDataMutated={handleDataMutated}
+                />
+              </RoleGuard>
             )}
 
             {(currentTab === 'admin-hub' ||
@@ -636,7 +675,7 @@ export default function App() {
               />
             )}
 
-            {DESKS.map((d) => currentTab === `desk-${d}` && <DeskQueue key={`desk-${d}`} desk={d} role={role} roles={roles} language={language === 'fr' ? 'fr' : 'en'} />)}
+            {DESKS.map((d) => currentTab === `desk-${d}` && <DeskQueue key={`desk-${d}`} desk={d} role={role} roles={roles} language={language === 'fr' ? 'fr' : 'en'} onStartTriage={(id) => { setTriagePatientId(id); setCurrentTab('triage'); }} />)}
             {currentTab === 'standards' && <StandardsAssessmentScreen role={role} roles={roles} language={language === 'fr' ? 'fr' : 'en'} />}
             {currentTab.startsWith('reg-') && getRegisterModule(currentTab.slice(4)) && (
               <RegisterModuleScreen key={currentTab} def={getRegisterModule(currentTab.slice(4))!} role={role} roles={roles} language={language === 'fr' ? 'fr' : 'en'} />
@@ -650,6 +689,9 @@ export default function App() {
             {currentTab === 'approvals' && (roles.includes('admin') || roles.includes('saas_admin')) && <Approvals key="approvals" language={language === 'fr' ? 'fr' : 'en'} />}
             {currentTab === 'salaries-setup' && <SalarySetup key="salaries-setup" role={role} roles={roles} language={language === 'fr' ? 'fr' : 'en'} />}
             {currentTab === 'money-controls' && <MoneyControlsPanel key="money-controls" role={role} roles={roles} language={language === 'fr' ? 'fr' : 'en'} />}
+            {currentTab === 'emar' && <MedicationRounds key={`emar-${marPatientId ?? 'all'}`} language={language === 'fr' ? 'fr' : 'en'} roles={roles} patientId={marPatientId} />}
+            {currentTab === 'handover' && <ShiftHandover key="handover" language={language === 'fr' ? 'fr' : 'en'} roles={roles} />}
+            {currentTab === 'my-shifts' && <MyShifts key="my-shifts" language={language === 'fr' ? 'fr' : 'en'} roles={roles} />}
             {currentTab === 'scheduling-desk' && <SchedulingDeskPanel key="scheduling-desk" role={role} roles={roles} language={language === 'fr' ? 'fr' : 'en'} />}
             {currentTab === 'ordering-desk' && <OrderingDeskPanel key="ordering-desk" role={role} roles={roles} language={language === 'fr' ? 'fr' : 'en'} />}
             {currentTab === 'payroll-approval' && <PayrollRunPanel key="payroll-approval" roles={roles} language={language === 'fr' ? 'fr' : 'en'} />}
@@ -662,6 +704,9 @@ export default function App() {
             {currentTab === 'deid-exports' && <><DeidExportAdmin key={`deid-exports-${dataVersion}`} language={language === 'fr' ? 'fr' : 'en'} /><div className="max-w-6xl mx-auto p-4 md:p-6"><ResearchOpsPanels language={language === 'fr' ? 'fr' : 'en'} /></div></>}
             {currentTab === 'data-import' && <DataImportAdmin key={`data-import-${dataVersion}`} language={language === 'fr' ? 'fr' : 'en'} />}
             {currentTab === 'tenant-onboarding' && <TenantOnboardingWizard key={`tenant-onboarding-${dataVersion}`} language={language === 'fr' ? 'fr' : 'en'} />}
+            {currentTab === 'procurement-biomed' && <ProcurementBiomedHub key="procurement-biomed" roles={roles} language={language === 'fr' ? 'fr' : 'en'} />}
+            {currentTab === 'cold-chain-calculators' && <ColdChainCalculatorsHub key="cold-chain-calculators" roles={roles} language={language === 'fr' ? 'fr' : 'en'} />}
+            {currentTab === 'vps-operations' && <SpringBootOperationsDeck key={`vps-operations-${dataVersion}`} language={language === 'fr' ? 'fr' : 'en'} />}
             {currentTab === 'user-memberships' && <UserMembershipsAdmin key={`user-memberships-${dataVersion}`} language={language === 'fr' ? 'fr' : 'en'} />}
             {currentTab === 'sync-review' && <SyncReviewQueue key={`sync-review-${dataVersion}`} language={language === 'fr' ? 'fr' : 'en'} />}
 
@@ -708,12 +753,13 @@ export default function App() {
               <button
                 key={tb.id}
                 data-tab={tb.id}
+                aria-label={language === 'fr' ? tb.fr : tb.en}
                 aria-current={active ? 'page' : undefined}
                 onClick={() => setCurrentTab(tb.id)}
                 className={`flex flex-col items-center justify-center h-full min-h-[44px] cursor-pointer ${active ? 'text-teal-800 font-semibold' : 'text-slate-600 hover:text-slate-900'}`}
               >
                 <Icon className="w-4 h-4" />
-                <span className="text-xs tracking-tight mt-1 truncate max-w-full px-0.5">{language === 'fr' ? tb.fr : tb.en}</span>
+                <span className="text-xs tracking-tight mt-1 truncate max-w-full px-0.5">{language === 'fr' ? (tb.short?.fr ?? tb.fr) : (tb.short?.en ?? tb.en)}</span>
               </button>
             );
           })}

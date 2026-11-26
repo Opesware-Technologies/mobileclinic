@@ -134,7 +134,7 @@ describe('menus', () => {
   });
 
   it('nurse, facility and admin menus are need-first', () => {
-    expect(bottomBarTabs('triage_nurse', ['triage_nurse']).map((t) => t.id)).toEqual(['dash-nurse', 'desk-triage', 'triage', 'intake', 'ipd']);
+    expect(bottomBarTabs('triage_nurse', ['triage_nurse']).map((t) => t.id)).toEqual(['dash-nurse', 'desk-triage', 'triage', 'ipd', 'emar']);
     expect(menuFor('admin', ['admin'])[0].items.slice(0, 2).map((t) => t.id)).toEqual(['dash-admin', 'facility']);
     expect(bottomBarTabs('triage_nurse', ['triage_nurse'], () => false).map((t) => t.id)).not.toContain('desk-triage');
   });

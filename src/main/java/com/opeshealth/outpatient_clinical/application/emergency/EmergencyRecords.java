@@ -25,5 +25,5 @@ public final class EmergencyRecords {
             Set.of("emergency_visit"),
             true, false, false,
             List.of("arrival", "triage", "bay", "treatment", "disposition"), Set.of("discharge", "admit", "theatre", "transfer", "death"),
-            Set.of("admin", "clinician"), Set.of("clinician"), "CREATE_ENCOUNTER");
+            Set.of("admin", "clinician", "triage_nurse"), Set.of("clinician"), "CREATE_ENCOUNTER");   // nurse audit: the triage nurse reads the ED tracking board (list and one visit); create and transition stay clinician
 }

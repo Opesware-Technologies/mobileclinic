@@ -5,6 +5,7 @@
  * Developed by Opes Health Systems
  */
 
+import { isLiveDemoSession, endLiveDemoSession } from '../db/demoMode';
 import React, { createContext, useContext, useState, useEffect, ReactNode } from 'react';
 import { AppRole, UserAccount } from '../types/index.ts';
 import { offlineDb, INITIAL_USERS } from '../db/offlineSqlEngine.ts';
@@ -42,18 +43,14 @@ const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
   const [currentUser, setCurrentUser] = useState<UserAccount | null>(() => {
-    // Check if rememberMe session was active
-    const remembered = offlineDb.getRememberMeUser();
-    if (remembered?.email) {
-      return offlineDb.getCurrentUser();
-    }
-    // Check if there is an active session
+    // With Keycloak sign-in (the live site) the Keycloak session is the ONLY source of the signed-in user: a browser-stored
+    // session is never restored, so a logout can never be undone by a reload.
+    if (getApiAuthMode() === 'keycloak') return null;
+    // Sandbox / offline: restore only a session that was actually stored (never a fallback sample user).
     try {
       const stored = localStorage.getItem('mobileemr_auth_session');
-      if (stored) {
-        return JSON.parse(stored);
-      }
-    } catch (e) {
+      if (stored) return JSON.parse(stored) as UserAccount;
+    } catch {
       // ignore
     }
     return null;
@@ -146,7 +143,8 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     const kc = kcRef.current;
     if (getApiAuthMode() === 'keycloak' && kc) setIdTokenSource(() => kc.getAccessToken());
     else setIdTokenSource(() => firebaseIdTokenOrNull());
-    const baseUrl = apiBaseUrlFromEnv();
+    // A live-site demo session never talks to the server (db/demoMode.ts).
+    const baseUrl = isLiveDemoSession() ? null : apiBaseUrlFromEnv();
     if (baseUrl && identityBridgeModeFromEnv() === 'exchange' && getApiAuthMode() === 'firebase') {
       const bridge = createIdentityBridge({
         baseUrl,
@@ -192,6 +190,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
   };
 
   const logout = () => {
+    if (isLiveDemoSession()) { endLiveDemoSession(); offlineDb.logout(); setCurrentUser(null); window.location.assign('/login'); return; }
     void kcRef.current?.logout();
     offlineDb.logout();
     void loadFirebase()?.then((m) => m.signOutFirebase()).catch(() => {});
