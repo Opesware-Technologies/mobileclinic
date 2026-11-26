@@ -94,7 +94,7 @@ class WorklistTest {
         owner = new JdbcTemplate(pg.getPostgresDatabase());
         DriverManagerDataSource ds = new DriverManagerDataSource(pg.getJdbcUrl("wl_login", "postgres"), "wl_login", "x");
         app = new JdbcTemplate(ds);
-        var tx = new RlsTenantScopedTransactions(new DataSourceTransactionManager(ds), app);
+        tx = new RlsTenantScopedTransactions(new DataSourceTransactionManager(ds), app);
         var flags = new JdbcTenantFeatureFlags(tx, app);
         var idem = new JdbcIdempotencyKeys(app);
         Clock clock = Clock.systemUTC();
@@ -106,7 +106,7 @@ class WorklistTest {
         // quotable lab results: the stand-in source reads the real lab_order row (clinician / triage_nurse may quote)
         QuotedItemSource lab = QuotedItemSource.of("lab_result", "Lab result", "api.diagnostics", (ctx, id) -> {
             if (ctx.roles().stream().noneMatch(Set.of("clinician", "triage_nurse")::contains)) throw new IllegalStateException("role");
-            return new QuotedItemSource.Item(id, "1", PAT, F, "Synthetic FBC", Map.of());
+            return new QuotedItemSource.Item(id, String.valueOf(owner.queryForObject("select version from diagnostics.lab_order where tenant_id = ? and id = ?", Long.class, T, id)), PAT, F, "Synthetic FBC", Map.of());
         }, null);
         MessagingPorts.StaffLookup staff = new MessagingPorts.StaffLookup() {
             public List<MessagingPorts.StaffEntry> search(TenantContext c, String q, String d, String t, int l) { return List.of(); }
@@ -133,6 +133,93 @@ class WorklistTest {
 
     private static TenantContext ctx(String actor, String role) { return new TenantContext(T, Set.of(F), actor, Set.of(role), false); }
     private static String key() { return UUID.randomUUID().toString(); }
+
+    private static RlsTenantScopedTransactions tx;
+
+    private static WorklistItem.Link link(WorklistService.Detail d, LinkType t) { return d.links().stream().filter(l -> l.type() == t).findFirst().orElseThrow(); }
+
+    /** Codex P1: a chat ack of a message that quoted an OLDER order version must not acknowledge the current result. */
+    @Test
+    void chatAckOfAStaleQuotedVersionIsNotAResultAck() {
+        var doc = ctx("dr-8", "clinician");
+        setting(true);
+        String lo = labOrder("dr-8");
+        String msg = urgentMessage(lo, "dr-8");   // quotes order version 1
+        owner.update("update diagnostics.lab_order set version = version + 1 where tenant_id = ? and id = ?", T, lo);   // the result is amended: version 2
+        AckResult r = chat.acknowledgeWithWorklist(doc, msg);
+        // the worklist item exists and links the chat message, but there is NO result acknowledgement (so the unacknowledged-result escalation continues)
+        assertThat(r.worklistItemIds()).hasSize(1);
+        assertThat(practitioner.acknowledgements(doc, lo)).isEmpty();
+        var d = worklist.get(doc, r.worklistItemIds().get(0));
+        assertThat(d.links()).extracting(WorklistItem.Link::type).containsExactly(LinkType.CHAT_MESSAGE);
+        assertThat(AUDIT).noneMatch(a -> a.contains(lo) && a.contains("acknowledged via Health Chat"));
+        // a message quoting the CURRENT version does count, and joins the same item
+        String msg2 = urgentMessage(lo, "dr-8");
+        assertThat(chat.acknowledgeWithWorklist(doc, msg2).worklistItemIds()).containsExactly(r.worklistItemIds().get(0));
+        assertThat(practitioner.acknowledgements(doc, lo)).singleElement().satisfies(a -> assertThat(a.orderVersion()).isEqualTo(2));
+        assertThat(link(worklist.get(doc, r.worklistItemIds().get(0)), LinkType.RESULT_ACK)).isNotNull();
+        // direct calls: an unknown / missing quoted version is never a result ack
+        String lo2 = labOrder("dr-8");
+        assertThat(practitioner.acknowledgeFromChat(doc, lo2, "m", null)).isEmpty();
+        assertThat(practitioner.acknowledgeFromChat(doc, lo2, "m", "7")).isEmpty();
+        assertThat(practitioner.acknowledgeFromChat(doc, lo2, "m", "1")).isPresent();
+    }
+
+    /** Codex P2: the dedupe keeps the higher of the existing and the incoming priority, and never lowers it. */
+    @Test
+    void anExistingOpenItemTakesTheHigherPriority() {
+        var doc = ctx("dr-9", "clinician");
+        setting(true);
+        // routine result-loop item, then an URGENT chat about the same result: the one item becomes high
+        String lo = labOrder("dr-9");
+        practitioner.acknowledge(doc, lo, "1", key(), null);
+        var open = worklist.mine(doc, new WorklistRepository.Filter(Set.of(), null, null, null, null, null), null, 50).items().stream().filter(i -> lo.equals(i.sourceId())).findFirst().orElseThrow();
+        assertThat(open.priority()).isEqualTo(InboxTask.Priority.ROUTINE);
+        String same = chat.acknowledgeWithWorklist(doc, urgentMessage(lo, "dr-9")).worklistItemIds().get(0);
+        assertThat(same).isEqualTo(open.id());
+        assertThat(worklist.get(doc, same).item().priority()).isEqualTo(InboxTask.Priority.HIGH);
+        // a later routine reference never lowers it; a critical one raises it again
+        var up = new WorklistService.Upsert(F, PAT, WorklistItem.SourceType.LAB_RESULT, lo, "1", WorklistItem.Origin.RESULT_LOOP, InboxTask.Priority.ROUTINE, null, null, null, null);
+        assertThat(worklist.upsert(doc, up).priority()).isEqualTo(InboxTask.Priority.HIGH);
+        assertThat(worklist.upsert(doc, new WorklistService.Upsert(F, PAT, WorklistItem.SourceType.LAB_RESULT, lo, "1", WorklistItem.Origin.RESULT_LOOP, InboxTask.Priority.CRITICAL, null, null, null, null))
+                .priority()).isEqualTo(InboxTask.Priority.CRITICAL);
+        assertThat(worklist.upsert(doc, up).id()).isEqualTo(open.id());
+        assertThat(worklist.get(doc, open.id()).item().priority()).isEqualTo(InboxTask.Priority.CRITICAL);
+        assertThat(worklist.upsert(doc, new WorklistService.Upsert(F, PAT, WorklistItem.SourceType.LAB_RESULT, lo, "1", WorklistItem.Origin.RESULT_LOOP, null, null, null, null, null))
+                .priority()).isEqualTo(InboxTask.Priority.CRITICAL);
+    }
+
+    /** Codex P2: a reassignment target must hold a worklist-eligible clinical role at the item's facility; being messageable (a cashier is) is not enough. */
+    @Test
+    void reassignmentTargetsNeedAWorklistRoleAtTheFacility() {
+        var admin = ctx("adm-1", "admin");
+        String[][] staff = {{"e-doc", "dr-20", "Senior Clinician", null, F}, {"e-cash", "cash-20", "Billing & Cashier", null, F}, {"e-hr", "hr-20", "Billing & Cashier", "hr_payroll", F},
+                {"e-nurse", "rn-20", "Ward Matron", null, F}, {"e-lab", "lab-20", "Lab Scientist", null, F}, {"e-far", "dr-21", "Senior Clinician", null, "fac-elsewhere"}};
+        for (String[] e : staff) tx.execute(admin, () -> {
+            app.update("insert into workforce.staff_employee (tenant_id, id, facility_id, employee_number, full_name, role, system_app_role, department, contract_type, onmc_license_number, hire_date,"
+                    + " phone, email, status, annual_leave_days_remaining, created_by_actor, created_at, staff_role_code) values (?,?,?,?,?,?,'clinician','Pharmacy','Permanent (CDI)','L','2020-01-01','p','a@b.cd','active',0,'seed',now(),?)",
+                    T, e[0], e[4], "EMP-" + e[0], "Synthetic " + e[0], e[2], e[3]);
+            return app.update("insert into workforce.employee_login_link (tenant_id, employee_id, subject_id, linked_at, linked_by) values (?,?,?,now(),'seed')", T, e[0], e[1]);
+        });
+        var dir = new com.opeshealth.workforce.application.StaffDirectory(new com.opeshealth.workforce.infrastructure.JdbcStaffDirectoryReads(app));
+        var eligible = com.opeshealth.outpatient_clinical.infrastructure.worklist.WorklistConfig.assignees(dir);
+        var doc = ctx("dr-19", "clinician");
+        java.util.function.Function<String, Boolean> at = actor -> tx.execute(doc, () -> eligible.eligible(doc, actor, F));
+        assertThat(at.apply("dr-20")).isTrue();
+        assertThat(at.apply("rn-20")).isTrue();
+        assertThat(at.apply("lab-20")).isTrue();
+        assertThat(at.apply("cash-20")).isFalse();   // messageable, but cannot open a worklist item
+        assertThat(at.apply("hr-20")).isFalse();
+        assertThat(at.apply("dr-21")).isFalse();     // clinician, but at another facility
+        assertThat(at.apply("nobody")).isFalse();
+        assertThat(tx.execute(doc, () -> dir.messageableSubject(T, "cash-20", Set.of(F), false)).isPresent()).isTrue();   // the old check would have let the cashier through
+        // end to end: a (non-result) item cannot be handed to the cashier, and can be handed to the nurse
+        var svc = new WorklistService(tx, new JdbcWorklistRepository(app), new OutboxOutpatientEvents(app), new JdbcIdempotencyKeys(app), (c, f, a, i, d) -> { }, Clock.systemUTC()).withAssignees(eligible);
+        var item = svc.upsert(doc, new WorklistService.Upsert(F, PAT, WorklistItem.SourceType.TASK, "task-" + UUID.randomUUID(), null, WorklistItem.Origin.CHAT, InboxTask.Priority.ROUTINE, null, null, null, null));
+        assertThat(fail(() -> svc.reassign(doc, item.id(), "cash-20", String.valueOf(item.version()), key()))).isEqualTo(Kind.UNPROCESSABLE);
+        assertThat(svc.reassign(doc, item.id(), "rn-20", String.valueOf(item.version()), key()).assignee()).isEqualTo("rn-20");
+        assertThat(svc.get(ctx("rn-20", "triage_nurse"), item.id()).item().id()).isEqualTo(item.id());
+    }
 
     private static Kind fail(Runnable r) {
         try { r.run(); } catch (Failure f) { return f.kind(); }

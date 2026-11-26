@@ -63,10 +63,14 @@ public class JdbcWorklistRepository implements WorklistRepository {
     }
 
     @Override
-    public void touch(String t, String id, String by, Instant at, String conversationId, String chatMessageId) {
+    public void touch(String t, String id, String by, Instant at, String conversationId, String chatMessageId, Priority priority) {
+        // priority only ever rises: critical > high > routine (Priority is declared most urgent first)
+        String rank = "case %s when 'critical' then 0 when 'high' then 1 else 2 end";
         jdbc.update("update " + T + " set acknowledged_at = coalesce(acknowledged_at, ?), acknowledged_by = coalesce(acknowledged_by, ?),"
-                + " conversation_id = coalesce(conversation_id, ?), chat_message_id = coalesce(chat_message_id, ?), updated_at = ? where tenant_id = ? and id = ?",
-                ts(at), by, conversationId, chatMessageId, ts(at), t, id);
+                + " conversation_id = coalesce(conversation_id, ?), chat_message_id = coalesce(chat_message_id, ?),"
+                + " priority = case when ?::text is not null and " + rank.formatted("?::text") + " < " + rank.formatted("priority") + " then ?::text else priority end,"
+                + " updated_at = ? where tenant_id = ? and id = ?",
+                ts(at), by, conversationId, chatMessageId, priority == null ? null : priority.db(), priority == null ? null : priority.db(), priority == null ? null : priority.db(), ts(at), t, id);
     }
 
     @Override

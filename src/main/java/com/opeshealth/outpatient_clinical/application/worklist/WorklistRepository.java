@@ -16,8 +16,11 @@ public interface WorklistRepository {
     boolean insertIfAbsent(String tenantId, WorklistItem item);
     Optional<WorklistItem> find(String tenantId, String id);
     Optional<WorklistItem> findOpen(String tenantId, String assignee, SourceType sourceType, String sourceId);
-    /** Records the first acknowledgement and the chat context on an existing open item (never overwrites them). */
-    void touch(String tenantId, String id, String acknowledgedBy, Instant at, String conversationId, String chatMessageId);
+    /**
+     * Records the first acknowledgement and the chat context on an existing open item (never overwrites them) and raises its priority to {@code priority} when
+     * that is more urgent than the stored one (never lowers it; null keeps it).
+     */
+    void touch(String tenantId, String id, String acknowledgedBy, Instant at, String conversationId, String chatMessageId, Priority priority);
     /** Optimistic update of status / assignee / progress fields; false when the version moved. Throws DuplicateKeyException when the target already holds the key. */
     boolean update(String tenantId, WorklistItem item, long expectedVersion);
     Page pageMine(String tenantId, String assignee, Filter f, Set<String> facilityScope, String cursor, int limit);

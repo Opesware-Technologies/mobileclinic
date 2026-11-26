@@ -42,7 +42,8 @@ public class WorklistChatBridge {
                 if (st == SourceType.LAB_RESULT && practitioner != null) {
                     var lab = practitioner.labResultContext(ctx, r.id());
                     if (lab.isPresent()) { patient = lab.get()[0]; if (facility == null) facility = lab.get()[1]; }
-                    if (ack.countsAsResultAck()) practitioner.acknowledgeFromChat(ctx, r.id(), ack.messageId());   // entitled clinicians only; no-op otherwise
+                    // entitled clinicians only, and only when the quote is of the CURRENT order version (a stale quote links the item but is no result ack); no-op otherwise
+                    if (ack.countsAsResultAck()) practitioner.acknowledgeFromChat(ctx, r.id(), ack.messageId(), r.version());
                 }
                 if (patient == null) continue;   // nothing to attach the item to
                 ids.add(upsert(worklist, ctx, ack, st, r.id(), r.version(), patient, facility, prio));

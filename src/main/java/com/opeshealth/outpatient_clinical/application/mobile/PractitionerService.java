@@ -283,14 +283,17 @@ public class PractitionerService {
     /**
      * A Health Chat acknowledgement of a message quoting this lab result counts as the result acknowledgement (tenant setting chat_ack_counts_as_result_ack, checked
      * by the caller) when, and only when, the acknowledger could acknowledge it here: clinician role, completed result, ordering / covering / delegate, not already
-     * acknowledged at the current version. Otherwise nothing happens (empty) and the chat acknowledgement still stands. Joins the caller's transaction, so the
+     * acknowledged at the current version, AND the message quoted the result at its CURRENT order version ({@code quotedVersion}, the version-at-quote stored
+     * on the message). A quote of an older version (the result was amended since) or one without a version is never a result acknowledgement: the clinician has
+     * not seen the current result, so the escalation of the current version must continue. Otherwise nothing happens (empty) and the chat acknowledgement still stands. Joins the caller's transaction, so the
      * escalation timer stops atomically with the chat ack.
      */
-    public java.util.Optional<Acknowledgement> acknowledgeFromChat(TenantContext ctx, String labOrderId, String chatMessageId) {
+    public java.util.Optional<Acknowledgement> acknowledgeFromChat(TenantContext ctx, String labOrderId, String chatMessageId, String quotedVersion) {
         if (ctx.roles().stream().noneMatch(ACK_ROLES::contains) || labOrderId == null || labOrderId.isBlank() || labOrderId.length() > 120) return java.util.Optional.empty();
         return tx.execute(ctx, () -> {
             var lo = read.labOrder(ctx.tenantId(), labOrderId).orElse(null);
             if (lo == null || !ctx.canAccessFacility(lo.facilityId()) || !"completed".equals(lo.status())) return java.util.Optional.<Acknowledgement>empty();
+            if (quotedVersion == null || !String.valueOf(lo.version()).equals(quotedVersion.strip())) return java.util.Optional.<Acknowledgement>empty();   // stale or unknown quote
             String actingAs = actingAs(ctx.tenantId(), lo, ctx.actorId(), now());
             if (actingAs == null || read.acknowledged(ctx.tenantId(), lo.id(), lo.version(), ctx.actorId())) return java.util.Optional.<Acknowledgement>empty();
             var a = new Acknowledgement(UUID.randomUUID().toString(), lo.id(), lo.version(), lo.facilityId(), lo.patientId(), ctx.actorId(), now(), null, actingAs);

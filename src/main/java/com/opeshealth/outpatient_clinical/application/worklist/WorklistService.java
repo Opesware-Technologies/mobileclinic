@@ -43,7 +43,10 @@ public class WorklistService {
                          String conversationId, String chatMessageId, LinkType linkType, String linkRef) {}
     public record Detail(WorklistItem item, List<Link> links) {}
 
-    /** Whether {@code actor} is active clinical staff the caller may hand work to at {@code facilityId} (workforce directory). Fails closed when not wired. */
+    /**
+     * Whether {@code actor} is active staff holding a worklist role ({@link #ROLES}) at {@code facilityId}, so the item stays visible and actionable after the
+     * handover (workforce directory). Fails closed when not wired.
+     */
     @FunctionalInterface public interface Assignees { boolean eligible(TenantContext ctx, String actor, String facilityId); }
     /** Whether {@code actor} may acknowledge lab result {@code labOrderId} (ordering / covering / delegate, PractitionerService rules). */
     @FunctionalInterface public interface ResultEntitlement { boolean entitled(TenantContext ctx, String labOrderId, String actor); }
@@ -81,7 +84,8 @@ public class WorklistService {
 
     /**
      * Upserts the acknowledger's OPEN item for the source (dedupe) and adds the link. Joins the caller's transaction. The item is the caller's own
-     * (assignee = verified actor); acknowledged_at/by is set once.
+     * (assignee = verified actor); acknowledged_at/by is set once. An existing open item keeps the HIGHER of its own and the incoming priority (a routine
+     * item later referenced by a STAT chat or a critical result becomes critical; it is never lowered).
      */
     public WorklistItem upsert(TenantContext ctx, Upsert u) {
         Objects.requireNonNull(u.sourceType()); Objects.requireNonNull(u.sourceId()); Objects.requireNonNull(u.patientId());
@@ -92,7 +96,7 @@ public class WorklistService {
             WorklistItem item;
             if (open.isPresent()) {
                 item = open.get();
-                repo.touch(ctx.tenantId(), item.id(), actor, at, u.conversationId(), u.chatMessageId());
+                repo.touch(ctx.tenantId(), item.id(), actor, at, u.conversationId(), u.chatMessageId(), u.priority());   // an existing item takes the higher of the two priorities
             } else {
                 String[] text = SUMMARY.get(u.sourceType());
                 TaskType type = u.sourceType() == SourceType.LAB_RESULT || u.sourceType() == SourceType.IMAGING_RESULT ? TaskType.RESULT_SIGN_OFF : TaskType.FOLLOW_UP;
@@ -104,6 +108,7 @@ public class WorklistService {
                     publish(ctx, item, "created");
                 } else {
                     item = repo.findOpen(ctx.tenantId(), actor, u.sourceType(), u.sourceId()).orElseThrow(() -> new Failure(Kind.STATE_CONFLICT, "worklist item changed concurrently"));
+                    repo.touch(ctx.tenantId(), item.id(), actor, at, u.conversationId(), u.chatMessageId(), u.priority());   // lost the insert race: same merge as above
                 }
             }
             if (u.linkType() != null && u.linkRef() != null) repo.link(ctx.tenantId(), item.id(), u.linkType(), u.linkRef(), actor, at);
