@@ -27,6 +27,14 @@ function ss(): Storage | null { try { return window.sessionStorage; } catch { re
 export function liveDemoLoginsEnabled(): boolean {
   try { return (import.meta as { env?: Record<string, string | undefined> }).env?.VITE_DEMO_LOGINS === 'true'; } catch { return false; }
 }
+/** Server test accounts behind the live role buttons: username = prefix + role with '_' as '.', e.g. test.triage.nurse. Roles without one stay sandbox. */
+const SERVER_TEST_ROLES = new Set(['admin', 'clinician', 'triage_nurse', 'pharmacist', 'lab_technician', 'radiographer', 'cashier', 'accountant', 'hr_payroll']);
+export function liveDemoAccountFor(role: string): string | null {
+  let prefix: string | undefined;
+  try { prefix = (import.meta as { env?: Record<string, string | undefined> }).env?.VITE_DEMO_ACCOUNT_PREFIX?.trim(); } catch { prefix = undefined; }
+  if (!prefix || !SERVER_TEST_ROLES.has(role)) return null;
+  return prefix + role.replace(/_/g, '.');
+}
 export function isLiveDemoSession(): boolean { try { return ss()?.getItem(LIVE_DEMO_KEY) === '1'; } catch { return false; } }
 /** Marks this tab as a demo session, remembers which demo entry to open, and reloads into the sandbox. */
 export function beginLiveDemoSession(entryKey: string, path: string): void {

@@ -45,7 +45,7 @@ import { keycloakConfigFromEnv } from '../../api/keycloakAuth';
 import { firebaseEnabled } from '../../lib/firebaseConfig';
 import { translations } from '../../i18n/translations';
 import { useAuth } from '../../context/AuthContext';
-import { isDemoSeedEnabled, liveDemoLoginsEnabled, isLiveDemoSession, beginLiveDemoSession, takePendingDemoEntry } from '../../db/demoMode';
+import { liveDemoAccountFor, isDemoSeedEnabled, liveDemoLoginsEnabled, isLiveDemoSession, beginLiveDemoSession, takePendingDemoEntry } from '../../db/demoMode';
 import {
   BRAND_EMBLEM_WHITE,
   BRAND_LOGO_HORIZONTAL,
@@ -293,7 +293,11 @@ export const LoginPage: React.FC<LoginPageProps> = ({
   const demoKey = (entry: DemoRoleEntry) => `${entry.role}|${entry.facilityType ?? ''}|${entry.name}`;
   const enterDemo = (entry: DemoRoleEntry) => {
     if (!demoOn) return;
-    // Live site: switch this tab into the offline demo sandbox first (reload), then open the chosen role.
+    // Live site with server test accounts (VITE_DEMO_ACCOUNT_PREFIX, e.g. "test."): the role button signs in to that role's REAL
+    // test account on the server (Keycloak, username prefilled; the password is typed on the secure page), so the live data is used.
+    const serverAccount = liveDemoAccountFor(entry.role);
+    if (kcOn && serverAccount) { setErrorMsg(null); void loginWithKeycloak(serverAccount); return; }
+    // Otherwise: switch this tab into the offline demo sandbox first (reload), then open the chosen role.
     if (liveDemoLoginsEnabled() && !isLiveDemoSession()) { beginLiveDemoSession(demoKey(entry), window.location.pathname); return; }
     const user = buildDemoAccount(entry);
     updateCurrentUser(user);
