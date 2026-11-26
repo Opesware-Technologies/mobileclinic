@@ -11,7 +11,7 @@ Each row is asserted over real HTTP (real security chain, PostgreSQL as the NOBY
 5. an API key scoped to every product except the row's product: refused by the key gateway (403, scope detail); `platform` and unmapped routes refused even for a key scoped to every grantable product
 6. each Allowed role is not refused (never 401/403)
 
-Roles tested: saas_admin, research_officer, admin, clinician, patient, fhir_partner, platform_admin, triage_nurse, pharmacist, cashier, lab_technician, radiographer, hr_payroll, accountant.
+Roles tested: saas_admin, research_officer, admin, clinician, patient, fhir_partner, platform_admin, triage_nurse, pharmacist, cashier, lab_technician, radiographer, hr_payroll, accountant, pharmacy_assistant.
 
 | Operation | Product | Flag | Allowed roles | API key | Note |
 |---|---|---|---|---|---|
@@ -1081,7 +1081,7 @@ Roles tested: saas_admin, research_officer, admin, clinician, patient, fhir_part
 | `GET /api/v1/platform/api-clients/{id}/keys` | platform | api.keys | admin | never |  |
 | `POST /api/v1/platform/api-clients/{id}/keys` | platform | api.keys | admin | never |  |
 | `POST /api/v1/platform/api-clients/{id}/revoke` | platform | api.keys | admin | never |  |
-| `GET /api/v1/platform/api-flags` | platform | - | saas_admin, research_officer, admin, clinician, patient, fhir_partner, platform_admin, triage_nurse, pharmacist, cashier, lab_technician, radiographer, hr_payroll, accountant | never | the caller's own tenant's module switches, so any client knows which modules to call |
+| `GET /api/v1/platform/api-flags` | platform | - | saas_admin, research_officer, admin, clinician, patient, fhir_partner, platform_admin, triage_nurse, pharmacist, cashier, lab_technician, radiographer, hr_payroll, accountant, pharmacy_assistant | never | the caller's own tenant's module switches, so any client knows which modules to call |
 | `POST /api/v1/platform/api-keys/{id}/revoke` | platform | api.keys | admin | never |  |
 | `POST /api/v1/platform/api-keys/{id}/rotate` | platform | api.keys | admin | never |  |
 | `GET /api/v1/platform/api-usage` | platform | api.keys | admin | never |  |
@@ -1143,8 +1143,10 @@ Roles tested: saas_admin, research_officer, admin, clinician, patient, fhir_part
 | `GET /api/v1/platform/control-plane/tenants/{id}/usage` | platform | api.platform_admin | platform_admin | never |  |
 | `GET /api/v1/platform/control-plane/trial-campaigns` | platform | api.platform_admin | platform_admin | never |  |
 | `POST /api/v1/platform/control-plane/trial-campaigns` | platform | api.platform_admin | platform_admin | never |  |
-| `GET /api/v1/platform/identity/me` | platform | - | saas_admin, research_officer, admin, clinician, patient, fhir_partner, platform_admin, triage_nurse, pharmacist, cashier, lab_technician, radiographer, hr_payroll, accountant | never | who the server says the caller is; any authenticated caller (the SPA's source for tenant, facilities and permissions) |
-| `POST /api/v1/platform/identity/token-exchange` | platform | - | saas_admin, research_officer, admin, clinician, patient, fhir_partner, platform_admin, triage_nurse, pharmacist, cashier, lab_technician, radiographer, hr_payroll, accountant | never | firebase mode with opes.security.identity.exchange.enabled only: then it is the one public route (it validates the presented identity token itself and answers a short bearer); in this keycloak-mode run it is not mapped and is 401 without credentials |
+| `GET /api/v1/platform/facilities/{id}/services` | platform | - | admin | never |  |
+| `PUT /api/v1/platform/facilities/{id}/services` | platform | - | admin | never |  |
+| `GET /api/v1/platform/identity/me` | platform | - | saas_admin, research_officer, admin, clinician, patient, fhir_partner, platform_admin, triage_nurse, pharmacist, cashier, lab_technician, radiographer, hr_payroll, accountant, pharmacy_assistant | never | who the server says the caller is; any authenticated caller (the SPA's source for tenant, facilities and permissions) |
+| `POST /api/v1/platform/identity/token-exchange` | platform | - | saas_admin, research_officer, admin, clinician, patient, fhir_partner, platform_admin, triage_nurse, pharmacist, cashier, lab_technician, radiographer, hr_payroll, accountant, pharmacy_assistant | never | firebase mode with opes.security.identity.exchange.enabled only: then it is the one public route (it validates the presented identity token itself and answers a short bearer); in this keycloak-mode run it is not mapped and is 401 without credentials |
 | `GET /api/v1/platform/my-facilities` | (none) | api.mobile_practitioner | accountant, admin, cashier, clinician, hr_payroll, lab_technician, pharmacist, platform_admin, radiographer, research_officer, saas_admin, triage_nurse | never |  |
 | `GET /api/v1/platform/my-notifications` | (none) | api.mobile_practitioner | accountant, admin, cashier, clinician, hr_payroll, lab_technician, pharmacist, platform_admin, radiographer, research_officer, saas_admin, triage_nurse | never |  |
 | `POST /api/v1/platform/my-notifications/{id}/read` | (none) | api.mobile_practitioner | accountant, admin, cashier, clinician, hr_payroll, lab_technician, pharmacist, platform_admin, radiographer, research_officer, saas_admin, triage_nurse | never |  |
@@ -1201,12 +1203,13 @@ Roles tested: saas_admin, research_officer, admin, clinician, patient, fhir_part
 | `GET /api/v1/platform/webhooks/deliveries` | platform | api.webhooks | admin | never |  |
 | `GET /api/v1/platform/webhooks/deliveries/{id}` | platform | api.webhooks | admin | never |  |
 | `POST /api/v1/platform/webhooks/deliveries/{id}/redeliver` | platform | api.webhooks | admin | never |  |
-| `GET /api/v1/platform/webhooks/event-types` | platform | api.webhooks | saas_admin, research_officer, admin, clinician, patient, fhir_partner, platform_admin, triage_nurse, pharmacist, cashier, lab_technician, radiographer, hr_payroll, accountant | never | static catalogue of event names (no tenant data); the subscription routes themselves are admin only |
+| `GET /api/v1/platform/webhooks/event-types` | platform | api.webhooks | saas_admin, research_officer, admin, clinician, patient, fhir_partner, platform_admin, triage_nurse, pharmacist, cashier, lab_technician, radiographer, hr_payroll, accountant, pharmacy_assistant | never | static catalogue of event names (no tenant data); the subscription routes themselves are admin only |
 | `GET /api/v1/platform/webhooks/subscriptions` | platform | api.webhooks | admin | never |  |
 | `POST /api/v1/platform/webhooks/subscriptions` | platform | api.webhooks | admin | never |  |
 | `GET /api/v1/platform/webhooks/subscriptions/{id}` | platform | api.webhooks | admin | never |  |
 | `PUT /api/v1/platform/webhooks/subscriptions/{id}` | platform | api.webhooks | admin | never |  |
 | `POST /api/v1/platform/webhooks/subscriptions/{id}/rotate-secret` | platform | api.webhooks | admin | never |  |
+| `GET /api/v1/platform/workspace` | platform | - | saas_admin, research_officer, admin, clinician, triage_nurse, pharmacist, cashier, lab_technician, radiographer, hr_payroll, accountant, pharmacy_assistant | never |  |
 | `GET /api/v1/policy-control/policy-documents` | platform-governance | api.committees_policies | admin, clinician, triage_nurse, pharmacist, cashier, lab_technician, radiographer | scope platform-governance:read |  |
 | `POST /api/v1/policy-control/policy-documents` | platform-governance | api.committees_policies | admin | scope platform-governance:write |  |
 | `GET /api/v1/policy-control/policy-documents/review-due` | platform-governance | api.committees_policies | admin | scope platform-governance:read |  |
@@ -1779,17 +1782,18 @@ Roles tested: saas_admin, research_officer, admin, clinician, patient, fhir_part
 
 ## Operations reachable per role
 
-- saas_admin: 487 of 1761
-- research_officer: 42 of 1761
-- admin: 1539 of 1761
-- clinician: 1161 of 1761
-- patient: 47 of 1761
-- fhir_partner: 13 of 1761
-- platform_admin: 84 of 1761
-- triage_nurse: 199 of 1761
-- pharmacist: 135 of 1761
-- cashier: 107 of 1761
-- lab_technician: 114 of 1761
-- radiographer: 99 of 1761
-- hr_payroll: 108 of 1761
-- accountant: 65 of 1761
+- saas_admin: 488 of 1764
+- research_officer: 43 of 1764
+- admin: 1542 of 1764
+- clinician: 1162 of 1764
+- patient: 47 of 1764
+- fhir_partner: 13 of 1764
+- platform_admin: 84 of 1764
+- triage_nurse: 200 of 1764
+- pharmacist: 136 of 1764
+- cashier: 108 of 1764
+- lab_technician: 115 of 1764
+- radiographer: 100 of 1764
+- hr_payroll: 109 of 1764
+- accountant: 66 of 1764
+- pharmacy_assistant: 5 of 1764
