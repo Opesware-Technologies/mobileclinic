@@ -34,6 +34,7 @@ import { usePatientPickerSource, searchPatientList } from '../api/patientDataSou
 import { usePharmacyStockSource } from '../api/pharmacyStockSource';
 import { offlineDb } from '../db/offlineSqlEngine.ts';
 import { Dialog } from './ui/dialog.tsx';
+import { useOptionalAuth } from '../context/AuthContext';
 
 interface MinistryExportHubProps {
   language: Language;
@@ -42,6 +43,10 @@ interface MinistryExportHubProps {
 type ExportDataset = 'patient_summary' | 'triage_reports' | 'encounter_slips' | 'dhis2_payload';
 
 export const MinistryExportHub: React.FC<MinistryExportHubProps> = ({ language }) => {
+  // The report is signed by the signed-in user; the licence number is only printed when the account has one.
+  const currentUser = useOptionalAuth()?.currentUser;
+  const signerName = currentUser?.fullName ?? '';
+  const signerLicence = (currentUser as { licenceNumber?: string } | null)?.licenceNumber ?? '';
   const [selectedDataset, setSelectedDataset] = useState<ExportDataset>('patient_summary');
   const [selectedRegion, setSelectedRegion] = useState<string>('all');
   const [showPrintModal, setShowPrintModal] = useState<boolean>(false);
@@ -230,7 +235,7 @@ export const MinistryExportHub: React.FC<MinistryExportHubProps> = ({ language }
         escapeCsv(enc.patientName),
         escapeCsv(pat?.village || 'N/A'),
         escapeCsv(enc.clinicianName),
-        escapeCsv('CM-ONMC-4821'),
+        escapeCsv(signerLicence),
         escapeCsv(enc.chiefComplaint),
         escapeCsv(enc.primaryDiagnosis),
         escapeCsv(enc.secondaryDiagnosis || ''),
@@ -684,10 +689,10 @@ export const MinistryExportHub: React.FC<MinistryExportHubProps> = ({ language }
               <div className="pt-6 border-t border-slate-900 font-sans text-xs grid grid-cols-2 gap-8">
                 <div>
                   <span className="font-bold text-xs block">
-                    Visa du Médecin Chef de Mission (Unité Mobile #04):
+                    Visa du Médecin Chef:
                   </span>
                   <div className="mt-2 text-slate-600 font-mono text-xs">
-                    Dr. Kwame Mensah, MD (Matricule ONMC #CM-ONMC-4821)
+                    {signerName || '—'}{signerLicence ? ` (Matricule ONMC #${signerLicence})` : ''}
                   </div>
                   <div className="mt-2 w-36 h-12 border border-dashed border-slate-400 rounded flex items-center justify-center text-xs text-slate-400">
                     [Signature & Cachet]

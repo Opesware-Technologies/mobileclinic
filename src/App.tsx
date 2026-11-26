@@ -128,7 +128,19 @@ export default function App() {
   const { currentUser, isAuthenticated, role, roles, logout, switchRole } = useAuth();
   // The account's facility type limits its screens (pharmacy, imaging centre, laboratory); set before anything reads canSeeTab.
   setActiveFacilityType(isAuthenticated ? currentUser?.facilityType : undefined);
-  const [language, setLanguage] = useState<Language>('en');
+  // The chosen language survives a reload (a French-speaking hospital should not re-pick French after each refresh).
+  const [language, setLanguageState] = useState<Language>(() => {
+    try {
+      const saved = localStorage.getItem('mobileemr_language');
+      return saved && saved in translations ? (saved as Language) : 'en';
+    } catch {
+      return 'en';
+    }
+  });
+  const setLanguage = (l: Language) => {
+    setLanguageState(l);
+    try { localStorage.setItem('mobileemr_language', l); } catch { /* storage blocked: keep it for this session only */ }
+  };
   // The screen lives in the URL path (/<screen>): deep links, back/forward and refresh keep it. Every navigation,
   // including onSelectTab / onNavigateTab calls from inside screens, goes through the same canSeeTab guard at render time.
   const { tab: hashTab, navigate: setCurrentTab, replace: replaceTab } = usePathTab();
