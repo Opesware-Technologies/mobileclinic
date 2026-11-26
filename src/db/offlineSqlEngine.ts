@@ -146,6 +146,7 @@ import {
   INITIAL_TARIFF_PRICES as DEMO_TARIFF_PRICES,
   INITIAL_ACCOUNTING_JOURNAL as DEMO_ACCOUNTING_JOURNAL,
   INITIAL_RBAC_ROLES,
+  rbacSeedRoles,
   RbacRoleMatrixItem,
 } from './enterpriseFacilityData.ts';
 import { INITIAL_TENANT_HOSPITALS, INITIAL_GLOBAL_AUDIT_LOGS } from './tenantHospitalData.ts';
@@ -2079,7 +2080,7 @@ class OfflineSqlEngine {
     if (target.role === 'saas_admin' || target.role === 'admin') {
       return true;
     }
-    const rbacMatrix = this.state.rbacRoles || INITIAL_RBAC_ROLES;
+    const rbacMatrix = this.state.rbacRoles || rbacSeedRoles();
     const roleMap: Record<string, string> = {
       saas_admin: 'super_admin',
       admin: 'facility_director',
@@ -4229,13 +4230,10 @@ class OfflineSqlEngine {
   // --- Role-Based Access Control (RBAC) ---
   public getRbacRoleMatrix(): RbacRoleMatrixItem[] {
     if (!this.state.rbacRoles || this.state.rbacRoles.length === 0) {
-      this.state.rbacRoles = INITIAL_RBAC_ROLES.map((r) => ({
-        ...r,
-        permissions: r.permissions.map((p) => ({ ...p })),
-      }));
+      this.state.rbacRoles = rbacSeedRoles();
       return this.state.rbacRoles;
     }
-    for (const seed of INITIAL_RBAC_ROLES) {
+    for (const seed of rbacSeedRoles()) {
       const existing = this.state.rbacRoles.find((r) => r.roleKey === seed.roleKey);
       if (!existing) {
         this.state.rbacRoles.push({ ...seed, permissions: seed.permissions.map((p) => ({ ...p })) });

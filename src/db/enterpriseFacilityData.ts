@@ -333,6 +333,28 @@ export interface RbacRoleMatrixItem {
   permissions: Array<{ code: string; label: string; allowed: boolean }>;
 }
 
+/**
+ * Browser-only action permissions layered onto the role matrix (not part of the server role catalogue, which
+ * RoleCatalogueTest compares with INITIAL_RBAC_ROLES below, so they live outside that block).
+ */
+const PRINT_LABEL = 'Print Clinical & Encounter Summaries';
+export const CLIENT_ONLY_RBAC_PERMISSIONS: Record<string, RbacRoleMatrixItem['permissions']> = {
+  super_admin: [{ code: 'can_print', label: PRINT_LABEL, allowed: true }],
+  facility_director: [{ code: 'can_print', label: PRINT_LABEL, allowed: true }],
+  senior_doctor: [{ code: 'can_print', label: PRINT_LABEL, allowed: true }],
+  triage_nurse: [{ code: 'can_print', label: PRINT_LABEL, allowed: true }],
+  pharmacist: [{ code: 'can_print', label: PRINT_LABEL, allowed: true }],
+  cashier: [{ code: 'can_print', label: PRINT_LABEL, allowed: false }],
+};
+
+/** The role matrix seed as the browser uses it: the server catalogue plus the browser-only permissions. */
+export function rbacSeedRoles(): RbacRoleMatrixItem[] {
+  return INITIAL_RBAC_ROLES.map((r) => ({
+    ...r,
+    permissions: [...r.permissions, ...(CLIENT_ONLY_RBAC_PERMISSIONS[r.roleKey] ?? [])].map((x) => ({ ...x })),
+  }));
+}
+
 export const INITIAL_RBAC_ROLES: RbacRoleMatrixItem[] = [
   {
     roleKey: 'super_admin',
@@ -347,7 +369,6 @@ export const INITIAL_RBAC_ROLES: RbacRoleMatrixItem[] = [
       { code: 'clinical_consult', label: 'Conduct Clinical Consultations', allowed: true },
       { code: 'dispense_pharmacy', label: 'Authorize & Dispense Pharmaceuticals', allowed: true },
       { code: 'CLINICAL_PHI_EXPORT', label: 'Access & Export Raw Identified Clinical PHI', allowed: true },
-      { code: 'can_print', label: 'Print Clinical & Encounter Summaries', allowed: true },
     ],
   },
   {
@@ -363,7 +384,6 @@ export const INITIAL_RBAC_ROLES: RbacRoleMatrixItem[] = [
       { code: 'clinical_consult', label: 'Conduct Clinical Consultations', allowed: true },
       { code: 'dispense_pharmacy', label: 'Authorize & Dispense Pharmaceuticals', allowed: false },
       { code: 'CLINICAL_PHI_EXPORT', label: 'Access & Export Raw Identified Clinical PHI', allowed: true },
-      { code: 'can_print', label: 'Print Clinical & Encounter Summaries', allowed: true },
     ],
   },
   {
@@ -379,7 +399,6 @@ export const INITIAL_RBAC_ROLES: RbacRoleMatrixItem[] = [
       { code: 'clinical_consult', label: 'Conduct Clinical Consultations', allowed: true },
       { code: 'dispense_pharmacy', label: 'Authorize & Dispense Pharmaceuticals', allowed: false },
       { code: 'CLINICAL_PHI_EXPORT', label: 'Access & Export Raw Identified Clinical PHI', allowed: false },
-      { code: 'can_print', label: 'Print Clinical & Encounter Summaries', allowed: true },
     ],
   },
   {
@@ -395,7 +414,6 @@ export const INITIAL_RBAC_ROLES: RbacRoleMatrixItem[] = [
       { code: 'clinical_consult', label: 'Conduct Clinical Consultations', allowed: false },
       { code: 'dispense_pharmacy', label: 'Authorize & Dispense Pharmaceuticals', allowed: false },
       { code: 'CLINICAL_PHI_EXPORT', label: 'Access & Export Raw Identified Clinical PHI', allowed: false },
-      { code: 'can_print', label: 'Print Clinical & Encounter Summaries', allowed: true },
     ],
   },
   {
@@ -411,7 +429,6 @@ export const INITIAL_RBAC_ROLES: RbacRoleMatrixItem[] = [
       { code: 'clinical_consult', label: 'Conduct Clinical Consultations', allowed: false },
       { code: 'dispense_pharmacy', label: 'Authorize & Dispense Pharmaceuticals', allowed: true },
       { code: 'CLINICAL_PHI_EXPORT', label: 'Access & Export Raw Identified Clinical PHI', allowed: false },
-      { code: 'can_print', label: 'Print Clinical & Encounter Summaries', allowed: true },
     ],
   },
   {
@@ -427,7 +444,6 @@ export const INITIAL_RBAC_ROLES: RbacRoleMatrixItem[] = [
       { code: 'clinical_consult', label: 'Conduct Clinical Consultations', allowed: false },
       { code: 'dispense_pharmacy', label: 'Authorize & Dispense Pharmaceuticals', allowed: false },
       { code: 'CLINICAL_PHI_EXPORT', label: 'Access & Export Raw Identified Clinical PHI', allowed: false },
-      { code: 'can_print', label: 'Print Clinical & Encounter Summaries', allowed: false },
     ],
   },
 ];
