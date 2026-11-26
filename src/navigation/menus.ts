@@ -57,16 +57,17 @@ export const LANDING_TAB: Record<AppRole, string> = {
 export const ROLE_MENUS: Record<AppRole, MenuSection[]> = {
   clinician: [
     { section: 'today', tabs: ['dash-clinician', 'desk-doctor', 'consult', 'ordering-desk', 'lab', 'radiology', 'facility'] },
-    { section: 'care', tabs: ['directory', 'triage', 'intake', 'followups', 'scheduling-desk', 'telehealth', 'ipd', 'clinics', 'standards'] },
+    { section: 'care', tabs: ['ed-board', 'operating-theatre', 'directory', 'triage', 'intake', 'followups', 'scheduling-desk', 'telehealth', 'ipd', 'clinics', 'standards', 'cold-chain-calculators'] },
     { section: 'pharmacy', tabs: ['pharmacy'] },
     { section: 'records', tabs: ['templates', 'reports', 'alerts', 'comm', 'deid-exports', 'scheduling', 'approvals', 'rule-policies'] },
   ],
   triage_nurse: [
     { section: 'today', tabs: ['dash-nurse', 'desk-triage', 'triage', 'intake', 'ipd'] },
-    { section: 'care', tabs: ['scheduling-desk', 'desk-admission', 'facility', 'standards'] },
+    { section: 'care', tabs: ['ed-board', 'scheduling-desk', 'desk-admission', 'facility', 'standards', 'cold-chain-calculators'] },
   ],
   pharmacist: [
     { section: 'today', tabs: ['dash-pharmacist', 'desk-pharmacy', 'pharmacy', 'ordering-desk'] },
+    { section: 'pharmacy', tabs: ['procurement-biomed', 'cold-chain-calculators'] },
   ],
   lab_technician: [
     { section: 'today', tabs: ['dash-lab', 'desk-lab', 'lab'] },
@@ -79,7 +80,7 @@ export const ROLE_MENUS: Record<AppRole, MenuSection[]> = {
     { section: 'finance', tabs: ['insurance', 'money-controls'] },
   ],
   accountant: [
-    { section: 'today', tabs: ['dash-accountant', 'billing', 'pricing-ledger', 'insurance'] },
+    { section: 'today', tabs: ['dash-accountant', 'billing', 'pricing-ledger', 'insurance', 'revenue-analytics'] },
     { section: 'finance', tabs: ['money-controls', 'payroll-approval'] },
   ],
   hr_payroll: [
@@ -96,8 +97,8 @@ export const ROLE_MENUS: Record<AppRole, MenuSection[]> = {
   ],
   admin: [
     { section: 'today', tabs: ['dash-admin', 'facility', 'approvals', 'reports', 'alerts'] },
-    { section: 'clinical', tabs: ['directory', 'ipd', 'lab', 'pharmacy', 'scheduling', 'scheduling-desk', 'templates', 'rule-policies'] },
-    { section: 'finance', tabs: ['billing', 'insurance', 'money-controls', 'prices-setup', 'facility-offer', 'catalogue', 'pricing-ledger', 'desk-cashier'] },
+    { section: 'clinical', tabs: ['ed-board', 'operating-theatre', 'directory', 'ipd', 'lab', 'pharmacy', 'scheduling', 'scheduling-desk', 'templates', 'rule-policies', 'procurement-biomed', 'cold-chain-calculators'] },
+    { section: 'finance', tabs: ['billing', 'revenue-analytics', 'insurance', 'money-controls', 'prices-setup', 'facility-offer', 'catalogue', 'pricing-ledger', 'desk-cashier'] },
     { section: 'people', tabs: ['hr-management', 'payroll', 'payroll-approval', 'salaries-setup', 'user-memberships', 'rbac', 'access-audit-log'] },
     { section: 'platform', tabs: ['admin-hub', 'facility-settings', 'system', 'go-live', 'api-access', 'gateway', 'data-import', 'sync', 'sync-review', 'deid-exports', 'pharmacy-data-engine'] },
   ],
@@ -106,13 +107,13 @@ export const ROLE_MENUS: Record<AppRole, MenuSection[]> = {
     { section: 'today', tabs: ['platform-admin'] },
     { section: 'customers', tabs: ['platform-hospitals', 'tenant-onboarding'] },
     { section: 'revenue', tabs: ['platform-subscriptions', 'platform-pricing'] },
-    { section: 'operations', tabs: ['platform-features', 'platform-activity', 'platform-audit', 'access-audit-log', 'system', 'gateway', 'deid-exports', 'pharmacy-data-engine', 'rule-policies', 'approvals'] },
+    { section: 'operations', tabs: ['platform-features', 'platform-activity', 'platform-audit', 'access-audit-log', 'system', 'gateway', 'deid-exports', 'pharmacy-data-engine', 'rule-policies', 'approvals', 'vps-operations'] },
   ],
   platform_admin: [
     { section: 'today', tabs: ['platform-admin'] },
     { section: 'customers', tabs: ['platform-hospitals', 'tenant-onboarding', 'master-catalogue'] },
     { section: 'revenue', tabs: ['platform-subscriptions', 'platform-pricing'] },
-    { section: 'operations', tabs: ['platform-features', 'platform-activity', 'platform-audit', 'access-audit-log', 'rule-policies', 'go-live'] },
+    { section: 'operations', tabs: ['platform-features', 'platform-activity', 'platform-audit', 'access-audit-log', 'rule-policies', 'go-live', 'vps-operations'] },
   ],
 };
 
@@ -184,7 +185,7 @@ const SYSTEM_GROUP_DEFS: ReadonlyArray<{
     id: 'infrastructure',
     en: 'Infrastructure & Sync',
     fr: 'Infrastructure et synchronisation',
-    tabs: ['system', 'go-live', 'api-access', 'gateway', 'sync', 'sync-review', 'data-import'],
+    tabs: ['system', 'go-live', 'api-access', 'gateway', 'sync', 'sync-review', 'data-import', 'vps-operations'],
   },
   {
     id: 'operations',

@@ -155,6 +155,11 @@ export const PublicShell: React.FC<PublicShellProps> = ({
                   </li>
                 );
               })}
+              <li>
+                <a href="/news" data-testid="public-nav-news" className="relative py-2 text-sm whitespace-nowrap shrink-0 transition-colors cursor-pointer text-slate-600 font-medium hover:text-[#10345F]">
+                  {tr("News", "Actualités")}
+                </a>
+              </li>
             </ul>
           </nav>
 
@@ -361,6 +366,11 @@ export const PublicShell: React.FC<PublicShellProps> = ({
                 <li>
                   <a href={ROUTE_TO_PATH.custom_enterprise} onClick={handleLinkClick('custom_enterprise')} className="hover:text-[#10345F] transition-colors cursor-pointer">
                     {tr('Custom Build', 'Sur mesure')}
+                  </a>
+                </li>
+                <li>
+                  <a href="/news" className="hover:text-[#10345F] transition-colors cursor-pointer">
+                    {tr('News', 'Actualités')}
                   </a>
                 </li>
               </ul>

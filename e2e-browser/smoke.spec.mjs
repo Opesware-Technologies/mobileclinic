@@ -382,7 +382,7 @@ test('theatre ON (emergency OFF): Clinical modules lists only the ON module; pic
   });
   await scenario('clinical_theatre', api, 'clinician', async (page) => {
     await page.getByRole('button', { name: 'Operating Theatre, Anaesthesia & Surgery' }).waitFor();
-    assert.equal(await page.getByRole('button', { name: 'Emergency Department' }).count(), 0);
+    assert.equal(await page.getByRole('button', { name: 'Emergency Department', exact: true }).count(), 0);
     await nav(page, 'Operating Theatre, Anaesthesia & Surgery');
     await page.getByRole('heading', { name: 'Operating Theatre, Anaesthesia & Surgery' }).waitFor();
     const picker = page.getByTestId('clin-theatre-screen-picker');
