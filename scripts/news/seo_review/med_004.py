@@ -1,0 +1,32 @@
+from seo_reasons import *  # noqa: F401,F403
+
+O = [
+    ('med-004', 'en', 'seo_title', 'Cost Cameroonian & CEMAC Hospitals Up to 25% in Unbilled Revenue', 'Cost Cameroonian & CEMAC Hospitals in Unbilled Revenue', R_STAT),
+    ('med-004', 'en', 'title', 'Cost Clinics Up to 25% in Unbilled Revenue', 'Cost Clinics in Unbilled Revenue', R_STAT),
+    ('med-004', 'en', 'meta', 'Discover how Medicabria eliminates unbilled inpatient consumables,', 'Discover how Medicabria reduces unbilled inpatient consumables,', R_SUPER),
+    ('med-004', 'en', 'body', 'Cost Clinics Up to 25% in Unbilled Revenue', 'Cost Clinics in Unbilled Revenue', R_STAT),
+    ('med-004', 'en', 'body', 'up to **30% of medical consumables** used during inpatient stays never make it onto the final discharge bill.', 'a significant share of medical consumables used during inpatient stays never makes it onto the final discharge bill.', R_STAT),
+    ('med-004', 'en', 'body', 'When a doctor orders a lab test via the desktop HMS or the **Medicabria Doctor Mobile App**, the billing engine immediately stages the charge under the patient’s specific payer tariff before the sample is drawn.',
+     'When a doctor orders a lab test at the consultation, the billing engine immediately stages the charge under the patient’s specific payer tariff before the sample is drawn; on the **Medicabria Doctor Mobile App**, the doctor follows the results as they return.', R_APP),
+    ('med-004', 'en', 'body', 'Dispensing medication or issuing surgical consumables automatically deducts batch-level inventory and posts the item directly to the patient’s active encounter bill.',
+     'Dispensing medication deducts stock first-expiry-first-out with lot tracking, and services delivered are invoiced on the patient’s bill from the facility’s configured tariffs.', R_FEAT),
+    ('med-004', 'en', 'body', 'a 20% patient co-pay via MTN MoMo or Orange Money, and non-covered items on a single clean receipt.',
+     'a 20% patient co-pay, and non-covered items on a single clean receipt (mobile money payments such as MTN MoMo or Orange Money are connected as integration projects in the multi-site and custom editions).', R_MOMO),
+    ('med-004', 'en', 'body', 'Hospitals deploying unified clinical-billing workflows routinely recover enough previously unbilled revenue within their first **90 days** to pay for their entire system rollout.',
+     'Previously unbilled revenue recovered through unified clinical-billing workflows can help pay for the system rollout.', R_STAT),
+    ('med-004', 'en', 'body', 'into one airtight, offline-resilient platform.', 'into one connected, offline-resilient platform.', R_SUPER),
+
+    ('med-004', 'fr', 'seo_title', "Coûtent Jusqu'à 25 % de Revenus Non Facturés aux Hôpitaux", 'Coûtent des Revenus Non Facturés aux Hôpitaux', R_STAT),
+    ('med-004', 'fr', 'title', "Coûtent Jusqu'à 25 % de Revenus Non Facturés aux Cliniques", 'Coûtent des Revenus Non Facturés aux Cliniques', R_STAT),
+    ('med-004', 'fr', 'meta', 'Découvrez comment Medicabria élimine les consommables non facturés', 'Découvrez comment Medicabria réduit les consommables non facturés', R_SUPER),
+    ('med-004', 'fr', 'body', "Coûtent Jusqu'à 25 % de Revenus Non Facturés aux Cliniques", 'Coûtent des Revenus Non Facturés aux Cliniques', R_STAT),
+    ('med-004', 'fr', 'body', "jusqu'à **30 % des dispositifs médicaux** utilisés en hospitalisation n'apparaissent jamais sur la facture finale de sortie.", "une part importante des dispositifs médicaux utilisés en hospitalisation n'apparaît jamais sur la facture finale de sortie.", R_STAT),
+    ('med-004', 'fr', 'body', "Dès qu'un médecin prescrit un bilan biologique depuis son poste ou via l'**Application Mobile Médecin Medicabria**, le moteur tarifaire valorise immédiatement l'acte selon la grille exacte du payeur du patient avant même le prélèvement.",
+     "Dès qu'un médecin prescrit un bilan biologique en consultation, le moteur tarifaire valorise immédiatement l'acte selon la grille exacte du payeur du patient avant même le prélèvement ; sur l'**Application Mobile Médecin Medicabria**, le médecin suit les résultats dès leur retour.", R_APP),
+    ('med-004', 'fr', 'body', "La délivrance d'un médicament ou la sortie d'un kit chirurgical décrémente instantanément le lot correspondant et impute le montant au séjour du patient.",
+     "La délivrance d'un médicament décrémente le stock selon la règle du premier périmé, premier sorti avec suivi des lots, et les prestations délivrées sont facturées au patient selon les tarifs configurés de l'établissement.", R_FEAT),
+    ('med-004', 'fr', 'body', '20 % de ticket modérateur réglé par le patient via MTN MoMo ou Orange Money, et les produits hors panier sur un reçu unique et limpide.',
+     "20 % de ticket modérateur réglé par le patient, et les produits hors panier sur un reçu unique et limpide (les paiements Mobile Money tels que MTN MoMo ou Orange Money sont connectés en projets d'intégration dans les éditions multi-sites et sur mesure).", R_MOMO),
+    ('med-004', 'fr', 'body', "Les hôpitaux qui unifient leurs flux cliniques, pharmaceutiques et financiers récupèrent généralement dès les **90 premiers jours** suffisamment de revenus auparavant perdus pour amortir l'intégralité de leur déploiement logiciel.",
+     'Les revenus auparavant perdus que récupère un établissement en unifiant ses flux cliniques, pharmaceutiques et financiers peuvent contribuer à amortir son déploiement logiciel.', R_STAT),
+]
