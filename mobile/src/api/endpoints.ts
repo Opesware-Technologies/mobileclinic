@@ -48,6 +48,9 @@ export const paths = {
   precautions: (patientId: string) => `/api/v1/patient-access/patients/${e(patientId)}/precautions`,
   precautionEnd: (patientId: string, id: string) => `/api/v1/patient-access/patients/${e(patientId)}/precautions/${e(id)}/end`,
   wristband: (code: string) => `/api/v1/patient-access/wristbands/${e(code)}`,
+  healthIdTags: '/api/v1/patient-access/health-id-tags',
+  healthIdTagResolve: '/api/v1/patient-access/health-id-tags/resolve',
+  healthIdTagRevocation: (id: string) => `/api/v1/patient-access/health-id-tags/${e(id)}/revocation`,
   resultAcks: (labOrderId: string) => `/api/v1/outpatient-clinical/lab-results/${e(labOrderId)}/acknowledgements`,
   resultLoop: (labOrderId: string) => `/api/v1/outpatient-clinical/lab-results/${e(labOrderId)}/loop`,
   labSpecimen: (id: string) => `/api/v1/diagnostics/lab-orders/${e(id)}/specimen`,
@@ -96,6 +99,12 @@ export interface Banner {
 export type PrecautionType = 'contact' | 'droplet' | 'airborne' | 'protective';
 export interface Precaution { id: string; patientId: string; facilityId: string; type: PrecautionType; note: string | null; startedAt: string; startedBy: string; endedAt: string | null; endedBy: string | null; active: boolean; version: number }
 export interface LookupRow { patientId: string; facilityId: string; fullName: string; ageYears: number; sex: string; mrn: string }
+/** NFC health ID tags (OPES Health Network patient ID). The token is opaque and signed: write it, never log or display it. */
+export interface HealthIdTag { id: string; patientId: string; facilityId: string | null; keyId: string; issuedBy: string; issuedAt: string; expiresAt: string | null; active: boolean; revokedAt: string | null; revokedBy: string | null; revokeReason: string | null; version: number }
+export interface HealthIdNdef { uri: string | null; externalType: 'opeshealth.net:hid'; token: string }
+export interface HealthIdTagIssued { tag: HealthIdTag; ndef: HealthIdNdef }
+export interface NetworkPatientSummary { networkPatientId: string; displayName: string | null; ageYears: number | null; sex: string | null; homeFacilityName: string | null; allergyFlags: string[] | null }
+export interface HealthIdResolution { outcome: 'local' | 'network' | 'network_not_configured'; tag: HealthIdTag | null; banner: Banner | null; network: NetworkPatientSummary | null }
 export interface Wristband { code: string; patientId: string; facilityId: string; issuedBy: string; issuedAt: string; active: boolean; revokedAt: string | null }
 export interface WristbandLookup { wristband: Wristband; banner: Banner }
 export interface ResultAck { id: string; labOrderId: string; orderVersion: number; facilityId: string; patientId: string; acknowledgedBy: string; acknowledgedAt: string; note: string | null }
@@ -162,6 +171,10 @@ export function endpoints(c: ApiClient) {
       c.request<Precaution>('POST', paths.precautions(patientId), { body: { type, note }, idempotencyKey: key }),
     endPrecaution: (patientId: string, id: string, version: number) => c.post<Precaution>(paths.precautionEnd(patientId, id), undefined, { ifMatch: version }),
     scanWristband: (code: string) => c.get<WristbandLookup>(paths.wristband(code)),
+    issueHealthIdTag: (patientId: string, key: string) => c.request<HealthIdTagIssued>('POST', paths.healthIdTags, { body: { patientId }, idempotencyKey: key }),
+    resolveHealthIdTag: (payload: string, purposeOfUse: 'treatment' | 'emergency' = 'treatment') => c.post<HealthIdResolution>(paths.healthIdTagResolve, { payload, purposeOfUse }),
+    healthIdTags: (patientId: string, cursor?: string) => c.get<{ items: HealthIdTag[]; nextCursor: string | null }>(paths.healthIdTags, { patientId, cursor, limit: 25 }),
+    revokeHealthIdTag: (id: string, version: number, reason: 'lost' | 'damaged' | 'other') => c.post<HealthIdTag>(paths.healthIdTagRevocation(id), { reason }, { ifMatch: version }),
     resultAcks: (labOrderId: string) => c.get<{ items: ResultAck[] }>(paths.resultAcks(labOrderId)),
     acknowledgeResult: (labOrderId: string, orderVersion: number, key: string, note?: string) =>
       c.request<ResultAck>('POST', paths.resultAcks(labOrderId), { body: { note: note ?? null }, ifMatch: orderVersion, idempotencyKey: key }),

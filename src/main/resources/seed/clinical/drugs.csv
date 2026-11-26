@@ -1,0 +1,501 @@
+code,inn,strength,form,route,pack,atc,stockCategory,stockForm,priceXaf
+DRG-0001,Amoxicillin,250 mg,capsule,oral,box of 100,J01CA04,ANTIBIOTIC,TABLET,25
+DRG-0002,Amoxicillin,500 mg,capsule,oral,box of 100,J01CA04,ANTIBIOTIC,TABLET,40
+DRG-0003,Amoxicillin,125 mg/5 ml,powder for suspension,oral,100 ml bottle,J01CA04,ANTIBIOTIC,SYRUP,900
+DRG-0004,Amoxicillin,250 mg/5 ml,powder for suspension,oral,100 ml bottle,J01CA04,ANTIBIOTIC,SYRUP,1200
+DRG-0005,Amoxicillin,1 g,dispersible tablet,oral,box of 20,J01CA04,ANTIBIOTIC,TABLET,150
+DRG-0006,Amoxicillin + clavulanic acid,500 mg/125 mg,tablet,oral,box of 16,J01CR02,ANTIBIOTIC,TABLET,250
+DRG-0007,Amoxicillin + clavulanic acid,1 g/125 mg,tablet,oral,box of 16,J01CR02,ANTIBIOTIC,TABLET,350
+DRG-0008,Amoxicillin + clavulanic acid,250 mg/62.5 mg per 5 ml,powder for suspension,oral,60 ml bottle,J01CR02,ANTIBIOTIC,SYRUP,2500
+DRG-0009,Amoxicillin + clavulanic acid,1 g/200 mg,powder for injection,IV,vial,J01CR02,ANTIBIOTIC,INJECTION,1800
+DRG-0010,Ampicillin,500 mg,powder for injection,IV/IM,vial,J01CA01,ANTIBIOTIC,INJECTION,400
+DRG-0011,Ampicillin,1 g,powder for injection,IV/IM,vial,J01CA01,ANTIBIOTIC,INJECTION,600
+DRG-0012,Ampicillin,250 mg,capsule,oral,box of 100,J01CA01,ANTIBIOTIC,TABLET,30
+DRG-0013,Benzathine benzylpenicillin,1.2 MIU,powder for injection,IM,vial,J01CE08,ANTIBIOTIC,INJECTION,700
+DRG-0014,Benzathine benzylpenicillin,2.4 MIU,powder for injection,IM,vial,J01CE08,ANTIBIOTIC,INJECTION,1100
+DRG-0015,Benzylpenicillin,1 MIU,powder for injection,IV/IM,vial,J01CE01,ANTIBIOTIC,INJECTION,350
+DRG-0016,Benzylpenicillin,5 MIU,powder for injection,IV/IM,vial,J01CE01,ANTIBIOTIC,INJECTION,800
+DRG-0017,Phenoxymethylpenicillin,250 mg,tablet,oral,box of 100,J01CE02,ANTIBIOTIC,TABLET,30
+DRG-0018,Cloxacillin,500 mg,capsule,oral,box of 100,J01CF02,ANTIBIOTIC,TABLET,45
+DRG-0019,Cloxacillin,500 mg,powder for injection,IV/IM,vial,J01CF02,ANTIBIOTIC,INJECTION,500
+DRG-0020,Cloxacillin,250 mg/5 ml,powder for suspension,oral,100 ml bottle,J01CF02,ANTIBIOTIC,SYRUP,1300
+DRG-0021,Ceftriaxone,250 mg,powder for injection,IM/IV,vial,J01DD04,ANTIBIOTIC,INJECTION,400
+DRG-0022,Ceftriaxone,500 mg,powder for injection,IM/IV,vial,J01DD04,ANTIBIOTIC,INJECTION,500
+DRG-0023,Ceftriaxone,1 g,powder for injection,IM/IV,vial,J01DD04,ANTIBIOTIC,INJECTION,600
+DRG-0024,Ceftriaxone,2 g,powder for injection,IV,vial,J01DD04,ANTIBIOTIC,INJECTION,1100
+DRG-0025,Cefixime,200 mg,tablet,oral,box of 10,J01DD08,ANTIBIOTIC,TABLET,150
+DRG-0026,Cefixime,100 mg/5 ml,powder for suspension,oral,60 ml bottle,J01DD08,ANTIBIOTIC,SYRUP,2200
+DRG-0027,Cefuroxime,250 mg,tablet,oral,box of 10,J01DC02,ANTIBIOTIC,TABLET,200
+DRG-0028,Cefuroxime,500 mg,tablet,oral,box of 10,J01DC02,ANTIBIOTIC,TABLET,300
+DRG-0029,Cefuroxime,750 mg,powder for injection,IV/IM,vial,J01DC02,ANTIBIOTIC,INJECTION,1500
+DRG-0030,Cefalexin,250 mg,capsule,oral,box of 100,J01DB01,ANTIBIOTIC,TABLET,50
+DRG-0031,Cefalexin,500 mg,capsule,oral,box of 100,J01DB01,ANTIBIOTIC,TABLET,80
+DRG-0032,Cefalexin,125 mg/5 ml,powder for suspension,oral,100 ml bottle,J01DB01,ANTIBIOTIC,SYRUP,1500
+DRG-0033,Cefotaxime,1 g,powder for injection,IV/IM,vial,J01DD01,ANTIBIOTIC,INJECTION,800
+DRG-0034,Ceftazidime,1 g,powder for injection,IV,vial,J01DD02,ANTIBIOTIC,INJECTION,2500
+DRG-0035,Cefazolin,1 g,powder for injection,IV/IM,vial,J01DB04,ANTIBIOTIC,INJECTION,900
+DRG-0036,Gentamicin,40 mg/ml,solution for injection,IV/IM,2 ml ampoule,J01GB03,ANTIBIOTIC,INJECTION,150
+DRG-0037,Gentamicin,10 mg/ml,solution for injection,IV/IM,2 ml ampoule,J01GB03,ANTIBIOTIC,INJECTION,120
+DRG-0038,Gentamicin,80 mg/2 ml,solution for injection,IV/IM,ampoule,J01GB03,ANTIBIOTIC,INJECTION,180
+DRG-0039,Amikacin,500 mg/2 ml,solution for injection,IV/IM,vial,J01GB06,ANTIBIOTIC,INJECTION,900
+DRG-0040,Ciprofloxacin,250 mg,tablet,oral,box of 10,J01MA02,ANTIBIOTIC,TABLET,80
+DRG-0041,Ciprofloxacin,500 mg,tablet,oral,box of 10,J01MA02,ANTIBIOTIC,TABLET,100
+DRG-0042,Ciprofloxacin,200 mg/100 ml,solution for infusion,IV,100 ml bag,J01MA02,ANTIBIOTIC,INJECTION,1200
+DRG-0043,Ciprofloxacin,0.3%,eye drops,ophthalmic,5 ml bottle,J01MA02,ANTIBIOTIC,SOLUTION,900
+DRG-0044,Levofloxacin,500 mg,tablet,oral,box of 10,J01MA12,ANTIBIOTIC,TABLET,250
+DRG-0045,Levofloxacin,500 mg/100 ml,solution for infusion,IV,100 ml bag,J01MA12,ANTIBIOTIC,INJECTION,3500
+DRG-0046,Ofloxacin,200 mg,tablet,oral,box of 10,J01MA01,ANTIBIOTIC,TABLET,120
+DRG-0047,Norfloxacin,400 mg,tablet,oral,box of 10,J01MA06,ANTIBIOTIC,TABLET,100
+DRG-0048,Azithromycin,250 mg,tablet,oral,box of 6,J01FA10,ANTIBIOTIC,TABLET,200
+DRG-0049,Azithromycin,500 mg,tablet,oral,box of 3,J01FA10,ANTIBIOTIC,TABLET,300
+DRG-0050,Azithromycin,200 mg/5 ml,powder for suspension,oral,15 ml bottle,J01FA10,ANTIBIOTIC,SYRUP,2000
+DRG-0051,Erythromycin,250 mg,tablet,oral,box of 100,J01FA01,ANTIBIOTIC,TABLET,40
+DRG-0052,Erythromycin,500 mg,tablet,oral,box of 100,J01FA01,ANTIBIOTIC,TABLET,60
+DRG-0053,Erythromycin,125 mg/5 ml,powder for suspension,oral,100 ml bottle,J01FA01,ANTIBIOTIC,SYRUP,1400
+DRG-0054,Clarithromycin,500 mg,tablet,oral,box of 14,J01FA09,ANTIBIOTIC,TABLET,300
+DRG-0055,Doxycycline,100 mg,capsule,oral,box of 100,J01AA02,ANTIBIOTIC,TABLET,25
+DRG-0056,Tetracycline,1%,eye ointment,ophthalmic,5 g tube,S01AA09,ANTIBIOTIC,CREAM,300
+DRG-0057,Metronidazole,250 mg,tablet,oral,box of 100,J01XD01,ANTIBIOTIC,TABLET,15
+DRG-0058,Metronidazole,500 mg,tablet,oral,box of 100,J01XD01,ANTIBIOTIC,TABLET,25
+DRG-0059,Metronidazole,125 mg/5 ml,suspension,oral,100 ml bottle,J01XD01,ANTIBIOTIC,SYRUP,800
+DRG-0060,Metronidazole,500 mg/100 ml,solution for infusion,IV,100 ml bottle,J01XD01,ANTIBIOTIC,INJECTION,600
+DRG-0061,Tinidazole,500 mg,tablet,oral,box of 4,P01AB02,ANTIBIOTIC,TABLET,200
+DRG-0062,Secnidazole,1 g,granules,oral,sachet,P01AB07,ANTIBIOTIC,TABLET,900
+DRG-0063,Cotrimoxazole,480 mg,tablet,oral,box of 100,J01EE01,ANTIBIOTIC,TABLET,15
+DRG-0064,Cotrimoxazole,960 mg,tablet,oral,box of 100,J01EE01,ANTIBIOTIC,TABLET,25
+DRG-0065,Cotrimoxazole,240 mg/5 ml,suspension,oral,100 ml bottle,J01EE01,ANTIBIOTIC,SYRUP,700
+DRG-0066,Nitrofurantoin,100 mg,tablet,oral,box of 100,J01XE01,ANTIBIOTIC,TABLET,40
+DRG-0067,Clindamycin,300 mg,capsule,oral,box of 16,J01FF01,ANTIBIOTIC,TABLET,200
+DRG-0068,Clindamycin,600 mg/4 ml,solution for injection,IV/IM,ampoule,J01FF01,ANTIBIOTIC,INJECTION,1500
+DRG-0069,Vancomycin,500 mg,powder for infusion,IV,vial,J01XA01,ANTIBIOTIC,INJECTION,3500
+DRG-0070,Vancomycin,1 g,powder for infusion,IV,vial,J01XA01,ANTIBIOTIC,INJECTION,6000
+DRG-0071,Meropenem,1 g,powder for injection,IV,vial,J01DH02,ANTIBIOTIC,INJECTION,7500
+DRG-0072,Imipenem + cilastatin,500 mg/500 mg,powder for infusion,IV,vial,J01DH51,ANTIBIOTIC,INJECTION,8000
+DRG-0073,Piperacillin + tazobactam,4 g/0.5 g,powder for infusion,IV,vial,J01CR05,ANTIBIOTIC,INJECTION,6500
+DRG-0074,Chloramphenicol,1 g,powder for injection,IV,vial,J01BA01,ANTIBIOTIC,INJECTION,700
+DRG-0075,Chloramphenicol,250 mg,capsule,oral,box of 100,J01BA01,ANTIBIOTIC,TABLET,40
+DRG-0076,Spiramycin,3 MIU,tablet,oral,box of 10,J01FA02,ANTIBIOTIC,TABLET,350
+DRG-0077,Thiamphenicol,750 mg,powder for injection,IV/IM,vial,J01BA02,ANTIBIOTIC,INJECTION,1500
+DRG-0078,Fosfomycin trometamol,3 g,granules,oral,sachet,J01XX01,ANTIBIOTIC,TABLET,3500
+DRG-0079,Artemether + lumefantrine,20 mg/120 mg,tablet,oral,pack of 6,P01BF01,ANTIMALARIAL,TABLET,600
+DRG-0080,Artemether + lumefantrine,20 mg/120 mg,tablet,oral,pack of 12,P01BF01,ANTIMALARIAL,TABLET,900
+DRG-0081,Artemether + lumefantrine,20 mg/120 mg,tablet,oral,pack of 18,P01BF01,ANTIMALARIAL,TABLET,1200
+DRG-0082,Artemether + lumefantrine,20 mg/120 mg,tablet,oral,pack of 24,P01BF01,ANTIMALARIAL,TABLET,1500
+DRG-0083,Artemether + lumefantrine,80 mg/480 mg,tablet,oral,pack of 6,P01BF01,ANTIMALARIAL,TABLET,1600
+DRG-0084,Artemether + lumefantrine,20 mg/120 mg,dispersible tablet,oral,pack of 6 (paediatric),P01BF01,ANTIMALARIAL,TABLET,600
+DRG-0085,Artesunate + amodiaquine,25 mg/67.5 mg,tablet,oral,pack of 3,P01BF03,ANTIMALARIAL,TABLET,400
+DRG-0086,Artesunate + amodiaquine,50 mg/135 mg,tablet,oral,pack of 3,P01BF03,ANTIMALARIAL,TABLET,500
+DRG-0087,Artesunate + amodiaquine,100 mg/270 mg,tablet,oral,pack of 3,P01BF03,ANTIMALARIAL,TABLET,700
+DRG-0088,Artesunate + amodiaquine,100 mg/270 mg,tablet,oral,pack of 6,P01BF03,ANTIMALARIAL,TABLET,1000
+DRG-0089,Artesunate,60 mg,powder for injection,IV/IM,vial,P01BE03,ANTIMALARIAL,INJECTION,1500
+DRG-0090,Artesunate,120 mg,powder for injection,IV/IM,vial,P01BE03,ANTIMALARIAL,INJECTION,2800
+DRG-0091,Artesunate,100 mg,rectal capsule,rectal,pack of 1,P01BE03,ANTIMALARIAL,TABLET,900
+DRG-0092,Artesunate,50 mg,tablet,oral,box of 12,P01BE03,ANTIMALARIAL,TABLET,1200
+DRG-0093,Dihydroartemisinin + piperaquine,40 mg/320 mg,tablet,oral,pack of 9,P01BF05,ANTIMALARIAL,TABLET,2500
+DRG-0094,Dihydroartemisinin + piperaquine,20 mg/160 mg,tablet,oral,pack of 3,P01BF05,ANTIMALARIAL,TABLET,1000
+DRG-0095,Artemether,80 mg/ml,solution for injection,IM,ampoule,P01BE02,ANTIMALARIAL,INJECTION,900
+DRG-0096,Artemether,20 mg/ml,solution for injection,IM,ampoule,P01BE02,ANTIMALARIAL,INJECTION,600
+DRG-0097,Quinine,300 mg,tablet,oral,box of 100,P01BC01,ANTIMALARIAL,TABLET,60
+DRG-0098,Quinine,300 mg/ml,solution for injection,IV,2 ml ampoule,P01BC01,ANTIMALARIAL,INJECTION,350
+DRG-0099,Quinine,600 mg/2 ml,solution for injection,IV,ampoule,P01BC01,ANTIMALARIAL,INJECTION,450
+DRG-0100,Quinine,100 mg/5 ml,syrup,oral,100 ml bottle,P01BC01,ANTIMALARIAL,SYRUP,1200
+DRG-0101,Sulfadoxine + pyrimethamine,500 mg/25 mg,tablet,oral,pack of 3,P01BD51,ANTIMALARIAL,TABLET,300
+DRG-0102,Amodiaquine,200 mg,tablet,oral,box of 100,P01BA06,ANTIMALARIAL,TABLET,40
+DRG-0103,Atovaquone + proguanil,250 mg/100 mg,tablet,oral,box of 12,P01BB51,ANTIMALARIAL,TABLET,12000
+DRG-0104,Primaquine,15 mg,tablet,oral,box of 100,P01BA03,ANTIMALARIAL,TABLET,80
+DRG-0105,Chloroquine,150 mg,tablet,oral,box of 100,P01BA01,ANTIMALARIAL,TABLET,20
+DRG-0106,Paracetamol,500 mg,tablet,oral,box of 100,N02BE01,ANALGESIC,TABLET,10
+DRG-0107,Paracetamol,1 g,tablet,oral,box of 8,N02BE01,ANALGESIC,TABLET,150
+DRG-0108,Paracetamol,120 mg/5 ml,syrup,oral,100 ml bottle,N02BE01,ANALGESIC,SYRUP,500
+DRG-0109,Paracetamol,250 mg/5 ml,syrup,oral,100 ml bottle,N02BE01,ANALGESIC,SYRUP,700
+DRG-0110,Paracetamol,1 g/100 ml,solution for infusion,IV,100 ml bottle,N02BE01,ANALGESIC,INJECTION,1200
+DRG-0111,Paracetamol,125 mg,suppository,rectal,box of 10,N02BE01,ANALGESIC,TABLET,900
+DRG-0112,Paracetamol,250 mg,suppository,rectal,box of 10,N02BE01,ANALGESIC,TABLET,1000
+DRG-0113,Ibuprofen,200 mg,tablet,oral,box of 100,M01AE01,ANALGESIC,TABLET,15
+DRG-0114,Ibuprofen,400 mg,tablet,oral,box of 100,M01AE01,ANALGESIC,TABLET,20
+DRG-0115,Ibuprofen,100 mg/5 ml,suspension,oral,100 ml bottle,M01AE01,ANALGESIC,SYRUP,900
+DRG-0116,Diclofenac,50 mg,tablet,oral,box of 100,M01AB05,ANALGESIC,TABLET,15
+DRG-0117,Diclofenac,100 mg,sustained-release tablet,oral,box of 10,M01AB05,ANALGESIC,TABLET,150
+DRG-0118,Diclofenac,75 mg/3 ml,solution for injection,IM,ampoule,M01AB05,ANALGESIC,INJECTION,150
+DRG-0119,Diclofenac,1%,gel,topical,50 g tube,M01AB05,ANALGESIC,CREAM,1200
+DRG-0120,Acetylsalicylic acid,500 mg,tablet,oral,box of 100,N02BA01,ANALGESIC,TABLET,10
+DRG-0121,Acetylsalicylic acid,100 mg,tablet,oral,box of 30,N02BA01,ANALGESIC,TABLET,20
+DRG-0122,Acetylsalicylic acid,75 mg,tablet,oral,box of 30,N02BA01,ANALGESIC,TABLET,20
+DRG-0123,Metamizole,500 mg,tablet,oral,box of 10,N02BB02,ANALGESIC,TABLET,80
+DRG-0124,Metamizole,1 g/2 ml,solution for injection,IV/IM,ampoule,N02BB02,ANALGESIC,INJECTION,250
+DRG-0125,Tramadol,50 mg,capsule,oral,box of 10,N02AX02,ANALGESIC,TABLET,150
+DRG-0126,Tramadol,100 mg/2 ml,solution for injection,IV/IM,ampoule,N02AX02,ANALGESIC,INJECTION,400
+DRG-0127,Morphine,10 mg/ml,solution for injection,IV/IM/SC,ampoule,N02AA01,ANALGESIC,INJECTION,900
+DRG-0128,Morphine,10 mg,tablet,oral,box of 20,N02AA01,ANALGESIC,TABLET,300
+DRG-0129,Morphine,10 mg/5 ml,oral solution,oral,100 ml bottle,N02AA01,ANALGESIC,SYRUP,3500
+DRG-0130,Pethidine,50 mg/ml,solution for injection,IM/IV,2 ml ampoule,N02AB02,ANALGESIC,INJECTION,1200
+DRG-0131,Ketoprofen,100 mg,solution for injection,IM,ampoule,M01AE03,ANALGESIC,INJECTION,300
+DRG-0132,Ketoprofen,100 mg,tablet,oral,box of 10,M01AE03,ANALGESIC,TABLET,120
+DRG-0133,Piroxicam,20 mg,capsule,oral,box of 100,M01AC01,ANALGESIC,TABLET,20
+DRG-0134,Piroxicam,20 mg/ml,solution for injection,IM,ampoule,M01AC01,ANALGESIC,INJECTION,300
+DRG-0135,Meloxicam,15 mg,tablet,oral,box of 10,M01AC06,ANALGESIC,TABLET,80
+DRG-0136,Naproxen,500 mg,tablet,oral,box of 10,M01AE02,ANALGESIC,TABLET,100
+DRG-0137,Indometacin,25 mg,capsule,oral,box of 100,M01AB01,ANALGESIC,TABLET,20
+DRG-0138,Codeine + paracetamol,30 mg/500 mg,tablet,oral,box of 16,N02AJ06,ANALGESIC,TABLET,150
+DRG-0139,Ketamine,50 mg/ml,solution for injection,IV/IM,10 ml vial,N01AX03,ANALGESIC,INJECTION,2500
+DRG-0140,Lidocaine,1%,solution for injection,local,20 ml vial,N01BB02,ANALGESIC,INJECTION,500
+DRG-0141,Lidocaine,2%,solution for injection,local,20 ml vial,N01BB02,ANALGESIC,INJECTION,600
+DRG-0142,Lidocaine,2% + epinephrine,solution for injection,dental,1.8 ml cartridge,N01BB02,ANALGESIC,INJECTION,300
+DRG-0143,Lidocaine,2%,gel,topical,30 g tube,N01BB02,ANALGESIC,CREAM,1500
+DRG-0144,Bupivacaine,0.5%,solution for injection,spinal,4 ml ampoule,N01BB01,ANALGESIC,INJECTION,1500
+DRG-0145,Bupivacaine,0.5% heavy,solution for injection,spinal,4 ml ampoule,N01BB01,ANALGESIC,INJECTION,1800
+DRG-0146,Propofol,10 mg/ml,emulsion for injection,IV,20 ml ampoule,N01AX10,ANALGESIC,INJECTION,2500
+DRG-0147,Thiopental,500 mg,powder for injection,IV,vial,N01AF03,ANALGESIC,INJECTION,2500
+DRG-0148,Suxamethonium,100 mg/2 ml,solution for injection,IV,ampoule,M03AB01,ANALGESIC,INJECTION,900
+DRG-0149,Atracurium,25 mg/2.5 ml,solution for injection,IV,ampoule,M03AC04,ANALGESIC,INJECTION,2000
+DRG-0150,Neostigmine,0.5 mg/ml,solution for injection,IV,ampoule,N07AA01,ANALGESIC,INJECTION,300
+DRG-0151,Diazepam,5 mg,tablet,oral,box of 100,N05BA01,ANALGESIC,TABLET,10
+DRG-0152,Diazepam,10 mg/2 ml,solution for injection,IV/IM/rectal,ampoule,N05BA01,ANALGESIC,INJECTION,200
+DRG-0153,Midazolam,5 mg/ml,solution for injection,IV/IM,1 ml ampoule,N05CD08,ANALGESIC,INJECTION,600
+DRG-0154,Midazolam,5 mg/5 ml,solution for injection,IV,ampoule,N05CD08,ANALGESIC,INJECTION,700
+DRG-0155,Amlodipine,5 mg,tablet,oral,box of 30,C08CA01,ANTIHYPERTENSIVE,TABLET,15
+DRG-0156,Amlodipine,10 mg,tablet,oral,box of 30,C08CA01,ANTIHYPERTENSIVE,TABLET,20
+DRG-0157,Nifedipine,10 mg,capsule,oral,box of 100,C08CA05,ANTIHYPERTENSIVE,TABLET,20
+DRG-0158,Nifedipine,20 mg,sustained-release tablet,oral,box of 30,C08CA05,ANTIHYPERTENSIVE,TABLET,40
+DRG-0159,Nifedipine,30 mg,sustained-release tablet,oral,box of 30,C08CA05,ANTIHYPERTENSIVE,TABLET,60
+DRG-0160,Hydrochlorothiazide,25 mg,tablet,oral,box of 30,C03AA03,ANTIHYPERTENSIVE,TABLET,15
+DRG-0161,Hydrochlorothiazide,12.5 mg,tablet,oral,box of 30,C03AA03,ANTIHYPERTENSIVE,TABLET,15
+DRG-0162,Indapamide,1.5 mg,sustained-release tablet,oral,box of 30,C03BA11,ANTIHYPERTENSIVE,TABLET,60
+DRG-0163,Furosemide,40 mg,tablet,oral,box of 100,C03CA01,ANTIHYPERTENSIVE,TABLET,10
+DRG-0164,Furosemide,20 mg/2 ml,solution for injection,IV/IM,ampoule,C03CA01,ANTIHYPERTENSIVE,INJECTION,150
+DRG-0165,Spironolactone,25 mg,tablet,oral,box of 30,C03DA01,ANTIHYPERTENSIVE,TABLET,40
+DRG-0166,Spironolactone,50 mg,tablet,oral,box of 30,C03DA01,ANTIHYPERTENSIVE,TABLET,60
+DRG-0167,Enalapril,5 mg,tablet,oral,box of 30,C09AA02,ANTIHYPERTENSIVE,TABLET,20
+DRG-0168,Enalapril,10 mg,tablet,oral,box of 30,C09AA02,ANTIHYPERTENSIVE,TABLET,25
+DRG-0169,Enalapril,20 mg,tablet,oral,box of 30,C09AA02,ANTIHYPERTENSIVE,TABLET,35
+DRG-0170,Captopril,25 mg,tablet,oral,box of 30,C09AA01,ANTIHYPERTENSIVE,TABLET,15
+DRG-0171,Captopril,50 mg,tablet,oral,box of 30,C09AA01,ANTIHYPERTENSIVE,TABLET,20
+DRG-0172,Lisinopril,10 mg,tablet,oral,box of 30,C09AA03,ANTIHYPERTENSIVE,TABLET,30
+DRG-0173,Lisinopril,20 mg,tablet,oral,box of 30,C09AA03,ANTIHYPERTENSIVE,TABLET,40
+DRG-0174,Ramipril,5 mg,capsule,oral,box of 30,C09AA05,ANTIHYPERTENSIVE,TABLET,60
+DRG-0175,Ramipril,10 mg,capsule,oral,box of 30,C09AA05,ANTIHYPERTENSIVE,TABLET,80
+DRG-0176,Perindopril,5 mg,tablet,oral,box of 30,C09AA04,ANTIHYPERTENSIVE,TABLET,80
+DRG-0177,Perindopril,10 mg,tablet,oral,box of 30,C09AA04,ANTIHYPERTENSIVE,TABLET,110
+DRG-0178,Losartan,50 mg,tablet,oral,box of 30,C09CA01,ANTIHYPERTENSIVE,TABLET,40
+DRG-0179,Losartan,100 mg,tablet,oral,box of 30,C09CA01,ANTIHYPERTENSIVE,TABLET,60
+DRG-0180,Valsartan,80 mg,tablet,oral,box of 30,C09CA03,ANTIHYPERTENSIVE,TABLET,70
+DRG-0181,Valsartan,160 mg,tablet,oral,box of 30,C09CA03,ANTIHYPERTENSIVE,TABLET,100
+DRG-0182,Irbesartan,150 mg,tablet,oral,box of 30,C09CA04,ANTIHYPERTENSIVE,TABLET,80
+DRG-0183,Irbesartan,300 mg,tablet,oral,box of 30,C09CA04,ANTIHYPERTENSIVE,TABLET,110
+DRG-0184,Telmisartan,40 mg,tablet,oral,box of 30,C09CA07,ANTIHYPERTENSIVE,TABLET,80
+DRG-0185,Telmisartan,80 mg,tablet,oral,box of 30,C09CA07,ANTIHYPERTENSIVE,TABLET,110
+DRG-0186,Losartan + hydrochlorothiazide,50 mg/12.5 mg,tablet,oral,box of 30,C09DA01,ANTIHYPERTENSIVE,TABLET,70
+DRG-0187,Amlodipine + valsartan,5 mg/80 mg,tablet,oral,box of 30,C09DB01,ANTIHYPERTENSIVE,TABLET,150
+DRG-0188,Atenolol,50 mg,tablet,oral,box of 30,C07AB03,ANTIHYPERTENSIVE,TABLET,15
+DRG-0189,Atenolol,100 mg,tablet,oral,box of 30,C07AB03,ANTIHYPERTENSIVE,TABLET,20
+DRG-0190,Bisoprolol,2.5 mg,tablet,oral,box of 30,C07AB07,ANTIHYPERTENSIVE,TABLET,40
+DRG-0191,Bisoprolol,5 mg,tablet,oral,box of 30,C07AB07,ANTIHYPERTENSIVE,TABLET,50
+DRG-0192,Bisoprolol,10 mg,tablet,oral,box of 30,C07AB07,ANTIHYPERTENSIVE,TABLET,70
+DRG-0193,Metoprolol,50 mg,tablet,oral,box of 30,C07AB02,ANTIHYPERTENSIVE,TABLET,30
+DRG-0194,Metoprolol,100 mg,tablet,oral,box of 30,C07AB02,ANTIHYPERTENSIVE,TABLET,40
+DRG-0195,Carvedilol,6.25 mg,tablet,oral,box of 30,C07AG02,ANTIHYPERTENSIVE,TABLET,40
+DRG-0196,Carvedilol,25 mg,tablet,oral,box of 30,C07AG02,ANTIHYPERTENSIVE,TABLET,70
+DRG-0197,Propranolol,40 mg,tablet,oral,box of 100,C07AA05,ANTIHYPERTENSIVE,TABLET,15
+DRG-0198,Methyldopa,250 mg,tablet,oral,box of 100,C02AB01,ANTIHYPERTENSIVE,TABLET,30
+DRG-0199,Methyldopa,500 mg,tablet,oral,box of 100,C02AB01,ANTIHYPERTENSIVE,TABLET,50
+DRG-0200,Hydralazine,20 mg,powder for injection,IV,ampoule,C02DB02,ANTIHYPERTENSIVE,INJECTION,1500
+DRG-0201,Hydralazine,25 mg,tablet,oral,box of 100,C02DB02,ANTIHYPERTENSIVE,TABLET,40
+DRG-0202,Labetalol,100 mg,tablet,oral,box of 30,C07AG01,ANTIHYPERTENSIVE,TABLET,150
+DRG-0203,Labetalol,5 mg/ml,solution for injection,IV,20 ml ampoule,C07AG01,ANTIHYPERTENSIVE,INJECTION,3500
+DRG-0204,Clonidine,0.15 mg,tablet,oral,box of 30,C02AC01,ANTIHYPERTENSIVE,TABLET,60
+DRG-0205,Nicardipine,10 mg/10 ml,solution for injection,IV,ampoule,C08CA04,ANTIHYPERTENSIVE,INJECTION,3000
+DRG-0206,Digoxin,0.25 mg,tablet,oral,box of 30,C01AA05,ANTIHYPERTENSIVE,TABLET,20
+DRG-0207,Digoxin,0.5 mg/2 ml,solution for injection,IV,ampoule,C01AA05,ANTIHYPERTENSIVE,INJECTION,600
+DRG-0208,Amiodarone,200 mg,tablet,oral,box of 30,C01BD01,ANTIHYPERTENSIVE,TABLET,60
+DRG-0209,Amiodarone,150 mg/3 ml,solution for injection,IV,ampoule,C01BD01,ANTIHYPERTENSIVE,INJECTION,900
+DRG-0210,Isosorbide dinitrate,5 mg,sublingual tablet,sublingual,box of 30,C01DA08,ANTIHYPERTENSIVE,TABLET,30
+DRG-0211,Glyceryl trinitrate,0.5 mg,sublingual tablet,sublingual,box of 30,C01DA02,ANTIHYPERTENSIVE,TABLET,40
+DRG-0212,Atorvastatin,10 mg,tablet,oral,box of 30,C10AA05,ANTIHYPERTENSIVE,TABLET,40
+DRG-0213,Atorvastatin,20 mg,tablet,oral,box of 30,C10AA05,ANTIHYPERTENSIVE,TABLET,60
+DRG-0214,Atorvastatin,40 mg,tablet,oral,box of 30,C10AA05,ANTIHYPERTENSIVE,TABLET,80
+DRG-0215,Simvastatin,20 mg,tablet,oral,box of 30,C10AA01,ANTIHYPERTENSIVE,TABLET,30
+DRG-0216,Simvastatin,40 mg,tablet,oral,box of 30,C10AA01,ANTIHYPERTENSIVE,TABLET,45
+DRG-0217,Rosuvastatin,10 mg,tablet,oral,box of 30,C10AA07,ANTIHYPERTENSIVE,TABLET,80
+DRG-0218,Rosuvastatin,20 mg,tablet,oral,box of 30,C10AA07,ANTIHYPERTENSIVE,TABLET,120
+DRG-0219,Clopidogrel,75 mg,tablet,oral,box of 30,B01AC04,ANTIHYPERTENSIVE,TABLET,60
+DRG-0220,Warfarin,5 mg,tablet,oral,box of 30,B01AA03,ANTIHYPERTENSIVE,TABLET,40
+DRG-0221,Warfarin,2 mg,tablet,oral,box of 30,B01AA03,ANTIHYPERTENSIVE,TABLET,30
+DRG-0222,Enoxaparin,40 mg/0.4 ml,solution for injection,SC,prefilled syringe,B01AB05,ANTIHYPERTENSIVE,INJECTION,2500
+DRG-0223,Enoxaparin,60 mg/0.6 ml,solution for injection,SC,prefilled syringe,B01AB05,ANTIHYPERTENSIVE,INJECTION,3200
+DRG-0224,Heparin sodium,5000 IU/ml,solution for injection,IV/SC,5 ml vial,B01AB01,ANTIHYPERTENSIVE,INJECTION,2500
+DRG-0225,Metformin,500 mg,tablet,oral,box of 30,A10BA02,ANTIDIABETIC,TABLET,15
+DRG-0226,Metformin,850 mg,tablet,oral,box of 30,A10BA02,ANTIDIABETIC,TABLET,20
+DRG-0227,Metformin,1000 mg,tablet,oral,box of 30,A10BA02,ANTIDIABETIC,TABLET,25
+DRG-0228,Metformin,500 mg,sustained-release tablet,oral,box of 30,A10BA02,ANTIDIABETIC,TABLET,40
+DRG-0229,Glibenclamide,5 mg,tablet,oral,box of 100,A10BB01,ANTIDIABETIC,TABLET,10
+DRG-0230,Gliclazide,80 mg,tablet,oral,box of 60,A10BB09,ANTIDIABETIC,TABLET,25
+DRG-0231,Gliclazide,30 mg,modified-release tablet,oral,box of 30,A10BB09,ANTIDIABETIC,TABLET,50
+DRG-0232,Gliclazide,60 mg,modified-release tablet,oral,box of 30,A10BB09,ANTIDIABETIC,TABLET,80
+DRG-0233,Glimepiride,1 mg,tablet,oral,box of 30,A10BB12,ANTIDIABETIC,TABLET,40
+DRG-0234,Glimepiride,2 mg,tablet,oral,box of 30,A10BB12,ANTIDIABETIC,TABLET,50
+DRG-0235,Glimepiride,4 mg,tablet,oral,box of 30,A10BB12,ANTIDIABETIC,TABLET,80
+DRG-0236,Metformin + glibenclamide,500 mg/5 mg,tablet,oral,box of 30,A10BD02,ANTIDIABETIC,TABLET,50
+DRG-0237,Sitagliptin,100 mg,tablet,oral,box of 28,A10BH01,ANTIDIABETIC,TABLET,600
+DRG-0238,Vildagliptin + metformin,50 mg/1000 mg,tablet,oral,box of 60,A10BD08,ANTIDIABETIC,TABLET,400
+DRG-0239,Pioglitazone,30 mg,tablet,oral,box of 30,A10BG03,ANTIDIABETIC,TABLET,150
+DRG-0240,Insulin human soluble,100 IU/ml,solution for injection,SC/IV,10 ml vial,A10AB01,ANTIDIABETIC,INJECTION,6500
+DRG-0241,Insulin human soluble,100 IU/ml,solution for injection,SC,3 ml cartridge,A10AB01,ANTIDIABETIC,INJECTION,3500
+DRG-0242,Insulin human isophane (NPH),100 IU/ml,suspension for injection,SC,10 ml vial,A10AC01,ANTIDIABETIC,INJECTION,6500
+DRG-0243,Insulin human isophane (NPH),100 IU/ml,suspension for injection,SC,3 ml pen,A10AC01,ANTIDIABETIC,INJECTION,4000
+DRG-0244,Insulin human premixed 30/70,100 IU/ml,suspension for injection,SC,10 ml vial,A10AD01,ANTIDIABETIC,INJECTION,7000
+DRG-0245,Insulin human premixed 30/70,100 IU/ml,suspension for injection,SC,3 ml pen,A10AD01,ANTIDIABETIC,INJECTION,4200
+DRG-0246,Insulin glargine,100 IU/ml,solution for injection,SC,3 ml pen,A10AE04,ANTIDIABETIC,INJECTION,9000
+DRG-0247,Glucose,5%,solution for infusion,IV,500 ml bottle,B05BA03,ANTIDIABETIC,INJECTION,600
+DRG-0248,Glucose,10%,solution for infusion,IV,500 ml bottle,B05BA03,ANTIDIABETIC,INJECTION,800
+DRG-0249,Glucose,50%,solution for injection,IV,50 ml vial,B05BA03,ANTIDIABETIC,INJECTION,1000
+DRG-0250,Glucose,30%,solution for injection,IV,10 ml ampoule,B05BA03,ANTIDIABETIC,INJECTION,200
+DRG-0251,Glucagon,1 mg,powder for injection,IM/IV/SC,kit,H04AA01,ANTIDIABETIC,INJECTION,12000
+DRG-0252,Salbutamol,100 mcg/dose,inhalation aerosol,inhalation,200 doses,R03AC02,RESPIRATORY,KIT,2500
+DRG-0253,Salbutamol,2 mg,tablet,oral,box of 100,R03AC02,RESPIRATORY,TABLET,10
+DRG-0254,Salbutamol,2 mg/5 ml,syrup,oral,100 ml bottle,R03AC02,RESPIRATORY,SYRUP,700
+DRG-0255,Salbutamol,5 mg/ml,nebuliser solution,inhalation,20 ml bottle,R03AC02,RESPIRATORY,SOLUTION,2000
+DRG-0256,Salbutamol,2.5 mg/2.5 ml,nebuliser solution,inhalation,ampoule,R03AC02,RESPIRATORY,SOLUTION,300
+DRG-0257,Beclometasone,100 mcg/dose,inhalation aerosol,inhalation,200 doses,R03BA01,RESPIRATORY,KIT,4500
+DRG-0258,Beclometasone,250 mcg/dose,inhalation aerosol,inhalation,200 doses,R03BA01,RESPIRATORY,KIT,6000
+DRG-0259,Budesonide + formoterol,160 mcg/4.5 mcg,inhalation powder,inhalation,120 doses,R03AK07,RESPIRATORY,KIT,15000
+DRG-0260,Fluticasone + salmeterol,250 mcg/25 mcg,inhalation aerosol,inhalation,120 doses,R03AK06,RESPIRATORY,KIT,14000
+DRG-0261,Ipratropium bromide,0.25 mg/ml,nebuliser solution,inhalation,20 ml bottle,R03BB01,RESPIRATORY,SOLUTION,2500
+DRG-0262,Ipratropium bromide,20 mcg/dose,inhalation aerosol,inhalation,200 doses,R03BB01,RESPIRATORY,KIT,4500
+DRG-0263,Aminophylline,250 mg/10 ml,solution for injection,IV,ampoule,R03DA05,RESPIRATORY,INJECTION,300
+DRG-0264,Aminophylline,100 mg,tablet,oral,box of 100,R03DA05,RESPIRATORY,TABLET,20
+DRG-0265,Theophylline,300 mg,sustained-release tablet,oral,box of 30,R03DA04,RESPIRATORY,TABLET,80
+DRG-0266,Montelukast,10 mg,tablet,oral,box of 30,R03DC03,RESPIRATORY,TABLET,150
+DRG-0267,Montelukast,5 mg,chewable tablet,oral,box of 30,R03DC03,RESPIRATORY,TABLET,120
+DRG-0268,Prednisolone,5 mg,tablet,oral,box of 100,H02AB06,RESPIRATORY,TABLET,10
+DRG-0269,Prednisolone,20 mg,tablet,oral,box of 20,H02AB06,RESPIRATORY,TABLET,60
+DRG-0270,Prednisolone,15 mg/5 ml,oral solution,oral,100 ml bottle,H02AB06,RESPIRATORY,SYRUP,1800
+DRG-0271,Prednisone,5 mg,tablet,oral,box of 100,H02AB07,RESPIRATORY,TABLET,10
+DRG-0272,Prednisone,20 mg,tablet,oral,box of 20,H02AB07,RESPIRATORY,TABLET,50
+DRG-0273,Dexamethasone,4 mg/ml,solution for injection,IV/IM,1 ml ampoule,H02AB02,RESPIRATORY,INJECTION,150
+DRG-0274,Dexamethasone,0.5 mg,tablet,oral,box of 100,H02AB02,RESPIRATORY,TABLET,10
+DRG-0275,Dexamethasone,8 mg/2 ml,solution for injection,IV/IM,ampoule,H02AB02,RESPIRATORY,INJECTION,250
+DRG-0276,Hydrocortisone,100 mg,powder for injection,IV/IM,vial,H02AB09,RESPIRATORY,INJECTION,900
+DRG-0277,Hydrocortisone,1%,cream,topical,15 g tube,H02AB09,RESPIRATORY,CREAM,700
+DRG-0278,Methylprednisolone,40 mg,powder for injection,IV/IM,vial,H02AB04,RESPIRATORY,INJECTION,1800
+DRG-0279,Methylprednisolone,500 mg,powder for injection,IV,vial,H02AB04,RESPIRATORY,INJECTION,6500
+DRG-0280,Betamethasone,0.1%,cream,topical,15 g tube,H02AB01,RESPIRATORY,CREAM,800
+DRG-0281,Betamethasone,4 mg/ml,solution for injection,IM,ampoule,H02AB01,RESPIRATORY,INJECTION,900
+DRG-0282,Chlorphenamine,4 mg,tablet,oral,box of 100,R06AB04,RESPIRATORY,TABLET,10
+DRG-0283,Chlorphenamine,2 mg/5 ml,syrup,oral,100 ml bottle,R06AB04,RESPIRATORY,SYRUP,500
+DRG-0284,Chlorphenamine,10 mg/ml,solution for injection,IV/IM,ampoule,R06AB04,RESPIRATORY,INJECTION,200
+DRG-0285,Promethazine,25 mg,tablet,oral,box of 100,R06AD02,RESPIRATORY,TABLET,15
+DRG-0286,Promethazine,5 mg/5 ml,syrup,oral,100 ml bottle,R06AD02,RESPIRATORY,SYRUP,600
+DRG-0287,Promethazine,50 mg/2 ml,solution for injection,IM/IV,ampoule,R06AD02,RESPIRATORY,INJECTION,200
+DRG-0288,Cetirizine,10 mg,tablet,oral,box of 10,R06AE07,RESPIRATORY,TABLET,50
+DRG-0289,Cetirizine,5 mg/5 ml,syrup,oral,60 ml bottle,R06AE07,RESPIRATORY,SYRUP,900
+DRG-0290,Loratadine,10 mg,tablet,oral,box of 10,R06AX13,RESPIRATORY,TABLET,50
+DRG-0291,Loratadine,5 mg/5 ml,syrup,oral,60 ml bottle,R06AX13,RESPIRATORY,SYRUP,900
+DRG-0292,Desloratadine,5 mg,tablet,oral,box of 30,R06AX27,RESPIRATORY,TABLET,120
+DRG-0293,Ambroxol,30 mg,tablet,oral,box of 20,R05CB06,RESPIRATORY,TABLET,40
+DRG-0294,Ambroxol,15 mg/5 ml,syrup,oral,100 ml bottle,R05CB06,RESPIRATORY,SYRUP,900
+DRG-0295,Carbocisteine,250 mg/5 ml,syrup,oral,125 ml bottle,R05CB03,RESPIRATORY,SYRUP,1200
+DRG-0296,Carbocisteine,750 mg,capsule,oral,box of 20,R05CB03,RESPIRATORY,TABLET,80
+DRG-0297,Bromhexine,8 mg,tablet,oral,box of 20,R05CB02,RESPIRATORY,TABLET,30
+DRG-0298,Bromhexine,4 mg/5 ml,syrup,oral,100 ml bottle,R05CB02,RESPIRATORY,SYRUP,700
+DRG-0299,Dextromethorphan,15 mg/5 ml,syrup,oral,100 ml bottle,R05DA09,RESPIRATORY,SYRUP,1000
+DRG-0300,Epinephrine (adrenaline),1 mg/ml,solution for injection,IM/IV/SC,ampoule,C01CA24,RESPIRATORY,INJECTION,300
+DRG-0301,Oxygen medicinal,99.5%,medicinal gas,inhalation,cylinder 1 m3,V03AN01,RESPIRATORY,KIT,9000
+DRG-0302,Omeprazole,20 mg,capsule,oral,box of 14,A02BC01,SUPPLIES,TABLET,40
+DRG-0303,Omeprazole,40 mg,powder for injection,IV,vial,A02BC01,SUPPLIES,INJECTION,1500
+DRG-0304,Esomeprazole,20 mg,tablet,oral,box of 14,A02BC05,SUPPLIES,TABLET,80
+DRG-0305,Esomeprazole,40 mg,tablet,oral,box of 14,A02BC05,SUPPLIES,TABLET,110
+DRG-0306,Esomeprazole,40 mg,powder for injection,IV,vial,A02BC05,SUPPLIES,INJECTION,2500
+DRG-0307,Pantoprazole,40 mg,tablet,oral,box of 14,A02BC02,SUPPLIES,TABLET,80
+DRG-0308,Pantoprazole,40 mg,powder for injection,IV,vial,A02BC02,SUPPLIES,INJECTION,2500
+DRG-0309,Lansoprazole,30 mg,capsule,oral,box of 14,A02BC03,SUPPLIES,TABLET,70
+DRG-0310,Ranitidine,150 mg,tablet,oral,box of 20,A02BA02,SUPPLIES,TABLET,30
+DRG-0311,Cimetidine,200 mg,tablet,oral,box of 100,A02BA01,SUPPLIES,TABLET,15
+DRG-0312,Cimetidine,200 mg/2 ml,solution for injection,IV/IM,ampoule,A02BA01,SUPPLIES,INJECTION,200
+DRG-0313,Aluminium hydroxide + magnesium hydroxide,400 mg/400 mg,chewable tablet,oral,box of 40,A02AD01,SUPPLIES,TABLET,15
+DRG-0314,Aluminium hydroxide + magnesium hydroxide,400 mg/400 mg per 5 ml,suspension,oral,250 ml bottle,A02AD01,SUPPLIES,SYRUP,1200
+DRG-0315,Sodium alginate + sodium bicarbonate,500 mg/267 mg per 10 ml,suspension,oral,sachet,A02BX13,SUPPLIES,SYRUP,150
+DRG-0316,Metoclopramide,10 mg,tablet,oral,box of 100,A03FA01,SUPPLIES,TABLET,10
+DRG-0317,Metoclopramide,10 mg/2 ml,solution for injection,IV/IM,ampoule,A03FA01,SUPPLIES,INJECTION,150
+DRG-0318,Domperidone,10 mg,tablet,oral,box of 30,A03FA03,SUPPLIES,TABLET,30
+DRG-0319,Domperidone,1 mg/ml,suspension,oral,200 ml bottle,A03FA03,SUPPLIES,SYRUP,1500
+DRG-0320,Ondansetron,4 mg,tablet,oral,box of 10,A04AA01,SUPPLIES,TABLET,150
+DRG-0321,Ondansetron,8 mg,tablet,oral,box of 10,A04AA01,SUPPLIES,TABLET,200
+DRG-0322,Ondansetron,4 mg/2 ml,solution for injection,IV/IM,ampoule,A04AA01,SUPPLIES,INJECTION,500
+DRG-0323,Hyoscine butylbromide,10 mg,tablet,oral,box of 20,A03BB01,SUPPLIES,TABLET,40
+DRG-0324,Hyoscine butylbromide,20 mg/ml,solution for injection,IV/IM,ampoule,A03BB01,SUPPLIES,INJECTION,250
+DRG-0325,Phloroglucinol,80 mg,orodispersible tablet,oral,box of 10,A03AX12,SUPPLIES,TABLET,150
+DRG-0326,Phloroglucinol,40 mg/4 ml,solution for injection,IV/IM,ampoule,A03AX12,SUPPLIES,INJECTION,400
+DRG-0327,Drotaverine,40 mg,tablet,oral,box of 20,A03AD02,SUPPLIES,TABLET,40
+DRG-0328,Drotaverine,40 mg/2 ml,solution for injection,IV/IM,ampoule,A03AD02,SUPPLIES,INJECTION,300
+DRG-0329,Loperamide,2 mg,capsule,oral,box of 20,A07DA03,SUPPLIES,TABLET,30
+DRG-0330,Oral rehydration salts (low osmolarity),20.5 g/l,powder for oral solution,oral,sachet for 1 l,A07CA,SUPPLIES,TABLET,100
+DRG-0331,Zinc sulfate,20 mg,dispersible tablet,oral,box of 10,A12CB01,SUPPLIES,TABLET,50
+DRG-0332,Zinc sulfate,10 mg/5 ml,syrup,oral,100 ml bottle,A12CB01,SUPPLIES,SYRUP,800
+DRG-0333,Racecadotril,10 mg,granules,oral,sachet,A07XA04,SUPPLIES,TABLET,150
+DRG-0334,Racecadotril,100 mg,capsule,oral,box of 20,A07XA04,SUPPLIES,TABLET,150
+DRG-0335,Bisacodyl,5 mg,tablet,oral,box of 100,A06AB02,SUPPLIES,TABLET,10
+DRG-0336,Bisacodyl,10 mg,suppository,rectal,box of 10,A06AB02,SUPPLIES,TABLET,500
+DRG-0337,Lactulose,10 g/15 ml,oral solution,oral,200 ml bottle,A06AD11,SUPPLIES,SYRUP,2500
+DRG-0338,Macrogol 4000,10 g,powder for oral solution,oral,sachet,A06AD15,SUPPLIES,TABLET,200
+DRG-0339,Senna,7.5 mg,tablet,oral,box of 60,A06AB06,SUPPLIES,TABLET,25
+DRG-0340,Albendazole,400 mg,tablet,oral,box of 1,P02CA03,SUPPLIES,TABLET,150
+DRG-0341,Albendazole,400 mg/10 ml,suspension,oral,10 ml bottle,P02CA03,SUPPLIES,SYRUP,400
+DRG-0342,Albendazole,200 mg,tablet,oral,box of 2,P02CA03,SUPPLIES,TABLET,150
+DRG-0343,Mebendazole,100 mg,tablet,oral,box of 6,P02CA01,SUPPLIES,TABLET,150
+DRG-0344,Mebendazole,500 mg,tablet,oral,box of 1,P02CA01,SUPPLIES,TABLET,200
+DRG-0345,Mebendazole,100 mg/5 ml,suspension,oral,30 ml bottle,P02CA01,SUPPLIES,SYRUP,500
+DRG-0346,Praziquantel,600 mg,tablet,oral,box of 100,P02BA01,SUPPLIES,TABLET,150
+DRG-0347,Ivermectin,3 mg,tablet,oral,box of 4,P02CF01,SUPPLIES,TABLET,200
+DRG-0348,Ivermectin,6 mg,tablet,oral,box of 2,P02CF01,SUPPLIES,TABLET,250
+DRG-0349,Pyrantel,125 mg,tablet,oral,box of 6,P02CC01,SUPPLIES,TABLET,200
+DRG-0350,Pyrantel,250 mg/5 ml,suspension,oral,15 ml bottle,P02CC01,SUPPLIES,SYRUP,600
+DRG-0351,Niclosamide,500 mg,chewable tablet,oral,box of 4,P02DA01,SUPPLIES,TABLET,300
+DRG-0352,Fluconazole,50 mg,capsule,oral,box of 7,J02AC01,SUPPLIES,TABLET,150
+DRG-0353,Fluconazole,150 mg,capsule,oral,box of 1,J02AC01,SUPPLIES,TABLET,300
+DRG-0354,Fluconazole,200 mg,capsule,oral,box of 7,J02AC01,SUPPLIES,TABLET,250
+DRG-0355,Fluconazole,2 mg/ml,solution for infusion,IV,100 ml bottle,J02AC01,SUPPLIES,INJECTION,3500
+DRG-0356,Ketoconazole,2%,cream,topical,15 g tube,D01AC08,SUPPLIES,CREAM,1000
+DRG-0357,Ketoconazole,2%,shampoo,topical,100 ml bottle,D01AC08,SUPPLIES,SOLUTION,2500
+DRG-0358,Clotrimazole,1%,cream,topical,20 g tube,G01AF02,SUPPLIES,CREAM,600
+DRG-0359,Clotrimazole,500 mg,vaginal tablet,vaginal,box of 1,G01AF02,SUPPLIES,TABLET,700
+DRG-0360,Clotrimazole,100 mg,vaginal tablet,vaginal,box of 6,G01AF02,SUPPLIES,TABLET,900
+DRG-0361,Miconazole,2%,cream,topical,30 g tube,D01AC02,SUPPLIES,CREAM,1000
+DRG-0362,Miconazole,2%,oral gel,oral,40 g tube,D01AC02,SUPPLIES,CREAM,2000
+DRG-0363,Nystatin,100000 IU/ml,suspension,oral,30 ml bottle,A07AA02,SUPPLIES,SYRUP,1200
+DRG-0364,Nystatin,100000 IU,vaginal tablet,vaginal,box of 15,A07AA02,SUPPLIES,TABLET,1500
+DRG-0365,Nystatin,500000 IU,tablet,oral,box of 16,A07AA02,SUPPLIES,TABLET,1000
+DRG-0366,Griseofulvin,500 mg,tablet,oral,box of 100,D01BA01,SUPPLIES,TABLET,80
+DRG-0367,Griseofulvin,125 mg,tablet,oral,box of 100,D01BA01,SUPPLIES,TABLET,40
+DRG-0368,Terbinafine,250 mg,tablet,oral,box of 14,D01BA02,SUPPLIES,TABLET,200
+DRG-0369,Terbinafine,1%,cream,topical,15 g tube,D01BA02,SUPPLIES,CREAM,1500
+DRG-0370,Econazole,150 mg,pessary,vaginal,box of 3,G01AF05,SUPPLIES,TABLET,1500
+DRG-0371,Econazole,1%,cream,topical,30 g tube,G01AF05,SUPPLIES,CREAM,1500
+DRG-0372,Amphotericin B,50 mg,powder for infusion,IV,vial,J02AA01,SUPPLIES,INJECTION,6000
+DRG-0373,Aciclovir,200 mg,tablet,oral,box of 25,J05AB01,SUPPLIES,TABLET,60
+DRG-0374,Aciclovir,400 mg,tablet,oral,box of 35,J05AB01,SUPPLIES,TABLET,90
+DRG-0375,Aciclovir,800 mg,tablet,oral,box of 35,J05AB01,SUPPLIES,TABLET,150
+DRG-0376,Aciclovir,5%,cream,topical,10 g tube,J05AB01,SUPPLIES,CREAM,1500
+DRG-0377,Aciclovir,250 mg,powder for infusion,IV,vial,J05AB01,SUPPLIES,INJECTION,3500
+DRG-0378,Aciclovir,3%,eye ointment,ophthalmic,4.5 g tube,J05AB01,SUPPLIES,CREAM,2500
+DRG-0379,Valaciclovir,500 mg,tablet,oral,box of 10,J05AB11,SUPPLIES,TABLET,400
+DRG-0380,Tenofovir disoproxil + lamivudine + dolutegravir,300 mg/300 mg/50 mg,tablet,oral,bottle of 30,J05AR27,SUPPLIES,TABLET,200
+DRG-0381,Tenofovir disoproxil + lamivudine,300 mg/300 mg,tablet,oral,bottle of 30,J05AF30,SUPPLIES,TABLET,150
+DRG-0382,Tenofovir disoproxil + emtricitabine,300 mg/200 mg,tablet,oral,bottle of 30,J05AR03,SUPPLIES,TABLET,180
+DRG-0383,Tenofovir disoproxil + lamivudine + efavirenz,300 mg/300 mg/400 mg,tablet,oral,bottle of 30,J05AR11,SUPPLIES,TABLET,200
+DRG-0384,Tenofovir disoproxil fumarate,300 mg,tablet,oral,bottle of 30,J05AF07,SUPPLIES,TABLET,120
+DRG-0385,Dolutegravir,50 mg,tablet,oral,bottle of 30,J05AJ03,SUPPLIES,TABLET,150
+DRG-0386,Dolutegravir,10 mg,dispersible tablet,oral,bottle of 90,J05AJ03,SUPPLIES,TABLET,100
+DRG-0387,Abacavir + lamivudine,120 mg/60 mg,dispersible tablet,oral,bottle of 30,J05AR02,SUPPLIES,TABLET,200
+DRG-0388,Abacavir + lamivudine,600 mg/300 mg,tablet,oral,bottle of 30,J05AR02,SUPPLIES,TABLET,350
+DRG-0389,Zidovudine + lamivudine,300 mg/150 mg,tablet,oral,bottle of 60,J05AR01,SUPPLIES,TABLET,150
+DRG-0390,Zidovudine + lamivudine,60 mg/30 mg,dispersible tablet,oral,bottle of 60,J05AR01,SUPPLIES,TABLET,80
+DRG-0391,Lopinavir + ritonavir,200 mg/50 mg,tablet,oral,bottle of 120,J05AR10,SUPPLIES,TABLET,200
+DRG-0392,Lopinavir + ritonavir,40 mg/10 mg,pellets,oral,box of 120 capsules,J05AR10,SUPPLIES,TABLET,150
+DRG-0393,Atazanavir + ritonavir,300 mg/100 mg,tablet,oral,bottle of 30,J05AR23,SUPPLIES,TABLET,400
+DRG-0394,Efavirenz,600 mg,tablet,oral,bottle of 30,J05AG03,SUPPLIES,TABLET,120
+DRG-0395,Efavirenz,200 mg,tablet,oral,bottle of 90,J05AG03,SUPPLIES,TABLET,60
+DRG-0396,Nevirapine,200 mg,tablet,oral,bottle of 60,J05AG01,SUPPLIES,TABLET,40
+DRG-0397,Nevirapine,50 mg/5 ml,suspension,oral,100 ml bottle,J05AG01,SUPPLIES,SYRUP,1500
+DRG-0398,Lamivudine,150 mg,tablet,oral,bottle of 60,J05AF05,SUPPLIES,TABLET,40
+DRG-0399,Lamivudine,50 mg/5 ml,oral solution,oral,240 ml bottle,J05AF05,SUPPLIES,SYRUP,2000
+DRG-0400,Rifampicin + isoniazid + pyrazinamide + ethambutol,150/75/400/275 mg,tablet,oral,box of 672,J04AM06,SUPPLIES,TABLET,60
+DRG-0401,Rifampicin + isoniazid,150 mg/75 mg,tablet,oral,box of 672,J04AM02,SUPPLIES,TABLET,40
+DRG-0402,Rifampicin + isoniazid,75 mg/50 mg,dispersible tablet,oral,box of 84,J04AM02,SUPPLIES,TABLET,40
+DRG-0403,Rifampicin + isoniazid + pyrazinamide,75/50/150 mg,dispersible tablet,oral,box of 84,J04AM05,SUPPLIES,TABLET,50
+DRG-0404,Isoniazid,100 mg,tablet,oral,box of 100,J04AC01,SUPPLIES,TABLET,10
+DRG-0405,Isoniazid,300 mg,tablet,oral,box of 100,J04AC01,SUPPLIES,TABLET,20
+DRG-0406,Ethambutol,400 mg,tablet,oral,box of 100,J04AK02,SUPPLIES,TABLET,30
+DRG-0407,Pyrazinamide,400 mg,tablet,oral,box of 100,J04AK01,SUPPLIES,TABLET,30
+DRG-0408,Rifampicin,300 mg,capsule,oral,box of 100,J04AB02,SUPPLIES,TABLET,50
+DRG-0409,Rifampicin,150 mg,capsule,oral,box of 100,J04AB02,SUPPLIES,TABLET,30
+DRG-0410,Streptomycin,1 g,powder for injection,IM,vial,J01GA01,SUPPLIES,INJECTION,500
+DRG-0411,Pyridoxine,25 mg,tablet,oral,box of 100,A11HA02,SUPPLIES,TABLET,10
+DRG-0412,Pyridoxine,50 mg,tablet,oral,box of 100,A11HA02,SUPPLIES,TABLET,15
+DRG-0413,Ferrous sulfate,200 mg,tablet,oral,box of 100,B03AA07,SUPPLIES,TABLET,10
+DRG-0414,Ferrous sulfate + folic acid,200 mg/0.4 mg,tablet,oral,box of 100,B03AD03,SUPPLIES,TABLET,10
+DRG-0415,Folic acid,5 mg,tablet,oral,box of 100,B03BB01,SUPPLIES,TABLET,10
+DRG-0416,Folic acid,0.4 mg,tablet,oral,box of 100,B03BB01,SUPPLIES,TABLET,10
+DRG-0417,Iron sucrose,100 mg/5 ml,solution for injection,IV,ampoule,B03AC,SUPPLIES,INJECTION,4500
+DRG-0418,Iron polymaltose,50 mg/5 ml,syrup,oral,150 ml bottle,B03AB05,SUPPLIES,SYRUP,2000
+DRG-0419,Cyanocobalamin (vitamin B12),1000 mcg/ml,solution for injection,IM,ampoule,B03BA01,SUPPLIES,INJECTION,300
+DRG-0420,Vitamin B complex,B1/B6/B12,tablet,oral,box of 100,A11EA,SUPPLIES,TABLET,10
+DRG-0421,Vitamin B complex,B1/B6/B12,solution for injection,IM,2 ml ampoule,A11EA,SUPPLIES,INJECTION,200
+DRG-0422,Ascorbic acid (vitamin C),500 mg,tablet,oral,box of 100,A11GA01,SUPPLIES,TABLET,10
+DRG-0423,Ascorbic acid (vitamin C),1 g,effervescent tablet,oral,tube of 10,A11GA01,SUPPLIES,TABLET,100
+DRG-0424,Retinol (vitamin A),200000 IU,capsule,oral,box of 100,A11CA01,SUPPLIES,TABLET,50
+DRG-0425,Retinol (vitamin A),100000 IU,capsule,oral,box of 100,A11CA01,SUPPLIES,TABLET,40
+DRG-0426,Colecalciferol (vitamin D3),1000 IU,tablet,oral,box of 30,A11CC05,SUPPLIES,TABLET,40
+DRG-0427,Colecalciferol (vitamin D3),200000 IU/ml,oral solution,oral,ampoule,A11CC05,SUPPLIES,SYRUP,1500
+DRG-0428,Calcium carbonate,500 mg,tablet,oral,box of 100,A12AA04,SUPPLIES,TABLET,15
+DRG-0429,Calcium carbonate,1.25 g,chewable tablet,oral,box of 60,A12AA04,SUPPLIES,TABLET,30
+DRG-0430,Calcium carbonate + colecalciferol,500 mg/400 IU,tablet,oral,box of 60,A12AX,SUPPLIES,TABLET,60
+DRG-0431,Calcium gluconate,10%,solution for injection,IV,10 ml ampoule,A12AA03,SUPPLIES,INJECTION,300
+DRG-0432,Magnesium sulfate,50%,solution for injection,IV/IM,10 ml ampoule,A12CC02,SUPPLIES,INJECTION,400
+DRG-0433,Magnesium sulfate,20%,solution for injection,IV,10 ml ampoule,A12CC02,SUPPLIES,INJECTION,300
+DRG-0434,Potassium chloride,600 mg,sustained-release tablet,oral,box of 30,B05XA01,SUPPLIES,TABLET,40
+DRG-0435,Potassium chloride,10%,solution for injection,IV,10 ml ampoule,B05XA01,SUPPLIES,INJECTION,250
+DRG-0436,Potassium chloride,15%,solution for injection,IV,10 ml ampoule,B05XA01,SUPPLIES,INJECTION,300
+DRG-0437,Sodium bicarbonate,8.4%,solution for injection,IV,10 ml ampoule,B05XA02,SUPPLIES,INJECTION,400
+DRG-0438,Sodium bicarbonate,4.2%,solution for infusion,IV,250 ml bottle,B05XA02,SUPPLIES,INJECTION,1500
+DRG-0439,Multivitamins,adult,tablet,oral,box of 100,A11BA,SUPPLIES,TABLET,10
+DRG-0440,Multivitamins,paediatric,syrup,oral,200 ml bottle,A11BA,SUPPLIES,SYRUP,1200
+DRG-0441,Sodium chloride,0.9%,solution for infusion,IV,500 ml bottle,B05BB01,SUPPLIES,INJECTION,500
+DRG-0442,Sodium chloride,0.9%,solution for infusion,IV,1000 ml bottle,B05BB01,SUPPLIES,INJECTION,800
+DRG-0443,Sodium chloride,0.9%,solution for injection,IV,10 ml ampoule,B05BB01,SUPPLIES,INJECTION,100
+DRG-0444,Sodium chloride,0.9%,solution for infusion,IV,250 ml bottle,B05BB01,SUPPLIES,INJECTION,450
+DRG-0445,Sodium chloride,3%,solution for infusion,IV,500 ml bottle,B05BB01,SUPPLIES,INJECTION,1200
+DRG-0446,Ringer lactate,compound sodium lactate,solution for infusion,IV,500 ml bottle,B05BB01,SUPPLIES,INJECTION,600
+DRG-0447,Ringer lactate,compound sodium lactate,solution for infusion,IV,1000 ml bottle,B05BB01,SUPPLIES,INJECTION,900
+DRG-0448,Glucose + sodium chloride,5%/0.9%,solution for infusion,IV,500 ml bottle,B05BB02,SUPPLIES,INJECTION,700
+DRG-0449,Water for injection,10 ml,solvent,IV/IM,ampoule,V07AB,SUPPLIES,INJECTION,50
+DRG-0450,Water for injection,5 ml,solvent,IV/IM,ampoule,V07AB,SUPPLIES,INJECTION,40
+DRG-0451,Gelatin polysuccinate,4%,solution for infusion,IV,500 ml bag,B05AA06,SUPPLIES,INJECTION,4500
+DRG-0452,Mannitol,20%,solution for infusion,IV,500 ml bottle,B05BC01,SUPPLIES,INJECTION,2500
+DRG-0453,Albumin human,20%,solution for infusion,IV,50 ml vial,B05AA01,SUPPLIES,INJECTION,35000
+DRG-0454,Oxytocin,10 IU/ml,solution for injection,IM/IV,1 ml ampoule,H01BB02,SUPPLIES,INJECTION,250
+DRG-0455,Oxytocin,5 IU/ml,solution for injection,IM/IV,1 ml ampoule,H01BB02,SUPPLIES,INJECTION,200
+DRG-0456,Misoprostol,200 mcg,tablet,oral/vaginal,box of 4,G02AD06,SUPPLIES,TABLET,600
+DRG-0457,Ergometrine,0.2 mg/ml,solution for injection,IM,ampoule,G02AB03,SUPPLIES,INJECTION,400
+DRG-0458,Carbetocin,100 mcg/ml,solution for injection,IV/IM,ampoule,H01BB03,SUPPLIES,INJECTION,4500
+DRG-0459,Tranexamic acid,500 mg/5 ml,solution for injection,IV,ampoule,B02AA02,SUPPLIES,INJECTION,600
+DRG-0460,Tranexamic acid,500 mg,tablet,oral,box of 20,B02AA02,SUPPLIES,TABLET,150
+DRG-0461,Phytomenadione (vitamin K1),10 mg/ml,solution for injection,IM/IV,ampoule,B02BA01,SUPPLIES,INJECTION,300
+DRG-0462,Phytomenadione (vitamin K1),1 mg/0.5 ml,solution for injection,IM,ampoule (neonatal),B02BA01,SUPPLIES,INJECTION,300
+DRG-0463,Medroxyprogesterone acetate,150 mg/ml,suspension for injection,IM,vial,G03AC06,SUPPLIES,INJECTION,500
+DRG-0464,Medroxyprogesterone acetate,104 mg/0.65 ml,suspension for injection,SC,prefilled injector,G03AC06,SUPPLIES,INJECTION,600
+DRG-0465,Levonorgestrel + ethinylestradiol,0.15 mg/0.03 mg,tablet,oral,cycle of 28,G03AA07,SUPPLIES,TABLET,300
+DRG-0466,Levonorgestrel,1.5 mg,tablet,oral,box of 1,G03AC03,SUPPLIES,TABLET,1500
+DRG-0467,Levonorgestrel,75 mg,implant,subdermal,2 rods,G03AC03,SUPPLIES,KIT,3000
+DRG-0468,Etonogestrel,68 mg,implant,subdermal,1 rod,G03AC08,SUPPLIES,KIT,3500
+DRG-0469,Copper intrauterine device,TCu380A,intrauterine device,intrauterine,1 device,G02BA02,SUPPLIES,KIT,2000
+DRG-0470,Progesterone,200 mg,capsule,oral/vaginal,box of 15,G03DA04,SUPPLIES,TABLET,4500
+DRG-0471,Dydrogesterone,10 mg,tablet,oral,box of 20,G03DB01,SUPPLIES,TABLET,4000
+DRG-0472,Clomifene,50 mg,tablet,oral,box of 10,G03GB02,SUPPLIES,TABLET,2500
+DRG-0473,Methylergometrine,0.2 mg/ml,solution for injection,IM/IV,ampoule,G02AB01,SUPPLIES,INJECTION,500
+DRG-0474,Anti-D immunoglobulin,300 mcg,solution for injection,IM,prefilled syringe,J06BB01,SUPPLIES,INJECTION,45000
+DRG-0475,Tetanus toxoid vaccine,0.5 ml,suspension for injection,IM,10-dose vial,J07AM01,SUPPLIES,INJECTION,1500
+DRG-0476,Tetanus immunoglobulin,250 IU,solution for injection,IM,ampoule,J06BB02,SUPPLIES,INJECTION,6000
+DRG-0477,Rabies vaccine,2.5 IU,powder for injection,IM/ID,vial,J07BG01,SUPPLIES,INJECTION,12000
+DRG-0478,Hepatitis B vaccine,20 mcg/ml,suspension for injection,IM,1 ml vial,J07BC01,SUPPLIES,INJECTION,3500
+DRG-0479,Hepatitis B immunoglobulin,180 IU,solution for injection,IM,vial,J06BB04,SUPPLIES,INJECTION,45000
+DRG-0480,Yellow fever vaccine,0.5 ml,powder for injection,SC,vial,J07BL01,SUPPLIES,INJECTION,7000
+DRG-0481,Snake venom antiserum (polyvalent),10 ml,solution for injection,IV,vial,J06AA03,SUPPLIES,INJECTION,65000
+DRG-0482,Haloperidol,5 mg,tablet,oral,box of 100,N05AD01,SUPPLIES,TABLET,20
+DRG-0483,Haloperidol,5 mg/ml,solution for injection,IM,ampoule,N05AD01,SUPPLIES,INJECTION,300
+DRG-0484,Haloperidol,1.5 mg,tablet,oral,box of 30,N05AD01,SUPPLIES,TABLET,30
+DRG-0485,Chlorpromazine,100 mg,tablet,oral,box of 100,N05AA01,SUPPLIES,TABLET,20
+DRG-0486,Chlorpromazine,25 mg/ml,solution for injection,IM,2 ml ampoule,N05AA01,SUPPLIES,INJECTION,300
+DRG-0487,Risperidone,2 mg,tablet,oral,box of 30,N05AX08,SUPPLIES,TABLET,60
+DRG-0488,Risperidone,1 mg,tablet,oral,box of 30,N05AX08,SUPPLIES,TABLET,50
+DRG-0489,Olanzapine,10 mg,tablet,oral,box of 30,N05AH03,SUPPLIES,TABLET,120
+DRG-0490,Olanzapine,5 mg,tablet,oral,box of 30,N05AH03,SUPPLIES,TABLET,80
+DRG-0491,Fluphenazine decanoate,25 mg/ml,solution for injection,IM,ampoule,N05AB02,SUPPLIES,INJECTION,1500
+DRG-0492,Amitriptyline,25 mg,tablet,oral,box of 100,N06AA09,SUPPLIES,TABLET,15
+DRG-0493,Fluoxetine,20 mg,capsule,oral,box of 30,N06AB03,SUPPLIES,TABLET,40
+DRG-0494,Sertraline,50 mg,tablet,oral,box of 30,N06AB06,SUPPLIES,TABLET,80
+DRG-0495,Carbamazepine,200 mg,tablet,oral,box of 100,N03AF01,SUPPLIES,TABLET,20
+DRG-0496,Carbamazepine,100 mg/5 ml,suspension,oral,100 ml bottle,N03AF01,SUPPLIES,SYRUP,1800
+DRG-0497,Sodium valproate,200 mg,tablet,oral,box of 100,N03AG01,SUPPLIES,TABLET,30
+DRG-0498,Sodium valproate,500 mg,tablet,oral,box of 30,N03AG01,SUPPLIES,TABLET,80
+DRG-0499,Sodium valproate,200 mg/ml,oral solution,oral,40 ml bottle,N03AG01,SUPPLIES,SYRUP,2500
+DRG-0500,Phenobarbital,100 mg,tablet,oral,box of 100,N03AA02,SUPPLIES,TABLET,10

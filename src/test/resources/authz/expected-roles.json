@@ -103,6 +103,36 @@
   "admin",
   "clinician"
  ],
+ "GET /api/v1/auth/native/otp/enroll": [
+  "accountant",
+  "admin",
+  "cashier",
+  "clinician",
+  "hr_payroll",
+  "lab_technician",
+  "pharmacist",
+  "platform_admin",
+  "radiographer",
+  "research_officer",
+  "saas_admin",
+  "triage_nurse",
+  "patient"
+ ],
+ "GET /api/v1/auth/native/passkeys": [
+  "accountant",
+  "admin",
+  "cashier",
+  "clinician",
+  "hr_payroll",
+  "lab_technician",
+  "pharmacist",
+  "platform_admin",
+  "radiographer",
+  "research_officer",
+  "saas_admin",
+  "triage_nurse",
+  "patient"
+ ],
  "GET /api/v1/biomedical-equipment/catalogue-entries": [
   "saas_admin",
   "admin",
@@ -2234,6 +2264,11 @@
  ],
  "GET /api/v1/patient-access/gateway/nodes/{id}/test-runs": [
   "admin"
+ ],
+ "GET /api/v1/patient-access/health-id-tags": [
+  "admin",
+  "clinician",
+  "triage_nurse"
  ],
  "GET /api/v1/patient-access/insurance-policies": [
   "saas_admin",
@@ -4470,6 +4505,66 @@
   "admin",
   "clinician"
  ],
+ "POST /api/v1/auth/native/otp/enroll": [
+  "accountant",
+  "admin",
+  "cashier",
+  "clinician",
+  "hr_payroll",
+  "lab_technician",
+  "pharmacist",
+  "platform_admin",
+  "radiographer",
+  "research_officer",
+  "saas_admin",
+  "triage_nurse",
+  "patient"
+ ],
+ "POST /api/v1/auth/native/passkeys/register/options": [
+  "accountant",
+  "admin",
+  "cashier",
+  "clinician",
+  "hr_payroll",
+  "lab_technician",
+  "pharmacist",
+  "platform_admin",
+  "radiographer",
+  "research_officer",
+  "saas_admin",
+  "triage_nurse",
+  "patient"
+ ],
+ "POST /api/v1/auth/native/passkeys/register/verify": [
+  "accountant",
+  "admin",
+  "cashier",
+  "clinician",
+  "hr_payroll",
+  "lab_technician",
+  "pharmacist",
+  "platform_admin",
+  "radiographer",
+  "research_officer",
+  "saas_admin",
+  "triage_nurse",
+  "patient"
+ ],
+ "POST /api/v1/auth/native/passkeys/{id}/revoke": [
+  "accountant",
+  "admin",
+  "cashier",
+  "clinician",
+  "hr_payroll",
+  "lab_technician",
+  "pharmacist",
+  "platform_admin",
+  "radiographer",
+  "research_officer",
+  "saas_admin",
+  "triage_nurse",
+  "patient"
+ ],
  "POST /api/v1/biomedical-equipment/catalogue-entries": [
   "admin"
  ],
@@ -5707,6 +5802,23 @@
  ],
  "POST /api/v1/patient-access/gateway/nodes/{id}/test-runs": [
   "admin"
+ ],
+ "POST /api/v1/patient-access/health-id-tags": [
+  "admin",
+  "clinician",
+  "triage_nurse"
+ ],
+ "POST /api/v1/patient-access/health-id-tags/resolve": [
+  "admin",
+  "clinician",
+  "lab_technician",
+  "pharmacist",
+  "triage_nurse"
+ ],
+ "POST /api/v1/patient-access/health-id-tags/{id}/revocation": [
+  "admin",
+  "clinician",
+  "triage_nurse"
  ],
  "POST /api/v1/patient-access/insurance-policies": [
   "admin",
