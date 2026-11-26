@@ -5,6 +5,7 @@
  * Developed by Opes Health Systems
  */
 
+import { isLiveDemoSession, endLiveDemoSession } from '../db/demoMode';
 import React, { createContext, useContext, useState, useEffect, ReactNode } from 'react';
 import { AppRole, UserAccount } from '../types/index.ts';
 import { offlineDb, INITIAL_USERS } from '../db/offlineSqlEngine.ts';
@@ -146,7 +147,8 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     const kc = kcRef.current;
     if (getApiAuthMode() === 'keycloak' && kc) setIdTokenSource(() => kc.getAccessToken());
     else setIdTokenSource(() => firebaseIdTokenOrNull());
-    const baseUrl = apiBaseUrlFromEnv();
+    // A live-site demo session never talks to the server (db/demoMode.ts).
+    const baseUrl = isLiveDemoSession() ? null : apiBaseUrlFromEnv();
     if (baseUrl && identityBridgeModeFromEnv() === 'exchange' && getApiAuthMode() === 'firebase') {
       const bridge = createIdentityBridge({
         baseUrl,
@@ -192,6 +194,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
   };
 
   const logout = () => {
+    if (isLiveDemoSession()) { endLiveDemoSession(); offlineDb.logout(); setCurrentUser(null); window.location.assign('/login'); return; }
     void kcRef.current?.logout();
     offlineDb.logout();
     void loadFirebase()?.then((m) => m.signOutFirebase()).catch(() => {});

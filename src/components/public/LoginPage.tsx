@@ -6,7 +6,7 @@
  * Google SSO), and a collapsible 14-role interactive demo drawer.
  * Developed by Opes Health Systems.
  */
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   AlertCircle,
   ArrowRight,
@@ -45,7 +45,7 @@ import { keycloakConfigFromEnv } from '../../api/keycloakAuth';
 import { firebaseEnabled } from '../../lib/firebaseConfig';
 import { translations } from '../../i18n/translations';
 import { useAuth } from '../../context/AuthContext';
-import { isDemoSeedEnabled } from '../../db/demoMode';
+import { isDemoSeedEnabled, liveDemoLoginsEnabled, isLiveDemoSession, beginLiveDemoSession, takePendingDemoEntry } from '../../db/demoMode';
 import {
   BRAND_EMBLEM_WHITE,
   BRAND_LOGO_HORIZONTAL,
@@ -211,7 +211,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({
   const [showForgotInfo, setShowForgotInfo] = useState(false);
   const [ssoNotice, setSsoNotice] = useState<string | null>(null);
   // One-click demo profiles are sample data in this browser only: never offered when Keycloak or a real tenant is configured.
-  const demoOn = isDemoSeedEnabled() && getApiAuthMode() !== 'keycloak';
+  const demoOn = (isDemoSeedEnabled() && getApiAuthMode() !== 'keycloak') || liveDemoLoginsEnabled();
   const [demoExpanded, setDemoExpanded] = useState(true);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [busy, setBusy] = useState<'password' | 'google' | 'biometric' | null>(null);
@@ -290,8 +290,11 @@ export const LoginPage: React.FC<LoginPageProps> = ({
     else if (res.error) setErrorMsg(res.error);
   };
 
+  const demoKey = (entry: DemoRoleEntry) => `${entry.role}|${entry.facilityType ?? ''}|${entry.name}`;
   const enterDemo = (entry: DemoRoleEntry) => {
     if (!demoOn) return;
+    // Live site: switch this tab into the offline demo sandbox first (reload), then open the chosen role.
+    if (liveDemoLoginsEnabled() && !isLiveDemoSession()) { beginLiveDemoSession(demoKey(entry), window.location.pathname); return; }
     const user = buildDemoAccount(entry);
     updateCurrentUser(user);
     onLoginSuccess(user);
@@ -306,6 +309,16 @@ export const LoginPage: React.FC<LoginPageProps> = ({
         },
       ]
     : DEMO_GROUPS;
+
+  // After the reload into a live demo session, open the demo role that was chosen.
+  useEffect(() => {
+    if (!isLiveDemoSession()) return;
+    const key = takePendingDemoEntry();
+    if (!key) return;
+    const entry = groups.flatMap((g) => g.roles).find((e) => demoKey(e) === key);
+    if (entry) enterDemo(entry);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const secondaryBtn =
     'w-full min-h-11 px-4 rounded-xl border border-slate-300 bg-white text-slate-900 text-sm font-medium ' +
