@@ -344,6 +344,17 @@ if wj is not None and truthy(wj):
     require_set("opes.webhooks.worker.tenant-ids", "the webhook worker needs an explicit tenant list")
 elif not wk:
     warn("opes.webhooks.secret-key is not set: webhook creation answers 503 (acceptable while api.webhooks stays OFF)")
+# NFC patient health ID tags: the HMAC key is only required when the feature is enabled.
+nf, _ = get("opes.nfc.enabled")
+if nf is not None and truthy(nf):
+    nk = require_set("opes.nfc.tag-key", "NFC health ID tag tokens are signed with OPES_NFC_TAG_KEY (32+ random bytes, per deployment)")
+    if nk and len(nk.encode("utf-8")) < 32:
+        fail("opes.nfc.tag-key (OPES_NFC_TAG_KEY) must be at least 32 bytes")
+    nu, _ = get("opes.nfc.uri-base")
+    if nu and not nu.lower().startswith("https://"):
+        fail("opes.nfc.uri-base must be https")
+else:
+    ok("NFC health ID tags not enabled (OPES_NFC_TAG_KEY not required)")
 ak, _ = get("opes.api-keys.enabled")
 if ak is not None and truthy(ak):
     warn("opes.api-keys.enabled is true: partner keys need the consent check and partner audit first (docs/LAUNCH_BLOCKERS.md)")
