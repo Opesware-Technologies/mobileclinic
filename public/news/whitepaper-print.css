@@ -34,6 +34,9 @@
   .cover-brand { background: #fff; border: 0; border-bottom: 2.5pt solid #10345F; border-radius: 0; padding: 0 0 6mm; margin-bottom: 18mm; }
   .cover-logo { height: 26mm; }
   .cover-seal { height: 34mm; width: 34mm; }
+  .aud-badge { background: #fff !important; color: #0B2545 !important; border: 1.5pt solid #10345F; }
+  .ic.aud { stroke: #008A6E !important; color: #008A6E !important; }
+  #contact { break-inside: avoid; }
   .cover .kicker { color: #008A6E !important; font-size: 10pt; }
   .cover h1 { color: #0B2545 !important; font-size: 25pt; line-height: 1.2; margin: 4mm 0 6mm; }
   .cover .dek { color: #1E293B !important; font-size: 12pt; line-height: 1.6; }
@@ -56,7 +59,7 @@
   .paper section { background: transparent; border: 0; border-radius: 0; padding: 0; margin: 0 0 7mm; }
   .paper h2 { font-size: 16pt; color: #0B2545; border-bottom: 1pt solid #CBD5E1; padding-bottom: 2mm; margin-top: 2mm; break-after: avoid; page-break-after: avoid; }
   .paper h3 { font-size: 12pt; color: #10345F; break-after: avoid; page-break-after: avoid; }
-  #mobile, #models, #interop, #security, #implementation { break-before: page; page-break-before: always; }
+  #mobile, #models, #interop, #security, #implementation, #cash, #operations { break-before: page; page-break-before: always; }
   p, li { orphans: 3; widows: 3; }
   .lead { font-size: 12pt; }
   .num { width: 8mm; height: 8mm; font-size: 10pt; }

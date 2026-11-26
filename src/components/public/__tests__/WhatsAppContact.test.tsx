@@ -19,13 +19,15 @@ describe('WhatsApp contact', () => {
     expect(text).toContain('Hôpital (district ou référence)');
   });
 
-  it('asks for the facility type before opening WhatsApp', () => {
+  it('asks for the facility type and the name before opening WhatsApp', () => {
     const open = vi.spyOn(window, 'open').mockImplementation(() => null);
     render(<WhatsAppContact language="en" />);
     fireEvent.click(screen.getByTestId('whatsapp-button'));
     const send = screen.getByTestId('whatsapp-send') as HTMLButtonElement;
     expect(send.disabled).toBe(true);
     fireEvent.click(screen.getByText('Laboratory'));
+    expect(send.disabled).toBe(true); // the name is required
+    fireEvent.change(screen.getByTestId('whatsapp-name'), { target: { value: 'Awa Ndiaye' } });
     expect(send.disabled).toBe(false);
     fireEvent.click(send);
     expect(open).toHaveBeenCalledTimes(1);

@@ -120,20 +120,20 @@ export const WhatsAppContact: React.FC<{ language: Lang }> = ({ language }) => {
               </select>
             </label>
             <label className="block">
-              <span className="text-sm font-semibold text-slate-900">{tr('3. Your name (optional)', '3. Votre nom (facultatif)')}</span>
-              <input value={name} onChange={(e) => setName(e.target.value.slice(0, 80))} autoComplete="name" className="mt-2 w-full min-h-11 rounded-xl border border-slate-300 px-3 text-sm" />
+              <span className="text-sm font-semibold text-slate-900">{tr('3. Your name', '3. Votre nom')} <span className="text-red-600" aria-hidden="true">*</span></span>
+              <input value={name} onChange={(e) => setName(e.target.value.slice(0, 80))} autoComplete="name" required aria-required="true" data-testid="whatsapp-name" className="mt-2 w-full min-h-11 rounded-xl border border-slate-300 px-3 text-sm" />
             </label>
             <button
               type="button"
               onClick={send}
-              disabled={!facility}
+              disabled={!facility || name.trim().length < 2}
               data-testid="whatsapp-send"
               className="w-full min-h-12 rounded-xl bg-[#128C4B] hover:bg-[#0F7A41] disabled:opacity-50 disabled:cursor-not-allowed text-white font-semibold flex items-center justify-center gap-2 cursor-pointer"
             >
               <WaGlyph className="w-5 h-5" />
               {tr('Open WhatsApp', 'Ouvrir WhatsApp')}
             </button>
-            <p className="text-xs text-slate-500">{tr('WhatsApp opens with your message ready. You can edit it before sending.', 'WhatsApp s’ouvre avec votre message prêt. Vous pouvez le modifier avant de l’envoyer.')}</p>
+            <p className="text-xs text-slate-500">{facility && name.trim().length < 2 ? tr('Please enter your name to continue.', 'Veuillez saisir votre nom pour continuer.') : tr('WhatsApp opens with your message ready. You can edit it before sending.', 'WhatsApp s’ouvre avec votre message prêt. Vous pouvez le modifier avant de l’envoyer.')}</p>
           </div>
         </div>
       )}
