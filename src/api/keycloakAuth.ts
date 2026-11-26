@@ -145,7 +145,7 @@ export function createKeycloakClient(cfg: KeycloakConfig, deps: KeycloakDeps = {
     };
   }
 
-  async function startAuth(silent: boolean): Promise<void> {
+  async function startAuth(silent: boolean, loginHint?: string): Promise<void> {
     const d = await disco();
     const verifier = rand(48), state = rand(16), nonce = rand(16);
     const challenge = b64url(new Uint8Array(await cr.subtle.digest('SHA-256', new TextEncoder().encode(verifier))));
@@ -156,11 +156,12 @@ export function createKeycloakClient(cfg: KeycloakConfig, deps: KeycloakDeps = {
     });
     if (silent) q.set('prompt', 'none');
     else if (safe.get(K_LOGGED_OUT) === '1') { q.set('prompt', 'login'); q.set('max_age', '0'); safe.del(K_LOGGED_OUT); }
+    if (!silent && loginHint?.trim()) q.set('login_hint', loginHint.trim());
     redirect(`${d.authorization_endpoint}?${q.toString()}`);
   }
 
   /** Redirect to Keycloak (interactive sign-in; TOTP is enforced by the realm flow). */
-  const login = () => startAuth(false);
+  const login = (loginHint?: string) => startAuth(false, loginHint);
 
   /** After a reload: SSO round trip without UI. Only when this tab was signed in before. */
   async function restore(): Promise<boolean> {

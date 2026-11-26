@@ -28,7 +28,7 @@ interface AuthContextType {
   login: (email: string, password: string, rememberMe?: boolean) => { success: boolean; user?: UserAccount; error?: string };
   loginWithGoogle: () => Promise<{ success: boolean; user?: UserAccount; error?: string }>;
   getFirebaseIdToken: () => Promise<string | null>;
-  loginWithKeycloak: () => Promise<void>;
+  loginWithKeycloak: (loginHint?: string) => Promise<void>;
   keycloakError: string | null;
   logout: () => void;
   switchRole: (newRole: AppRole) => void;
@@ -186,9 +186,9 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     return () => { unsub(); };
   }, []);
 
-  const loginWithKeycloak = async () => {
+  const loginWithKeycloak = async (loginHint?: string) => {
     setKeycloakError(null);
-    try { await kcRef.current?.login(); } catch (e) { setKeycloakError(e instanceof Error ? e.message : 'login_failed'); }
+    try { await kcRef.current?.login(loginHint); } catch (e) { setKeycloakError(e instanceof Error ? e.message : 'login_failed'); }
   };
 
   const logout = () => {
