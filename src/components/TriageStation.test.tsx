@@ -110,6 +110,8 @@ describe('TriageStation Component', () => {
     // Fill in chief complaint and symptoms
     const reasonInput = screen.getByPlaceholderText(t.qReasonPlaceholder);
     fireEvent.change(reasonInput, { target: { value: 'High intermittent fever, chills, and severe headache' } });
+    // Symptom duration is required (no invented default).
+    fireEvent.change(screen.getByLabelText(t.qDuration), { target: { value: '2' } });
 
     // Toggle symptom buttons
     const feverBtn = screen.getByText(t.symptomFever);
@@ -184,14 +186,11 @@ describe('TriageStation Component', () => {
     const registerButtons = screen.getAllByText(t.newPatientIntake);
     fireEvent.click(registerButtons[0]);
 
-    // Form inputs inside registration modal
-    const nameInput = screen.getByPlaceholderText(/Fatima Zahra Diallo/i);
-    const villageInput = screen.getByPlaceholderText(/Maya Valley Sector 4/i);
-    const phoneInput = screen.getByPlaceholderText(/\+1 555-\.\.\./i);
-
-    fireEvent.change(nameInput, { target: { value: 'Alice Bih' } });
-    fireEvent.change(villageInput, { target: { value: 'Molyko, Buea' } });
-    fireEvent.change(phoneInput, { target: { value: '+237 675 889 900' } });
+    // Form inputs inside registration modal (no invented example names or foreign phone placeholders; age is required)
+    fireEvent.change(screen.getByLabelText(/Full name/), { target: { value: 'Alice Bih' } });
+    fireEvent.change(screen.getByLabelText(/Age \(years\)/), { target: { value: '34' } });
+    fireEvent.change(screen.getByLabelText(/Village \/ community/), { target: { value: 'Molyko, Buea' } });
+    fireEvent.change(screen.getByLabelText(/Phone number/), { target: { value: '+237 675 889 900' } });
 
     // Submit modal
     const submitModalBtn = screen.getByRole('button', { name: /Register & Continue/i });
@@ -207,6 +206,8 @@ describe('TriageStation Component', () => {
     const createdInDb = offlineDb.getPatients().find((p) => p.fullName === 'Alice Bih');
     expect(createdInDb).toBeDefined();
     expect(createdInDb?.village).toBe('Molyko, Buea');
+    expect(createdInDb?.age).toBe(34);
+    expect(createdInDb?.nationalHealthId).toBeUndefined();
   });
 
   it('routes queued patient to doctor consultation upon clicking Consult action', () => {

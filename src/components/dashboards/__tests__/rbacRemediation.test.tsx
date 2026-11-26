@@ -384,28 +384,22 @@ describe('AdminDashboard outpatient clinic-profile & bilingual/menu RBAC invaria
     }
   });
 
-  it('NurseDashboard removes forbidden ph-alerts widget and renders pending-triage-tasks plus all 6 nursing-safety widgets offline', () => {
+  it('NurseDashboard removes forbidden ph-alerts widget and renders the 6 nurse widgets offline, without duplicates', () => {
     setAuth('triage_nurse');
     const onNavigate = vi.fn();
     const view = render(<NurseDashboard language="en" onNavigate={onNavigate} />);
     expect(screen.queryByTestId('w-ph-alerts')).toBeNull();
-
-    const pendingTasks = screen.getByTestId('w-pending-triage-tasks');
-    const emarOverdue = screen.getByTestId('w-emar-overdue');
-    const emarDue = screen.getByTestId('w-emar-due');
-
-    expect(pendingTasks).toHaveAttribute('data-widget-state', 'ready');
-    expect(within(pendingTasks).getByText('Offline data')).toBeInTheDocument();
-    expect(within(pendingTasks).getByRole('button', { name: /Open/i })).toBeInTheDocument();
-
-    expect(emarOverdue).toHaveAttribute('data-widget-state', 'ready');
-    expect(within(emarOverdue).getByText('Offline data')).toBeInTheDocument();
-
-    expect(emarDue).toHaveAttribute('data-widget-state', 'ready');
-    expect(within(emarDue).getByText('Offline data')).toBeInTheDocument();
+    // The duplicates of "Patients waiting triage" / the acuity tile are gone.
+    for (const gone of ['w-vitals', 'w-pending-triage-tasks', 'w-clinical-alerts', 'w-emar-overdue', 'w-emar-due']) {
+      expect(screen.queryByTestId(gone)).toBeNull();
+    }
+    const ward = screen.getByTestId('w-ward');
+    expect(ward).toHaveAttribute('data-widget-state', 'ready');
+    expect(within(ward).getByText('Offline data')).toBeInTheDocument();
+    expect(within(ward).getByRole('button', { name: /Open/i })).toBeInTheDocument();
 
     const allWidgets = view.container.querySelectorAll('section[data-testid^="w-"]');
-    expect(allWidgets.length).toBe(6);
+    expect([...allWidgets].map((w) => w.getAttribute('data-testid'))).toEqual(['w-triage', 'w-triaged', 'w-meds', 'w-handover', 'w-my-shift', 'w-ward']);
     allWidgets.forEach((w) => expect(w).toHaveAttribute('data-widget-state', 'ready'));
   });
 

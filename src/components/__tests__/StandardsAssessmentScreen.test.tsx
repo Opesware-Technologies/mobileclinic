@@ -43,12 +43,21 @@ function installApi(flagsOn: string[], flagged = true) {
 afterEach(() => { configureApiRuntime(null); vi.restoreAllMocks(); });
 
 describe('StandardsAssessmentScreen', () => {
-  it('OFF: renders nothing and sends no standards request', async () => {
+  it('OFF: an explanatory empty state (never a blank page) and no standards request', async () => {
     const reqs = installApi([]);
-    const { container } = render(<StandardsAssessmentScreen role="clinician" />);
+    render(<StandardsAssessmentScreen role="clinician" />);
     await waitFor(() => expect(reqs.length).toBeGreaterThan(0));
-    expect(container.innerHTML).toBe('');
+    expect(screen.getByText('No standards module is available for your role.')).toBeTruthy();
     expect(reqs.filter((r) => /operations-pack|standards-pack/.test(r.path))).toHaveLength(0);
+  });
+
+  it('nurse: modules the server refuses to the nurse are not offered (empty state, no 403 request)', async () => {
+    const reqs = installApi(['cssd']);
+    render(<StandardsAssessmentScreen role="triage_nurse" />);
+    await waitFor(() => expect(reqs.length).toBeGreaterThan(0));
+    expect(await screen.findByText('No standards module is available for your role.')).toBeTruthy();
+    expect(screen.queryByText('Your role cannot open this screen.')).toBeNull();
+    expect(reqs.filter((r) => r.path.startsWith(CSSD))).toHaveLength(0);
   });
 
   it('picker lists only flag-enabled modules', async () => {

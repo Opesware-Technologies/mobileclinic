@@ -40,7 +40,11 @@ import { canonicalTab } from '../navigation/tabs';
 import { facilityTypeLabel } from '../platform/facilityTypes';
 import type { QuickViewPayload } from './ui/QuickViewDrawer';
 import { SyncStatusIndicator } from './ui/SyncStatusIndicator';
-import { BRAND_LOGO_HORIZONTAL, BRAND_NAME } from '../brand';
+import { BRAND_ICON_SVG, BRAND_LOGO_HORIZONTAL, BRAND_NAME } from '../brand';
+import { NotificationsBell } from './NotificationsBell';
+import { useNavModuleState } from '../api/apiFlags';
+
+const LANGUAGE_CODES: Partial<Record<Language, string>> = { en: 'EN', fr: 'FR', es: 'ES', pidgin: 'PCM', fulfulde: 'FF' };
 
 const ROLE_LABELS: Partial<Record<AppRole, { en: string; fr: string }>> = {
   clinician: { en: 'Clinician', fr: 'Clinicien' },
@@ -141,10 +145,11 @@ export const TopBar: React.FC<TopBarProps> = ({
     [currentUser?.roles, role],
   );
 
+  const navFlagOn = useNavModuleState();
   // Role-scoped primary high-traffic modules + grouped administrative System dropdown
   const headerNav = useMemo(
-    () => headerNavigationFor(role, myRoles, currentUser?.facilityType, 4),
-    [role, myRoles, currentUser?.facilityType],
+    () => headerNavigationFor(role, myRoles, currentUser?.facilityType, 4, navFlagOn),
+    [role, myRoles, currentUser?.facilityType, navFlagOn],
   );
 
   const activeInSystem = useMemo(
@@ -157,6 +162,17 @@ export const TopBar: React.FC<TopBarProps> = ({
   );
   const patientTarget =
     ['directory', 'triage', 'consult', 'desk-cashier', 'billing'].find((id) => canSeeTab(myRoles, id)) ?? currentTab;
+  // The quick-view button says where it really goes (a nurse lands on triage, not on the patient directory).
+  const PATIENT_TARGET_LABELS: Record<string, [string, string]> = {
+    directory: ['Open patient record', 'Ouvrir le dossier du patient'],
+    triage: ['Open triage and vitals', 'Ouvrir le triage et les constantes'],
+    consult: ['Open consultation', 'Ouvrir la consultation'],
+    'desk-cashier': ['Open cashier desk', 'Ouvrir la caisse'],
+    billing: ['Open billing', 'Ouvrir la facturation'],
+  };
+  const patientTargetLabel = PATIENT_TARGET_LABELS[patientTarget]
+    ? tr(...PATIENT_TARGET_LABELS[patientTarget])
+    : tr('Open', 'Ouvrir');
 
   const quickCreateActions = useMemo(() => {
     const candidates = [
@@ -227,7 +243,7 @@ export const TopBar: React.FC<TopBarProps> = ({
           title: item.title,
           subtitle: item.subtitle,
           targetTab: patientTarget,
-          targetLabel: tr('Open Patient Directory', 'Ouvrir le dossier'),
+          targetLabel: patientTargetLabel,
         });
       } else {
         onSelectTab(patientTarget);
@@ -259,7 +275,7 @@ export const TopBar: React.FC<TopBarProps> = ({
     const res = await registerBiometrics();
     setIsRegLoading(false);
     if (res.success) {
-      setBioFeedback('WebAuthn Biometric Credential Enrolled');
+      setBioFeedback(tr('Fingerprint or face sign-in is set up on this device', 'Connexion par empreinte ou visage activée sur cet appareil'));
       setTimeout(() => setBioFeedback(null), 3000);
     } else if (res.error) {
       setBioFeedback(res.error);
@@ -273,15 +289,15 @@ export const TopBar: React.FC<TopBarProps> = ({
   return (
     <>
       <header role="banner" className="app-header no-print sticky top-0 z-40">
-        <div className="px-3 sm:px-4 lg:px-6 flex items-center justify-between gap-3 h-16">
+        <div className="px-3 sm:px-4 lg:px-6 flex items-center justify-between gap-2 sm:gap-3 h-16">
           {/* Left Zone: Brand + Priority Role Navigation + Grouped System Dropdown */}
-          <div className="flex items-center gap-3 xl:gap-5 min-w-0">
-            <div className="flex items-center gap-2.5 shrink-0">
+          <div className="flex items-center gap-2 sm:gap-3 xl:gap-5 shrink-0 xl:shrink xl:flex-1 xl:min-w-0">
+            <div className="flex items-center gap-2 sm:gap-2.5 shrink-0">
               {role !== 'patient' && onToggleMobileMenu && (
                 <button
                   type="button"
                   onClick={onToggleMobileMenu}
-                  className="lg:hidden w-10 h-10 inline-flex items-center justify-center rounded-lg border border-slate-200 text-slate-700 hover:bg-slate-100 transition-colors cursor-pointer"
+                  className="lg:hidden w-9 h-9 sm:w-10 sm:h-10 inline-flex items-center justify-center rounded-lg border border-slate-200 text-slate-700 hover:bg-slate-100 transition-colors cursor-pointer"
                   aria-label={tr('Open module navigation drawer', 'Ouvrir le menu de navigation')}
                 >
                   <Menu className="w-5 h-5" strokeWidth={1.75} aria-hidden="true" />
@@ -296,12 +312,21 @@ export const TopBar: React.FC<TopBarProps> = ({
                 aria-label={`${BRAND_NAME} — ${tr('Workspace home', 'Accueil de l’espace')}`}
                 className="flex items-center gap-2.5 text-left rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#10345F] cursor-pointer"
               >
+                {/* Phones show the square brand mark so the controls on the right never cover the logo. */}
+                <img
+                  src={BRAND_ICON_SVG}
+                  alt=""
+                  aria-hidden="true"
+                  data-testid="topbar-brand-mark"
+                  referrerPolicy="no-referrer"
+                  className="sm:hidden h-8 w-8 object-contain shrink-0"
+                />
                 <img
                   src={BRAND_LOGO_HORIZONTAL}
                   alt={`${BRAND_NAME} Integrated Healthcare Information System`}
                   data-testid="topbar-brand-logo"
                   referrerPolicy="no-referrer"
-                  className="h-8 sm:h-9 w-auto max-w-[175px] sm:max-w-[195px] object-contain shrink-0"
+                  className="hidden sm:block h-9 w-auto max-w-[175px] xl:max-w-[150px] 2xl:max-w-[195px] object-contain shrink-0"
                 />
                 <span className="sr-only">{t.brandTitle}</span>
                 {facilityLabel && (
@@ -317,8 +342,10 @@ export const TopBar: React.FC<TopBarProps> = ({
               <nav
                 aria-label={tr('Primary workspace navigation', 'Navigation principale de l’espace')}
                 data-testid="topbar-primary-nav"
-                className="hidden xl:flex items-center min-w-0"
+                className="hidden xl:flex items-center min-w-0 flex-1 gap-1"
               >
+                {/* The tab strip scrolls sideways inside its own box: it can never run under the search box on the right. */}
+                <div className="min-w-0 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
                 <ul role="list" className="flex items-center gap-1">
                   {headerNav.primary.map((item) => {
                     const isActive = activeTab === item.id;
@@ -344,8 +371,12 @@ export const TopBar: React.FC<TopBarProps> = ({
                     );
                   })}
 
-                  {/* Administrative 'System' Dropdown (Only rendered for roles with administrative functions) */}
-                  {headerNav.systemGroups.length > 0 && (
+                </ul>
+                </div>
+
+                {/* Administrative 'System' Dropdown (Only rendered for roles with administrative functions); outside the scrolling strip so its menu is never clipped. */}
+                {headerNav.systemGroups.length > 0 && (
+                  <ul role="list" className="flex items-center shrink-0">
                     <li className="relative" ref={systemMenuRef}>
                       <button
                         type="button"
@@ -431,21 +462,21 @@ export const TopBar: React.FC<TopBarProps> = ({
                         </div>
                       )}
                     </li>
-                  )}
-                </ul>
+                  </ul>
+                )}
               </nav>
             )}
           </div>
 
           {/* Right Controls: Search + Quick Create + Sync + Emergency + Language + Profile + Logout */}
-          <div className="flex items-center gap-2 shrink-0">
+          <div className="flex items-center justify-end gap-1.5 sm:gap-2 min-w-0 xl:shrink-0">
             {role !== 'patient' && (
               <button
                 type="button"
                 onClick={() => setShowCommandModal(true)}
-                title="Search (Ctrl+K)"
+                title={tr('Search (Ctrl+K)', 'Rechercher (Ctrl+K)')}
                 aria-label={tr('Search patients and modules', 'Rechercher un patient ou un module')}
-                className="w-10 md:w-52 xl:w-44 2xl:w-60 h-10 flex items-center justify-center md:justify-between gap-2 px-2.5 md:px-3 rounded-xl border border-slate-300/90 bg-white/90 hover:border-[#10345F] text-slate-500 text-sm transition-colors cursor-pointer shrink-0"
+                className="w-9 h-9 sm:w-10 sm:h-10 md:w-52 xl:w-40 2xl:w-60 min-w-9 sm:min-w-10 shrink flex items-center justify-center md:justify-between gap-2 px-2.5 md:px-3 rounded-xl border border-slate-300/90 bg-white/90 hover:border-[#10345F] text-slate-500 text-sm transition-colors cursor-pointer"
               >
                 <span className="flex items-center gap-2 min-w-0">
                   <Search className="w-4 h-4 shrink-0 text-slate-400" strokeWidth={1.75} aria-hidden="true" />
@@ -473,7 +504,7 @@ export const TopBar: React.FC<TopBarProps> = ({
 
             {/* Quick-Create (+) Popover */}
             {role !== 'patient' && quickCreateActions.length > 0 && (
-              <div className="relative" ref={quickMenuRef}>
+              <div className="relative hidden sm:block" ref={quickMenuRef}>
                 <button
                   type="button"
                   onClick={() => {
@@ -519,46 +550,67 @@ export const TopBar: React.FC<TopBarProps> = ({
               </div>
             )}
 
-            <SyncStatusIndicator
-              language={language}
-              canOpenSyncQueue={hospitalStaff && canSeeTab(myRoles, 'sync')}
-              onOpenSyncQueue={() => onSelectTab('sync')}
-              onDataMutated={onDataMutated}
-            />
+            {/* Below 2xl the sync chip shows only its status dot (the full status stays in its accessible name and popover). */}
+            <div className="[&_[data-testid=sync-status-label]]:hidden 2xl:[&_[data-testid=sync-status-label]]:inline">
+              <SyncStatusIndicator
+                language={language}
+                canOpenSyncQueue={hospitalStaff && canSeeTab(myRoles, 'sync')}
+                onOpenSyncQueue={() => onSelectTab('sync')}
+                onDataMutated={onDataMutated}
+              />
+            </div>
+
+            {currentUser && role !== 'patient' && (
+              <NotificationsBell
+                language={fr ? 'fr' : 'en'}
+                onNavigate={onSelectTab}
+                canOpen={(tab) => canSeeTab(myRoles, tab)}
+              />
+            )}
 
             {hospitalStaff && onOpenEmergencyModal && (
               <button
                 type="button"
                 onClick={onOpenEmergencyModal}
-                title="Broadcast a hospital emergency"
-                aria-label="Emergency"
-                className="inline-flex items-center gap-1.5 px-3 h-10 rounded-xl border border-red-300 bg-white text-red-700 hover:bg-red-50 text-sm font-medium transition-colors whitespace-nowrap cursor-pointer"
+                title={tr('Broadcast a hospital emergency', 'Déclencher une alerte d’urgence hospitalière')}
+                aria-label={tr('Emergency', 'Urgence')}
+                className="inline-flex items-center justify-center gap-1.5 w-9 h-9 sm:w-auto sm:h-10 sm:px-3 rounded-xl border border-red-300 bg-white text-red-700 hover:bg-red-50 text-sm font-medium transition-colors whitespace-nowrap cursor-pointer"
               >
                 <Siren className="w-4 h-4" strokeWidth={1.75} aria-hidden="true" />
                 <span className="hidden 2xl:inline">{fr ? 'Urgence' : 'Emergency'}</span>
               </button>
             )}
 
-            <select
-              value={language}
-              onChange={(e) => onLanguageChange(e.target.value as Language)}
-              aria-label="Select Language"
-              className="h-10 px-2.5 rounded-xl border border-slate-300 bg-white text-sm text-slate-800 cursor-pointer"
-            >
-              <option value="en">English</option>
-              <option value="fr">Français</option>
-              <option value="es">Español</option>
-              <option value="pidgin">Pidgin</option>
-              <option value="fulfulde">Fulfulde</option>
-            </select>
+            {/* Phones: the select is laid over a short language code so it never gets clipped; the native picker still lists full names. */}
+            <div className="relative shrink-0">
+              <span
+                aria-hidden="true"
+                className="sm:hidden inline-flex items-center justify-center w-11 h-9 rounded-xl border border-slate-300 bg-white text-xs font-semibold text-slate-800"
+              >
+                {LANGUAGE_CODES[language] ?? language.slice(0, 2).toUpperCase()}
+              </span>
+              <select
+                value={language}
+                onChange={(e) => onLanguageChange(e.target.value as Language)}
+                aria-label={tr('Language', 'Langue')}
+                title={tr('Language', 'Langue')}
+                className="absolute inset-0 w-full h-full opacity-0 sm:static sm:opacity-100 sm:w-auto sm:h-10 sm:px-2.5 rounded-xl border border-slate-300 bg-white text-sm text-slate-800 cursor-pointer"
+              >
+                <option value="en">English</option>
+                <option value="fr">Français</option>
+                <option value="es">Español</option>
+                <option value="pidgin">Pidgin</option>
+                <option value="fulfulde">Fulfulde</option>
+              </select>
+            </div>
 
             {isBiometricAvailable && currentUser && (
               <button
                 type="button"
                 onClick={handleRegisterBiometrics}
                 disabled={isRegLoading}
-                title="Set up fingerprint or face sign-in on this device"
-                aria-label="Set up biometric sign-in"
+                title={tr('Set up fingerprint or face sign-in on this device', 'Configurer la connexion par empreinte ou visage sur cet appareil')}
+                aria-label={tr('Set up biometric sign-in', 'Configurer la connexion biométrique')}
                 className="hidden md:inline-flex w-10 h-10 items-center justify-center rounded-xl border border-slate-200 text-slate-600 hover:bg-slate-100 transition-colors cursor-pointer"
               >
                 {isRegLoading ? (
@@ -592,12 +644,12 @@ export const TopBar: React.FC<TopBarProps> = ({
               <button
                 type="button"
                 onClick={onLogout}
-                title="Log out"
-                aria-label="Logout"
-                className="inline-flex items-center gap-1.5 px-3 h-10 rounded-xl border border-slate-300 text-slate-700 hover:bg-slate-50 hover:border-[#10345F]/40 text-sm font-medium transition-colors whitespace-nowrap cursor-pointer"
+                title={tr('Log out', 'Se déconnecter')}
+                aria-label={tr('Logout', 'Déconnexion')}
+                className="inline-flex items-center justify-center gap-1.5 w-9 h-9 sm:w-auto sm:h-10 sm:px-3 rounded-xl border border-slate-300 text-slate-700 hover:bg-slate-50 hover:border-[#10345F]/40 text-sm font-medium transition-colors whitespace-nowrap cursor-pointer"
               >
                 <LogOut className="w-4 h-4" strokeWidth={1.75} aria-hidden="true" />
-                <span className="hidden 2xl:inline">{fr ? 'Déconnexion' : 'Logout'}</span>
+                <span aria-hidden="true" className="hidden 2xl:inline">{fr ? 'Déconnexion' : 'Logout'}</span>
               </button>
             )}
           </div>

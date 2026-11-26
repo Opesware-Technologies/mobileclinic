@@ -9,6 +9,8 @@ import type { LucideIcon } from 'lucide-react';
 import {
   Activity,
   AlertTriangle,
+  ArrowRightLeft,
+  CalendarDays,
   Calculator,
   CalendarCheck,
   ClipboardList,
@@ -38,6 +40,10 @@ import { createOrderingApi } from '../../api/orderingApi';
 import { createEmarApi, createReferralsApi } from '../../api/clinicalWiringApi';
 import { createPharmacyStockApi } from '../../api/pharmacyStockApi';
 import { createInpatientApi } from '../../api/inpatientApi';
+import { createPatientAccessApi } from '../../api/patientAccessApi';
+import { useModuleApi } from '../../api/moduleSource';
+import { useApiFlag } from '../../api/apiFlags';
+import { qs, toProblemInfo, type Client } from '../../api/apiCommon';
 import { dt } from '../../i18n/dashboards';
 import type { QuickViewKind } from '../ui/QuickViewDrawer';
 import { StatGrid, StatTile } from '../ui/StatGrid';
@@ -60,6 +66,7 @@ import {
   type DashboardProps,
   type WidgetSpec,
   type WidgetValue,
+  type WidgetItem,
 } from './kit';
 
 export type W = {
@@ -130,7 +137,8 @@ const queueSpec = (wantTriaged: boolean): WidgetSpec =>
         const xs = p.items.filter((e) => (e.latestVitals != null) === wantTriaged);
         return {
           ...listCount(xs, (e) => ({
-            id: e.preconsult.id,
+            // The quick view opens a patient: use the patient id, not the preconsult id.
+            id: e.preconsult.patientId || e.preconsult.id,
             label: e.preconsult.patientName,
             detail: e.preconsult.clinicNumber,
             quickViewKind: 'patient',
@@ -151,77 +159,6 @@ const queueSpec = (wantTriaged: boolean): WidgetSpec =>
         }),
       ),
   );
-
-const pendingTriageTasksSpec: WidgetSpec = withOfflineFallback(
-  {
-    module: 'outpatient_clinical',
-    server: async (c) => {
-      const [preconsults, admissions] = await Promise.all([
-        createOutpatientApi(c).listWaitingPreconsults({ limit: PAGE }),
-        createInpatientApi(c)
-          .listAdmissions({ status: 'admitted', limit: PAGE })
-          .catch(() => ({ items: [], nextCursor: null })),
-      ]);
-      const untriagedServer = preconsults.items.filter((e) => e.latestVitals == null);
-      const seenServerIds = new Set(untriagedServer.map((e) => e.preconsult.id));
-      const tasks = [
-        ...untriagedServer.map((e) => ({
-          id: e.preconsult.id,
-          label: `${e.preconsult.patientName} · Triage intake`,
-          detail: e.preconsult.clinicNumber,
-          tone: 'warn' as const,
-          quickViewKind: 'patient' as const,
-        })),
-        ...admissions.items
-          .filter((a) => !seenServerIds.has(a.patientId || a.id))
-          .slice(0, 5)
-          .map((a) => ({
-            id: a.patientId || a.id,
-            label: `${a.patientName || a.patientId} · Ward round`,
-            detail: [a.wardId, a.bedId].filter(Boolean).join(' · ') || a.provisionalDiagnosis,
-            tone: undefined as 'warn' | undefined,
-            quickViewKind: 'patient' as const,
-          })),
-      ];
-      return {
-        ...listCount(tasks, (t) => t, tasks.some((t) => t.tone === 'warn') ? 'warn' : undefined),
-        more: !!preconsults.nextCursor,
-      };
-    },
-  },
-  () => {
-    const untriaged = offlineDb
-      .getPreconsultQueue()
-      .filter((q) => q.vitals == null || q.triageAcuity === 'emergency' || q.triageAcuity === 'urgent');
-    const admitted = offlineDb.getAdmissions().filter((a) => a.status === 'admitted');
-    const notes = offlineDb.getNursingNotes();
-    const seenIds = new Set(untriaged.map((q) => q.patientId || q.id));
-    const pendingNursingChecks = admitted.filter(
-      (a) => !seenIds.has(a.patientId || a.id) && !notes.some((n) => n.admissionId === a.id),
-    );
-    const tasks = [
-      ...untriaged.map((q) => ({
-        id: q.patientId || q.id,
-        label: q.patientName,
-        detail: q.vitals == null ? 'Vitals intake' : `${q.triageAcuity} triage`,
-        tone: q.triageAcuity === 'emergency' ? ('critical' as const) : ('warn' as const),
-        quickViewKind: 'patient' as const,
-      })),
-      ...pendingNursingChecks.map((a) => ({
-        id: a.patientId || a.id,
-        label: a.patientName,
-        detail: [a.wardId, a.bedId].filter(Boolean).join(' · ') || 'Ward intake',
-        tone: 'warn' as const,
-        quickViewKind: 'patient' as const,
-      })),
-    ];
-    return listCount(
-      tasks,
-      (t) => t,
-      tasks.some((t) => t.tone === 'critical') ? 'critical' : tasks.length > 0 ? 'warn' : undefined,
-    );
-  },
-);
 
 const rxState = (states: string[]): WidgetSpec => ({
   module: 'orders_medication',
@@ -300,191 +237,356 @@ const toReview = (o: LabLike) => o.status === 'completed' && !o.verifiedBy;
 const critOpen = (o: LabLike) => isCritical(o) && o.status !== 'cancelled' && !o.verifiedBy;
 
 // ---- Nurse ----
-export const NurseDashboard: React.FC<DashboardProps> = (p) => {
-  const now = Date.now();
-  const emar = (overdue: boolean): WidgetSpec =>
-    withOfflineFallback(
-      {
-        module: 'emar',
-        server: async (c) => {
-          const due = new Date(now + (overdue ? 0 : 3_600_000)).toISOString();
-          const xs = (await createEmarApi(c).listAdministrations({ status: 'scheduled', dueBefore: due, limit: PAGE })).filter(
-            (t) => (Date.parse(t.scheduledAt) < now) === overdue,
-          );
-          return listCount(
-            xs,
-            (t) => ({
-              id: t.id,
-              label: t.patientId,
-              detail: new Date(t.scheduledAt).toLocaleTimeString(),
-              tone: overdue ? 'critical' : undefined,
-              quickViewKind: 'patient' as const,
-            }),
-            overdue ? 'critical' : 'warn',
-          );
-        },
+// One source of truth: the KPI tiles, gauge, acuity bars and 7-day chart read the SAME queue as the "Patients waiting triage" widget
+// (server preconsults when api.outpatient_clinical is ON, else the device queue), and bed occupancy reads the same source as the
+// ward widget (api.inpatient_acute). No number on this page comes from a different store than the list beside it.
+
+type Acuity = 'emergency' | 'urgent' | 'routine';
+export interface NurseQueueRow {
+  acuity: Acuity;
+  triaged: boolean;
+  /** When the vitals were taken (server), else the arrival time (device queue has no per-row vitals time). */
+  triagedAt: string | null;
+  createdAt: string;
+}
+export interface NurseSnapshot {
+  source: 'server' | 'offline';
+  loading: boolean;
+  error: string | null;
+  queue: NurseQueueRow[];
+  more: boolean;
+  beds: { occupied: number; total: number; more: boolean } | null;
+  bedsError: string | null;
+}
+
+const asAcuity = (s: unknown): Acuity => (s === 'emergency' || s === 'urgent' ? s : 'routine');
+
+/** Device copy of the triage queue, normalised like the server rows. */
+export function offlineNurseQueue(): NurseQueueRow[] {
+  return offlineDb.getPreconsultQueue().map((q) => ({
+    acuity: asAcuity(q.triageAcuity),
+    triaged: q.vitals != null,
+    triagedAt: q.vitals != null ? q.createdAt : null,
+    createdAt: q.createdAt,
+  }));
+}
+
+export function useNurseSnapshot(): NurseSnapshot {
+  const opd = useModuleApi('outpatient_clinical', createOutpatientApi);
+  const ipd = useModuleApi('inpatient_acute', createInpatientApi);
+  const [queueState, setQueueState] = React.useState<{ rows: NurseQueueRow[]; more: boolean; loading: boolean; error: string | null }>(
+    () => ({ rows: [], more: false, loading: !!opd, error: null }),
+  );
+  const [bedState, setBedState] = React.useState<{ beds: NurseSnapshot['beds']; error: string | null }>({ beds: null, error: null });
+
+  React.useEffect(() => {
+    if (!opd) {
+      setQueueState({ rows: offlineNurseQueue(), more: false, loading: false, error: null });
+      return;
+    }
+    let on = true;
+    setQueueState((s) => ({ ...s, loading: true, error: null }));
+    opd.listWaitingPreconsults({ limit: PAGE }).then(
+      (pg) => {
+        if (!on) return;
+        setQueueState({
+          rows: pg.items.map((e) => ({
+            acuity: asAcuity(e.latestVitals?.acuity ?? e.preconsult.triageAcuity),
+            triaged: e.latestVitals != null,
+            triagedAt: e.latestVitals ? e.latestVitals.recordedAt ?? e.preconsult.createdAt : null,
+            createdAt: e.preconsult.createdAt,
+          })),
+          more: !!pg.nextCursor,
+          loading: false,
+          error: null,
+        });
       },
-      () => {
-        const admitted = offlineDb.getAdmissions().filter((a) => a.status === 'admitted');
-        const notes = offlineDb.getNursingNotes();
-        const items = admitted
-          .filter((a) => {
-            const hasRecentMed = notes.some(
-              (n) => n.admissionId === a.id && /med|dose|admin|rx|iv|oral/i.test(`${n.interventions} ${n.observation}`),
-            );
-            return overdue ? !hasRecentMed : hasRecentMed;
-          })
-          .map((a) => ({
-            id: a.patientId || a.id,
-            label: a.patientName,
-            detail: [a.wardId, a.bedId].filter(Boolean).join(' · ') || (overdue ? 'Overdue' : 'Due next hr'),
-            tone: overdue ? ('critical' as const) : ('warn' as const),
-            quickViewKind: 'patient' as const,
-          }));
-        return listCount(items, (x) => x, items.length > 0 ? (overdue ? 'critical' : 'warn') : undefined);
+      (e) => {
+        if (on) setQueueState({ rows: [], more: false, loading: false, error: toProblemInfo(e).message });
       },
     );
+    return () => {
+      on = false;
+    };
+  }, [opd]);
 
-  // Live Vitals Due & Acuity Clinical Alerts (wrapped with explicit offline-fallback loaders)
-  const vitalsDueSpec: WidgetSpec = withOfflineFallback(
-    {
-      module: 'outpatient_clinical',
-      server: async (c) => {
-        const pg = await createOutpatientApi(c).listWaitingPreconsults({ limit: PAGE });
-        const missing = pg.items.filter((e) => e.latestVitals == null);
-        return {
-          ...listCount(
-            missing,
-            (e) => ({
-              id: e.preconsult.id,
-              label: e.preconsult.patientName,
-              detail: e.preconsult.clinicNumber,
-              tone: 'warn',
-              quickViewKind: 'patient',
-            }),
-            missing.length > 0 ? 'warn' : undefined,
-          ),
-          more: !!pg.nextCursor,
-        };
+  React.useEffect(() => {
+    if (!ipd) {
+      const beds = offlineDb.getBeds();
+      setBedState({ beds: { occupied: beds.filter((b) => b.status === 'occupied').length, total: beds.length, more: false }, error: null });
+      return;
+    }
+    let on = true;
+    setBedState({ beds: null, error: null });
+    ipd.listBeds({ limit: PAGE }).then(
+      (pg) => {
+        if (on)
+          setBedState({
+            beds: { occupied: pg.items.filter((b) => b.status === 'occupied').length, total: pg.items.length, more: !!pg.nextCursor },
+            error: null,
+          });
       },
-    },
-    () => {
-      const missing = offlineDb.getPreconsultQueue().filter((q) => !q.vitals);
-      return listCount(
-        missing,
-        (q) => ({
-          id: q.patientId || q.id,
-          label: q.patientName,
-          detail: q.clinicNumber,
-          tone: 'warn',
-          quickViewKind: 'patient',
-        }),
-        missing.length > 0 ? 'warn' : undefined,
-      );
-    },
-  );
-
-  const clinicalAlertsSpec: WidgetSpec = withOfflineFallback(
-    {
-      module: 'outpatient_clinical',
-      server: async (c) => {
-        const pg = await createOutpatientApi(c).listWaitingPreconsults({ limit: PAGE });
-        const urgent = pg.items.filter((e) => {
-          const ac = String((e.preconsult as { triageAcuity?: string }).triageAcuity ?? '').toLowerCase();
-          return ac === 'emergency' || ac === 'urgent';
-        });
-        return {
-          ...listCount(
-            urgent,
-            (e) => ({
-              id: e.preconsult.id,
-              label: e.preconsult.patientName,
-              detail: String((e.preconsult as { triageAcuity?: string }).triageAcuity ?? 'urgent'),
-              tone: 'critical',
-              quickViewKind: 'patient',
-            }),
-            urgent.length > 0 ? 'critical' : undefined,
-          ),
-          more: !!pg.nextCursor,
-        };
+      (e) => {
+        if (on) setBedState({ beds: null, error: toProblemInfo(e).message });
       },
-    },
-    () => {
-      const urgent = offlineDb
-        .getPreconsultQueue()
-        .filter((q) => q.triageAcuity === 'emergency' || q.triageAcuity === 'urgent');
-      return listCount(
-        urgent,
-        (q) => ({
-          id: q.patientId || q.id,
-          label: q.patientName,
-          detail: q.triageAcuity,
-          tone: q.triageAcuity === 'emergency' ? 'critical' : 'warn',
-          quickViewKind: 'patient',
-        }),
-        urgent.some((u) => u.triageAcuity === 'emergency') ? 'critical' : urgent.length > 0 ? 'warn' : undefined,
-      );
-    },
-  );
+    );
+    return () => {
+      on = false;
+    };
+  }, [ipd]);
 
-  // Local analytics & clinical KPI snapshot (zero extra network traffic when flags are OFF)
-  const queue = offlineDb.getPreconsultQueue();
-  const pendingTriageCount = queue.filter((q) => q.vitals == null).length;
-  const triagedCount = queue.filter((q) => q.vitals != null).length;
+  return {
+    source: opd ? 'server' : 'offline',
+    loading: queueState.loading,
+    error: queueState.error,
+    queue: queueState.rows,
+    more: queueState.more,
+    beds: bedState.beds,
+    bedsError: bedState.error,
+  };
+}
+
+/** Patient names for server rows that carry only a patientId: device copy, then admissions, then (a few) patient reads. */
+async function resolvePatientNames(c: Client, ids: string[]): Promise<Map<string, string>> {
+  const names = new Map<string, string>();
+  const wanted = [...new Set(ids.filter(Boolean))];
+  for (const pt of offlineDb.getPatients()) if (wanted.includes(pt.id)) names.set(pt.id, pt.fullName);
+  let missing = wanted.filter((id) => !names.has(id));
+  if (missing.length) {
+    const adm = await createInpatientApi(c)
+      .listAdmissions({ status: 'admitted', limit: PAGE })
+      .catch(() => ({ items: [] as Array<{ patientId: string; patientName?: string }>, nextCursor: null }));
+    for (const a of adm.items) if (a.patientName && missing.includes(a.patientId)) names.set(a.patientId, a.patientName);
+    missing = missing.filter((id) => !names.has(id));
+  }
+  if (missing.length) {
+    const api = createPatientAccessApi(c);
+    const got = await Promise.all(missing.slice(0, 10).map((id) => api.getPatient(id).catch(() => null)));
+    for (const pt of got) if (pt) names.set(pt.id, pt.fullName);
+  }
+  return names;
+}
+
+const hhmm = (iso: string, language?: string) =>
+  new Date(iso).toLocaleTimeString(language === 'fr' ? 'fr-FR' : 'en-GB', { hour: '2-digit', minute: '2-digit' });
+
+/** Doses due within the next hour and overdue doses, from the server eMAR (api.emar). The device has no medication schedule. */
+export const medicationDosesSpec = (language?: string): WidgetSpec => ({
+  module: 'emar',
+  server: async (c) => {
+    const now = Date.now();
+    const api = createEmarApi(c);
+    const [tasks, orders] = await Promise.all([
+      api.listAdministrations({ status: 'scheduled', dueBefore: new Date(now + 3_600_000).toISOString(), limit: PAGE }),
+      api.listOrders(undefined, PAGE).catch(() => [] as Awaited<ReturnType<typeof api.listOrders>>),
+    ]);
+    const names = await resolvePatientNames(c, tasks.map((t) => t.patientId));
+    const drugs = new Map(orders.map((o) => [o.id, o.drugName || o.drugCode]));
+    const sorted = [...tasks].sort((a, b) => Date.parse(a.scheduledAt) - Date.parse(b.scheduledAt));
+    const overdue = sorted.filter((t) => Date.parse(t.scheduledAt) < now).length;
+    // One row per patient (their earliest dose); the count stays the number of doses.
+    const byPatient = new Map<string, { first: (typeof sorted)[number]; n: number; late: boolean }>();
+    for (const t of sorted) {
+      const row = byPatient.get(t.patientId);
+      const late = Date.parse(t.scheduledAt) < now;
+      if (row) { row.n += 1; row.late = row.late || late; } else byPatient.set(t.patientId, { first: t, n: 1, late });
+    }
+    const items: WidgetItem[] = [...byPatient.values()].map(({ first, n, late }) => {
+      const drug = drugs.get(first.orderId);
+      return {
+        id: first.patientId,
+        label: names.get(first.patientId) ?? dt(language, 'Unknown patient'),
+        detail: [
+          drug,
+          `${late ? `${dt(language, 'Overdue')} ` : ''}${hhmm(first.scheduledAt, language)}`,
+          n > 1 ? dt(language, '{n} doses', n) : '',
+        ].filter(Boolean).join(' · '),
+        tone: late ? 'critical' : 'warn',
+        quickViewKind: 'patient',
+      };
+    });
+    return {
+      count: sorted.length,
+      items,
+      tone: sorted.length ? (overdue > 0 ? 'critical' : 'warn') : undefined,
+      sub: dt(language, '{n} overdue', overdue),
+    };
+  },
+  offline: () => ({ count: null, display: '—', sub: dt(language, 'Available when the eMAR module is on.') }),
+});
+
+/** Open SBAR handovers waiting for the incoming nurse (GET /outpatient-clinical/handovers?status=open). */
+export const handoverSpec = (language?: string): WidgetSpec => ({
+  module: 'mobile_practitioner',
+  server: async (c) => {
+    try {
+      const pg = await c.call<{ items: Array<{ id: string; patientId: string; patientName: string; clinicNumber?: string | null; writtenBy: string; writtenAt: string }>; nextCursor?: string | null }>(
+        'GET',
+        `/api/v1/outpatient-clinical/handovers${qs({ status: 'open', limit: PAGE })}`,
+      );
+      const seen = new Set<string>();
+      const latest = pg.items.filter((h) => (seen.has(h.patientId) ? false : (seen.add(h.patientId), true)));
+      return {
+        count: pg.items.length,
+        more: !!pg.nextCursor,
+        tone: pg.items.length ? 'warn' : undefined,
+        items: latest.map((h) => ({
+          id: h.patientId,
+          label: h.patientName,
+          detail: `${h.writtenBy} · ${hhmm(h.writtenAt, language)}`,
+          tone: 'warn' as const,
+          quickViewKind: 'patient' as const,
+        })),
+      };
+    } catch (e) {
+      // The handover routes answer 404 while the tenant has not switched them on: say so instead of an error.
+      if (toProblemInfo(e).status === 404) return { count: null, display: '—', sub: dt(language, 'Shift handover is not switched on for this facility.') };
+      throw e;
+    }
+  },
+  offline: () => ({ count: null, display: '—', sub: dt(language, 'Available when connected to the server.') }),
+});
+
+const SHIFT_STATUS: Record<string, [string, string]> = {
+  scheduled: ['Scheduled', 'Prévue'],
+  active: ['On duty', 'En service'],
+  completed: ['Completed', 'Terminée'],
+  absent: ['Absent', 'Absent'],
+  reassigned: ['Reassigned', 'Réaffectée'],
+};
+
+/** The signed-in nurse's shift today (GET /workforce/my-shifts/today, own records only). */
+export const myShiftSpec = (language?: string): WidgetSpec => ({
+  module: 'workforce',
+  server: async (c) => {
+    const start = new Date();
+    start.setHours(0, 0, 0, 0);
+    const end = new Date(start.getTime() + 86_400_000);
+    const r = await c.call<{ shift?: { shift: { id: string; startTime: string; endTime: string; assignedArea: string; status: string }; colleagues: string[] } | null }>(
+      'GET',
+      `/api/v1/workforce/my-shifts/today${qs({ from: start.toISOString(), to: end.toISOString() })}`,
+    );
+    const s = r.shift;
+    if (!s) return { count: null, display: '—', sub: dt(language, 'No shift scheduled today.') };
+    return {
+      count: 1,
+      display: `${hhmm(s.shift.startTime, language)}–${hhmm(s.shift.endTime, language)}`,
+      sub: [s.shift.assignedArea, SHIFT_STATUS[s.shift.status] ? tr(language, ...SHIFT_STATUS[s.shift.status]) : s.shift.status].filter(Boolean).join(' · '),
+      items: s.colleagues.slice(0, 5).map((name, i) => ({ id: `col-${i}`, label: name, detail: dt(language, 'Colleague on shift') })),
+    };
+  },
+  offline: () => ({ count: null, display: '—', sub: dt(language, 'Available when the workforce module is on.') }),
+});
+
+/** Admitted patients for the ward round (ward and bed shown). Server admissions when api.inpatient_acute is ON. */
+export const wardRoundSpec = (language?: string): WidgetSpec => ({
+  module: 'inpatient_acute',
+  server: async (c) => {
+    const api = createInpatientApi(c);
+    const [adm, wards, beds] = await Promise.all([
+      api.listAdmissions({ status: 'admitted', limit: PAGE }),
+      api.listWards({ limit: PAGE }).catch(() => ({ items: [] as Array<{ id: string; name: string }>, nextCursor: null })),
+      api.listBeds({ limit: PAGE }).catch(() => ({ items: [] as Array<{ id: string; label: string }>, nextCursor: null })),
+    ]);
+    const wardName = new Map(wards.items.map((w) => [w.id, w.name]));
+    const bedLabel = new Map(beds.items.map((b) => [b.id, b.label]));
+    return {
+      ...listCount(adm.items, (a) => ({
+        id: a.patientId,
+        label: a.patientName || dt(language, 'Unknown patient'),
+        detail: [wardName.get(a.wardId) ?? a.wardId, bedLabel.get(a.bedId) ?? a.bedId].filter(Boolean).join(' · '),
+        quickViewKind: 'patient',
+      })),
+      more: !!adm.nextCursor,
+    };
+  },
+  offline: () => {
+    const wardName = new Map(offlineDb.getWards().map((w) => [w.id, w.name]));
+    const bedLabel = new Map(offlineDb.getBeds().map((b) => [b.id, b.label]));
+    return listCount(
+      offlineDb.getAdmissions().filter((a) => a.status === 'admitted'),
+      (a) => ({
+        id: a.patientId || a.id,
+        label: a.patientName,
+        detail: [wardName.get(a.wardId) ?? a.wardId, bedLabel.get(a.bedId) ?? a.bedId].filter(Boolean).join(' · '),
+        quickViewKind: 'patient',
+      }),
+    );
+  },
+});
+
+export const NurseDashboard: React.FC<DashboardProps> = (p) => {
+  const L = p.language;
+  const snap = useNurseSnapshot();
+  const emarOn = useApiFlag('emar');
+  const handoverOn = useApiFlag('mobile_practitioner');
+  const queue = snap.queue;
+  const pendingTriageCount = queue.filter((q) => !q.triaged).length;
+  const triagedCount = queue.length - pendingTriageCount;
   const triagePct = queue.length > 0 ? Math.round((triagedCount / queue.length) * 100) : 100;
-  const emergencyCnt = queue.filter((q) => q.triageAcuity === 'emergency').length;
-  const urgentCnt = queue.filter((q) => q.triageAcuity === 'urgent').length;
-  const routineCnt = queue.filter((q) => q.triageAcuity !== 'emergency' && q.triageAcuity !== 'urgent').length;
-  const nurseEncounters = offlineDb.getEncounters();
-  const nurseEncountersToday = nurseEncounters.filter((e) => isToday(e.date)).length;
-  const nurseBeds = offlineDb.getBeds();
-  const nurseOccupiedBeds = nurseBeds.filter((b) => b.status === 'occupied').length;
-  const nurseBedPct = nurseBeds.length > 0 ? Math.round((nurseOccupiedBeds / nurseBeds.length) * 100) : 0;
-  const priorityPatient = queue[0]?.patient ?? offlineDb.getPatients()[0];
+  const emergencyCnt = queue.filter((q) => q.acuity === 'emergency').length;
+  const urgentCnt = queue.filter((q) => q.acuity === 'urgent').length;
+  const routineCnt = queue.length - emergencyCnt - urgentCnt;
+  const arrivedToday = queue.filter((q) => isToday(q.createdAt)).length;
+  const triagedToday = queue.filter((q) => q.triaged && isToday(q.triagedAt)).length;
+  const beds = snap.beds;
+  const bedPct = beds && beds.total > 0 ? Math.round((beds.occupied / beds.total) * 100) : 0;
+  const plus = snap.more ? '+' : '';
+  // While loading or after an error the tiles show a dash, never a number from another store.
+  const v = (n: number | string) => (snap.loading ? '…' : snap.error ? '—' : `${n}${typeof n === 'number' ? plus : ''}`);
+  const sourceHint = snap.error
+    ? `${dt(L, 'Could not load this item.')} ${snap.error}`
+    : dt(L, snap.source === 'server' ? 'Server data' : 'Offline data');
 
   return (
     <DashboardShell
-      title={dt(p.language, 'Nurse dashboard')}
-      subtitle={tr(p.language, 'Triage queue, vital signs monitoring, eMAR medication safety, and ward bed occupancy.', 'File de triage, constantes vitales, administration eMAR et occupation des lits.')}
-      badge={tr(p.language, 'Triage & Ward Care', 'Triage et soins')}
-      language={p.language}
+      title={dt(L, 'Nurse dashboard')}
+      subtitle={tr(L, 'Triage queue, medication rounds, handovers and ward beds.', 'File de triage, tournées de médicaments, relèves et lits.')}
+      badge={tr(L, 'Triage & Ward Care', 'Triage et soins')}
+      language={L}
       testId="dash-nurse"
       kpiBar={
-        <StatGrid className="xl:grid-cols-4">
+        <StatGrid columns={4} className="lg:grid-cols-4" testId="kpi-nurse-grid">
           <StatTile
             testId="kpi-nurse-triage"
-            label={tr(p.language, 'Pending triage cases', 'Cas en attente de triage')}
-            value={pendingTriageCount}
-            hint={tr(p.language, `${triagedCount} triaged · ${queue.length} in queue`, `${triagedCount} triés · ${queue.length} en file`)}
+            label={tr(L, 'Waiting for triage', 'En attente de triage')}
+            value={v(pendingTriageCount)}
+            hint={snap.loading || snap.error ? sourceHint : tr(L, `${triagedCount} triaged · ${queue.length}${plus} in queue`, `${triagedCount} triés · ${queue.length}${plus} en file`)}
             icon={ClipboardList}
             tone={pendingTriageCount > 0 ? 'warn' : 'ok'}
             onClick={() => p.onNavigate?.('triage')}
           />
           <StatTile
             testId="kpi-nurse-acuity"
-            label={tr(p.language, 'Emergency & urgent', 'Urgences vitales & prioritaires')}
-            value={emergencyCnt + urgentCnt}
-            hint={tr(p.language, `${emergencyCnt} emergency · ${urgentCnt} urgent`, `${emergencyCnt} vitales · ${urgentCnt} urgents`)}
+            label={tr(L, 'Emergency & urgent', 'Urgences vitales & prioritaires')}
+            value={v(emergencyCnt + urgentCnt)}
+            hint={snap.loading || snap.error ? sourceHint : tr(L, `${emergencyCnt} emergency · ${urgentCnt} urgent`, `${emergencyCnt} vitales · ${urgentCnt} urgents`)}
             icon={Siren}
             tone={emergencyCnt > 0 ? 'danger' : urgentCnt > 0 ? 'warn' : 'ok'}
             onClick={() => p.onNavigate?.('triage')}
           />
           <StatTile
             testId="kpi-nurse-encounters"
-            label={tr(p.language, 'Encounters today', 'Consultations du jour')}
-            value={nurseEncountersToday}
-            hint={tr(p.language, `${nurseEncounters.length} total recorded`, `${nurseEncounters.length} au total`)}
-            icon={Stethoscope}
+            label={tr(L, 'Triaged today', "Triés aujourd'hui")}
+            value={v(triagedToday)}
+            hint={snap.loading || snap.error ? sourceHint : tr(L, `${arrivedToday} arrived today`, `${arrivedToday} arrivés aujourd'hui`)}
+            icon={HeartPulse}
             tone="info"
-            onClick={() => p.onNavigate?.('intake')}
+            onClick={() => p.onNavigate?.('triage')}
           />
           <StatTile
             testId="kpi-nurse-beds"
-            label={tr(p.language, 'Bed occupancy', 'Occupation des lits')}
-            value={`${nurseBedPct}%`}
-            hint={tr(p.language, `${nurseOccupiedBeds} of ${nurseBeds.length} beds occupied`, `${nurseOccupiedBeds} sur ${nurseBeds.length} lits occupés`)}
+            label={tr(L, 'Bed occupancy', 'Occupation des lits')}
+            value={beds ? `${bedPct}%` : snap.loading || !snap.bedsError ? '…' : '—'}
+            hint={
+              beds
+                ? tr(L, `${beds.occupied} of ${beds.total}${beds.more ? '+' : ''} beds occupied`, `${beds.occupied} sur ${beds.total}${beds.more ? '+' : ''} lits occupés`)
+                : snap.bedsError
+                  ? `${dt(L, 'Could not load this item.')} ${snap.bedsError}`
+                  : dt(L, 'Loading…')
+            }
             icon={BedDouble}
-            tone={nurseBedPct > 90 ? 'danger' : nurseBedPct > 75 ? 'warn' : 'info'}
+            tone={bedPct > 90 ? 'danger' : bedPct > 75 ? 'warn' : 'info'}
             onClick={() => p.onNavigate?.('ipd')}
           />
         </StatGrid>
@@ -493,26 +595,10 @@ export const NurseDashboard: React.FC<DashboardProps> = (p) => {
         <QuickActionStrip
           onNavigate={p.onNavigate}
           actions={[
-            { id: 'qa-triage', label: tr(p.language, 'Record Triage & Vitals', 'Triage et constantes'), tab: 'triage', icon: HeartPulse, primary: true },
-            ...(priorityPatient && p.onQuickView
-              ? [
-                  {
-                    id: 'qa-patient-qv',
-                    label: tr(p.language, 'Patient Health Summary', 'Synthèse patient'),
-                    icon: UserRound,
-                    onClick: () =>
-                      p.onQuickView?.({
-                        kind: 'patient',
-                        id: priorityPatient.id,
-                        title: priorityPatient.fullName,
-                        subtitle: priorityPatient.clinicNumber,
-                        targetTab: 'triage',
-                      }),
-                  },
-                ]
-              : []),
-            { id: 'qa-intake', label: tr(p.language, 'Clinical Intake', 'Accueil clinique'), tab: 'intake', icon: ClipboardList },
-            { id: 'qa-ipd', label: tr(p.language, 'Wards & Beds', 'Services et lits'), tab: 'ipd', icon: BedDouble },
+            { id: 'qa-triage', label: tr(L, 'Record triage & vitals', 'Triage et constantes'), tab: 'triage', icon: HeartPulse, primary: true },
+            ...(emarOn ? [{ id: 'qa-emar', label: tr(L, 'Medication rounds', 'Tournée des médicaments'), tab: 'emar', icon: Syringe }] : []),
+            ...(handoverOn ? [{ id: 'qa-handover', label: tr(L, 'Shift handover', 'Relève de service'), tab: 'handover', icon: ArrowRightLeft }] : []),
+            { id: 'qa-ipd', label: tr(L, 'Wards & beds', 'Services et lits'), tab: 'ipd', icon: BedDouble },
           ]}
         />
       }
@@ -520,34 +606,34 @@ export const NurseDashboard: React.FC<DashboardProps> = (p) => {
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
           <div className="lg:col-span-4">
             <RadialGaugeCard
-              title={tr(p.language, 'Triage Completion Rate', 'Taux de triage complété')}
-              subtitle={tr(p.language, 'Waiting patients with vitals recorded', 'Patients triés avec constantes')}
-              valuePct={triagePct}
-              caption={tr(p.language, `${triagedCount} of ${queue.length} triaged`, `${triagedCount} sur ${queue.length} triés`)}
+              title={tr(L, 'Triage completion rate', 'Taux de triage complété')}
+              subtitle={tr(L, 'Waiting patients with vitals recorded', 'Patients en file avec constantes')}
+              valuePct={snap.loading || snap.error ? 0 : triagePct}
+              caption={snap.loading || snap.error ? sourceHint : tr(L, `${triagedCount} of ${queue.length}${plus} triaged`, `${triagedCount} sur ${queue.length}${plus} triés`)}
               tone={triagePct < 60 ? 'warn' : 'ok'}
               icon={HeartPulse}
-              language={p.language}
+              language={L}
               onClick={() => p.onNavigate?.('triage')}
             />
           </div>
           <div className="lg:col-span-4">
             <DistributionBarCard
-              title={tr(p.language, 'Acuity Distribution', 'Répartition de gravité')}
-              subtitle={tr(p.language, 'Active waiting & triage queue', 'File active de triage')}
+              title={tr(L, 'Acuity distribution', 'Répartition de gravité')}
+              subtitle={tr(L, 'Patients in the triage queue', 'Patients dans la file de triage')}
               icon={Activity}
               segments={[
-                { label: tr(p.language, 'Emergency (ESI 1–2)', 'Urgence vitale (ESI 1–2)'), count: emergencyCnt, tone: 'danger' },
-                { label: tr(p.language, 'Urgent (ESI 3)', 'Urgent (ESI 3)'), count: urgentCnt, tone: 'warn' },
-                { label: tr(p.language, 'Routine (ESI 4–5)', 'Routine (ESI 4–5)'), count: routineCnt, tone: 'blue' },
+                { label: tr(L, 'Emergency', 'Urgence vitale'), count: emergencyCnt, tone: 'danger' },
+                { label: tr(L, 'Urgent', 'Urgent'), count: urgentCnt, tone: 'warn' },
+                { label: tr(L, 'Routine', 'Routine'), count: routineCnt, tone: 'blue' },
               ]}
             />
           </div>
           <div className="lg:col-span-4">
             <TrendChartCard
-              title={tr(p.language, '7-Day Clinical Throughput', 'Activité clinique (7 jours)')}
-              subtitle={tr(p.language, 'Recorded encounters', 'Consultations enregistrées')}
-              data={buildSevenDayTrend(offlineDb.getEncounters().map((e) => e.date), p.language)}
-              primaryName={tr(p.language, 'Visits', 'Visites')}
+              title={tr(L, 'Queue arrivals (7 days)', 'Arrivées en file (7 jours)')}
+              subtitle={tr(L, 'Patients in the triage queue, by arrival day', 'Patients de la file de triage, par jour d’arrivée')}
+              data={buildSevenDayTrend(queue.map((q) => q.createdAt), L)}
+              primaryName={tr(L, 'Arrivals', 'Arrivées')}
               icon={TrendingUp}
             />
           </div>
@@ -557,11 +643,11 @@ export const NurseDashboard: React.FC<DashboardProps> = (p) => {
       {render(
         [
           { key: 'triage', title: 'Patients waiting triage', spec: queueSpec(false), tab: 'triage', icon: ClipboardList, quickViewKind: 'patient' },
-          { key: 'vitals', title: 'Vitals due', spec: vitalsDueSpec, tab: 'triage', icon: HeartPulse, quickViewKind: 'patient' },
-          { key: 'clinical-alerts', title: 'Clinical alerts', spec: clinicalAlertsSpec, tab: 'triage', icon: AlertTriangle, quickViewKind: 'patient' },
-          { key: 'emar-overdue', title: 'eMAR doses overdue', spec: emar(true), tab: 'ipd', icon: Syringe, quickViewKind: 'patient' },
-          { key: 'emar-due', title: 'eMAR doses due (next hour)', spec: emar(false), tab: 'ipd', icon: Clock, quickViewKind: 'patient' },
-          { key: 'pending-triage-tasks', title: 'Pending triage tasks', spec: pendingTriageTasksSpec, tab: 'desk-triage', icon: ClipboardList, quickViewKind: 'patient' },
+          { key: 'triaged', title: 'Triaged, waiting for the doctor', spec: queueSpec(true), tab: 'triage', icon: Stethoscope, quickViewKind: 'patient' },
+          { key: 'meds', title: 'Medication doses due / overdue', spec: medicationDosesSpec(L), tab: 'emar', icon: Syringe, quickViewKind: 'patient' },
+          { key: 'handover', title: 'Handovers to acknowledge', spec: handoverSpec(L), tab: 'handover', icon: ArrowRightLeft, quickViewKind: 'patient' },
+          { key: 'my-shift', title: 'My shift today', spec: myShiftSpec(L), tab: 'my-shifts', icon: CalendarDays },
+          { key: 'ward', title: 'Admitted patients (ward round)', spec: wardRoundSpec(L), tab: 'ipd', icon: BedDouble, quickViewKind: 'patient' },
         ],
         p,
       )}

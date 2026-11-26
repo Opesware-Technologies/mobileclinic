@@ -165,8 +165,11 @@ class DeskRolesE2eTest extends RxE2eBase {
         post("/api/v1/hospital-operations/administrations", tn, "{\"patientId\":\"" + j.pid() + "\",\"kind\":\"service\",\"itemRef\":\"X\",\"quantity\":1}", key("ad")).andExpect(status().isForbidden());
         post("/api/v1/hospital-operations/worklist-items/" + itemOf("admission", j.pid()) + "/bed-assignment", tn, "{\"bedId\":\"x\"}", key("bd")).andExpect(status().isForbidden());
         post("/api/v1/outpatient-clinical/preconsults", tn, "{\"patientId\":\"" + j.pid() + "\",\"reasonForVisit\":\"x\",\"symptoms\":[\"x\"],\"durationValue\":1,\"durationUnit\":\"days\",\"tookPriorMedication\":false,\"painScore\":1,\"vitals\":{\"heartRate\":70}}", key("pc")).andExpect(status().isForbidden());
-        for (String url : List.of("/api/v1/patient-access/patients", "/api/v1/revenue-cycle/invoices", "/api/v1/diagnostics/lab-orders", "/api/v1/orders-medication/stock-lots", "/api/v1/inpatient-acute/admissions"))
+        for (String url : List.of("/api/v1/revenue-cycle/invoices", "/api/v1/diagnostics/lab-orders", "/api/v1/orders-medication/stock-lots"))
             get(url, tn).andExpect(status().isForbidden());
+        // nurse audit (X1, X5): the patient directory and the ward admissions are nursing work now; editing a patient and admitting stay refused
+        for (String url : List.of("/api/v1/patient-access/patients", "/api/v1/inpatient-acute/admissions"))
+            get(url, tn).andExpect(status().isOk());
         // an unknown patient is 404, not a role leak
         post("/api/v1/hospital-operations/check-ins", tn, "{\"patientId\":\"no-such-patient\"}", key("ci")).andExpect(status().isNotFound());
     }

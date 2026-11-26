@@ -80,6 +80,7 @@ describe('TriageStation switch', () => {
     fireEvent.click(screen.getAllByRole('button', { name: /Select →/i })[0]);
     await screen.findByPlaceholderText(t.qReasonPlaceholder);
     fireEvent.change(screen.getByPlaceholderText(t.qReasonPlaceholder), { target: { value: 'Fever and chills' } });
+    fireEvent.change(screen.getByLabelText(t.qDuration), { target: { value: '2' } });
     fireEvent.click(screen.getByRole('button', { name: new RegExp(t.submitTriage, 'i') }));
   };
 

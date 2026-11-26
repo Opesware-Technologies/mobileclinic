@@ -20,6 +20,9 @@ import { offlineDb } from '../../db/offlineSqlEngine';
 import type { Patient, VitalSigns } from '../../types/index';
 import { Badge, PatientVitalsTrend, type BadgeTone, type TimeRangeKey } from '../ui/index';
 import { PatientHealthAlerts } from './PatientHealthAlerts';
+import { useAuth } from '../../context/AuthContext';
+import { canSeeTab } from '../../navigation/permissions';
+import type { AppRole } from '../../types/index';
 
 export interface PatientHealthSummaryProps {
   patient: Patient;
@@ -167,6 +170,10 @@ export const PatientHealthSummary: React.FC<PatientHealthSummaryProps> = ({
   const fr = language === 'fr';
   const tr = (en: string, frText: string) => (fr ? frText : en);
   const [vitalsTimeRange, setVitalsTimeRange] = useState<TimeRangeKey>('7d');
+  let roles: readonly AppRole[] = [];
+  try { roles = useAuth().roles ?? []; } catch { roles = []; }
+  // The Lab link only for accounts that may open the laboratory screen (fail closed when the roles are unknown).
+  const canOpenLab = roles.length > 0 && canSeeTab(roles, 'lab');
 
   const summary = useMemo(() => {
     const queueEntry = offlineDb.getPreconsultQueue().find((q) => q.patientId === patient.id);
@@ -438,7 +445,7 @@ export const PatientHealthSummary: React.FC<PatientHealthSummaryProps> = ({
               {tr('Latest Lab Results', 'Derniers résultats de laboratoire')}
             </h3>
           </div>
-          {onNavigate && (
+          {onNavigate && canOpenLab && (
             <button
               type="button"
               onClick={() => onNavigate('lab')}

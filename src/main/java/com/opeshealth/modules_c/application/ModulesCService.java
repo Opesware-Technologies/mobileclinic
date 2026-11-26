@@ -27,6 +27,11 @@ public class ModulesCService {
     public static final Set<String> READ_ROLES = Set.of("admin", "clinician", "saas_admin");
     public static final Set<String> WRITE_ROLES = Set.of("admin", "clinician");
     public static final Set<String> CATALOGUE_WRITE_ROLES = Set.of("admin");
+    /** Nurse audit: the triage nurse keeps the vaccine fridge temperature log (module 43). On these module forms only, a nurse lists, reads and creates records
+     *  (GET /records, GET /records/{id}, POST /records); every other form of the module, PATCH and the catalogue stay admin|clinician. */
+    public static final String NURSE_ROLE = "triage_nurse";
+    public static final Map<String, String> NURSE_FORMS = Map.of("immunisation_cold_chain", "fridge_temperature_log");
+    static final String NURSE_FORM_REFUSAL = "role not permitted for this form";
     static final int MAX_DATA_ENTRIES = 200;
     /** The tenant audit vocabulary is a closed, TypeScript-derived list (DB CHECK): no new action is invented here, the nearest existing ones are reused and the details name module/form/record (D550). */
     static final String AUDIT_RECORD = "SUBMIT_VERSIONED_FORM";
@@ -50,8 +55,9 @@ public class ModulesCService {
     public ModulesCService withAudit(AuditRecorder audit) { this.audit = audit; return this; }
 
     public ModuleRecord create(TenantContext ctx, String module, RecordInput in, String key) {
-        requireRole(ctx, WRITE_ROLES);
+        String nurseForm = nurseForm(ctx, module, WRITE_ROLES);
         ModuleC m = ModulesCCatalogue.require(module);
+        if (nurseForm != null && m.form(in.formKey() == null ? "" : in.formKey()).isPresent() && !nurseForm.equals(in.formKey())) throw new ModulesCException(Kind.FORBIDDEN, NURSE_FORM_REFUSAL);
         requireFacility(ctx, in.facilityId());
         return tx.execute(ctx, () -> {
             String material = module + "|record|" + in;
@@ -96,19 +102,21 @@ public class ModulesCService {
     }
 
     public ModuleRecord get(TenantContext ctx, String module, String id) {
-        requireRole(ctx, READ_ROLES);
+        String nurseForm = nurseForm(ctx, module, READ_ROLES);
         ModulesCCatalogue.require(module);
         return tx.execute(ctx, () -> {
             ModuleRecord r = repo.find(ctx.tenantId(), module, id, false).orElseThrow(() -> new ModulesCException(Kind.NOT_FOUND, "record not found"));
-            if (!ctx.canAccessFacility(r.facilityId())) throw new ModulesCException(Kind.NOT_FOUND, "record not found");
+            if (!ctx.canAccessFacility(r.facilityId()) || (nurseForm != null && !nurseForm.equals(r.formKey()))) throw new ModulesCException(Kind.NOT_FOUND, "record not found");
             return r;
         });
     }
 
     public Page<ModuleRecord> list(TenantContext ctx, String module, String formKey, String status, String cursor, int limit) {
-        requireRole(ctx, READ_ROLES);
+        String nurseForm = nurseForm(ctx, module, READ_ROLES);
         ModulesCCatalogue.require(module);
-        return tx.execute(ctx, () -> repo.list(ctx.tenantId(), module, blank(formKey), blank(status), ctx.allowedFacilityIds(), cursor, bounded(limit)));
+        if (nurseForm != null && blank(formKey) != null && !nurseForm.equals(blank(formKey))) throw new ModulesCException(Kind.FORBIDDEN, NURSE_FORM_REFUSAL);
+        String form = nurseForm != null ? nurseForm : blank(formKey);
+        return tx.execute(ctx, () -> repo.list(ctx.tenantId(), module, form, blank(status), ctx.allowedFacilityIds(), cursor, bounded(limit)));
     }
 
     /** Counts per form and status (no formulas). */
@@ -172,6 +180,14 @@ public class ModulesCService {
 
     private static void requireFacility(TenantContext ctx, String facilityId) {
         if (facilityId != null && !facilityId.isBlank() && !ctx.canAccessFacility(facilityId)) throw new ModulesCException(Kind.FACILITY_FORBIDDEN, "facility not allowed");
+    }
+
+    /** The role check of a record route: null when the caller holds one of {@code allowed} (the whole module); the one form a nurse is limited to (nurse audit); otherwise FORBIDDEN. */
+    private static String nurseForm(TenantContext ctx, String module, Set<String> allowed) {
+        if (ctx.roles().stream().anyMatch(allowed::contains)) return null;
+        String form = NURSE_FORMS.get(module);
+        if (form == null || !ctx.roles().contains(NURSE_ROLE)) throw new ModulesCException(Kind.FORBIDDEN, "role not permitted");
+        return form;
     }
 
     private static void requireRole(TenantContext ctx, Set<String> allowed) {

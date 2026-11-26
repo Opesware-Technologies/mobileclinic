@@ -54,6 +54,11 @@ public class ConsultationControlsService {
         gates.require(ctx, W3Gate.CONSULTATION_RECORD_CONTROLS);
     }
 
+    /** Nurse audit: nursing triage (POST /nursing/preconsults) checks the role only, NOT the consultation_record_controls gate. The route has exactly the checks and effects of
+     *  POST /preconsults (TriageService.record: clinical gate triage_scoring, patient, facility, idempotency) and writes no W3 record (signature, addendum, access log), so a hospital
+     *  with the default gates OFF can still triage at the nursing desk. The gate keeps guarding addenda, signatures, the access log and the nursing follow-up route. */
+    public void requireNursingTriage(TenantContext ctx) { requireRole(ctx, NURSING_ROLES); }
+
     // ---- hooks used by the existing services while the gate is ON ------------------------------------------------------------
     /** A consultation (diagnosis, prescription) is recorded by a doctor; a nurse login or a nurse-role record is refused. */
     void requireConsultationAuthor(TenantContext ctx, ClinicianRole role) {
