@@ -82,7 +82,11 @@ export function createOpesApiClient(opts: ApiClientOptions) {
     if (!res.ok) {
       let problem: components['schemas']['ProblemDetail'] = { status: res.status };
       try { problem = await res.json(); } catch { /* non-JSON error body */ }
-      reportAuthProblem(res.status, method, path); // D262: one global signed-out / access-refused state
+      // D262: one global signed-out / access-refused state. A tenant gate that is OFF (403 FEATURE_NOT_ENABLED) is not a role refusal:
+      // the caller handles it (e.g. the ward's bed-controls probe of GET /census), so it never raises the "your role does not allow" banner.
+      const p = problem as Record<string, unknown>;
+      const gateOff = res.status === 403 && (p.code === 'FEATURE_NOT_ENABLED' || p.title === 'FEATURE_NOT_ENABLED');
+      if (!gateOff) reportAuthProblem(res.status, method, path);
       throw new ApiProblem(res.status, problem);
     }
     if (res.status === 204) return undefined as T;
