@@ -88,27 +88,3 @@ ol.steps li::before{content:counter(s);position:absolute;left:0;top:10px;width:2
 @media(max-width:960px){.wp-body{grid-template-columns:1fr}.toc{position:static}.paper{padding-top:10px}}
 @media(max-width:640px){.paper section{padding:22px 18px}.cover-logo{height:56px}.cover-seal{height:72px;width:72px}.tbl{font-size:.9rem}.tbl th,.tbl td{padding:8px}}
 
-/* ---- Print: clean A4 white paper ---- */
-@media print{
-  @page{size:A4;margin:16mm 14mm}
-  body{background:#fff;font-size:11pt;line-height:1.55;color:#000}
-  .no-print,.top,.share,#feedback,.cover-actions,.site-foot .no-print{display:none!important}
-  .cover{background:#fff!important;color:#000;border-bottom:3px solid #10345F;page-break-after:always}
-  .cover-in{padding:20mm 0 0}
-  .cover-brand{border:1px solid #CBD5E1}
-  .cover .kicker{color:#008A6E}
-  .cover h1{color:#0B2545;font-size:24pt}
-  .cover .dek{color:#1E293B}
-  .docmeta dt{color:#475569}
-  .docmeta dd{color:#000}
-  .wp-body{display:block;padding:0}
-  .toc{position:static;border:0;padding:0;margin:0 0 8mm;page-break-after:always}
-  .paper{padding:0}
-  .paper section{border:0;padding:0;margin:0 0 6mm;border-radius:0}
-  h2,h3{page-break-after:avoid}
-  .tbl,.card,.callout,.roles div,ol.steps li{page-break-inside:avoid}
-  .tbl th{background:#10345F!important;color:#fff!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
-  .num,ul.ticks li::before,ol.steps li::before{-webkit-print-color-adjust:exact;print-color-adjust:exact}
-  a{color:#000;text-decoration:none}
-  .site-foot{border-top:1px solid #CBD5E1;margin-top:8mm}
-}

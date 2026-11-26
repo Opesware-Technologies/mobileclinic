@@ -331,6 +331,14 @@ export const PublicShell: React.FC<PublicShellProps> = ({
                   'Système intégré d’information de santé pour hôpitaux, cliniques, laboratoires et pharmacies — déploiements cloud, sur site et entreprise.',
                 )}
               </p>
+              <address className="not-italic text-sm text-slate-700 space-y-1" data-testid="footer-contact">
+                <div>
+                  <a href="mailto:medicabria@opeshealthsystems.com" className="font-semibold text-[#10345F] hover:underline">medicabria@opeshealthsystems.com</a>
+                </div>
+                <div>
+                  <a href="tel:+237670416238" className="font-semibold text-[#10345F] hover:underline tabular-nums">+237 670 416 238</a>
+                </div>
+              </address>
               <p className="text-xs font-medium text-[#10345F]/80">
                 {tr(
                   'Douala & Yaoundé · Serving CEMAC & West African Care Networks',
