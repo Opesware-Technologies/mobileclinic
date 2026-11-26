@@ -22,7 +22,7 @@ export type VideoJoinToken = S['VideoJoinToken'];
 export type VideoJoin = S['VideoJoin'];
 
 /** The server module flag (api.video_consultation). Not yet in the ApiModule union, so it is named here. */
-export const TELEHEALTH_MODULE = 'video_consultation' as ApiModule;
+export const TELEHEALTH_MODULE = 'video_consultation' satisfies ApiModule;
 
 export function createTelehealthApi(client: Client) {
   const m = moduleCalls(client, '/api/v1/telehealth');

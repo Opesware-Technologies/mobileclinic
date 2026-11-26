@@ -38,6 +38,7 @@ export type ApiModule =
   | 'mortuary' | 'patient_transport' | 'ambulance_fleet' | 'visitor_security' | 'quality_incidents' | 'clinical_comms' | 'ctms_studies' | 'ai_services'
   | 'secure_comms' | 'interop_partners'
   | 'mobile_practitioner'
+  | 'video_consultation'
   | 'emar' | 'referrals' | 'credit_notes' | 'claims_register' | 'general_ledger' | 'e_signature' | 'access_review'
   | 'platform_subscription' | 'integration_gateway' | 'provider_adapters'
   /*CLINICAL*/
