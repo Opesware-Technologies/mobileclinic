@@ -164,4 +164,36 @@ class InpatientServiceTest {
         assertThatThrownBy(() -> svc.getAdmission(f2, a.id())).extracting(e -> ((InpatientException) e).kind()).isEqualTo(Kind.FACILITY_FORBIDDEN);
         assertThatThrownBy(() -> tx.execute(other, () -> app.update("insert into inpatient_acute.ward (tenant_id, id, name, category, capacity) values ('ten_i6','w','n','icu',1)"))).isInstanceOf(Exception.class);
     }
+
+    /** Nurse audit (X1): the triage nurse reads the ward and records the bedside round as itself, but never admits, discharges or cleans a bed. */
+    @Test
+    void aTriageNurseReadsTheWardAndRecordsTheRoundButCannotAdmitDischargeOrCleanABed() {
+        var s = setup("ten_i10");
+        var clin = ctx("ten_i10", "clinician", "f1");
+        var nurse = ctx("ten_i10", "triage_nurse", "f1");
+        assertThatThrownBy(() -> svc.admit(nurse, new AdmitInput(s.patient().id(), s.bed().id(), null, "Dx", null), "kn")).extracting(e -> ((InpatientException) e).kind()).isEqualTo(Kind.FORBIDDEN);
+        var a = svc.admit(clin, new AdmitInput(s.patient().id(), s.bed().id(), null, "Dx", null), "k");
+        assertThat(svc.wards(nurse, null, 10).items()).extracting(Ward::id).containsExactly(s.ward().id());
+        assertThat(svc.beds(nurse, s.ward().id(), null, null, 10).items()).extracting(Bed::id).containsExactly(s.bed().id());
+        assertThat(svc.admissions(nurse, null, null, null, 10).items()).extracting(Admission::id).containsExactly(a.id());
+        assertThat(svc.getAdmission(nurse, a.id()).id()).isEqualTo(a.id());
+        // the author is the signed-in actor, whatever display label the body carries
+        var labelled = svc.addNote(nurse, new NoteInput(a.id(), "Someone Else", "{\"heartRate\":88}", "Comfortable", "Fluids"));
+        assertThat(labelled.recordedByActor()).isEqualTo("u-triage_nurse");
+        assertThat(labelled.nurseName()).isEqualTo("Someone Else");
+        var unlabelled = svc.addNote(nurse, new NoteInput(a.id(), " ", null, "Sleeping", null));
+        assertThat(unlabelled.recordedByActor()).isEqualTo("u-triage_nurse");
+        assertThat(unlabelled.nurseName()).isEqualTo("u-triage_nurse");
+        assertThat(svc.notes(nurse, a.id(), null, 10).items()).extracting(NursingNote::recordedByActor).containsOnly("u-triage_nurse").hasSize(2);
+        assertThatThrownBy(() -> svc.discharge(nurse, a.id(), "Recovered")).extracting(e -> ((InpatientException) e).kind()).isEqualTo(Kind.FORBIDDEN);
+        assertThatThrownBy(() -> svc.createWard(nurse, "f1", "X", WardCategory.ICU, 1)).extracting(e -> ((InpatientException) e).kind()).isEqualTo(Kind.FORBIDDEN);
+        svc.discharge(clin, a.id(), "Recovered");
+        assertThatThrownBy(() -> svc.markBedClean(nurse, s.bed().id())).extracting(e -> ((InpatientException) e).kind()).isEqualTo(Kind.FORBIDDEN);
+        assertThat(svc.markBedClean(clin, s.bed().id()).status()).isEqualTo(BedStatus.AVAILABLE);
+        // the role lists themselves: widened for the nurse only where the audit asked
+        assertThat(InpatientService.WARD_READ_ROLES).containsAll(InpatientService.READ_ROLES).contains("triage_nurse");
+        assertThat(InpatientService.NOTE_ROLES).containsAll(InpatientService.WORK_ROLES).contains("triage_nurse");
+        assertThat(InpatientService.WORK_ROLES).doesNotContain("triage_nurse");
+        assertThat(InpatientService.READ_ROLES).doesNotContain("triage_nurse");
+    }
 }

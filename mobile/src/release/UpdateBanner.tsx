@@ -1,7 +1,9 @@
 /** Non-blocking "Update ready — Restart to update" card above the tab bar, with the update's release notes. */
 import Ionicons from '@expo/vector-icons/Ionicons';
+import { usePathname } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { isChatRoute } from '../messaging/chatLayout';
 import { Button, T } from '../ui/components';
 import { colors, radius, shadow, space } from '../ui/theme';
 import { useRT } from './strings';
@@ -11,7 +13,9 @@ export function UpdateBanner() {
   const u = useUpdates();
   const { t, lang } = useRT();
   const insets = useSafeAreaInsets();
-  if (!u.bannerVisible) return null;
+  const path = usePathname();
+  // never float over a chat composer (it sits exactly where the composer is); the banner shows again on any other screen
+  if (!u.bannerVisible || isChatRoute(path)) return null;
   const notes = (u.pending ? (lang === 'fr' && u.pending.fr.length ? u.pending.fr : u.pending.en) : []).slice(0, 3);
   const syncing = u.block === 'syncing';
   return (

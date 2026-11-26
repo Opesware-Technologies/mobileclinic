@@ -5,6 +5,7 @@
  */
 import { queueInWorkspace, screenInWorkspace } from '../workspace/logic';
 import type { Workspace } from '../workspace/types';
+import { featureOn, type Feature } from '../api/capabilities';
 
 export type AppRole =
   | 'platform_admin' | 'saas_admin' | 'admin' | 'clinician' | 'triage_nurse' | 'pharmacist' | 'lab_technician'
@@ -69,7 +70,7 @@ export type ScreenId =
   | 'dashboard' | 'patients' | 'patientRegister' | 'patientDetail' | 'queue' | 'triage' | 'encounter' | 'emar'
   | 'labWorklist' | 'pharmacyQueue' | 'worklist' | 'inbox' | 'notifications' | 'verifyDocument'
   | 'patientLookup' | 'patientBanner' | 'wristbandIssue' | 'wristbandScan' | 'resultAck' | 'roleDashboard' | 'myNotifications' | 'pushDevices' | 'billing' | 'precautionWrite'
-  | 'handover' | 'progressNotes' | 'progressNoteWrite';
+  | 'handover' | 'progressNotes' | 'progressNoteWrite' | 'emergencyCodes' | 'achievements' | 'nfcTap' | 'nfcWrite';
 
 /** Roles allowed per practitioner screen (server role sets of the endpoints each screen calls). */
 export const SCREEN_ROLES: Record<ScreenId, AppRole[]> = {
@@ -108,6 +109,10 @@ export const SCREEN_ROLES: Record<ScreenId, AppRole[]> = {
   wristbandScan: ['admin', 'clinician', 'triage_nurse', 'ward_nurse', 'pharmacist', 'lab_technician'],
   // POST /patient-access/patients/{id}/wristbands
   wristbandIssue: ['admin', 'clinician', 'triage_nurse', 'ward_nurse'],
+  // POST /patient-access/health-id-tags/resolve (NFC card tap)
+  nfcTap: ['admin', 'clinician', 'triage_nurse', 'pharmacist', 'lab_technician'],
+  // POST /patient-access/health-id-tags (write an NFC card)
+  nfcWrite: ['admin', 'clinician', 'triage_nurse'],
   // POST /outpatient-clinical/lab-results/{id}/acknowledgements
   resultAck: ['clinician'],
   // GET /outpatient-clinical/practitioner-dashboard
@@ -116,6 +121,8 @@ export const SCREEN_ROLES: Record<ScreenId, AppRole[]> = {
   myNotifications: ['admin', 'clinician', 'triage_nurse', 'ward_nurse', 'pharmacist', 'pharmacy_assistant', 'cashier', 'lab_technician', 'radiographer'],
   // PUT /platform/push-devices/{id}
   pushDevices: ['admin', 'clinician', 'triage_nurse', 'ward_nurse', 'pharmacist', 'pharmacy_assistant', 'lab_technician', 'cashier', 'radiographer'],
+  // GET /hospital-operations/emergency-codes (+ broadcasts/active, acknowledgements); raising is limited per code to its triggerRoles
+  emergencyCodes: ['admin', 'clinician', 'triage_nurse', 'ward_nurse', 'pharmacist', 'lab_technician', 'radiographer', 'cashier'],
   // POST /patient-access/patients/{id}/precautions and /end
   precautionWrite: ['clinician', 'triage_nurse', 'ward_nurse'],
   // GET /revenue-cycle/invoices
@@ -127,10 +134,44 @@ export const SCREEN_ROLES: Record<ScreenId, AppRole[]> = {
   progressNotes: ['clinician', 'triage_nurse', 'ward_nurse'],
   // POST /outpatient-clinical/progress-notes and /{id}/sign
   progressNoteWrite: ['clinician'],
+  // GET /workforce/my-achievements (self only, every staff role)
+  achievements: ['admin', 'clinician', 'triage_nurse', 'ward_nurse', 'pharmacist', 'lab_technician', 'radiographer', 'cashier', 'accountant', 'hr_payroll'],
 };
 
-export function canOpen(roles: readonly AppRole[], screen: ScreenId): boolean {
+/**
+ * Server feature (module switch) each screen needs. A switched-off module answers 404 for the whole feature, so the
+ * screen is hidden from menus, tabs and tiles instead of being shown as an error (see src/api/capabilities.ts).
+ */
+export const SCREEN_FEATURE: Record<ScreenId, Feature | null> = {
+  dashboard: null, verifyDocument: null,
+  // registration (POST /patient-access/registrations, PatientDetailsController) is gated by api.mobile_practitioner, not api.patient_access
+  patients: 'patients', patientRegister: 'practitioner', patientDetail: 'patients',
+  queue: 'queue', triage: 'queue', encounter: 'encounters', emar: 'emar', labWorklist: 'lab', pharmacyQueue: 'worklist',
+  worklist: 'worklist', inbox: 'inbox', notifications: 'staffNotifications', billing: 'billing',
+  patientLookup: 'practitioner', patientBanner: 'practitioner', wristbandIssue: 'practitioner', wristbandScan: 'practitioner',
+  resultAck: 'practitioner', roleDashboard: 'practitioner', myNotifications: 'practitioner', pushDevices: 'practitioner',
+  precautionWrite: 'practitioner', handover: 'practitioner', progressNotes: 'practitioner', progressNoteWrite: 'practitioner',
+  achievements: 'practitioner',
+  // NFC health ID cards: HealthIdTagsController is gated by api.mobile_practitioner
+  nfcTap: 'practitioner', nfcWrite: 'practitioner',
+  // emergency codes (#354): the screens detect a missing module themselves (useActiveBroadcasts().off)
+  emergencyCodes: null,
+};
+
+/** Role check only (pure): the user's role may use this screen. */
+export function roleAllows(roles: readonly AppRole[], screen: ScreenId): boolean {
   return SCREEN_ROLES[screen].some((r) => roles.includes(r));
+}
+
+/** The screen's server feature is on (or not known to be off) for this clinic. */
+export function screenFeatureOn(screen: ScreenId): boolean {
+  const f = SCREEN_FEATURE[screen];
+  return f === null || featureOn(f);
+}
+
+/** Role allows the screen AND its server feature is switched on: the single gate for menus, tabs, tiles and queries. */
+export function canOpen(roles: readonly AppRole[], screen: ScreenId): boolean {
+  return roleAllows(roles, screen) && screenFeatureOn(screen);
 }
 
 /** canOpen AND shown by the facility's workspace (null/undefined workspace = role-only, e.g. the endpoint answered 404). Hides only: deep links still use canOpen. */

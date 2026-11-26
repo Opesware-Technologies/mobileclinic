@@ -59,6 +59,30 @@ eas build -p ios --profile production       # App Store / TestFlight
 eas submit -p android|ios --profile production
 ```
 
+The `preview` profile is the installable live build: an APK pointed at `https://medicabria.com` (API) and
+`https://medicabria.com/auth/realms/opes` (Keycloak client `medicabria-mobile`), signed with the EAS keystore whose SHA-256 is in
+`deploy/mobile-app-links/.well-known/assetlinks.json`, so the website sign-in link returns to the app.
+
+## Local Android build (no Expo account)
+
+Needs JDK 17 or 21 (`JAVA_HOME`) and the Android SDK (Android Studio, or the command-line tools with `platform-tools`,
+`platforms;android-<compileSdk>`, `build-tools;<version>` and the NDK version that `expo prebuild` asks for), with `ANDROID_HOME`
+pointing at it (Windows default `%LOCALAPPDATA%\Android\Sdk`).
+
+```bash
+# same live values as the preview profile (also the defaults in app.config.ts / src/config.ts)
+export EXPO_PUBLIC_API_BASE_URL=https://medicabria.com
+export EXPO_PUBLIC_KEYCLOAK_ISSUER=https://medicabria.com/auth/realms/opes
+export EXPO_PUBLIC_BROWSER_SIGNIN=1
+npx expo prebuild --platform android --clean   # generates android/ (never committed)
+cd android && ./gradlew assembleRelease         # android/app/build/outputs/apk/release/app-release.apk
+```
+
+Without a release keystore configured in `android/app/build.gradle`, the generated project signs `assembleRelease` with the debug key.
+Such an APK installs and works with the in-app sign-in form, but its certificate is not in `assetlinks.json`, so Android does not verify the
+`https://<host>/app/auth` App Link: the optional "Sign in with the Medicabria website" link then ends in the browser instead of the app,
+and passkeys are not offered. Use the EAS `preview` APK for that path.
+
 ## Keycloak client
 
 The realm export (`config/keycloak/opes-realm-export.json`) contains the public client **`medicabria-mobile`**:
@@ -100,16 +124,18 @@ npm run release:update -- --notes "Faster patient search" --notes-fr "Recherche 
 It bumps the patch version, prepends the changelog entry, regenerates the notes and runs
 `eas update --branch <channel> --message "<version>: <notes>" --private-key-path <key>`. Commit the four changed files afterwards.
 
-**OTA code signing.** Updates are signed with RSA-SHA256 (`updates.codeSigningCertificate: ./certs/certificate.pem`,
-`codeSigningMetadata: { keyid: 'main', alg: 'rsa-v1_5-sha256' }`); builds reject any update not signed by the matching private key.
-- Only the public certificate (`certs/certificate.pem`, CN "Medicabria OTA", valid 10 years) is in git. The private key
-  (`private-key.pem`) is held by the owner, outside the repo; `keys/`, `*.key` and `private-key.pem` are git-ignored. It is never put
-  in git or CI, unless the owner stores it as a CI secret themselves.
-- Every `eas update` (including a manual one) must pass `--private-key-path <path to the owner-held private-key.pem>`;
-  `release:update` refuses to publish without `--private-key-path` or `OTA_PRIVATE_KEY_PATH`. An unsigned update is rejected by signed builds.
-- Adding code signing changed the native fingerprint (runtime version): installed builds made before it cannot receive signed updates.
-  **The next APK/store build is required** before signed OTA updates reach anyone.
-- Losing the key means no further OTA updates to installed builds (a new key needs a new certificate and a new store build).
+**OTA code signing: currently OFF.** EAS Update code signing requires the EAS Production (or Enterprise) plan; on the current
+Starter plan signed updates are refused, so `updates.codeSigningCertificate`/`codeSigningMetadata` are removed from app.config.ts and
+updates are published **unsigned**.
+- Without signing, anyone who controls the Expo account can push code to every installed app: the Expo account **must have 2FA** enabled
+  (and as few members as possible).
+- `release:update` publishes unsigned when no key is given and prints a loud warning; `--private-key-path <file>` / `OTA_PRIVATE_KEY_PATH`
+  still work for when signing is back.
+- The public certificate stays in `certs/certificate.pem` (CN "Medicabria OTA"); the private key stays with the owner, outside the repo
+  (`keys/`, `*.key`, `private-key.pem` are git-ignored).
+- **Before a Play Store launch, signing must be re-enabled** (requires the Production plan): restore
+  `codeSigningCertificate: './certs/certificate.pem'` and `codeSigningMetadata: { keyid: 'main', alg: 'rsa-v1_5-sha256' }`, which changes the
+  fingerprint, so a new store build is required, then pass `--private-key-path` on every `eas update`.
 
 **A new store build is required** (minor/major version bump, `eas build`, store review) for anything native: adding/upgrading a package
 with native code, an Expo SDK upgrade, config plugins, permissions, `ios`/`android` sections of app.config.ts (icons, associated domains,

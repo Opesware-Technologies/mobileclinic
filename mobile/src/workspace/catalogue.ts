@@ -39,6 +39,8 @@ const S: Item[] = [
   ['wristbandScan', ['inpatient', 'emergency', 'maternity', 'laboratory'], ['admin', 'clinician', 'triage_nurse', 'pharmacist', 'lab_technician', 'ward_nurse']],
   ['labWorklist', ['laboratory'], ['saas_admin', 'admin', 'clinician', 'lab_technician']], ['pharmacyQueue', ['pharmacy_dispensing'], ['admin', 'clinician', 'pharmacist', 'pharmacy_assistant']],
 ];
+/** Screen ids the workspace catalogue knows (mirrors V60703); any other screen is role-only. */
+export const CATALOGUE_SCREENS: ReadonlySet<string> = new Set(S.map(([k]) => k));
 const Q: Item[] = [
   ['triage', ['triage', 'emergency'], ['triage_nurse', 'admin']], ['doctor', ['consultation', 'emergency', 'inpatient'], ['clinician', 'admin']],
   ['pharmacy', ['pharmacy_dispensing'], ['pharmacist', 'pharmacy_assistant', 'admin']], ['lab', ['laboratory'], ['lab_technician', 'admin']],

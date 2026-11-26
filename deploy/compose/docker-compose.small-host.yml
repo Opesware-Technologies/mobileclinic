@@ -1,7 +1,7 @@
 # OPT-IN override for small hosts (~2 GB RAM, e.g. the 1.9 GB test VPS). Not needed on a normal dedicated server.
 # Enable: add to .env   COMPOSE_FILE=docker-compose.yml:docker-compose.oldcpu.yml:docker-compose.small-host.yml
 #         (drop docker-compose.oldcpu.yml if the CPU supports x86-64-v2). See RUNBOOK.md "Small host memory limits".
-# Budget (limits): app 640m + keycloak 576m + db 192m + keycloak-db 128m + web 64m + backup 64m = ~1.63 GB.
+# Budget (limits): app 640m + keycloak 576m + db 192m + keycloak-db 128m + web 64m + backup 96m = ~1.66 GB.
 # Observed before (docker stats): app 496 MiB with a 1.5 GB default max heap (75% of HOST RAM), keycloak 128 MiB resident
 # (rest swapped), db 36 MiB, keycloak-db 12 MiB, web 27 MiB, backup <1 MiB; host 1.5 GiB used + 1.1 GiB swap.
 services:
@@ -31,7 +31,11 @@ services:
     mem_reservation: 64m
     # App Hikari pool (default 10) + migrate/roles/backup fit in 30 connections.
     command: ["postgres", "-c", "shared_buffers=48MB", "-c", "work_mem=4MB", "-c", "maintenance_work_mem=32MB",
-              "-c", "effective_cache_size=256MB", "-c", "max_connections=30"]
+              "-c", "effective_cache_size=256MB", "-c", "max_connections=30",
+              # same WAL archiving / hba flags as docker-compose.yml (a command override replaces the whole list)
+              "-c", "wal_level=replica", "-c", "archive_mode=on", "-c", "archive_timeout=900",
+              "-c", "archive_command=test ! -f /wal-archive/%f && cp %p /wal-archive/%f.part && mv /wal-archive/%f.part /wal-archive/%f",
+              "-c", "hba_file=/etc/opes/pg_hba.conf"]
 
   keycloak-db:
     mem_limit: 128m
@@ -45,5 +49,5 @@ services:
     mem_reservation: 24m
 
   backup:
-    # pg_dump of a small pilot database; raise if dumps get OOM-killed.
-    mem_limit: 64m
+    # pg_dump / pg_basebackup / gzip / gpg / rclone of a small pilot database; raise if a run gets OOM-killed.
+    mem_limit: 96m

@@ -39,7 +39,12 @@ public final class AuditEntries {
             "RETRY_SYNC_OPERATION", "DISCARD_SYNC_OPERATION",
             // V60411 (owner decision 2026-11-19): payroll maker-checker workflow; not in the TypeScript list
             "SUBMIT_PAYSLIP", "APPROVE_PAYSLIP", "REJECT_PAYSLIP", "PAY_PAYSLIP",
-            "CREATE_PAYROLL_RUN", "SUBMIT_PAYROLL_RUN", "APPROVE_PAYROLL_RUN", "REJECT_PAYROLL_RUN", "PAY_PAYROLL_RUN", "ADD_PAYROLL_ADJUSTMENT", "REMOVE_PAYROLL_ADJUSTMENT");
+            "CREATE_PAYROLL_RUN", "SUBMIT_PAYROLL_RUN", "APPROVE_PAYROLL_RUN", "REJECT_PAYROLL_RUN", "PAY_PAYROLL_RUN", "ADD_PAYROLL_ADJUSTMENT", "REMOVE_PAYROLL_ADJUSTMENT",
+            // V60591: staff self-service on the roster (My shifts); not in the TypeScript list
+            "CLOCK_IN_SHIFT", "CLOCK_OUT_SHIFT", "REQUEST_SHIFT_SWAP", "RESPOND_SHIFT_SWAP", "APPROVE_SHIFT_SWAP", "REJECT_SHIFT_SWAP", "CANCEL_SHIFT_SWAP",
+            "REQUEST_TIME_OFF", "DECIDE_TIME_OFF", "CANCEL_TIME_OFF", "RECORD_UNAVAILABILITY", "WITHDRAW_UNAVAILABILITY",
+            // V60672: NFC patient health ID tags (issue, revoke, every resolve); not in the TypeScript list
+            "ISSUE_HEALTH_ID_TAG", "REVOKE_HEALTH_ID_TAG", "NFC_RESOLVE");
 
     /** TypeScript PlatformGlobalAuditEntry.actionType, verbatim. */
     public static final Set<String> PLATFORM_ACTIONS = Set.of(

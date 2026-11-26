@@ -51,7 +51,7 @@ class AuthorizationMatrixE2eTest extends E2eBase {
     /** The ONLY routes reachable without credentials. Spec operations: none. Outside the spec: the actuator health probe. */
     static final Set<String> PUBLIC_ROUTES = Set.of("GET /actuator/health");
     /** Operations whose body is validated BEFORE the role is checked (known, no write, recorded in docs/BLOCKERS.md AUTHZ-2): a refused role may see 400 instead of 403 there. */
-    static final Set<String> VALIDATION_FIRST = Set.of("PUT /api/v1/platform/control-plane/tenants/{id}/subscription", "POST /api/v1/research-ctms/deid-exports");
+    static final Set<String> VALIDATION_FIRST = Set.of();   // AUTHZ-2 fixed (fix/rbac-audit): both former entries now check the role first and must answer 403
     /** An allowed role is still refused with 403 here for a reason that is not the role: the text the body must carry. */
     static final Map<String, String> ALLOWED_BUT_GATED = Map.ofEntries(
             Map.entry("POST /api/v1/analytics-ai/ner-scrub-requests", "AI is disabled for this tenant"),
@@ -73,6 +73,8 @@ class AuthorizationMatrixE2eTest extends E2eBase {
             "GET /api/v1/hospital-operations/worklist-items/{id}", "role not permitted for this queue",
             "POST /api/v1/hospital-operations/worklist-items/{id}/complete", "role not permitted for this queue",
             "POST /api/v1/hospital-operations/worklist-items/{id}/dispense", "role not permitted for this queue");
+    /** Nurse audit: on the cold-chain register the triage nurse may only create its fridge temperature log; the generated body names another form, so the nurse meets this refusal (any other 403 still fails). */
+    static final Map<String, String> NURSE_FORM_ONLY = Map.of("POST /api/v1/immunisation-cold-chain/records", "role not permitted for this form");
     /** Membership-gated routes (module 74): a thread is a private conversation, so an allowed role that is NOT a member of the seeded thread (or, for closing, not its creator) legitimately gets 403 with this text. The role gate itself is still asserted for every other role by the table row; only a 403 carrying exactly this text is accepted, a 401, a 5xx or any other 403 still fails. */
     static final Map<String, String> MEMBERSHIP_GATED = Map.of(
             "GET /api/v1/patient-engagement/secure-comms/threads/{id}", "not a member of this thread",
@@ -454,7 +456,7 @@ class AuthorizationMatrixE2eTest extends E2eBase {
             boolean keyable = !p.isEmpty() && !p.equals("platform");
             s.append("| `").append(o.method()).append(' ').append(o.path()).append("` | ").append(p.isEmpty() ? "(none)" : p).append(" | ").append(flag.isEmpty() ? "-" : flag).append(" | ")
              .append(String.join(", ", TABLE_ROLES.getOrDefault(o.key(), List.of("?")))).append(" | ").append(keyable ? "scope " + p + (o.writes() ? ":write" : ":read") : "never").append(" | ")
-             .append(OPEN_BY_DESIGN.getOrDefault(o.key(), VALIDATION_FIRST.contains(o.key()) ? "body validated before the role (BLOCKERS AUTHZ-2)" : ALLOWED_BUT_GATED.containsKey(o.key()) ? "also gated by a tenant/MFA precondition" : MEMBERSHIP_GATED.containsKey(o.key()) ? "members of the thread only (a non-member is 403 'not a member of this thread')" : OWN_QUEUE_ONLY.containsKey(o.key()) ? "desk roles: items of their own queue only" : o.path().endsWith("/queues/{queue}") ? "desk roles: their own queue only (another queue is 403)" : "")).append(" |\n");
+             .append(OPEN_BY_DESIGN.getOrDefault(o.key(), VALIDATION_FIRST.contains(o.key()) ? "body validated before the role (BLOCKERS AUTHZ-2)" : ALLOWED_BUT_GATED.containsKey(o.key()) ? "also gated by a tenant/MFA precondition" : MEMBERSHIP_GATED.containsKey(o.key()) ? "members of the thread only (a non-member is 403 'not a member of this thread')" : OWN_QUEUE_ONLY.containsKey(o.key()) ? "desk roles: items of their own queue only" : NURSE_FORM_ONLY.containsKey(o.key()) ? "triage nurse: the fridge temperature log form only (another form is 403)" : o.path().endsWith("/queues/{queue}") ? "desk roles: their own queue only (another queue is 403)" : "")).append(" |\n");
         }
         Map<String, Integer> perRole = new TreeMap<>();
         for (Op o : OPS) for (String r : TABLE_ROLES.getOrDefault(o.key(), List.of())) perRole.merge(r, 1, Integer::sum);
@@ -641,7 +643,8 @@ class AuthorizationMatrixE2eTest extends E2eBase {
                 st.append(r.getStatus()).append(' ');
                 boolean gated = r.getStatus() == 403 && ((ALLOWED_BUT_GATED.containsKey(op.key()) && r.getContentAsString().contains(ALLOWED_BUT_GATED.get(op.key())))
                         || (MEMBERSHIP_GATED.containsKey(op.key()) && r.getContentAsString().contains(MEMBERSHIP_GATED.get(op.key())))
-                        || (DESK_ROLES.contains(role) && OWN_QUEUE_ONLY.containsKey(op.key()) && r.getContentAsString().contains(OWN_QUEUE_ONLY.get(op.key()))));
+                        || (DESK_ROLES.contains(role) && OWN_QUEUE_ONLY.containsKey(op.key()) && r.getContentAsString().contains(OWN_QUEUE_ONLY.get(op.key())))
+                        || ("triage_nurse".equals(role) && NURSE_FORM_ONLY.containsKey(op.key()) && r.getContentAsString().contains(NURSE_FORM_ONLY.get(op.key()))));
                 if (TABLE_ROLES.getOrDefault(op.key(), List.of()).contains(role) && (r.getStatus() == 401 || r.getStatus() == 403) && !gated) bad.add(op.key() + " table allows " + role + " but got " + r.getStatus() + " " + r.getContentAsString());
             }
             observed.put(op.key(), seen);

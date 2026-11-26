@@ -18,28 +18,9 @@ import { PharmacyStockApiPanel } from './PharmacyStockApiPanel.tsx';
 import { Badge, Button, EmptyState, FormField, PageHeader, Table, controlCls, type BadgeTone } from './ui/index.tsx';
 import { Page, Panel, Segmented, StatGrid, StatTile, Toolbar } from './ui/page.tsx';
 import { Pagination, SearchInput, useDebouncedValue, usePagination } from './ui/list.tsx';
+import { Dialog } from './ui/dialog.tsx';
 
 const fieldCls = `${controlCls} h-10`;
-
-/** Solid white dialog: one title, close button, content; actions go bottom right inside the content. */
-const Dialog: React.FC<{ title: string; closeLabel: string; onClose: () => void; children: React.ReactNode }> = ({ title, closeLabel, onClose, children }) => {
-  const id = useId();
-  return (
-    <div className="fixed inset-0 z-50 overflow-y-auto bg-slate-900/50" role="dialog" aria-modal="true" aria-labelledby={id}>
-      <div className="flex min-h-full items-center justify-center p-4">
-        <div className="w-full max-w-lg rounded-2xl border border-slate-200 bg-white p-5 sm:p-6">
-          <div className="mb-4 flex items-start justify-between gap-3">
-            <h2 id={id} className="min-w-0 break-words text-base font-semibold text-slate-900">{title}</h2>
-            <button type="button" onClick={onClose} aria-label={closeLabel} className="-mr-2 -mt-2 inline-flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100">
-              <X className="h-5 w-5" aria-hidden="true" />
-            </button>
-          </div>
-          {children}
-        </div>
-      </div>
-    </div>
-  );
-};
 
 const CATEGORY_LABELS: Array<{ key: InventoryItem['category']; en: string; fr: string }> = [
   { key: 'antimalarial', en: 'Antimalarials', fr: 'Antipaludiques' },

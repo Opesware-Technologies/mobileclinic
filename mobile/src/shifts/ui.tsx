@@ -1,4 +1,5 @@
 /** "My shifts" building blocks: the today's-shift tile on every staff home, and the shift detail panel (phone page and iPad right column). */
+import { featureOn } from '../api/capabilities';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { router } from 'expo-router';
 import { useState } from 'react';
@@ -10,6 +11,7 @@ import { useSnackbar } from '../ui/Snackbar';
 import { facilityLabel } from '../shell/api';
 import { useFacilityNames } from '../shell/hooks';
 import { shiftEndpoints, type MyShiftDetail, type ShiftStatus } from './api';
+import { useNow } from '../lib/useNow';
 import { dateLabel, dayWindow, formatIn, shiftChip, timeRange } from './logic';
 import { useSt } from './strings';
 
@@ -35,16 +37,17 @@ export function TodayShiftTile() {
   const snack = useSnackbar();
   const qc = useQueryClient();
   const [w] = useState(() => dayWindow(new Date()));
-  const [now] = useState(() => Date.now());
+  const now = useNow(); // refreshed every minute and on focus so the status chip stays accurate
   const se = shiftEndpoints(api);
-  const q = useQuery({ queryKey: ['myShifts', 'today', w.from], queryFn: () => se.today(w.from, w.to), retry: false });
+  const on = featureOn('shifts');
+  const q = useQuery({ queryKey: ['myShifts', 'today', w.from], queryFn: () => se.today(w.from, w.to), retry: false, enabled: on });
   const none = q.isSuccess && !q.data?.shift;
   const next = useQuery({ queryKey: ['myShifts', 'upcoming', 'first'], queryFn: () => se.myShifts({ when: 'upcoming' }), enabled: none, retry: false });
   const clockIn = useMutation({
     mutationFn: (d: MyShiftDetail) => se.clockIn(d.shift),
     onSuccess: () => { qc.invalidateQueries({ queryKey: ['myShifts'] }); snack.show({ text: s('done'), tone: 'success' }); },
   });
-  if (q.error) return null; // roster API off for the tenant (or unreachable): the home stays useful without the card
+  if (!on || q.error) return null; // roster API off for the tenant (or unreachable): the home stays useful without the card
   const d = q.data?.shift ?? null;
   const upcoming = none ? next.data?.items.find((x) => Date.parse(x.startTime) > now) ?? null : null;
   const chip = shiftChip(d?.shift, now);

@@ -17,17 +17,17 @@ import java.util.Set;
 import org.springframework.jdbc.core.JdbcTemplate;
 
 public class JdbcQueueRepository implements QueueRepository {
-    private static final String T = "id, facility_id, patient_id, appointment_id, token_label, service_point_code, status, checked_in_at, exited_at, exit_reason, created_by, updated_at, version";
-    private static final String P = "code, name_en, name_fr, active, created_by, created_at, updated_at, version";
+    private static final String T = "id, facility_id, patient_id, appointment_id, token_label, service_point_code, status, checked_in_at, exited_at, exit_reason, created_by, updated_at, version, assigned_clinician_id";
+    private static final String P = "code, name_en, name_fr, active, created_by, created_at, updated_at, version, kind";
     private final JdbcTemplate jdbc;
     public JdbcQueueRepository(JdbcTemplate jdbc) { this.jdbc = jdbc; }
 
     private static QueueTicket mapT(ResultSet rs, int n) throws SQLException {
         return new QueueTicket(rs.getString("id"), rs.getString("facility_id"), rs.getString("patient_id"), rs.getString("appointment_id"), rs.getString("token_label"), rs.getString("service_point_code"),
-                Status.fromDb(rs.getString("status")), inst(rs, "checked_in_at"), inst(rs, "exited_at"), rs.getString("exit_reason"), rs.getString("created_by"), inst(rs, "updated_at"), rs.getLong("version"), List.of());
+                Status.fromDb(rs.getString("status")), inst(rs, "checked_in_at"), inst(rs, "exited_at"), rs.getString("exit_reason"), rs.getString("created_by"), inst(rs, "updated_at"), rs.getLong("version"), List.of(), rs.getString("assigned_clinician_id"));
     }
     private static ServicePoint mapP(ResultSet rs, int n) throws SQLException {
-        return new ServicePoint(rs.getString("code"), rs.getString("name_en"), rs.getString("name_fr"), rs.getBoolean("active"), rs.getString("created_by"), inst(rs, "created_at"), inst(rs, "updated_at"), rs.getLong("version"));
+        return new ServicePoint(rs.getString("code"), rs.getString("name_en"), rs.getString("name_fr"), rs.getBoolean("active"), rs.getString("created_by"), inst(rs, "created_at"), inst(rs, "updated_at"), rs.getLong("version"), rs.getString("kind"));
     }
     private List<Movement> movements(String t, String ticketId) {
         return jdbc.query("select seq, service_point_code, entered_at, called_at, served_at, left_at from outpatient_clinical.queue_movement where tenant_id = ? and ticket_id = ? order by seq",
@@ -36,11 +36,11 @@ public class JdbcQueueRepository implements QueueRepository {
     @Override public Optional<ServicePoint> findServicePoint(String t, String code) { return jdbc.query("select " + P + " from outpatient_clinical.service_point where tenant_id = ? and code = ?", JdbcQueueRepository::mapP, t, code).stream().findFirst(); }
     @Override public List<ServicePoint> servicePoints(String t) { return jdbc.query("select " + P + " from outpatient_clinical.service_point where tenant_id = ? order by code", JdbcQueueRepository::mapP, t); }
     @Override public void insertServicePoint(String t, ServicePoint p) {
-        jdbc.update("insert into outpatient_clinical.service_point (tenant_id, " + P + ") values (?,?,?,?,?,?,?,?,?)", t, p.code(), p.nameEn(), p.nameFr(), p.active(), p.createdBy(), ts(p.createdAt()), ts(p.updatedAt()), p.version());
+        jdbc.update("insert into outpatient_clinical.service_point (tenant_id, " + P + ") values (?,?,?,?,?,?,?,?,?,?)", t, p.code(), p.nameEn(), p.nameFr(), p.active(), p.createdBy(), ts(p.createdAt()), ts(p.updatedAt()), p.version(), p.kind());
     }
     @Override public boolean updateServicePoint(String t, ServicePoint p, long expected) {
-        return jdbc.update("update outpatient_clinical.service_point set name_en = ?, name_fr = ?, active = ?, updated_at = ?, version = ? where tenant_id = ? and code = ? and version = ?",
-                p.nameEn(), p.nameFr(), p.active(), ts(p.updatedAt()), p.version(), t, p.code(), expected) == 1;
+        return jdbc.update("update outpatient_clinical.service_point set name_en = ?, name_fr = ?, active = ?, kind = ?, updated_at = ?, version = ? where tenant_id = ? and code = ? and version = ?",
+                p.nameEn(), p.nameFr(), p.active(), p.kind(), ts(p.updatedAt()), p.version(), t, p.code(), expected) == 1;
     }
     @Override public int nextToken(String t, String fac, String sp, LocalDate day) {
         Integer n = jdbc.queryForObject("insert into outpatient_clinical.queue_counter (tenant_id, facility_id, service_point_code, service_day, last_value) values (?,?,?,?,1) "
@@ -49,15 +49,15 @@ public class JdbcQueueRepository implements QueueRepository {
         return n == null ? 1 : n;
     }
     @Override public void insert(String t, QueueTicket x) {
-        jdbc.update("insert into outpatient_clinical.queue_ticket (tenant_id, " + T + ") values (?,?,?,?,?,?,?,?,?,?,?,?,?,?)", t, x.id(), x.facilityId(), x.patientId(), x.appointmentId(), x.tokenLabel(), x.servicePointCode(),
-                x.status().db(), ts(x.checkedInAt()), ts(x.exitedAt()), x.exitReason(), x.createdBy(), ts(x.updatedAt()), x.version());
+        jdbc.update("insert into outpatient_clinical.queue_ticket (tenant_id, " + T + ") values (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)", t, x.id(), x.facilityId(), x.patientId(), x.appointmentId(), x.tokenLabel(), x.servicePointCode(),
+                x.status().db(), ts(x.checkedInAt()), ts(x.exitedAt()), x.exitReason(), x.createdBy(), ts(x.updatedAt()), x.version(), x.assignedClinicianId());
     }
     @Override public Optional<QueueTicket> find(String t, String id) {
         return jdbc.query("select " + T + " from outpatient_clinical.queue_ticket where tenant_id = ? and id = ?", JdbcQueueRepository::mapT, t, id).stream().findFirst().map(x -> x.withMovements(movements(t, id)));
     }
     @Override public boolean update(String t, QueueTicket x, long expected) {
-        return jdbc.update("update outpatient_clinical.queue_ticket set service_point_code = ?, status = ?, exited_at = ?, exit_reason = ?, updated_at = ?, version = ? where tenant_id = ? and id = ? and version = ?",
-                x.servicePointCode(), x.status().db(), ts(x.exitedAt()), x.exitReason(), ts(x.updatedAt()), x.version(), t, x.id(), expected) == 1;
+        return jdbc.update("update outpatient_clinical.queue_ticket set service_point_code = ?, status = ?, exited_at = ?, exit_reason = ?, assigned_clinician_id = ?, updated_at = ?, version = ? where tenant_id = ? and id = ? and version = ?",
+                x.servicePointCode(), x.status().db(), ts(x.exitedAt()), x.exitReason(), x.assignedClinicianId(), ts(x.updatedAt()), x.version(), t, x.id(), expected) == 1;
     }
     @Override public void insertMovement(String t, String ticketId, Movement m) {
         jdbc.update("insert into outpatient_clinical.queue_movement (tenant_id, ticket_id, seq, service_point_code, entered_at, called_at, served_at, left_at) values (?,?,?,?,?,?,?,?)",

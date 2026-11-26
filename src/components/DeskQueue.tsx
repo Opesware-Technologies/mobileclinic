@@ -4,7 +4,7 @@
  * Paperless clinic workflow (D730-D749): one queue screen per desk (triage, doctor, pharmacy, lab, imaging, admission, cashier).
  * Flag api.hospital_operations OFF: nothing is read or written here (the existing screens keep working on the offline engine).
  * Flag ON: the desk list is read from the server (facility scoped by the server), refreshed by polling with backoff (no websockets),
- * actions need the admin or clinician role (hidden otherwise) and a 403 is shown as a readable message. Stock and prices are NEVER
+ * actions follow the server's per-desk role lists (hidden otherwise) and a 403 is shown as a readable message. Stock and prices are NEVER
  * computed here and success is never faked: a stock shortfall is shown as returned by the server.
  */
 import React, { useCallback, useMemo, useState } from 'react';
@@ -22,10 +22,23 @@ import { anyRole, effectiveRoles } from '../auth/effectiveRoles';
 import { Pagination, SearchInput, useDebouncedValue, usePagination } from './ui/list';
 import { Badge, Button, EmptyState, FormField, PageHeader, Table, controlCls, type BadgeTone } from './ui';
 import { Page, Panel, StatGrid, StatTile, Toolbar } from './ui/page';
+import { localeFor } from '../hooks/formatters';
 
-/** Mirrors the server (WorkflowService.WORK_ROLES): only these roles may act; saas_admin can read. */
-export const WORK_ROLES: ReadonlyArray<AppRole> = ['admin', 'clinician'];
-export const canWorkDesk = (role: AppRole) => WORK_ROLES.includes(role);
+/**
+ * Who may act (check in / mark done) on each desk. Mirrors the server WorkflowService: WORK_ROLES (admin, clinician) everywhere,
+ * plus the nurse on the TRIAGE queue (CHECK_IN_ROLES and DESK_COMPLETE_ROLES with DESK_QUEUES triage_nurse = TRIAGE).
+ * saas_admin can read only. Pharmacy dispensing is separate (canDispenseDesk).
+ */
+export const DESK_WORK_ROLES: Readonly<Record<Desk, ReadonlyArray<AppRole>>> = {
+  triage: ['admin', 'clinician', 'triage_nurse'],
+  doctor: ['admin', 'clinician'],
+  pharmacy: ['admin', 'clinician'],
+  lab: ['admin', 'clinician'],
+  imaging: ['admin', 'clinician'],
+  admission: ['admin', 'clinician'],
+  cashier: ['admin', 'clinician'],
+};
+export const canWorkDesk = (role: AppRole, desk: Desk) => DESK_WORK_ROLES[desk].includes(role);
 /** Mirrors the server (WorkflowService.DISPENSE_ROLES / RxService.PHARMACIST_ROLES): only a pharmacist dispenses. */
 export const canDispenseDesk = (role: AppRole | string) => role === 'pharmacist';
 
@@ -62,7 +75,17 @@ function waitText(iso: string | null | undefined, now: number, fr: boolean): str
   return `${Math.floor(h / 24)} ${fr ? 'j' : 'd'}`;
 }
 
-export const DeskQueue: React.FC<{ desk: Desk; role: AppRole; roles?: readonly AppRole[]; language?: WfLanguage; baseMs?: number }> = ({ desk, role, roles, language = 'en', baseMs }) => {
+export interface DeskQueueProps {
+  desk: Desk;
+  role: AppRole;
+  roles?: readonly AppRole[];
+  language?: WfLanguage;
+  baseMs?: number;
+  /** Triage desk: opens the triage screen for the row's patient ("Start triage"). Not shown when absent. */
+  onStartTriage?: (patientId: string) => void;
+}
+
+export const DeskQueue: React.FC<DeskQueueProps> = ({ desk, role, roles, language = 'en', baseMs, onStartTriage }) => {
   const rs = effectiveRoles(role, roles);
   const t = wfT(language);
   const fr = language === 'fr';
@@ -71,7 +94,10 @@ export const DeskQueue: React.FC<{ desk: Desk; role: AppRole; roles?: readonly A
   const revenueOn = useApiFlag('revenue_cycle');
   const flagOn = api !== null;
   const mayDispense = anyRole(rs, canDispenseDesk);
-  const mayWork = anyRole(rs, canWorkDesk) || (desk === 'pharmacy' && mayDispense);
+  const mayWork = anyRole(rs, (r) => canWorkDesk(r, desk)) || (desk === 'pharmacy' && mayDispense);
+  const showStartTriage = desk === 'triage' && !!onStartTriage;
+  const showActions = mayWork || showStartTriage;
+  const locale = localeFor(language);
 
   const load = useMemo(() => (api ? () => api.listQueue(desk, { limit: 200 }) : null), [api, desk]);
   const poll = usePolling(load, { baseMs });
@@ -114,7 +140,7 @@ export const DeskQueue: React.FC<{ desk: Desk; role: AppRole; roles?: readonly A
   const statCount = items.filter((it) => it.priority === 'stat').length;
   const urgentCount = items.filter((it) => it.priority === 'urgent').length;
   const oldest = items.reduce<string | null>((min, it) => (it.createdAt && (!min || it.createdAt < min) ? it.createdAt : min), null);
-  const cols = mayWork ? 6 : 5;
+  const cols = showActions ? 6 : 5;
   const recordsService = desk === 'doctor' || desk === 'admission' || desk === 'lab' || desk === 'imaging';
 
   return (
@@ -190,7 +216,7 @@ export const DeskQueue: React.FC<{ desk: Desk; role: AppRole; roles?: readonly A
                   <th scope="col">{t('Item')}</th>
                   <th scope="col">{t('Priority')}</th>
                   <th scope="col">{L('Waiting', 'Attente')}</th>
-                  {mayWork && <th scope="col" className="text-right">{t('Actions')}</th>}
+                  {showActions && <th scope="col" className="text-right">{t('Actions')}</th>}
                 </tr></thead>
                 <tbody>
                   {pg.pageItems.map((it) => {
@@ -208,18 +234,23 @@ export const DeskQueue: React.FC<{ desk: Desk; role: AppRole; roles?: readonly A
                           <td><Badge tone={PRIORITY_TONE[it.priority] ?? 'neutral'}>{t(it.priority)}</Badge></td>
                           <td className="whitespace-nowrap tabular-nums">
                             <div className="text-slate-900">{waitText(it.createdAt, now, fr)}</div>
-                            {it.createdAt && <div className="text-xs text-slate-500">{new Date(it.createdAt).toLocaleString()}</div>}
+                            {it.createdAt && <div className="text-xs text-slate-500">{new Date(it.createdAt).toLocaleString(locale)}</div>}
                           </td>
-                          {mayWork && (
+                          {showActions && (
                             <td className="text-right whitespace-nowrap">
                               <div className="inline-flex items-center justify-end gap-2">
-                                {desk === 'pharmacy' ? (mayDispense ? (
+                                {showStartTriage && (
+                                  <Button size="sm" onClick={() => onStartTriage!(it.patientId)} aria-label={`${L('Start triage', 'Commencer le triage')} ${who}`}>
+                                    {L('Start triage', 'Commencer le triage')}
+                                  </Button>
+                                )}
+                                {!mayWork ? null : desk === 'pharmacy' ? (mayDispense ? (
                                   <Button size="sm" disabled={busyId === it.id} onClick={() => dispense(it)} aria-label={`${t('Dispense')} ${who}`}>{busyId === it.id ? t('Working…') : t('Dispense')}</Button>
                                 ) : <span className="text-xs text-slate-600">{t('Only a pharmacist dispenses.')}</span>) : (
-                                  <Button size="sm" disabled={busyId === it.id} onClick={() => complete(it)} aria-label={`${desk === 'admission' ? t('Mark admitted') : t('Mark done')} ${who}`}>{desk === 'admission' ? t('Mark admitted') : t('Mark done')}</Button>
+                                  <Button size="sm" tone={showStartTriage ? 'plain' : undefined} disabled={busyId === it.id} onClick={() => complete(it)} aria-label={`${desk === 'admission' ? t('Mark admitted') : t('Mark done')} ${who}`}>{desk === 'admission' ? t('Mark admitted') : t('Mark done')}</Button>
                                 )}
-                                {extras.length === 1 && <Button size="sm" tone="plain" onClick={extras[0].open}>{extras[0].label}</Button>}
-                                {extras.length > 1 && (
+                                {mayWork && extras.length === 1 && <Button size="sm" tone="plain" onClick={extras[0].open}>{extras[0].label}</Button>}
+                                {mayWork && extras.length > 1 && (
                                   <Button size="sm" tone="plain" aria-expanded={moreOpen} aria-label={`${L('More actions', 'Autres actions')} ${who}`}
                                     onClick={() => setMoreRowId(moreOpen ? null : it.id)}>{L('More', 'Plus')}</Button>
                                 )}
@@ -246,7 +277,7 @@ export const DeskQueue: React.FC<{ desk: Desk; role: AppRole; roles?: readonly A
             )}
             <Pagination {...pg.bar} language={language} />
             <p className="text-xs text-slate-500 pt-3" aria-live="polite" data-testid="desk-live">
-              {poll.lastUpdated ? `${t('Updated')} ${new Date(poll.lastUpdated).toLocaleTimeString()}` : t('Loading…')}
+              {poll.lastUpdated ? `${t('Updated')} ${new Date(poll.lastUpdated).toLocaleTimeString(locale)}` : t('Loading…')}
               {poll.nextDelayMs !== null ? ` · ${t('refreshes about every {n} s').replace('{n}', String(Math.round(poll.nextDelayMs / 1000)))}` : ` · ${t('automatic refresh stopped')}`}
               {poll.data?.nextCursor ? ` · ${t('Only the first 200 entries are shown.')}` : ''}
             </p>

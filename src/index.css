@@ -82,13 +82,19 @@
   --font-display: var(--font-ui);
   --font-body: var(--font-ui);
   --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  font-size: 14px;
+  /* Readable type scale (WCAG 1.4.4, platform design systems): 16px body that follows the user's browser text-size setting
+     (percent, not px), stepping up on large monitors. Spacing is rem-based, so the whole layout scales with it. */
+  font-size: 100%;
 }
+@media (min-width: 1600px) { :root { font-size: 106.25%; } }   /* 17px on large desktop monitors */
+@media (min-width: 2200px) { :root { font-size: 112.5%; } }    /* 18px on 27"+ / 4K at 100% scaling */
 
 body {
   font-family: var(--font-body);
-  font-size: 14px;
-  line-height: 1.5;
+  font-size: 1rem;
+  line-height: 1.55;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
   color: var(--color-ink);
   background-color: #eef2f6;
   color-scheme: light;
@@ -199,18 +205,18 @@ input[type="time"],
 input[type="datetime-local"],
 input[type="search"],
 select {
-  min-height: 40px;
+  min-height: 2.75rem;            /* 44px touch target */
   border-radius: 8px !important;
-  font-size: 14px !important;
-  line-height: 20px;
+  font-size: 1rem !important;      /* 16px: also stops iOS zooming into fields */
+  line-height: 1.5;
   font-family: inherit !important;
 }
 textarea {
   border-radius: 8px !important;
-  font-size: 14px !important;
-  line-height: 22px;
+  font-size: 1rem !important;
+  line-height: 1.55;
   font-family: inherit !important;
-  min-height: 88px;
+  min-height: 5.5rem;
 }
 select { padding-right: 2rem; }
 ::placeholder { color: #94a3b8 !important; opacity: 1; }
@@ -251,8 +257,10 @@ textarea:focus {
 html, body { overflow-x: clip; }
 img, video, canvas, svg { max-width: 100%; }
 
-/* Nothing smaller than 12px: legacy arbitrary sizes are lifted. */
-.text-\[8px\], .text-\[9px\], .text-\[9\.5px\], .text-\[10px\], .text-\[11px\] { font-size: 12px !important; line-height: 16px; }
+/* Readability floor: nothing below 13px at the default size (it grows with the root on large screens and with the user's setting).
+   text-xs is 12px in stock Tailwind; it carries most labels here, so it is lifted to 0.8125rem. */
+.text-xs { font-size: 0.8125rem !important; line-height: 1.25rem !important; }
+.text-\[8px\], .text-\[9px\], .text-\[9\.5px\], .text-\[10px\], .text-\[11px\], .text-\[12px\] { font-size: 0.8125rem !important; line-height: 1.25rem; }
 
 /* No glow: coloured shadow colours, text shadows and decorative pulses are neutralised. */
 * { text-shadow: none !important; --tw-shadow-color: rgb(15 23 42 / 0.06) !important; }
@@ -319,14 +327,14 @@ button[aria-busy="true"] { cursor: progress; }
 }
 
 /* Chart labels (Recharts sets inline 10-11px sizes): lift to 12px. */
-.recharts-wrapper text, .recharts-wrapper tspan, .recharts-legend-item-text, .recharts-tooltip-wrapper { font-size: 12px !important; }
+.recharts-wrapper text, .recharts-wrapper tspan, .recharts-legend-item-text, .recharts-tooltip-wrapper { font-size: 0.8125rem !important; }
 
 /*
  * App navigation: one dark blue rail for every role (design decision: blue sidebar, light header). The header stays light so
  * search and the emergency action keep their contrast. The platform console is told apart by its label and its own menu.
  */
 .app-nav { background-color: #0f2340; border-color: #0f2340 !important; color: #c5d9f1; }
-.app-nav .app-nav-label { color: #ffffff; font-size: 14px; font-weight: 500; }
+.app-nav .app-nav-label { color: #ffffff; font-size: 0.9375rem; font-weight: 500; }
 .app-nav .app-nav-head { background-color: #0f2340; border-bottom: 1px solid rgb(255 255 255 / 0.12); }
 .app-nav .app-nav-close { color: #c5d9f1; }
 .app-nav .app-nav-close:hover { background-color: rgb(255 255 255 / 0.1); color: #ffffff; }

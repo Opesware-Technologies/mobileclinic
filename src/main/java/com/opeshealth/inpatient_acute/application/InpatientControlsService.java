@@ -351,6 +351,17 @@ public class InpatientControlsService {
         });
     }
 
+    /**
+     * The signed discharge-summary record of a discharge made through the free-text route (bed controls OFF): the admitting diagnosis and the
+     * clinician's narrative are kept, the structured sections the route does not capture are marked explicitly. Same transaction as the discharge.
+     */
+    void recordFreeTextSummary(TenantContext ctx, Admission after, String summary) {
+        String course = summary == null || summary.isBlank() ? "not recorded" : summary.trim();
+        String nr = "not recorded (free-text discharge)";
+        w3.insertDischarge(ctx.tenantId(), after.facilityId(), new Discharge(after.id(), after.provisionalDiagnosis().trim(), course.length() > 10000 ? course.substring(0, 10000) : course,
+                nr, nr, nr, nr, nr, nr, ctx.actorId(), after.dischargedAt() == null ? now() : after.dischargedAt()));
+    }
+
     public Discharge dischargeSummary(TenantContext ctx, String admissionId) {
         requireReader(ctx);
         return tx.execute(ctx, () -> { loadAdmission(ctx, admissionId, false); return w3.findDischarge(ctx.tenantId(), admissionId).orElseThrow(() -> new InpatientException(Kind.NOT_FOUND, "no structured discharge summary")); });

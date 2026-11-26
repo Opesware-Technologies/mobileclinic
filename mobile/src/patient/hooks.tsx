@@ -2,6 +2,7 @@
  * Patient queries. All reads go through the shared persisted QueryClient (networkMode offlineFirst, 24 h cache), so
  * every list and the details derived from it stay readable offline. Details are looked up from the list cache.
  */
+import { ApiProblem } from '../api/problem';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { createContext, useContext, useMemo, useState, type ReactNode } from 'react';
 import { useApp } from '../AppProvider';
@@ -34,10 +35,20 @@ export function useSelection(): Sel {
 }
 export const usePid = () => useSelection().patient?.id ?? null;
 
+/**
+ * A pid-gated query never runs when no linked patient could be selected (portal API off, or no link): without this it stays
+ * "pending" forever (endless skeleton). Surface the selection's own error instead (or a calm "not available" 404 when there is none).
+ */
+export function useSelGate<Q extends { isPending: boolean; error: unknown }>(q: Q): Q {
+  const sel = useSelection();
+  if (sel.patient || sel.q.isPending) return q;
+  return { ...q, isPending: false, error: sel.q.error ?? new ApiProblem(404, { status: 404 }) };
+}
+
 function useList<T>(k: string, fn: (api: PatientApi, pid: string) => Promise<{ items: T[] }>) {
   const pid = usePid();
   const papi = usePatientApi();
-  return useQuery({ queryKey: ['portal', pid, k], queryFn: () => fn(papi, pid!), enabled: !!pid });
+  return useSelGate(useQuery({ queryKey: ['portal', pid, k], queryFn: () => fn(papi, pid!), enabled: !!pid }));
 }
 export const useAppointments = () => useList<Appointment>('appointments', (a, p) => a.appointments(p));
 export const useResults = () => useList<LabResult>('labResults', (a, p) => a.labResults(p));
@@ -55,7 +66,7 @@ export function useItem<T extends { id: string }>(q: { data?: { items: T[] }; er
 export function useContact() {
   const pid = usePid();
   const papi = usePatientApi();
-  return useQuery({ queryKey: ['portal', pid, 'contact'], queryFn: () => papi.contact(pid!), enabled: !!pid, retry: false });
+  return useSelGate(useQuery({ queryKey: ['portal', pid, 'contact'], queryFn: () => papi.contact(pid!), enabled: !!pid, retry: false }));
 }
 
 function useInvalidate() {
@@ -73,7 +84,7 @@ export function useRequestFacility(): string | null {
 }
 export function useVisitTypes() {
   const pid = usePid(); const papi = usePatientApi();
-  return useQuery({ queryKey: ['portal', pid, 'visitTypes'], queryFn: () => papi.visitTypes(pid!), enabled: !!pid, staleTime: 3600_000 });
+  return useSelGate(useQuery({ queryKey: ['portal', pid, 'visitTypes'], queryFn: () => papi.visitTypes(pid!), enabled: !!pid, staleTime: 3600_000 }));
 }
 /** Visit-type display name in the app language (catalogue from the server), falling back to the humanised code. */
 export function useVisitTypeName() {
@@ -108,14 +119,14 @@ export function useInvoice(id: string | undefined) {
   const pid = usePid(); const papi = usePatientApi();
   const list = useInvoices();
   const row = list.data?.items.find((x) => x.id === id);
-  const q = useQuery({ queryKey: ['portal', pid, 'invoices', id], queryFn: () => papi.invoice(pid!, id!), enabled: !!pid && !!id, placeholderData: row, retry: false });
+  const q = useSelGate(useQuery({ queryKey: ['portal', pid, 'invoices', id], queryFn: () => papi.invoice(pid!, id!), enabled: !!pid && !!id, placeholderData: row, retry: false }));
   const data = q.data ?? row;
-  return { data, error: data ? null : q.error ?? list.error, isPending: !data && (q.isPending || list.isPending), refetch: () => { list.refetch(); return q.refetch(); }, missing: list.data !== undefined && !row };
+  return { data, error: data ? null : q.error ?? list.error, isPending: !data && ((q.isPending && q.fetchStatus !== 'idle') || list.isPending), /* idle = no id or pid: never loads */ refetch: () => { list.refetch(); return q.refetch(); }, missing: list.data !== undefined && !row };
 }
 
 export function useSendMessage() {
   const papi = usePatientApi(); const pid = usePid(); const inv = useInvalidate();
-  return useMutation({ mutationFn: (b: { subject: string; body: string }) => papi.sendMessage(pid!, b), onSuccess: () => inv('messages') });
+  return useMutation({ mutationFn: (b: { subject: string; body: string; items?: { type: string; id: string }[] }) => papi.sendMessage(pid!, b), onSuccess: () => inv('messages') });
 }
 export function useMarkRead() {
   const papi = usePatientApi(); const pid = usePid(); const inv = useInvalidate();

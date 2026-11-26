@@ -5,15 +5,22 @@ COPY package.json package-lock.json ./
 RUN npm ci --no-audit --no-fund
 COPY . .
 ARG VITE_DEMO_SEED=false
+# One-click demo roles on the live sign-in page (offline sandbox per tab, never the server). Owner decision; set false to hide.
+ARG VITE_DEMO_LOGINS=false
+# Role buttons sign in to the server test accounts <prefix><role> (e.g. test.clinician); empty = sandbox only.
+ARG VITE_DEMO_ACCOUNT_PREFIX=
 ARG VITE_OPES_API_BASE_URL=
 ARG VITE_OPES_API_AUTH_MODE=
 # Keycloak sign-in (empty = button hidden, Firebase/offline login unchanged). Issuer URL and public client id only; never a secret.
 ARG VITE_OPES_KEYCLOAK_ISSUER=
 ARG VITE_OPES_KEYCLOAK_CLIENT_ID=
-ENV VITE_DEMO_SEED=$VITE_DEMO_SEED VITE_OPES_API_BASE_URL=$VITE_OPES_API_BASE_URL VITE_OPES_API_AUTH_MODE=$VITE_OPES_API_AUTH_MODE \
+ENV VITE_DEMO_SEED=$VITE_DEMO_SEED VITE_DEMO_LOGINS=$VITE_DEMO_LOGINS VITE_DEMO_ACCOUNT_PREFIX=$VITE_DEMO_ACCOUNT_PREFIX VITE_OPES_API_BASE_URL=$VITE_OPES_API_BASE_URL VITE_OPES_API_AUTH_MODE=$VITE_OPES_API_AUTH_MODE \
     VITE_OPES_KEYCLOAK_ISSUER=$VITE_OPES_KEYCLOAK_ISSUER VITE_OPES_KEYCLOAK_CLIENT_ID=$VITE_OPES_KEYCLOAK_CLIENT_ID
 RUN npm run build
 
 FROM caddy:2-alpine
 COPY --from=build /w/dist /srv
+# Android App Links (S-05): the SPA handle's file_server serves it as application/json with no redirect. The iOS
+# apple-app-site-association file is NOT copied while it still holds REPLACE_WITH_TEAM_ID (deploy/mobile-app-links/README.md).
+COPY deploy/mobile-app-links/.well-known/assetlinks.json /srv/.well-known/assetlinks.json
 COPY deploy/compose/Caddyfile /etc/caddy/Caddyfile

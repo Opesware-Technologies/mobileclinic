@@ -5,11 +5,14 @@
  *    demoFetch (never the network), tokens are demo-only (refresh token "demo-…", claim demo=true), push is never registered, and
  *    sign-out ends the demo (endDemo) and returns to the login screen.
  */
+import { moduleOfPath } from '../api/capabilities';
 import { useSyncExternalStore } from 'react';
 import type { AppRole } from '../auth/roles';
 import { resolveWorkspace } from '../workspace/catalogue';
 import type { FacilityType } from '../workspace/types';
 import type { TokenEndpoint, TokenSet } from '../auth/session';
+import { messagingDemoRoutes } from '../messaging/demo';
+import { demoShare, demoSummary } from '../achievements/fixtures';
 
 export const DEMO = process.env.EXPO_PUBLIC_DEMO === '1';
 
@@ -102,6 +105,31 @@ const TILES: Record<string, [string, number | null, string?, string?][]> = {
   pharmacist: [['worklist_pharmacy_open', 2], ['worklist_pharmacy_urgent', 1]],
   lab_technician: [['lab_orders_pending', 1], ['lab_orders_in_progress', 1], ['lab_orders_stat_open', 0], ['worklist_lab_open', 2]],
 };
+// tile order / severity (feat/alerting): clinical order, lower first
+const TILE_SEV: Record<string, [number, string]> = {
+  critical_results_unacknowledged: [10, 'urgent'], early_warning_alerts: [20, 'urgent'], emar_doses_overdue: [30, 'urgent'], worklist_pharmacy_urgent: [30, 'urgent'], lab_orders_stat_open: [30, 'urgent'],
+  queue_waiting: [50, 'important'], worklist_doctor_open: [55, 'important'], inbox_unsigned_mine: [60, 'routine'],
+};
+/** Emergency codes: SYNTHETIC catalogue, clearly labelled examples (meanings are set per facility, nothing is built in). */
+const DEMO_CODES = [
+  { id: 'ec-demo-1', code: 'EX-ARREST', labelEn: 'Example: cardiac arrest (demo)', labelFr: 'Exemple : arrêt cardiaque (démo)', colourToken: 'danger', severity: 'emergency',
+    audienceRoles: ['admin', 'clinician', 'triage_nurse', 'pharmacist', 'lab_technician', 'radiographer', 'cashier'], triggerRoles: ['admin', 'clinician', 'triage_nurse'],
+    responseEn: 'Demo text: follow your facility procedure.', responseFr: 'Texte de démo : suivez la procédure de votre établissement.', enabled: true, version: 1 },
+  { id: 'ec-demo-2', code: 'EX-FIRE', labelEn: 'Example: fire (demo)', labelFr: 'Exemple : incendie (démo)', colourToken: 'danger', severity: 'emergency',
+    audienceRoles: ['admin', 'clinician', 'triage_nurse', 'pharmacist', 'lab_technician', 'radiographer', 'cashier'], triggerRoles: ['admin', 'clinician', 'triage_nurse', 'pharmacist', 'lab_technician', 'radiographer', 'cashier'],
+    responseEn: '', responseFr: '', enabled: true, version: 1 },
+  { id: 'ec-demo-3', code: 'EX-OFF', labelEn: 'Example: disabled code (demo)', labelFr: 'Exemple : code désactivé (démo)', colourToken: 'danger', severity: 'emergency',
+    audienceRoles: ['admin'], triggerRoles: ['admin'], responseEn: '', responseFr: '', enabled: false, version: 1 },
+];
+const demoAcked = new Set<string>();
+const demoBroadcast = (id: string, codeIdx: number, minsAgo: number, locationText: string) => {
+  const c = DEMO_CODES[codeIdx]!;
+  return { id, codeId: c.id, code: c.code, labelEn: c.labelEn, labelFr: c.labelFr, colourToken: c.colourToken, severity: c.severity, responseEn: c.responseEn, responseFr: c.responseFr,
+    facilityId: 'FAC-DEMO-1', locationText, raisedBy: 'colleague-demo', raisedAt: iso(minsAgo), recipients: 12, status: 'active', endedBy: null, endedAt: null,
+    acknowledgements: 4 + (demoAcked.has(id) ? 1 : 0), acknowledgedByMe: demoAcked.has(id), version: 1 };
+};
+const DEMO_BROADCASTS = () => [demoBroadcast('eb-demo-1', 0, 2, 'Ward B, bay 3 (demo)')];
+export const demoEmergency = { codes: DEMO_CODES, broadcasts: DEMO_BROADCASTS, acked: demoAcked };
 const banner = (id: string) => {
   const p = patients.find((x) => x.id === id) ?? patients[0]!;
   return { patientId: p.id, facilityId: 'FAC-DEMO-1', fullName: p.fullName, ageYears: p.age, sex: p.gender, mrn: p.clinicNumber, nationalHealthId: null,
@@ -123,6 +151,8 @@ const DEMO_SHIFTS = () => [
 const shiftDetail = (id: string) => ({ shift: DEMO_SHIFTS().find((x) => x.id === id) ?? DEMO_SHIFTS()[0]!, attendance: null,
   flags: { late: null, lateMinutes: null, earlyLeave: null, earlyLeaveMinutes: null }, colleagues: ['Colleague Example A (demo)', 'Colleague Example B (demo)'], clockEnabled: true, canClockIn: true, canClockOut: false });
 const routes: [RegExp, () => unknown][] = [
+  // secure messaging (synthetic)
+  ...messagingDemoRoutes,
   // staff profile / staff ID (synthetic)
   [/workforce\/staff-profiles\/me$/, () => DEMO_PROFILE()],
   [/workforce\/staff-profiles$/, () => ({ items: [{ ...DEMO_PROFILE(), employeeId: 'emp-demo-2', staffId: 'MB-000215', fullName: 'Colleague Example (demo)', full: false, about: null, education: null, workHistory: null, languages: null, licenseNumber: null, licenseIssuingBody: null, licenseExpiresOn: null, yearsOfExperience: null, version: null }] })],
@@ -136,6 +166,9 @@ const routes: [RegExp, () => unknown][] = [
   [/workforce\/my-time-off$/, () => ({ items: [{ id: 'to1', requesterName: null, startDate: day(20, 0).slice(0, 10), endDate: day(22, 0).slice(0, 10), reason: 'Synthetic leave', status: 'pending', decisionNote: null, createdAt: iso(3000), version: 1 }], nextCursor: null })],
   [/workforce\/my-unavailability$/, () => ({ items: [] })],
   [/workforce\/shift-self-service-config$/, () => ({ clockEnabled: true, lateGraceMinutes: 10, earlyLeaveGraceMinutes: 10, reminderLeadMinutes: 60, version: 1 })],
+  // my achievements (synthetic counts)
+  [/workforce\/my-achievements\/shares$/, () => ({ items: [demoShare] })],
+  [/workforce\/my-achievements$/, () => demoSummary('month')],
   // patient portal: own emergency contacts (synthetic)
   [/portal\/patients\/[^/]+\/emergency-contacts$/, () => ({ items: [{ id: 'ec1', patientId: 'p1', fullName: 'Marie Exemple (demo)', phone: '+237 600 000 001', relationship: 'sibling', primary: true, createdAt: iso(9000), version: 1 }] })],
   // shift handover (SBAR) and progress notes (synthetic)
@@ -145,7 +178,14 @@ const routes: [RegExp, () => unknown][] = [
   ], nextCursor: null })],
   [/progress-notes$/, () => ({ items: [{ id: 'pn1', facilityId: 'FAC-DEMO-1', patientId: 'p1', patientName: 'Amina Test', clinicNumber: 'DEMO-0001', template: 'soap', subjective: 'Synthetic: feels better.', objective: 'Synthetic: afebrile.', assessment: null, plan: 'Synthetic: continue.', status: 'signed', author: 'demo', createdAt: iso(300), signedAt: iso(290), version: 2 }] })],
   [/practitioner-dashboard$/, () => ({ generatedAt: iso(0), facilityId: null, roles: [demoRole()], emarWindowMinutes: 60,
-    tiles: (TILES[demoRole()] ?? []).map(([key, count, status, note]) => ({ key, role: demoRole(), count, status: status ?? 'ok', note: note ?? null })) })],
+    tiles: (TILES[demoRole()] ?? []).map(([key, count, status, note]) => ({ key, role: demoRole(), count, status: status ?? 'ok', note: note ?? null, order: TILE_SEV[key]?.[0] ?? 90, severity: TILE_SEV[key]?.[1] ?? 'routine' })),
+    alerts: [
+      ...DEMO_BROADCASTS().filter((b) => !b.acknowledgedByMe).map((b) => ({ kind: 'emergency_code', severity: 'emergency', refType: 'emergency_code_broadcast', refId: b.id, facilityId: b.facilityId, at: b.raisedAt })),
+      ...(demoRole() === 'clinician' ? [{ kind: 'critical_result_unacknowledged', severity: 'urgent', refType: 'lab_order', refId: 'l2', facilityId: 'FAC-DEMO-1', at: iso(12) }] : []),
+    ] })],
+  // emergency codes (synthetic, flag api.hospital_operations)
+  [/emergency-codes\/broadcasts\/active$/, () => ({ items: DEMO_BROADCASTS() })],
+  [/emergency-codes$/, () => ({ items: DEMO_CODES, nextCursor: null })],
   [/patients\/(p\d)\/banner$/, () => banner(lastPath.split('/').slice(-2)[0]!)],
   [/patients\/p2\/precautions$/, () => ({ items: [
     { id: 'pr1', patientId: 'p2', facilityId: 'FAC-DEMO-1', type: 'contact', note: 'Synthetic example', startedAt: iso(600), startedBy: 'demo', endedAt: null, endedBy: null, active: true, version: 1 },
@@ -153,6 +193,7 @@ const routes: [RegExp, () => unknown][] = [
   ] })],
   [/patients\/p\d\/precautions$/, () => ({ items: [] })],
   [/patient-lookup$/, () => ({ items: patients.map((p) => ({ patientId: p.id, facilityId: 'FAC-DEMO-1', fullName: p.fullName, ageYears: p.age, sex: p.gender, mrn: p.clinicNumber })), nextCursor: null })],
+  [/health-id-tags$/, () => ({ items: [DEMO_TAG], nextCursor: null })],
   [/wristbands\/[^/]+$/, () => ({ wristband: { code: 'WB-DEMO-1', patientId: 'p1', facilityId: 'FAC-DEMO-1', issuedBy: 'demo', issuedAt: iso(500), active: true, revokedAt: null }, banner: banner('p1') })],
   [/lab-results\/[^/]+\/acknowledgements$/, () => ({ items: [] })],
   [/my-notifications/, () => ({ items: [
@@ -203,7 +244,7 @@ const routes: [RegExp, () => unknown][] = [
   [/app-config\/mobile$/, () => ({ minVersion: '1.0.0', latestVersion: '1.0.0', maintenance: false, maintenanceMessage: { en: '', fr: '' }, storeUrlIos: null, storeUrlAndroid: null })],
   [/my-policy-acceptance$/, () => ({ audience: 'staff', currentVersion: '2026-11-01', policyUrl: null, acceptedVersion: '2026-11-01', acceptedAt: iso(3000), accepted: true })],
   [/platform\/workspace$/, () => resolveWorkspace('FAC-DEMO-1', demoType, demoRole().split(','))],
-  [/my-facilities$/, () => ({ items: [{ facilityId: 'FAC-DEMO-1', name: 'Demo District Hospital' }, { facilityId: 'FAC-DEMO-2', name: 'Demo Health Centre' }] })],
+  [/my-facilities$/, () => ({ items: [{ facilityId: 'FAC-DEMO-1', name: 'Demo District Hospital', publicCode: 'HOS-CM-D3M0K1' }, { facilityId: 'FAC-DEMO-2', name: 'Demo Health Centre', publicCode: 'CLI-CM-D3M0K2' }] })],
   [/my-privacy-requests$/, () => ({ items: [] })],
   // pharmacy dispense review for queue item w1 (synthetic order, no real drug data beyond names)
   [/prescription-orders\/[^/]+\/dispense-review$/, () => ({
@@ -216,6 +257,16 @@ const routes: [RegExp, () => unknown][] = [
   [/prescription-orders$/, () => ({ items: [DEMO_RX], nextCursor: null })],
 ];
 
+/** UI audit only (build-time demo): modules answered as switched off, from `?demoOff=a,b` (read once at load). */
+const DEMO_OFF: ReadonlySet<string> = (() => {
+  if (!DEMO) return new Set<string>();
+  try { const m = /demoOff=([a-z_,]+)/.exec((globalThis as { location?: { search?: string } }).location?.search ?? ''); return new Set((m?.[1] ?? '').split(',').filter(Boolean)); } catch { return new Set<string>(); }
+})();
+/** Synthetic NFC card token (demo signature, verifies nowhere). */
+export const DEMO_NFC_TOKEN = 'v1.AAAAAAAAAAAAAAAAAAAAAA.demo.AAAAAAAAAAAAAAAAAAAAAA';
+const DEMO_TAG = { id: 'tag-demo-1', patientId: 'p1', facilityId: 'FAC-DEMO-1', keyId: 'demo', issuedBy: 'demo', issuedAt: iso(900), expiresAt: null, active: true, revokedAt: null, revokedBy: null, revokeReason: null, version: 1 };
+function demoNfcResolution() { return { outcome: 'local', tag: DEMO_TAG, banner: banner('p1'), network: null }; }
+
 let lastPath = '';
 let lastQuery = '';
 export const demoFetch: typeof fetch = async (input, init) => {
@@ -224,11 +275,32 @@ export const demoFetch: typeof fetch = async (input, init) => {
   lastPath = path;
   lastQuery = url.split('?')[1] ?? '';
   await new Promise((r) => setTimeout(r, 150));
+  // UI audit: `?demoOff=workforce,secure_comms` answers those modules exactly as a clinic with the switch off does
+  const apiPath = path.replace(/^[a-z]+:\/\/[^/]+/i, '');
+  if (/\/platform\/api-flags$/.test(apiPath)) {
+    const flags: Record<string, boolean> = {};
+    for (const m of ['patient_access', 'outpatient_clinical', 'orders_medication', 'diagnostics', 'revenue_cycle', 'hospital_operations', 'governance', 'patient_engagement', 'workforce', 'mobile_practitioner', 'secure_comms', 'emar', 'clinician_inbox']) flags[m] = !DEMO_OFF.has(m);
+    return new Response(JSON.stringify({ flags }), { status: 200, headers: { 'Content-Type': 'application/json' } });
+  }
+  const offModule = DEMO_OFF.size ? moduleOfPath(apiPath) : null;
+  if (offModule && DEMO_OFF.has(offModule)) {
+    return new Response(JSON.stringify({ type: 'https://opeshealth.example/problems/not-found', title: 'NOT_FOUND', status: 404, detail: 'module API not enabled for this tenant' }),
+      { status: 404, headers: { 'Content-Type': 'application/problem+json' } });
+  }
   if (init?.method === 'DELETE') return new Response(null, { status: 204 });
   if (init?.method === 'POST' && /\/auth\/native\//.test(path)) return demoNativeAuth(path, init.body);
   if (init?.method && init.method !== 'GET') {
-    const body = /\/wristbands$/.test(path) ? { code: 'WB-DEMO-2', patientId: 'p1', facilityId: 'FAC-DEMO-1', issuedBy: 'demo', issuedAt: iso(0), active: true, revokedAt: null }
+    // NFC health ID card (synthetic): a tap resolves to the demo patient p1; writing returns a synthetic token (never a real key)
+    if (/health-id-tags\/resolve$/.test(path)) return new Response(JSON.stringify(demoNfcResolution()), { status: 200, headers: { 'Content-Type': 'application/json' } });
+    const ackEm = /emergency-codes\/broadcasts\/([^/]+)\/acknowledgements$/.exec(path);
+    if (ackEm) demoAcked.add(ackEm[1]!);
+    const raiseEm = /emergency-codes\/([^/]+)\/broadcasts$/.exec(path);
+    const body = ackEm ? DEMO_BROADCASTS().find((b) => b.id === ackEm[1]) ?? DEMO_BROADCASTS()[0]
+      : raiseEm ? { ...demoBroadcast('eb-demo-new', Math.max(0, DEMO_CODES.findIndex((c) => c.id === raiseEm[1])), 0, String((JSON.parse(String(init.body ?? '{}')) as { locationText?: string }).locationText ?? '')), raisedBy: 'demo-user', acknowledgements: 1, acknowledgedByMe: true }
+      : /health-id-tags$/.test(path) ? { tag: { ...DEMO_TAG, issuedAt: iso(0) }, ndef: { uri: null, externalType: 'opeshealth.net:hid', token: DEMO_NFC_TOKEN } }
+      : /\/wristbands$/.test(path) ? { code: 'WB-DEMO-2', patientId: 'p1', facilityId: 'FAC-DEMO-1', issuedBy: 'demo', issuedAt: iso(0), active: true, revokedAt: null }
       : /\/precautions$/.test(path) ? { id: 'pr2', patientId: 'p1', facilityId: 'FAC-DEMO-1', type: 'droplet', note: null, startedAt: iso(0), startedBy: 'demo', endedAt: null, endedBy: null, active: true, version: 1 }
+      : /my-achievements\/shares$/.test(path) ? demoShare
       : /acknowledgements$/.test(path) ? { id: 'ack1', labOrderId: 'l2', orderVersion: 3, facilityId: 'FAC-DEMO-1', patientId: 'p1', acknowledgedBy: 'demo-user', acknowledgedAt: iso(0), note: null }
       : { id: 'demo', status: 'ok' };
     return new Response(JSON.stringify(body), { status: 201, headers: { 'Content-Type': 'application/json' } });

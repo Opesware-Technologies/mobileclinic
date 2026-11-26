@@ -14,6 +14,7 @@ import { AppState, Image, View, Platform, type AppStateStatus } from 'react-nati
 import { createApiClient, type ApiClient } from './api/client';
 import { endpoints, type Endpoints } from './api/endpoints';
 import { toProblemInfo } from './api/problem';
+import { API_FLAGS_PATH, applyApiFlags, capabilitiesVersion, noteFeatureOff, resetCapabilities, snapshotCapabilities, subscribeCapabilities } from './api/capabilities';
 import { biometric, secureStore } from './auth/platform';
 import { createSession, type Session, type SessionUser } from './auth/session';
 import { createTokenEndpoint, keycloakEndpoints } from './auth/oidc';
@@ -118,6 +119,8 @@ interface AppCtx {
   touch: () => void;
   /** Set while the login browser is open so backgrounding does not lock. */
   setAuthInProgress: (v: boolean) => void;
+  /** Per-install device id (null until loaded), for client telemetry. */
+  deviceId: () => string | null;
 }
 const Ctx = createContext<AppCtx | null>(null);
 export function useApp(): AppCtx {
@@ -155,7 +158,13 @@ export function AppProvider({ children }: { children: ReactNode }) {
     acceptLanguage: () => lang,
     deviceId: () => devId.current,
     appVersion: Application.nativeApplicationVersion ?? null,
+    // only an authenticated module-gate 404 hides a module (noteFeatureOff ignores every other status, 401 included)
+    onProblem: (_m, path, e) => noteFeatureOff(path, e),
+    // a 401 left after the refresh attempt ends the session: "Your session expired — sign in again", never "not switched on"
+    onSessionRejected: () => { if (!isDemo()) session.expire().catch(() => undefined); },
   }), [lang, devId]);
+  // re-render every consumer when the clinic's feature switches become known (canOpen() reads them)
+  useSyncExternalStore(subscribeCapabilities, capabilitiesVersion, capabilitiesVersion);
   const ep = useMemo(() => endpoints(api), [api]);
 
   useEffect(() => {
@@ -192,6 +201,22 @@ export function AppProvider({ children }: { children: ReactNode }) {
     registerPush({ ep, store: secureStore, random: newIdempotencyKey, getToken: expoPushToken, platform: Platform.OS, appVersion: Application.nativeApplicationVersion }, user.roles)
       .catch(() => undefined);
   }, [status, user?.subject]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Feature switches of this clinic: last known copy first (offline cold start), then GET /platform/api-flags once per sign-in / reconnect.
+  useEffect(() => {
+    if (status !== 'signedIn' || !user) { if (status === 'signedOut') resetCapabilities(); return; }
+    let live = true;
+    const key = `mb.caps.${user.subject}`;
+    (async () => {
+      try { await storageReady; const raw = await encrypted.storage.getItem(key); if (live && raw && snapshotCapabilities().source !== 'server') applyApiFlags(JSON.parse(raw)); } catch { /* no cached copy */ }
+      if (!online) return;
+      try {
+        const body = await api.get<unknown>(API_FLAGS_PATH);
+        if (live && applyApiFlags(body)) await encrypted.storage.setItem(key, JSON.stringify(body)).catch(() => undefined);
+      } catch { /* endpoint missing or offline: features stay shown; flag-off 404s still hide them as they are met */ }
+    })();
+    return () => { live = false; };
+  }, [status, user?.subject, online, api]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // replay when back online / signed in
   useEffect(() => { if (online && status === 'signedIn') syncNow(); }, [online, status, syncNow]);
@@ -237,7 +262,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   );
 
   const value: AppCtx = {
-    session, user, api, ep, queue: writeQueue, online, lang, facilityId, setFacilityId, signOut, unsynced, syncNow, touch,
+    session, user, api, ep, queue: writeQueue, online, lang, facilityId, setFacilityId, signOut, unsynced, syncNow, touch, deviceId: () => devId.current,
     setAuthInProgress: (v) => { authInProgress.current = v; },
   };
 

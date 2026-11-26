@@ -25,6 +25,7 @@ import {
   CheckCircle2,
   X,
 } from 'lucide-react';
+import { Dialog, DialogActions } from './ui/dialog.tsx';
 
 export const ResourcePlanner: React.FC<{ language?: 'en' | 'fr' }> = ({ language = 'en' }) => {
   const fr = language === 'fr';
@@ -46,7 +47,9 @@ export const ResourcePlanner: React.FC<{ language?: 'en' | 'fr' }> = ({ language
   const staffRead = useApiRead(workforce, async (a) =>
     (await collectAll((cursor) => a.listStaffEmployees({ cursor, limit: 200 }))).filter((e) => e.status !== 'offboarded'));
   const shiftRead = useApiRead(workforce, async (a) =>
-    (await collectAll((cursor) => a.listStaffShifts({ cursor, limit: 200 }))).map((x): StaffShift => ({
+    (await collectAll((cursor) => a.listStaffShifts({ cursor, limit: 200 })))
+      // a 'reassigned' shift was handed to a colleague through an approved swap/cover; the colleague's new shift replaces it
+      .flatMap((x) => (x.status === 'reassigned' ? [] : [{ ...x, status: x.status }])).map((x): StaffShift => ({
       id: x.id, userId: x.userId, userName: x.userName, startTime: x.startTime, endTime: x.endTime, role: x.role, assignedArea: x.assignedArea, status: x.status,
     })));
   const shiftWrite = useIdempotentWrite();
@@ -461,127 +464,106 @@ export const ResourcePlanner: React.FC<{ language?: 'en' | 'fr' }> = ({ language
 
       {/* Resource Booking Modal */}
       {bookingResource && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/70 backdrop-blur-xs">
-          <div className="bg-white w-full max-w-md rounded-2xl border border-slate-200 p-6 shadow-sm relative">
-            <button
-              onClick={() => setBookingResource(null)}
-              className="absolute top-4 right-4 p-1.5 text-slate-400 hover:text-slate-700 rounded-lg cursor-pointer"
-            >
-              <X className="w-4 h-4" />
-            </button>
+        <Dialog
+          title="Reserve Hospital Resource"
+          subtitle={`${bookingResource.name} · ${bookingResource.location}`}
+          onClose={() => setBookingResource(null)}
+          size="sm"
+        >
+          <form onSubmit={handleConfirmBooking} className="space-y-4">
+            <div>
+              <label className="block text-xs font-semibold text-slate-700 mb-1">
+                Select Resource
+              </label>
+              <select
+                value={bookingResource.id}
+                onChange={(e) => {
+                  const found = resources.find((r) => r.id === e.target.value);
+                  if (found) setBookingResource(found);
+                }}
+                className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs font-semibold text-slate-900 outline-none"
+              >
+                {resources.map((r) => (
+                  <option key={r.id} value={r.id}>
+                    {r.name} ({r.location})
+                  </option>
+                ))}
+              </select>
+            </div>
 
-            <h3 className="text-sm font-bold text-slate-900 mb-1">
-              Reserve Hospital Resource
-            </h3>
-            <p className="text-xs text-slate-500 mb-4">
-              {bookingResource.name} · {bookingResource.location}
-            </p>
+            <div>
+              <label className="block text-xs font-semibold text-slate-700 mb-1">
+                Clinical Purpose / Procedure
+              </label>
+              <input
+                type="text"
+                required
+                value={bookingPurpose}
+                onChange={(e) => setBookingPurpose(e.target.value)}
+                className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs text-slate-900 outline-none"
+              />
+            </div>
 
-            <form onSubmit={handleConfirmBooking} className="space-y-4">
-              <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">
-                  Select Resource
-                </label>
-                <select
-                  value={bookingResource.id}
-                  onChange={(e) => {
-                    const found = resources.find((r) => r.id === e.target.value);
-                    if (found) setBookingResource(found);
-                  }}
-                  className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs font-semibold text-slate-900 outline-none"
-                >
-                  {resources.map((r) => (
-                    <option key={r.id} value={r.id}>
-                      {r.name} ({r.location})
-                    </option>
-                  ))}
-                </select>
-              </div>
+            <div>
+              <label className="block text-xs font-semibold text-slate-700 mb-1">
+                Duration (Hours)
+              </label>
+              <input
+                type="number"
+                min={1}
+                max={24}
+                required
+                value={bookingDurationHours}
+                onChange={(e) => setBookingDurationHours(Number(e.target.value))}
+                className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs font-mono text-slate-900 outline-none"
+              />
+            </div>
 
-              <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">
-                  Clinical Purpose / Procedure
-                </label>
-                <input
-                  type="text"
-                  required
-                  value={bookingPurpose}
-                  onChange={(e) => setBookingPurpose(e.target.value)}
-                  className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs text-slate-900 outline-none"
-                />
-              </div>
-
-              <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">
-                  Duration (Hours)
-                </label>
-                <input
-                  type="number"
-                  min={1}
-                  max={24}
-                  required
-                  value={bookingDurationHours}
-                  onChange={(e) => setBookingDurationHours(Number(e.target.value))}
-                  className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs font-mono text-slate-900 outline-none"
-                />
-              </div>
-
-              <div className="flex items-center justify-end gap-2 pt-2">
-                <button
-                  type="button"
-                  onClick={() => setBookingResource(null)}
-                  className="px-4 py-2 rounded-xl border border-slate-200 text-xs font-semibold text-slate-600 cursor-pointer"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  className="px-4 py-2 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-xs font-bold cursor-pointer"
-                >
-                  Confirm Reservation
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
+            <DialogActions>
+              <button
+                type="button"
+                onClick={() => setBookingResource(null)}
+                className="px-4 py-2 rounded-xl border border-slate-200 text-xs font-semibold text-slate-600 hover:bg-slate-50 transition-colors cursor-pointer"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                className="px-4 py-2 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-xs font-bold transition-colors cursor-pointer"
+              >
+                Confirm Reservation
+              </button>
+            </DialogActions>
+          </form>
+        </Dialog>
       )}
 
       {/* Schedule Staff Shift Modal */}
       {showShiftModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/70 backdrop-blur-xs">
-          <div className="bg-white w-full max-w-md rounded-2xl border border-slate-200 p-6 shadow-sm relative">
-            <button
-              onClick={() => setShowShiftModal(false)}
-              className="absolute top-4 right-4 p-1.5 text-slate-400 hover:text-slate-700 rounded-lg cursor-pointer"
-            >
-              <X className="w-4 h-4" />
-            </button>
-
-            <h3 className="text-sm font-bold text-slate-900 mb-1">
-              Schedule 24h Clinical Shift
-            </h3>
-            <p className="text-xs text-slate-500 mb-4">
-              Assign a clinician, nurse, or laboratory specialist to an active hospital unit
-            </p>
-
-            <form onSubmit={handleCreateShift} className="space-y-4">
-              <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">
-                  Clinician / Staff Full Name *
-                </label>
-                {workforce ? (
-                  <select
-                    required
-                    aria-label={fr ? 'Personnel' : 'Staff member'}
-                    value={shiftStaffId}
-                    onChange={(e) => setShiftStaffId(e.target.value)}
-                    className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs text-slate-900 outline-none"
-                  >
-                    <option value="">{fr ? '— Choisir —' : '— Select —'}</option>
-                    {(staffRead.items ?? []).map((x) => <option key={x.id} value={x.id}>{x.fullName} ({x.employeeNumber})</option>)}
-                  </select>
-                ) : (
-                  <input
+        <Dialog
+          title="Schedule 24h Clinical Shift"
+          subtitle="Assign a clinician, nurse, or laboratory specialist to an active hospital unit"
+          onClose={() => setShowShiftModal(false)}
+          size="sm"
+        >
+          <form onSubmit={handleCreateShift} className="space-y-4">
+            <div>
+              <label className="block text-xs font-semibold text-slate-700 mb-1">
+                Clinician / Staff Full Name *
+              </label>
+              {workforce ? (
+                <select
+                  required
+                  aria-label={fr ? 'Personnel' : 'Staff member'}
+                  value={shiftStaffId}
+                  onChange={(e) => setShiftStaffId(e.target.value)}
+                  className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs text-slate-900 outline-none"
+                >
+                  <option value="">{fr ? '— Choisir —' : '— Select —'}</option>
+                  {(staffRead.items ?? []).map((x) => <option key={x.id} value={x.id}>{x.fullName} ({x.employeeNumber})</option>)}
+                </select>
+              ) : (
+                <input
                   type="text"
                   required
                   value={shiftUserName}
@@ -589,78 +571,77 @@ export const ResourcePlanner: React.FC<{ language?: 'en' | 'fr' }> = ({ language
                   placeholder="e.g. Dr. Nadine Nkeng, MD"
                   className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs text-slate-900 outline-none"
                 />
-                )}
-              </div>
+              )}
+            </div>
 
-              <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">
-                  Clinical Role
-                </label>
-                <select
-                  value={shiftRole}
-                  onChange={(e) => setShiftRole(e.target.value)}
-                  className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs font-semibold text-slate-900 outline-none"
-                >
-                  <option value="Attending Physician">Attending Physician</option>
-                  <option value="Charge Nurse (RN)">Charge Nurse (RN)</option>
-                  <option value="Obstetric Midwife">Obstetric Midwife</option>
-                  <option value="Clinical Lab Scientist">Clinical Lab Scientist</option>
-                  <option value="Chief Pharmacist">Chief Pharmacist</option>
-                  <option value="Mobile Van Outreach Coordinator">Mobile Van Outreach Coordinator</option>
-                </select>
-              </div>
+            <div>
+              <label className="block text-xs font-semibold text-slate-700 mb-1">
+                Clinical Role
+              </label>
+              <select
+                value={shiftRole}
+                onChange={(e) => setShiftRole(e.target.value)}
+                className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs font-semibold text-slate-900 outline-none"
+              >
+                <option value="Attending Physician">Attending Physician</option>
+                <option value="Charge Nurse (RN)">Charge Nurse (RN)</option>
+                <option value="Obstetric Midwife">Obstetric Midwife</option>
+                <option value="Clinical Lab Scientist">Clinical Lab Scientist</option>
+                <option value="Chief Pharmacist">Chief Pharmacist</option>
+                <option value="Mobile Van Outreach Coordinator">Mobile Van Outreach Coordinator</option>
+              </select>
+            </div>
 
-              <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">
-                  Assigned Hospital Unit / Ward
-                </label>
-                <select
-                  value={shiftArea}
-                  onChange={(e) => setShiftArea(e.target.value)}
-                  className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs font-semibold text-slate-900 outline-none"
-                >
-                  <option value="Emergency & Triage Unit">Emergency & Triage Unit</option>
-                  <option value="General Medical Ward A">General Medical Ward A</option>
-                  <option value="Maternity & ANC Ward">Maternity & ANC Ward</option>
-                  <option value="Pediatric & ETAT Unit">Pediatric & ETAT Unit</option>
-                  <option value="Central LIS & Radiology">Central LIS & Radiology</option>
-                  <option value="Mobile Clinic Van #1 (Outreach)">Mobile Clinic Van #1 (Outreach)</option>
-                </select>
-              </div>
+            <div>
+              <label className="block text-xs font-semibold text-slate-700 mb-1">
+                Assigned Hospital Unit / Ward
+              </label>
+              <select
+                value={shiftArea}
+                onChange={(e) => setShiftArea(e.target.value)}
+                className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs font-semibold text-slate-900 outline-none"
+              >
+                <option value="Emergency & Triage Unit">Emergency & Triage Unit</option>
+                <option value="General Medical Ward A">General Medical Ward A</option>
+                <option value="Maternity & ANC Ward">Maternity & ANC Ward</option>
+                <option value="Pediatric & ETAT Unit">Pediatric & ETAT Unit</option>
+                <option value="Central LIS & Radiology">Central LIS & Radiology</option>
+                <option value="Mobile Clinic Van #1 (Outreach)">Mobile Clinic Van #1 (Outreach)</option>
+              </select>
+            </div>
 
-              <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">
-                  Shift Duration (Hours)
-                </label>
-                <input
-                  type="number"
-                  min={4}
-                  max={24}
-                  required
-                  value={shiftDurationHours}
-                  onChange={(e) => setShiftDurationHours(Number(e.target.value))}
-                  className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs font-mono text-slate-900 outline-none"
-                />
-              </div>
+            <div>
+              <label className="block text-xs font-semibold text-slate-700 mb-1">
+                Shift Duration (Hours)
+              </label>
+              <input
+                type="number"
+                min={4}
+                max={24}
+                required
+                value={shiftDurationHours}
+                onChange={(e) => setShiftDurationHours(Number(e.target.value))}
+                className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs font-mono text-slate-900 outline-none"
+              />
+            </div>
 
-              <div className="flex items-center justify-end gap-2 pt-2">
-                <button
-                  type="button"
-                  onClick={() => setShowShiftModal(false)}
-                  className="px-4 py-2 rounded-xl border border-slate-200 text-xs font-semibold text-slate-600 cursor-pointer"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  className="px-4 py-2 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-xs font-bold cursor-pointer"
-                >
-                  Publish Shift to Roster
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
+            <DialogActions>
+              <button
+                type="button"
+                onClick={() => setShowShiftModal(false)}
+                className="px-4 py-2 rounded-xl border border-slate-200 text-xs font-semibold text-slate-600 hover:bg-slate-50 transition-colors cursor-pointer"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                className="px-4 py-2 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-xs font-bold transition-colors cursor-pointer"
+              >
+                Publish Shift to Roster
+              </button>
+            </DialogActions>
+          </form>
+        </Dialog>
       )}
     </div>
   );

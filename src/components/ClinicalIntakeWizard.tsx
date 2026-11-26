@@ -1,18 +1,23 @@
 /**
  * @license
  * SPDX-License-Identifier: Apache-2.0
- * Medicabria Clinical Intake Wizard
- * Standardized 5-step patient registration/lookup, MEWS/ETAT vital signs, CDS assessment, ICD-10 diagnosis & IPD admission workflow
+ * Medicabria Clinical Intake Wizard (clinician / admin)
+ * 5 steps: patient lookup or walk-in registration, vital signs, assessment, diagnosis and optional ward admission, commit.
+ * Nothing clinical is invented: complaint, duration, examination and diagnosis are required, empty vitals stay unrecorded,
+ * and the author is the signed-in user.
  * Developed by Opes Health Systems
  */
 
-import React, { useState, useMemo, useRef } from 'react';
+import React, { useState, useMemo, useRef, useId } from 'react';
 import { usePatientPickerSource, searchPatientList } from '../api/patientDataSource';
 import { offlineDb } from '../db/offlineSqlEngine.ts';
 import { useTriageQueueSource, useEncounterSink, toApiVitals } from '../api/outpatientDataSource';
 import { useInpatientSource } from '../api/inpatientDataSource';
 import { useWardReads } from '../api/overviewReadSource';
 import { toProblemInfo } from '../api/apiCommon';
+import { useAuth } from '../context/AuthContext.tsx';
+import { vitalProblem, vitalInputAttrs, VITAL_PLAUSIBILITY, type VitalKey } from '../hooks';
+import { Button, FormField, controlCls } from './ui/index.tsx';
 import {
   Patient,
   VitalSigns,
@@ -25,11 +30,9 @@ import {
   FileText,
   CheckCircle,
   Clipboard,
-  AlertCircle,
   ChevronRight,
   ChevronLeft,
   Save,
-  Search,
   RotateCcw,
   UserPlus,
   ShieldAlert,
@@ -38,10 +41,125 @@ import {
 } from 'lucide-react';
 
 type Step = 'patient' | 'vitals' | 'assessment' | 'diagnosis' | 'summary';
+type DurationUnit = 'hours' | 'days' | 'weeks' | 'months';
 
 interface ClinicalIntakeWizardProps {
   onDataMutated?: () => void;
+  /** Screen language (EN/FR; other languages show English). */
+  language?: string;
 }
+
+/** French text of this screen (English is the key). */
+const FR: Record<string, string> = {
+  '1. Patient': '1. Patient',
+  '2. Vitals': '2. Constantes',
+  '3. Assessment': '3. Évaluation',
+  '4. Diagnosis & admission': '4. Diagnostic et admission',
+  '5. Commit': '5. Validation',
+  'Clinical intake': 'Admission clinique',
+  'Patient, vital signs, assessment, diagnosis and optional ward admission.': 'Patient, constantes, évaluation, diagnostic et admission en service si besoin.',
+  'Search patients': 'Rechercher un patient',
+  'Name, health ID, clinic number or village': 'Nom, identifiant de santé, numéro de dossier ou village',
+  'Cancel registration': "Annuler l'enregistrement",
+  'Register walk-in patient': 'Enregistrer un patient sans rendez-vous',
+  'Walk-in patient registration': 'Enregistrement d’un patient sans rendez-vous',
+  'Full name': 'Nom complet',
+  'Age (years)': 'Âge (ans)',
+  'Gender': 'Sexe',
+  'Female': 'Féminin',
+  'Male': 'Masculin',
+  'Other': 'Autre',
+  'Phone': 'Téléphone',
+  'Quarter / village': 'Quartier / village',
+  'Preferred language': 'Langue préférée',
+  'Known allergies (comma separated)': 'Allergies connues (séparées par des virgules)',
+  'Save and select': 'Enregistrer et sélectionner',
+  'Registering…': 'Enregistrement…',
+  'Language': 'Langue',
+  'Health ID': 'Identifiant de santé',
+  'not recorded': 'non renseigné',
+  'yrs': 'ans',
+  'Change patient': 'Changer de patient',
+  'Select': 'Choisir',
+  'No matching patient. Use “Register walk-in patient”.': 'Aucun patient correspondant. Utilisez « Enregistrer un patient sans rendez-vous ».',
+  'Loading…': 'Chargement…',
+  'Could not load the patient list from the server': 'Impossible de charger la liste des patients depuis le serveur',
+  'Retry': 'Réessayer',
+  'Systolic BP': 'PA systolique',
+  'Diastolic BP': 'PA diastolique',
+  'Heart rate': 'Fréquence cardiaque',
+  'Temperature': 'Température',
+  'SpO2': 'SpO2',
+  'Respiratory rate': 'Fréquence respiratoire',
+  'Blood glucose': 'Glycémie',
+  'Weight': 'Poids',
+  'Empty fields are saved as “not recorded”, never as 0.': 'Un champ vide est enregistré comme « non mesuré », jamais comme 0.',
+  'Priority score (clinic triage rules)': 'Score de priorité (règles de triage de l’établissement)',
+  'Acuity': 'Priorité',
+  'routine': 'routine',
+  'urgent': 'urgent',
+  'emergency': 'urgence vitale',
+  'Chief complaint': 'Motif principal',
+  'Primary reason for clinical presentation...': 'Raison principale de la consultation…',
+  'Symptom duration': 'Durée des symptômes',
+  'Duration unit': 'Unité de durée',
+  'hours': 'heures',
+  'days': 'jours',
+  'weeks': 'semaines',
+  'months': 'mois',
+  'Acuity (pre-set from the vitals, can be changed)': 'Priorité (proposée d’après les constantes, modifiable)',
+  'Routine': 'Routine',
+  'Urgent': 'Urgent',
+  'Emergency': 'Urgence vitale',
+  'Pain score': 'Score de douleur',
+  'Physical examination notes': 'Notes d’examen clinique',
+  'Structured clinical exam findings...': 'Résultats structurés de l’examen…',
+  'ICD-10 quick fill': 'Remplissage rapide CIM-10',
+  'Primary diagnosis (ICD-10 / clinical impression)': 'Diagnostic principal (CIM-10 / impression clinique)',
+  'e.g., B50.9 Plasmodium falciparum malaria, unspecified': 'ex. B50.9 Paludisme à Plasmodium falciparum, sans précision',
+  'Plan of care and orders': 'Plan de soins et prescriptions',
+  'Medications, investigations or follow-up instructions...': 'Médicaments, examens ou consignes de suivi…',
+  'Admit to a ward bed': 'Admettre dans un lit d’hospitalisation',
+  'Available bed': 'Lit disponible',
+  'available': 'disponible(s)',
+  'No bed is available.': 'Aucun lit disponible.',
+  'Intake saved': 'Admission clinique enregistrée',
+  'New intake': 'Nouvelle admission',
+  'Ready to commit': 'Prêt à valider',
+  'Check the summary below, then commit.': 'Vérifiez le résumé ci-dessous, puis validez.',
+  'Patient': 'Patient',
+  'Recorded vitals': 'Constantes relevées',
+  'none recorded': 'aucune relevée',
+  'Primary diagnosis': 'Diagnostic principal',
+  'Disposition and acuity': 'Orientation et priorité',
+  'ward admission': 'hospitalisation',
+  'outpatient': 'ambulatoire',
+  'Back': 'Retour',
+  'Continue': 'Continuer',
+  'Commit Encounter & Triage': 'Valider la consultation et le triage',
+  'Not saved. Required (no defaults are filled in)': 'Non enregistré. Obligatoire (aucune valeur par défaut n’est ajoutée)',
+  'signed-in clinician': 'clinicien connecté',
+  'chief complaint': 'motif principal',
+  'examination notes': 'notes d’examen',
+  'primary diagnosis': 'diagnostic principal',
+  'symptom duration': 'durée des symptômes',
+  'Correct the vital signs first.': 'Corrigez d’abord les constantes.',
+  'Saved so far': 'Déjà enregistré',
+  'triage': 'triage',
+  'encounter': 'consultation',
+  'Failed': 'Échec',
+  'Retry continues from the failed step.': 'Réessayer reprend à l’étape en échec.',
+  'Triage + encounter saved on the server': 'Triage et consultation enregistrés sur le serveur',
+  'Triage + encounter saved on this device': 'Triage et consultation enregistrés sur cet appareil',
+  'admitted to bed': 'admis au lit',
+  'The selected bed is no longer available.': 'Le lit choisi n’est plus disponible.',
+  'Admission was NOT recorded: the inpatient API is off for this tenant (the encounter is saved on the server).': 'L’admission n’a PAS été enregistrée : le module hospitalisation est désactivé pour cet établissement (la consultation est enregistrée sur le serveur).',
+  'Walk-in registration needs the patient module on the server. Register the patient in the patient directory.': 'L’enregistrement nécessite le module patients sur le serveur. Enregistrez le patient dans le répertoire des patients.',
+  'Patient was not registered': 'Le patient n’a pas été enregistré',
+  'This field is required.': 'Ce champ est obligatoire.',
+  'Age must be 0 to 120 years.': 'Âge entre 0 et 120 ans.',
+  'Enter a whole number of at least 1.': 'Saisissez un nombre entier supérieur ou égal à 1.',
+};
 
 const ICD10_QUICK_PRESETS = [
   {
@@ -66,36 +184,75 @@ const ICD10_QUICK_PRESETS = [
   },
 ];
 
+const VITAL_KEYS: VitalKey[] = ['systolicBp', 'diastolicBp', 'heartRate', 'temperatureC', 'spO2Percent', 'respiratoryRate', 'bloodGlucoseMgDl', 'weightKg'];
+const VITAL_LABEL_EN: Record<VitalKey, string> = {
+  systolicBp: 'Systolic BP', diastolicBp: 'Diastolic BP', heartRate: 'Heart rate', temperatureC: 'Temperature',
+  spO2Percent: 'SpO2', respiratoryRate: 'Respiratory rate', bloodGlucoseMgDl: 'Blood glucose', weightKg: 'Weight',
+};
+const EMPTY_VITALS: Record<VitalKey, string> = {
+  systolicBp: '', diastolicBp: '', heartRate: '', temperatureC: '', spO2Percent: '', respiratoryRate: '', bloodGlucoseMgDl: '', weightKg: '',
+};
+
+/** Recorded values only: an empty or non-numeric field stays absent (never 0). */
+export function parseIntakeVitals(raw: Record<VitalKey, string>): VitalSigns {
+  const out: VitalSigns = {};
+  for (const k of VITAL_KEYS) {
+    const v = raw[k].trim();
+    if (v === '') continue;
+    const n = Number(v);
+    if (Number.isFinite(n)) (out as Record<string, number>)[k] = n;
+  }
+  return out;
+}
+
+const inputCls = `${controlCls} h-10`;
+const areaCls = controlCls;
+
 export const ClinicalIntakeWizard: React.FC<ClinicalIntakeWizardProps> = ({
   onDataMutated,
+  language = 'en',
 }) => {
+  const fr = language === 'fr';
+  const tx = (k: string) => (fr ? FR[k] ?? k : k);
+  const uid = useId();
+  const fid = (name: string) => `${uid}-${name}`;
+  let auth: ReturnType<typeof useAuth> | null = null;
+  try { auth = useAuth(); } catch { auth = null; }
+
   const [currentStep, setCurrentStep] = useState<Step>('patient');
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedPatient, setSelectedPatient] = useState<Patient | null>(null);
   const [savedSuccess, setSavedSuccess] = useState<boolean>(false);
   const [committedSummaryNote, setCommittedSummaryNote] = useState<string>('');
 
-  // Walk-in new patient quick registration state
+  // Walk-in registration: every field starts empty (no pre-filled town, phone or age).
   const [isRegisteringNew, setIsRegisteringNew] = useState(false);
   const [newFullName, setNewFullName] = useState('');
-  const [newAge, setNewAge] = useState<number>(28);
+  const [newAge, setNewAge] = useState('');
   const [newGender, setNewGender] = useState<'male' | 'female' | 'other'>('female');
-  const [newPhone, setNewPhone] = useState('+237 677 ');
-  const [newVillage, setNewVillage] = useState('Bonassama, Douala');
+  const [newPhone, setNewPhone] = useState('');
+  const [newVillage, setNewVillage] = useState('');
   const [newAllergies, setNewAllergies] = useState('');
-  const [newPreferredLanguage, setNewPreferredLanguage] = useState<'fr' | 'en' | 'pidgin' | 'fulfulde' | 'es'>('fr');
+  const [newPreferredLanguage, setNewPreferredLanguage] = useState<'fr' | 'en' | 'pidgin' | 'fulfulde' | 'es'>(fr ? 'fr' : 'en');
+  const [regErrors, setRegErrors] = useState<Record<string, string>>({});
+  const [regBusy, setRegBusy] = useState(false);
 
-  const [vitals, setVitals] = useState<VitalSigns>({
-    // Not recorded until the nurse enters a measurement (no invented defaults).
-  });
+  const [vitalsRaw, setVitalsRaw] = useState<Record<VitalKey, string>>(EMPTY_VITALS);
+  const vitals = useMemo(() => parseIntakeVitals(vitalsRaw), [vitalsRaw]);
+  const vitalErrors = useMemo(
+    () => Object.fromEntries(VITAL_KEYS.map((k) => [k, vitalProblem(k, vitalsRaw[k], language)])) as Record<VitalKey, string | null>,
+    [vitalsRaw, language]
+  );
+  const vitalsValid = VITAL_KEYS.every((k) => !vitalErrors[k]);
 
   const [assessment, setAssessment] = useState({
     chiefComplaint: '',
-    duration: '2 days',
-    painScore: 2,
+    painScore: 0,
     acuity: 'routine' as TriageAcuity,
     examinationNotes: '',
   });
+  const [durationValue, setDurationValue] = useState('');
+  const [durationUnit, setDurationUnit] = useState<DurationUnit>('days');
 
   const [diagnosis, setDiagnosis] = useState({
     primary: '',
@@ -103,7 +260,7 @@ export const ClinicalIntakeWizard: React.FC<ClinicalIntakeWizardProps> = ({
     plan: '',
   });
 
-  // Optional Fast-Track Inpatient Ward (IPD) Admission
+  // Optional ward admission
   const [admitToIpd, setAdmitToIpd] = useState(false);
   // D228: api.outpatient_clinical ON => triage + encounter on the server; api.inpatient_acute ON => server beds + admission.
   const triageSource = useTriageQueueSource();
@@ -111,133 +268,152 @@ export const ClinicalIntakeWizard: React.FC<ClinicalIntakeWizardProps> = ({
   const inpatient = useInpatientSource();
   const serverWards = useWardReads();
   const apiMode = triageSource.mode === 'api';
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   const wards = useMemo(() => serverWards.data?.wards ?? offlineDb.getWards(), [savedSuccess, serverWards.data]);
   const availableBeds = useMemo(
     () => (serverWards.data?.beds ?? offlineDb.getBeds()).filter((b) => b.status === 'available'),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
     [savedSuccess, serverWards.data]
   );
-  const [apiDurationValue, setApiDurationValue] = useState('');
-  const [apiDurationUnit, setApiDurationUnit] = useState<'hours' | 'days' | 'weeks' | 'months'>('days');
-  const [apiError, setApiError] = useState<string | null>(null);
+  const [formError, setFormError] = useState<string | null>(null);
   const [apiBusy, setApiBusy] = useState(false);
   /** Steps already done on the server for this patient: a retry resumes after them (never repeats a completed step). */
   const apiProgress = useRef<{ patientId: string; preconsultId?: string; encounterDone?: boolean } | null>(null);
-  const [selectedBedId, setSelectedBedId] = useState<string>(
-    () => availableBeds[0]?.id || ''
-  );
+  const [selectedBedId, setSelectedBedId] = useState<string>('');
+  const bedId = selectedBedId || availableBeds[0]?.id || '';
 
   const pickerSource = usePatientPickerSource();
   const allPatients = useMemo(
-    () => pickerSource.patients ?? offlineDb.getPatients(),
-    [savedSuccess, isRegisteringNew, pickerSource.patients]
+    () => (pickerSource.mode === 'api' ? (pickerSource.patients ?? []) : offlineDb.getPatients()),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [savedSuccess, isRegisteringNew, pickerSource.mode, pickerSource.patients]
   );
 
   const filteredPatients = useMemo(() => {
     if (!searchQuery.trim()) return allPatients;
-    return pickerSource.patients ? searchPatientList(allPatients, searchQuery) : offlineDb.searchPatients(searchQuery);
-  }, [allPatients, searchQuery, pickerSource.patients]);
+    return pickerSource.mode === 'api' ? searchPatientList(allPatients, searchQuery) : offlineDb.searchPatients(searchQuery);
+  }, [allPatients, searchQuery, pickerSource.mode]);
 
-  // Live MEWS / ETAT Triage Score & CDS Evaluation
+  // Live priority score (the clinic's triage rules) and decision-support alerts. No age is assumed.
   const triageScore = useMemo(
-    () =>
-      offlineDb.calculateAutomatedTriageScore(
-        vitals,
-        assessment.painScore,
-        selectedPatient?.age || 30
-      ),
+    () => offlineDb.calculateAutomatedTriageScore(vitals, assessment.painScore, selectedPatient?.age),
     [vitals, assessment.painScore, selectedPatient]
   );
-
   const cdsAlerts = useMemo(
-    () => offlineDb.evaluateCdsRules(vitals, selectedPatient?.age || 30),
+    () => (Object.keys(vitals).length === 0 ? [] : offlineDb.evaluateCdsRules(vitals, selectedPatient?.age)),
     [vitals, selectedPatient]
   );
 
-  const steps: { key: Step; label: string; icon: any }[] = [
-    { key: 'patient', label: '1. Patient', icon: User },
-    { key: 'vitals', label: '2. Vitals & MEWS', icon: Activity },
-    { key: 'assessment', label: '3. Assessment', icon: Clipboard },
-    { key: 'diagnosis', label: '4. ICD-10 & IPD', icon: FileText },
-    { key: 'summary', label: '5. Commit', icon: CheckCircle },
+  const steps: { key: Step; label: string; icon: React.ComponentType<{ className?: string }> }[] = [
+    { key: 'patient', label: tx('1. Patient'), icon: User },
+    { key: 'vitals', label: tx('2. Vitals'), icon: Activity },
+    { key: 'assessment', label: tx('3. Assessment'), icon: Clipboard },
+    { key: 'diagnosis', label: tx('4. Diagnosis & admission'), icon: FileText },
+    { key: 'summary', label: tx('5. Commit'), icon: CheckCircle },
   ];
 
-  const handleCreateWalkInPatient = (e: React.FormEvent) => {
-    if (apiMode || pickerSource.mode === 'api') { e.preventDefault(); setApiError('Register new patients in the Patient Directory (server registration); walk-in registration here is offline only.'); return; }
-    e.preventDefault();
-    if (!newFullName.trim()) return;
+  // The signed-in user (AuthProvider); without a provider (embedded/tests) the device session user. Never a fixed name.
+  const sessionUser = auth ? auth.currentUser : offlineDb.getCurrentUser();
+  const staffName = sessionUser?.fullName ?? '';
+  const staffRole = sessionUser?.clinicianRole || 'doctor';
+  const acuityText = (a: TriageAcuity) => tx(a === 'emergency' ? 'Emergency' : a === 'urgent' ? 'Urgent' : 'Routine');
 
-    const created = offlineDb.createPatient({
+  const handleCreateWalkInPatient = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (regBusy) return;
+    const age = newAge.trim() === '' ? NaN : Number(newAge);
+    const errs: Record<string, string> = {};
+    if (!newFullName.trim()) errs.name = tx('This field is required.');
+    if (newAge.trim() === '') errs.age = tx('This field is required.');
+    else if (!(Number.isInteger(age) && age >= 0 && age <= 120)) errs.age = tx('Age must be 0 to 120 years.');
+    if (!newVillage.trim()) errs.village = tx('This field is required.');
+    setRegErrors(errs);
+    if (Object.keys(errs).length) return;
+    const form = {
       fullName: newFullName.trim(),
-      age: Number(newAge) || 25,
+      age,
       gender: newGender,
-      phone: newPhone.trim() || '+237 600 00 00 00',
-      village: newVillage.trim() || 'Bonassama',
-      region: 'Littoral',
-      healthDistrict: 'Bonassama',
-      nationalHealthId: `CM-INS-2026-${Math.floor(100000 + Math.random() * 900000)}`,
-      preferredLanguage: newPreferredLanguage,
-      knownAllergies: newAllergies
-        ? newAllergies
-            .split(',')
-            .map((s) => s.trim())
-            .filter(Boolean)
-        : [],
-      chronicConditions: [],
-    });
+      phone: newPhone.trim(),
+      village: newVillage.trim(),
+      knownAllergies: newAllergies.split(',').map((s) => s.trim()).filter(Boolean),
+      chronicConditions: [] as string[],
+    };
+
+    let created: Patient;
+    if (pickerSource.mode === 'api') {
+      setRegBusy(true); setFormError(null);
+      try { created = await pickerSource.register(form); }
+      catch (err) { setFormError(`${tx('Patient was not registered')}: ${toProblemInfo(err).message}`); return; }
+      finally { setRegBusy(false); }
+    } else if (apiMode) {
+      // The encounter goes to the server but patients are on this device: a device-only patient would be unknown there.
+      setFormError(tx('Walk-in registration needs the patient module on the server. Register the patient in the patient directory.'));
+      return;
+    } else {
+      // No national health ID, region or district is invented.
+      created = offlineDb.createPatient({ ...form, preferredLanguage: newPreferredLanguage });
+    }
 
     setSelectedPatient(created);
     setIsRegisteringNew(false);
-    setNewFullName('');
-    setNewAllergies('');
+    setNewFullName(''); setNewAge(''); setNewPhone(''); setNewVillage(''); setNewAllergies('');
     onDataMutated?.();
+  };
+
+  const goTo = (step: Step) => {
+    if (currentStep === 'vitals' && step !== 'vitals' && step !== 'patient' && !vitalsValid) {
+      setFormError(tx('Correct the vital signs first.'));
+      return;
+    }
+    if (currentStep === 'vitals' && step !== 'vitals') {
+      // Pre-set the acuity from the vitals; the clinician can change it in step 3.
+      setAssessment((prev) => ({ ...prev, acuity: triageScore.acuity }));
+    }
+    setFormError(null);
+    setCurrentStep(step);
   };
 
   const handleNext = () => {
     const currentIndex = steps.findIndex((s) => s.key === currentStep);
-    if (currentStep === 'vitals') {
-      // Sync automated MEWS/ETAT acuity recommendation into Step 3
-      setAssessment((prev) => ({ ...prev, acuity: triageScore.acuity }));
-    }
-    if (currentIndex < steps.length - 1) {
-      setCurrentStep(steps[currentIndex + 1].key);
-    }
+    if (currentIndex < steps.length - 1) goTo(steps[currentIndex + 1].key);
   };
 
   const handleBack = () => {
     const currentIndex = steps.findIndex((s) => s.key === currentStep);
-    if (currentIndex > 0) {
-      setCurrentStep(steps[currentIndex - 1].key);
-    }
+    if (currentIndex > 0) { setFormError(null); setCurrentStep(steps[currentIndex - 1].key); }
+  };
+
+  /** Missing required fields (translated), or null when the intake can be saved. */
+  const missingFields = (): string[] => {
+    const d = Number(durationValue);
+    return [
+      !staffName && tx('signed-in clinician'),
+      !assessment.chiefComplaint.trim() && tx('chief complaint'),
+      !(durationValue.trim() !== '' && Number.isInteger(d) && d >= 1) && tx('symptom duration'),
+      !assessment.examinationNotes.trim() && tx('examination notes'),
+      !diagnosis.primary.trim() && tx('primary diagnosis'),
+    ].filter(Boolean) as string[];
   };
 
   const handleSaveApi = async () => {
     if (!selectedPatient) return;
-    const staffName = offlineDb.getCurrentUser()?.fullName;
-    const durationValue = parseInt(apiDurationValue, 10);
-    const missing = [
-      !staffName && 'signed-in clinician',
-      !assessment.chiefComplaint.trim() && 'chief complaint',
-      !assessment.examinationNotes.trim() && 'examination notes',
-      !diagnosis.primary.trim() && 'primary diagnosis',
-      !(Number.isInteger(durationValue) && durationValue >= 0) && 'symptom duration',
-    ].filter(Boolean);
-    if (missing.length) { setApiError(`Not saved. Required (no defaults are filled in server mode): ${missing.join(', ')}.`); return; }
+    const duration = Number(durationValue);
     if (!apiProgress.current || apiProgress.current.patientId !== selectedPatient.id) apiProgress.current = { patientId: selectedPatient.id };
     const prog = apiProgress.current;
-    setApiError(null); setApiBusy(true);
+    setFormError(null); setApiBusy(true);
     try {
       if (!prog.preconsultId) {
         const t = await triageSource.recordTriage({
           patientId: selectedPatient.id, reasonForVisit: assessment.chiefComplaint.trim(), symptoms: [assessment.chiefComplaint.trim()],
-          symptomNotes: assessment.examinationNotes, durationValue, durationUnit: apiDurationUnit, tookPriorMedication: false,
+          symptomNotes: assessment.examinationNotes, durationValue: duration, durationUnit, tookPriorMedication: false,
           painScore: assessment.painScore, vitals,
         });
         prog.preconsultId = t.preconsult.id;
       }
       if (!prog.encounterDone) {
         await encounterSink.recordEncounter({
-          patientId: selectedPatient.id, preconsultId: prog.preconsultId, clinicianName: staffName!,
-          clinicianRole: offlineDb.getCurrentUser()?.clinicianRole || 'doctor',
+          patientId: selectedPatient.id, preconsultId: prog.preconsultId, clinicianName: staffName,
+          clinicianRole: staffRole,
           chiefComplaint: assessment.chiefComplaint.trim(), examinationNotes: assessment.examinationNotes.trim(),
           primaryDiagnosis: diagnosis.primary.trim(), secondaryDiagnosis: diagnosis.secondary || null, vitals: toApiVitals(vitals),
           labTests: [], prescriptions: [], followUpRequired: assessment.acuity !== 'routine', encounterNotes: diagnosis.plan || null,
@@ -245,65 +421,61 @@ export const ClinicalIntakeWizard: React.FC<ClinicalIntakeWizardProps> = ({
         prog.encounterDone = true;
       }
       let ipdNote = '';
-      if (admitToIpd && selectedBedId) {
-        const bed = availableBeds.find((b) => b.id === selectedBedId);
-        if (!bed) throw new Error('The selected bed is no longer available.');
-        if (inpatient.mode !== 'api') throw new Error('Admission was NOT recorded: the inpatient API is off for this tenant (the encounter is saved on the server).');
-        await inpatient.admit({ patientId: selectedPatient.id, wardId: bed.wardId, bedId: bed.id, provisionalDiagnosis: diagnosis.primary.trim(), admittedBy: staffName! });
-        ipdNote = ` & admitted to bed ${bed.label}`;
+      if (admitToIpd && bedId) {
+        const bed = availableBeds.find((b) => b.id === bedId);
+        if (!bed) throw new Error(tx('The selected bed is no longer available.'));
+        if (inpatient.mode !== 'api') throw new Error(tx('Admission was NOT recorded: the inpatient API is off for this tenant (the encounter is saved on the server).'));
+        await inpatient.admit({ patientId: selectedPatient.id, wardId: bed.wardId, bedId: bed.id, provisionalDiagnosis: diagnosis.primary.trim(), admittedBy: staffName });
+        ipdNote = `, ${tx('admitted to bed')} ${bed.label}`;
       }
       apiProgress.current = null;
-      setCommittedSummaryNote(`Triage + encounter saved on the server${ipdNote}.`);
+      setCommittedSummaryNote(`${tx('Triage + encounter saved on the server')}${ipdNote}.`);
       setSavedSuccess(true);
       onDataMutated?.();
     } catch (e) {
-      const done = [prog.preconsultId && 'triage', prog.encounterDone && 'encounter'].filter(Boolean).join(' + ');
-      setApiError(`${done ? `Saved so far: ${done}. ` : ''}Failed: ${e instanceof Error && !('status' in (e as object)) ? e.message : toProblemInfo(e).message}. Retry continues from the failed step.`);
+      const done = [prog.preconsultId && tx('triage'), prog.encounterDone && tx('encounter')].filter(Boolean).join(' + ');
+      setFormError(`${done ? `${tx('Saved so far')}: ${done}. ` : ''}${tx('Failed')}: ${e instanceof Error && !('status' in (e as object)) ? e.message : toProblemInfo(e).message}. ${tx('Retry continues from the failed step.')}`);
     } finally { setApiBusy(false); }
   };
 
   const handleSave = () => {
     if (!selectedPatient) return;
+    if (!vitalsValid) { setFormError(tx('Correct the vital signs first.')); return; }
+    const missing = missingFields();
+    if (missing.length) { setFormError(`${tx('Not saved. Required (no defaults are filled in)')}: ${missing.join(', ')}.`); return; }
     if (apiMode) { void handleSaveApi(); return; }
+    setFormError(null);
 
-    const currentUser = offlineDb.getCurrentUser();
-    const staffName = currentUser?.fullName || 'Dr. Kwame Mensah, MD';
-
-    // 1. Create Preconsult & Vitals Triage Record
+    // 1. Pre-consult and triage vitals
     const preconsult = offlineDb.createPreconsult(
       {
         patientId: selectedPatient.id,
         patientName: selectedPatient.fullName,
         clinicNumber: selectedPatient.clinicNumber,
-        reasonForVisit:
-          assessment.chiefComplaint || 'General outpatient clinical intake',
-        symptoms: [assessment.chiefComplaint || 'Clinical evaluation'],
+        reasonForVisit: assessment.chiefComplaint.trim(),
+        symptoms: [assessment.chiefComplaint.trim()],
         symptomNotes: assessment.examinationNotes,
-        durationValue: 2,
-        durationUnit: 'days',
+        durationValue: Number(durationValue),
+        durationUnit,
         tookPriorMedication: false,
         painScore: assessment.painScore,
       },
-      vitals,
+      Object.keys(vitals).length ? vitals : undefined,
       staffName
     );
 
-    // 2. Create SOAP Clinical Encounter
+    // 2. Encounter
     const encounter: Omit<ClinicalEncounter, 'id'> = {
       patientId: selectedPatient.id,
       patientName: selectedPatient.fullName,
       clinicNumber: selectedPatient.clinicNumber,
       preconsultId: preconsult.id,
       clinicianName: staffName,
-      clinicianRole: currentUser?.clinicianRole || 'doctor',
+      clinicianRole: staffRole,
       date: new Date().toISOString().split('T')[0],
-      chiefComplaint:
-        assessment.chiefComplaint || 'General outpatient evaluation',
-      examinationNotes:
-        assessment.examinationNotes ||
-        'Alert, oriented, vitals evaluated via MEWS/ETAT protocol.',
-      primaryDiagnosis:
-        diagnosis.primary || 'Uncomplicated clinical presentation',
+      chiefComplaint: assessment.chiefComplaint.trim(),
+      examinationNotes: assessment.examinationNotes.trim(),
+      primaryDiagnosis: diagnosis.primary.trim(),
       secondaryDiagnosis: diagnosis.secondary,
       vitals: vitals,
       labTests: [],
@@ -311,13 +483,12 @@ export const ClinicalIntakeWizard: React.FC<ClinicalIntakeWizardProps> = ({
       followUpRequired: assessment.acuity !== 'routine',
       encounterNotes: diagnosis.plan,
     };
-
     offlineDb.createEncounter(encounter);
 
-    // 3. Optional Fast-Track IPD Ward Admission
+    // 3. Optional ward admission
     let ipdNote = '';
-    if (admitToIpd && selectedBedId) {
-      const targetBed = availableBeds.find((b) => b.id === selectedBedId);
+    if (admitToIpd && bedId) {
+      const targetBed = availableBeds.find((b) => b.id === bedId);
       if (targetBed) {
         offlineDb.admitPatient({
           patientId: selectedPatient.id,
@@ -326,18 +497,13 @@ export const ClinicalIntakeWizard: React.FC<ClinicalIntakeWizardProps> = ({
           bedId: targetBed.id,
           admittedAt: new Date().toISOString(),
           admittedBy: staffName,
-          provisionalDiagnosis:
-            diagnosis.primary ||
-            assessment.chiefComplaint ||
-            'Acute Inpatient Observation',
+          provisionalDiagnosis: diagnosis.primary.trim(),
         });
-        ipdNote = ` & Admitted to Bed ${targetBed.label}`;
+        ipdNote = `, ${tx('admitted to bed')} ${targetBed.label}`;
       }
     }
 
-    setCommittedSummaryNote(
-      `Encounter + MEWS Triage (${triageScore.acuity.toUpperCase()})${ipdNote} committed to SQLite.`
-    );
+    setCommittedSummaryNote(`${tx('Triage + encounter saved on this device')} (${acuityText(triageScore.acuity)})${ipdNote}.`);
     setSavedSuccess(true);
     onDataMutated?.();
   };
@@ -345,223 +511,159 @@ export const ClinicalIntakeWizard: React.FC<ClinicalIntakeWizardProps> = ({
   const handleReset = () => {
     setSavedSuccess(false);
     setCommittedSummaryNote('');
+    setFormError(null);
     setCurrentStep('patient');
     setSelectedPatient(null);
     setAdmitToIpd(false);
-    setAssessment({
-      chiefComplaint: '',
-      duration: '2 days',
-      painScore: 2,
-      acuity: 'routine',
-      examinationNotes: '',
-    });
-    setDiagnosis({
-      primary: '',
-      secondary: '',
-      plan: '',
-    });
+    setSelectedBedId('');
+    setVitalsRaw(EMPTY_VITALS);
+    setDurationValue('');
+    setDurationUnit('days');
+    setAssessment({ chiefComplaint: '', painScore: 0, acuity: 'routine', examinationNotes: '' });
+    setDiagnosis({ primary: '', secondary: '', plan: '' });
   };
+
+  const regField = (name: string) => ({
+    id: fid(`reg-${name}`),
+    'aria-invalid': regErrors[name] ? true : undefined,
+    'aria-describedby': regErrors[name] ? fid(`reg-${name}-err`) : undefined,
+  });
+  const RegError: React.FC<{ name: string }> = ({ name }) =>
+    regErrors[name] ? <p id={fid(`reg-${name}-err`)} className="mt-1 text-xs text-red-700">{regErrors[name]}</p> : null;
+  const labelCls = 'block text-sm font-medium text-slate-800 mb-1';
+
+  const recordedVitals = VITAL_KEYS.filter((k) => vitals[k as keyof VitalSigns] !== undefined)
+    .map((k) => `${tx(VITAL_LABEL_EN[k])} ${vitals[k as keyof VitalSigns]} ${VITAL_PLAUSIBILITY[k].unit}`);
 
   const renderStep = () => {
     switch (currentStep) {
       case 'patient':
         return (
           <div className="space-y-5">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-              <div className="relative flex-1">
-                <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 h-4 w-4" />
+            <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
+              <div className="flex-1 min-w-0">
+                <label htmlFor={fid('search')} className={labelCls}>{tx('Search patients')}</label>
                 <input
-                  type="text"
-                  placeholder="Search patient by name, INS, clinic number, or village..."
-                  className="w-full pl-10 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900 focus:border-teal-600 focus:outline-none transition-colors"
+                  id={fid('search')}
+                  type="search"
+                  placeholder={tx('Name, health ID, clinic number or village')}
+                  className={inputCls}
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                 />
               </div>
-              <button
-                type="button"
-                onClick={() => setIsRegisteringNew(!isRegisteringNew)}
-                className="px-3.5 py-2.5 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-xs font-bold flex items-center gap-1.5 shrink-0 cursor-pointer"
-              >
-                <UserPlus className="w-4 h-4" />
-                <span>
-                  {isRegisteringNew
-                    ? 'Cancel Registration'
-                    : 'Register Walk-In Patient'}
-                </span>
-              </button>
+              <Button onClick={() => { setIsRegisteringNew(!isRegisteringNew); setRegErrors({}); }} aria-expanded={isRegisteringNew}>
+                <UserPlus className="w-4 h-4" aria-hidden="true" />
+                <span>{isRegisteringNew ? tx('Cancel registration') : tx('Register walk-in patient')}</span>
+              </Button>
             </div>
 
+            {pickerSource.mode === 'api' && pickerSource.loadError && (
+              <div role="alert" className="p-3 rounded-xl border border-amber-200 bg-amber-50 text-sm text-amber-900 flex flex-wrap items-start justify-between gap-3">
+                <span className="min-w-0 break-words">{tx('Could not load the patient list from the server')} ({pickerSource.loadError}).</span>
+                <Button size="sm" tone="plain" onClick={pickerSource.reload}>{tx('Retry')}</Button>
+              </div>
+            )}
+
             {isRegisteringNew && (
-              <form
-                onSubmit={handleCreateWalkInPatient}
-                className="p-4 rounded-xl bg-slate-50 border border-teal-300 space-y-3 text-xs"
-              >
-                <div className="font-bold text-teal-800 uppercase tracking-wider text-xs">
-                  Fast-Track Walk-In Patient Registration (Auto-Generates Cameroon INS)
-                </div>
+              <form noValidate onSubmit={handleCreateWalkInPatient} aria-label={tx('Walk-in patient registration')}
+                className="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-3">
+                <h2 className="text-sm font-semibold text-slate-900">{tx('Walk-in patient registration')}</h2>
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                   <div className="sm:col-span-2">
-                    <label className="block font-semibold text-slate-700 mb-1">
-                      Full Legal Name *
-                    </label>
-                    <input
-                      type="text"
-                      required
-                      placeholder="e.g., Clarisse Ngo Biyong"
-                      value={newFullName}
-                      onChange={(e) => setNewFullName(e.target.value)}
-                      className="w-full px-3 py-2 rounded-lg border border-slate-200 bg-white text-slate-900"
-                    />
+                    <label htmlFor={fid('reg-name')} className={labelCls}>{tx('Full name')} <span aria-hidden="true">*</span></label>
+                    <input type="text" required {...regField('name')} value={newFullName} onChange={(e) => setNewFullName(e.target.value)} className={inputCls} />
+                    <RegError name="name" />
                   </div>
                   <div className="grid grid-cols-2 gap-2">
                     <div>
-                      <label className="block font-semibold text-slate-700 mb-1">
-                        Age (Yrs)
-                      </label>
-                      <input
-                        type="number"
-                        min="0"
-                        max="120"
-                        value={newAge}
-                        onChange={(e) => setNewAge(Number(e.target.value))}
-                        className="w-full px-2.5 py-2 rounded-lg border border-slate-200 bg-white text-slate-900 font-mono"
-                      />
+                      <label htmlFor={fid('reg-age')} className={labelCls}>{tx('Age (years)')} <span aria-hidden="true">*</span></label>
+                      <input type="number" inputMode="numeric" min="0" max="120" required {...regField('age')} value={newAge} onChange={(e) => setNewAge(e.target.value)} className={`${inputCls} tabular-nums`} />
+                      <RegError name="age" />
                     </div>
                     <div>
-                      <label className="block font-semibold text-slate-700 mb-1">
-                        Gender
-                      </label>
-                      <select
-                        value={newGender}
-                        onChange={(e) => setNewGender(e.target.value as any)}
-                        className="w-full px-2 py-2 rounded-lg border border-slate-200 bg-white text-slate-900"
-                      >
-                        <option value="female">Female</option>
-                        <option value="male">Male</option>
-                        <option value="other">Other</option>
+                      <label htmlFor={fid('reg-gender')} className={labelCls}>{tx('Gender')}</label>
+                      <select id={fid('reg-gender')} value={newGender} onChange={(e) => setNewGender(e.target.value as typeof newGender)} className={inputCls}>
+                        <option value="female">{tx('Female')}</option>
+                        <option value="male">{tx('Male')}</option>
+                        <option value="other">{tx('Other')}</option>
                       </select>
                     </div>
                   </div>
                 </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-4 gap-3">
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
                   <div>
-                    <label className="block font-semibold text-slate-700 mb-1">
-                      Telephone (Cameroon)
-                    </label>
-                    <input
-                      type="text"
-                      value={newPhone}
-                      onChange={(e) => setNewPhone(e.target.value)}
-                      className="w-full px-3 py-2 rounded-lg border border-slate-200 bg-white text-slate-900 font-mono"
-                    />
+                    <label htmlFor={fid('reg-phone')} className={labelCls}>{tx('Phone')}</label>
+                    <input id={fid('reg-phone')} type="tel" inputMode="tel" value={newPhone} onChange={(e) => setNewPhone(e.target.value)} className={inputCls} />
                   </div>
                   <div>
-                    <label className="block font-semibold text-slate-700 mb-1">
-                      Quarter / Village
-                    </label>
-                    <input
-                      type="text"
-                      value={newVillage}
-                      onChange={(e) => setNewVillage(e.target.value)}
-                      className="w-full px-3 py-2 rounded-lg border border-slate-200 bg-white text-slate-900"
-                    />
+                    <label htmlFor={fid('reg-village')} className={labelCls}>{tx('Quarter / village')} <span aria-hidden="true">*</span></label>
+                    <input type="text" required {...regField('village')} value={newVillage} onChange={(e) => setNewVillage(e.target.value)} className={inputCls} />
+                    <RegError name="village" />
                   </div>
                   <div>
-                    <label className="block font-semibold text-slate-700 mb-1">
-                      Preferred Language (SMS/Voice)
-                    </label>
-                    <select
-                      value={newPreferredLanguage}
-                      onChange={(e) => setNewPreferredLanguage(e.target.value as any)}
-                      className="w-full px-2.5 py-2 rounded-lg border border-slate-200 bg-white text-slate-900 font-semibold"
-                    >
-                      <option value="fr">Français (FR)</option>
-                      <option value="en">English (EN)</option>
+                    <label htmlFor={fid('reg-lang')} className={labelCls}>{tx('Preferred language')}</label>
+                    <select id={fid('reg-lang')} value={newPreferredLanguage} onChange={(e) => setNewPreferredLanguage(e.target.value as typeof newPreferredLanguage)} className={inputCls}>
+                      <option value="fr">Français</option>
+                      <option value="en">English</option>
                       <option value="pidgin">Cameroon Pidgin</option>
                       <option value="fulfulde">Fulfulde</option>
                       <option value="es">Español</option>
                     </select>
                   </div>
                   <div>
-                    <label className="block font-semibold text-slate-700 mb-1">
-                      Known Allergies
-                    </label>
-                    <input
-                      type="text"
-                      placeholder="Penicillin, Sulfa, or None"
-                      value={newAllergies}
-                      onChange={(e) => setNewAllergies(e.target.value)}
-                      className="w-full px-3 py-2 rounded-lg border border-slate-200 bg-white text-slate-900"
-                    />
+                    <label htmlFor={fid('reg-allergies')} className={labelCls}>{tx('Known allergies (comma separated)')}</label>
+                    <input id={fid('reg-allergies')} type="text" value={newAllergies} onChange={(e) => setNewAllergies(e.target.value)} className={inputCls} />
                   </div>
                 </div>
 
                 <div className="flex justify-end pt-1">
-                  <button
-                    type="submit"
-                    className="px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold cursor-pointer"
-                  >
-                    Save to MPI & Select for Intake
-                  </button>
+                  <Button type="submit" busy={regBusy}>{regBusy ? tx('Registering…') : tx('Save and select')}</Button>
                 </div>
               </form>
             )}
 
             {selectedPatient ? (
-              <div className="p-5 bg-teal-50/70 border border-teal-300 rounded-xl flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                <div className="flex items-center gap-3.5">
-                  <div className="h-12 w-12 rounded-xl bg-teal-700 text-white flex items-center justify-center text-base font-bold shrink-0">
-                    {selectedPatient.fullName[0]}
-                  </div>
-                  <div>
-                    <div className="text-base font-bold text-slate-900 flex items-center gap-2">
-                      <span>{selectedPatient.fullName}</span>
-                      <span className="px-2 py-0.5 rounded bg-teal-100 text-teal-800 text-xs font-mono uppercase">
-                        Lang: {(selectedPatient.preferredLanguage || 'fr').toUpperCase()}
-                      </span>
-                    </div>
-                    <div className="text-xs text-slate-600 font-mono mt-0.5">
-                      {selectedPatient.clinicNumber} · INS:{' '}
-                      {selectedPatient.nationalHealthId || 'CM-INS-VERIFIED'} ·{' '}
-                      {selectedPatient.gender} · {selectedPatient.age} yrs ·{' '}
-                      {selectedPatient.village}
-                    </div>
+              <div className="p-4 bg-teal-50/70 border border-teal-300 rounded-xl flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div className="min-w-0">
+                  <div className="text-base font-semibold text-slate-900 break-words">{selectedPatient.fullName}</div>
+                  <div className="text-sm text-slate-600 mt-0.5 break-words">
+                    {[
+                      selectedPatient.clinicNumber,
+                      `${tx('Health ID')}: ${selectedPatient.nationalHealthId || tx('not recorded')}`,
+                      selectedPatient.gender ? tx(selectedPatient.gender === 'female' ? 'Female' : selectedPatient.gender === 'male' ? 'Male' : 'Other') : '',
+                      typeof selectedPatient.age === 'number' ? `${selectedPatient.age} ${tx('yrs')}` : '',
+                      selectedPatient.village,
+                      selectedPatient.preferredLanguage ? `${tx('Language')}: ${selectedPatient.preferredLanguage.toUpperCase()}` : '',
+                    ].filter(Boolean).join(' · ')}
                   </div>
                 </div>
-                <button
-                  onClick={() => setSelectedPatient(null)}
-                  className="px-3.5 py-2 text-xs font-semibold text-teal-700 bg-white border border-teal-200 hover:bg-teal-100/50 rounded-lg transition-colors cursor-pointer self-start sm:self-auto"
-                >
-                  Change Patient
-                </button>
+                <Button tone="plain" size="sm" onClick={() => setSelectedPatient(null)}>{tx('Change patient')}</Button>
               </div>
+            ) : pickerSource.loading ? (
+              <p role="status" className="py-6 text-sm text-slate-600">{tx('Loading…')}</p>
             ) : (
-              <div className="space-y-2.5 max-h-80 overflow-y-auto pr-1">
+              <ul className="space-y-2 max-h-80 overflow-y-auto pr-1">
                 {filteredPatients.map((p) => (
-                  <div
-                    key={p.id}
-                    onClick={() => setSelectedPatient(p)}
-                    className="p-4 bg-white border border-slate-200 rounded-xl hover:border-teal-600 cursor-pointer transition-colors flex items-center justify-between group"
-                  >
-                    <div>
-                      <div className="text-sm font-bold text-slate-900">
-                        {p.fullName}
-                      </div>
-                      <div className="text-xs text-slate-500 font-mono mt-0.5">
-                        {p.clinicNumber} · {p.age}y {p.gender} · {p.village}
-                      </div>
-                    </div>
-                    <ChevronRight className="h-4 w-4 text-slate-400 group-hover:text-teal-600 transition-colors" />
-                  </div>
+                  <li key={p.id}>
+                    <button
+                      type="button"
+                      onClick={() => setSelectedPatient(p)}
+                      className="w-full text-left p-3 bg-white border border-slate-200 rounded-xl hover:border-teal-600 cursor-pointer transition-colors flex items-center justify-between gap-3"
+                    >
+                      <span className="min-w-0">
+                        <span className="block text-sm font-semibold text-slate-900">{p.fullName}</span>
+                        <span className="block text-xs text-slate-500 mt-0.5">{p.clinicNumber} · {p.age} {tx('yrs')} · {p.village}</span>
+                      </span>
+                      <ChevronRight className="h-4 w-4 text-slate-400 shrink-0" aria-hidden="true" />
+                    </button>
+                  </li>
                 ))}
                 {filteredPatients.length === 0 && (
-                  <div className="text-center py-10 text-xs text-slate-500">
-                    No matching patients found in local SQLite directory. Click Register Walk-In Patient above.
-                  </div>
+                  <li className="text-center py-10 text-sm text-slate-600">{tx('No matching patient. Use “Register walk-in patient”.')}</li>
                 )}
-              </div>
+              </ul>
             )}
           </div>
         );
@@ -569,170 +671,42 @@ export const ClinicalIntakeWizard: React.FC<ClinicalIntakeWizardProps> = ({
       case 'vitals':
         return (
           <div className="space-y-5">
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
-              <div className="space-y-4">
-                <label className="block">
-                  <span className="text-xs font-semibold text-slate-700">
-                    Blood Pressure (Systolic / Diastolic mmHg)
-                  </span>
-                  <div className="flex items-center gap-2 mt-1.5">
+            <p className="text-sm text-slate-600">{tx('Empty fields are saved as “not recorded”, never as 0.')}</p>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+              {VITAL_KEYS.map((k) => (
+                <FormField key={k} label={`${tx(VITAL_LABEL_EN[k])} (${VITAL_PLAUSIBILITY[k].unit})`} error={vitalErrors[k]}>
+                  {(p) => (
                     <input
-                      type="number"
-                      placeholder="Systolic"
-                      className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-mono text-slate-900 outline-none focus:border-teal-600"
-                      value={vitals.systolicBp || ''}
-                      onChange={(e) =>
-                        setVitals({ ...vitals, systolicBp: Number(e.target.value) })
-                      }
+                      {...vitalInputAttrs(k)}
+                      {...p}
+                      value={vitalsRaw[k]}
+                      onChange={(e) => setVitalsRaw((prev) => ({ ...prev, [k]: e.target.value }))}
+                      className={`${inputCls} tabular-nums`}
                     />
-                    <span className="text-slate-400 font-bold">/</span>
-                    <input
-                      type="number"
-                      placeholder="Diastolic"
-                      className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-mono text-slate-900 outline-none focus:border-teal-600"
-                      value={vitals.diastolicBp || ''}
-                      onChange={(e) =>
-                        setVitals({
-                          ...vitals,
-                          diastolicBp: Number(e.target.value),
-                        })
-                      }
-                    />
-                  </div>
-                </label>
-
-                <label className="block">
-                  <span className="text-xs font-semibold text-slate-700">
-                    Heart Rate (bpm)
-                  </span>
-                  <input
-                    type="number"
-                    className="w-full mt-1.5 px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-mono text-slate-900 outline-none focus:border-teal-600"
-                    value={vitals.heartRate || ''}
-                    onChange={(e) =>
-                      setVitals({ ...vitals, heartRate: Number(e.target.value) })
-                    }
-                  />
-                </label>
-
-                <div className="grid grid-cols-2 gap-3">
-                  <label className="block">
-                    <span className="text-xs font-semibold text-slate-700">
-                      Weight (kg)
-                    </span>
-                    <input
-                      type="number"
-                      step="0.5"
-                      className="w-full mt-1.5 px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-mono text-slate-900 outline-none focus:border-teal-600"
-                      value={vitals.weightKg || ''}
-                      onChange={(e) =>
-                        setVitals({ ...vitals, weightKg: Number(e.target.value) })
-                      }
-                    />
-                  </label>
-                  <label className="block">
-                    <span className="text-xs font-semibold text-slate-700">
-                      Glucose (mg/dL)
-                    </span>
-                    <input
-                      type="number"
-                      className="w-full mt-1.5 px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-mono text-slate-900 outline-none focus:border-teal-600"
-                      value={vitals.bloodGlucoseMgDl || ''}
-                      onChange={(e) =>
-                        setVitals({
-                          ...vitals,
-                          bloodGlucoseMgDl: Number(e.target.value),
-                        })
-                      }
-                    />
-                  </label>
-                </div>
-              </div>
-
-              <div className="space-y-4">
-                <label className="block">
-                  <span className="text-xs font-semibold text-slate-700">
-                    Temperature (°C)
-                  </span>
-                  <input
-                    type="number"
-                    step="0.1"
-                    className="w-full mt-1.5 px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-mono text-slate-900 outline-none focus:border-teal-600"
-                    value={vitals.temperatureC || ''}
-                    onChange={(e) =>
-                      setVitals({
-                        ...vitals,
-                        temperatureC: Number(e.target.value),
-                      })
-                    }
-                  />
-                </label>
-
-                <label className="block">
-                  <span className="text-xs font-semibold text-slate-700">
-                    Oxygen Saturation SpO2 (%)
-                  </span>
-                  <input
-                    type="number"
-                    className="w-full mt-1.5 px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-mono text-slate-900 outline-none focus:border-teal-600"
-                    value={vitals.spO2Percent || ''}
-                    onChange={(e) =>
-                      setVitals({ ...vitals, spO2Percent: Number(e.target.value) })
-                    }
-                  />
-                </label>
-
-                <label className="block">
-                  <span className="text-xs font-semibold text-slate-700">
-                    Respiratory Rate (breaths/min)
-                  </span>
-                  <input
-                    type="number"
-                    className="w-full mt-1.5 px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-mono text-slate-900 outline-none focus:border-teal-600"
-                    value={vitals.respiratoryRate || ''}
-                    onChange={(e) =>
-                      setVitals({
-                        ...vitals,
-                        respiratoryRate: Number(e.target.value),
-                      })
-                    }
-                  />
-                </label>
-              </div>
+                  )}
+                </FormField>
+              ))}
             </div>
 
-            {/* Live MEWS / ETAT Algorithmic Triage Banner */}
-            <div
-              className={`p-4 rounded-xl border ${triageScore.bgClass} ${triageScore.borderClass} space-y-2`}
-            >
-              <div className="flex items-center justify-between">
-                <span
-                  className={`text-xs font-black uppercase tracking-wider ${triageScore.colorClass}`}
-                >
-                  MEWS / ETAT Automated Score: {triageScore.score}/10 ·{' '}
-                  {triageScore.label}
+            <div className={`p-4 rounded-xl border ${triageScore.bgClass} ${triageScore.borderClass} space-y-2`}>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className={`text-sm font-semibold ${triageScore.colorClass}`}>
+                  {tx('Priority score (clinic triage rules)')}: {triageScore.score} · {triageScore.label}
                 </span>
-                <span className="text-xs font-mono font-bold uppercase px-2 py-0.5 rounded bg-white/80 text-slate-800">
-                  Acuity: {triageScore.acuity}
+                <span className="text-xs font-semibold px-2 py-0.5 rounded bg-white/80 text-slate-800">
+                  {tx('Acuity')}: {acuityText(triageScore.acuity)}
                 </span>
               </div>
-              <p className="text-xs text-slate-700">
-                {triageScore.rationale}
-              </p>
+              <p className="text-sm text-slate-700">{triageScore.rationale}</p>
               {cdsAlerts.length > 0 && (
-                <div className="pt-2 border-t border-current/15 space-y-1.5">
+                <ul className="pt-2 border-t border-current/15 space-y-1.5">
                   {cdsAlerts.map((alert) => (
-                    <div
-                      key={alert.id}
-                      className="flex items-start gap-2 text-xs text-rose-700 font-semibold"
-                    >
-                      <ShieldAlert className="w-4 h-4 shrink-0 mt-0.5" />
-                      <div>
-                        <strong>{alert.title}:</strong> {alert.recommendation}
-                      </div>
-                    </div>
+                    <li key={alert.id} className="flex items-start gap-2 text-sm text-rose-800 font-medium">
+                      <ShieldAlert className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
+                      <span><strong>{alert.title}:</strong> {alert.recommendation}</span>
+                    </li>
                   ))}
-                </div>
+                </ul>
               )}
             </div>
           </div>
@@ -741,390 +715,269 @@ export const ClinicalIntakeWizard: React.FC<ClinicalIntakeWizardProps> = ({
       case 'assessment':
         return (
           <div className="space-y-5">
-            <label className="block">
-              <span className="text-xs font-semibold text-slate-700">
-                Chief Complaint
-              </span>
+            <div>
+              <label htmlFor={fid('complaint')} className={labelCls}>{tx('Chief complaint')} <span aria-hidden="true">*</span></label>
               <textarea
+                id={fid('complaint')}
                 rows={2}
-                className="w-full mt-1.5 px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-900 outline-none focus:border-teal-600"
-                placeholder="Primary reason for clinical presentation..."
+                required
+                className={areaCls}
+                placeholder={tx('Primary reason for clinical presentation...')}
                 value={assessment.chiefComplaint}
-                onChange={(e) =>
-                  setAssessment({
-                    ...assessment,
-                    chiefComplaint: e.target.value,
-                  })
-                }
+                onChange={(e) => setAssessment({ ...assessment, chiefComplaint: e.target.value })}
               />
-            </label>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <label className="block">
-                <span className="text-xs font-semibold text-slate-700">
-                  Triage Acuity Level (Auto-Synced from MEWS)
-                </span>
-                <select
-                  className="w-full mt-1.5 px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-semibold text-slate-900 outline-none focus:border-teal-600"
-                  value={assessment.acuity}
-                  onChange={(e) =>
-                    setAssessment({
-                      ...assessment,
-                      acuity: e.target.value as TriageAcuity,
-                    })
-                  }
-                >
-                  <option value="routine">Routine</option>
-                  <option value="urgent">Urgent</option>
-                  <option value="emergency">Emergency</option>
-                </select>
-              </label>
-
-              <label className="block">
-                <span className="text-xs font-semibold text-slate-700">
-                  Pain Score ({assessment.painScore} / 10)
-                </span>
-                <input
-                  type="range"
-                  min="0"
-                  max="10"
-                  className="w-full mt-3 accent-teal-600"
-                  value={assessment.painScore}
-                  onChange={(e) =>
-                    setAssessment({
-                      ...assessment,
-                      painScore: Number(e.target.value),
-                    })
-                  }
-                />
-                <div className="flex justify-between text-xs text-slate-500 font-semibold mt-1">
-                  <span>0 (None)</span>
-                  <span>5 (Moderate)</span>
-                  <span>10 (Severe)</span>
-                </div>
-              </label>
             </div>
 
-            <label className="block">
-              <span className="text-xs font-semibold text-slate-700">
-                Physical Examination Notes
-              </span>
-              <textarea
-                rows={4}
-                className="w-full mt-1.5 px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-900 outline-none focus:border-teal-600"
-                placeholder="Structured clinical exam findings..."
-                value={assessment.examinationNotes}
-                onChange={(e) =>
-                  setAssessment({
-                    ...assessment,
-                    examinationNotes: e.target.value,
-                  })
-                }
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div className="grid grid-cols-2 gap-2">
+                <div>
+                  <label htmlFor={fid('duration')} className={labelCls}>{tx('Symptom duration')} <span aria-hidden="true">*</span></label>
+                  <input id={fid('duration')} type="number" inputMode="numeric" min="1" step="1" required value={durationValue}
+                    onChange={(e) => setDurationValue(e.target.value)} className={`${inputCls} tabular-nums`} />
+                </div>
+                <div>
+                  <label htmlFor={fid('duration-unit')} className={labelCls}>{tx('Duration unit')}</label>
+                  <select id={fid('duration-unit')} value={durationUnit} onChange={(e) => setDurationUnit(e.target.value as DurationUnit)} className={inputCls}>
+                    {(['hours', 'days', 'weeks', 'months'] as const).map((u) => <option key={u} value={u}>{tx(u)}</option>)}
+                  </select>
+                </div>
+              </div>
+
+              <div>
+                <label htmlFor={fid('acuity')} className={labelCls}>{tx('Acuity (pre-set from the vitals, can be changed)')}</label>
+                <select
+                  id={fid('acuity')}
+                  className={inputCls}
+                  value={assessment.acuity}
+                  onChange={(e) => setAssessment({ ...assessment, acuity: e.target.value as TriageAcuity })}
+                >
+                  <option value="routine">{tx('Routine')}</option>
+                  <option value="urgent">{tx('Urgent')}</option>
+                  <option value="emergency">{tx('Emergency')}</option>
+                </select>
+              </div>
+            </div>
+
+            <div>
+              <label htmlFor={fid('pain')} className={labelCls}>{tx('Pain score')} (0–10): {assessment.painScore}</label>
+              <input
+                id={fid('pain')}
+                type="range"
+                min="0"
+                max="10"
+                className="w-full h-10 accent-teal-700"
+                value={assessment.painScore}
+                onChange={(e) => setAssessment({ ...assessment, painScore: Number(e.target.value) })}
               />
-            </label>
+            </div>
+
+            <div>
+              <label htmlFor={fid('exam')} className={labelCls}>{tx('Physical examination notes')} <span aria-hidden="true">*</span></label>
+              <textarea
+                id={fid('exam')}
+                rows={4}
+                required
+                className={areaCls}
+                placeholder={tx('Structured clinical exam findings...')}
+                value={assessment.examinationNotes}
+                onChange={(e) => setAssessment({ ...assessment, examinationNotes: e.target.value })}
+              />
+            </div>
           </div>
         );
 
       case 'diagnosis':
         return (
           <div className="space-y-5">
-            {/* Quick-Select Cameroon MINSANTE ICD-10 Presets */}
             <div className="space-y-2">
-              <span className="text-xs font-bold uppercase tracking-wider text-slate-500 flex items-center gap-1.5">
-                <Sparkles className="w-3.5 h-3.5 text-teal-600" />
-                Quick-Fill MINSANTE Standard ICD-10 Protocol:
+              <span className="text-sm font-medium text-slate-700 flex items-center gap-1.5">
+                <Sparkles className="w-4 h-4 text-teal-700" aria-hidden="true" />
+                {tx('ICD-10 quick fill')}
               </span>
               <div className="flex flex-wrap gap-1.5">
                 {ICD10_QUICK_PRESETS.map((preset) => (
                   <button
                     key={preset.code}
                     type="button"
-                    onClick={() =>
-                      setDiagnosis({
-                        ...diagnosis,
-                        primary: preset.code,
-                        plan: preset.plan,
-                      })
-                    }
-                    className="px-2.5 py-1 rounded-lg border border-slate-200 bg-slate-50 hover:border-teal-600 text-xs font-semibold text-slate-700 cursor-pointer"
+                    onClick={() => setDiagnosis({ ...diagnosis, primary: preset.code, plan: preset.plan })}
+                    className="min-h-9 px-2.5 py-1 rounded-lg border border-slate-200 bg-slate-50 hover:border-teal-600 text-xs font-medium text-slate-700 cursor-pointer"
                   >
-                    {preset.code.split('—')[0].trim()} ·{' '}
-                    {preset.code.split('—')[1]?.slice(0, 24)}...
+                    {preset.code.split('—')[0].trim()} · {preset.code.split('—')[1]?.trim().slice(0, 24)}…
                   </button>
                 ))}
               </div>
             </div>
 
-            <label className="block">
-              <span className="text-xs font-semibold text-slate-700">
-                Primary Diagnosis (ICD-10 / Clinical Impression)
-              </span>
+            <div>
+              <label htmlFor={fid('dx')} className={labelCls}>{tx('Primary diagnosis (ICD-10 / clinical impression)')} <span aria-hidden="true">*</span></label>
               <input
+                id={fid('dx')}
                 type="text"
-                className="w-full mt-1.5 px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-900 outline-none focus:border-teal-600"
-                placeholder="e.g., B50.9 Plasmodium falciparum malaria, unspecified"
+                required
+                className={inputCls}
+                placeholder={tx('e.g., B50.9 Plasmodium falciparum malaria, unspecified')}
                 value={diagnosis.primary}
-                onChange={(e) =>
-                  setDiagnosis({ ...diagnosis, primary: e.target.value })
-                }
+                onChange={(e) => setDiagnosis({ ...diagnosis, primary: e.target.value })}
               />
-            </label>
+            </div>
 
-            <label className="block">
-              <span className="text-xs font-semibold text-slate-700">
-                Plan of Care & Clinical Orders
-              </span>
+            <div>
+              <label htmlFor={fid('plan')} className={labelCls}>{tx('Plan of care and orders')}</label>
               <textarea
+                id={fid('plan')}
                 rows={4}
-                className="w-full mt-1.5 px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-900 outline-none focus:border-teal-600"
-                placeholder="Medications, laboratory investigations, or follow-up instructions..."
+                className={areaCls}
+                placeholder={tx('Medications, investigations or follow-up instructions...')}
                 value={diagnosis.plan}
-                onChange={(e) =>
-                  setDiagnosis({ ...diagnosis, plan: e.target.value })
-                }
+                onChange={(e) => setDiagnosis({ ...diagnosis, plan: e.target.value })}
               />
-            </label>
+            </div>
 
-            {/* Fast-Track Inpatient Ward (IPD) Admission Option */}
             <div className="p-4 rounded-xl border border-slate-200 bg-slate-50/70 space-y-3">
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-2">
-                  <Building2 className="w-4 h-4 text-teal-600" />
-                  <span className="text-xs font-bold text-slate-900">
-                    Fast-Track Inpatient Ward (IPD) Bed Admission
-                  </span>
-                </div>
-                <input
-                  type="checkbox"
-                  checked={admitToIpd}
-                  onChange={(e) => setAdmitToIpd(e.target.checked)}
-                  className="w-4 h-4 accent-teal-600 rounded cursor-pointer"
-                />
-              </div>
-              {admitToIpd && (
+              <label htmlFor={fid('admit')} className="flex items-center justify-between gap-3 cursor-pointer">
+                <span className="flex items-center gap-2 text-sm font-semibold text-slate-900">
+                  <Building2 className="w-4 h-4 text-teal-700" aria-hidden="true" />
+                  {tx('Admit to a ward bed')}
+                </span>
+                <input id={fid('admit')} type="checkbox" checked={admitToIpd} onChange={(e) => setAdmitToIpd(e.target.checked)} className="w-5 h-5 accent-teal-700 cursor-pointer" />
+              </label>
+              {admitToIpd && (availableBeds.length === 0 ? (
+                <p className="text-sm text-slate-600">{tx('No bed is available.')}</p>
+              ) : (
                 <div>
-                  <label className="block text-xs font-semibold text-slate-600 mb-1">
-                    Select Available Hospital Ward Bed ({availableBeds.length}{' '}
-                    Available):
-                  </label>
-                  <select
-                    value={selectedBedId}
-                    onChange={(e) => setSelectedBedId(e.target.value)}
-                    className="w-full px-3 py-2 rounded-lg border border-slate-200 bg-white text-xs font-semibold text-slate-900"
-                  >
+                  <label htmlFor={fid('bed')} className={labelCls}>{tx('Available bed')} ({availableBeds.length} {tx('available')})</label>
+                  <select id={fid('bed')} value={bedId} onChange={(e) => setSelectedBedId(e.target.value)} className={inputCls}>
                     {availableBeds.map((bed) => {
                       const ward = wards.find((w) => w.id === bed.wardId);
-                      return (
-                        <option key={bed.id} value={bed.id}>
-                          {bed.label} — {ward?.name || bed.wardId} (
-                          {ward?.category.toUpperCase()})
-                        </option>
-                      );
+                      return <option key={bed.id} value={bed.id}>{bed.label} — {ward?.name || bed.wardId}</option>;
                     })}
                   </select>
                 </div>
-              )}
+              ))}
             </div>
           </div>
         );
 
-      case 'summary':
+      case 'summary': {
+        const bed = availableBeds.find((b) => b.id === bedId);
         return (
           <div className="space-y-6">
             {savedSuccess ? (
-              <div className="p-6 bg-emerald-50 border border-emerald-200 rounded-2xl flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                <div className="flex items-start gap-3.5">
-                  <CheckCircle className="h-6 w-6 text-emerald-600 shrink-0 mt-0.5" />
+              <div role="status" className="p-5 bg-emerald-50 border border-emerald-200 rounded-2xl flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div className="flex items-start gap-3">
+                  <CheckCircle className="h-6 w-6 text-emerald-700 shrink-0 mt-0.5" aria-hidden="true" />
                   <div>
-                    <h3 className="text-sm font-bold text-emerald-950">
-                      Clinical Intake Saved to Offline SQLite Engine
-                    </h3>
-                    <p className="text-xs text-emerald-800 mt-1">
-                      {committedSummaryNote}
-                    </p>
+                    <h3 className="text-sm font-semibold text-emerald-950">{tx('Intake saved')}</h3>
+                    <p className="text-sm text-emerald-900 mt-1">{committedSummaryNote}</p>
                   </div>
                 </div>
-                <button
-                  onClick={handleReset}
-                  className="px-4 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-semibold flex items-center gap-1.5 shrink-0 cursor-pointer"
-                >
-                  <RotateCcw className="w-3.5 h-3.5" />
-                  <span>New Intake</span>
-                </button>
+                <Button onClick={handleReset}>
+                  <RotateCcw className="w-4 h-4" aria-hidden="true" />
+                  <span>{tx('New intake')}</span>
+                </Button>
               </div>
             ) : (
-              <div className="p-5 bg-slate-50 border border-slate-200 rounded-xl flex items-start gap-3.5">
-                <CheckCircle className="h-5 w-5 text-teal-600 mt-0.5 shrink-0" />
+              <div className="p-4 bg-slate-50 border border-slate-200 rounded-xl flex items-start gap-3">
+                <CheckCircle className="h-5 w-5 text-teal-700 mt-0.5 shrink-0" aria-hidden="true" />
                 <div>
-                  <h3 className="text-sm font-bold text-slate-900">
-                    Intake Ready for Finalization
-                  </h3>
-                  <p className="text-xs text-slate-600 mt-0.5">
-                    Verify the clinical summary below and click Commit Encounter to persist to the local SQLite database.
-                  </p>
+                  <h3 className="text-sm font-semibold text-slate-900">{tx('Ready to commit')}</h3>
+                  <p className="text-sm text-slate-600 mt-0.5">{tx('Check the summary below, then commit.')}</p>
                 </div>
               </div>
             )}
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 p-5 rounded-xl border border-slate-200 bg-white">
-              <div className="space-y-3">
-                <div>
-                  <div className="text-xs text-slate-400 font-semibold uppercase tracking-wider">
-                    Patient & National Health ID
-                  </div>
-                  <div className="text-sm font-bold text-slate-900 mt-0.5">
-                    {selectedPatient?.fullName} ({selectedPatient?.clinicNumber})
-                  </div>
-                  <div className="text-xs font-mono text-teal-700">
-                    INS: {selectedPatient?.nationalHealthId || 'CM-INS-VERIFIED'}
-                  </div>
-                </div>
-                <div>
-                  <div className="text-xs text-slate-400 font-semibold uppercase tracking-wider">
-                    Recorded Vitals & MEWS Score
-                  </div>
-                  <div className="text-xs font-mono text-slate-700 mt-0.5">
-                    BP {vitals.systolicBp}/{vitals.diastolicBp} mmHg · HR{' '}
-                    {vitals.heartRate} bpm · Temp {vitals.temperatureC}°C · SpO2{' '}
-                    {vitals.spO2Percent}% (MEWS: {triageScore.score}/10)
-                  </div>
-                </div>
+            <dl className="grid grid-cols-1 sm:grid-cols-2 gap-5 p-5 rounded-xl border border-slate-200 bg-white text-sm">
+              <div>
+                <dt className="text-xs font-medium text-slate-500">{tx('Patient')}</dt>
+                <dd className="font-semibold text-slate-900 mt-0.5">{selectedPatient?.fullName} ({selectedPatient?.clinicNumber})</dd>
+                <dd className="text-xs text-slate-600">{tx('Health ID')}: {selectedPatient?.nationalHealthId || tx('not recorded')}</dd>
               </div>
-
-              <div className="space-y-3">
-                <div>
-                  <div className="text-xs text-slate-400 font-semibold uppercase tracking-wider">
-                    Primary Diagnosis
-                  </div>
-                  <div className="text-sm font-bold text-slate-900 mt-0.5">
-                    {diagnosis.primary || 'General clinical evaluation'}
-                  </div>
-                </div>
-                <div>
-                  <div className="text-xs text-slate-400 font-semibold uppercase tracking-wider">
-                    Disposition & Triage Acuity
-                  </div>
-                  <div className="text-xs font-bold uppercase text-teal-700 mt-0.5">
-                    {assessment.acuity.toUpperCase()}
-                    {admitToIpd ? ` · IPD ADMISSION (${selectedBedId})` : ' · OUTPATIENT'}
-                  </div>
-                </div>
+              <div>
+                <dt className="text-xs font-medium text-slate-500">{tx('Recorded vitals')}</dt>
+                <dd className="text-slate-700 mt-0.5">{recordedVitals.length ? recordedVitals.join(' · ') : tx('none recorded')}</dd>
+                <dd className="text-xs text-slate-600">{tx('Priority score (clinic triage rules)')}: {triageScore.score}</dd>
               </div>
-            </div>
+              <div>
+                <dt className="text-xs font-medium text-slate-500">{tx('Primary diagnosis')}</dt>
+                <dd className="font-semibold text-slate-900 mt-0.5">{diagnosis.primary.trim() || '—'}</dd>
+              </div>
+              <div>
+                <dt className="text-xs font-medium text-slate-500">{tx('Disposition and acuity')}</dt>
+                <dd className="font-semibold text-teal-800 mt-0.5">
+                  {acuityText(assessment.acuity)} · {admitToIpd && bed ? `${tx('ward admission')} (${bed.label})` : tx('outpatient')}
+                </dd>
+              </div>
+            </dl>
           </div>
         );
+      }
     }
   };
 
   return (
-    <div className="max-w-4xl mx-auto px-4 sm:px-6 py-6">
-      {apiError && <div role="alert" className="mb-3 p-3 rounded-xl bg-rose-50 border border-rose-200 text-xs text-rose-900">{apiError}</div>}
+    <div className="max-w-4xl mx-auto px-4 sm:px-6 py-6" lang={fr ? 'fr' : 'en'}>
+      {formError && <div role="alert" className="mb-3 p-3 rounded-xl bg-rose-50 border border-rose-200 text-sm text-rose-900 break-words">{formError}</div>}
       <div className="bg-white rounded-2xl shadow-xs border border-slate-200 overflow-hidden">
-        {/* Header */}
-        <div className="px-6 py-6 bg-slate-50/70 border-b border-slate-200">
-          <div className="flex items-center justify-between gap-4 mb-6">
+        <div className="px-4 sm:px-6 py-5 bg-slate-50/70 border-b border-slate-200">
+          <div className="flex items-center justify-between gap-4 mb-5">
             <div>
-              <h1 className="text-xl font-bold text-slate-900">
-                5-Step Clinical Intake & Fast-Track Admission Wizard
-              </h1>
-              <p className="text-slate-500 text-xs mt-0.5">
-                Walk-in MPI registration, MEWS/ETAT vital signs, CDS sepsis screening, ICD-10 diagnosis & IPD bed assignment
-              </p>
+              <h1 className="text-xl font-semibold text-slate-900">{tx('Clinical intake')}</h1>
+              <p className="text-slate-600 text-sm mt-0.5">{tx('Patient, vital signs, assessment, diagnosis and optional ward admission.')}</p>
             </div>
-            <div className="h-10 w-10 bg-teal-700 rounded-xl flex items-center justify-center text-white shrink-0">
+            <div className="h-10 w-10 bg-teal-700 rounded-xl flex items-center justify-center text-white shrink-0" aria-hidden="true">
               <Clipboard className="h-5 w-5" />
             </div>
           </div>
 
-          {/* Responsive Stepper */}
-          <div className="grid grid-cols-5 gap-2">
+          <ol className="grid grid-cols-5 gap-1.5 sm:gap-2">
             {steps.map((step, idx) => {
               const Icon = step.icon;
               const isActive = currentStep === step.key;
-              const isPast =
-                steps.findIndex((s) => s.key === currentStep) > idx;
-
+              const isPast = steps.findIndex((s) => s.key === currentStep) > idx;
               return (
-                <button
-                  key={step.key}
-                  type="button"
-                  onClick={() => {
-                    if (selectedPatient || step.key === 'patient') {
-                      setCurrentStep(step.key);
-                    }
-                  }}
-                  className={`flex flex-col sm:flex-row items-center justify-center gap-1.5 py-2 px-2 rounded-xl border text-xs font-semibold transition-colors cursor-pointer ${
-                    isActive
-                      ? 'bg-teal-700 border-teal-700 text-white'
-                      : isPast
-                        ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
-                        : 'bg-white border-slate-200 text-slate-500'
-                  }`}
-                >
-                  {isPast ? (
-                    <CheckCircle className="h-4 w-4 shrink-0" />
-                  ) : (
-                    <Icon className="h-4 w-4 shrink-0" />
-                  )}
-                  <span className="text-xs truncate">{step.label}</span>
-                </button>
+                <li key={step.key} className="min-w-0">
+                  <button
+                    type="button"
+                    aria-current={isActive ? 'step' : undefined}
+                    aria-label={step.label}
+                    disabled={!selectedPatient && step.key !== 'patient'}
+                    onClick={() => goTo(step.key)}
+                    className={`w-full min-h-11 flex flex-col sm:flex-row items-center justify-center gap-1.5 py-2 px-1.5 rounded-xl border text-xs font-semibold transition-colors cursor-pointer disabled:cursor-not-allowed ${
+                      isActive
+                        ? 'bg-teal-700 border-teal-700 text-white'
+                        : isPast
+                          ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
+                          : 'bg-white border-slate-200 text-slate-600'
+                    }`}
+                  >
+                    {isPast ? <CheckCircle className="h-4 w-4 shrink-0" aria-hidden="true" /> : <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />}
+                    <span className="hidden sm:inline truncate">{step.label}</span>
+                  </button>
+                </li>
               );
             })}
-          </div>
+          </ol>
         </div>
 
-        {/* Step Content */}
-        <div className="p-6 min-h-[340px]">{renderStep()}</div>
+        <div className="p-4 sm:p-6 min-h-[340px]">{renderStep()}</div>
 
-        {/* Footer */}
-        <div className="px-6 py-4 bg-slate-50/70 border-t border-slate-200 flex items-center justify-between">
-          <button
-            disabled={currentStep === 'patient'}
-            onClick={handleBack}
-            className="flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-semibold text-slate-700 hover:bg-slate-200/70 disabled:opacity-0 transition-colors cursor-pointer"
-          >
-            <ChevronLeft className="h-4 w-4" /> Back
-          </button>
+        <div className="px-4 sm:px-6 py-4 bg-slate-50/70 border-t border-slate-200 flex flex-wrap items-center justify-between gap-3">
+          <Button tone="plain" onClick={handleBack} className={currentStep === 'patient' ? 'invisible' : undefined}>
+            <ChevronLeft className="h-4 w-4" aria-hidden="true" /> {tx('Back')}
+          </Button>
 
           {currentStep === 'summary' ? (
             !savedSuccess && (
-              <>
-              {apiMode && (
-                <span className="flex items-center gap-1 text-xs">
-                  <input aria-label="Symptom duration" inputMode="numeric" value={apiDurationValue} onChange={(e) => setApiDurationValue(e.target.value)} placeholder="Duration" className="w-20 px-2 py-1 border rounded" />
-                  <select aria-label="Duration unit" value={apiDurationUnit} onChange={(e) => setApiDurationUnit(e.target.value as typeof apiDurationUnit)} className="px-2 py-1 border rounded">
-                    <option value="hours">hours</option><option value="days">days</option><option value="weeks">weeks</option><option value="months">months</option>
-                  </select>
-                </span>
-              )}
-              <button
-                disabled={apiBusy}
-                onClick={handleSave}
-                className="flex items-center gap-2 px-6 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold transition-colors cursor-pointer"
-              >
-                <Save className="h-4 w-4" /> Commit Encounter & Triage
-              </button>
-              </>
+              <Button busy={apiBusy} onClick={handleSave}>
+                <Save className="h-4 w-4" aria-hidden="true" /> {tx('Commit Encounter & Triage')}
+              </Button>
             )
           ) : (
-            <button
-              disabled={currentStep === 'patient' && !selectedPatient}
-              onClick={handleNext}
-              className="flex items-center gap-1.5 px-6 py-2.5 bg-teal-700 hover:bg-teal-800 text-white rounded-xl text-xs font-bold disabled:opacity-50 transition-colors cursor-pointer"
-            >
-              Continue <ChevronRight className="h-4 w-4" />
-            </button>
+            <Button disabled={currentStep === 'patient' && !selectedPatient} onClick={handleNext}>
+              {tx('Continue')} <ChevronRight className="h-4 w-4" aria-hidden="true" />
+            </Button>
           )}
         </div>
-      </div>
-
-      <div className="mt-5 flex items-center justify-center gap-3 text-xs text-slate-500">
-        <span className="flex items-center gap-1.5">
-          <AlertCircle className="h-3.5 w-3.5 text-teal-600" />
-          Regulatory Compliance Mode
-        </span>
-        <span>·</span>
-        <span className="font-mono">MINSANTE SIG-P v2.0 · MEWS/ETAT Enabled</span>
       </div>
     </div>
   );

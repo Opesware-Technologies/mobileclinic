@@ -25,7 +25,7 @@ export interface Invoice {
   issuedAt: string; dueAt?: string | null; facilityName?: string | null; lines: InvoiceLine[]; payments: Payment[];
 }
 export interface PortalDocument { id: string; title: string; kind?: string | null; issuedAt: string; issuedBy?: string | null; facilityName?: string | null; verificationCode: string }
-export interface Message { id: string; subject: string; from: string; sentAt: string; body: string; read: boolean; outgoing?: boolean; inReplyTo?: string | null }
+export interface Message { id: string; subject: string; from: string; sentAt: string; body: string; read: boolean; outgoing?: boolean; inReplyTo?: string | null; items?: { position: number; label: string }[] }
 export interface Contact { phone?: string | null; village?: string | null; region?: string | null; emergencyContact?: string | null; preferredLanguage?: string | null; version?: number }
 /** Adapter names as registered on the server (PaymentProvider.name()). */
 export type MoMoProvider = 'MTN MoMo' | 'Orange Money';

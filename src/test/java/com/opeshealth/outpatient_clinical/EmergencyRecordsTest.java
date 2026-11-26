@@ -18,6 +18,7 @@ import com.opeshealth.platform.application.records.ClinicalRecordException;
 import com.opeshealth.platform.application.records.ClinicalRecordException.Kind;
 import com.opeshealth.platform.application.records.ClinicalRecordService;
 import com.opeshealth.platform.application.records.ClinicalRecordService.CreateInput;
+import com.opeshealth.platform.application.records.ClinicalRecord;
 import com.opeshealth.platform.application.records.ClinicalRecordService.TransitionInput;
 import java.time.Instant;
 import java.util.ArrayList;
@@ -118,5 +119,20 @@ class EmergencyRecordsTest {
         as("ten_ed5", "clinician", "*");
         mvc.perform(get(base)).andExpect(status().isNotFound());
         mvc.perform(jsonPost("/api/v1/outpatient-clinical/emergency/form-records", "{}", "x")).andExpect(status().isNotFound());
+    }
+
+    /** Nurse audit: the triage nurse reads the ED tracking board (list and one visit) but never opens or moves a visit, and the ED forms stay closed to it. */
+    @Test
+    void aTriageNurseReadsTheEdBoardButCannotOpenOrMoveAVisit() {
+        var c = ctx("ten_ed6", "clinician", "f1");
+        var nurse = ctx("ten_ed6", "triage_nurse", "f1");
+        var p = db.patient("ten_ed6", "f1", "Synthetic ED Patient");
+        var v = visits.create(c, new CreateInput("emergency_visit", p.id(), null, null, null, null, null), "nv1");
+        assertThat(visits.list(nurse, null, null, null, null, 10).items()).extracting(ClinicalRecord::id).containsExactly(v.id());
+        assertThat(visits.get(nurse, v.id()).status()).isEqualTo("arrival");
+        assertThat(kind(() -> visits.create(nurse, new CreateInput("emergency_visit", p.id(), null, null, null, null, null), "nv2"))).isEqualTo(Kind.FORBIDDEN);
+        assertThat(kind(() -> visits.transition(nurse, v.id(), v.version(), new TransitionInput("triage", null, null)))).isEqualTo(Kind.FORBIDDEN);
+        assertThat(kind(() -> forms.list(nurse, null, null, null, null, 10))).isEqualTo(Kind.FORBIDDEN);
+        assertThat(visits.get(c, v.id()).status()).isEqualTo("arrival");
     }
 }

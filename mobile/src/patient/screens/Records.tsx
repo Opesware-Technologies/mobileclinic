@@ -1,9 +1,10 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
+import { featureOn, type Feature } from '../../api/capabilities';
 import { router, useLocalSearchParams } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
 import { useEffect, useState } from 'react';
 import { Share, useWindowDimensions, View } from 'react-native';
-import { Badge, Button, Card, KeyValue, ProblemView, Row, Screen, Section, Segmented, Skeleton, T, useWide } from '../../ui/components';
+import { Badge, Button, Card, KeyValue, NotAvailable, ProblemView, Row, Screen, Section, Segmented, Skeleton, T, useWide } from '../../ui/components';
 import { colors, space } from '../../ui/theme';
 import { date, flagOf, rangeText, verifyLink } from '../format';
 import { useDocuments, useImaging, useItem, useMarkSeen, usePrescriptions, useResults } from '../hooks';
@@ -17,11 +18,17 @@ export const abnormal = (r: LabResult) => r.observations.filter((o) => flagOf(o)
 export function RecordsScreen() {
   const { t } = usePT();
   const params = useLocalSearchParams<{ tab?: Tab }>();
-  const [tab, setTab] = useState<Tab>(params.tab ?? 'results');
+  // only the record kinds the clinic has switched on (results: diagnostics, prescriptions: orders_medication, documents: governance)
+  const all: { value: Tab; label: string; f: Feature }[] = [
+    { value: 'results', label: t('results'), f: 'portalResults' }, { value: 'prescriptions', label: t('prescriptions'), f: 'portalPrescriptions' }, { value: 'documents', label: t('documents'), f: 'portalDocuments' },
+  ];
+  const options = all.filter((o) => featureOn(o.f));
+  const [chosen, setTab] = useState<Tab>(params.tab ?? 'results');
+  const tab = options.some((o) => o.value === chosen) ? chosen : options[0]?.value;
+  if (!tab) return <Screen title={t('records')}><NotAvailable /></Screen>;
   return (
     <Screen title={t('records')}>
-      <Segmented label={t('records')} value={tab} onChange={setTab}
-        options={[{ value: 'results', label: t('results') }, { value: 'prescriptions', label: t('prescriptions') }, { value: 'documents', label: t('documents') }]} />
+      {options.length > 1 ? <Segmented label={t('records')} value={tab} onChange={setTab} options={options.map(({ value, label }) => ({ value, label }))} /> : null}
       {tab === 'results' ? <ResultsList /> : tab === 'prescriptions' ? <PrescriptionsList /> : <DocumentsList />}
     </Screen>
   );

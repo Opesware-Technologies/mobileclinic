@@ -48,6 +48,9 @@ export const paths = {
   precautions: (patientId: string) => `/api/v1/patient-access/patients/${e(patientId)}/precautions`,
   precautionEnd: (patientId: string, id: string) => `/api/v1/patient-access/patients/${e(patientId)}/precautions/${e(id)}/end`,
   wristband: (code: string) => `/api/v1/patient-access/wristbands/${e(code)}`,
+  healthIdTags: '/api/v1/patient-access/health-id-tags',
+  healthIdTagResolve: '/api/v1/patient-access/health-id-tags/resolve',
+  healthIdTagRevocation: (id: string) => `/api/v1/patient-access/health-id-tags/${e(id)}/revocation`,
   resultAcks: (labOrderId: string) => `/api/v1/outpatient-clinical/lab-results/${e(labOrderId)}/acknowledgements`,
   resultLoop: (labOrderId: string) => `/api/v1/outpatient-clinical/lab-results/${e(labOrderId)}/loop`,
   labSpecimen: (id: string) => `/api/v1/diagnostics/lab-orders/${e(id)}/specimen`,
@@ -56,12 +59,31 @@ export const paths = {
   pushDevice: (deviceId: string) => `/api/v1/platform/push-devices/${e(deviceId)}`,
   myNotifications: '/api/v1/platform/my-notifications',
   myNotificationRead: (id: string) => `/api/v1/platform/my-notifications/${e(id)}/read`,
+  // emergency codes (flag api.hospital_operations; 404 while off)
+  emergencyCodes: '/api/v1/hospital-operations/emergency-codes',
+  emergencyRaise: (codeId: string) => `/api/v1/hospital-operations/emergency-codes/${e(codeId)}/broadcasts`,
+  emergencyActive: '/api/v1/hospital-operations/emergency-codes/broadcasts/active',
+  emergencyAck: (broadcastId: string) => `/api/v1/hospital-operations/emergency-codes/broadcasts/${e(broadcastId)}/acknowledgements`,
 } as const;
 
 /** DTOs of the mobile practitioner backend (controllers on feat/mobile-backend-gaps). */
 export type TileStatus = 'ok' | 'not_configured' | 'not_available';
-export interface DashboardTile { key: string; role: string; count: number | null; status: TileStatus; note: string | null }
-export interface PractitionerDashboard { generatedAt: string; facilityId: string | null; roles: string[]; emarWindowMinutes: number | null; tiles: DashboardTile[] }
+export type AlertSeverity = 'emergency' | 'urgent' | 'important' | 'routine';
+/** `order` (clinical sort, lower first) and `severity` are sent by feat/alerting; optional so an older server still works. */
+export interface DashboardTile { key: string; role: string; count: number | null; status: TileStatus; note: string | null; order?: number; severity?: AlertSeverity }
+/** PractitionerAlert (feat/alerting): a pointer only, never patient details. */
+export interface PractitionerAlert { kind: 'emergency_code' | 'critical_result_unacknowledged' | 'news2_escalation' | string; severity: AlertSeverity; refType: string; refId: string; facilityId?: string | null; at?: string | null }
+export interface PractitionerDashboard { generatedAt: string; facilityId: string | null; roles: string[]; emarWindowMinutes: number | null; tiles: DashboardTile[]; alerts?: PractitionerAlert[] }
+/** Tenant emergency-code catalogue entry (nothing seeded; meanings are set per facility). */
+export interface EmergencyCode {
+  id: string; code: string; labelEn: string; labelFr: string; colourToken: string; severity: AlertSeverity; audienceRoles: string[]; triggerRoles: string[];
+  responseEn?: string | null; responseFr?: string | null; enabled: boolean; version: number;
+}
+export interface EmergencyBroadcast {
+  id: string; codeId: string; code: string; labelEn: string; labelFr: string; colourToken: string; severity: AlertSeverity; responseEn?: string | null; responseFr?: string | null;
+  facilityId: string; locationText: string; raisedBy: string; raisedAt: string; recipients: number; status: 'active' | 'ended';
+  endedBy?: string | null; endedAt?: string | null; acknowledgements: number; acknowledgedByMe: boolean; version: number;
+}
 export interface Banner {
   patientId: string; facilityId: string; fullName: string; ageYears: number; sex: string; mrn: string; nationalHealthId: string | null;
   /** C-20: ISO date of birth when the server banner provides it (second identifier beside the name); null when only an age is recorded. */
@@ -77,6 +99,12 @@ export interface Banner {
 export type PrecautionType = 'contact' | 'droplet' | 'airborne' | 'protective';
 export interface Precaution { id: string; patientId: string; facilityId: string; type: PrecautionType; note: string | null; startedAt: string; startedBy: string; endedAt: string | null; endedBy: string | null; active: boolean; version: number }
 export interface LookupRow { patientId: string; facilityId: string; fullName: string; ageYears: number; sex: string; mrn: string }
+/** NFC health ID tags (OPES Health Network patient ID). The token is opaque and signed: write it, never log or display it. */
+export interface HealthIdTag { id: string; patientId: string; facilityId: string | null; keyId: string; issuedBy: string; issuedAt: string; expiresAt: string | null; active: boolean; revokedAt: string | null; revokedBy: string | null; revokeReason: string | null; version: number }
+export interface HealthIdNdef { uri: string | null; externalType: 'opeshealth.net:hid'; token: string }
+export interface HealthIdTagIssued { tag: HealthIdTag; ndef: HealthIdNdef }
+export interface NetworkPatientSummary { networkPatientId: string; displayName: string | null; ageYears: number | null; sex: string | null; homeFacilityName: string | null; allergyFlags: string[] | null }
+export interface HealthIdResolution { outcome: 'local' | 'network' | 'network_not_configured'; tag: HealthIdTag | null; banner: Banner | null; network: NetworkPatientSummary | null }
 export interface Wristband { code: string; patientId: string; facilityId: string; issuedBy: string; issuedAt: string; active: boolean; revokedAt: string | null }
 export interface WristbandLookup { wristband: Wristband; banner: Banner }
 export interface ResultAck { id: string; labOrderId: string; orderVersion: number; facilityId: string; patientId: string; acknowledgedBy: string; acknowledgedAt: string; note: string | null }
@@ -143,6 +171,10 @@ export function endpoints(c: ApiClient) {
       c.request<Precaution>('POST', paths.precautions(patientId), { body: { type, note }, idempotencyKey: key }),
     endPrecaution: (patientId: string, id: string, version: number) => c.post<Precaution>(paths.precautionEnd(patientId, id), undefined, { ifMatch: version }),
     scanWristband: (code: string) => c.get<WristbandLookup>(paths.wristband(code)),
+    issueHealthIdTag: (patientId: string, key: string) => c.request<HealthIdTagIssued>('POST', paths.healthIdTags, { body: { patientId }, idempotencyKey: key }),
+    resolveHealthIdTag: (payload: string, purposeOfUse: 'treatment' | 'emergency' = 'treatment') => c.post<HealthIdResolution>(paths.healthIdTagResolve, { payload, purposeOfUse }),
+    healthIdTags: (patientId: string, cursor?: string) => c.get<{ items: HealthIdTag[]; nextCursor: string | null }>(paths.healthIdTags, { patientId, cursor, limit: 25 }),
+    revokeHealthIdTag: (id: string, version: number, reason: 'lost' | 'damaged' | 'other') => c.post<HealthIdTag>(paths.healthIdTagRevocation(id), { reason }, { ifMatch: version }),
     resultAcks: (labOrderId: string) => c.get<{ items: ResultAck[] }>(paths.resultAcks(labOrderId)),
     acknowledgeResult: (labOrderId: string, orderVersion: number, key: string, note?: string) =>
       c.request<ResultAck>('POST', paths.resultAcks(labOrderId), { body: { note: note ?? null }, ifMatch: orderVersion, idempotencyKey: key }),
@@ -156,6 +188,12 @@ export function endpoints(c: ApiClient) {
     removePushDevice: (deviceId: string) => c.request<void>('DELETE', paths.pushDevice(deviceId)),
     myNotifications: (unread?: boolean) => c.get<FeedPage>(paths.myNotifications, { unread: unread ? 'true' : undefined, limit: 50 }),
     markNotificationRead: (id: string, version: number) => c.post<StaffNotification>(paths.myNotificationRead(id), undefined, { ifMatch: version }),
+    emergencyCodes: () => c.get<{ items: EmergencyCode[]; nextCursor?: string | null }>(paths.emergencyCodes, { limit: 100 }),
+    emergencyActive: (facilityId?: string) => c.get<{ items: EmergencyBroadcast[] }>(paths.emergencyActive, { facilityId }),
+    /** Body is exactly { facilityId, locationText }: a place only, never patient details (any other field is refused). */
+    raiseEmergency: (codeId: string, body: { facilityId: string; locationText: string }, key: string) =>
+      c.request<EmergencyBroadcast>('POST', paths.emergencyRaise(codeId), { body, idempotencyKey: key }),
+    acknowledgeEmergency: (broadcastId: string) => c.post<EmergencyBroadcast>(paths.emergencyAck(broadcastId)),
 
     portalPatients: () => c.get<PortalPatientList>(paths.portalPatients),
     portalPatient: (id: string) => c.get<PortalPatient>(paths.portalPatient(id)),
