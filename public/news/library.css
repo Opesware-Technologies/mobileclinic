@@ -25,6 +25,8 @@
 .inline-list{display:flex;flex-wrap:wrap;gap:10px;list-style:none;padding:0}
 .inline-list a{display:inline-flex;align-items:center;min-height:44px;padding:0 14px;border:1px solid var(--line);border-radius:10px;text-decoration:none;font-weight:600;color:var(--navy2)}
 @media print{.lib .paper section.md table{display:table}.related{display:none}}
+@media(max-width:960px){.lib .wp-body{grid-template-columns:minmax(0,1fr)}.lib .aud-badge{max-width:100%;flex-wrap:wrap}.lib .cover-brand{flex-wrap:wrap}}
+.lib .paper{min-width:0;overflow-wrap:anywhere}
 
 /* ---- News index ---- */
 .newsindex .hero .dek{font-size:1.05rem;max-width:760px}

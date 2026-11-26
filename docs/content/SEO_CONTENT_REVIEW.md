@@ -22,7 +22,7 @@ Also applied in the generator (not per passage): target keywords containing "202
 
 | Item | Title | EN edits | FR edits | Language-neutral |
 |---|---|---|---|---|
-| med-001 | Choosing the Best Hospital Management System in Cameroon & CEMAC: An Executive Buyer's Guide for 2026 | 12 | 12 | 0 |
+| med-001 | Choosing the Best Hospital Management System in Cameroon & CEMAC: An Executive Buyer's Guide for 2026 | 13 | 13 | 0 |
 | med-002 | The Connected Physician: How the Medicabria Doctor Mobile App and OPES Health Network Eliminate Clinical Blind Spots | 13 | 13 | 0 |
 | med-003 | Beyond Isolated Databases: Preparing Cameroonian Hospitals for MINSANTE Accreditation and National Interoperability | 11 | 11 | 0 |
 | med-004 | Stopping the Silent Drain: How Disconnected Hospital Workflows Cost Clinics in Unbilled Revenue | 10 | 9 | 0 |
@@ -49,7 +49,7 @@ Also applied in the generator (not per passage): target keywords containing "202
 | country-central-african-republic | Country page: Central African Republic | 6 | 5 | 0 |
 | country-equatorial-guinea | Country page: Equatorial Guinea | 5 | 4 | 0 |
 
-Total: 491 edits.
+Total: 493 edits.
 
 ## Changes
 
@@ -294,6 +294,26 @@ Original:
 Replacement:
 
 > à une connectivité régionale.
+
+**25. EN · body** — Unverifiable presence or service-level claim: softened.
+
+Original:
+
+> ### 6. Phased, Zero-Downtime Deployment & On-Ground Support
+
+Replacement:
+
+> ### 6. Phased, Low-Disruption Deployment & On-Site Support
+
+**26. FR · body** — Unverifiable presence or service-level claim: softened.
+
+Original:
+
+> ### 6. Déploiement Progressif Sans Interruption & Support de Proximité
+
+Replacement:
+
+> ### 6. Déploiement Progressif Maîtrisé & Support de Proximité
 
 ### med-002: The Connected Physician: How the Medicabria Doctor Mobile App and OPES Health Network Eliminate Clinical Blind Spots
 

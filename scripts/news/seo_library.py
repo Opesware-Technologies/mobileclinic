@@ -26,6 +26,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import urllib.parse
 from html.parser import HTMLParser
 
 import markdown
@@ -433,7 +434,7 @@ def topbar(lang, alt_url_path):
 def share(lang, url, title):
     t = L[lang]
     q = url.replace(':', '%3A').replace('/', '%2F')
-    tt = re.sub(r'\s+', '%20', title.replace('&', 'and').replace('#', '').replace('?', ''))
+    tt = urllib.parse.quote(title, safe='')
     return f'''<div class="share no-print" aria-label="{t['share']}">
     <span>{t['share']}</span>
     <a class="li" target="_blank" rel="noopener" href="https://www.linkedin.com/sharing/share-offsite/?url={q}">LinkedIn</a>
@@ -492,7 +493,7 @@ def footer(lang, slug):
 
 
 def wa_link(msg):
-    return f'{WA}?text=' + re.sub(r'\s+', '%20', msg)
+    return f'{WA}?text=' + urllib.parse.quote(msg, safe='')
 
 
 # ----------------------------------------------------------------------------------------------------------------------

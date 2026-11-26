@@ -36,4 +36,6 @@ O = [
     ('med-001', 'fr', 'body', '— avec l\'accompagnement sur site de nos ingénieurs au Cameroun et dans toute la zone CEMAC.', '— avec un accompagnement sur site et un support de proximité au démarrage.', R_SUPPORT),
     ('med-001', 'fr', 'body', '### Pourquoi les Établissements de Référence Choisissent Medicabria', '### Pourquoi Medicabria', R_CUST),
     ('med-001', 'fr', 'body', 'à une connectivité régionale inégalée.', 'à une connectivité régionale.', R_SUPER),
+    ('med-001', 'en', 'body', '### 6. Phased, Zero-Downtime Deployment & On-Ground Support', '### 6. Phased, Low-Disruption Deployment & On-Site Support', R_SUPPORT),
+    ('med-001', 'fr', 'body', '### 6. Déploiement Progressif Sans Interruption & Support de Proximité', '### 6. Déploiement Progressif Maîtrisé & Support de Proximité', R_SUPPORT),
 ]
