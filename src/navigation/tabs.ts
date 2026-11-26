@@ -84,6 +84,10 @@ export const TABS: TabDef[] = [
   { id: 'radiology', en: 'Radiology worklist', fr: 'Liste de travail de radiologie', icon: ScanSearch, roles: ['admin', 'clinician', 'saas_admin', 'radiographer'], endpoints: ['diagnostics/radiology-studies'] },
   { id: 'lab', en: 'Laboratory and imaging', fr: 'Laboratoire et imagerie', icon: TestTube2, roles: ['admin', 'clinician', 'saas_admin', 'lab_technician', 'radiographer'], endpoints: ['diagnostics/lab-orders', 'diagnostics/radiology-studies'] },
   { id: 'pharmacy', en: 'Pharmacy stock', fr: 'Stock de la pharmacie', icon: Package, roles: ['admin', 'clinician', 'saas_admin', 'pharmacist'], endpoints: ['orders-medication/stock-lots'] },
+  // Procurement (admin, pharmacist) and biomedical equipment (admin): server registers for admin, stock lots for reorder levels.
+  { id: 'procurement-biomed', en: 'Procurement and equipment', fr: 'Achats et équipements', icon: Wrench, roles: ['admin', 'pharmacist'], endpoints: ['inventory-procurement/records', 'biomedical-equipment/records', 'orders-medication/stock-lots'] },
+  // Fridge log + bedside calculators: nurses and pharmacists keep readings on the device (the cold-chain register admits admin/clinician only).
+  { id: 'cold-chain-calculators', en: 'Cold chain and calculators', fr: 'Chaîne du froid et calculateurs', icon: ThermometerSnowflake, roles: ['admin', 'clinician', 'pharmacist', 'triage_nurse'], endpoints: [] },
 
   // Finance.
   { id: 'billing', en: 'Revenue and billing', fr: 'Recettes et facturation', icon: Wallet, roles: ['admin', 'saas_admin', 'cashier', 'accountant'], endpoints: ['revenue-cycle/invoices'] },
@@ -129,6 +133,7 @@ export const TABS: TabDef[] = [
   { id: 'system', en: 'Audit and governance', fr: 'Audit et gouvernance', icon: ShieldAlert, roles: ['admin', 'saas_admin'], endpoints: ['governance/audit-log-entries', 'governance/platform-audit-entries'] },
   { id: 'access-audit-log', en: 'Access audit log', fr: 'Journal d’audit des accès', icon: ShieldCheck, roles: ['admin', 'saas_admin', 'platform_admin'], endpoints: [] },
   { id: 'go-live', en: 'Go-live status', fr: 'État de mise en service', icon: Gauge, roles: ['admin', 'platform_admin'], endpoints: ['platform/control-plane', 'platform/my-subscription'] },
+  { id: 'vps-operations', en: 'Server operations', fr: 'Exploitation du serveur', icon: Server, roles: ['saas_admin', 'platform_admin'], endpoints: ['platform/control-plane', 'governance/platform-audit-entries'] },
 
   // Patient.
   { id: 'patient-portal', en: 'Patient portal', fr: 'Portail patient', icon: UserRound, roles: ['patient', 'admin'], endpoints: ['patient-access/portal'] },
