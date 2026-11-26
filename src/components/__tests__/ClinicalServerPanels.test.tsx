@@ -194,55 +194,22 @@ describe('ReferralsPanel patient switch', () => {
   });
 });
 
+// EmarPanel now renders the single web eMAR (MedicationRounds, covered in MedicationRounds.test.tsx). The old shared-fields tests asserted the
+// deprecated secondCheckerId and one set of wristband fields for every row, which the nurse audit flagged as blockers; they were replaced.
 describe('EmarPanel', () => {
-  it('ON: gives a due dose with the order details and second checker; records not-given with a reason', async () => {
-    const task = { id: 't1', orderId: 'o1', patientId: 'p1', scheduledAt: '2026-01-01T08:00:00Z', status: 'scheduled' };
+  it('ON: embeds the per-dose eMAR with patient ids resolved and no order form for a nurse', async () => {
+    const task = { id: 't1', orderId: 'o1', patientId: 'p1', scheduledAt: new Date(Date.now() + 60000).toISOString(), status: 'scheduled' };
     const order = { id: 'o1', patientId: 'p1', drugCode: 'AMOX', drugName: 'Amoxicillin', doseValue: 500, doseUnit: 'mg', route: 'oral' };
     const reqs = installApi(['emar'], (r) => {
-      if (r.method === 'POST') return { status: 200, body: task };
       if (r.path.includes('/administrations')) return { status: 200, body: [task] };
       if (r.path.includes('/orders')) return { status: 200, body: [order] };
       return { status: 200, body: [] };
     });
-    render(<EmarPanel />);
+    render(<EmarPanel roles={['triage_nurse']} />);
     expect(await screen.findByText('Amoxicillin')).toBeTruthy();
-    type('Second checker ID (high-alert)', 'nurse2');
-    // C-02 bedside checks: without them the dose is refused in the browser and nothing is sent
-    fireEvent.click(screen.getByRole('button', { name: /Give\s*t1/ }));
-    expect((await screen.findByRole('alert')).textContent).toMatch(/Scan the wristband/);
-    type('Wristband code (scan)', 'WB-P1');
-    fireEvent.click(screen.getByRole('button', { name: /Give\s*t1/ }));
-    expect((await screen.findByRole('alert')).textContent).toMatch(/Confirm two patient identifiers/);
-    fireEvent.click(screen.getByLabelText('Two identifiers confirmed with the patient'));
-    fireEvent.click(screen.getByRole('button', { name: /Give\s*t1/ }));
-    expect((await screen.findByRole('alert')).textContent).toMatch(/Scan the medication barcode/);
-    expect(apiCalls(reqs).some((r) => r.path.endsWith('/administer'))).toBe(false);
-    type('Medication barcode (scan)', '0123456789012');
-    fireEvent.click(screen.getByRole('button', { name: /Give\s*t1/ }));
-    await waitFor(() => expect(apiCalls(reqs).some((r) => r.path.endsWith('/administer'))).toBe(true));
-    const give = apiCalls(reqs).find((r) => r.path.endsWith('/administer'))!;
-    expect(give.path).toBe('/api/v1/orders-medication/emar/administrations/t1/administer');
-    expect(give.body).toEqual({ identificationMethod: 'wristband_scan', wristbandCode: 'WB-P1', patientId: 'p1', identificationOverrideReason: null, identityConfirmed: true,
-      productBarcode: '0123456789012', productOverrideReason: null, drugCode: 'AMOX', doseValue: 500, doseUnit: 'mg', route: 'oral', secondCheckerId: 'nurse2', lateReason: null });
-    expect(give.headers['Idempotency-Key']).toBeTruthy();
-    fireEvent.click(screen.getByRole('button', { name: /Hold\s*t1/ }));
-    expect((await screen.findByRole('alert')).textContent).toMatch(/Choose a reason/);
-    type('Not-given reason', 'patient_npo');
-    fireEvent.click(screen.getByRole('button', { name: /Hold\s*t1/ }));
-    await waitFor(() => expect(apiCalls(reqs).some((r) => r.path.endsWith('/not-given'))).toBe(true));
-    expect(apiCalls(reqs).find((r) => r.path.endsWith('/not-given'))!.body).toEqual({ status: 'held', reasonCode: 'patient_npo', note: null });
-    expect(apiCalls(reqs).find((r) => r.path.endsWith('/not-given'))!.headers['Idempotency-Key']).toBeTruthy();
-  });
-  it('ON: a refused dose (409) is shown', async () => {
-    const task = { id: 't1', orderId: 'o1', patientId: 'p1', scheduledAt: 'x', status: 'scheduled' };
-    installApi(['emar'], (r) => (r.method === 'POST' ? { status: 409, body: { status: 409, detail: 'second checker required' } } : r.path.includes('/administrations') ? { status: 200, body: [task] } : r.path.includes('/orders') ? { status: 200, body: [{ id: 'o1', drugCode: 'D', doseValue: 1, doseUnit: 'mg', route: 'iv', patientId: 'p1' }] } : { status: 200, body: [] }));
-    render(<EmarPanel />);
-    await screen.findByText('o1');
-    type('Reason wristband not scanned', 'band missing, re-banding requested');
-    fireEvent.click(screen.getByLabelText('Two identifiers confirmed with the patient'));
-    type('Reason medication not scanned', 'pack has no barcode');
-    fireEvent.click(screen.getByRole('button', { name: /Give\s*t1/ }));
-    expect((await screen.findByRole('alert')).textContent).toMatch(/second checker required/);
+    expect(screen.getByTestId('emar-panel')).toBeTruthy();
+    expect(screen.queryByTestId('emar-order-form')).toBeNull();
+    expect(apiCalls(reqs).some((r) => r.method === 'POST')).toBe(false);
   });
 });
 

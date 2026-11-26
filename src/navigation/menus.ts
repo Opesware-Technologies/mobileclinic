@@ -57,13 +57,13 @@ export const LANDING_TAB: Record<AppRole, string> = {
 export const ROLE_MENUS: Record<AppRole, MenuSection[]> = {
   clinician: [
     { section: 'today', tabs: ['dash-clinician', 'desk-doctor', 'consult', 'ordering-desk', 'lab', 'radiology', 'facility'] },
-    { section: 'care', tabs: ['ed-board', 'operating-theatre', 'directory', 'triage', 'intake', 'followups', 'scheduling-desk', 'telehealth', 'ipd', 'clinics', 'standards', 'cold-chain-calculators'] },
+    { section: 'care', tabs: ['ed-board', 'operating-theatre', 'directory', 'triage', 'intake', 'followups', 'scheduling-desk', 'telehealth', 'ipd', 'emar', 'handover', 'clinics', 'paediatrics', 'standards', 'cold-chain-calculators', 'my-shifts'] },
     { section: 'pharmacy', tabs: ['pharmacy'] },
     { section: 'records', tabs: ['templates', 'reports', 'alerts', 'comm', 'deid-exports', 'scheduling', 'approvals', 'rule-policies'] },
   ],
   triage_nurse: [
-    { section: 'today', tabs: ['dash-nurse', 'desk-triage', 'triage', 'intake', 'ipd'] },
-    { section: 'care', tabs: ['ed-board', 'scheduling-desk', 'desk-admission', 'facility', 'standards', 'cold-chain-calculators'] },
+    { section: 'today', tabs: ['dash-nurse', 'desk-triage', 'triage', 'ipd', 'emar', 'handover'] },
+    { section: 'care', tabs: ['ed-board', 'scheduling-desk', 'facility', 'standards', 'cold-chain-calculators', 'my-shifts'] },
   ],
   pharmacist: [
     { section: 'today', tabs: ['dash-pharmacist', 'desk-pharmacy', 'pharmacy', 'ordering-desk'] },
@@ -207,9 +207,11 @@ export function headerNavigationFor(
   roles: readonly AppRole[],
   facilityType: FacilityType = getActiveFacilityType(),
   maxPrimary = 4,
+  flagOn: (f: string) => boolean = () => true,
 ): HeaderNavigation {
   const sections = menuFor(primaryRole, roles, facilityType);
-  const allPermitted = sections.flatMap((s) => s.items);
+  // Same rule as the sidebar and the bottom bar: a server-only screen is listed only while its module is on.
+  const allPermitted = sections.flatMap((s) => s.items).filter((t) => !t.flag || flagOn(t.flag));
   const permittedById = new Map<string, TabDef>(allPermitted.map((t) => [t.id, t]));
 
   const primary = allPermitted

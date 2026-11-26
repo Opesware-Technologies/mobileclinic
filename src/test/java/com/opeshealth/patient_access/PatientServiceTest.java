@@ -409,4 +409,23 @@ class PatientServiceTest {
     private static List<String> names(TenantContext c, String q, AgeBracket b) {
         return svc.list(c, q, b, false, null, 200).items().stream().map(Patient::fullName).toList();
     }
+
+    /** Nurse audit (X5): the triage nurse finds a patient and registers a walk-in at triage, but never edits, archives or renumbers one. */
+    @Test
+    void aTriageNurseSearchesReadsAndRegistersButCannotEditOrArchive() {
+        TenantContext nurse = ctx("ten_a", "triage_nurse", "*");
+        Patient p = svc.register(nurse, "fac_nurse", draft("Walk In Nurse", 35));
+        assertThat(p.clinicNumber()).isNotBlank();
+        assertThat(svc.get(nurse, p.id()).fullName()).isEqualTo("Walk In Nurse");
+        assertThat(svc.list(nurse, "Walk In Nurse", AgeBracket.ALL, false, null, 50).items()).extracting(Patient::id).containsExactly(p.id());
+        assertThatThrownBy(() -> svc.update(nurse, p.id(), p.version(), draft("Edited", 36))).isInstanceOfSatisfying(PatientAccessException.class, e -> assertThat(e.kind()).isEqualTo(Kind.FORBIDDEN));
+        assertThatThrownBy(() -> svc.archive(nurse, p.id(), "duplicate")).isInstanceOfSatisfying(PatientAccessException.class, e -> assertThat(e.kind()).isEqualTo(Kind.FORBIDDEN));
+        assertThatThrownBy(() -> svc.ageBracketStats(nurse, false)).isInstanceOfSatisfying(PatientAccessException.class, e -> assertThat(e.kind()).isEqualTo(Kind.FORBIDDEN));
+        assertThat(PatientService.WRITE_ROLES).doesNotContain("triage_nurse");
+        assertThat(PatientService.READ_ROLES).doesNotContain("triage_nurse");
+        // another desk role is still refused the directory and registration
+        TenantContext pharmacist = ctx("ten_a", "pharmacist", "*");
+        assertThatThrownBy(() -> svc.get(pharmacist, p.id())).isInstanceOfSatisfying(PatientAccessException.class, e -> assertThat(e.kind()).isEqualTo(Kind.FORBIDDEN));
+        assertThatThrownBy(() -> svc.register(pharmacist, "fac_nurse", draft("Nope", 20))).isInstanceOfSatisfying(PatientAccessException.class, e -> assertThat(e.kind()).isEqualTo(Kind.FORBIDDEN));
+    }
 }

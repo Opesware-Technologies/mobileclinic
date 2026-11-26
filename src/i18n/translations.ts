@@ -128,8 +128,8 @@ const en = {
     no: 'No',
     qMedDetails: 'What medication, dosage, and when was your last dose?',
     qMedDetailsPlaceholder: 'e.g. 2 Paracetamol tablets 4 hours ago, herbal tea yesterday...',
-    painScoreLabel: 'Pain / Discomfort Intensity (1 - 10)',
-    painMild: 'Mild (1-3)',
+    painScoreLabel: 'Pain / Discomfort Intensity (0 - 10)',
+    painMild: 'None to mild (0-3)',
     painModerate: 'Moderate (4-6)',
     painSevere: 'Severe (7-10)',
 
@@ -442,8 +442,8 @@ const fr = {
     no: 'Non',
     qMedDetails: 'Quel médicament, quel dosage et à quel moment était la dernière prise ?',
     qMedDetailsPlaceholder: 'ex. 2 comprimés de Paracétamol il y a 4h, tisane hier...',
-    painScoreLabel: 'Intensité de la Douleur (1 - 10)',
-    painMild: 'Légère (1-3)',
+    painScoreLabel: 'Intensité de la Douleur (0 - 10)',
+    painMild: 'Aucune à légère (0-3)',
     painModerate: 'Modérée (4-6)',
     painSevere: 'Sévère (7-10)',
 
@@ -756,8 +756,8 @@ const es = {
     no: 'No',
     qMedDetails: '¿Qué medicamento, qué dosis y cuándo fue la última toma?',
     qMedDetailsPlaceholder: 'ej. 2 tabletas de Paracetamol hace 4 horas, té de hierbas ayer...',
-    painScoreLabel: 'Intensidad del Dolor (1 - 10)',
-    painMild: 'Leve (1-3)',
+    painScoreLabel: 'Intensidad del Dolor (0 - 10)',
+    painMild: 'Ninguno a leve (0-3)',
     painModerate: 'Moderado (4-6)',
     painSevere: 'Severo (7-10)',
 

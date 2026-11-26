@@ -20,11 +20,17 @@ describe('SchedulingDeskPanel', () => {
       [`GET ${OC}/scheduling/appointments`]: () => ({ items: [{ id: 'a1', patientId: 'p1', status: 'requested', version: 3 }] }),
       [`POST ${OC}/scheduling/appointments`]: () => ({ status: 201, body: { id: 'a2', status: 'requested' } }),
       [`POST ${OC}/scheduling/appointments/a1/transitions`]: () => ({ id: 'a1', status: 'confirmed', version: 4 }),
+      [`GET ${OC}/scheduling/visit-types`]: () => [{ code: 'V1', nameEn: 'New visit', nameFr: 'Nouvelle visite', active: true }, { code: 'OLD', nameEn: 'Retired', active: false }],
     });
     render(<SchedulingDeskPanel role="clinician" facilityId="f1" />);
     await screen.findByTestId('appt-row');
-    fireEvent.change(screen.getByLabelText('Patient ID'), { target: { value: 'p9' } });
-    fireEvent.change(screen.getByLabelText('Visit type code'), { target: { value: 'V1' } });
+    // Patient search is off in this mock (no api.patient_access): the picker takes the server patient ID.
+    fireEvent.change(screen.getByLabelText('Patient: Patient ID'), { target: { value: 'p9' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Use this patient' }));
+    expect(screen.getByTestId('sched-facility')).toHaveTextContent('f1');
+    const visit = screen.getByLabelText('Visit type') as HTMLSelectElement;
+    await waitFor(() => expect(visit.options.length).toBe(2));
+    fireEvent.change(visit, { target: { value: 'V1' } });
     fireEvent.change(screen.getByLabelText('Starts at'), { target: { value: '2026-03-01T10:00' } });
     fireEvent.change(screen.getByLabelText('Ends at'), { target: { value: '2026-03-01T09:00' } });
     fireEvent.click(screen.getByRole('button', { name: 'Book' }));
@@ -62,6 +68,28 @@ describe('SchedulingDeskPanel', () => {
     await screen.findByTestId('referral-row');
     fireEvent.click(screen.getByRole('button', { name: 'Accept' }));
     expect(await screen.findByRole('alert')).toHaveTextContent('out of order');
+  });
+  it('nurse: no Referrals tab (server refuses referrals), statuses translated, loading state before the list', async () => {
+    let release: () => void = () => {};
+    const gate = new Promise<void>((r) => { release = r; });
+    const reqs = installApi(['outpatient_clinical'], {
+      [`GET ${OC}/scheduling/appointments`]: () => gate.then(() => ({ items: [{ id: 'a1', patientId: 'p1', status: 'checked_in', channel: 'phone', version: 1 }] })) as unknown,
+    });
+    render(<SchedulingDeskPanel role="triage_nurse" language="fr" />);
+    expect(await screen.findByRole('tab', { name: 'Rendez-vous' })).toBeInTheDocument();
+    expect(screen.queryByRole('tab', { name: /Références|Referrals/ })).toBeNull();
+    expect(screen.getAllByText('Chargement…').length).toBeGreaterThan(0);
+    expect(screen.queryByText('Aucun rendez-vous.')).toBeNull();
+    release();
+    const row = await screen.findByTestId('appt-row');
+    expect(row).toHaveTextContent('Arrivé');
+    expect(row).toHaveTextContent('Téléphone');
+    expect(reqs.some((r) => r.path.startsWith(`${OC}/referrals`))).toBe(false);
+  });
+  it('facility: the caller\'s only server facility is used when none is active', async () => {
+    installApi(['outpatient_clinical'], { ['GET /api/v1/platform/identity/me']: () => ({ facilityIds: ['fac-9'] }) });
+    render(<SchedulingDeskPanel role="admin" />);
+    await waitFor(() => expect(screen.getByTestId('sched-facility')).toHaveTextContent('fac-9'));
   });
   it('tabs: arrow keys move between tabs', async () => {
     installApi(['outpatient_clinical']);

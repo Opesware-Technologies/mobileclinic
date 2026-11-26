@@ -147,15 +147,22 @@ export interface PatientPickerSource {
   /** Server patients (empty while the first read is in flight); null = caller uses the offline list (flag OFF, or the read failed). */
   patients: UiPatient[] | null;
   loadError: string | null;
+  /** True while the first API read is in flight. */
+  loading: boolean;
+  /** Registers a walk-in through POST /patient-access/patients (mode 'api' only; rejects otherwise). The caller MUST show a failure. */
+  register: (form: NewPatientForm) => Promise<UiPatient>;
+  reload: () => void;
 }
 
 /**
- * READ-ONLY patient list for pickers, lists and scanners: the read half of usePatientDirectorySource (one hook, one request path).
+ * Patient list for pickers, lists and scanners: the read half of usePatientDirectorySource (one hook, one request path), plus its
+ * `register` (the same server registration as the directory, used by the triage walk-in form).
  * Flag api.patient_access OFF (or no runtime) => no request, patients null. Callers must not create patients offline while mode is 'api'.
  */
 export function usePatientPickerSource(): PatientPickerSource {
-  const { mode, patients, loadError } = usePatientDirectorySource();
+  const { mode, patients, loadError, register, reload } = usePatientDirectorySource();
   // API mode while loading: an empty list, never the offline store.
-  const shown = mode === 'api' && !loadError && patients === null ? [] : patients;
-  return { mode, patients: shown, loadError };
+  const loading = mode === 'api' && !loadError && patients === null;
+  const shown = loading ? [] : patients;
+  return { mode, patients: shown, loadError, loading, register, reload };
 }
