@@ -9,6 +9,7 @@
 import React, { useState } from 'react';
 import { Menu, X, ArrowRight } from 'lucide-react';
 import type { Language } from '../../types/index';
+import { WhatsAppContact } from './WhatsAppContact';
 import {
   BRAND_FOOTER,
   BRAND_LOGO_HORIZONTAL,
@@ -336,7 +337,7 @@ export const PublicShell: React.FC<PublicShellProps> = ({
                   <a href="mailto:medicabria@opeshealthsystems.com" className="font-semibold text-[#10345F] hover:underline">medicabria@opeshealthsystems.com</a>
                 </div>
                 <div>
-                  <a href="tel:+237670416238" className="font-semibold text-[#10345F] hover:underline tabular-nums">+237 670 416 238</a>
+                  <a href="https://wa.me/237670416238" target="_blank" rel="noopener noreferrer" className="font-semibold text-[#10345F] hover:underline tabular-nums">WhatsApp / {tr('Phone', 'Tél.')}: +237 670 416 238</a>
                 </div>
               </address>
               <p className="text-xs font-medium text-[#10345F]/80">
@@ -494,6 +495,7 @@ export const PublicShell: React.FC<PublicShellProps> = ({
           </div>
         </div>
       </footer>
+      <WhatsAppContact language={language === 'fr' ? 'fr' : 'en'} />
     </div>
   );
 };

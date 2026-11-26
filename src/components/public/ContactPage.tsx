@@ -256,7 +256,7 @@ export const ContactPage: React.FC<ContactPageProps> = ({ language, onNavigate }
                 </div>
                 <div className="py-3 flex flex-wrap items-center justify-between gap-2">
                   <dt className="text-slate-600">{tr('Phone and WhatsApp', 'Téléphone et WhatsApp')}</dt>
-                  <dd className="font-semibold text-[#10345F] tabular-nums"><a href="tel:+237670416238" className="hover:underline">+237 670 416 238</a></dd>
+                  <dd className="font-semibold text-[#10345F] tabular-nums"><a href="https://wa.me/237670416238" target="_blank" rel="noopener noreferrer" className="hover:underline">+237 670 416 238</a></dd>
                 </div>
                 <div className="py-3 flex flex-wrap items-center justify-between gap-2">
                   <dt className="text-slate-600">{tr('Rollouts, trials, security and data protection', 'Déploiements, essais, sécurité et protection des données')}</dt>
