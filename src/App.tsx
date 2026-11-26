@@ -81,6 +81,8 @@ import { Approvals } from './components/Approvals.tsx';
 import { SalarySetup } from './components/SalarySetup.tsx';
 import { SET_PRICE_EVENT } from './pricing/setPriceNavigation.ts';
 import { CatalogueManager } from './components/CatalogueManager.tsx';
+import { FacilityOfferOnboarding } from './components/master/FacilityOfferOnboarding.tsx';
+import { MasterCataloguePlatform } from './components/master/MasterCataloguePlatform.tsx';
 import { DESKS } from './api/workflowApi';
 import { useAuth } from './context/AuthContext.tsx';
 import { usePathTab, tabLabel, documentTitle } from './navigation/routing';
@@ -470,6 +472,8 @@ export default function App() {
             {currentTab === 'ordering-desk' && <OrderingDeskPanel key="ordering-desk" role={role} roles={roles} language={language === 'fr' ? 'fr' : 'en'} />}
             {currentTab === 'payroll-approval' && <PayrollRunPanel key="payroll-approval" roles={roles} language={language === 'fr' ? 'fr' : 'en'} />}
             {currentTab === 'rule-policies' && <RulePoliciesPanel key="rule-policies" role={role} roles={roles} language={language === 'fr' ? 'fr' : 'en'} />}
+            {currentTab === 'facility-offer' && <FacilityOfferOnboarding key="facility-offer" role={role} roles={roles} language={language === 'fr' ? 'fr' : 'en'} onFinish={() => setCurrentTab('catalogue')} />}
+            {currentTab === 'master-catalogue' && <MasterCataloguePlatform key="master-catalogue" role={role} roles={roles} language={language === 'fr' ? 'fr' : 'en'} />}
             {currentTab === 'catalogue' && <CatalogueManager key="catalogue" role={role} roles={roles} language={language === 'fr' ? 'fr' : 'en'} />}
             {currentTab === 'api-access' && <ApiAccessAdmin key={`api-access-${dataVersion}`} language={language === 'fr' ? 'fr' : 'en'} />}
             {currentTab === 'go-live' && <><GoLiveDashboard key={`go-live-${dataVersion}`} language={language === 'fr' ? 'fr' : 'en'} />{role === 'admin' && <div className="max-w-6xl mx-auto p-4 md:p-6"><MySubscriptionPanel language={language === 'fr' ? 'fr' : 'en'} /></div>}</>}
