@@ -675,7 +675,7 @@ export default function App() {
               />
             )}
 
-            {DESKS.map((d) => currentTab === `desk-${d}` && <DeskQueue key={`desk-${d}`} desk={d} role={role} roles={roles} language={language === 'fr' ? 'fr' : 'en'} onStartTriage={(id) => { setTriagePatientId(id); setCurrentTab('triage'); }} />)}
+            {DESKS.map((d) => currentTab === `desk-${d}` && <DeskQueue key={`desk-${d}`} desk={d} role={role} roles={roles} language={language === 'fr' ? 'fr' : 'en'} onStartTriage={(id) => { setTriagePatientId(id); setCurrentTab('triage'); }} onOpenConsult={handleSelectPatientForConsult} />)}
             {currentTab === 'standards' && <StandardsAssessmentScreen role={role} roles={roles} language={language === 'fr' ? 'fr' : 'en'} />}
             {currentTab.startsWith('reg-') && getRegisterModule(currentTab.slice(4)) && (
               <RegisterModuleScreen key={currentTab} def={getRegisterModule(currentTab.slice(4))!} role={role} roles={roles} language={language === 'fr' ? 'fr' : 'en'} />
