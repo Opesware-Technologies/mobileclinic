@@ -413,12 +413,14 @@ export default function App() {
             )}
 
             {currentTab === 'triage' && (
-              <TriageStation
-                key={`triage-${dataVersion}-${language}`}
-                language={language}
-                onSelectPatientForConsult={handleSelectPatientForConsult}
-                onDataMutated={handleDataMutated}
-              />
+              <RoleGuard roles={roles} currentTab={currentTab} requiredTab="triage" onRedirect={handleRoleGuardRedirect} language={language === 'fr' ? 'fr' : 'en'}>
+                <TriageStation
+                  key={`triage-${dataVersion}-${language}`}
+                  language={language}
+                  onSelectPatientForConsult={handleSelectPatientForConsult}
+                  onDataMutated={handleDataMutated}
+                />
+              </RoleGuard>
             )}
 
             {currentTab === 'ed-board' && (
@@ -626,10 +628,12 @@ export default function App() {
             )}
 
             {currentTab === 'intake' && (
-              <ClinicalIntakeWizard
-                key={`intake-${dataVersion}-${language}`}
-                onDataMutated={handleDataMutated}
-              />
+              <RoleGuard roles={roles} currentTab={currentTab} requiredTab="intake" onRedirect={handleRoleGuardRedirect} language={language === 'fr' ? 'fr' : 'en'}>
+                <ClinicalIntakeWizard
+                  key={`intake-${dataVersion}-${language}`}
+                  onDataMutated={handleDataMutated}
+                />
+              </RoleGuard>
             )}
 
             {(currentTab === 'admin-hub' ||
@@ -733,12 +737,13 @@ export default function App() {
               <button
                 key={tb.id}
                 data-tab={tb.id}
+                aria-label={language === 'fr' ? tb.fr : tb.en}
                 aria-current={active ? 'page' : undefined}
                 onClick={() => setCurrentTab(tb.id)}
                 className={`flex flex-col items-center justify-center h-full min-h-[44px] cursor-pointer ${active ? 'text-teal-800 font-semibold' : 'text-slate-600 hover:text-slate-900'}`}
               >
                 <Icon className="w-4 h-4" />
-                <span className="text-xs tracking-tight mt-1 truncate max-w-full px-0.5">{language === 'fr' ? tb.fr : tb.en}</span>
+                <span className="text-xs tracking-tight mt-1 truncate max-w-full px-0.5">{language === 'fr' ? (tb.short?.fr ?? tb.fr) : (tb.short?.en ?? tb.en)}</span>
               </button>
             );
           })}

@@ -15,12 +15,12 @@ import {
   CalendarRange, Wallet, Banknote, Building2, Settings2, KeyRound, Network, RefreshCw, ScrollText,
   UserRound, Coins, CheckSquare, HandCoins, Webhook, Rocket, FlaskConical, UserCog, ListChecks, Globe2, Tags,
   BookMarked, ListPlus, Receipt, Gauge, CalendarClock, DoorOpen, PiggyBank, ClipboardPlus, ListOrdered, BookOpen, Puzzle, Boxes, Scale, Server,
-  Siren, Scissors, Wrench, ThermometerSnowflake,
+  Siren, Scissors, Wrench, ThermometerSnowflake, Syringe, ArrowRightLeft, CalendarDays,
 } from 'lucide-react';
 import { TrendingUp } from 'lucide-react';
 import type { AppRole } from '../types/index.ts';
 
-export type ModuleFlag = 'hospital_operations' | 'revenue_cycle' | 'outpatient_clinical' | 'orders_medication';
+export type ModuleFlag = 'hospital_operations' | 'revenue_cycle' | 'outpatient_clinical' | 'orders_medication' | 'emar' | 'workforce';
 
 export interface TabDef {
   id: string;
@@ -32,6 +32,8 @@ export interface TabDef {
   endpoints: string[];
   /** Tenant module flag the screen needs; when OFF the sidebar shows the item disabled. */
   flag?: ModuleFlag;
+  /** Short label for the mobile bottom bar, where long labels truncate into look-alikes ("Triage …" twice). */
+  short?: { en: string; fr: string };
 }
 
 const STAFF: AppRole[] = ['admin', 'clinician'];
@@ -39,7 +41,7 @@ const STAFF: AppRole[] = ['admin', 'clinician'];
 export const TABS: TabDef[] = [
   // Role dashboards (landing screens).
   { id: 'dash-clinician', en: 'My dashboard', fr: 'Mon tableau de bord', icon: LayoutDashboard, roles: ['clinician'], endpoints: [] },
-  { id: 'dash-nurse', en: 'My dashboard', fr: 'Mon tableau de bord', icon: LayoutDashboard, roles: ['triage_nurse'], endpoints: [] },
+  { id: 'dash-nurse', en: 'My dashboard', fr: 'Mon tableau de bord', icon: LayoutDashboard, short: { en: 'Home', fr: 'Accueil' }, roles: ['triage_nurse'], endpoints: [] },
   { id: 'dash-pharmacist', en: 'My dashboard', fr: 'Mon tableau de bord', icon: LayoutDashboard, roles: ['pharmacist'], endpoints: [] },
   { id: 'dash-lab', en: 'My dashboard', fr: 'Mon tableau de bord', icon: LayoutDashboard, roles: ['lab_technician'], endpoints: [] },
   { id: 'dash-radiographer', en: 'Radiology dashboard', fr: 'Tableau de bord radiologie', icon: LayoutDashboard, roles: ['radiographer'], endpoints: [] },
@@ -56,15 +58,19 @@ export const TABS: TabDef[] = [
 
   // Clinical care.
   { id: 'facility', en: 'Facility overview', fr: 'Vue d’ensemble de l’établissement', icon: LayoutGrid, roles: ['admin', 'clinician', 'saas_admin', 'triage_nurse'], endpoints: ['hospital-operations/queues'] },
-  { id: 'triage', en: 'Triage and vitals', fr: 'Triage et constantes', icon: ClipboardList, roles: ['admin', 'clinician', 'triage_nurse'], endpoints: ['outpatient-clinical/patient-queue'] },
-  { id: 'intake', en: 'Clinical intake', fr: 'Accueil clinique', icon: HeartPulse, roles: ['admin', 'clinician', 'triage_nurse'], endpoints: ['outpatient-clinical/patient-queue'] },
+  { id: 'triage', en: 'Triage and vitals', fr: 'Triage et constantes', icon: ClipboardList, short: { en: 'Vitals', fr: 'Constantes' }, roles: ['admin', 'clinician', 'triage_nurse'], endpoints: ['outpatient-clinical/patient-queue'] },
+  { id: 'intake', en: 'Clinical intake', fr: 'Accueil clinique', icon: HeartPulse, roles: ['admin', 'clinician'], endpoints: ['outpatient-clinical/patient-queue'] },
   { id: 'consult', en: 'Consultation', fr: 'Consultation', icon: Stethoscope, roles: STAFF, endpoints: ['outpatient-clinical/encounters'] },
   { id: 'directory', en: 'Patient directory', fr: 'Répertoire des patients', icon: Users, roles: ['admin', 'clinician', 'saas_admin'], endpoints: ['patient-access/patients'] },
   { id: 'followups', en: 'Follow-up care', fr: 'Suivi des patients', icon: CalendarCheck, roles: STAFF, endpoints: ['outpatient-clinical/referrals'] },
   { id: 'telehealth', en: 'Remote consultation', fr: 'Téléconsultation', icon: Video, roles: STAFF, endpoints: ['telehealth/sessions'] },
-  { id: 'ipd', en: 'Wards and admissions', fr: 'Services et hospitalisations', icon: Bed, roles: ['admin', 'clinician', 'saas_admin', 'triage_nurse'], endpoints: ['inpatient-acute/admissions'] },
+  { id: 'ipd', en: 'Wards and admissions', fr: 'Services et hospitalisations', icon: Bed, short: { en: 'Wards', fr: 'Services' }, roles: ['admin', 'clinician', 'saas_admin', 'triage_nurse'], endpoints: ['inpatient-acute/admissions'] },
   // ED board: clinicians read ED visits; the triage nurse reads the ED service points' queue tickets (EmergencyDepartmentBoard.tsx).
   { id: 'ed-board', en: 'ED tracking board', fr: 'Tableau de suivi des urgences', icon: Siren, roles: ['admin', 'clinician', 'triage_nurse'], endpoints: ['outpatient-clinical/emergency/visits', 'outpatient-clinical/patient-queue'] },
+  // Nursing: medication rounds (eMAR), shift handover (SBAR) and the staff member's own rota.
+  { id: 'emar', en: 'Medication rounds', fr: 'Tournée des médicaments', icon: Syringe, short: { en: 'Meds', fr: 'Médicaments' }, roles: ['admin', 'clinician', 'triage_nurse'], endpoints: ['orders-medication/emar/administrations'], flag: 'emar' },
+  { id: 'handover', en: 'Shift handover', fr: 'Relève de service', icon: ArrowRightLeft, roles: ['clinician', 'triage_nurse'], endpoints: ['outpatient-clinical/handovers'], flag: 'outpatient_clinical' },
+  { id: 'my-shifts', en: 'My shifts and leave', fr: 'Mes gardes et congés', icon: CalendarDays, roles: ['admin', 'clinician', 'triage_nurse', 'pharmacist', 'cashier', 'lab_technician', 'radiographer', 'hr_payroll'], endpoints: ['workforce/my-shifts'], flag: 'workforce' },
   { id: 'operating-theatre', en: 'Operating theatre', fr: 'Bloc opératoire', icon: Scissors, roles: ['admin', 'clinician'], endpoints: ['inpatient-acute/theatre'] },
   { id: 'clinics', en: 'Specialised programmes', fr: 'Programmes spécialisés', icon: HeartHandshake, roles: STAFF, endpoints: ['specialties/maternity'] },
   { id: 'comm', en: 'Internal messaging', fr: 'Messagerie interne', icon: MessageSquare, roles: STAFF, endpoints: ['patient-engagement/messages'] },
@@ -74,12 +80,12 @@ export const TABS: TabDef[] = [
   { id: 'standards', en: 'Standards assessments', fr: 'Évaluations normalisées', icon: ListChecks, roles: ['admin', 'clinician', 'triage_nurse'], endpoints: ['standards-pack/chw-mobile'] },
 
   // Workflow desks (hospital_operations).
-  { id: 'desk-triage', en: 'Triage queue', fr: 'File de triage', icon: ListOrdered, roles: ['admin', 'clinician', 'triage_nurse'], endpoints: ['hospital-operations/worklist-items'], flag: 'hospital_operations' },
+  { id: 'desk-triage', en: 'Triage queue', fr: 'File de triage', icon: ListOrdered, short: { en: 'Queue', fr: 'File' }, roles: ['admin', 'clinician', 'triage_nurse'], endpoints: ['hospital-operations/worklist-items'], flag: 'hospital_operations' },
   { id: 'desk-doctor', en: 'Doctor queue', fr: 'File du médecin', icon: ClipboardPlus, roles: STAFF, endpoints: ['hospital-operations/worklist-items'], flag: 'hospital_operations' },
   { id: 'desk-pharmacy', en: 'Dispensing queue', fr: 'File de dispensation', icon: Pill, roles: ['admin', 'clinician', 'pharmacist'], endpoints: ['hospital-operations/worklist-items'], flag: 'hospital_operations' },
   { id: 'desk-lab', en: 'Laboratory worklist', fr: 'Liste de travail du laboratoire', icon: Microscope, roles: ['admin', 'clinician', 'lab_technician'], endpoints: ['hospital-operations/worklist-items'], flag: 'hospital_operations' },
   { id: 'desk-imaging', en: 'Imaging worklist', fr: 'Liste de travail d’imagerie', icon: ScanLine, roles: ['admin', 'clinician', 'radiographer'], endpoints: ['hospital-operations/worklist-items'], flag: 'hospital_operations' },
-  { id: 'desk-admission', en: 'Admission desk', fr: 'Bureau des admissions', icon: DoorOpen, roles: ['admin', 'clinician', 'triage_nurse'], endpoints: ['hospital-operations/worklist-items'], flag: 'hospital_operations' },
+  { id: 'desk-admission', en: 'Admission desk', fr: 'Bureau des admissions', icon: DoorOpen, roles: ['admin', 'clinician'], endpoints: ['hospital-operations/worklist-items'], flag: 'hospital_operations' },
   { id: 'desk-cashier', en: 'Cashier desk', fr: 'Caisse', icon: HandCoins, roles: ['admin', 'cashier'], endpoints: ['hospital-operations/worklist-items'], flag: 'hospital_operations' },
   { id: 'scheduling-desk', en: 'Appointments and referrals', fr: 'Rendez-vous et références', icon: CalendarClock, roles: ['admin', 'clinician', 'triage_nurse'], endpoints: ['outpatient-clinical/scheduling'], flag: 'outpatient_clinical' },
   { id: 'ordering-desk', en: 'Orders and medication reconciliation', fr: 'Prescriptions et conciliation médicamenteuse', icon: ScrollText, roles: ['admin', 'clinician', 'pharmacist'], endpoints: ['orders-medication/prescription-orders'], flag: 'orders_medication' },
@@ -90,7 +96,7 @@ export const TABS: TabDef[] = [
   { id: 'pharmacy', en: 'Pharmacy stock', fr: 'Stock de la pharmacie', icon: Package, roles: ['admin', 'clinician', 'saas_admin', 'pharmacist'], endpoints: ['orders-medication/stock-lots'] },
   // Procurement (admin, pharmacist) and biomedical equipment (admin): server registers for admin, stock lots for reorder levels.
   { id: 'procurement-biomed', en: 'Procurement and equipment', fr: 'Achats et équipements', icon: Wrench, roles: ['admin', 'pharmacist'], endpoints: ['inventory-procurement/records', 'biomedical-equipment/records', 'orders-medication/stock-lots'] },
-  // Fridge log + bedside calculators: nurses and pharmacists keep readings on the device (the cold-chain register admits admin/clinician only).
+  // Fridge log + bedside calculators: the cold-chain register admits admin, clinician and nurse; pharmacists keep readings on the device.
   { id: 'cold-chain-calculators', en: 'Cold chain and calculators', fr: 'Chaîne du froid et calculateurs', icon: ThermometerSnowflake, roles: ['admin', 'clinician', 'pharmacist', 'triage_nurse'], endpoints: [] },
 
   // Finance.
