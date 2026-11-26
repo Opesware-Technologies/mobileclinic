@@ -1085,6 +1085,9 @@ Roles tested: saas_admin, research_officer, admin, clinician, patient, fhir_part
 | `POST /api/v1/platform/api-keys/{id}/revoke` | platform | api.keys | admin | never |  |
 | `POST /api/v1/platform/api-keys/{id}/rotate` | platform | api.keys | admin | never |  |
 | `GET /api/v1/platform/api-usage` | platform | api.keys | admin | never |  |
+| `GET /api/v1/platform/article-feedback/comments` | platform | - | saas_admin, platform_admin | never |  |
+| `POST /api/v1/platform/article-feedback/comments/{id}/approve` | platform | - | saas_admin, platform_admin | never |  |
+| `POST /api/v1/platform/article-feedback/comments/{id}/reject` | platform | - | saas_admin, platform_admin | never |  |
 | `GET /api/v1/platform/billing-standing` | platform | - | saas_admin, admin, clinician | never |  |
 | `GET /api/v1/platform/clinical-gates` | platform | - | saas_admin, admin, clinician, platform_admin | never |  |
 | `PUT /api/v1/platform/clinical-gates` | platform | - | admin, platform_admin | never |  |
@@ -1207,6 +1210,8 @@ Roles tested: saas_admin, research_officer, admin, clinician, patient, fhir_part
 | `GET /api/v1/platform/webhooks/subscriptions/{id}` | platform | api.webhooks | admin | never |  |
 | `PUT /api/v1/platform/webhooks/subscriptions/{id}` | platform | api.webhooks | admin | never |  |
 | `POST /api/v1/platform/webhooks/subscriptions/{id}/rotate-secret` | platform | api.webhooks | admin | never |  |
+| `GET /api/v1/platform/website-inquiries` | platform | - | saas_admin, platform_admin | never |  |
+| `POST /api/v1/platform/website-inquiries/{id}/handled` | platform | - | saas_admin, platform_admin | never |  |
 | `GET /api/v1/policy-control/policy-documents` | platform-governance | api.committees_policies | admin, clinician, triage_nurse, pharmacist, cashier, lab_technician, radiographer | scope platform-governance:read |  |
 | `POST /api/v1/policy-control/policy-documents` | platform-governance | api.committees_policies | admin | scope platform-governance:write |  |
 | `GET /api/v1/policy-control/policy-documents/review-due` | platform-governance | api.committees_policies | admin | scope platform-governance:read |  |
@@ -1779,17 +1784,17 @@ Roles tested: saas_admin, research_officer, admin, clinician, patient, fhir_part
 
 ## Operations reachable per role
 
-- saas_admin: 487 of 1761
-- research_officer: 42 of 1761
-- admin: 1539 of 1761
-- clinician: 1161 of 1761
-- patient: 47 of 1761
-- fhir_partner: 13 of 1761
-- platform_admin: 84 of 1761
-- triage_nurse: 199 of 1761
-- pharmacist: 135 of 1761
-- cashier: 107 of 1761
-- lab_technician: 114 of 1761
-- radiographer: 99 of 1761
-- hr_payroll: 108 of 1761
-- accountant: 65 of 1761
+- saas_admin: 492 of 1766
+- research_officer: 42 of 1766
+- admin: 1539 of 1766
+- clinician: 1161 of 1766
+- patient: 47 of 1766
+- fhir_partner: 13 of 1766
+- platform_admin: 89 of 1766
+- triage_nurse: 199 of 1766
+- pharmacist: 135 of 1766
+- cashier: 107 of 1766
+- lab_technician: 114 of 1766
+- radiographer: 99 of 1766
+- hr_payroll: 108 of 1766
+- accountant: 65 of 1766
