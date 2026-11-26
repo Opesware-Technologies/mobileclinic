@@ -95,7 +95,7 @@ class MasterCatalogueSeederTest {
         assertThat(linked).isGreaterThanOrEqualTo((int) Math.ceil(items * 0.95));
         assertThat(applied.links().get("test-clinic-01").linked()).isEqualTo(linked);
         assertThat(count("select count(distinct master_item_id) from revenue_cycle.catalogue_item where master_item_id is not null")).isEqualTo(linked);
-        assertThat(count("select count(*) from revenue_cycle.catalogue_item where id = 'ci-bed' and master_status = 'unmatched' and master_item_id is null").isEqualTo(1);
+        assertThat(count("select count(*) from revenue_cycle.catalogue_item where id = 'ci-bed' and master_status = 'unmatched' and master_item_id is null")).isEqualTo(1);
 
         // re-run: no new master item, no new link, no duplicate
         now = now.plusSeconds(60);
