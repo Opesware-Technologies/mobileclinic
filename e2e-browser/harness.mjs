@@ -23,7 +23,7 @@ export async function startServer() {
   server = spawn('npx', ['vite', '--port', String(PORT), '--strictPort'], {
     // NO_COLOR: picocolors enables ANSI colours when CI and GITHUB_ACTIONS are set, even on a pipe; Vite then prints the port in bold and the
     // ready line no longer contains the plain text `localhost:<port>` (the 'vite did not start within 60 s' failure seen only in GitHub Actions).
-    env: { ...process.env, VITE_OPES_API_BASE_URL: API, DISABLE_HMR: 'true', NO_COLOR: '1', FORCE_COLOR: '0' },
+    env: { ...process.env, VITE_OPES_API_BASE_URL: API, VITE_DEMO_SEED: 'true', DISABLE_HMR: 'true', NO_COLOR: '1', FORCE_COLOR: '0' },
     stdio: ['ignore', 'pipe', 'pipe'],
     detached: true, // own process group so stopServer can stop npx AND vite
   });
@@ -91,7 +91,7 @@ export async function openApp(api, who = 'admin') {
   await page.route(`${API}/**`, api.handle);
   await page.route((url) => url.hostname !== 'localhost' && !url.href.startsWith(API), (r) => r.abort());
   // The platform operator signs in on its own page; hospital roles on the main page.
-  await page.goto(who === 'saas' ? `${APP}/platform` : APP);
+  await page.goto(who === 'saas' ? `${APP}/platform` : `${APP}/login`);
   // One-click demo entry on the login screen (seeded offline profile for that role).
   await page.getByTestId(`demo-role-${DEMO_ROLE[ROLE_ONLY.has(who) ? 'admin' : who]}`).click();
   // The login view stores the remembered session; the app picks it up on load.

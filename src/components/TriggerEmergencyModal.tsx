@@ -24,6 +24,7 @@ import { EmergencyCode, Language } from '../types/index.ts';
 import { emergencyBroadcastService } from '../services/emergencyBroadcastService.ts';
 import { offlineDb } from '../db/offlineSqlEngine.ts';
 import { useAuth } from '../context/AuthContext.tsx';
+import { Dialog, DialogActions } from './ui/dialog.tsx';
 
 interface TriggerEmergencyModalProps {
   onClose: () => void;
@@ -53,63 +54,63 @@ export const TriggerEmergencyModal: React.FC<TriggerEmergencyModalProps> = ({ on
   }> = [
     {
       code: 'code_blue',
-      label: 'CODE BLUE',
+      label: 'Code Blue',
       subtitle: 'Cardiac or Respiratory Arrest',
       icon: HeartPulse,
-      bgClass: 'bg-blue-600',
-      borderClass: 'border-blue-500',
-      textClass: 'text-blue-600 dark:text-blue-400',
-      ringClass: 'ring-blue-500',
+      bgClass: 'bg-[#1d4f91]',
+      borderClass: 'border-[#1d4f91]',
+      textClass: 'text-[#1d4f91]',
+      ringClass: 'ring-[#1d4f91]',
     },
     {
       code: 'trauma',
-      label: 'TRAUMA STAT',
+      label: 'Trauma Stat',
       subtitle: 'Mass Casualty / Major Hemorrhage',
       icon: Siren,
-      bgClass: 'bg-rose-600',
-      borderClass: 'border-rose-500',
-      textClass: 'text-rose-600 dark:text-rose-400',
-      ringClass: 'ring-rose-500',
+      bgClass: 'bg-red-700',
+      borderClass: 'border-red-600',
+      textClass: 'text-red-700',
+      ringClass: 'ring-red-600',
     },
     {
       code: 'code_pink',
-      label: 'CODE PINK',
+      label: 'Code Pink',
       subtitle: 'Pediatric / Neonatal Crisis',
       icon: Baby,
-      bgClass: 'bg-pink-600',
-      borderClass: 'border-pink-500',
-      textClass: 'text-pink-600 dark:text-pink-400',
-      ringClass: 'ring-pink-500',
+      bgClass: 'bg-red-700',
+      borderClass: 'border-red-600',
+      textClass: 'text-red-700',
+      ringClass: 'ring-red-600',
     },
     {
       code: 'code_red',
-      label: 'CODE RED',
+      label: 'Code Red',
       subtitle: 'Fire / Evacuation Hazard',
       icon: Flame,
-      bgClass: 'bg-amber-600',
-      borderClass: 'border-amber-500',
-      textClass: 'text-amber-600 dark:text-amber-400',
-      ringClass: 'ring-amber-500',
+      bgClass: 'bg-amber-700',
+      borderClass: 'border-amber-600',
+      textClass: 'text-amber-700',
+      ringClass: 'ring-amber-600',
     },
     {
       code: 'code_black',
-      label: 'CODE BLACK',
+      label: 'Code Black',
       subtitle: 'Severe Security Threat / Lockdown',
       icon: ShieldAlert,
-      bgClass: 'bg-slate-900',
-      borderClass: 'border-slate-700',
-      textClass: 'text-slate-900 dark:text-slate-300',
-      ringClass: 'ring-slate-700',
+      bgClass: 'bg-[#0f2340]',
+      borderClass: 'border-[#0f2340]',
+      textClass: 'text-[#0f2340]',
+      ringClass: 'ring-[#0f2340]',
     },
     {
       code: 'code_yellow',
-      label: 'CODE YELLOW',
+      label: 'Code Yellow',
       subtitle: 'Missing Vulnerable Patient',
       icon: AlertTriangle,
-      bgClass: 'bg-yellow-500',
-      borderClass: 'border-yellow-400',
-      textClass: 'text-yellow-600 dark:text-yellow-400',
-      ringClass: 'ring-yellow-400',
+      bgClass: 'bg-amber-700',
+      borderClass: 'border-amber-600',
+      textClass: 'text-amber-700',
+      ringClass: 'ring-amber-600',
     },
   ];
 
@@ -156,35 +157,14 @@ export const TriggerEmergencyModal: React.FC<TriggerEmergencyModalProps> = ({ on
   const currentCodeDef = codeDefinitions.find((c) => c.code === selectedCode);
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-xs animate-in fade-in duration-200">
-      <div className="bg-white rounded-3xl max-w-2xl w-full p-6 shadow-sm border border-slate-200 flex flex-col space-y-6">
-        {/* Header */}
-        <div className="flex items-center justify-between pb-4 border-b border-slate-100">
-          <div className="flex items-center gap-3">
-            <div className="p-2.5 rounded-2xl bg-rose-100 text-rose-600 border border-rose-200">
-              <Radio className="w-6 h-6" />
-            </div>
-            <div>
-              <div className="flex items-center gap-2">
-                <h3 className="text-base font-black text-slate-900 uppercase tracking-tight font-display">
-                  Emergency Broadcast Transmitter
-                </h3>
-                <span className="px-2 py-0.5 rounded-lg text-xs font-black uppercase tracking-wider bg-rose-600 text-white">
-                  Local Network Bus
-                </span>
-              </div>
-              <p className="text-xs text-slate-500 mt-0.5">
-                Instantly activates high-priority audio-visual alarms across all connected clinician stations.
-              </p>
-            </div>
-          </div>
-          <button
-            onClick={onClose}
-            className="p-1.5 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-colors"
-          >
-            <X className="w-5 h-5" />
-          </button>
-        </div>
+    <Dialog
+      title="Emergency Broadcast Transmitter"
+      subtitle="Instantly activates high-priority audio-visual alarms across all connected clinician stations (Local Network Bus)."
+      icon={<Radio className="w-5 h-5 text-rose-600" />}
+      onClose={onClose}
+      size="2xl"
+    >
+      <div className="flex flex-col space-y-6">
 
         {/* Code Selector Grid */}
         <div className="space-y-2">
@@ -304,11 +284,11 @@ export const TriggerEmergencyModal: React.FC<TriggerEmergencyModalProps> = ({ on
           </div>
 
           {/* Footer Actions */}
-          <div className="pt-2 border-t border-slate-100 flex items-center justify-end gap-3">
+          <DialogActions>
             <button
               type="button"
               onClick={onClose}
-              className="px-4 py-2.5 rounded-xl border border-slate-200 text-slate-600 font-bold text-xs hover:bg-slate-100 transition cursor-pointer"
+              className="px-4 py-2.5 rounded-xl border border-slate-200 text-slate-600 font-bold text-xs hover:bg-slate-50 transition cursor-pointer"
             >
               Cancel
             </button>
@@ -320,9 +300,9 @@ export const TriggerEmergencyModal: React.FC<TriggerEmergencyModalProps> = ({ on
               <Zap className="w-4 h-4 fill-current" />
               <span>Broadcast {currentCodeDef?.label} Now</span>
             </button>
-          </div>
+          </DialogActions>
         </form>
       </div>
-    </div>
+    </Dialog>
   );
 };
