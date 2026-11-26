@@ -5,6 +5,7 @@
  *    demoFetch (never the network), tokens are demo-only (refresh token "demo-…", claim demo=true), push is never registered, and
  *    sign-out ends the demo (endDemo) and returns to the login screen.
  */
+import { moduleOfPath } from '../api/capabilities';
 import { useSyncExternalStore } from 'react';
 import type { AppRole } from '../auth/roles';
 import type { TokenEndpoint, TokenSet } from '../auth/session';
@@ -240,6 +241,11 @@ const routes: [RegExp, () => unknown][] = [
   [/prescription-orders$/, () => ({ items: [DEMO_RX], nextCursor: null })],
 ];
 
+/** UI audit only (build-time demo): modules answered as switched off, from `?demoOff=a,b` (read once at load). */
+const DEMO_OFF: ReadonlySet<string> = (() => {
+  if (!DEMO) return new Set<string>();
+  try { const m = /demoOff=([a-z_,]+)/.exec((globalThis as { location?: { search?: string } }).location?.search ?? ''); return new Set((m?.[1] ?? '').split(',').filter(Boolean)); } catch { return new Set<string>(); }
+})();
 /** Synthetic NFC card token (demo signature, verifies nowhere). */
 export const DEMO_NFC_TOKEN = 'v1.AAAAAAAAAAAAAAAAAAAAAA.demo.AAAAAAAAAAAAAAAAAAAAAA';
 const DEMO_TAG = { id: 'tag-demo-1', patientId: 'p1', facilityId: 'FAC-DEMO-1', keyId: 'demo', issuedBy: 'demo', issuedAt: iso(900), expiresAt: null, active: true, revokedAt: null, revokedBy: null, revokeReason: null, version: 1 };
@@ -253,6 +259,18 @@ export const demoFetch: typeof fetch = async (input, init) => {
   lastPath = path;
   lastQuery = url.split('?')[1] ?? '';
   await new Promise((r) => setTimeout(r, 150));
+  // UI audit: `?demoOff=workforce,secure_comms` answers those modules exactly as a clinic with the switch off does
+  const apiPath = path.replace(/^[a-z]+:\/\/[^/]+/i, '');
+  if (/\/platform\/api-flags$/.test(apiPath)) {
+    const flags: Record<string, boolean> = {};
+    for (const m of ['patient_access', 'outpatient_clinical', 'orders_medication', 'diagnostics', 'revenue_cycle', 'hospital_operations', 'governance', 'patient_engagement', 'workforce', 'mobile_practitioner', 'secure_comms', 'emar', 'clinician_inbox']) flags[m] = !DEMO_OFF.has(m);
+    return new Response(JSON.stringify({ flags }), { status: 200, headers: { 'Content-Type': 'application/json' } });
+  }
+  const offModule = DEMO_OFF.size ? moduleOfPath(apiPath) : null;
+  if (offModule && DEMO_OFF.has(offModule)) {
+    return new Response(JSON.stringify({ type: 'https://opeshealth.example/problems/not-found', title: 'NOT_FOUND', status: 404, detail: 'module API not enabled for this tenant' }),
+      { status: 404, headers: { 'Content-Type': 'application/problem+json' } });
+  }
   if (init?.method === 'DELETE') return new Response(null, { status: 204 });
   if (init?.method === 'POST' && /\/auth\/native\//.test(path)) return demoNativeAuth(path, init.body);
   if (init?.method && init.method !== 'GET') {

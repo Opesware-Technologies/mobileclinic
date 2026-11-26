@@ -8,7 +8,7 @@ import { fake } from './harness';
 
 describe('Result detail', () => {
   it('loading', async () => { setApi({ labResults: never }); await render(<ResultDetail id="r1" mode="page" />); expect(byLabel('Loading…')).not.toBeNull(); });
-  it('error', async () => { setApi({ labResults: fail500 }); await render(<ResultDetail id="r1" mode="page" />); expect(text()).toContain('Something broke'); });
+  it('error', async () => { setApi({ labResults: fail500 }); await render(<ResultDetail id="r1" mode="page" />); expect(text()).toContain('Something went wrong on our side'); });
   it('reference ranges, H/L flags and plain-language note', async () => {
     setApi({}); await render(<ResultDetail id="r1" mode="page" />);
     const s = text();
@@ -28,7 +28,7 @@ describe('Result detail', () => {
 
 describe('Document detail', () => {
   it('loading', async () => { setApi({ documents: never }); await render(<DocumentDetail id="d1" mode="page" />); expect(byLabel('Loading…')).not.toBeNull(); });
-  it('error', async () => { setApi({ documents: fail500 }); await render(<DocumentDetail id="d1" mode="page" />); expect(text()).toContain('Something broke'); });
+  it('error', async () => { setApi({ documents: fail500 }); await render(<DocumentDetail id="d1" mode="page" />); expect(text()).toContain('Something went wrong on our side'); });
   it('QR, verification code and verify link', async () => {
     setApi({}); await render(<DocumentDetail id="d1" mode="page" />);
     expect(text()).toContain('MB7Q-K2DX-49TA'); expect(text()).toContain('https://medicabria.com/verify/MB7Q-K2DX-49TA');
@@ -39,7 +39,7 @@ describe('Document detail', () => {
 
 describe('Bill detail and mobile-money payment', () => {
   it('loading', async () => { setApi({ invoices: never, invoice: never }); await render(<BillDetail id="v1" mode="page" />); expect(byLabel('Loading…')).not.toBeNull(); });
-  it('error', async () => { setApi({ invoices: fail500, invoice: fail500 }); await render(<BillDetail id="v1" mode="page" />); expect(text()).toContain('Something broke'); });
+  it('error', async () => { setApi({ invoices: fail500, invoice: fail500 }); await render(<BillDetail id="v1" mode="page" />); expect(text()).toContain('Something went wrong on our side'); });
   it('paid invoice has no pay action', async () => { setApi({}); await render(<BillDetail id="v2" mode="page" />); expect(text()).toContain('RCT-DEMO-0577'); expect(text()).not.toContain('Pay with mobile money'); });
   it('validates the number, confirms, then requests the collection', async () => {
     payPoll.ms = 5;
@@ -87,7 +87,7 @@ describe('Messages', () => {
 
 describe('Me and settings', () => {
   it('profile loading', async () => { setApi({ contact: never }); await render(<MeScreen />); expect(byLabel('Loading…')).not.toBeNull(); });
-  it('profile error', async () => { setApi({ contact: fail500 }); await render(<MeScreen />); expect(text()).toContain('Something broke'); });
+  it('profile error', async () => { setApi({ contact: fail500 }); await render(<MeScreen />); expect(text()).toContain('Something went wrong on our side'); });
   it('contact update', async () => {
     const upd = jest.fn(async (_p: string, b: object) => b);
     setApi({ updateContact: upd as never }); await render(<MeScreen />);

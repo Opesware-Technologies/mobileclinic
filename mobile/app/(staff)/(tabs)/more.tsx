@@ -11,6 +11,7 @@ import { useST } from '../../../src/shell/strings';
 import { achText } from '../../../src/achievements/strings';
 import { shiftText } from '../../../src/shifts/strings';
 import { staffText } from '../../../src/staff/strings';
+import { featureOn } from '../../../src/api/capabilities';
 
 type Item = { key: string; icon: Parameters<typeof Avatar>[0]['icon']; title: string; subtitle?: string; to: string; show?: boolean };
 function Group({ title, items }: { title: string; items: Item[] }) {
@@ -33,10 +34,10 @@ export default function More() {
     <Screen title={t('me')} footer>
       <Section>
         <Row last leading={<Avatar name={user?.name} size={48} />} title={user?.name ?? ''} subtitle={`${t('signedInAs')} ${user?.username ?? ''}${role ? ` · ${ROLE_LABELS[role][lang]}` : ''}`}
-          onPress={() => router.push('/(staff)/profile')} />
+          onPress={featureOn('staffProfile') ? () => router.push('/(staff)/profile') : undefined} />
       </Section>
       <Group title={n('grpMyWork')} items={[
-        { key: 'shifts', icon: 'calendar-outline', title: shiftText(lang, 'myShifts'), to: '/(staff)/shifts' },
+        { key: 'shifts', icon: 'calendar-outline', title: shiftText(lang, 'myShifts'), to: '/(staff)/shifts', show: featureOn('shifts') },
         { key: 'handovers', icon: 'swap-horizontal-outline', title: flowText(lang, 'handovers'), to: '/(staff)/handovers', show: canOpen(roles, 'handover') },
         { key: 'achievements', icon: 'ribbon-outline', title: achText(lang, 'title'), to: '/(staff)/achievements', show: canOpen(roles, 'achievements') },
         { key: 'sync', icon: 'sync-outline', title: t('sync'), to: '/sync' },
@@ -48,7 +49,7 @@ export default function More() {
         { key: 'verify', icon: 'qr-code-outline', title: t('verifyDocument'), to: '/verify', show: canOpen(roles, 'verifyDocument') },
       ]} />
       <Group title={n('grpAccount')} items={[
-        { key: 'profile', icon: 'id-card-outline', title: staffText(lang, 'sp_myProfile'), to: '/(staff)/profile' },
+        { key: 'profile', icon: 'id-card-outline', title: staffText(lang, 'sp_myProfile'), to: '/(staff)/profile', show: featureOn('staffProfile') },
         { key: 'facility', icon: 'business-outline', title: st('facilityTitle'), subtitle: fac ?? st('allFacilities'), to: '/facility' },
         { key: 'settings', icon: 'settings-outline', title: t('settings'), to: '/settings' },
         { key: 'help', icon: 'help-circle-outline', title: st('help'), to: '/help' },

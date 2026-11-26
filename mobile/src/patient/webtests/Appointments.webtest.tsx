@@ -7,8 +7,8 @@ import { AppointmentDetail, AppointmentsScreen, RequestAppointmentScreen } from 
 describe('Appointments list', () => {
   it('loading skeleton', async () => { setApi({ appointments: never }); await render(<AppointmentsScreen />); expect(byLabel('Loading…')).not.toBeNull(); });
   it('empty state', async () => { setApi({ appointments: empty }); await render(<AppointmentsScreen />); expect(text()).toContain('No visits yet'); });
-  it('error state', async () => { setApi({ appointments: fail500 }); await render(<AppointmentsScreen />); expect(text()).toContain('Something broke'); expect(text()).toContain('Retry'); });
-  it('not-available state when the server lacks the endpoint', async () => { setApi({ appointments: fail404 }); await render(<AppointmentsScreen />); expect(text()).toContain('Not available yet'); });
+  it('error state', async () => { setApi({ appointments: fail500 }); await render(<AppointmentsScreen />); expect(text()).toContain('Something went wrong on our side'); expect(text()).toContain('Retry'); });
+  it('not-available state when the server lacks the endpoint', async () => { setApi({ appointments: fail404 }); await render(<AppointmentsScreen />); expect(text()).toContain('switched on for your clinic'); });
   it('data: upcoming and past groups, opens detail on phone', async () => {
     setApi({}); await render(<AppointmentsScreen />);
     expect(text()).toContain('UPCOMING'); expect(text()).toContain('PAST'); expect(text()).toContain('Confirmed'); expect(text()).toContain('Cancelled');
@@ -23,7 +23,7 @@ describe('Appointments list', () => {
 
 describe('Appointment detail', () => {
   it('loading', async () => { setApi({ appointments: never }); await render(<AppointmentDetail id="a1" mode="page" />); expect(byLabel('Loading…')).not.toBeNull(); });
-  it('error', async () => { setApi({ appointments: fail500 }); await render(<AppointmentDetail id="a1" mode="page" />); expect(text()).toContain('Something broke'); });
+  it('error', async () => { setApi({ appointments: fail500 }); await render(<AppointmentDetail id="a1" mode="page" />); expect(text()).toContain('Something went wrong on our side'); });
   it('cancel requires a reason and confirms in a sheet', async () => {
     const cancel = jest.fn(async () => ({ id: 'a1' }));
     setApi({ cancelAppointment: cancel as never }); await render(<AppointmentDetail id="a1" mode="page" />);

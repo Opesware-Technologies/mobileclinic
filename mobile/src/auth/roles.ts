@@ -3,6 +3,8 @@
  * and the server role sets (src/test/resources/authz/expected-roles.json). The SERVER stays the authority: a screen
  * shown here can still answer 403, which the app renders as "not authorised".
  */
+import { featureOn, type Feature } from '../api/capabilities';
+
 export type AppRole =
   | 'platform_admin' | 'saas_admin' | 'admin' | 'clinician' | 'triage_nurse' | 'pharmacist' | 'lab_technician'
   | 'radiographer' | 'cashier' | 'accountant' | 'hr_payroll' | 'research_officer' | 'fhir_partner' | 'patient';
@@ -131,8 +133,38 @@ export const SCREEN_ROLES: Record<ScreenId, AppRole[]> = {
   achievements: ['admin', 'clinician', 'triage_nurse', 'pharmacist', 'lab_technician', 'radiographer', 'cashier', 'accountant', 'hr_payroll'],
 };
 
-export function canOpen(roles: readonly AppRole[], screen: ScreenId): boolean {
+/**
+ * Server feature (module switch) each screen needs. A switched-off module answers 404 for the whole feature, so the
+ * screen is hidden from menus, tabs and tiles instead of being shown as an error (see src/api/capabilities.ts).
+ */
+export const SCREEN_FEATURE: Record<ScreenId, Feature | null> = {
+  dashboard: null, verifyDocument: null,
+  // registration (POST /patient-access/registrations, PatientDetailsController) is gated by api.mobile_practitioner, not api.patient_access
+  patients: 'patients', patientRegister: 'practitioner', patientDetail: 'patients',
+  queue: 'queue', triage: 'queue', encounter: 'encounters', emar: 'emar', labWorklist: 'lab', pharmacyQueue: 'worklist',
+  worklist: 'worklist', inbox: 'inbox', notifications: 'staffNotifications', billing: 'billing',
+  patientLookup: 'practitioner', patientBanner: 'practitioner', wristbandIssue: 'practitioner', wristbandScan: 'practitioner',
+  resultAck: 'practitioner', roleDashboard: 'practitioner', myNotifications: 'practitioner', pushDevices: 'practitioner',
+  precautionWrite: 'practitioner', handover: 'practitioner', progressNotes: 'practitioner', progressNoteWrite: 'practitioner',
+  achievements: 'practitioner',
+  // NFC health ID cards: HealthIdTagsController is gated by api.mobile_practitioner
+  nfcTap: 'practitioner', nfcWrite: 'practitioner',
+};
+
+/** Role check only (pure): the user's role may use this screen. */
+export function roleAllows(roles: readonly AppRole[], screen: ScreenId): boolean {
   return SCREEN_ROLES[screen].some((r) => roles.includes(r));
+}
+
+/** The screen's server feature is on (or not known to be off) for this clinic. */
+export function screenFeatureOn(screen: ScreenId): boolean {
+  const f = SCREEN_FEATURE[screen];
+  return f === null || featureOn(f);
+}
+
+/** Role allows the screen AND its server feature is switched on: the single gate for menus, tabs, tiles and queries. */
+export function canOpen(roles: readonly AppRole[], screen: ScreenId): boolean {
+  return roleAllows(roles, screen) && screenFeatureOn(screen);
 }
 
 export type WorkQueue = 'triage' | 'doctor' | 'pharmacy' | 'lab' | 'imaging' | 'admission' | 'cashier';
