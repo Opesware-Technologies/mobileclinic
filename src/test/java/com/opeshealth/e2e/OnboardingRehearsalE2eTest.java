@@ -332,7 +332,12 @@ class OnboardingRehearsalE2eTest {
         String rhEnc = OWNER.queryForObject("select id from outpatient_clinical.encounter where tenant_id = ? and patient_id = ?", String.class, CA, patientId);
         String rhOrder = json(post("/api/v1/orders-medication/prescription-orders", doctor, "{\"encounterId\":\"" + rhEnc + "\",\"prescriberLicenceNumber\":\"LIC-RH\",\"signatureRef\":\"SIG-RH\",\"lines\":[{\"medicationId\":\"" + lotId
                 + "\",\"medicationName\":\"RH Synthetic ACT\",\"dosage\":\"4 tabs\",\"frequency\":\"BD\",\"durationDays\":3,\"quantity\":24,\"instructions\":\"\"}]}", "9e-rx").andExpect(status().isCreated())).get("id").asString();
-        mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post("/api/v1/orders-medication/prescription-orders/" + rhOrder + "/verification").header("If-Match", 1).with(doctor)).andExpect(status().isOk());   // the pharmacist role of this rehearsal staff member verifies (W1, D1018)
+        mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post("/api/v1/orders-medication/prescription-orders/" + rhOrder + "/verification").header("If-Match", 1).with(doctor)).andExpect(status().isForbidden());   // maker-checker: the prescriber cannot verify their own prescription, even holding the pharmacist role
+        // maker-checker: a second staff member with the pharmacist login role verifies (D1018)
+        long phVersion = json(get("/api/v1/platform/user-memberships/uid-9e-staff-pharmacist", adminA).andExpect(status().isOk())).get("version").asLong();
+        put("/api/v1/platform/user-memberships/uid-9e-staff-pharmacist/login-roles", adminA, "{\"roles\":[\"pharmacist\"],\"version\":" + phVersion + ",\"reason\":\"pharmacy\"}", null).andExpect(status().isOk());
+        RequestPostProcessor pharmacist = as("uid-9e-staff-pharmacist");
+        mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post("/api/v1/orders-medication/prescription-orders/" + rhOrder + "/verification").header("If-Match", 1).with(pharmacist)).andExpect(status().isOk());
         post("/api/v1/diagnostics/lab-orders", doctor, "{\"patientId\":\"" + patientId + "\",\"testCategory\":\"hematology\",\"testName\":\"FBC\",\"specimenType\":\"blood\",\"urgency\":\"urgent\"}", "9e-lab").andExpect(status().isCreated());
         post("/api/v1/diagnostics/radiology-studies", doctor, "{\"patientId\":\"" + patientId + "\",\"studyType\":\"ultrasound\",\"bodyPart\":\"abdomen\"}", "9e-rad").andExpect(status().isCreated());
         consumer.drain(system, 1000, true);

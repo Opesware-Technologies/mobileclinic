@@ -252,6 +252,9 @@ public class ExportService {
 
     private Instant now() { return Instant.now(clock).truncatedTo(ChronoUnit.MICROS); }
 
+    /** AUTHZ-2: lets the controller refuse a role before the request body is validated. */
+    public void authorize(TenantContext ctx) { requireRole(ctx); }
+
     private static void requireRole(TenantContext ctx) {
         if (ResearchExportPolicy.decideDeidentified(ctx.roles()) != ResearchExportPolicy.Decision.ALLOW) throw new ResearchException(Kind.FORBIDDEN, "role not permitted");
     }
