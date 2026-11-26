@@ -214,7 +214,7 @@ if os.path.isfile(guard) and os.path.isfile(chain):
     else:
         ok(f"startup guard refuses permit-all under profile '{profile}'")
     legacy_branch = c.split("if (!props.jwt())", 1)[-1].split("}", 1)[0] if "if (!props.jwt())" in c else ""
-    if c.count("anyRequest().permitAll()") != 1 or "anyRequest().permitAll()" not in legacy_branch or c.count("permitAll()") != 17 \
+    if c.count("anyRequest().permitAll()") != 1 or "anyRequest().permitAll()" not in legacy_branch or c.count("permitAll()") != 19 \
             or c.count("requestMatchers(PROVIDER_CALLBACKS).permitAll()") != 2 or 'PROVIDER_CALLBACKS = "/api/v1/provider-callbacks/**"' not in c \
             or c.count("requestMatchers(org.springframework.http.HttpMethod.GET, PUBLIC_DOCUMENT_VERIFY).permitAll()") != 2 \
             or 'PUBLIC_DOCUMENT_VERIFY = "/api/v1/public/documents/verify/*"' not in c \
@@ -224,12 +224,14 @@ if os.path.isfile(guard) and os.path.isfile(chain):
             or 'PUBLIC_ARTICLE_FEEDBACK = "/api/v1/public/articles/*/feedback"' not in c \
             or c.count("requestMatchers(org.springframework.http.HttpMethod.POST, PUBLIC_ARTICLE_FEEDBACK_WRITES).permitAll()") != 2 \
             or 'PUBLIC_ARTICLE_FEEDBACK_WRITES = {"/api/v1/public/articles/*/ratings", "/api/v1/public/articles/*/comments"}' not in c \
+            or c.count("requestMatchers(org.springframework.http.HttpMethod.POST, PUBLIC_WEBSITE_INTAKE).permitAll()") != 2 \
+            or 'PUBLIC_WEBSITE_INTAKE = {"/api/v1/public/contact-inquiries", "/api/v1/public/signup-requests"}' not in c \
             or c.count("requestMatchers(org.springframework.http.HttpMethod.GET, PUBLIC_MOBILE_APP_CONFIG).permitAll()") != 2 \
             or "PUBLIC_MOBILE_APP_CONFIG = com.opeshealth.platform.api.MobileAppConfigController.PATH" not in c \
             or c.count("requestMatchers(org.springframework.http.HttpMethod.POST, PUBLIC_NATIVE_AUTH).permitAll()") != 1 \
             or 'PUBLIC_NATIVE_AUTH = com.opeshealth.platform.api.NativeAuthController.PUBLIC_PATHS' not in c \
             or 'PATH = "/api/v1/platform/app-config/mobile"' not in open(os.path.join(root, "src/main/java/com/opeshealth/platform/api/MobileAppConfigController.java"), encoding="utf-8").read():
-        fail("SecurityConfig: the permitAll() rules changed (expected exactly: the legacy non-keycloak branch, health x2, the option-B token-exchange route, provider-callbacks x2 (signature-verified webhooks), GET public document verification x2 (no PHI, rate limited), GET public achievement-card verification x2 (snapshot counts only, rate limited), GET public article feedback x2 (/api/v1/public/articles/*/feedback) and POST article rating/comment x2 (/api/v1/public/articles/*/ratings|comments; platform-global, validated, honeypot, rate limited, comments moderated), GET mobile app config x2 at /api/v1/platform/app-config/mobile (versions and maintenance notice only), POST native sign-in broker x1 (keycloak chain; NativeAuthController.PUBLIC_PATHS)); review before deploying")
+        fail("SecurityConfig: the permitAll() rules changed (expected exactly: the legacy non-keycloak branch, health x2, the option-B token-exchange route, provider-callbacks x2 (signature-verified webhooks), GET public document verification x2 (no PHI, rate limited), GET public achievement-card verification x2 (snapshot counts only, rate limited), GET public article feedback x2 (/api/v1/public/articles/*/feedback) and POST article rating/comment x2 (/api/v1/public/articles/*/ratings|comments; platform-global, validated, honeypot, rate limited, comments moderated), POST public website forms x2 (/api/v1/public/contact-inquiries, /api/v1/public/signup-requests; stored for operators, validated, honeypot, rate limited), GET mobile app config x2 at /api/v1/platform/app-config/mobile (versions and maintenance notice only), POST native sign-in broker x1 (keycloak chain; NativeAuthController.PUBLIC_PATHS)); review before deploying")
     else:
         ok("SecurityConfig: anyRequest().permitAll() exists only inside the non-keycloak branch")
     # Native in-app sign-in (POST, keycloak chain only): every public route pinned with its justification; a new one fails here until reviewed.

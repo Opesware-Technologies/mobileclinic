@@ -39,6 +39,9 @@ public class SecurityConfig {
      *  Platform-global data, no PHI; validated, honeypot, rate limited and moderated in PublicArticleFeedbackController / ArticleFeedbackService. */
     static final String PUBLIC_ARTICLE_FEEDBACK = "/api/v1/public/articles/*/feedback";
     static final String[] PUBLIC_ARTICLE_FEEDBACK_WRITES = {"/api/v1/public/articles/*/ratings", "/api/v1/public/articles/*/comments"};
+    /** Public website forms (contact / proposals / scoping, facility sign-up request): POST only, exact paths; stored as NEW for operators, validated,
+     *  honeypot, rate limited; never creates a tenant or an account (PublicWebsiteIntakeController / WebsiteIntakeService). */
+    static final String[] PUBLIC_WEBSITE_INTAKE = {"/api/v1/public/contact-inquiries", "/api/v1/public/signup-requests"};
 
 
     @Bean
@@ -92,6 +95,7 @@ public class SecurityConfig {
                         a.requestMatchers(org.springframework.http.HttpMethod.GET, PUBLIC_ACHIEVEMENT_VERIFY).permitAll();   // QR verification of staff achievement cards, snapshot counts only, no PHI
                         a.requestMatchers(org.springframework.http.HttpMethod.GET, PUBLIC_ARTICLE_FEEDBACK).permitAll();   // article ratings summary + approved comments, platform-global, no PHI
                         a.requestMatchers(org.springframework.http.HttpMethod.POST, PUBLIC_ARTICLE_FEEDBACK_WRITES).permitAll();   // article rating / comment (pending moderation), validated + rate limited
+                        a.requestMatchers(org.springframework.http.HttpMethod.POST, PUBLIC_WEBSITE_INTAKE).permitAll();   // website contact / sign-up forms, stored for operators, validated + rate limited
                         // Option B: the exchange route authenticates by the upstream token in its body.
                         if (exchange) a.requestMatchers(org.springframework.http.HttpMethod.POST, com.opeshealth.platform.api.TokenExchangeController.PATH).permitAll();
                         a.anyRequest().authenticated();
@@ -137,6 +141,7 @@ public class SecurityConfig {
                         .requestMatchers(org.springframework.http.HttpMethod.GET, PUBLIC_ACHIEVEMENT_VERIFY).permitAll()   // QR verification of staff achievement cards, snapshot counts only, no PHI
                         .requestMatchers(org.springframework.http.HttpMethod.GET, PUBLIC_ARTICLE_FEEDBACK).permitAll()   // article ratings summary + approved comments, platform-global, no PHI
                         .requestMatchers(org.springframework.http.HttpMethod.POST, PUBLIC_ARTICLE_FEEDBACK_WRITES).permitAll()   // article rating / comment (pending moderation), validated + rate limited
+                        .requestMatchers(org.springframework.http.HttpMethod.POST, PUBLIC_WEBSITE_INTAKE).permitAll()   // website contact / sign-up forms, stored for operators, validated + rate limited
                         .anyRequest().authenticated())
                 .oauth2ResourceServer(o -> o.jwt(j -> j.jwtAuthenticationConverter(conv)))
                 .addFilterAfter(new TenantContextFilter(mapper), BearerTokenAuthenticationFilter.class);

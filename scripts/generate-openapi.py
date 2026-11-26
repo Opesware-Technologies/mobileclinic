@@ -8517,6 +8517,37 @@ def typed_article_feedback(paths, schemas):
         "responses": {**jok("200", "Rejected", ref("ArticleComment")), "403": pr, "404": pr, "409": pr, "default": pr}}}
 
 
+def typed_website_inquiries(paths, schemas):
+    """Operators' list of the public website form submissions (V60723). The two PUBLIC intake routes (/api/v1/public/contact-inquiries,
+    /api/v1/public/signup-requests) are kept out of the spec like every other public route; their contract is PublicWebsiteIntakeController."""
+    s_ = lambda t, **k: {"type": t, **k}
+    nul = lambda t, **k: {"type": [t, "null"], **k}
+    arr = lambda i: {"type": "array", "items": i}
+    pr = {"$ref": "#/components/responses/Problem"}
+    tag, prod, sec = ["platform"], "platform", [{"bearerAuth": []}]
+    who = "saas_admin or platform_admin only; role checked first. "
+    kinds = ["general_contact", "cloud_saas", "on_premise_perpetual", "custom_enterprise", "signup_request"]
+    schemas["WebsiteInquiry"] = {"type": "object", "required": ["id", "referenceCode", "kind", "fullName", "email", "organization", "details", "status", "createdAt", "notifyStatus", "notifyAttempts", "version"],
+        "properties": {"id": s_("string", format="uuid"), "referenceCode": s_("string", description="INQ|ONP|ENT|MED-<year>-<6 digits>, shown to the submitter"),
+        "kind": s_("string", enum=kinds), "fullName": s_("string"), "email": s_("string", format="email", description="the submitter's address (Reply-To of the notification)"),
+        "organization": s_("string", description="organisation, or the facility name of a sign-up request"), "facilityType": nul("string"), "message": nul("string", description="plain text; render escaped"),
+        "details": {"type": "object", "additionalProperties": {"type": ["string", "integer", "boolean"]}, "description": "kind-specific extras (sign-up: region, town, licenceNumber, phones, planId; proposals: budget, beds, sites, mobile app)"},
+        "status": s_("string", enum=["NEW", "HANDLED"]), "createdAt": s_("string", format="date-time"), "handledBy": nul("string"), "handledAt": nul("string", format="date-time"),
+        "notifyStatus": s_("string", enum=["PENDING", "SENT", "FAILED", "SKIPPED"], description="sales-inbox e-mail outcome; SKIPPED = SMTP not configured"),
+        "notifyAttempts": s_("integer"), "version": s_("integer", format="int64")}}
+    schemas["WebsiteInquiryPage"] = {"type": "object", "required": ["items"], "properties": {"items": arr(ref("WebsiteInquiry")), "nextCursor": nul("string")}}
+    base = "/api/v1/platform/website-inquiries"
+    paths[base] = {"get": {"tags": tag, "operationId": "listWebsiteInquiries", "x-opes-product": prod, "security": sec,
+        "description": who + "Submissions of the public website forms (contact, cloud SaaS, on-premise proposal, custom-build scoping, facility sign-up), newest first; status defaults to NEW.",
+        "parameters": [{"name": "status", "in": "query", "schema": s_("string", enum=["NEW", "HANDLED"], default="NEW")}, {"name": "kind", "in": "query", "schema": s_("string", enum=kinds)},
+                       {"$ref": "#/components/parameters/Cursor"}, {"name": "limit", "in": "query", "schema": s_("integer", minimum=1, maximum=200, default=50)}],
+        "responses": {**jok("200", "Submissions", ref("WebsiteInquiryPage")), "400": pr, "403": pr, "default": pr}}}
+    paths[base + "/{id}/handled"] = {"post": {"tags": tag, "operationId": "markWebsiteInquiryHandled", "x-opes-product": prod, "security": sec,
+        "parameters": [{"name": "id", "in": "path", "required": True, "schema": s_("string")}],
+        "description": who + "Marks a submission handled (never deleted). 409 when already handled. Audited HANDLE_WEBSITE_INQUIRY.",
+        "responses": {**jok("200", "Handled", ref("WebsiteInquiry")), "403": pr, "404": pr, "409": pr, "default": pr}}}
+
+
 def build():
     paths, schemas, tags = {}, {}, []
     for mod, resources in MODULES.items():
@@ -8752,6 +8783,7 @@ def build():
 
     typed_master_catalogue(paths, schemas)
     typed_article_feedback(paths, schemas)
+    typed_website_inquiries(paths, schemas)
     for pv in paths.values():
         for op in pv.values():
             op["summary"] = op["operationId"]

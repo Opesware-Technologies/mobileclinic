@@ -1,5 +1,5 @@
--- Public article feedback (platform V60720): two more TENANT-chain audit actions, written on the moderating operator's own chain when a reader comment
--- is approved or rejected. Rebuilt from the current list (V60672): a strict superset, nothing dropped; the platform chain is unchanged.
+-- Public article feedback (platform V60720) and website form intake (platform V60723): three more TENANT-chain audit actions, written on the operator's own chain when a reader comment
+-- is approved or rejected, or a website inquiry is marked handled. Rebuilt from the current list (V60672): a strict superset, nothing dropped; the platform chain is unchanged.
 -- Added NOT VALID (no long ACCESS EXCLUSIVE scan); V60722 validates it in its own transaction.
 ALTER TABLE governance.audit_entry DROP CONSTRAINT audit_action_vocabulary;
 ALTER TABLE governance.audit_entry ADD CONSTRAINT audit_action_vocabulary CHECK (
@@ -18,7 +18,7 @@ ALTER TABLE governance.audit_entry ADD CONSTRAINT audit_action_vocabulary CHECK 
             'CLOCK_IN_SHIFT', 'CLOCK_OUT_SHIFT', 'REQUEST_SHIFT_SWAP', 'RESPOND_SHIFT_SWAP', 'APPROVE_SHIFT_SWAP', 'REJECT_SHIFT_SWAP', 'CANCEL_SHIFT_SWAP',
             'REQUEST_TIME_OFF', 'DECIDE_TIME_OFF', 'CANCEL_TIME_OFF', 'RECORD_UNAVAILABILITY', 'WITHDRAW_UNAVAILABILITY',
             'ISSUE_HEALTH_ID_TAG', 'REVOKE_HEALTH_ID_TAG', 'NFC_RESOLVE',
-            'APPROVE_ARTICLE_COMMENT', 'REJECT_ARTICLE_COMMENT'))
+            'APPROVE_ARTICLE_COMMENT', 'REJECT_ARTICLE_COMMENT', 'HANDLE_WEBSITE_INQUIRY'))
         OR
         (chain = 'platform' AND action IN (
             'FACILITY_PROVISIONED', 'CONFIG_UPDATED', 'ADMIN_LOGIN', 'SUBSCRIPTION_CHANGE', 'STATUS_TOGGLED', 'CLINICAL_ACCESS', 'SCHEMA_MIGRATION',

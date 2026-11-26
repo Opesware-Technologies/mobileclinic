@@ -2916,6 +2916,10 @@
  "GET /api/v1/platform/webhooks/subscriptions/{id}": [
   "admin"
  ],
+ "GET /api/v1/platform/website-inquiries": [
+  "saas_admin",
+  "platform_admin"
+ ],
  "GET /api/v1/policy-control/policy-documents": [
   "admin",
   "clinician",
@@ -6286,6 +6290,10 @@
  ],
  "POST /api/v1/platform/webhooks/subscriptions/{id}/rotate-secret": [
   "admin"
+ ],
+ "POST /api/v1/platform/website-inquiries/{id}/handled": [
+  "saas_admin",
+  "platform_admin"
  ],
  "POST /api/v1/policy-control/policy-documents": [
   "admin"

@@ -79,6 +79,12 @@
             <artifactId>spring-boot-starter-validation</artifactId>
         </dependency>
 
+        <!-- Mail: public website form notifications (SMTP from the environment only; sender built in WebsiteIntakeConfig, spring.mail.* unused) -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-mail</artifactId>
+        </dependency>
+
         <!-- Actuator / Observability -->
         <dependency>
             <groupId>org.springframework.boot</groupId>

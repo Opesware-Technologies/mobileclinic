@@ -70,6 +70,20 @@ opes:
     retired-keys: ${OPES_NFC_RETIRED_KEYS:}
     uri-base: ${OPES_NFC_URI_BASE:}
     tag-ttl-days: ${OPES_NFC_TAG_TTL_DAYS:0}
+  # Public article feedback (/api/v1/public/articles/{slug}/...): the salt keys the reader hash (blank = development salt, logged as a warning).
+  article-feedback:
+    hash-salt: ${OPES_ARTICLE_FEEDBACK_HASH_SALT:}
+  # Public website forms (/api/v1/public/contact-inquiries, /signup-requests): stored first, then e-mailed to notify-to out of the request path.
+  website-intake:
+    hash-salt: ${OPES_WEBSITE_INTAKE_HASH_SALT:}
+    notify-to: ${OPES_INTAKE_NOTIFY_TO:medicabria@opeshealthsystems.com}
+    mail-from: ${OPES_INTAKE_MAIL_FROM:}   # blank = SMTP_USER
+  # Outgoing SMTP (Hostinger: smtp.hostinger.com, 465 = implicit SSL). Blank host or user = no e-mail is sent (submissions are still stored). Env only.
+  mail:
+    host: ${SMTP_HOST:}
+    port: ${SMTP_PORT:465}
+    username: ${SMTP_USER:}
+    password: ${SMTP_PASSWORD:}
   # OPES Health Network (contract pending, docs/HEALTH_NETWORK.md). Secrets via env only.
   health-network:
     enabled: ${OPES_HEALTH_NETWORK_ENABLED:false}

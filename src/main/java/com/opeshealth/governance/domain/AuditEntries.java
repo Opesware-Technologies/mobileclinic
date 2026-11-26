@@ -46,7 +46,9 @@ public final class AuditEntries {
             // V60672: NFC patient health ID tags (issue, revoke, every resolve); not in the TypeScript list
             "ISSUE_HEALTH_ID_TAG", "REVOKE_HEALTH_ID_TAG", "NFC_RESOLVE",
             // V60721: public article feedback moderation by a platform operator (approve / reject a reader comment); not in the TypeScript list
-            "APPROVE_ARTICLE_COMMENT", "REJECT_ARTICLE_COMMENT");
+            "APPROVE_ARTICLE_COMMENT", "REJECT_ARTICLE_COMMENT",
+            // V60721: public website form intake marked handled by a platform operator; not in the TypeScript list
+            "HANDLE_WEBSITE_INQUIRY");
 
     /** TypeScript PlatformGlobalAuditEntry.actionType, verbatim. */
     public static final Set<String> PLATFORM_ACTIONS = Set.of(

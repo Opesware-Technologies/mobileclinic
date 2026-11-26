@@ -27540,6 +27540,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/platform/website-inquiries": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * listWebsiteInquiries
+         * @description saas_admin or platform_admin only; role checked first. Submissions of the public website forms (contact, cloud SaaS, on-premise proposal, custom-build scoping, facility sign-up), newest first; status defaults to NEW.
+         */
+        get: operations["listWebsiteInquiries"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/website-inquiries/{id}/handled": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * markWebsiteInquiryHandled
+         * @description saas_admin or platform_admin only; role checked first. Marks a submission handled (never deleted). 409 when already handled. Audited HANDLE_WEBSITE_INQUIRY.
+         */
+        post: operations["markWebsiteInquiryHandled"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/platform/api-flags": {
         parameters: {
             query?: never;
@@ -44621,6 +44661,48 @@ export interface components {
         };
         ArticleCommentPage: {
             items: components["schemas"]["ArticleComment"][];
+            nextCursor?: string | null;
+        };
+        WebsiteInquiry: {
+            /** Format: uuid */
+            id: string;
+            /** @description INQ|ONP|ENT|MED-<year>-<6 digits>, shown to the submitter */
+            referenceCode: string;
+            /** @enum {string} */
+            kind: "general_contact" | "cloud_saas" | "on_premise_perpetual" | "custom_enterprise" | "signup_request";
+            fullName: string;
+            /**
+             * Format: email
+             * @description the submitter's address (Reply-To of the notification)
+             */
+            email: string;
+            /** @description organisation, or the facility name of a sign-up request */
+            organization: string;
+            facilityType?: string | null;
+            /** @description plain text; render escaped */
+            message?: string | null;
+            /** @description kind-specific extras (sign-up: region, town, licenceNumber, phones, planId; proposals: budget, beds, sites, mobile app) */
+            details: {
+                [key: string]: string | number | boolean;
+            };
+            /** @enum {string} */
+            status: "NEW" | "HANDLED";
+            /** Format: date-time */
+            createdAt: string;
+            handledBy?: string | null;
+            /** Format: date-time */
+            handledAt?: string | null;
+            /**
+             * @description sales-inbox e-mail outcome; SKIPPED = SMTP not configured
+             * @enum {string}
+             */
+            notifyStatus: "PENDING" | "SENT" | "FAILED" | "SKIPPED";
+            notifyAttempts: number;
+            /** Format: int64 */
+            version: number;
+        };
+        WebsiteInquiryPage: {
+            items: components["schemas"]["WebsiteInquiry"][];
             nextCursor?: string | null;
         };
         ApiFlags: {
@@ -95646,6 +95728,60 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ArticleComment"];
+                };
+            };
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    listWebsiteInquiries: {
+        parameters: {
+            query?: {
+                status?: "NEW" | "HANDLED";
+                kind?: "general_contact" | "cloud_saas" | "on_premise_perpetual" | "custom_enterprise" | "signup_request";
+                cursor?: components["parameters"]["Cursor"];
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Submissions */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WebsiteInquiryPage"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    markWebsiteInquiryHandled: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Handled */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WebsiteInquiry"];
                 };
             };
             403: components["responses"]["Problem"];

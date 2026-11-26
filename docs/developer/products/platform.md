@@ -1,6 +1,6 @@
 # Platform
 
-Product slug: `platform`. 185 operations.
+Product slug: `platform`. 187 operations.
 
 | Method | Path | Operation |
 |---|---|---|
@@ -181,6 +181,8 @@ Product slug: `platform`. 185 operations.
 | GET | `/api/v1/platform/webhooks/subscriptions/{id}` | getWebhookSubscription |
 | PUT | `/api/v1/platform/webhooks/subscriptions/{id}` | updateWebhookSubscription |
 | POST | `/api/v1/platform/webhooks/subscriptions/{id}/rotate-secret` | rotateWebhookSecret |
+| GET | `/api/v1/platform/website-inquiries` | listWebsiteInquiries |
+| POST | `/api/v1/platform/website-inquiries/{id}/handled` | markWebsiteInquiryHandled |
 | GET | `/api/v1/research-ctms/export-jobs` | listCategoryExportJobs |
 | POST | `/api/v1/research-ctms/export-jobs` | submitCategoryExportJob |
 | GET | `/api/v1/research-ctms/export-jobs/privacy-config` | getExportPrivacyConfig |
@@ -4166,6 +4168,46 @@ The old secret stops signing immediately; the new one is returned once.
 | Response | Meaning | Schema |
 |---|---|---|
 | 200 | New secret | WebhookSubscriptionCreated |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/platform/website-inquiries`
+
+Operation: `listWebsiteInquiries`  
+Tag: platform
+
+saas_admin or platform_admin only; role checked first. Submissions of the public website forms (contact, cloud SaaS, on-premise proposal, custom-build scoping, facility sign-up), newest first; status defaults to NEW.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `status` | query | no | string (NEW, HANDLED) |
+| `kind` | query | no | string (general_contact, cloud_saas, on_premise_perpetual, custom_enterprise, signup_request) |
+| `cursor` | query | no | string |
+| `limit` | query | no | integer |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Submissions | WebsiteInquiryPage |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/platform/website-inquiries/{id}/handled`
+
+Operation: `markWebsiteInquiryHandled`  
+Tag: platform
+
+saas_admin or platform_admin only; role checked first. Marks a submission handled (never deleted). 409 when already handled. Audited HANDLE_WEBSITE_INQUIRY.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Handled | WebsiteInquiry |
 | 403 | RFC 9457 problem details | ProblemDetail |
 | 404 | RFC 9457 problem details | ProblemDetail |
 | 409 | RFC 9457 problem details | ProblemDetail |

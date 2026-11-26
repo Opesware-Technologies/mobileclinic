@@ -93928,6 +93928,134 @@
         "summary": "rejectArticleComment"
       }
     },
+    "/api/v1/platform/website-inquiries": {
+      "get": {
+        "tags": [
+          "platform"
+        ],
+        "operationId": "listWebsiteInquiries",
+        "x-opes-product": "platform",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "description": "saas_admin or platform_admin only; role checked first. Submissions of the public website forms (contact, cloud SaaS, on-premise proposal, custom-build scoping, facility sign-up), newest first; status defaults to NEW.",
+        "parameters": [
+          {
+            "name": "status",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "NEW",
+                "HANDLED"
+              ],
+              "default": "NEW"
+            }
+          },
+          {
+            "name": "kind",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "general_contact",
+                "cloud_saas",
+                "on_premise_perpetual",
+                "custom_enterprise",
+                "signup_request"
+              ]
+            }
+          },
+          {
+            "$ref": "#/components/parameters/Cursor"
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 200,
+              "default": 50
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Submissions",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WebsiteInquiryPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "listWebsiteInquiries"
+      }
+    },
+    "/api/v1/platform/website-inquiries/{id}/handled": {
+      "post": {
+        "tags": [
+          "platform"
+        ],
+        "operationId": "markWebsiteInquiryHandled",
+        "x-opes-product": "platform",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "description": "saas_admin or platform_admin only; role checked first. Marks a submission handled (never deleted). 409 when already handled. Audited HANDLE_WEBSITE_INQUIRY.",
+        "responses": {
+          "200": {
+            "description": "Handled",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WebsiteInquiry"
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "markWebsiteInquiryHandled"
+      }
+    },
     "/api/v1/platform/api-flags": {
       "get": {
         "tags": [
@@ -157659,6 +157787,140 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/ArticleComment"
+            }
+          },
+          "nextCursor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "WebsiteInquiry": {
+        "type": "object",
+        "required": [
+          "id",
+          "referenceCode",
+          "kind",
+          "fullName",
+          "email",
+          "organization",
+          "details",
+          "status",
+          "createdAt",
+          "notifyStatus",
+          "notifyAttempts",
+          "version"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "referenceCode": {
+            "type": "string",
+            "description": "INQ|ONP|ENT|MED-<year>-<6 digits>, shown to the submitter"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "general_contact",
+              "cloud_saas",
+              "on_premise_perpetual",
+              "custom_enterprise",
+              "signup_request"
+            ]
+          },
+          "fullName": {
+            "type": "string"
+          },
+          "email": {
+            "type": "string",
+            "format": "email",
+            "description": "the submitter's address (Reply-To of the notification)"
+          },
+          "organization": {
+            "type": "string",
+            "description": "organisation, or the facility name of a sign-up request"
+          },
+          "facilityType": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "message": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "plain text; render escaped"
+          },
+          "details": {
+            "type": "object",
+            "additionalProperties": {
+              "type": [
+                "string",
+                "integer",
+                "boolean"
+              ]
+            },
+            "description": "kind-specific extras (sign-up: region, town, licenceNumber, phones, planId; proposals: budget, beds, sites, mobile app)"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "NEW",
+              "HANDLED"
+            ]
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "handledBy": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "handledAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "notifyStatus": {
+            "type": "string",
+            "enum": [
+              "PENDING",
+              "SENT",
+              "FAILED",
+              "SKIPPED"
+            ],
+            "description": "sales-inbox e-mail outcome; SKIPPED = SMTP not configured"
+          },
+          "notifyAttempts": {
+            "type": "integer"
+          },
+          "version": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "WebsiteInquiryPage": {
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WebsiteInquiry"
             }
           },
           "nextCursor": {
