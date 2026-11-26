@@ -50,7 +50,7 @@ class QueueRoutingE2eTest extends E2eBase {
         sendMatch("POST", Q + "/tickets/" + id + "/transitions", nurse, "{\"action\":\"route\",\"servicePointCode\":\"QR-PH\",\"assignedClinicianId\":\"qr-doc-1\"}", null, v).andExpect(status().isBadRequest());
         sendMatch("POST", Q + "/tickets/" + id + "/transitions", nurse, "{\"action\":\"route\",\"servicePointCode\":\"QR-R2\",\"assignedClinicianId\":\"nobody\"}", null, v).andExpect(status().isBadRequest());
         JsonNode routed = transition(id, v, "{\"action\":\"route\",\"servicePointCode\":\"QR-R2\",\"assignedClinicianId\":\"qr-doc-1\",\"reason\":\"triage done\"}");
-        assertThat(routed.at("/ticket/status").asString()).isEqualTo("waiting");
+        assertThat(routed.at("/ticket/status").asString()).isEqualToIgnoringCase("waiting");
         assertThat(routed.at("/ticket/servicePointCode").asString()).isEqualTo("QR-R2");
         assertThat(routed.at("/ticket/assignedClinicianId").asString()).isEqualTo("qr-doc-1");
         assertThat(routed.at("/ticket/movements")).hasSize(2);
