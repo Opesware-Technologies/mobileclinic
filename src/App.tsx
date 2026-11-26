@@ -438,7 +438,7 @@ export default function App() {
             )}
             {currentTab === 'operating-theatre' && (
               <RoleGuard roles={roles} currentTab={currentTab} requiredTab="operating-theatre" onRedirect={handleRoleGuardRedirect} language={language === 'fr' ? 'fr' : 'en'}>
-                <OperatingTheatreBoard key={`operating-theatre-${dataVersion}-${language}`} language={language === 'fr' ? 'fr' : 'en'} roles={roles} />
+                <OperatingTheatreBoard key={`operating-theatre-${dataVersion}-${language}`} language={language === 'fr' ? 'fr' : 'en'} roles={roles} onQuickView={setQuickViewItem} />
               </RoleGuard>
             )}
 

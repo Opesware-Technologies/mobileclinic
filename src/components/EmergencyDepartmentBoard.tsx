@@ -10,32 +10,39 @@
  *  - a role that may not read ED visits with api.outpatient_clinical ON: the patient-queue tickets of the ED service points. A queue ticket
  *    carries no triage field, so those rows show "Not triaged" (the colour is only ever read from an ED visit).
  *  - Rows open the patient quick view when the screen is given onQuickView.
+ *  - Actions (clinician only, as the server allows; the triage nurse reads): open a visit, set the triage colour, assign the clinician, move
+ *    the visit one step on the server's flow and record the disposition (src/api/emergencyApi.ts, dialogs in ./ed). An "admitted"
+ *    disposition calls onRequestAdmission(patientId) when the screen is given it.
  *  - otherwise (offline / sandbox): the offline engine's waiting triage queue, the patients' pending lab orders and, in the sandbox only,
  *    the sample ED bays.
  * Developed by Opes Health Systems
  */
-import React, { useEffect, useMemo, useState } from 'react';
-import { Clock, RefreshCw, Siren, Timer, Users } from 'lucide-react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { ArrowRight, BedDouble, Clock, LogOut, Palette, Plus, RefreshCw, Siren, Timer, UserCheck, Users } from 'lucide-react';
 import type { AppRole, LabOrderRequest, TriageAcuity } from '../types/index.ts';
 import { offlineDb } from '../db/offlineSqlEngine.ts';
 import { isDemoSeedEnabled } from '../db/demoMode.ts';
 import { INITIAL_EMERGENCY_BAYS, type EmergencyBayRecord } from '../db/wave2SeedData.ts';
 import { collectAll } from '../api/apiCommon';
-import { createClinicalApi, getClinicalModule, type ClinicalRow } from '../api/clinicalApi';
+import type { ClinicalRow } from '../api/clinicalApi';
+import {
+  ARRIVAL_MODE_KEYS, ARRIVED_KEYS, CLINICIAN_READ_KEYS, COMPLAINT_KEYS, ED_READ_ROLES, ED_VISITS, LOCATION_KEYS, PATIENT_NAME_KEYS, TRIAGE_KEYS,
+  canStepEd, canWriteEd, createEmergencyApi, nextEdStep, stepIsDisposition,
+} from '../api/emergencyApi';
 import { createSchedulingApi, type QueueTicket } from '../api/schedulingApi';
 import { useApiLoad, useModuleApi } from '../api/dataSourceCommon';
 import { Badge, Button, EmptyState, PageHeader, Table, controlCls, type BadgeTone } from './ui/index.tsx';
 import { Page, Panel, Segmented, StatGrid, StatTile, Toolbar } from './ui/page.tsx';
 import type { QuickViewPayload } from './ui/QuickViewDrawer.tsx';
 import { Pagination, SearchInput, useDebouncedValue, usePagination } from './ui/list.tsx';
+import { ACUITY_META, ARRIVAL_LABEL, DISPOSITION_LABEL, ED_STEP_LABEL, labelOf, targetText, type Acuity } from './ed/edModel';
+import { AssignDialog, DispositionDialog, NewEdVisitDialog, NextStepDialog, TriageDialog } from './ed/EdVisitDialogs';
+import { tr, useSignedInUser, type Lang, type SignedInUser } from './ed/boardShared';
 
-type Lang = 'en' | 'fr';
-const tr = (l: Lang, en: string, fr: string) => (l === 'fr' ? fr : en);
+export { ACUITY_META, type Acuity };
 
 // ---------- model ----------
 
-/** Five-level triage scale (South African Triage Scale / Manchester colours); 0 = not triaged yet. */
-export type Acuity = 0 | 1 | 2 | 3 | 4 | 5;
 export type EdStatus = 'waiting' | 'in_treatment' | 'awaiting_results' | 'disposition';
 export const ED_STATUSES: EdStatus[] = ['waiting', 'in_treatment', 'awaiting_results', 'disposition'];
 
@@ -50,16 +57,10 @@ export interface EdPatient {
   status: EdStatus;
   complaint: string | null;
   outcome: string | null;
+  /** The server's own step (arrival, triage, bay, treatment, disposition); ED visits only. */
+  step?: string | null;
+  arrivalMode?: string | null;
 }
-
-export const ACUITY_META: Record<Acuity, { en: string; fr: string; swatch: string; targetMin: number | null }> = {
-  1: { en: 'Red: immediate', fr: 'Rouge : immédiat', swatch: 'bg-red-600', targetMin: 0 },
-  2: { en: 'Orange: very urgent', fr: 'Orange : très urgent', swatch: 'bg-orange-500', targetMin: 10 },
-  3: { en: 'Yellow: urgent', fr: 'Jaune : urgent', swatch: 'bg-yellow-400', targetMin: 60 },
-  4: { en: 'Green: standard', fr: 'Vert : standard', swatch: 'bg-emerald-600', targetMin: 240 },
-  5: { en: 'Blue: non-urgent', fr: 'Bleu : non urgent', swatch: 'bg-blue-600', targetMin: 240 },
-  0: { en: 'Not triaged', fr: 'Non trié', swatch: 'bg-slate-400', targetMin: null },
-};
 const ACUITY_ORDER: Acuity[] = [1, 2, 3, 4, 5, 0];
 
 const STATUS_LABEL: Record<EdStatus, { en: string; fr: string; tone: BadgeTone }> = {
@@ -108,14 +109,16 @@ export function fromVisit(row: ClinicalRow): EdPatient {
   return {
     id: row.id,
     patientId: row.patientId,
-    patientName: str(answer(a, ['patientName', 'patient_name', 'name'])) ?? row.reference ?? row.patientId ?? row.id,
-    acuity: toAcuity(answer(a, ['triageCategory', 'triage_category', 'triageLevel', 'triage_level', 'triageColour', 'triageColor', 'acuity', 'acuityLevel', 'triageAcuity'])),
-    arrivedAt: str(answer(a, ['arrivedAt', 'arrived_at', 'arrivalTime', 'arrival_time', 'arrivalAt'])),
-    location: str(answer(a, ['bay', 'bayCode', 'bed', 'bedCode', 'location', 'area'])),
-    clinician: str(answer(a, ['clinician', 'assignedClinician', 'assigned_clinician', 'doctor', 'attendingClinician', 'nurse', 'assignedNurse'])),
+    patientName: str(answer(a, PATIENT_NAME_KEYS)) ?? row.reference ?? row.patientId ?? row.id,
+    acuity: toAcuity(answer(a, TRIAGE_KEYS)),
+    arrivedAt: str(answer(a, ARRIVED_KEYS)),
+    location: str(answer(a, LOCATION_KEYS)),
+    clinician: str(answer(a, CLINICIAN_READ_KEYS)),
     status,
-    complaint: str(answer(a, ['chiefComplaint', 'chief_complaint', 'complaint', 'presentingComplaint', 'reason'])),
+    complaint: str(answer(a, COMPLAINT_KEYS)),
     outcome: row.outcome ?? null,
+    step: row.status,
+    arrivalMode: str(answer(a, ARRIVAL_MODE_KEYS)),
   };
 }
 
@@ -206,15 +209,23 @@ export interface EmergencyDepartmentBoardProps {
   now?: number;
   /** Opens the patient quick view (App passes its drawer opener); rows are not clickable without it. */
   onQuickView?: (item: QuickViewPayload) => void;
+  /** Called with the patient id after an "admitted" disposition (and from the row of an admitted visit): App opens the admission request. */
+  onRequestAdmission?: (patientId: string) => void;
+  /** The signed-in user for "assign to me"; default: the AuthProvider's user (none without a provider). */
+  currentUser?: SignedInUser | null;
 }
 
-const emergencyDef = getClinicalModule('emergency');
-const VISITS = emergencyDef?.collections.find((c) => c.id === 'visits');
+const VISITS = ED_VISITS;
 /**
  * Roles the server lets read ED visits: the generated list plus the triage nurse, whom GET /outpatient-clinical/emergency/visits now admits
  * (src/test/resources/authz/expected-roles.json); the union is harmless once the generated registry lists the nurse too.
  */
-export const ED_VISIT_READ_ROLES: readonly string[] = Array.from(new Set([...(VISITS?.read ?? []), 'triage_nurse']));
+export const ED_VISIT_READ_ROLES: readonly string[] = ED_READ_ROLES;
+
+type EdDialog =
+  | { kind: 'new' }
+  | { kind: 'triage' | 'assign' | 'disposition'; row: ClinicalRow; name: string }
+  | { kind: 'next'; row: ClinicalRow; name: string; to: string };
 
 export const AcuitySwatch: React.FC<{ acuity: Acuity; language: Lang; withLabel?: boolean }> = ({ acuity, language, withLabel = true }) => {
   const m = ACUITY_META[acuity];
@@ -226,7 +237,7 @@ export const AcuitySwatch: React.FC<{ acuity: Acuity; language: Lang; withLabel?
   );
 };
 
-export const EmergencyDepartmentBoard: React.FC<EmergencyDepartmentBoardProps> = ({ language, roles, now: fixedNow, onQuickView }) => {
+export const EmergencyDepartmentBoard: React.FC<EmergencyDepartmentBoardProps> = ({ language, roles, now: fixedNow, onQuickView, onRequestAdmission, currentUser }) => {
   const L = (en: string, fr: string) => tr(language, en, fr);
   const [tick, setTick] = useState(0);
   const [clock, setClock] = useState(() => fixedNow ?? Date.now());
@@ -238,7 +249,7 @@ export const EmergencyDepartmentBoard: React.FC<EmergencyDepartmentBoardProps> =
   const now = fixedNow ?? clock;
 
   const canReadVisits = !!VISITS && roles.some((r) => ED_VISIT_READ_ROLES.includes(r));
-  const edApi = useModuleApi('emergency', (c) => (emergencyDef ? createClinicalApi(c, emergencyDef) : null));
+  const edApi = useModuleApi('emergency', (c) => (VISITS ? createEmergencyApi(c) : null));
   const queueApi = useModuleApi('outpatient_clinical', createSchedulingApi);
   const visitsApi = canReadVisits ? edApi : null;
   // A role that may not read ED visits gets the ED queue tickets instead.
@@ -248,6 +259,15 @@ export const EmergencyDepartmentBoard: React.FC<EmergencyDepartmentBoardProps> =
   const tickets = useApiLoad<QueueTicket[]>(ticketsApi, ticketsApi ? () => collectAll((cursor) => ticketsApi.listTickets({ cursor, limit: 200 })) : null, tick);
 
   const mode: 'visits' | 'tickets' | 'offline' = visitsApi ? 'visits' : ticketsApi ? 'tickets' : 'offline';
+  // Writes: clinician only (expected-roles.json); the triage nurse and admin read. Only on server visits, never on the device copy.
+  const writeApi = mode === 'visits' && canWriteEd(roles) ? visitsApi : null;
+  const mayStep = !!writeApi && canStepEd(roles);
+  const me = useSignedInUser(currentUser);
+  const [dialog, setDialog] = useState<EdDialog | null>(null);
+  const reload = useCallback(() => { setTick((n) => n + 1); if (fixedNow === undefined) setClock(Date.now()); }, [fixedNow]);
+  const closeAndReload = useCallback(() => { setDialog(null); reload(); }, [reload]);
+  const rowsById = useMemo(() => new Map((visits.data ?? []).map((r) => [r.id, r] as [string, ClinicalRow])), [visits.data]);
+  const knownClinicians = useMemo(() => [...new Set((visits.data ?? []).map((r) => fromVisit(r).clinician).filter((n): n is string => !!n))].sort(), [visits.data]);
   const loadError = mode === 'visits' ? visits.loadError : mode === 'tickets' ? tickets.loadError : null;
   const loading = (mode === 'visits' && !visits.data && !visits.loadError) || (mode === 'tickets' && !tickets.data && !tickets.loadError);
 
@@ -308,7 +328,12 @@ export const EmergencyDepartmentBoard: React.FC<EmergencyDepartmentBoardProps> =
       <PageHeader
         title={L('Emergency department', 'Service des urgences')}
         subtitle={sourceNote}
-        actions={<Button tone="plain" onClick={() => { setTick((n) => n + 1); setClock(Date.now()); }}><RefreshCw className="w-4 h-4" aria-hidden="true" />{L('Refresh', 'Actualiser')}</Button>}
+        actions={(
+          <div className="flex flex-wrap gap-2">
+            <Button tone="plain" onClick={reload}><RefreshCw className="w-4 h-4" aria-hidden="true" />{L('Refresh', 'Actualiser')}</Button>
+            {writeApi && <Button onClick={() => setDialog({ kind: 'new' })} data-testid="ed-new"><Plus className="w-4 h-4" aria-hidden="true" />{L('New ED visit', 'Nouveau passage')}</Button>}
+          </div>
+        )}
       />
 
       {loadError && (
@@ -377,12 +402,16 @@ export const EmergencyDepartmentBoard: React.FC<EmergencyDepartmentBoardProps> =
                   <th scope="col">{L('Location', 'Emplacement')}</th>
                   <th scope="col">{L('Clinician', 'Soignant')}</th>
                   <th scope="col">{L('Status', 'Statut')}</th>
+                  {writeApi && <th scope="col">{L('Actions', 'Actions')}</th>}
                 </tr>
               </thead>
               <tbody>
                 {pg.pageItems.map((p) => {
                   const m = minutesSince(p.arrivedAt, now);
                   const late = overTarget(p, now);
+                  const row = mode === 'visits' ? rowsById.get(p.id) : undefined;
+                  const next = row ? nextEdStep(row) : null;
+                  const target = ACUITY_META[p.acuity].targetMin;
                   return (
                     <tr key={p.id} data-testid="ed-row" className={p.acuity === 1 ? 'bg-red-50/60' : undefined}>
                       <td><AcuitySwatch acuity={p.acuity} language={language} /></td>
@@ -395,8 +424,12 @@ export const EmergencyDepartmentBoard: React.FC<EmergencyDepartmentBoardProps> =
                               badge: { label: L(ACUITY_META[p.acuity].en, ACUITY_META[p.acuity].fr), tone: p.acuity === 1 ? 'danger' : p.acuity === 2 || p.acuity === 3 ? 'warn' : 'info' },
                               meta: [
                                 { label: L('Status', 'Statut'), value: L(STATUS_LABEL[p.status].en, STATUS_LABEL[p.status].fr) },
+                                ...(p.step ? [{ label: L('Step', 'Étape'), value: labelOf(ED_STEP_LABEL, p.step, language === 'fr') }] : []),
+                                { label: L('Since arrival', 'Depuis l’arrivée'), value: formatDuration(m, language) },
+                                ...(p.arrivalMode ? [{ label: L('Arrival mode', 'Mode d’arrivée'), value: labelOf(ARRIVAL_LABEL, p.arrivalMode, language === 'fr') }] : []),
                                 ...(p.location ? [{ label: L('Location', 'Emplacement'), value: p.location }] : []),
                                 ...(p.clinician ? [{ label: L('Clinician', 'Soignant'), value: p.clinician }] : []),
+                                ...(p.outcome ? [{ label: L('Disposition', 'Orientation'), value: labelOf(DISPOSITION_LABEL, p.outcome, language === 'fr') }] : []),
                               ],
                             })}
                             className="font-medium text-[#1d4f91] hover:underline text-left cursor-pointer">
@@ -408,13 +441,47 @@ export const EmergencyDepartmentBoard: React.FC<EmergencyDepartmentBoardProps> =
                       <td className="whitespace-nowrap tabular-nums">
                         <span className={late ? 'text-red-700 font-semibold' : 'text-slate-800'}>{formatDuration(m, language)}</span>
                         {late && <span className="ml-2"><Badge tone="danger">{L('Over target', 'Hors délai')}</Badge></span>}
+                        {p.status === 'waiting' && target !== null && !late && <div className="text-xs text-slate-500">{L('Target', 'Cible')}: {targetText(p.acuity, language === 'fr')}</div>}
                       </td>
                       <td>{p.location ?? <span className="text-slate-500">{p.status === 'waiting' ? L('Waiting area', 'Salle d’attente') : L('Not recorded', 'Non renseigné')}</span>}</td>
                       <td>{p.clinician ?? <span className="text-slate-500">{L('Not assigned', 'Non attribué')}</span>}</td>
                       <td>
                         <Badge tone={STATUS_LABEL[p.status].tone}>{L(STATUS_LABEL[p.status].en, STATUS_LABEL[p.status].fr)}</Badge>
-                        {p.outcome && <span className="ml-2 text-xs text-slate-600">{p.outcome.replace(/_/g, ' ')}</span>}
+                        {p.step && p.step !== 'disposition' && <div className="text-xs text-slate-500 mt-0.5" data-testid="ed-step">{labelOf(ED_STEP_LABEL, p.step, language === 'fr')}</div>}
+                        {p.outcome && <span className="ml-2 text-xs text-slate-600" data-testid="ed-outcome">{labelOf(DISPOSITION_LABEL, p.outcome, language === 'fr')}</span>}
                       </td>
+                      {writeApi && (
+                        <td className="min-w-56">
+                          {row ? (
+                            <div className="flex flex-wrap gap-1.5" data-testid="ed-actions">
+                              {row.status !== 'disposition' && (
+                                <>
+                                  <Button size="sm" tone="plain" onClick={() => setDialog({ kind: 'triage', row, name: p.patientName })} aria-label={`${L('Triage colour', 'Couleur de triage')}: ${p.patientName}`}>
+                                    <Palette className="w-3.5 h-3.5" aria-hidden="true" />{L('Triage', 'Triage')}
+                                  </Button>
+                                  <Button size="sm" tone="plain" onClick={() => setDialog({ kind: 'assign', row, name: p.patientName })} aria-label={`${L('Assign clinician', 'Attribuer un soignant')}: ${p.patientName}`}>
+                                    <UserCheck className="w-3.5 h-3.5" aria-hidden="true" />{L('Assign', 'Attribuer')}
+                                  </Button>
+                                </>
+                              )}
+                              {mayStep && next && (stepIsDisposition(next) ? (
+                                <Button size="sm" onClick={() => setDialog({ kind: 'disposition', row, name: p.patientName })} aria-label={`${L('Record disposition', 'Enregistrer l’orientation')}: ${p.patientName}`}>
+                                  <LogOut className="w-3.5 h-3.5" aria-hidden="true" />{L('Disposition', 'Orientation')}
+                                </Button>
+                              ) : (
+                                <Button size="sm" onClick={() => setDialog({ kind: 'next', row, name: p.patientName, to: next })} aria-label={`${L('Next step', 'Étape suivante')}: ${p.patientName}`}>
+                                  <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />{labelOf(ED_STEP_LABEL, next, language === 'fr')}
+                                </Button>
+                              ))}
+                              {row.status === 'disposition' && row.outcome === 'admit' && row.patientId && onRequestAdmission && (
+                                <Button size="sm" tone="plain" onClick={() => onRequestAdmission(row.patientId!)}>
+                                  <BedDouble className="w-3.5 h-3.5" aria-hidden="true" />{L('Request admission', 'Demander l’hospitalisation')}
+                                </Button>
+                              )}
+                            </div>
+                          ) : <span className="text-xs text-slate-500">{L('Saved copy: read only', 'Copie enregistrée : lecture seule')}</span>}
+                        </td>
+                      )}
                     </tr>
                   );
                 })}
@@ -424,6 +491,12 @@ export const EmergencyDepartmentBoard: React.FC<EmergencyDepartmentBoardProps> =
           </>
         )}
       </Panel>
+
+      {writeApi && dialog?.kind === 'new' && <NewEdVisitDialog language={language} api={writeApi} me={me} now={now} onClose={() => setDialog(null)} onSaved={closeAndReload} onStale={reload} />}
+      {writeApi && dialog?.kind === 'triage' && <TriageDialog language={language} api={writeApi} row={rowsById.get(dialog.row.id) ?? dialog.row} patientName={dialog.name} onClose={() => setDialog(null)} onSaved={closeAndReload} onStale={reload} />}
+      {writeApi && dialog?.kind === 'assign' && <AssignDialog language={language} api={writeApi} row={rowsById.get(dialog.row.id) ?? dialog.row} patientName={dialog.name} me={me} known={knownClinicians} onClose={() => setDialog(null)} onSaved={closeAndReload} onStale={reload} />}
+      {writeApi && dialog?.kind === 'next' && <NextStepDialog language={language} api={writeApi} row={rowsById.get(dialog.row.id) ?? dialog.row} to={dialog.to} patientName={dialog.name} onClose={() => setDialog(null)} onSaved={closeAndReload} onStale={reload} />}
+      {writeApi && dialog?.kind === 'disposition' && <DispositionDialog language={language} api={writeApi} row={rowsById.get(dialog.row.id) ?? dialog.row} patientName={dialog.name} onClose={() => setDialog(null)} onSaved={closeAndReload} onStale={reload} onRequestAdmission={onRequestAdmission} />}
     </Page>
   );
 };
