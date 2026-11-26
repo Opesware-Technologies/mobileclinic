@@ -1084,6 +1084,14 @@ Roles tested: saas_admin, research_officer, admin, clinician, patient, fhir_part
 | `POST /api/v1/platform/control-plane/changes/{id}/approve` | platform | api.platform_admin | platform_admin | never |  |
 | `POST /api/v1/platform/control-plane/changes/{id}/reject` | platform | api.platform_admin | platform_admin | never |  |
 | `POST /api/v1/platform/control-plane/impersonations/{id}/end` | platform | api.platform_admin | platform_admin | never |  |
+| `POST /api/v1/platform/control-plane/master-catalogue/import` | platform | api.platform_admin | platform_admin | never |  |
+| `GET /api/v1/platform/control-plane/master-catalogue/items` | platform | api.platform_admin | platform_admin | never |  |
+| `POST /api/v1/platform/control-plane/master-catalogue/items` | platform | api.platform_admin | platform_admin | never |  |
+| `PUT /api/v1/platform/control-plane/master-catalogue/items/{id}` | platform | api.platform_admin | platform_admin | never |  |
+| `GET /api/v1/platform/control-plane/master-catalogue/items/{id}/history` | platform | api.platform_admin | platform_admin | never |  |
+| `POST /api/v1/platform/control-plane/master-catalogue/items/{id}/merge` | platform | api.platform_admin | platform_admin | never |  |
+| `GET /api/v1/platform/control-plane/master-catalogue/proposals` | platform | api.platform_admin | platform_admin | never |  |
+| `POST /api/v1/platform/control-plane/master-catalogue/proposals/{id}/decision` | platform | api.platform_admin | platform_admin | never |  |
 | `GET /api/v1/platform/control-plane/master-records` | platform | api.platform_admin | platform_admin | never |  |
 | `GET /api/v1/platform/control-plane/metrics` | platform | api.platform_admin | platform_admin | never |  |
 | `GET /api/v1/platform/control-plane/plans` | platform | api.platform_admin | platform_admin | never |  |
@@ -1283,9 +1291,15 @@ Roles tested: saas_admin, research_officer, admin, clinician, patient, fhir_part
 | `POST /api/v1/revenue-cycle/cashier-shifts/{id}/close` | billing-payments | api.revenue_cycle | admin | scope billing-payments:write |  |
 | `GET /api/v1/revenue-cycle/catalogue-items` | billing-payments | api.revenue_cycle | saas_admin, admin, clinician | scope billing-payments:read |  |
 | `POST /api/v1/revenue-cycle/catalogue-items` | billing-payments | api.revenue_cycle | admin | scope billing-payments:write |  |
+| `POST /api/v1/revenue-cycle/catalogue-items/from-master` | billing-payments | api.revenue_cycle | admin | scope billing-payments:write |  |
 | `POST /api/v1/revenue-cycle/catalogue-items/import` | billing-payments | api.revenue_cycle | admin | scope billing-payments:write |  |
+| `POST /api/v1/revenue-cycle/catalogue-items/master-links/auto` | billing-payments | api.revenue_cycle | admin | scope billing-payments:write |  |
+| `POST /api/v1/revenue-cycle/catalogue-items/reconcile-import` | billing-payments | api.revenue_cycle | admin | scope billing-payments:write |  |
 | `GET /api/v1/revenue-cycle/catalogue-items/{id}` | billing-payments | api.revenue_cycle | saas_admin, admin, clinician | scope billing-payments:read |  |
 | `PUT /api/v1/revenue-cycle/catalogue-items/{id}` | billing-payments | api.revenue_cycle | admin | scope billing-payments:write |  |
+| `DELETE /api/v1/revenue-cycle/catalogue-items/{id}/master-link` | billing-payments | api.revenue_cycle | admin | scope billing-payments:write |  |
+| `PUT /api/v1/revenue-cycle/catalogue-items/{id}/master-link` | billing-payments | api.revenue_cycle | admin | scope billing-payments:write |  |
+| `POST /api/v1/revenue-cycle/catalogue-items/{id}/master-proposal` | billing-payments | api.revenue_cycle | admin | scope billing-payments:write |  |
 | `GET /api/v1/revenue-cycle/claims` | billing-payments | api.claims_register | admin, cashier, saas_admin, accountant | scope billing-payments:read |  |
 | `POST /api/v1/revenue-cycle/claims` | billing-payments | api.claims_register | admin | scope billing-payments:write |  |
 | `GET /api/v1/revenue-cycle/claims/{id}` | billing-payments | api.claims_register | admin, cashier, saas_admin, accountant | scope billing-payments:read |  |
@@ -1322,6 +1336,9 @@ Roles tested: saas_admin, research_officer, admin, clinician, patient, fhir_part
 | `POST /api/v1/revenue-cycle/letters-of-guarantee` | billing-payments | api.revenue_cycle | admin | scope billing-payments:write |  |
 | `GET /api/v1/revenue-cycle/letters-of-guarantee/{id}` | billing-payments | api.revenue_cycle | saas_admin, admin, clinician | scope billing-payments:read |  |
 | `POST /api/v1/revenue-cycle/letters-of-guarantee/{id}/consumptions` | billing-payments | api.revenue_cycle | admin | scope billing-payments:write |  |
+| `POST /api/v1/revenue-cycle/master-catalogue/match` | billing-payments | api.revenue_cycle | saas_admin, admin, clinician | scope billing-payments:write |  |
+| `GET /api/v1/revenue-cycle/master-catalogue/proposals` | billing-payments | api.revenue_cycle | saas_admin, admin, clinician | scope billing-payments:read |  |
+| `GET /api/v1/revenue-cycle/master-catalogue/search` | billing-payments | api.revenue_cycle | saas_admin, admin, clinician | scope billing-payments:read |  |
 | `POST /api/v1/revenue-cycle/migrations` | billing-payments | api.revenue_cycle | admin | scope billing-payments:write |  |
 | `POST /api/v1/revenue-cycle/migrations/cash` | billing-payments | api.revenue_cycle | admin | scope billing-payments:write |  |
 | `GET /api/v1/revenue-cycle/money-rules` | billing-payments | api.revenue_cycle | saas_admin, admin, cashier, clinician, accountant | scope billing-payments:read |  |
@@ -1750,17 +1767,17 @@ Roles tested: saas_admin, research_officer, admin, clinician, patient, fhir_part
 
 ## Operations reachable per role
 
-- saas_admin: 484 of 1732
-- research_officer: 42 of 1732
-- admin: 1518 of 1732
-- clinician: 1151 of 1732
-- patient: 47 of 1732
-- fhir_partner: 13 of 1732
-- platform_admin: 76 of 1732
-- triage_nurse: 192 of 1732
-- pharmacist: 129 of 1732
-- cashier: 100 of 1732
-- lab_technician: 108 of 1732
-- radiographer: 92 of 1732
-- hr_payroll: 108 of 1732
-- accountant: 65 of 1732
+- saas_admin: 487 of 1749
+- research_officer: 42 of 1749
+- admin: 1527 of 1749
+- clinician: 1154 of 1749
+- patient: 47 of 1749
+- fhir_partner: 13 of 1749
+- platform_admin: 84 of 1749
+- triage_nurse: 192 of 1749
+- pharmacist: 129 of 1749
+- cashier: 100 of 1749
+- lab_technician: 108 of 1749
+- radiographer: 92 of 1749
+- hr_payroll: 108 of 1749
+- accountant: 65 of 1749
