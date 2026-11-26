@@ -32,7 +32,7 @@ export default function Facility() {
         <Section>
           {multi ? <Row title={t('allFacilities')} right={facilityId === null ? check : undefined} onPress={() => pick(null)} /> : null}
           {ids.map((id, i) => (
-            <Row key={id} last={i === ids.length - 1} title={facilityLabel(id, names.data, t('allFacilities'))} subtitle={id}
+            <Row key={id} last={i === ids.length - 1} title={facilityLabel(id, names.data, t('allFacilities'))} subtitle={names.data?.find((f) => f.facilityId === id)?.publicCode ?? id}
               right={facilityId === id || (!multi && facilityId === null) ? check : undefined} onPress={() => pick(id)} />
           ))}
         </Section>

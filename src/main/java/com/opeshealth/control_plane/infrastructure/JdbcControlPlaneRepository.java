@@ -136,10 +136,23 @@ public class JdbcControlPlaneRepository implements ControlPlaneRepository {
 
     @Override
     public List<TenantRow> tenants(String tenantId, String after, int limit) {
-        return jdbc.query("select * from platform.cp_tenant_rows(?, ?, ?)", (rs, i) -> new TenantRow(rs.getString("tenant_id"), rs.getString("display_name"), rs.getBoolean("is_demo"),
+        List<TenantRow> rows = jdbc.query("select * from platform.cp_tenant_rows(?, ?, ?)", (rs, i) -> new TenantRow(rs.getString("tenant_id"), rs.getString("display_name"), rs.getBoolean("is_demo"),
                 instant(rs, "created_at"), rs.getString("plan_id"), rs.getString("status"), rs.getObject("monthly_fee_xaf") == null ? null : rs.getLong("monthly_fee_xaf"),
                 rs.getString("billing_cycle"), rs.getString("legal_entity"), rs.getString("minsante_code"), rs.getString("category"), rs.getString("region"), rs.getString("district"),
-                rs.getString("address"), rs.getObject("bed_capacity") == null ? null : rs.getInt("bed_capacity"), list(rs, "active_modules"), list(rs, "facility_ids")), tenantId, after, limit);
+                rs.getString("address"), rs.getObject("bed_capacity") == null ? null : rs.getInt("bed_capacity"), list(rs, "active_modules"), list(rs, "facility_ids"), List.of()), tenantId, after, limit);
+        if (rows.isEmpty()) return rows;
+        // public facility IDs (V60670), aligned with facility_ids
+        java.util.Map<String, String> codes = new java.util.HashMap<>();
+        jdbc.execute((java.sql.Connection c) -> {
+            try (var ps = c.prepareStatement("select tenant_id, facility_id, public_code from platform.cp_facility_public_codes(?)")) {
+                ps.setArray(1, c.createArrayOf("text", rows.stream().map(TenantRow::tenantId).toArray()));
+                try (var rs = ps.executeQuery()) { while (rs.next()) codes.put(rs.getString(1) + "\u0000" + rs.getString(2), rs.getString(3)); }
+            }
+            return null;
+        });
+        return rows.stream().map(r -> new TenantRow(r.tenantId(), r.displayName(), r.demo(), r.createdAt(), r.planId(), r.status(), r.monthlyFeeXaf(), r.billingCycle(), r.legalEntity(),
+                r.minsanteCode(), r.category(), r.region(), r.district(), r.address(), r.bedCapacity(), r.activeModules(), r.facilityIds(),
+                r.facilityIds().stream().map(f -> codes.getOrDefault(r.tenantId() + "\u0000" + f, "")).toList())).toList();
     }
 
     @Override

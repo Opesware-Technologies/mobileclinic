@@ -119,6 +119,8 @@ interface AppCtx {
   touch: () => void;
   /** Set while the login browser is open so backgrounding does not lock. */
   setAuthInProgress: (v: boolean) => void;
+  /** Per-install device id (null until loaded), for client telemetry. */
+  deviceId: () => string | null;
 }
 const Ctx = createContext<AppCtx | null>(null);
 export function useApp(): AppCtx {
@@ -260,7 +262,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   );
 
   const value: AppCtx = {
-    session, user, api, ep, queue: writeQueue, online, lang, facilityId, setFacilityId, signOut, unsynced, syncNow, touch,
+    session, user, api, ep, queue: writeQueue, online, lang, facilityId, setFacilityId, signOut, unsynced, syncNow, touch, deviceId: () => devId.current,
     setAuthInProgress: (v) => { authInProgress.current = v; },
   };
 

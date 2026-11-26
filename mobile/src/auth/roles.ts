@@ -66,7 +66,7 @@ export type ScreenId =
   | 'dashboard' | 'patients' | 'patientRegister' | 'patientDetail' | 'queue' | 'triage' | 'encounter' | 'emar'
   | 'labWorklist' | 'pharmacyQueue' | 'worklist' | 'inbox' | 'notifications' | 'verifyDocument'
   | 'patientLookup' | 'patientBanner' | 'wristbandIssue' | 'wristbandScan' | 'resultAck' | 'roleDashboard' | 'myNotifications' | 'pushDevices' | 'billing' | 'precautionWrite'
-  | 'handover' | 'progressNotes' | 'progressNoteWrite' | 'achievements';
+  | 'handover' | 'progressNotes' | 'progressNoteWrite' | 'achievements' | 'nfcTap' | 'nfcWrite';
 
 /** Roles allowed per practitioner screen (server role sets of the endpoints each screen calls). */
 export const SCREEN_ROLES: Record<ScreenId, AppRole[]> = {
@@ -105,6 +105,10 @@ export const SCREEN_ROLES: Record<ScreenId, AppRole[]> = {
   wristbandScan: ['admin', 'clinician', 'triage_nurse', 'pharmacist', 'lab_technician'],
   // POST /patient-access/patients/{id}/wristbands
   wristbandIssue: ['admin', 'clinician', 'triage_nurse'],
+  // POST /patient-access/health-id-tags/resolve (NFC card tap)
+  nfcTap: ['admin', 'clinician', 'triage_nurse', 'pharmacist', 'lab_technician'],
+  // POST /patient-access/health-id-tags (write an NFC card)
+  nfcWrite: ['admin', 'clinician', 'triage_nurse'],
   // POST /outpatient-clinical/lab-results/{id}/acknowledgements
   resultAck: ['clinician'],
   // GET /outpatient-clinical/practitioner-dashboard
@@ -140,6 +144,8 @@ export const SCREEN_FEATURE: Record<ScreenId, Feature | null> = {
   resultAck: 'practitioner', roleDashboard: 'practitioner', myNotifications: 'practitioner', pushDevices: 'practitioner',
   precautionWrite: 'practitioner', handover: 'practitioner', progressNotes: 'practitioner', progressNoteWrite: 'practitioner',
   achievements: 'practitioner',
+  // NFC health ID cards: /patient-access/health-id-tags (patient_access module)
+  nfcTap: 'patients', nfcWrite: 'patients',
 };
 
 /** Role check only (pure): the user's role may use this screen. */
