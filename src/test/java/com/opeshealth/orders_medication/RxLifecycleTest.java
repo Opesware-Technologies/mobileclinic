@@ -345,4 +345,22 @@ class RxLifecycleTest {
         assertThat(d2.deducted()).isEqualTo(3);
         assertThat(rx.get(ph, v.id()).state()).isEqualTo(Rx.State.DISPENSED);
     }
+
+    // ---- RBAC audit (fix/rbac-audit) ----------------------------------------------------------------------------------------------
+    @Test
+    void anotherClinicianCannotAmendAndThePrescriberCannotVerifyTheirOwnPrescription() {
+        TenantContext doc = ctx("ten_r9", "clinician", "*"), ph = ctx("ten_r9", "pharmacist", "*");
+        TenantContext otherDoc = new TenantContext("ten_r9", Set.of("*"), "u-other-clinician", Set.of("clinician"), false);
+        TenantContext dual = new TenantContext("ten_r9", Set.of("*"), "u-dual", Set.of("clinician", "pharmacist"), false);
+        Rx.Order o = order(doc, consult("ten_r9", "fac_r9"), "sod-1", line("lotS", 2));
+        Rx.Order rej = rx.reject(ph, o.id(), o.version(), "dose unclear");
+        assertThatThrownBy(() -> rx.amend(otherDoc, o.id(), rej.version(), new RxService.AmendInput(List.of(line("lotS", 4)), "LIC-9", "SIG-9")))
+                .isInstanceOfSatisfying(StockException.class, e -> assertThat(e.kind()).isEqualTo(Kind.FORBIDDEN));
+        assertThat(rx.amend(doc, o.id(), rej.version(), new RxService.AmendInput(List.of(line("lotS", 4)), "LIC-9", "SIG-9")).prescriberId()).isEqualTo("u-clinician");
+        // maker-checker: a user holding both roles cannot verify the prescription they wrote
+        Rx.Order mine = order(dual, consult("ten_r9", "fac_r9"), "sod-2", line("lotS", 1));
+        assertThatThrownBy(() -> rx.verify(dual, mine.id(), mine.version()))
+                .isInstanceOfSatisfying(StockException.class, e -> assertThat(e.kind()).isEqualTo(Kind.FORBIDDEN));
+        assertThat(rx.verify(ph, mine.id(), mine.version()).state()).isEqualTo(Rx.State.PHARMACIST_VERIFIED);
+    }
 }

@@ -107,7 +107,8 @@ describe('dashboard behaviour', () => {
     installApi([], 'data');
     const tabs: string[] = [];
     render(<NurseDashboard language="en" onNavigate={(t) => tabs.push(t)} />);
-    expect(within(await screen.findByTestId('w-vitals')).getByText('Not available yet')).toBeInTheDocument();
+    // The vitals-due widget now falls back to this browser's records when no endpoint answers (upgrade bundle, Nov 21-25).
+    expect(within(await screen.findByTestId('w-vitals')).queryByRole('alert')).toBeNull();
     fireEvent.click(within(screen.getByTestId('w-triage')).getByText('Open'));
     expect(tabs).toEqual(['triage']);
   });

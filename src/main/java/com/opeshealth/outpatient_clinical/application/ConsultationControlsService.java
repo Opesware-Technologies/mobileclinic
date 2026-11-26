@@ -67,6 +67,11 @@ public class ConsultationControlsService {
         log(ctx, e.facilityId(), e.patientId(), "encounter", e.id(), "add");
     }
 
+    /** The author's attestation of a newly recorded note (same transaction); written whether or not the W3 controls are on. Idempotent. */
+    void sign(TenantContext ctx, Encounter e) {
+        w3.insertSignature(ctx.tenantId(), e.facilityId(), new Signature(e.id(), ctx.actorId(), roleOf(ctx), now()));
+    }
+
     void logView(TenantContext ctx, String facilityId, String patientId, String recordType, String recordId) { log(ctx, facilityId, patientId, recordType, recordId, "view"); }
 
     // ---- addenda ------------------------------------------------------------------------------------------------------------

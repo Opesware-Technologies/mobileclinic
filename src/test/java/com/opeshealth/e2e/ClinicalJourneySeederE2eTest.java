@@ -86,6 +86,10 @@ class ClinicalJourneySeederE2eTest extends E2eBase {
         assertThat(owned("select count(*) from diagnostics.lab_order where tenant_id = ? and status = 'completed' and performed_by_actor = ?", DEMO, DEMO + "-sub-lab")).isGreaterThan(20);
         assertThat(owned("select count(*) from inpatient_acute.admission where tenant_id = ?", DEMO)).isEqualTo(7);
         assertThat(owned("select count(*) from orders_medication.emar_administration where tenant_id = ? and status = 'given' and administered_by = ?", DEMO, DEMO + "-sub-nurse")).isGreaterThan(0);
+        // every consultation note carries its author's signature, every discharge its signed summary (gaps of earlier runs)
+        assertThat(owned("select count(*) from outpatient_clinical.encounter_signature where tenant_id = ? and signed_by_actor = ?", DEMO, DEMO + "-sub-clin")).isEqualTo(20);
+        assertThat(owned("select count(*) from inpatient_acute.admission a where a.tenant_id = ? and a.status = 'discharged' and not exists (select 1 from inpatient_acute.discharge_summary d where d.tenant_id = a.tenant_id and d.admission_id = a.id)", DEMO)).isZero();
+        assertThat(owned("select count(*) from inpatient_acute.discharge_summary where tenant_id = ?", DEMO)).isGreaterThan(0);
         assertThat(owned("select count(*) from revenue_cycle.payment where tenant_id = ? and recorded_by_actor = ?", DEMO, DEMO + "-sub-cash")).isGreaterThan(0);
         assertThat(owned("select count(*) from patient_access.patient where tenant_id = ?", REAL)).isZero();
         // second run: nothing more

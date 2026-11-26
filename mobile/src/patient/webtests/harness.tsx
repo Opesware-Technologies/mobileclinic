@@ -14,6 +14,8 @@ import { normAppointment, normContact, normDocument, normImaging, normInvoice, n
 export const never = () => new Promise<never>(() => undefined);
 export const fail500 = () => Promise.reject(new ApiProblem(500, { status: 500, title: 'Server error', detail: 'Something broke on the server' }));
 export const fail404 = () => Promise.reject(new ApiProblem(404, { status: 404, title: 'Not Found' }));
+/** The exact answer of a module switched off for the tenant (every v1 module gate). */
+export const failFlagOff = () => Promise.reject(new ApiProblem(404, { type: 'https://opeshealth.example/problems/not-found', title: 'NOT_FOUND', status: 404, detail: 'module API not enabled for this tenant' }));
 export const empty = () => Promise.resolve({ items: [] });
 /** The demo server's raw DTOs run through the real normalisers. */
 export function demoData() {

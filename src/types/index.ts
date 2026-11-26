@@ -528,7 +528,8 @@ export type Permission =
   | 'view_clinical' | 'edit_clinical' 
   | 'view_billing' | 'edit_billing'
   | 'manage_users' | 'view_reports' 
-  | 'view_ipd' | 'edit_ipd';
+  | 'view_ipd' | 'edit_ipd'
+  | 'can_print';
 
 export interface UserRole {
   id: string;
@@ -603,9 +604,42 @@ export interface CdsAlert {
 // --- Emergency Broadcast System ---
 export type EmergencyCode = 'code_blue' | 'code_red' | 'code_yellow' | 'code_black' | 'code_pink' | 'trauma';
 
+export interface CriticalLabFinding {
+  parameter: string;
+  value: string;
+  unit: string;
+  referenceRange: string;
+}
+
+export interface CriticalLabAlertEvent {
+  eventId: string;
+  orderId: string;
+  accessionNumber: string;
+  patientId: string;
+  patientName: string;
+  clinicNumber?: string;
+  testName: string;
+  testCategory?: LabTestCategory;
+  criticalFindings: CriticalLabFinding[];
+  interpretation?: string;
+  finalizedBy: string;
+  finalizedAt: string;
+  facilityLocation?: string;
+}
+
 export interface EmergencyBroadcast {
   id: string;
   codeType: EmergencyCode;
+  priority?: 'standard' | 'critical_lab';
+  sourceModule?: 'emergency_console' | 'laboratory';
+  labAlertMeta?: {
+    orderId: string;
+    accessionNumber: string;
+    testName: string;
+    criticalFindings: CriticalLabFinding[];
+    finalizedBy: string;
+    finalizedAt: string;
+  };
   title: string;
   location: string;
   wardId?: string;

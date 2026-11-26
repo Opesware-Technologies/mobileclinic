@@ -543,6 +543,7 @@ public class ControlPlaneService {
 
     // ---- subscriptions --------------------------------------------------------------------------------------------------------
     public TenantView changeSubscription(TenantContext ctx, String tenantId, SubscriptionChange ch) {
+        requirePlatformAdmin(ctx);   // AUTHZ-2: role before any validation of the body
         String t = valid(() -> ControlPlane.tenantId(tenantId));
         if (ch == null || (ch.planId() == null && ch.status() == null && ch.monthlyFeeXaf() == null && ch.billingCycle() == null))
             throw new ControlPlaneException(Kind.INVALID, "nothing to change");

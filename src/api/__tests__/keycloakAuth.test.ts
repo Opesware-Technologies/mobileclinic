@@ -138,6 +138,29 @@ describe('Keycloak OIDC client (mocked provider)', () => {
     expect(u.searchParams.get('post_logout_redirect_uri')).toBe('https://app.test/');
   });
 
+  it('login(email) passes the typed work email as login_hint', async () => {
+    const s = setup();
+    await s.c.login('  nurse@clinic.cm ');
+    expect(new URL(s.redirects.at(-1)!).searchParams.get('login_hint')).toBe('nurse@clinic.cm');
+    await s.c.login();
+    expect(new URL(s.redirects.at(-1)!).searchParams.get('login_hint')).toBeNull();
+  });
+
+  it('after logout the next sign-in forces the credential screen and no silent restore happens (no auto re-login)', async () => {
+    const s = setup();
+    await s.signIn();
+    await s.c.logout();
+    const n = s.redirects.length;
+    expect(await s.c.restore()).toBe(false);
+    expect(s.redirects).toHaveLength(n);
+    await s.c.login();
+    const u = new URL(s.redirects.at(-1)!);
+    expect(u.searchParams.get('prompt')).toBe('login');
+    expect(u.searchParams.get('max_age')).toBe('0');
+    await s.c.login();
+    expect(new URL(s.redirects.at(-1)!).searchParams.get('prompt')).toBeNull();
+  });
+
   it('after a reload restore() does a prompt=none round trip only if this tab was signed in; login_required is a plain sign-out', async () => {
     const s = setup();
     expect(await s.c.restore()).toBe(false);
