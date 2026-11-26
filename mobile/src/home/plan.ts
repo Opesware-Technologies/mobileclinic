@@ -5,12 +5,17 @@
 import type { AppRole } from '../auth/roles';
 import type { HomeKey } from './strings';
 
+import type { PractitionerAlert } from '../api/endpoints';
+
+/** Display tone. The server's severities (emergency | urgent | important | routine) map with toSeverity. */
 export type Severity = 'emergency' | 'urgent' | 'normal';
-export interface Tile { key: string; count: number | null; status: string; order?: number | null; severity?: Severity | null }
-export interface ServerAlert { id: string; severity: Severity; messageKey?: string | null; title?: string | null; refType?: string | null; refId?: string | null; notificationId?: string | null; version?: number | null; createdAt?: string | null }
-export type HomeRole = 'clinician' | 'triage_nurse' | 'pharmacist' | 'lab_technician' | 'radiographer' | 'cashier' | 'admin';
+export const toSeverity = (s: string | null | undefined): Severity | null => (s === 'emergency' ? 'emergency' : s === 'urgent' ? 'urgent' : s ? 'normal' : null);
+/** PractitionerDashboardTile: `order` and `severity` (emergency | urgent | important | routine) come from feat/alerting. */
+export interface Tile { key: string; count: number | null; status: string; order?: number | null; severity?: string | null }
+export interface ServerAlert { id: string; severity: Severity; kind?: string | null; messageKey?: string | null; title?: string | null; refType?: string | null; refId?: string | null; notificationId?: string | null; version?: number | null; createdAt?: string | null }
+export type HomeRole = 'clinician' | 'triage_nurse' | 'pharmacist' | 'pharmacy_assistant' | 'lab_technician' | 'radiographer' | 'cashier' | 'admin';
 export interface SectionDef { id: HomeKey; tile?: string; legacy?: LegacyKey; route: string; icon: string; severity?: Severity }
-export type LegacyKey = 'queue' | 'breaches' | 'dosesDue' | 'dosesOverdue' | 'labOpen' | 'labCritical' | 'work' | 'invoices' | 'handovers';
+export type LegacyKey = 'queue' | 'breaches' | 'dosesDue' | 'dosesOverdue' | 'labOpen' | 'labCritical' | 'work' | 'invoices' | 'handovers' | 'toSign';
 
 const S = (id: HomeKey, route: string, icon: string, src: { tile?: string; legacy?: LegacyKey; severity?: Severity }): SectionDef => ({ id, route, icon, ...src });
 export const PLAN: Record<HomeRole, SectionDef[]> = {
@@ -20,7 +25,7 @@ export const PLAN: Record<HomeRole, SectionDef[]> = {
     S('s_myPatients', '/(staff)/worklist/doctor', 'people-outline', { tile: 'worklist_doctor_open', legacy: 'work' }),
     S('s_urgentChats', '/(staff)/notifications', 'chatbubbles-outline', {}),
     S('s_todayClinic', '/(staff)/queue', 'time-outline', { tile: 'queue_waiting', legacy: 'queue' }),
-    S('s_toSign', '/(staff)/(tabs)/inbox', 'create-outline', { tile: 'inbox_unsigned_mine' }),
+    S('s_toSign', '/(staff)/(tabs)/inbox', 'create-outline', { tile: 'inbox_unsigned_mine', legacy: 'toSign' }),
     S('s_handover', '/(staff)/handovers', 'swap-horizontal-outline', { legacy: 'handovers' }),
   ],
   triage_nurse: [
@@ -34,6 +39,11 @@ export const PLAN: Record<HomeRole, SectionDef[]> = {
   pharmacist: [
     S('s_verifyStat', '/(staff)/pharmacy', 'flash-outline', { tile: 'worklist_pharmacy_urgent', severity: 'urgent' }),
     S('s_dispense', '/(staff)/pharmacy', 'bandage-outline', { tile: 'worklist_pharmacy_open', legacy: 'work' }),
+  ],
+  // counter work under a pharmacist's supervision: no STAT verification
+  pharmacy_assistant: [
+    S('s_dispense', '/(staff)/pharmacy', 'bandage-outline', { tile: 'worklist_pharmacy_open', legacy: 'work' }),
+    S('s_counterSales', '/(staff)/worklist/pharmacy', 'cart-outline', { legacy: 'work' }),
   ],
   lab_technician: [
     S('s_criticalToPhone', '/(staff)/lab', 'call-outline', { legacy: 'labCritical', severity: 'emergency' }),
@@ -52,7 +62,7 @@ export const PLAN: Record<HomeRole, SectionDef[]> = {
 };
 
 export function homeRole(roles: readonly AppRole[]): HomeRole | null {
-  for (const r of ['clinician', 'triage_nurse', 'pharmacist', 'lab_technician', 'radiographer', 'cashier', 'admin'] as const) if (roles.includes(r)) return r;
+  for (const r of ['clinician', 'triage_nurse', 'pharmacist', 'pharmacy_assistant', 'lab_technician', 'radiographer', 'cashier', 'admin'] as const) if (roles.includes(r)) return r;
   return null;
 }
 
@@ -68,7 +78,7 @@ export function resolveSections(defs: SectionDef[], tiles: Tile[] | undefined, l
     const t = d.tile ? byKey.get(d.tile) : undefined;
     const n = t && t.status === 'ok' && t.count != null ? t.count : d.legacy ? legacy[d.legacy] : undefined;
     if (!n) { collapsed.push(d); return; }
-    shown.push({ ...d, count: n, severity: (t?.severity ?? d.severity ?? 'normal'), o: t?.order ?? 1000 + i });
+    shown.push({ ...d, count: n, severity: toSeverity(t?.severity) ?? d.severity ?? 'normal', o: t?.order ?? 1000 + i });
   });
   const hasOrder = (tiles ?? []).some((t) => t.order != null);
   if (hasOrder) shown.sort((a, b) => a.o - b.o);
@@ -76,11 +86,51 @@ export function resolveSections(defs: SectionDef[], tiles: Tile[] | undefined, l
 }
 
 /** Alert strip: server alerts when present, else unread emergency/urgent notifications of the feed. Emergency first. */
-const EMERGENCY_KEYS = /^(result\.critical|result_critical|message\.(stat|break_glass)|result\.routed|result\.critical_unacknowledged)/;
+const EMERGENCY_KEYS = /^(emergency\.|result\.critical|result_critical|message\.(stat|break_glass)|result\.routed|result\.critical_unacknowledged)/;
 const URGENT_KEYS = /^(medication\.dose_overdue|message\.urgent|shift\.clock_in_reminder)/;
-export function alertStrip(server: ServerAlert[] | undefined, feed: { id: string; messageKey: string; readAt: string | null; refType: string | null; refId: string | null; version: number; createdAt: string }[] | undefined): ServerAlert[] {
-  const list: ServerAlert[] = server?.length ? server.filter((a) => a.severity !== 'normal')
+/** Dashboard `alerts` (PractitionerAlert: kind, severity, refType, refId, facilityId, at) as strip entries; important / routine are not pinned. */
+export function fromDashboardAlerts(alerts: readonly PractitionerAlert[] | undefined): ServerAlert[] {
+  return (alerts ?? []).flatMap((a) => {
+    const severity = toSeverity(a.severity);
+    if (severity !== 'emergency' && severity !== 'urgent') return [];
+    return [{ id: `${a.kind}:${a.refType}:${a.refId}`, severity, kind: a.kind, refType: a.refType, refId: a.refId, createdAt: a.at ?? null }];
+  });
+}
+/**
+ * Alert strip: server alerts when present, else unread emergency/urgent notifications of the feed. Emergency first, then newest.
+ * `hideEmergencyCodes` drops emergency_code alerts when the home already pins the active broadcasts themselves.
+ */
+export function alertStrip(server: readonly PractitionerAlert[] | undefined, feed: { id: string; messageKey: string; readAt: string | null; refType: string | null; refId: string | null; version: number; createdAt: string }[] | undefined, opts: { hideEmergencyCodes?: boolean } = {}): ServerAlert[] {
+  const fromServer = fromDashboardAlerts(server).filter((a) => !(opts.hideEmergencyCodes && a.kind === 'emergency_code'));
+  const list: ServerAlert[] = server?.length ? fromServer
     : (feed ?? []).filter((n) => !n.readAt && (EMERGENCY_KEYS.test(n.messageKey) || URGENT_KEYS.test(n.messageKey)))
       .map((n) => ({ id: n.id, severity: EMERGENCY_KEYS.test(n.messageKey) ? 'emergency' : 'urgent', messageKey: n.messageKey, refType: n.refType, refId: n.refId, notificationId: n.id, version: n.version, createdAt: n.createdAt }));
-  return [...list].sort((a, b) => (a.severity === b.severity ? 0 : a.severity === 'emergency' ? -1 : 1));
+  const rank = (a: ServerAlert) => (a.severity === 'emergency' ? 0 : 1);
+  return [...list].sort((a, b) => rank(a) - rank(b) || (b.createdAt ?? '').localeCompare(a.createdAt ?? ''));
+}
+
+/** Where a strip entry leads. */
+export function alertRoute(a: Pick<ServerAlert, 'kind' | 'refType' | 'refId'>, routeFor: (n: { refType: string | null; refId: string | null; messageKey: string }) => string | null): string | null {
+  if (a.kind === 'emergency_code') return '/(staff)/emergency';
+  const r = routeFor({ refType: a.refType ?? null, refId: a.refId ?? null, messageKey: '' });
+  if (r) return r;
+  if (a.kind === 'news2_escalation') return '/(staff)/queue';
+  if (a.kind === 'critical_result_unacknowledged') return '/(staff)/lab';
+  return null;
+}
+
+/** State of one count source: disabled (not asked for this role), loading, failed, or confirmed. */
+export type SourceState = 'off' | 'pending' | 'error' | 'success';
+export type HomeEmpty = 'loading' | 'unavailable' | 'clear';
+/**
+ * What the home shows when no section has anything: "all clear" only when the counts were confirmed.
+ * The dashboard counts as confirmation; when it failed, every legacy count asked for must have loaded.
+ */
+export function homeEmptyState(dashboard: SourceState, legacy: SourceState[]): HomeEmpty {
+  if (dashboard === 'pending') return 'loading';
+  if (dashboard === 'success') return 'clear';
+  const on = legacy.filter((x) => x !== 'off');
+  if (on.some((x) => x === 'pending')) return 'loading';
+  if (!on.length || on.some((x) => x === 'error')) return 'unavailable';
+  return 'clear';
 }

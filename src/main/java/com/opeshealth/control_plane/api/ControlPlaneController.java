@@ -89,6 +89,7 @@ public class ControlPlaneController {
     @PutMapping("/tenants/{id}/subscription")
     public TenantView changeSubscription(@PathVariable String id, @RequestBody SubscriptionRequest r) {
         var ctx = gate();
+        service.requirePlatformAdminRole(ctx);   // AUTHZ-2: the role is checked before the body is looked at
         body(r);
         return service.changeSubscription(ctx, id, new SubscriptionChange(r.planId(), r.status(), r.monthlyFeeXaf(), r.billingCycle(), r.reason()));
     }

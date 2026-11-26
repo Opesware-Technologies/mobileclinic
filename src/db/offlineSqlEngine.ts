@@ -146,6 +146,7 @@ import {
   INITIAL_TARIFF_PRICES as DEMO_TARIFF_PRICES,
   INITIAL_ACCOUNTING_JOURNAL as DEMO_ACCOUNTING_JOURNAL,
   INITIAL_RBAC_ROLES,
+  rbacSeedRoles,
   RbacRoleMatrixItem,
 } from './enterpriseFacilityData.ts';
 import { INITIAL_TENANT_HOSPITALS, INITIAL_GLOBAL_AUDIT_LOGS } from './tenantHospitalData.ts';
@@ -240,6 +241,7 @@ interface DatabaseState {
   workflowRules?: WorkflowRuleRecord[];
   notificationTemplates?: BilingualNotificationTemplate[];
   changeRequests?: ChangeRequestRecord[];
+  consultationNoteDrafts?: Record<string, { examNotes: string; updatedAt: string }>;
 }
 
 export const INITIAL_USERS: UserAccount[] = [
@@ -1141,67 +1143,87 @@ export const MOCK_GATEWAY_NODES: GatewayNode[] = [
 
 class OfflineSqlEngine {
   private state: DatabaseState;
+  private listeners = new Set<() => void>();
 
   constructor() {
     this.state = this.loadState();
   }
 
+  public subscribe(listener: () => void): () => void {
+    this.listeners.add(listener);
+    return () => {
+      this.listeners.delete(listener);
+    };
+  }
+
+  private emitChange() {
+    for (const listener of this.listeners) {
+      try {
+        listener();
+      } catch {
+        // Keep other listeners resilient
+      }
+    }
+  }
+
   private loadState(): DatabaseState {
     try {
-      const saved = localStorage.getItem(STORAGE_KEY);
-      if (saved) {
-        const parsed = JSON.parse(saved);
-        if (parsed.patients && parsed.inventory) {
-          const hasValidChangelog =
-            Array.isArray(parsed.changelog) &&
-            parsed.changelog.length > 0 &&
-            typeof parsed.changelog[0] === 'object' &&
-            'pgSql' in parsed.changelog[0];
+      if (typeof window !== 'undefined' && typeof localStorage !== 'undefined') {
+        const saved = localStorage.getItem(STORAGE_KEY);
+        if (saved) {
+          const parsed = JSON.parse(saved);
+          if (parsed.patients && parsed.inventory) {
+            const hasValidChangelog =
+              Array.isArray(parsed.changelog) &&
+              parsed.changelog.length > 0 &&
+              typeof parsed.changelog[0] === 'object' &&
+              'pgSql' in parsed.changelog[0];
 
-          return {
-            ...parsed,
-            changelog: hasValidChangelog ? parsed.changelog : INITIAL_SYNC_QUEUE,
-            syncAuditLogs: parsed.syncAuditLogs || INITIAL_AUDIT_LOGS,
-            lastSyncTimestamp: parsed.lastSyncTimestamp || '2026-11-09T07:15:22Z',
-            isSimulatedOffline: parsed.isSimulatedOffline ?? false,
-            generatedDocuments: parsed.generatedDocuments || INITIAL_DOCUMENTS,
-            invoices: parsed.invoices,
-            payments: parsed.payments,
-            wards: parsed.wards || demoOnly(INITIAL_WARDS),
-            beds: parsed.beds || demoOnly(INITIAL_BEDS),
-            admissions: parsed.admissions || INITIAL_ADMISSIONS,
-            nursingNotes: parsed.nursingNotes || INITIAL_NURSING_NOTES,
-            pregnancyRecords: parsed.pregnancyRecords || INITIAL_PREGNANCIES,
-            hivRecords: parsed.hivRecords || INITIAL_HIV_RECORDS,
-            radiologyStudies: parsed.radiologyStudies || INITIAL_RADIOLOGY,
-            messages: parsed.messages || demoOnly(INITIAL_MESSAGES),
-            smsLogs: parsed.smsLogs || demoOnly(INITIAL_SMS_LOGS),
-            alerts: parsed.alerts || demoOnly(INITIAL_ALERTS),
-            remoteConsults: parsed.remoteConsults || INITIAL_REMOTE_CONSULTS,
-            auditLogs: parsed.auditLogs || this.getInitialAuditLogs(),
-            labOrders: parsed.labOrders || INITIAL_LAB_ORDERS,
-            platformSubscriptions: parsed.platformSubscriptions,
-            gatewayConfigs: parsed.gatewayConfigs || INITIAL_GATEWAY_CONFIGS,
-            gatewayLogs: parsed.gatewayLogs || INITIAL_GATEWAY_LOGS,
-            scrubbingLogs: parsed.scrubbingLogs || this.getInitialScrubbingLogs(),
-            studyProtocolSalts: parsed.studyProtocolSalts || {},
-            fhirDeadLetters: parsed.fhirDeadLetters || [],
-            zeroPhiClientIsolation: parsed.zeroPhiClientIsolation ?? false,
-            payerConventions: parsed.payerConventions || INITIAL_PAYER_CONVENTIONS,
-            lettersOfGuarantee: parsed.lettersOfGuarantee || INITIAL_LETTERS_OF_GUARANTEE,
-            cashierShifts: parsed.cashierShifts || INITIAL_CASHIER_SHIFTS,
-            payrollSlips: parsed.payrollSlips,
-            terminologyConcepts: parsed.terminologyConcepts || INITIAL_TERMINOLOGY_CONCEPTS,
-            versionedForms: parsed.versionedForms || INITIAL_VERSIONED_FORMS,
-            formSubmissions: parsed.formSubmissions || INITIAL_FORM_SUBMISSIONS,
-            workflowRules: parsed.workflowRules || INITIAL_WORKFLOW_RULES,
-            notificationTemplates: parsed.notificationTemplates || INITIAL_BILINGUAL_NOTIFICATION_TEMPLATES,
-            changeRequests: parsed.changeRequests || INITIAL_CHANGE_REQUESTS,
-          };
+            return {
+              ...parsed,
+              changelog: hasValidChangelog ? parsed.changelog : INITIAL_SYNC_QUEUE,
+              syncAuditLogs: parsed.syncAuditLogs || INITIAL_AUDIT_LOGS,
+              lastSyncTimestamp: parsed.lastSyncTimestamp || '2026-11-09T07:15:22Z',
+              isSimulatedOffline: parsed.isSimulatedOffline ?? false,
+              generatedDocuments: parsed.generatedDocuments || INITIAL_DOCUMENTS,
+              invoices: parsed.invoices,
+              payments: parsed.payments,
+              wards: parsed.wards || demoOnly(INITIAL_WARDS),
+              beds: parsed.beds || demoOnly(INITIAL_BEDS),
+              admissions: parsed.admissions || INITIAL_ADMISSIONS,
+              nursingNotes: parsed.nursingNotes || INITIAL_NURSING_NOTES,
+              pregnancyRecords: parsed.pregnancyRecords || INITIAL_PREGNANCIES,
+              hivRecords: parsed.hivRecords || INITIAL_HIV_RECORDS,
+              radiologyStudies: parsed.radiologyStudies || INITIAL_RADIOLOGY,
+              messages: parsed.messages || demoOnly(INITIAL_MESSAGES),
+              smsLogs: parsed.smsLogs || demoOnly(INITIAL_SMS_LOGS),
+              alerts: parsed.alerts || demoOnly(INITIAL_ALERTS),
+              remoteConsults: parsed.remoteConsults || INITIAL_REMOTE_CONSULTS,
+              auditLogs: parsed.auditLogs || this.getInitialAuditLogs(),
+              labOrders: parsed.labOrders || INITIAL_LAB_ORDERS,
+              platformSubscriptions: parsed.platformSubscriptions,
+              gatewayConfigs: parsed.gatewayConfigs || INITIAL_GATEWAY_CONFIGS,
+              gatewayLogs: parsed.gatewayLogs || INITIAL_GATEWAY_LOGS,
+              scrubbingLogs: parsed.scrubbingLogs || this.getInitialScrubbingLogs(),
+              studyProtocolSalts: parsed.studyProtocolSalts || {},
+              fhirDeadLetters: parsed.fhirDeadLetters || [],
+              zeroPhiClientIsolation: parsed.zeroPhiClientIsolation ?? false,
+              payerConventions: parsed.payerConventions || INITIAL_PAYER_CONVENTIONS,
+              lettersOfGuarantee: parsed.lettersOfGuarantee || INITIAL_LETTERS_OF_GUARANTEE,
+              cashierShifts: parsed.cashierShifts || INITIAL_CASHIER_SHIFTS,
+              payrollSlips: parsed.payrollSlips,
+              terminologyConcepts: parsed.terminologyConcepts || INITIAL_TERMINOLOGY_CONCEPTS,
+              versionedForms: parsed.versionedForms || INITIAL_VERSIONED_FORMS,
+              formSubmissions: parsed.formSubmissions || INITIAL_FORM_SUBMISSIONS,
+              workflowRules: parsed.workflowRules || INITIAL_WORKFLOW_RULES,
+              notificationTemplates: parsed.notificationTemplates || INITIAL_BILINGUAL_NOTIFICATION_TEMPLATES,
+              changeRequests: parsed.changeRequests || INITIAL_CHANGE_REQUESTS,
+            };
+          }
         }
       }
-    } catch (e) {
-      console.warn('Could not read from localStorage, using initial memory seed', e);
+    } catch {
+      // Silently fallback without warning spam
     }
     return {
       patients: demoOnly(INITIAL_PATIENTS),
@@ -1328,13 +1350,75 @@ class OfflineSqlEngine {
   private getInitialAuditLogs(): AuditLogEntry[] {
     return [
       {
-        id: 'audit-1',
-        timestamp: '2026-11-10T08:00:00Z',
+        id: 'audit-8',
+        timestamp: '2026-11-10T11:42:18Z',
         userId: 'u-1',
         userName: 'Dr. Kwame Mensah, MD',
         userRole: 'clinician',
-        action: 'LOGIN',
-        details: 'System login successful from mobile unit #MC-04',
+        action: 'CREATE_ENCOUNTER',
+        entityId: 'enc-101',
+        details: 'Signed clinical encounter & updated antihypertensive regimen for patient MC-2026-081',
+        ipAddress: '10.42.8.14',
+        status: 'success',
+      },
+      {
+        id: 'audit-7',
+        timestamp: '2026-11-10T11:18:05Z',
+        userId: 'u-5',
+        userName: 'Jean-Baptiste Ndongo',
+        userRole: 'lab_technician',
+        action: 'UPDATE_LAB_ORDER',
+        entityId: 'lab-1002',
+        details: 'Verified critical HbA1c / fasting glucose panel and released diagnostic report to clinician',
+        ipAddress: '10.42.8.22',
+        status: 'success',
+      },
+      {
+        id: 'audit-6',
+        timestamp: '2026-11-10T10:54:40Z',
+        userId: 'u-3',
+        userName: 'Dr. Aline Kamga, PharmD',
+        userRole: 'pharmacist',
+        action: 'DISPENSE_INVENTORY',
+        entityId: 'inv-artemether-01',
+        details: 'Dispensed FEFO lot #ART-2026-09 (Artemether-Lumefantrine 20/120mg) against Rx #RX-4421',
+        ipAddress: '10.42.8.19',
+        status: 'success',
+      },
+      {
+        id: 'audit-5',
+        timestamp: '2026-11-10T10:12:33Z',
+        userId: 'u-4',
+        userName: 'Serge Fotso',
+        userRole: 'admin',
+        action: 'UPDATE_RBAC',
+        entityId: 'role-triage-nurse',
+        details: 'Attempted unauthorized tariff override from non-finance workstation — blocked by RBAC policy',
+        ipAddress: '10.42.8.41',
+        status: 'failure',
+      },
+      {
+        id: 'audit-4',
+        timestamp: '2026-11-10T09:47:11Z',
+        userId: 'u-2',
+        userName: 'Sr. Clarisse Mbarga, RN',
+        userRole: 'triage_nurse',
+        action: 'CREATE_TRIAGE',
+        entityId: 'p-101',
+        details: 'Recorded ESI-2 emergency vitals (BP 178/112 mmHg, SpO2 91%) and escalated to clinician queue',
+        ipAddress: '10.42.8.11',
+        status: 'success',
+      },
+      {
+        id: 'audit-3',
+        timestamp: '2026-11-10T09:05:29Z',
+        userId: 'u-6',
+        userName: 'Mireille Tchoupo',
+        userRole: 'cashier',
+        action: 'RECORD_PAYMENT',
+        entityId: 'inv-2026-081',
+        details: 'Settled invoice #INV-2026-081 (35 000 XAF via MTN Mobile Money) and issued OHADA receipt',
+        ipAddress: '10.42.8.30',
         status: 'success',
       },
       {
@@ -1346,18 +1430,32 @@ class OfflineSqlEngine {
         action: 'CREATE_PATIENT',
         entityId: 'p-103',
         details: 'Registered new patient: Amara Kante',
+        ipAddress: '10.42.8.14',
+        status: 'success',
+      },
+      {
+        id: 'audit-1',
+        timestamp: '2026-11-10T08:00:00Z',
+        userId: 'u-1',
+        userName: 'Dr. Kwame Mensah, MD',
+        userRole: 'clinician',
+        action: 'LOGIN',
+        details: 'System login successful from mobile unit #MC-04',
+        ipAddress: '10.42.8.14',
         status: 'success',
       },
     ];
   }
 
   private saveState() {
-    if (typeof localStorage === 'undefined') return;
-    try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(this.state));
-    } catch (e) {
-      console.error('Failed to save to localStorage', e);
+    if (typeof localStorage !== 'undefined') {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(this.state));
+      } catch (e) {
+        console.error('Failed to save to localStorage', e);
+      }
     }
+    this.emitChange();
   }
 
   // --- Patients ---
@@ -1982,7 +2080,7 @@ class OfflineSqlEngine {
     if (target.role === 'saas_admin' || target.role === 'admin') {
       return true;
     }
-    const rbacMatrix = this.state.rbacRoles || INITIAL_RBAC_ROLES;
+    const rbacMatrix = this.state.rbacRoles || rbacSeedRoles();
     const roleMap: Record<string, string> = {
       saas_admin: 'super_admin',
       admin: 'facility_director',
@@ -2222,6 +2320,32 @@ class OfflineSqlEngine {
     return [...this.state.encounters];
   }
 
+  public getConsultationNoteDraft(patientId: string): { examNotes: string; updatedAt: string } | null {
+    if (!patientId) return null;
+    const draft = this.state.consultationNoteDrafts?.[patientId];
+    return draft ? { ...draft } : null;
+  }
+
+  public saveConsultationNoteDraft(patientId: string, examNotes: string): { examNotes: string; updatedAt: string } {
+    if (!this.state.consultationNoteDrafts) {
+      this.state.consultationNoteDrafts = {};
+    }
+    const updatedAt = new Date().toISOString();
+    if (examNotes.trim().length === 0) {
+      delete this.state.consultationNoteDrafts[patientId];
+    } else {
+      this.state.consultationNoteDrafts[patientId] = { examNotes, updatedAt };
+    }
+    this.saveState();
+    return { examNotes, updatedAt };
+  }
+
+  public clearConsultationNoteDraft(patientId: string): void {
+    if (!patientId || !this.state.consultationNoteDrafts?.[patientId]) return;
+    delete this.state.consultationNoteDrafts[patientId];
+    this.saveState();
+  }
+
   public createEncounter(
     encounterData: Omit<ClinicalEncounter, 'id' | 'date'>
   ): ClinicalEncounter {
@@ -2456,6 +2580,37 @@ class OfflineSqlEngine {
   public setSimulatedOffline(isOffline: boolean) {
     this.state.isSimulatedOffline = isOffline;
     this.saveState();
+  }
+
+  public getSyncStatusSnapshot(): {
+    pendingCount: number;
+    syncingCount: number;
+    failedCount: number;
+    syncedCount: number;
+    totalQueueCount: number;
+    lastSyncTimestamp: string | null;
+    isSimulatedOffline: boolean;
+  } {
+    const queue = this.state.changelog || [];
+    let pendingCount = 0;
+    let syncingCount = 0;
+    let failedCount = 0;
+    let syncedCount = 0;
+    for (const item of queue) {
+      if (item.status === 'pending') pendingCount++;
+      else if (item.status === 'syncing') syncingCount++;
+      else if (item.status === 'failed') failedCount++;
+      else if (item.status === 'synced') syncedCount++;
+    }
+    return {
+      pendingCount: pendingCount + failedCount,
+      syncingCount,
+      failedCount,
+      syncedCount,
+      totalQueueCount: queue.length,
+      lastSyncTimestamp: this.state.lastSyncTimestamp || null,
+      isSimulatedOffline: !!this.state.isSimulatedOffline,
+    };
   }
 
   public async syncItem(id: string): Promise<{ success: boolean; txnId?: string; error?: string }> {
@@ -3689,20 +3844,21 @@ class OfflineSqlEngine {
   }
 
   public logActivity(
-    action: AuditAction, 
-    details: string, 
-    entityId?: string, 
-    status: 'success' | 'failure' = 'success'
+    action: AuditAction,
+    details: string,
+    entityId?: string,
+    status: 'success' | 'failure' = 'success',
+    actor?: { id?: string; fullName?: string; role?: AuditLogEntry['userRole'] },
   ): AuditLogEntry | null {
     const user = this.state.currentUser;
-    if (!user) return null;
+    if (!user && !actor && status !== 'failure' && action !== 'UPDATE_RBAC') return null;
 
     const newEntry: AuditLogEntry = {
       id: `audit-${Date.now()}`,
       timestamp: new Date().toISOString(),
-      userId: user.id,
-      userName: user.fullName,
-      userRole: user.role,
+      userId: user?.id ?? actor?.id ?? 'session-actor',
+      userName: user?.fullName ?? actor?.fullName ?? 'Active Session',
+      userRole: user?.role ?? actor?.role ?? 'admin',
       action,
       entityId,
       details,
@@ -4074,7 +4230,20 @@ class OfflineSqlEngine {
   // --- Role-Based Access Control (RBAC) ---
   public getRbacRoleMatrix(): RbacRoleMatrixItem[] {
     if (!this.state.rbacRoles || this.state.rbacRoles.length === 0) {
-      this.state.rbacRoles = [...INITIAL_RBAC_ROLES];
+      this.state.rbacRoles = rbacSeedRoles();
+      return this.state.rbacRoles;
+    }
+    for (const seed of rbacSeedRoles()) {
+      const existing = this.state.rbacRoles.find((r) => r.roleKey === seed.roleKey);
+      if (!existing) {
+        this.state.rbacRoles.push({ ...seed, permissions: seed.permissions.map((p) => ({ ...p })) });
+        continue;
+      }
+      for (const perm of seed.permissions) {
+        if (!existing.permissions.some((p) => p.code === perm.code)) {
+          existing.permissions.push({ ...perm });
+        }
+      }
     }
     return this.state.rbacRoles;
   }

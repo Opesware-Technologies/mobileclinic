@@ -1,6 +1,7 @@
 {
   "realm": "opes",
   "displayName": "Medicabria",
+  "loginTheme": "medicabria",
   "displayNameHtml": "<strong>Medicabria</strong><br/><small>Developed by Opes Health Systems</small>",
   "enabled": true,
   "sslRequired": "external",

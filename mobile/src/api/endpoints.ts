@@ -59,12 +59,31 @@ export const paths = {
   pushDevice: (deviceId: string) => `/api/v1/platform/push-devices/${e(deviceId)}`,
   myNotifications: '/api/v1/platform/my-notifications',
   myNotificationRead: (id: string) => `/api/v1/platform/my-notifications/${e(id)}/read`,
+  // emergency codes (flag api.hospital_operations; 404 while off)
+  emergencyCodes: '/api/v1/hospital-operations/emergency-codes',
+  emergencyRaise: (codeId: string) => `/api/v1/hospital-operations/emergency-codes/${e(codeId)}/broadcasts`,
+  emergencyActive: '/api/v1/hospital-operations/emergency-codes/broadcasts/active',
+  emergencyAck: (broadcastId: string) => `/api/v1/hospital-operations/emergency-codes/broadcasts/${e(broadcastId)}/acknowledgements`,
 } as const;
 
 /** DTOs of the mobile practitioner backend (controllers on feat/mobile-backend-gaps). */
 export type TileStatus = 'ok' | 'not_configured' | 'not_available';
-export interface DashboardTile { key: string; role: string; count: number | null; status: TileStatus; note: string | null }
-export interface PractitionerDashboard { generatedAt: string; facilityId: string | null; roles: string[]; emarWindowMinutes: number | null; tiles: DashboardTile[] }
+export type AlertSeverity = 'emergency' | 'urgent' | 'important' | 'routine';
+/** `order` (clinical sort, lower first) and `severity` are sent by feat/alerting; optional so an older server still works. */
+export interface DashboardTile { key: string; role: string; count: number | null; status: TileStatus; note: string | null; order?: number; severity?: AlertSeverity }
+/** PractitionerAlert (feat/alerting): a pointer only, never patient details. */
+export interface PractitionerAlert { kind: 'emergency_code' | 'critical_result_unacknowledged' | 'news2_escalation' | string; severity: AlertSeverity; refType: string; refId: string; facilityId?: string | null; at?: string | null }
+export interface PractitionerDashboard { generatedAt: string; facilityId: string | null; roles: string[]; emarWindowMinutes: number | null; tiles: DashboardTile[]; alerts?: PractitionerAlert[] }
+/** Tenant emergency-code catalogue entry (nothing seeded; meanings are set per facility). */
+export interface EmergencyCode {
+  id: string; code: string; labelEn: string; labelFr: string; colourToken: string; severity: AlertSeverity; audienceRoles: string[]; triggerRoles: string[];
+  responseEn?: string | null; responseFr?: string | null; enabled: boolean; version: number;
+}
+export interface EmergencyBroadcast {
+  id: string; codeId: string; code: string; labelEn: string; labelFr: string; colourToken: string; severity: AlertSeverity; responseEn?: string | null; responseFr?: string | null;
+  facilityId: string; locationText: string; raisedBy: string; raisedAt: string; recipients: number; status: 'active' | 'ended';
+  endedBy?: string | null; endedAt?: string | null; acknowledgements: number; acknowledgedByMe: boolean; version: number;
+}
 export interface Banner {
   patientId: string; facilityId: string; fullName: string; ageYears: number; sex: string; mrn: string; nationalHealthId: string | null;
   /** C-20: ISO date of birth when the server banner provides it (second identifier beside the name); null when only an age is recorded. */
@@ -169,6 +188,12 @@ export function endpoints(c: ApiClient) {
     removePushDevice: (deviceId: string) => c.request<void>('DELETE', paths.pushDevice(deviceId)),
     myNotifications: (unread?: boolean) => c.get<FeedPage>(paths.myNotifications, { unread: unread ? 'true' : undefined, limit: 50 }),
     markNotificationRead: (id: string, version: number) => c.post<StaffNotification>(paths.myNotificationRead(id), undefined, { ifMatch: version }),
+    emergencyCodes: () => c.get<{ items: EmergencyCode[]; nextCursor?: string | null }>(paths.emergencyCodes, { limit: 100 }),
+    emergencyActive: (facilityId?: string) => c.get<{ items: EmergencyBroadcast[] }>(paths.emergencyActive, { facilityId }),
+    /** Body is exactly { facilityId, locationText }: a place only, never patient details (any other field is refused). */
+    raiseEmergency: (codeId: string, body: { facilityId: string; locationText: string }, key: string) =>
+      c.request<EmergencyBroadcast>('POST', paths.emergencyRaise(codeId), { body, idempotencyKey: key }),
+    acknowledgeEmergency: (broadcastId: string) => c.post<EmergencyBroadcast>(paths.emergencyAck(broadcastId)),
 
     portalPatients: () => c.get<PortalPatientList>(paths.portalPatients),
     portalPatient: (id: string) => c.get<PortalPatient>(paths.portalPatient(id)),

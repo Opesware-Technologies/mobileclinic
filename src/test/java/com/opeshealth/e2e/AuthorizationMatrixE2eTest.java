@@ -51,7 +51,7 @@ class AuthorizationMatrixE2eTest extends E2eBase {
     /** The ONLY routes reachable without credentials. Spec operations: none. Outside the spec: the actuator health probe. */
     static final Set<String> PUBLIC_ROUTES = Set.of("GET /actuator/health");
     /** Operations whose body is validated BEFORE the role is checked (known, no write, recorded in docs/BLOCKERS.md AUTHZ-2): a refused role may see 400 instead of 403 there. */
-    static final Set<String> VALIDATION_FIRST = Set.of("PUT /api/v1/platform/control-plane/tenants/{id}/subscription", "POST /api/v1/research-ctms/deid-exports");
+    static final Set<String> VALIDATION_FIRST = Set.of();   // AUTHZ-2 fixed (fix/rbac-audit): both former entries now check the role first and must answer 403
     /** An allowed role is still refused with 403 here for a reason that is not the role: the text the body must carry. */
     static final Map<String, String> ALLOWED_BUT_GATED = Map.ofEntries(
             Map.entry("POST /api/v1/analytics-ai/ner-scrub-requests", "AI is disabled for this tenant"),

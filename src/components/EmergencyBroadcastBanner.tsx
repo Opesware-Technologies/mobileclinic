@@ -26,6 +26,7 @@ import {
   Flame,
   HeartPulse,
   Baby,
+  FlaskConical,
 } from 'lucide-react';
 import { EmergencyBroadcast, EmergencyCode } from '../types/index.ts';
 import { emergencyBroadcastService } from '../services/emergencyBroadcastService.ts';
@@ -111,17 +112,17 @@ export const EmergencyBroadcastBanner: React.FC = () => {
     switch (code) {
       case 'code_blue':
         return {
-          bannerBg: 'bg-blue-600',
-          pulseBg: 'bg-blue-500',
-          borderCol: 'border-blue-400',
-          textColor: 'text-blue-100',
-          accentBadge: 'bg-white text-blue-900',
+          bannerBg: 'bg-[#1d4f91]',
+          pulseBg: 'bg-[#2f62ac]',
+          borderCol: 'border-teal-300',
+          textColor: 'text-teal-100',
+          accentBadge: 'bg-white text-[#0f2340]',
           icon: HeartPulse,
         };
       case 'code_red':
         return {
-          bannerBg: 'bg-red-600',
-          pulseBg: 'bg-red-500',
+          bannerBg: 'bg-red-700',
+          pulseBg: 'bg-red-600',
           borderCol: 'border-red-400',
           textColor: 'text-red-100',
           accentBadge: 'bg-white text-red-900',
@@ -129,35 +130,35 @@ export const EmergencyBroadcastBanner: React.FC = () => {
         };
       case 'code_pink':
         return {
-          bannerBg: 'bg-pink-600',
-          pulseBg: 'bg-pink-500',
-          borderCol: 'border-pink-400',
-          textColor: 'text-pink-100',
-          accentBadge: 'bg-white text-pink-900',
+          bannerBg: 'bg-red-700',
+          pulseBg: 'bg-red-600',
+          borderCol: 'border-red-300',
+          textColor: 'text-red-100',
+          accentBadge: 'bg-white text-red-900',
           icon: Baby,
         };
       case 'trauma':
         return {
-          bannerBg: 'bg-rose-700',
-          pulseBg: 'bg-rose-600',
-          borderCol: 'border-rose-400',
-          textColor: 'text-rose-100',
-          accentBadge: 'bg-white text-rose-950',
+          bannerBg: 'bg-red-800',
+          pulseBg: 'bg-red-700',
+          borderCol: 'border-red-400',
+          textColor: 'text-red-100',
+          accentBadge: 'bg-white text-red-950',
           icon: Siren,
         };
       case 'code_black':
         return {
-          bannerBg: 'bg-slate-900',
-          pulseBg: 'bg-slate-800',
+          bannerBg: 'bg-[#0f2340]',
+          pulseBg: 'bg-[#17355f]',
           borderCol: 'border-slate-600',
           textColor: 'text-slate-200',
-          accentBadge: 'bg-rose-600 text-white',
+          accentBadge: 'bg-red-700 text-white',
           icon: ShieldAlert,
         };
       default:
         return {
-          bannerBg: 'bg-amber-600',
-          pulseBg: 'bg-amber-500',
+          bannerBg: 'bg-amber-700',
+          pulseBg: 'bg-amber-600',
           borderCol: 'border-amber-400',
           textColor: 'text-amber-100',
           accentBadge: 'bg-white text-amber-900',
@@ -166,19 +167,42 @@ export const EmergencyBroadcastBanner: React.FC = () => {
     }
   };
 
-  const styles = getCodeStyles(broadcast.codeType);
+  const isCriticalLabPriority =
+    broadcast.priority === 'critical_lab' ||
+    broadcast.sourceModule === 'laboratory' ||
+    Boolean(broadcast.labAlertMeta);
+
+  const styles = isCriticalLabPriority
+    ? {
+        bannerBg: 'bg-red-700',
+        pulseBg: 'bg-red-600',
+        borderCol: 'border-red-400',
+        textColor: 'text-red-100',
+        accentBadge: 'bg-white text-red-900',
+        icon: FlaskConical,
+      }
+    : getCodeStyles(broadcast.codeType);
   const IconComponent = styles.icon;
 
   // Minimized Sticky Strip
   if (isMinimized) {
     return (
-      <div className={`fixed top-0 left-0 right-0 z-[100] ${styles.bannerBg} text-white shadow-sm px-4 py-2 flex items-center justify-between border-b-2 ${styles.borderCol} animate-in slide-in-from-top-2 duration-300`}>
+      <div
+        data-testid="emergency-broadcast-banner"
+        data-alert-priority={isCriticalLabPriority ? 'critical_lab' : 'standard'}
+        className={`fixed top-0 left-0 right-0 z-[100] ${styles.bannerBg} text-white shadow-sm px-4 py-2 flex items-center justify-between border-b-2 ${styles.borderCol} animate-in slide-in-from-top-2 duration-300`}
+      >
         <div className="flex items-center gap-3">
           <div className="p-1.5 rounded-lg bg-white/20">
             <IconComponent className="w-5 h-5 text-white" />
           </div>
           <div>
             <div className="flex items-center gap-2">
+              {isCriticalLabPriority && (
+                <span className="px-2 py-0.5 rounded text-[11px] font-black uppercase tracking-wider bg-white text-red-900">
+                  PRIORITY LAB
+                </span>
+              )}
               <span className="font-black text-sm uppercase tracking-wider">{broadcast.title}</span>
               <span className="px-2 py-0.5 rounded-md text-xs font-black uppercase bg-black/30 font-mono">
                 {formatTimer(elapsedSeconds)}
@@ -229,7 +253,14 @@ export const EmergencyBroadcastBanner: React.FC = () => {
 
   // Full Expanded Omnipresent Emergency Modal / Overlay
   return (
-    <div className="fixed inset-0 z-[100] flex items-center justify-center p-3 sm:p-6 bg-black/85 backdrop-blur-md animate-in fade-in duration-300">
+    <div
+      data-testid="emergency-broadcast-banner"
+      data-alert-priority={isCriticalLabPriority ? 'critical_lab' : 'standard'}
+      role="alertdialog"
+      aria-modal="true"
+      aria-label={broadcast.title}
+      className="fixed inset-0 z-[100] flex items-center justify-center p-3 sm:p-6 bg-black/85 backdrop-blur-md animate-in fade-in duration-300"
+    >
       <div className="bg-slate-900 border border-rose-500/80 rounded-3xl max-w-3xl w-full text-white shadow-sm overflow-hidden flex flex-col max-h-[92vh]">
         {/* Flashing Top Emergency Header */}
         <div className={`${styles.bannerBg} p-5 sm:p-6 relative overflow-hidden flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-white/20`}>
@@ -240,7 +271,7 @@ export const EmergencyBroadcastBanner: React.FC = () => {
             <div>
               <div className="flex items-center gap-2 flex-wrap">
                 <span className={`px-2.5 py-0.5 rounded-lg text-xs font-black uppercase tracking-widest ${styles.accentBadge}`}>
-                  ACTIVE HOSPITAL EMERGENCY
+                  {isCriticalLabPriority ? 'PRIORITY CRITICAL LAB ALERT' : 'ACTIVE HOSPITAL EMERGENCY'}
                 </span>
                 <span className="flex items-center gap-1.5 px-2.5 py-0.5 rounded-lg bg-black/40 text-xs font-mono font-bold text-white border border-white/20">
                   <Clock className="w-3.5 h-3.5 text-white/80" />
@@ -309,6 +340,48 @@ export const EmergencyBroadcastBanner: React.FC = () => {
               <div className="text-right">
                 <span className="text-xs font-mono text-teal-400 uppercase tracking-wider block">Location Coords</span>
                 <span className="text-xs font-bold text-slate-200">{broadcast.location}</span>
+              </div>
+            </div>
+          )}
+
+          {/* Critical Laboratory Findings Breakdown */}
+          {broadcast.labAlertMeta && (
+            <div
+              data-testid="critical-lab-findings"
+              className="p-4 rounded-2xl bg-red-950/50 border border-red-500/60 space-y-3"
+            >
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="text-xs font-black uppercase tracking-widest text-red-300 flex items-center gap-1.5">
+                  <FlaskConical className="w-3.5 h-3.5" />
+                  Finalized Critical Laboratory Values
+                </span>
+                <span className="text-xs font-mono text-red-200 bg-red-900/60 border border-red-500/40 px-2 py-0.5 rounded-md">
+                  Accession: {broadcast.labAlertMeta.accessionNumber}
+                </span>
+              </div>
+
+              <div className="divide-y divide-red-500/25 rounded-xl bg-slate-950/60 border border-red-500/30">
+                {broadcast.labAlertMeta.criticalFindings.map((finding, idx) => (
+                  <div key={`${finding.parameter}-${idx}`} className="px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2">
+                    <div className="min-w-0">
+                      <span className="font-bold text-white block">{finding.parameter}</span>
+                      {finding.referenceRange && (
+                        <span className="text-[11px] text-slate-400 font-mono">
+                          Ref: {finding.referenceRange}
+                        </span>
+                      )}
+                    </div>
+                    <div className="flex items-center gap-2 shrink-0">
+                      <span className="text-sm font-black tabular-nums text-red-300 font-mono">
+                        {finding.value}
+                        {finding.unit ? ` ${finding.unit}` : ''}
+                      </span>
+                      <span className="px-2 py-0.5 rounded bg-red-600 text-white text-[10px] font-black uppercase tracking-wider">
+                        CRITICAL
+                      </span>
+                    </div>
+                  </div>
+                ))}
               </div>
             </div>
           )}

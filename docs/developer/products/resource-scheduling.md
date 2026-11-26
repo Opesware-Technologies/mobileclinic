@@ -1,6 +1,6 @@
 # Scheduling and resources
 
-Product slug: `resource-scheduling`. 180 operations.
+Product slug: `resource-scheduling`. 188 operations.
 
 | Method | Path | Operation |
 |---|---|---|
@@ -57,6 +57,14 @@ Product slug: `resource-scheduling`. 180 operations.
 | POST | `/api/v1/hospital-operations/emergency-broadcasts/{id}/acknowledge` | acknowledgeEmergencyBroadcast |
 | POST | `/api/v1/hospital-operations/emergency-broadcasts/{id}/checklist/{itemId}/toggle` | toggleEmergencyChecklistItem |
 | POST | `/api/v1/hospital-operations/emergency-broadcasts/{id}/stand-down` | standDownEmergencyBroadcast |
+| GET | `/api/v1/hospital-operations/emergency-codes` | listEmergencyCodes |
+| POST | `/api/v1/hospital-operations/emergency-codes` | createEmergencyCode |
+| GET | `/api/v1/hospital-operations/emergency-codes/broadcasts/active` | listActiveEmergencyCodeBroadcasts |
+| POST | `/api/v1/hospital-operations/emergency-codes/broadcasts/{broadcastId}/acknowledgements` | acknowledgeEmergencyCodeBroadcast |
+| POST | `/api/v1/hospital-operations/emergency-codes/broadcasts/{broadcastId}/end` | endEmergencyCodeBroadcast |
+| GET | `/api/v1/hospital-operations/emergency-codes/{id}` | getEmergencyCode |
+| PUT | `/api/v1/hospital-operations/emergency-codes/{id}` | replaceEmergencyCode |
+| POST | `/api/v1/hospital-operations/emergency-codes/{id}/broadcasts` | broadcastEmergencyCode |
 | GET | `/api/v1/hospital-operations/facility-account` | getFacilityAccount |
 | PUT | `/api/v1/hospital-operations/facility-account` | updateFacilityAccount |
 | POST | `/api/v1/hospital-operations/migrations` | runOperationsMigration |
@@ -1414,6 +1422,201 @@ Request body: `EmergencyStandDownRequest`
 | Response | Meaning | Schema |
 |---|---|---|
 | 200 | OK | EmergencyBroadcast |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/hospital-operations/emergency-codes`
+
+Operation: `listEmergencyCodes`  
+Tag: hospital_operations
+
+Flag api.hospital_operations (default OFF => 404). The role check runs before any header or body validation. admin|clinician|triage_nurse|pharmacist|lab_technician|radiographer|cashier. The tenant catalogue (nothing is seeded), ordered by code.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `cursor` | query | no | string |
+| `limit` | query | no | integer |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Page | EmergencyCodePage |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/hospital-operations/emergency-codes`
+
+Operation: `createEmergencyCode`  
+Tag: hospital_operations
+
+Flag api.hospital_operations (default OFF => 404). The role check runs before any header or body validation. admin only. Idempotency-Key required; codes are unique per tenant (409). Audited.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `Idempotency-Key` | header | yes | string |
+
+Request body: `EmergencyCodeRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `audienceRoles` | array of string (admin, clinician, triage_nurse, pharmacist, lab_technician, radiographer, cashier) | yes |
+| `code` | string | yes |
+| `colourToken` | string | yes |
+| `enabled` | boolean or null | no |
+| `labelEn` | string | yes |
+| `labelFr` | string | yes |
+| `responseEn` | string or null | no |
+| `responseFr` | string or null | no |
+| `severity` | string (emergency, urgent, important, routine) | yes |
+| `triggerRoles` | array or null | no |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 201 | Created | EmergencyCode |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/hospital-operations/emergency-codes/broadcasts/active`
+
+Operation: `listActiveEmergencyCodeBroadcasts`  
+Tag: hospital_operations
+
+Flag api.hospital_operations (default OFF => 404). The role check runs before any header or body validation. admin|clinician|triage_nurse|pharmacist|lab_technician|radiographer|cashier. Active broadcasts in the caller's facilities whose audience includes the caller's role (admin: all); newest first, at most 100.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `facilityId` | query | no | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Active | EmergencyCodeBroadcastList |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/hospital-operations/emergency-codes/broadcasts/{broadcastId}/acknowledgements`
+
+Operation: `acknowledgeEmergencyCodeBroadcast`  
+Tag: hospital_operations
+
+Flag api.hospital_operations (default OFF => 404). The role check runs before any header or body validation. admin|clinician|triage_nurse|pharmacist|lab_technician|radiographer|cashier. Audience members only (403); naturally idempotent (a repeat changes nothing). Audited once.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `broadcastId` | path | yes | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Acknowledged | EmergencyCodeBroadcast |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/hospital-operations/emergency-codes/broadcasts/{broadcastId}/end`
+
+Operation: `endEmergencyCodeBroadcast`  
+Tag: hospital_operations
+
+Flag api.hospital_operations (default OFF => 404). The role check runs before any header or body validation. admin|clinician|triage_nurse|pharmacist|lab_technician|radiographer|cashier. The raiser, a trigger role of the code or an admin; If-Match required. Audited.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `broadcastId` | path | yes | string |
+| `If-Match` | header | yes | integer (int64) |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Ended | EmergencyCodeBroadcast |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/hospital-operations/emergency-codes/{id}`
+
+Operation: `getEmergencyCode`  
+Tag: hospital_operations
+
+Flag api.hospital_operations (default OFF => 404). The role check runs before any header or body validation. admin|clinician|triage_nurse|pharmacist|lab_technician|radiographer|cashier. 
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Code | EmergencyCode |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `PUT /api/v1/hospital-operations/emergency-codes/{id}`
+
+Operation: `replaceEmergencyCode`  
+Tag: hospital_operations
+
+Flag api.hospital_operations (default OFF => 404). The role check runs before any header or body validation. admin only. Full replacement; If-Match required (409 on mismatch). Disable to retire a code. Audited.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+| `If-Match` | header | yes | integer (int64) |
+
+Request body: `EmergencyCodeRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `audienceRoles` | array of string (admin, clinician, triage_nurse, pharmacist, lab_technician, radiographer, cashier) | yes |
+| `code` | string | yes |
+| `colourToken` | string | yes |
+| `enabled` | boolean or null | no |
+| `labelEn` | string | yes |
+| `labelFr` | string | yes |
+| `responseEn` | string or null | no |
+| `responseFr` | string or null | no |
+| `severity` | string (emergency, urgent, important, routine) | yes |
+| `triggerRoles` | array or null | no |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Replaced | EmergencyCode |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/hospital-operations/emergency-codes/{id}/broadcasts`
+
+Operation: `broadcastEmergencyCode`  
+Tag: hospital_operations
+
+Flag api.hospital_operations (default OFF => 404). The role check runs before any header or body validation. admin|clinician|triage_nurse|pharmacist|lab_technician|radiographer|cashier. Only the code's trigger roles (403) and only an enabled code (409). Pushes severity emergency (generic key emergency.code_called) to the code's audience roles at the facility. Idempotency-Key required. Audited.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+| `Idempotency-Key` | header | yes | string |
+
+Request body: `EmergencyCodeBroadcastRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `facilityId` | string | yes |
+| `locationText` | string | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 201 | Broadcast | EmergencyCodeBroadcast |
 | 400 | RFC 9457 problem details | ProblemDetail |
 | 403 | RFC 9457 problem details | ProblemDetail |
 | 404 | RFC 9457 problem details | ProblemDetail |

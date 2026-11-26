@@ -1,4 +1,5 @@
 import { router } from 'expo-router';
+import { featureOn } from '../../api/capabilities';
 import { useState, useSyncExternalStore } from 'react';
 import { Switch, View } from 'react-native';
 import { useApp } from '../../AppProvider';
@@ -64,9 +65,9 @@ export function MeScreen() {
       <PortalEmergencyContacts />
       {upd.error ? (isUnavailable(upd.error) ? <NotAvailable what={t('contact')} /> : <ProblemView error={upd.error} />) : null}
 
-      <Section title={notifText(lang, 'grpMyCare')}>
+      {featureOn('portalMessages') ? <Section title={notifText(lang, 'grpMyCare')}>
         <Row title={t('messages')} leading={<LeadIcon name="mail-outline" />} onPress={() => router.push('/(patient)/messages')} last />
-      </Section>
+      </Section> : null}
       <Section title={notifText(lang, 'grpAccount')}>
         <Row title={t('settings')} leading={<LeadIcon name="settings-outline" />} onPress={() => router.push('/(patient)/preferences')} />
         <Row title={st('privacyRights')} leading={<LeadIcon name="shield-checkmark-outline" />} onPress={() => router.push('/consent/rights')} />

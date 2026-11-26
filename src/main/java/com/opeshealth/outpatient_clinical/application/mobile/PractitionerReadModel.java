@@ -46,7 +46,18 @@ public interface PractitionerReadModel {
     void insertCover(String tenantId, Cover c);
     boolean endCover(String tenantId, String id, String actor, Instant at, long expectedVersion);
 
-    record EscalationSetting(int criticalAckMinutes, String escalateToActor, boolean active, String updatedBy, Instant updatedAt, long version) {}
+    /**
+     * The clinic's critical-result escalation ladder (all minutes are the clinic's choice; nothing is shipped). escalateToRole: the on-call holders of that role at the
+     * result's facility when no escalateToActor is named. nextLevelDelayMinutes null = 0 ("verification required" default: the next level is alerted in the same run,
+     * after the owner re-alert). chargeActor + chargeDelayMinutes: optional third level.
+     */
+    record EscalationSetting(int criticalAckMinutes, String escalateToActor, boolean active, String updatedBy, Instant updatedAt, long version, String escalateToRole,
+                             Integer nextLevelDelayMinutes, String chargeActor, Integer chargeDelayMinutes) {
+        public EscalationSetting(int criticalAckMinutes, String escalateToActor, boolean active, String updatedBy, Instant updatedAt, long version) {
+            this(criticalAckMinutes, escalateToActor, active, updatedBy, updatedAt, version, null, null, null, null);
+        }
+        public int nextLevelMinutes() { return criticalAckMinutes + (nextLevelDelayMinutes == null ? 0 : nextLevelDelayMinutes); }
+    }
     Optional<EscalationSetting> escalationSetting(String tenantId);
     void insertEscalationSetting(String tenantId, EscalationSetting s);
     boolean updateEscalationSetting(String tenantId, EscalationSetting s, long expectedVersion);
@@ -56,8 +67,15 @@ public interface PractitionerReadModel {
     /** Completed results, any criticality, not acknowledged at the current version, whose orderer has a cover active now that started at or before release and has
      *  not yet been routed (level 0) to that cover. Returns (due, coverActor) pairs. */
     List<java.util.Map.Entry<Due, String>> dueCoverRouting(String tenantId, Instant now, int limit);
-    /** Completed CRITICAL results released at or before {@code releasedBefore}, not acknowledged at the current version and not yet escalated (level 1). */
-    List<Due> dueCriticalEscalation(String tenantId, Instant releasedBefore, int limit);
+    /** Escalation levels on result_routing: 0 cover routing, 1 next level, 2 charge person, 3 owner re-alert. */
+    int LEVEL_COVER = 0, LEVEL_NEXT = 1, LEVEL_CHARGE = 2, LEVEL_OWNER_REALERT = 3;
+    /** Completed CRITICAL results released at or before {@code releasedBefore}, not acknowledged at the current version and with no routing at {@code level} yet. */
+    List<Due> dueCriticalEscalation(String tenantId, Instant releasedBefore, int level, int limit);
+    /** Multi-instance guard: locks the tenant's escalation-setting row FOR UPDATE SKIP LOCKED in the caller's transaction; false when another instance holds it. */
+    boolean lockEscalationRun(String tenantId);
+    /** On-call holders of {@code role} at the facility: active members holding the role who have a scheduled/active roster shift covering {@code at};
+     *  when nobody is rostered, every active holder of the role at the facility (bounded). */
+    List<String> onCall(String tenantId, String role, String facilityId, Instant at);
     /** True when inserted (one row per order version, level and recipient). */
     boolean insertRouting(String tenantId, Due d, int level, String recipient, Instant at);
     record Routing(long orderVersion, int level, String recipient, Instant routedAt) {}
@@ -67,4 +85,34 @@ public interface PractitionerReadModel {
     record Communication(String id, int resultVersionNo, String recordedBy, String calledPersonName, String calledPersonRole, String method, Instant calledAt,
                          boolean readBackConfirmed, Instant recordedAt) {}
     List<Communication> communications(String tenantId, String labOrderId);
+
+    // ---- NEWS2 alert window (alerting standard) --------------------------------------------------------------------------------
+    record News2AlertSetting(int alertWindowMinutes, Integer observationIntervalMinutes, String updatedBy, Instant updatedAt, long version) {}
+    Optional<News2AlertSetting> news2AlertSetting(String tenantId);
+    void insertNews2AlertSetting(String tenantId, News2AlertSetting s);
+    boolean updateNews2AlertSetting(String tenantId, News2AlertSetting s, long expectedVersion);
+    /** The trigger codes the clinic configured as NEWS2 escalation levels (inpatient_acute.news2_escalation_level); empty = not configured. */
+    Set<String> news2EscalationTriggers(String tenantId);
+    /** Distinct admitted patients in scope whose latest computed NEWS2 observation is older than {@code observedBefore} (or who have none since admission). */
+    long news2ObservationsDue(String tenantId, Scope s, Instant observedBefore);
+    /** Distinct patients in scope with a computed NEWS2 observation since {@code since} whose trigger is one of {@code triggers}. */
+    long news2Escalations(String tenantId, Scope s, Instant since, Set<String> triggers);
+
+    // ---- radiographer / cashier tiles (existing data only) ---------------------------------------------------------------------
+    /** Radiology studies in scope with one of {@code statuses}, ordered at or after {@code orderedFrom} when given. */
+    long radiologyStudies(String tenantId, Scope s, Set<String> statuses, Instant orderedFrom);
+    /** Mobile-money collections in scope with one of {@code statuses}, requested at or after {@code from} when given. */
+    long paymentCollections(String tenantId, Scope s, Set<String> statuses, Instant from);
+    /** Payments recorded in scope since {@code from}: [count, sum of amounts in minor units]. */
+    long[] paymentsSince(String tenantId, Scope s, Instant from);
+
+    // ---- pinned alert strip --------------------------------------------------------------------------------------------------------
+    /** An open emergency/urgent item for the caller: ids only (no names, results or notes). */
+    record AlertItem(String kind, String severity, String refType, String refId, String facilityId, Instant at) {}
+    /** Critical results in scope, unacknowledged at the current version, that {@code actor} ordered or covers now. */
+    List<AlertItem> criticalResultsAwaitingAck(String tenantId, Scope s, String actor, Instant now, int limit);
+    /** NEWS2 escalation notifications routed to {@code actor} (platform staff feed, unread) since {@code since}. */
+    List<AlertItem> news2EscalationsFor(String tenantId, Scope scope, String actor, Instant since, int limit);
+    /** Active catalogue emergency broadcasts in scope whose audience includes one of {@code roles}. */
+    List<AlertItem> activeEmergencyCodes(String tenantId, Scope s, Set<String> roles, int limit);
 }

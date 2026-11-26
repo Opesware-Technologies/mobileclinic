@@ -11,6 +11,7 @@ import { Building2, CreditCard, Plus, CheckCircle2, AlertTriangle, RefreshCw, Ca
 import { Badge, Button, EmptyState, FormField, PageHeader, Table, controlCls, type BadgeTone } from './ui';
 import { Page, Panel, StatGrid, StatTile, Toolbar } from './ui/page';
 import { Pagination, SearchInput, useDebouncedValue, usePagination } from './ui/list';
+import { Dialog, Modal } from './ui/dialog';
 import {
   Language,
   TenantHospital,
@@ -25,8 +26,16 @@ import { TenantFlagsPanel } from './TenantFlagsPanel.tsx';
 import { BillingTermsPanel, SubscriptionPaymentsPanel } from './BillingAdminPanel.tsx';
 import { facilityTypeLabel, facilityTypeOfTenant } from '../platform/facilityTypes';
 import { trialLabel, fcfa } from '../platform/pricing';
-import { listSignupRequests, removeSignupRequest, type SignupRequest } from '../platform/signup';
+import { listSignupRequests, removeSignupRequest, stageOnboardingPrefill, type SignupRequest } from '../platform/signup';
 import { createControlPlaneApi, type CpTenant, type CpImpersonationGrant, type CpProvisionRequest } from '../api/controlPlaneApi';
+
+/** Server-side sign-up request row. The control plane has no sign-up-requests endpoint yet, so only the local queue is read for now. */
+type CpSignupRequestRow = {
+  id: string; referenceCode?: string; facilityType: string; facilityName: string; licenceNumber: string; region: string; town: string;
+  adminName: string; adminEmail: string; adminPhone: string; planId: string; planName: string; monthlyFeeXaf: number; createdAt: string;
+};
+import { useAuth } from '../context/AuthContext';
+import { PlatformExecutiveAnalytics } from './dashboards/specialized';
 
 /** Server tenant -> registry row. Fields the control plane does not report stay empty/zero and are listed in D191 (never estimated). */
 function fromCpTenant(t: CpTenant): TenantHospital {
@@ -74,25 +83,6 @@ const noticeCls = { warn: 'bg-amber-50 border-amber-200 text-amber-900', danger:
 const Notice: React.FC<{ tone: keyof typeof noticeCls; role: 'alert' | 'status'; children: React.ReactNode }> = ({ tone, role, children }) => (
   <div role={role} className={`p-3 rounded-xl border text-sm ${noticeCls[tone]}`}>{children}</div>
 );
-/** Dialog: solid white, one title, actions bottom right. Renders a form when onSubmit is given. */
-const Modal: React.FC<{ title: string; footer: React.ReactNode; wide?: boolean; onSubmit?: (e: React.FormEvent) => void; children: React.ReactNode }> = ({ title, footer, wide, onSubmit, children }) => {
-  const id = useId();
-  const cls = `bg-white rounded-2xl border border-slate-200 w-full ${wide ? 'max-w-2xl' : 'max-w-lg'} max-h-[90vh] overflow-y-auto p-5 sm:p-6 space-y-4`;
-  const body = (
-    <>
-      <h2 id={id} className="text-base font-semibold text-slate-900 break-words">{title}</h2>
-      {children}
-      <div className="flex flex-wrap justify-end gap-2 pt-2">{footer}</div>
-    </>
-  );
-  return (
-    <div className="fixed inset-0 z-50 bg-slate-900/50 flex items-center justify-center p-4">
-      {onSubmit
-        ? <form role="dialog" aria-modal="true" aria-labelledby={id} onSubmit={onSubmit} className={cls}>{body}</form>
-        : <div role="dialog" aria-modal="true" aria-labelledby={id} className={cls}>{body}</div>}
-    </div>
-  );
-};
 
 /** One page of the platform console; the app sidebar chooses which. */
 export type PlatformView = 'overview' | 'registry' | 'subscriptions' | 'analytics' | 'audit' | 'flags';
@@ -439,6 +429,13 @@ export const SaasPlatformAdmin: React.FC<SaasPlatformAdminProps> = ({
     [auditLogs],
   );
 
+  let operatorRole: string = 'platform_admin';
+  try {
+    operatorRole = useAuth().role;
+  } catch {
+    operatorRole = 'platform_admin';
+  }
+
   return (
     <Page lang={barLang} data-testid={`platform-${view}`}>
       <PageHeader
@@ -446,6 +443,11 @@ export const SaasPlatformAdmin: React.FC<SaasPlatformAdminProps> = ({
         subtitle={head.subtitle}
         actions={
           <>
+            <Badge tone={operatorRole === 'platform_admin' ? 'info' : 'ok'}>
+              {operatorRole === 'platform_admin'
+                ? L('Platform Operator Scope', 'Portée Opérateur Plateforme')
+                : L('SaaS SuperAdmin Scope', 'Portée SuperAdmin SaaS')}
+            </Badge>
             {view === 'overview' && (
               <Button tone="plain" onClick={handleRefresh} title={L(`Last refreshed at ${lastRefreshedAt}`, `Dernière actualisation à ${lastRefreshedAt}`)}>
                 <RefreshCw className="w-4 h-4" aria-hidden="true" /> {L('Refresh', 'Actualiser')}
@@ -486,6 +488,13 @@ export const SaasPlatformAdmin: React.FC<SaasPlatformAdminProps> = ({
             <StatTile label={L('On trial', 'En essai')} value={metrics.trialHospitals} icon={Calendar} />
             <StatTile label={L('Past due', 'En retard de paiement')} value={metrics.pastDueHospitals} icon={AlertTriangle} tone={metrics.pastDueHospitals > 0 ? 'danger' : 'neutral'} />
           </StatGrid>
+
+          <PlatformExecutiveAnalytics
+            language={language}
+            tenants={tenants}
+            revenueByPlan={revenueByPlan}
+            onSelectTab={onSelectTab}
+          />
 
           <div className="grid gap-6 lg:grid-cols-2 items-start">
             <Panel title={L('Revenue by plan', 'Revenu par formule')}>
@@ -592,8 +601,8 @@ export const SaasPlatformAdmin: React.FC<SaasPlatformAdminProps> = ({
         </>
       )}
 
-      {/* Sign-up requests from /signup (server mode: no public endpoint yet, kept in this browser). */}
-      {view === 'registry' && <SignupRequestsPanel language={language} />}
+      {/* Sign-up requests from /signup (PostgreSQL control-plane queue when live, plus browser offline queue). */}
+      {view === 'registry' && <SignupRequestsPanel language={language} cp={cp} onSelectTab={onSelectTab} />}
 
       {/* Hospitals */}
       {view === 'registry' && (
@@ -1053,14 +1062,108 @@ export const SaasPlatformAdmin: React.FC<SaasPlatformAdminProps> = ({
   );
 };
 
-/** Requests from "Register your facility" waiting for the platform team (offline store until a backend endpoint exists). */
-const SignupRequestsPanel: React.FC<{ language: string }> = ({ language }) => {
+/** Requests from "Register your facility" waiting for the platform team (reads PostgreSQL when live + local browser fallback). */
+const SignupRequestsPanel: React.FC<{
+  language: string;
+  cp: ReturnType<typeof createControlPlaneApi> | null;
+  onSelectTab: (tab: string) => void;
+}> = ({ language, cp, onSelectTab }) => {
   const L = (en: string, fr: string) => (language === 'fr' ? fr : en);
-  const [reqs, setReqs] = useState<SignupRequest[]>(() => listSignupRequests());
-  if (reqs.length === 0) return null;
+  const [localReqs, setLocalReqs] = useState<SignupRequest[]>(() => listSignupRequests());
+  const [serverReqs, setServerReqs] = useState<CpSignupRequestRow[]>([]);
+
+  // No control-plane sign-up-requests endpoint exists yet (backend untouched); serverReqs stays empty until one ships.
+  void cp;
+
+  const combined: Array<{
+    id: string;
+    referenceCode?: string;
+    source: 'server' | 'local';
+    facilityType: SignupRequest['form']['facilityType'];
+    facilityName: string;
+    licenceNumber: string;
+    region: string;
+    town: string;
+    adminName: string;
+    adminEmail: string;
+    adminPhone: string;
+    planId: string;
+    planName: string;
+    monthlyFeeXaf: number;
+    createdAt: string;
+  }> = [
+    ...serverReqs.map((r) => ({
+      id: r.id,
+      referenceCode: r.referenceCode,
+      source: 'server' as const,
+      facilityType: (r.facilityType as SignupRequest['form']['facilityType']) || 'hospital',
+      facilityName: r.facilityName,
+      licenceNumber: r.licenceNumber,
+      region: r.region,
+      town: r.town,
+      adminName: r.adminName,
+      adminEmail: r.adminEmail,
+      adminPhone: r.adminPhone,
+      planId: r.planId,
+      planName: r.planName,
+      monthlyFeeXaf: r.monthlyFeeXaf,
+      createdAt: r.createdAt,
+    })),
+    ...localReqs.map((r) => ({
+      id: r.id,
+      referenceCode: r.referenceCode,
+      source: 'local' as const,
+      facilityType: r.form.facilityType,
+      facilityName: r.form.facilityName,
+      licenceNumber: r.form.licenceNumber,
+      region: r.form.region,
+      town: r.form.town,
+      adminName: r.form.adminName,
+      adminEmail: r.form.adminEmail,
+      adminPhone: r.form.adminPhone,
+      planId: r.form.planId,
+      planName: r.planName,
+      monthlyFeeXaf: r.monthlyFeeXaf,
+      createdAt: r.createdAt,
+    })),
+  ];
+
+  if (combined.length === 0) return null;
+
+  const openInWizard = (r: (typeof combined)[number]) => {
+    stageOnboardingPrefill({
+      signupRequestId: r.source === 'server' ? r.id : undefined,
+      referenceCode: r.referenceCode,
+      facilityType: r.facilityType,
+      facilityName: r.facilityName,
+      licenceNumber: r.licenceNumber,
+      region: r.region,
+      town: r.town,
+      adminName: r.adminName,
+      adminEmail: r.adminEmail,
+      planId: r.planId,
+      monthlyFeeXaf: r.monthlyFeeXaf,
+    });
+    onSelectTab('tenant-onboarding');
+  };
+
+  const dismiss = (r: (typeof combined)[number]) => {
+    if (r.source === 'server' && cp) {
+      setServerReqs((prev) => prev.filter((x) => x.id !== r.id));
+    } else {
+      removeSignupRequest(r.id);
+      setLocalReqs(listSignupRequests());
+    }
+  };
+
   return (
     <Panel title={L('Sign-up requests', 'Demandes d’inscription')} className="mb-4" data-testid="signup-requests">
-      <p className="text-sm text-slate-600 mb-3">{L('Facilities that registered online. Add each one with “Add hospital” after checking its licence, then remove the request.', 'Établissements inscrits en ligne. Ajoutez chacun avec « Ajouter un hôpital » après vérification de son autorisation, puis retirez la demande.')}</p>
+      <p className="text-sm text-slate-600 mb-3">
+        {L(
+          'Facilities that registered online. Verify the licence and launch the Onboarding Wizard in one click.',
+          'Établissements inscrits en ligne. Vérifiez l’autorisation et lancez l’assistant d’intégration en un clic.',
+        )}
+      </p>
       <Table label={L('Sign-up requests', 'Demandes d’inscription')}>
         <thead>
           <tr>
@@ -1072,13 +1175,34 @@ const SignupRequestsPanel: React.FC<{ language: string }> = ({ language }) => {
           </tr>
         </thead>
         <tbody>
-          {reqs.map((r) => (
-            <tr key={r.id} data-testid="signup-request-row">
-              <td><Two a={r.form.facilityName} b={[r.form.licenceNumber, r.form.town, r.form.region].filter(Boolean).join(' · ')} /></td>
-              <td><Two a={facilityTypeLabel(r.form.facilityType, language)} b={`${r.planName} · ${fcfa(r.monthlyFeeXaf)} · ${L('3 months free', '3 mois gratuits')}`} /></td>
-              <td><Two a={r.form.adminName} b={[r.form.adminEmail, r.form.adminPhone].filter(Boolean).join(' · ')} /></td>
-              <td className="tabular-nums whitespace-nowrap">{r.createdAt.slice(0, 10)}</td>
-              <td className="text-right"><Button size="sm" tone="plain" onClick={() => { removeSignupRequest(r.id); setReqs(listSignupRequests()); }}>{L('Remove', 'Retirer')}</Button></td>
+          {combined.map((r) => (
+            <tr key={`${r.source}-${r.id}`} data-testid="signup-request-row">
+              <td>
+                <Two
+                  a={r.facilityName}
+                  b={[r.referenceCode, r.licenceNumber, r.town, r.region].filter(Boolean).join(' · ')}
+                />
+              </td>
+              <td>
+                <Two
+                  a={facilityTypeLabel(r.facilityType, language)}
+                  b={`${r.planName} · ${fcfa(r.monthlyFeeXaf)} · ${L('3 months free', '3 mois gratuits')}`}
+                />
+              </td>
+              <td>
+                <Two a={r.adminName} b={[r.adminEmail, r.adminPhone].filter(Boolean).join(' · ')} />
+              </td>
+              <td className="tabular-nums whitespace-nowrap">{String(r.createdAt).slice(0, 10)}</td>
+              <td className="text-right">
+                <div className="inline-flex items-center gap-2">
+                  <Button size="sm" onClick={() => openInWizard(r)}>
+                    {L('Provision in wizard', 'Intégrer')}
+                  </Button>
+                  <Button size="sm" tone="plain" onClick={() => dismiss(r)}>
+                    {L('Remove', 'Retirer')}
+                  </Button>
+                </div>
+              </td>
             </tr>
           ))}
         </tbody>

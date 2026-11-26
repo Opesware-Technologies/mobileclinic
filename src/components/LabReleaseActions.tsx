@@ -38,7 +38,13 @@ const FR: Record<string, string> = {
 };
 export const LAB_RELEASE_FR_KEYS = Object.keys(FR);
 
-export const LabReleaseActions: React.FC<{ orderId: string; language?: string; onChanged?: () => void }> = ({ orderId, language = 'en', onChanged }) => {
+export const LabReleaseActions: React.FC<{
+  orderId: string;
+  language?: string;
+  onChanged?: () => void;
+  /** Called with the order after a successful release, so the caller can raise a critical-result broadcast. */
+  onCriticalReleased?: (order: Awaited<ReturnType<ReturnType<typeof createLabWorkflowApi>['getLabOrder']>>) => void;
+}> = ({ orderId, language = 'en', onChanged, onCriticalReleased }) => {
   const t = (s: string) => (language === 'fr' ? FR[s] ?? s : s);
   const api = useModuleApi('diagnostics', createLabWorkflowApi);
   const [state, setState] = useState<LabWorkflowState | null>(null);
@@ -70,7 +76,7 @@ export const LabReleaseActions: React.FC<{ orderId: string; language?: string; o
   const release = async () => {
     setBusy(true); setMsg(null);
     releaseKey.current ??= newIdempotencyKey();
-    try { const current = await api.getLabOrder(orderId); await api.release(orderId, current.version, releaseKey.current); releaseKey.current = null; setMsg({ ok: true, text: t('Released to the ordering clinician.') }); setTick((n) => n + 1); onChanged?.(); }
+    try { const current = await api.getLabOrder(orderId); await api.release(orderId, current.version, releaseKey.current); releaseKey.current = null; setMsg({ ok: true, text: t('Released to the ordering clinician.') }); setTick((n) => n + 1); onChanged?.(); onCriticalReleased?.(current); }
     catch (e) { fail(e); } finally { setBusy(false); }
   };
 

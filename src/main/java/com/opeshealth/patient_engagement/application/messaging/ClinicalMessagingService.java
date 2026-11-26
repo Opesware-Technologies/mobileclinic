@@ -59,6 +59,8 @@ public class ClinicalMessagingService {
     public static final Set<String> STAFF_ROLES = Set.of("admin", "clinician", "triage_nurse", "pharmacist", "lab_technician", "radiographer", "cashier");
     public static final Set<String> ADMIN_ROLES = Set.of("admin");
     public static final Set<String> CHART_ROLES = Set.of("clinician");
+    /** RBAC audit: emergency entry into a patient's care team (full history) is for clinical desks only; cashier stays need-to-know (invitation only). */
+    public static final Set<String> BREAK_GLASS_ROLES = Set.of("admin", "clinician", "triage_nurse", "pharmacist", "lab_technician", "radiographer");
     public static final Set<String> KINDS = Set.of("direct", "group", "care_team", "department", "consult");
     public static final Set<String> PRIORITIES = Set.of("routine", "urgent", "stat");
     public static final Map<String, List<String>> TEMPLATES = Map.of(
@@ -231,6 +233,10 @@ public class ClinicalMessagingService {
                             audit.record(ctx, c.facilityId(), "BREAK_GLASS_ACCESS", c.id(), "Refused: not a member of care-team conversation " + c.id() + " (no invitation, no emergency access)",
                                     new AuditRecorder.Structured(null, json("conversationId", c.id(), "patientId", c.patientId()), null, null, null, null, true));
                             throw new EngagementException(Kind.FORBIDDEN, "you are not on this patient's care team: ask a member to invite you, or use emergency access with a stated purpose");
+                        }
+                        if (ctx.roles().stream().noneMatch(BREAK_GLASS_ROLES::contains)) {
+                            audit.record(ctx, c.facilityId(), "UPDATE_SYSTEM_CONFIG", c.id(), "Refused: emergency access to care-team conversation " + c.id() + " by a non-clinical role");
+                            throw new EngagementException(Kind.FORBIDDEN, "emergency access to a care team is limited to clinical roles");
                         }
                         breakGlass(ctx, c, purpose, at);
                         current.stream().map(Member::actorId).filter(a -> !a.equals(ctx.actorId())).forEach(alert::add);

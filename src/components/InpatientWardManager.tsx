@@ -26,6 +26,7 @@ import { PaediatricsPanel } from './PaediatricsPanel.tsx';
 import { useUnsavedChanges, useFieldErrors, requiredMsg, savingLabel, vitalProblem, vitalInputAttrs, VITAL_PLAUSIBILITY, type VitalKey } from '../hooks';
 import { Badge, Button, EmptyState, FormField, PageHeader, Table, controlCls } from './ui/index.tsx';
 import { Page, Panel, Segmented, StatGrid, StatTile, Toolbar } from './ui/page.tsx';
+import { Dialog } from './ui/dialog.tsx';
 import { Pagination, SearchInput, useDebouncedValue, usePagination } from './ui/list.tsx';
 import { OncologyPanel } from './OncologyPanel.tsx';
 import { EmarPanel } from './EmarPanel.tsx';
@@ -46,26 +47,6 @@ const COMMON_IPD_DIAGNOSES = [
 ];
 
 const DEFAULT_DISCHARGE_SUMMARY = 'Évolution clinique favorable. Constantes hémodynamiques stables. Sortie autorisée avec ordonnance de relais ambulatoire et contrôle à J7.';
-
-/** Dialog shell for this screen: solid white, one title, scrolls with the overlay. */
-const Dialog: React.FC<{ title: string; subtitle?: string; onClose: () => void; closeLabel: string; wide?: boolean; children: React.ReactNode }> = ({
-  title, subtitle, onClose, closeLabel, wide, children,
-}) => (
-  <div className="fixed inset-0 z-50 flex items-start sm:items-center justify-center bg-slate-900/50 p-4 overflow-y-auto">
-    <div role="dialog" aria-modal="true" aria-label={title} className={`bg-white rounded-2xl w-full ${wide ? 'max-w-3xl' : 'max-w-lg'} border border-slate-200 shadow-lg my-auto`}>
-      <div className="flex items-start justify-between gap-3 p-5 pb-4">
-        <div className="min-w-0">
-          <h2 className="text-base font-semibold text-slate-900 break-words">{title}</h2>
-          {subtitle && <p className="text-sm text-slate-600 mt-0.5 break-words">{subtitle}</p>}
-        </div>
-        <button type="button" onClick={onClose} aria-label={closeLabel} className="shrink-0 w-10 h-10 -mt-2 -mr-2 inline-flex items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100 cursor-pointer">
-          <X className="w-5 h-5" aria-hidden="true" />
-        </button>
-      </div>
-      <div className="px-5 pb-5">{children}</div>
-    </div>
-  </div>
-);
 
 export const InpatientWardManager: React.FC<InpatientWardManagerProps> = ({
   onSelectPatientForConsult,

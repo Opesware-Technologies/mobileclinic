@@ -348,6 +348,11 @@ class ClinicalMessagingTest {
         var bg = ctx("rn-emergency", "triage_nurse", "f1");
         assertThat(fail(() -> svc.create(bg, new ConversationInput("care_team", null, null, "pat1", "enc-n", null, List.of(), "short"), key())).kind()).isEqualTo(Kind.INVALID);
         assertThat(fail(() -> svc.create(bg, new ConversationInput("group", "x", "f1", null, null, null, members("dr-n"), "Synthetic emergency purpose"), key())).kind()).isEqualTo(Kind.INVALID);
+        // RBAC audit: a non-clinical desk (cashier) cannot break the glass into a patient's care team; the refusal is audited and nothing is recorded
+        AUDITED.clear();
+        assertThat(fail(() -> svc.create(ctx("cash-bg", "cashier", "f1"), new ConversationInput("care_team", null, null, "pat1", "enc-n", null, List.of(), "Synthetic emergency purpose text"), key())).kind()).isEqualTo(Kind.FORBIDDEN);
+        assertThat(AUDITED).anyMatch(a -> a.contains("non-clinical role"));
+        assertThat(new JdbcTemplate(pg.getPostgresDatabase()).queryForObject("select count(*) from patient_engagement.cm_break_glass where actor_id = 'cash-bg'", Integer.class)).isZero();
         AUDITED.clear(); PUSHED.clear();
         var entered = svc.create(bg, new ConversationInput("care_team", null, null, "pat1", "enc-n", null, List.of(), "Synthetic: cardiac arrest call, team unreachable"), key());
         assertThat(entered.conversation().id()).isEqualTo(id);

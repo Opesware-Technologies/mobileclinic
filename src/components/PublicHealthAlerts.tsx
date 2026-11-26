@@ -29,6 +29,7 @@ import { offlineDb } from '../db/offlineSqlEngine.ts';
 import { useModuleApi, useApiRead, useIdempotentWrite, problemMessage } from '../api/moduleSource';
 import { createPublicHealthApi } from '../api/publicHealthApi';
 import { collectAll } from '../api/apiCommon';
+import { Dialog, DialogActions, Field } from './ui/dialog.tsx';
 
 interface PublicHealthAlertsProps {
   language: Language;
@@ -429,219 +430,174 @@ export const PublicHealthAlerts: React.FC<PublicHealthAlertsProps> = ({
 
       {/* Protocol Detail & Case Definition Modal */}
       {selectedAlert && (
-        <div className="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl border border-slate-200 max-w-xl w-full p-6 space-y-5 shadow-sm">
-            <div className="flex items-start justify-between gap-3 border-b border-slate-100 pb-4">
-              <div>
-                <div className="flex items-center gap-2">
-                  <span className="px-2 py-0.5 rounded text-xs font-black uppercase bg-rose-600 text-white">
-                    {selectedAlert.severity}
-                  </span>
-                  <span className="text-xs font-mono text-slate-500">
-                    COUSP ID: {selectedAlert.id.toUpperCase()} · Issued{' '}
-                    {selectedAlert.publishedDate}
-                  </span>
-                </div>
-                <h3 className="text-base font-black text-slate-900 uppercase mt-1.5">
-                  {selectedAlert.title}
-                </h3>
-                <p className="text-xs font-bold text-teal-700">
-                  Target Jurisdiction: {selectedAlert.region || 'National'}
-                </p>
-              </div>
+        <Dialog
+          title={selectedAlert.title}
+          subtitle={`COUSP ID: ${selectedAlert.id.toUpperCase()} · Issued ${selectedAlert.publishedDate} · Target: ${selectedAlert.region || 'National'}`}
+          icon={<ShieldAlert className="w-5 h-5 text-rose-600" />}
+          onClose={() => setSelectedAlert(null)}
+          size="xl"
+          footer={
+            <DialogActions alignment="between" className="w-full">
               <button
                 type="button"
                 onClick={() => setSelectedAlert(null)}
-                className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 cursor-pointer"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-
-            <div className="space-y-3 text-xs">
-              <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-1">
-                <strong className="text-xs uppercase tracking-wider text-slate-700 block">
-                  1. Epidemiological Situation & Case Definition (SIMR / IDSR):
-                </strong>
-                <p className="text-slate-600 leading-relaxed">
-                  {selectedAlert.description}
-                </p>
-              </div>
-
-              <div className="p-3.5 rounded-xl bg-amber-50/70 border border-amber-200 space-y-1">
-                <strong className="text-xs uppercase tracking-wider text-amber-900 block">
-                  2. Mandatory Clinical & Laboratory Protocol:
-                </strong>
-                <p className="text-amber-900 leading-relaxed">
-                  {selectedAlert.actionRequired ||
-                    'Isolate suspected patient immediately, collect biological specimens in triple packaging, and dispatch to Centre Pasteur du Cameroun (CPC) with SIMR Immediate Notification Form.'}
-                </p>
-              </div>
-
-              <div className="grid grid-cols-2 gap-3 font-mono text-xs p-3 rounded-xl border border-slate-200">
-                <div>
-                  <span className="text-slate-400 block">Reference Lab:</span>
-                  <strong className="text-slate-800">
-                    Centre Pasteur (CPC Yaoundé / Douala)
-                  </strong>
-                </div>
-                <div>
-                  <span className="text-slate-400 block">Reporting Window:</span>
-                  <strong className="text-rose-600">
-                    Immediate (&lt; 24 Hours via DHIS2)
-                  </strong>
-                </div>
-              </div>
-            </div>
-
-            <div className="flex items-center justify-end gap-2.5 pt-2 border-t border-slate-100">
-              <button
-                type="button"
-                onClick={() => setSelectedAlert(null)}
-                className="px-4 py-2 rounded-xl border border-slate-200 text-xs font-bold text-slate-600 cursor-pointer"
+                className="px-4 py-2 rounded-xl border border-slate-200 text-xs font-bold text-slate-600 hover:bg-slate-50 cursor-pointer transition-colors"
               >
                 Close
               </button>
               <button
                 type="button"
                 onClick={() => handleAcknowledgeProtocol(selectedAlert)}
-                className="px-4 py-2 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-xs font-bold flex items-center gap-1.5 cursor-pointer"
+                className="px-4 py-2 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-xs font-bold flex items-center gap-1.5 cursor-pointer transition-colors"
               >
                 <FileCheck className="w-4 h-4" />
                 <span>Acknowledge & Log Compliance</span>
               </button>
+            </DialogActions>
+          }
+        >
+          <div className="space-y-3 text-xs">
+            <div className="flex items-center gap-2">
+              <span className="px-2 py-0.5 rounded text-xs font-black uppercase bg-rose-600 text-white">
+                {selectedAlert.severity} Severity
+              </span>
+              <span className="text-xs font-mono text-slate-500">
+                Category: {selectedAlert.category}
+              </span>
+            </div>
+
+            <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-1">
+              <strong className="text-xs uppercase tracking-wider text-slate-700 block">
+                1. Epidemiological Situation & Case Definition (SIMR / IDSR):
+              </strong>
+              <p className="text-slate-600 leading-relaxed">
+                {selectedAlert.description}
+              </p>
+            </div>
+
+            <div className="p-3.5 rounded-xl bg-amber-50/70 border border-amber-200 space-y-1">
+              <strong className="text-xs uppercase tracking-wider text-amber-900 block">
+                2. Mandatory Clinical & Laboratory Protocol:
+              </strong>
+              <p className="text-amber-900 leading-relaxed">
+                {selectedAlert.actionRequired ||
+                  'Isolate suspected patient immediately, collect biological specimens in triple packaging, and dispatch to Centre Pasteur du Cameroun (CPC) with SIMR Immediate Notification Form.'}
+              </p>
+            </div>
+
+            <div className="grid grid-cols-2 gap-3 font-mono text-xs p-3 rounded-xl border border-slate-200">
+              <div>
+                <span className="text-slate-400 block">Reference Lab:</span>
+                <strong className="text-slate-800">
+                  Centre Pasteur (CPC Yaoundé / Douala)
+                </strong>
+              </div>
+              <div>
+                <span className="text-slate-400 block">Reporting Window:</span>
+                <strong className="text-rose-600">
+                  Immediate (&lt; 24 Hours via DHIS2)
+                </strong>
+              </div>
             </div>
           </div>
-        </div>
+        </Dialog>
       )}
 
       {/* Publish New COUSP Surveillance Advisory Modal */}
       {isPublishModalOpen && (
-        <div className="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl border border-slate-200 max-w-lg w-full p-6 space-y-4 shadow-sm">
-            <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-              <div>
-                <h3 className="text-base font-black text-slate-900 uppercase">
-                  Publish MINSANTE COUSP Surveillance Alert
-                </h3>
-                <p className="text-xs text-slate-500">
-                  Broadcast epidemic case definitions or vaccination advisories to all clinic stations
-                </p>
-              </div>
+        <Dialog
+          title="Publish MINSANTE COUSP Surveillance Alert"
+          subtitle="Broadcast epidemic case definitions or vaccination advisories to all clinic stations"
+          icon={<Megaphone className="w-5 h-5 text-teal-600" />}
+          onClose={() => setIsPublishModalOpen(false)}
+          size="lg"
+        >
+          <form onSubmit={handlePublishAlert} className="space-y-3 text-xs">
+            <Field label="Advisory Title / Suspected Pathogen" required>
+              <input
+                type="text"
+                required
+                placeholder="e.g., Cholera Cluster Alert - Bonassama Health District"
+                value={newTitle}
+                onChange={(e) => setNewTitle(e.target.value)}
+                className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-slate-900 focus:outline-none focus:ring-2 focus:ring-navy-600"
+              />
+            </Field>
+
+            <div className="grid grid-cols-3 gap-2.5">
+              <Field label="Category">
+                <select
+                  value={newCategory}
+                  onChange={(e) => setNewCategory(e.target.value as any)}
+                  className="w-full px-2.5 py-2 rounded-xl border border-slate-200 bg-white text-slate-900 focus:outline-none focus:ring-2 focus:ring-navy-600"
+                >
+                  <option value="epidemic">Epidemic</option>
+                  <option value="vaccination">Vaccination</option>
+                  <option value="ministry_notice">Ministry Directive</option>
+                </select>
+              </Field>
+
+              <Field label="Severity Level">
+                <select
+                  value={newSeverity}
+                  onChange={(e) => setNewSeverity(e.target.value as any)}
+                  className="w-full px-2.5 py-2 rounded-xl border border-slate-200 bg-white text-slate-900 focus:outline-none focus:ring-2 focus:ring-navy-600"
+                >
+                  <option value="critical">Critical</option>
+                  <option value="high">High</option>
+                  <option value="medium">Medium</option>
+                  <option value="low">Low</option>
+                </select>
+              </Field>
+
+              <Field label="Target Region">
+                <input
+                  type="text"
+                  value={newRegion}
+                  onChange={(e) => setNewRegion(e.target.value)}
+                  className="w-full px-2.5 py-2 rounded-xl border border-slate-200 bg-white text-slate-900 focus:outline-none focus:ring-2 focus:ring-navy-600"
+                />
+              </Field>
+            </div>
+
+            <Field label="Epidemiological Bulletin & Case Definition" required>
+              <textarea
+                rows={3}
+                required
+                placeholder="Describe clinical presentation, suspected transmission cluster, and surveillance thresholds..."
+                value={newDescription}
+                onChange={(e) => setNewDescription(e.target.value)}
+                className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-slate-900 focus:outline-none focus:ring-2 focus:ring-navy-600"
+              />
+            </Field>
+
+            <Field label="Mandatory Clinical Action Required">
+              <input
+                type="text"
+                placeholder="e.g., Collect stool specimen in Cary-Blair medium prior to antibiotic administration"
+                value={newActionRequired}
+                onChange={(e) => setNewActionRequired(e.target.value)}
+                className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-slate-900 focus:outline-none focus:ring-2 focus:ring-navy-600"
+              />
+            </Field>
+
+            <DialogActions>
               <button
                 type="button"
                 onClick={() => setIsPublishModalOpen(false)}
-                className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 cursor-pointer"
+                className="px-4 py-2 rounded-xl border border-slate-200 font-bold text-slate-600 hover:bg-slate-50 cursor-pointer transition-colors"
               >
-                <X className="w-4 h-4" />
+                Cancel
               </button>
-            </div>
-
-            <form onSubmit={handlePublishAlert} className="space-y-3 text-xs">
-              <div>
-                <label className="block font-bold text-slate-700 mb-1">
-                  Advisory Title / Suspected Pathogen *
-                </label>
-                <input
-                  type="text"
-                  required
-                  placeholder="e.g., Cholera Cluster Alert - Bonassama Health District"
-                  value={newTitle}
-                  onChange={(e) => setNewTitle(e.target.value)}
-                  className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-slate-900"
-                />
-              </div>
-
-              <div className="grid grid-cols-3 gap-2.5">
-                <div>
-                  <label className="block font-bold text-slate-700 mb-1">
-                    Category
-                  </label>
-                  <select
-                    value={newCategory}
-                    onChange={(e) => setNewCategory(e.target.value as any)}
-                    className="w-full px-2.5 py-2 rounded-xl border border-slate-200 bg-white text-slate-900"
-                  >
-                    <option value="epidemic">Epidemic</option>
-                    <option value="vaccination">Vaccination</option>
-                    <option value="ministry_notice">Ministry Directive</option>
-                  </select>
-                </div>
-
-                <div>
-                  <label className="block font-bold text-slate-700 mb-1">
-                    Severity Level
-                  </label>
-                  <select
-                    value={newSeverity}
-                    onChange={(e) => setNewSeverity(e.target.value as any)}
-                    className="w-full px-2.5 py-2 rounded-xl border border-slate-200 bg-white text-slate-900"
-                  >
-                    <option value="critical">Critical</option>
-                    <option value="high">High</option>
-                    <option value="medium">Medium</option>
-                    <option value="low">Low</option>
-                  </select>
-                </div>
-
-                <div>
-                  <label className="block font-bold text-slate-700 mb-1">
-                    Target Region
-                  </label>
-                  <input
-                    type="text"
-                    value={newRegion}
-                    onChange={(e) => setNewRegion(e.target.value)}
-                    className="w-full px-2.5 py-2 rounded-xl border border-slate-200 bg-white text-slate-900"
-                  />
-                </div>
-              </div>
-
-              <div>
-                <label className="block font-bold text-slate-700 mb-1">
-                  Epidemiological Bulletin & Case Definition *
-                </label>
-                <textarea
-                  rows={3}
-                  required
-                  placeholder="Describe clinical presentation, suspected transmission cluster, and surveillance thresholds..."
-                  value={newDescription}
-                  onChange={(e) => setNewDescription(e.target.value)}
-                  className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-slate-900"
-                />
-              </div>
-
-              <div>
-                <label className="block font-bold text-slate-700 mb-1">
-                  Mandatory Clinical Action Required
-                </label>
-                <input
-                  type="text"
-                  placeholder="e.g., Collect stool specimen in Cary-Blair medium prior to antibiotic administration"
-                  value={newActionRequired}
-                  onChange={(e) => setNewActionRequired(e.target.value)}
-                  className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-slate-900"
-                />
-              </div>
-
-              <div className="flex items-center justify-end gap-2 pt-3 border-t border-slate-100">
-                <button
-                  type="button"
-                  onClick={() => setIsPublishModalOpen(false)}
-                  className="px-4 py-2 rounded-xl border border-slate-200 font-bold text-slate-600 cursor-pointer"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  className="px-4 py-2 rounded-xl bg-teal-700 hover:bg-teal-800 text-white font-bold cursor-pointer"
-                >
-                  Broadcast to SQLite & Sync Queue
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
+              <button
+                type="submit"
+                className="px-4 py-2 rounded-xl bg-teal-700 hover:bg-teal-800 text-white font-bold cursor-pointer transition-colors"
+              >
+                Broadcast to SQLite & Sync Queue
+              </button>
+            </DialogActions>
+          </form>
+        </Dialog>
       )}
     </div>
   );

@@ -20,6 +20,7 @@ import { useUnsavedChanges, isDraftDirty, useSubmitGuard, savingLabel, useFieldE
 import { Badge, Button, EmptyState, FormField, PageHeader, controlCls, type BadgeTone } from './ui/index.tsx';
 import { Page, Panel, Segmented } from './ui/page.tsx';
 import { Pagination, SearchInput, useDebouncedValue, usePagination } from './ui/list.tsx';
+import { Dialog, DialogActions } from './ui/dialog.tsx';
 
 /** French text of the strings this screen adds itself (the rest comes from translations.ts). */
 const FR: Record<string, string> = {
@@ -721,111 +722,102 @@ export const TriageStation: React.FC<TriageStationProps> = ({
 
       {/* Register patient dialog */}
       {showNewPatientModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 overflow-y-auto">
-          <div role="dialog" aria-modal="true" aria-label={t.newPatientIntake} className="bg-white rounded-2xl max-w-lg w-full p-4 sm:p-6 border border-slate-200 my-auto">
-            <div className="flex items-center justify-between gap-3 mb-4">
-              <h3 className="text-base font-semibold text-slate-900">{t.newPatientIntake}</h3>
-              <button
-                type="button"
-                onClick={closeNewPatientModal}
-                aria-label={tx('Close')}
-                className="w-10 h-10 inline-flex items-center justify-center rounded-lg text-slate-600 hover:bg-slate-100 cursor-pointer"
-              >
-                <X className="w-4 h-4" aria-hidden="true" />
-              </button>
-            </div>
-
-            <form noValidate onSubmit={handleRegisterPatient} className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div className="sm:col-span-2">
-                <FormField label={tx('Full name')} required>
-                  {(p) => (
-                    <>
-                      <input
-                        type="text"
-                        required
-                        {...p}
-                        {...regFe.fieldProps('newPatientName')}
-                        value={newPatientName}
-                        onChange={(e) => { setNewPatientName(e.target.value); regFe.clearField('newPatientName'); }}
-                        placeholder="e.g. Fatima Zahra Diallo"
-                        className={inputCls}
-                      />
-                      <regFe.ErrorFor name="newPatientName" />
-                    </>
-                  )}
-                </FormField>
-              </div>
-
-              <FormField label={tx('Age (years)')} required>
-                {(p) => (
-                  <>
-                    <input
-                      type="number"
-                      required
-                      min="0"
-                      max="120"
-                      {...p}
-                      {...regFe.fieldProps('newPatientAge')}
-                      value={Number.isNaN(newPatientAge) ? '' : newPatientAge}
-                      onChange={(e) => setNewPatientAge(parseInt(e.target.value, 10))}
-                      className={`${inputCls} tabular-nums`}
-                    />
-                    <regFe.ErrorFor name="newPatientAge" />
-                  </>
-                )}
-              </FormField>
-
-              <FormField label={tx('Gender')} required>
-                {(p) => (
-                  <select {...p} value={newPatientGender} onChange={(e) => setNewPatientGender(e.target.value as any)} className={inputCls}>
-                    <option value="female">{tx('Female')}</option>
-                    <option value="male">{tx('Male')}</option>
-                    <option value="other">{tx('Other')}</option>
-                  </select>
-                )}
-              </FormField>
-
-              <FormField label={tx('Village / community')} required>
+        <Dialog
+          title={t.newPatientIntake}
+          onClose={closeNewPatientModal}
+          closeLabel={tx('Close')}
+          size="lg"
+        >
+          <form noValidate onSubmit={handleRegisterPatient} className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div className="sm:col-span-2">
+              <FormField label={tx('Full name')} required>
                 {(p) => (
                   <>
                     <input
                       type="text"
                       required
                       {...p}
-                      {...regFe.fieldProps('newPatientVillage')}
-                      value={newPatientVillage}
-                      onChange={(e) => { setNewPatientVillage(e.target.value); regFe.clearField('newPatientVillage'); }}
-                      placeholder="e.g. Maya Valley Sector 4"
+                      {...regFe.fieldProps('newPatientName')}
+                      value={newPatientName}
+                      onChange={(e) => { setNewPatientName(e.target.value); regFe.clearField('newPatientName'); }}
+                      placeholder="e.g. Fatima Zahra Diallo"
                       className={inputCls}
                     />
-                    <regFe.ErrorFor name="newPatientVillage" />
+                    <regFe.ErrorFor name="newPatientName" />
                   </>
                 )}
               </FormField>
+            </div>
 
-              <FormField label={tx('Phone number')}>
-                {(p) => <input type="text" {...p} value={newPatientPhone} onChange={(e) => setNewPatientPhone(e.target.value)} placeholder="+1 555-..." className={inputCls} />}
+            <FormField label={tx('Age (years)')} required>
+              {(p) => (
+                <>
+                  <input
+                    type="number"
+                    required
+                    min="0"
+                    max="120"
+                    {...p}
+                    {...regFe.fieldProps('newPatientAge')}
+                    value={Number.isNaN(newPatientAge) ? '' : newPatientAge}
+                    onChange={(e) => setNewPatientAge(parseInt(e.target.value, 10))}
+                    className={`${inputCls} tabular-nums`}
+                  />
+                  <regFe.ErrorFor name="newPatientAge" />
+                </>
+              )}
+            </FormField>
+
+            <FormField label={tx('Gender')} required>
+              {(p) => (
+                <select {...p} value={newPatientGender} onChange={(e) => setNewPatientGender(e.target.value as any)} className={inputCls}>
+                  <option value="female">{tx('Female')}</option>
+                  <option value="male">{tx('Male')}</option>
+                  <option value="other">{tx('Other')}</option>
+                </select>
+              )}
+            </FormField>
+
+            <FormField label={tx('Village / community')} required>
+              {(p) => (
+                <>
+                  <input
+                    type="text"
+                    required
+                    {...p}
+                    {...regFe.fieldProps('newPatientVillage')}
+                    value={newPatientVillage}
+                    onChange={(e) => { setNewPatientVillage(e.target.value); regFe.clearField('newPatientVillage'); }}
+                    placeholder="e.g. Maya Valley Sector 4"
+                    className={inputCls}
+                  />
+                  <regFe.ErrorFor name="newPatientVillage" />
+                </>
+              )}
+            </FormField>
+
+            <FormField label={tx('Phone number')}>
+              {(p) => <input type="text" {...p} value={newPatientPhone} onChange={(e) => setNewPatientPhone(e.target.value)} placeholder="+1 555-..." className={inputCls} />}
+            </FormField>
+
+            <div className="sm:col-span-2">
+              <FormField label={tx('Known drug allergies (comma separated)')}>
+                {(p) => <input type="text" {...p} value={newPatientAllergies} onChange={(e) => setNewPatientAllergies(e.target.value)} placeholder="e.g. Penicillin, Aspirin" className={inputCls} />}
               </FormField>
+            </div>
 
-              <div className="sm:col-span-2">
-                <FormField label={tx('Known drug allergies (comma separated)')}>
-                  {(p) => <input type="text" {...p} value={newPatientAllergies} onChange={(e) => setNewPatientAllergies(e.target.value)} placeholder="e.g. Penicillin, Aspirin" className={inputCls} />}
-                </FormField>
-              </div>
+            <div className="sm:col-span-2">
+              <FormField label={tx('Chronic conditions')}>
+                {(p) => <input type="text" {...p} value={newPatientChronic} onChange={(e) => setNewPatientChronic(e.target.value)} placeholder="e.g. Hypertension, Asthma" className={inputCls} />}
+              </FormField>
+            </div>
 
-              <div className="sm:col-span-2">
-                <FormField label={tx('Chronic conditions')}>
-                  {(p) => <input type="text" {...p} value={newPatientChronic} onChange={(e) => setNewPatientChronic(e.target.value)} placeholder="e.g. Hypertension, Asthma" className={inputCls} />}
-                </FormField>
-              </div>
-
-              <div className="sm:col-span-2 flex flex-wrap justify-end gap-2 pt-2">
-                <Button tone="plain" onClick={closeNewPatientModal}>{tx('Cancel')}</Button>
-                <Button type="submit">{tx('Register & continue')}</Button>
-              </div>
-            </form>
-          </div>
-        </div>
+            <DialogActions className="sm:col-span-2">
+              <Button tone="plain" onClick={closeNewPatientModal}>{tx('Cancel')}</Button>
+              <Button type="submit">{tx('Register & continue')}</Button>
+            </DialogActions>
+          </form>
+        </Dialog>
       )}
 
       {showScannerModal && (
