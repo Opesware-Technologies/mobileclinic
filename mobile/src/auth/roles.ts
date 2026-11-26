@@ -64,7 +64,7 @@ export type ScreenId =
   | 'dashboard' | 'patients' | 'patientRegister' | 'patientDetail' | 'queue' | 'triage' | 'encounter' | 'emar'
   | 'labWorklist' | 'pharmacyQueue' | 'worklist' | 'inbox' | 'notifications' | 'verifyDocument'
   | 'patientLookup' | 'patientBanner' | 'wristbandIssue' | 'wristbandScan' | 'resultAck' | 'roleDashboard' | 'myNotifications' | 'pushDevices' | 'billing' | 'precautionWrite'
-  | 'handover' | 'progressNotes' | 'progressNoteWrite' | 'achievements';
+  | 'handover' | 'progressNotes' | 'progressNoteWrite' | 'achievements' | 'nfcTap' | 'nfcWrite';
 
 /** Roles allowed per practitioner screen (server role sets of the endpoints each screen calls). */
 export const SCREEN_ROLES: Record<ScreenId, AppRole[]> = {
@@ -103,6 +103,10 @@ export const SCREEN_ROLES: Record<ScreenId, AppRole[]> = {
   wristbandScan: ['admin', 'clinician', 'triage_nurse', 'pharmacist', 'lab_technician'],
   // POST /patient-access/patients/{id}/wristbands
   wristbandIssue: ['admin', 'clinician', 'triage_nurse'],
+  // POST /patient-access/health-id-tags/resolve (NFC card tap)
+  nfcTap: ['admin', 'clinician', 'triage_nurse', 'pharmacist', 'lab_technician'],
+  // POST /patient-access/health-id-tags (write an NFC card)
+  nfcWrite: ['admin', 'clinician', 'triage_nurse'],
   // POST /outpatient-clinical/lab-results/{id}/acknowledgements
   resultAck: ['clinician'],
   // GET /outpatient-clinical/practitioner-dashboard
@@ -152,7 +156,8 @@ export function staffTabsFor(roles: readonly AppRole[]): StaffTab[] {
   const tabs: StaffTab[] = ['home'];
   if (canOpen(roles, 'patients') || canOpen(roles, 'patientLookup')) tabs.push('patients');
   if (canOpen(roles, 'queue') || canOpen(roles, 'emar') || canOpen(roles, 'labWorklist') || canOpen(roles, 'pharmacyQueue') || canOpen(roles, 'worklist')) tabs.push('tasks');
-  if (canOpen(roles, 'inbox') || canOpen(roles, 'myNotifications')) tabs.push('inbox');
+  // notifications open from the header bell (single entry point); the Inbox tab holds clinical tasks to sign
+  if (canOpen(roles, 'inbox')) tabs.push('inbox');
   tabs.push('more');
   return tabs;
 }

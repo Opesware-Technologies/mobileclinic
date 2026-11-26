@@ -1,8 +1,8 @@
--- Audit trail upgrade (feat/audit-trail, V60640): 31 more TENANT-chain actions so every Health Chat, access, result/worklist, sign-in, device,
+-- Audit trail upgrade (feat/audit-trail, V60720): 31 more TENANT-chain actions so every Health Chat, access, result/worklist, sign-in, device,
 -- emergency-code and handoff action has its own name (other branches feat/worklist, feat/alerting, feat/handoff emit some of them; they are all defined here once).
--- EXPORT_DATA already existed. Rebuilt from the latest list (V60591 on main, which carries every earlier action incl. V60260/V60411/V60421 and the twelve
--- staff self-service actions): a strict superset, nothing dropped; the platform chain is unchanged.
--- Added NOT VALID (no full-table scan under ACCESS EXCLUSIVE); V60641 validates it in its own transaction. New rows are checked from this migration on.
+-- EXPORT_DATA already existed. Rebuilt from the latest list (V60672 on main: every earlier action incl. V60260/V60411/V60421, the twelve
+-- staff self-service actions of V60591 and the three NFC health ID tag actions): a strict superset, nothing dropped; the platform chain is unchanged.
+-- Added NOT VALID (no full-table scan under ACCESS EXCLUSIVE); V60721 validates it in its own transaction. New rows are checked from this migration on.
 ALTER TABLE governance.audit_entry DROP CONSTRAINT audit_action_vocabulary;
 ALTER TABLE governance.audit_entry ADD CONSTRAINT audit_action_vocabulary CHECK (
         (chain = 'tenant' AND action IN (
@@ -20,7 +20,8 @@ ALTER TABLE governance.audit_entry ADD CONSTRAINT audit_action_vocabulary CHECK 
             'CHAT_DISCLOSURE_RESOLVE', 'CHAT_SCREENSHOT_DETECTED', 'BREAK_GLASS_ACCESS', 'RESULT_ACK', 'WORKLIST_START', 'WORKLIST_COMPLETE', 'WORKLIST_REASSIGN',
             'LOGIN_FAILED', 'ACCOUNT_LOCKED', 'TOKEN_REUSE_DETECTED', 'DEVICE_REGISTER', 'DEVICE_REMOVE', 'SESSION_SWITCH_USER', 'EMERGENCY_BROADCAST', 'EMERGENCY_ACK',
             'HANDOFF_PAIR_REQUEST', 'HANDOFF_PAIR_CLAIM', 'HANDOFF_PAIR_APPROVE', 'HANDOFF_PAIR_DENY', 'HANDOFF_TRANSFER_SEND', 'HANDOFF_TRANSFER_ACCEPT',
-            'DEVICE_LINK_REVOKE', 'HANDOFF_LEASE_TAKEOVER'))
+            'DEVICE_LINK_REVOKE', 'HANDOFF_LEASE_TAKEOVER',
+            'ISSUE_HEALTH_ID_TAG', 'REVOKE_HEALTH_ID_TAG', 'NFC_RESOLVE'))
         OR
         (chain = 'platform' AND action IN (
             'FACILITY_PROVISIONED', 'CONFIG_UPDATED', 'ADMIN_LOGIN', 'SUBSCRIPTION_CHANGE', 'STATUS_TOGGLED', 'CLINICAL_ACCESS', 'SCHEMA_MIGRATION',

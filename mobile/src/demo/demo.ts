@@ -145,14 +145,18 @@ const routes: [RegExp, () => unknown][] = [
   ] })],
   [/patients\/p\d\/precautions$/, () => ({ items: [] })],
   [/patient-lookup$/, () => ({ items: patients.map((p) => ({ patientId: p.id, facilityId: 'FAC-DEMO-1', fullName: p.fullName, ageYears: p.age, sex: p.gender, mrn: p.clinicNumber })), nextCursor: null })],
+  [/health-id-tags$/, () => ({ items: [DEMO_TAG], nextCursor: null })],
   [/wristbands\/[^/]+$/, () => ({ wristband: { code: 'WB-DEMO-1', patientId: 'p1', facilityId: 'FAC-DEMO-1', issuedBy: 'demo', issuedAt: iso(500), active: true, revokedAt: null }, banner: banner('p1') })],
   [/lab-results\/[^/]+\/acknowledgements$/, () => ({ items: [] })],
   [/my-notifications/, () => ({ items: [
     { id: 'n1', facilityId: 'FAC-DEMO-1', category: 'result', messageKey: 'result.critical_available', refType: 'lab_order', refId: 'l2', createdAt: iso(12), readAt: null, version: 1 },
     { id: 'n2', facilityId: 'FAC-DEMO-1', category: 'medication', messageKey: 'medication.dose_overdue', refType: 'emar_administration', refId: 'm2', createdAt: iso(40), readAt: null, version: 1 },
     { id: 'n4', facilityId: 'FAC-DEMO-1', category: 'task', messageKey: 'referral.received', refType: 'referral', refId: 'r1', createdAt: iso(90), readAt: null, version: 1 },
+    { id: 'n5', facilityId: 'FAC-DEMO-1', category: 'shift', messageKey: 'shift.reminder', refType: 'shift', refId: 'sh1', createdAt: iso(5), readAt: null, version: 1 },
     { id: 'n3', facilityId: 'FAC-DEMO-1', category: 'task', messageKey: 'task.assigned', refType: 'clinician_inbox_task', refId: 'i1', createdAt: iso(300), readAt: iso(200), version: 2 },
-  ], nextCursor: null, unread: 3 })],
+    { id: 'n6', facilityId: 'FAC-DEMO-1', category: 'shift', messageKey: 'shift.swap_approved', refType: 'shift_swap_request', refId: 'sw1', createdAt: iso(1500), readAt: iso(1400), version: 2 },
+    { id: 'n7', facilityId: 'FAC-DEMO-1', category: 'shift', messageKey: 'time_off.approved', refType: 'time_off_request', refId: 'to1', createdAt: iso(2900), readAt: iso(2800), version: 2 },
+  ].filter((x) => !(lastQuery.includes('unread=true') && x.readAt)), nextCursor: null, unread: 4 })],
   [/identity\/me$/, () => ({ tenantId: 'demo-tenant', actorId: 'demo-user', roles: [demoRole()], facilityIds: ['FAC-DEMO-1'], mfaVerified: true, permissions: [] })],
   [/patient-access\/patients\/p\d$/, () => patients[0]],
   [/patient-access\/patients/, () => ({ items: patients, nextCursor: null })],
@@ -191,7 +195,7 @@ const routes: [RegExp, () => unknown][] = [
   // app shell (W8): public config, policy already accepted, facility names, no privacy requests
   [/app-config\/mobile$/, () => ({ minVersion: '1.0.0', latestVersion: '1.0.0', maintenance: false, maintenanceMessage: { en: '', fr: '' }, storeUrlIos: null, storeUrlAndroid: null })],
   [/my-policy-acceptance$/, () => ({ audience: 'staff', currentVersion: '2026-11-01', policyUrl: null, acceptedVersion: '2026-11-01', acceptedAt: iso(3000), accepted: true })],
-  [/my-facilities$/, () => ({ items: [{ facilityId: 'FAC-DEMO-1', name: 'Demo District Hospital' }, { facilityId: 'FAC-DEMO-2', name: 'Demo Health Centre' }] })],
+  [/my-facilities$/, () => ({ items: [{ facilityId: 'FAC-DEMO-1', name: 'Demo District Hospital', publicCode: 'HOS-CM-D3M0K1' }, { facilityId: 'FAC-DEMO-2', name: 'Demo Health Centre', publicCode: 'CLI-CM-D3M0K2' }] })],
   [/my-privacy-requests$/, () => ({ items: [] })],
   // pharmacy dispense review for queue item w1 (synthetic order, no real drug data beyond names)
   [/prescription-orders\/[^/]+\/dispense-review$/, () => ({
@@ -204,16 +208,26 @@ const routes: [RegExp, () => unknown][] = [
   [/prescription-orders$/, () => ({ items: [DEMO_RX], nextCursor: null })],
 ];
 
+/** Synthetic NFC card token (demo signature, verifies nowhere). */
+export const DEMO_NFC_TOKEN = 'v1.AAAAAAAAAAAAAAAAAAAAAA.demo.AAAAAAAAAAAAAAAAAAAAAA';
+const DEMO_TAG = { id: 'tag-demo-1', patientId: 'p1', facilityId: 'FAC-DEMO-1', keyId: 'demo', issuedBy: 'demo', issuedAt: iso(900), expiresAt: null, active: true, revokedAt: null, revokedBy: null, revokeReason: null, version: 1 };
+function demoNfcResolution() { return { outcome: 'local', tag: DEMO_TAG, banner: banner('p1'), network: null }; }
+
 let lastPath = '';
+let lastQuery = '';
 export const demoFetch: typeof fetch = async (input, init) => {
   const url = typeof input === 'string' ? input : input instanceof URL ? input.href : (input as Request).url;
   const path = url.split('?')[0]!;
   lastPath = path;
+  lastQuery = url.split('?')[1] ?? '';
   await new Promise((r) => setTimeout(r, 150));
   if (init?.method === 'DELETE') return new Response(null, { status: 204 });
   if (init?.method === 'POST' && /\/auth\/native\//.test(path)) return demoNativeAuth(path, init.body);
   if (init?.method && init.method !== 'GET') {
-    const body = /\/wristbands$/.test(path) ? { code: 'WB-DEMO-2', patientId: 'p1', facilityId: 'FAC-DEMO-1', issuedBy: 'demo', issuedAt: iso(0), active: true, revokedAt: null }
+    // NFC health ID card (synthetic): a tap resolves to the demo patient p1; writing returns a synthetic token (never a real key)
+    if (/health-id-tags\/resolve$/.test(path)) return new Response(JSON.stringify(demoNfcResolution()), { status: 200, headers: { 'Content-Type': 'application/json' } });
+    const body = /health-id-tags$/.test(path) ? { tag: { ...DEMO_TAG, issuedAt: iso(0) }, ndef: { uri: null, externalType: 'opeshealth.net:hid', token: DEMO_NFC_TOKEN } }
+      : /\/wristbands$/.test(path) ? { code: 'WB-DEMO-2', patientId: 'p1', facilityId: 'FAC-DEMO-1', issuedBy: 'demo', issuedAt: iso(0), active: true, revokedAt: null }
       : /\/precautions$/.test(path) ? { id: 'pr2', patientId: 'p1', facilityId: 'FAC-DEMO-1', type: 'droplet', note: null, startedAt: iso(0), startedBy: 'demo', endedAt: null, endedBy: null, active: true, version: 1 }
       : /my-achievements\/shares$/.test(path) ? demoShare
       : /acknowledgements$/.test(path) ? { id: 'ack1', labOrderId: 'l2', orderVersion: 3, facilityId: 'FAC-DEMO-1', patientId: 'p1', acknowledgedBy: 'demo-user', acknowledgedAt: iso(0), note: null }

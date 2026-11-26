@@ -1,5 +1,5 @@
 /** Pure helpers of secure messaging (unit tested). */
-import type { ChatMessage, Priority, Template } from './api';
+import type { ChatMessage, DisclosurePurpose, Priority, Template } from './api';
 
 export const PRIORITIES: Priority[] = ['routine', 'urgent', 'stat'];
 export const TEMPLATES: Template[] = ['sbar', 'consult_request', 'result_notification', 'handover_note', 'callback_request'];
@@ -59,3 +59,31 @@ export const breakGlassPurposeOk = (s: string) => s.trim().length >= 10 && s.tri
 
 /** Polling interval: faster while a conversation with unacknowledged urgent traffic is open. */
 export const pollMs = (open: boolean, urgentPending: boolean) => (!open ? 30_000 : urgentPending ? 5_000 : 10_000);
+
+/** The server asks for a purpose when patient data is shared: the chat has a patient, or a record is quoted. */
+export const needsPurpose = (patientId: string | null | undefined, items: number) => !!patientId || items > 0;
+
+/** Active purposes in display order. */
+export const activePurposes = (list: DisclosurePurpose[]) => list.filter((p) => p.active).sort((a, b) => (a.position ?? 0) - (b.position ?? 0));
+
+/** Ready to send as far as the purpose goes: none needed, or one chosen (with 1-500 chars of text when it requires text). */
+export function purposeOk(required: boolean, code: string | null, list: DisclosurePurpose[], text: string): boolean {
+  if (!required) return true;
+  const p = list.find((x) => x.code === code && x.active);
+  if (!p) return false;
+  return !p.requiresText || (text.trim().length > 0 && text.trim().length <= 500);
+}
+
+/** A message whose purpose can be marked resolved / not needed: a user message that shared patient data. */
+export const isSharedMessage = (m: ChatMessage, conversationPatientId: string | null | undefined) => m.kind === 'user' && (!!conversationPatientId || m.items.length > 0);
+
+export type PurposeListState = 'loading' | 'error' | 'ready';
+/**
+ * Purposes the composer may offer. The API helper already turns a confirmed 404 (older server) into the built-in list, so here a
+ * failure (network error, 5xx) keeps the last fetched tenant list when there is one, and otherwise is an error state: never the
+ * built-in list, whose codes the tenant may not accept.
+ */
+export function purposeListFor(q: { data?: { purposes: DisclosurePurpose[]; configured: boolean }; isError: boolean }): { state: PurposeListState; purposes: DisclosurePurpose[]; configured: boolean } {
+  if (q.data) return { state: 'ready', purposes: q.data.purposes, configured: q.data.configured };
+  return { state: q.isError ? 'error' : 'loading', purposes: [], configured: false };
+}

@@ -24,7 +24,7 @@ public final class CatalogueCsv {
 
     private static String cell(List<String> f, int i) { return i < f.size() ? f.get(i) : null; }
 
-    static List<List<String>> rows(String s) {
+    public static List<List<String>> rows(String s) {
         List<List<String>> rows = new ArrayList<>();
         List<String> row = new ArrayList<>();
         StringBuilder cur = new StringBuilder();

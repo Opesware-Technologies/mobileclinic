@@ -17,6 +17,7 @@ export const shiftEn = {
   to_pending: 'Pending', to_approved: 'Approved', to_rejected: 'Not approved', to_cancelled: 'Cancelled', noTimeOff: 'No time-off requests.',
   availability: 'Availability', unavailableDays: 'Days I am unavailable', markUnavailable: 'Mark unavailable', day: 'Day (YYYY-MM-DD)', withdraw: 'Withdraw', noUnavailable: 'No unavailable days marked.',
   availabilityHint: 'HR sees these days when planning the roster.', viewAll: 'Open my shifts', selectShift: 'Select a shift to see its details.', done: 'Saved',
+  onShiftNow: 'On shift now', startsIn: 'Starts in {t}', offToday: 'Off today', shiftEnded: 'Shift ended', nextShift: 'Next shift', viewShift: 'View shift', shiftCardLabel: '{status}. {time}, {ward}',
 };
 export type ShiftKey = keyof typeof shiftEn;
 export const shiftFr: Record<ShiftKey, string> = {
@@ -35,6 +36,7 @@ export const shiftFr: Record<ShiftKey, string> = {
   to_pending: 'En attente', to_approved: 'Approuvé', to_rejected: 'Refusé', to_cancelled: 'Annulé', noTimeOff: 'Aucune demande de congé.',
   availability: 'Disponibilités', unavailableDays: 'Jours où je suis indisponible', markUnavailable: 'Marquer indisponible', day: 'Jour (AAAA-MM-JJ)', withdraw: 'Retirer', noUnavailable: 'Aucun jour d’indisponibilité.',
   availabilityHint: 'Les RH voient ces jours lors de la planification.', viewAll: 'Ouvrir mes gardes', selectShift: 'Sélectionnez une garde pour voir le détail.', done: 'Enregistré',
+  onShiftNow: 'En garde', startsIn: 'Commence dans {t}', offToday: 'Repos aujourd’hui', shiftEnded: 'Garde terminée', nextShift: 'Prochaine garde', viewShift: 'Voir la garde', shiftCardLabel: '{status}. {time}, {ward}',
 };
 export function shiftText(lang: Lang, key: ShiftKey, vars?: Record<string, string | number>): string {
   let s = (lang === 'fr' ? shiftFr : shiftEn)[key];

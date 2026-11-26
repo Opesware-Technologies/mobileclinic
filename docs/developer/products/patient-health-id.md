@@ -1,6 +1,6 @@
 # Patient and Health ID
 
-Product slug: `patient-health-id`. 48 operations.
+Product slug: `patient-health-id`. 52 operations.
 
 | Method | Path | Operation |
 |---|---|---|
@@ -13,6 +13,10 @@ Product slug: `patient-health-id`. 48 operations.
 | DELETE | `/api/v1/patient-access/gateway/nodes/{id}` | deleteGatewayNode |
 | GET | `/api/v1/patient-access/gateway/nodes/{id}/test-runs` | listInteropTestRuns |
 | POST | `/api/v1/patient-access/gateway/nodes/{id}/test-runs` | recordInteropTestRun |
+| GET | `/api/v1/patient-access/health-id-tags` | listHealthIdTags |
+| POST | `/api/v1/patient-access/health-id-tags` | issueHealthIdTag |
+| POST | `/api/v1/patient-access/health-id-tags/resolve` | resolveHealthIdTag |
+| POST | `/api/v1/patient-access/health-id-tags/{id}/revocation` | revokeHealthIdTag |
 | GET | `/api/v1/patient-access/merge-requests` | listMergeRequests |
 | POST | `/api/v1/patient-access/merge-requests` | requestPatientMerge |
 | GET | `/api/v1/patient-access/merge-requests/{id}` | getMergeRequest |
@@ -252,6 +256,105 @@ Request body: `InteropTestRunInput`
 | 403 | RFC 9457 problem details | ProblemDetail |
 | 404 | RFC 9457 problem details | ProblemDetail |
 | 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/patient-access/health-id-tags`
+
+Operation: `listHealthIdTags`  
+Tag: mobile_practitioner
+
+Flag api.mobile_practitioner (default OFF => 404). The role check runs before any header, path or body validation. admin|clinician|triage_nurse. A patient's NFC health ID tags, newest first (tokens are never listed). Facility-scoped.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `patientId` | query | yes | string |
+| `cursor` | query | no | string |
+| `limit` | query | no | integer |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Page | HealthIdTagPage |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/patient-access/health-id-tags`
+
+Operation: `issueHealthIdTag`  
+Tag: mobile_practitioner
+
+Flag api.mobile_practitioner (default OFF => 404). The role check runs before any header, path or body validation. admin|clinician|triage_nurse. 404 when OPES_NFC_TAG_KEY / opes.nfc.enabled is not configured on the server. Issues a signed NFC tag token for the patient and revokes the previous tag; returns the NDEF payload to write (URI or external type opeshealth.net:hid). Idempotency-Key required; audited ISSUE_HEALTH_ID_TAG.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `Idempotency-Key` | header | yes | string |
+
+Request body: `HealthIdTagIssueRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `patientId` | string | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 201 | Issued | HealthIdTagIssued |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/patient-access/health-id-tags/resolve`
+
+Operation: `resolveHealthIdTag`  
+Tag: mobile_practitioner
+
+Flag api.mobile_practitioner (default OFF => 404). The role check runs before any header, path or body validation. admin|clinician|triage_nurse|pharmacist|lab_technician. 404 when OPES_NFC_TAG_KEY / opes.nfc.enabled is not configured on the server. Verifies the scanned tag (HMAC, constant time) and returns the minimum-necessary patient banner; 409 for a revoked tag (lost / replaced card); 404 for an unknown, expired, forged or other-facility tag. A valid tag not registered here is delegated to the OPES Health Network (outcome network) or answers outcome network_not_configured. Rate limited per user (429); every call audited NFC_RESOLVE.
+
+Request body: `HealthIdTagResolveRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `payload` | string | yes |
+| `purposeOfUse` | string or null (treatment, emergency, None) | no |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Resolution | HealthIdTagResolution |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 429 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/patient-access/health-id-tags/{id}/revocation`
+
+Operation: `revokeHealthIdTag`  
+Tag: mobile_practitioner
+
+Flag api.mobile_practitioner (default OFF => 404). The role check runs before any header, path or body validation. admin|clinician|triage_nurse. Revokes a tag (lost, damaged, other); the card stops resolving at once. If-Match = tag version (412); 409 when already revoked. Audited REVOKE_HEALTH_ID_TAG.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+| `If-Match` | header | yes | integer (int64) |
+
+Request body: `HealthIdTagRevokeRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `reason` | string or null (lost, damaged, other, None) | no |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Revoked | HealthIdTag |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
 | default | RFC 9457 problem details | ProblemDetail |
 
 ### `GET /api/v1/patient-access/merge-requests`

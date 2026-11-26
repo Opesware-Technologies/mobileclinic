@@ -1,0 +1,32 @@
+code,name,type,bodyPart,priceXaf
+IMG-001,Chest X-ray (PA),XRAY,Chest,10000
+IMG-002,Chest X-ray (PA and lateral),XRAY,Chest,15000
+IMG-003,Abdominal X-ray (ASP),XRAY,Abdomen,12000
+IMG-004,Pelvis X-ray,XRAY,Pelvis,12000
+IMG-005,Lumbar spine X-ray,XRAY,Lumbar spine,15000
+IMG-006,Cervical spine X-ray,XRAY,Cervical spine,15000
+IMG-007,Skull X-ray,XRAY,Skull,12000
+IMG-008,Sinus X-ray (Blondeau),XRAY,Paranasal sinuses,12000
+IMG-009,Limb X-ray (two views),XRAY,Limb,10000
+IMG-010,Hysterosalpingography,XRAY,Uterus and tubes,35000
+IMG-011,Intravenous urography,XRAY,Urinary tract,45000
+IMG-012,Mammography (bilateral),XRAY,Breasts,30000
+IMG-013,Abdominal ultrasound,ULTRASOUND,Abdomen,15000
+IMG-014,Pelvic ultrasound,ULTRASOUND,Pelvis,15000
+IMG-015,Obstetric ultrasound,ULTRASOUND,Gravid uterus,15000
+IMG-016,Transvaginal ultrasound,ULTRASOUND,Pelvis,20000
+IMG-017,Prostate and bladder ultrasound,ULTRASOUND,Prostate,15000
+IMG-018,Thyroid ultrasound,ULTRASOUND,Thyroid,15000
+IMG-019,Breast ultrasound,ULTRASOUND,Breasts,15000
+IMG-020,Scrotal ultrasound,ULTRASOUND,Scrotum,15000
+IMG-021,Echocardiography,ULTRASOUND,Heart,35000
+IMG-022,Doppler ultrasound (lower limbs),ULTRASOUND,Lower limb vessels,30000
+IMG-023,Soft tissue ultrasound,ULTRASOUND,Soft tissue,12000
+IMG-024,Brain CT scan,CT,Head,60000
+IMG-025,Chest CT scan,CT,Chest,80000
+IMG-026,Abdominopelvic CT scan,CT,Abdomen and pelvis,100000
+IMG-027,Spine CT scan,CT,Spine,80000
+IMG-028,Brain MRI,MRI,Head,150000
+IMG-029,Lumbar spine MRI,MRI,Lumbar spine,150000
+IMG-030,Knee MRI,MRI,Knee,150000
+IMG-031,"Electrocardiogram (ECG, 12-lead)",PROCEDURE,Heart,8000

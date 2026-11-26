@@ -11,8 +11,17 @@ services:
       POSTGRES_DB: ${OPES_DB_NAME}
       POSTGRES_USER: ${OPES_DB_OWNER_USER}
       POSTGRES_PASSWORD: ${OPES_DB_OWNER_PASSWORD}
+    # WAL archiving for point-in-time recovery: each completed WAL segment is copied to the walarchive volume, where the backup
+    # service gzips, encrypts and moves it into backups/wal. hba_file adds replication over the internal network (pg_basebackup).
+    # The entrypoint wrapper only makes the archive volume writable for the postgres user. docker-compose.small-host.yml repeats these flags.
+    entrypoint: ["/bin/sh", "-c", "chown postgres:postgres /wal-archive && exec docker-entrypoint.sh \"$$@\"", "--"]
+    command: ["postgres", "-c", "wal_level=replica", "-c", "archive_mode=on", "-c", "archive_timeout=900",
+              "-c", "archive_command=test ! -f /wal-archive/%f && cp %p /wal-archive/%f.part && mv /wal-archive/%f.part /wal-archive/%f",
+              "-c", "hba_file=/etc/opes/pg_hba.conf"]
     volumes:
       - pgdata:/var/lib/postgresql/data
+      - walarchive:/wal-archive
+      - ./backup/pg_hba.conf:/etc/opes/pg_hba.conf:ro
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U ${OPES_DB_OWNER_USER} -d ${OPES_DB_NAME}"]
       interval: 5s
@@ -139,6 +148,17 @@ services:
       OPES_FIREBASE_PROJECT_ID: ${OPES_FIREBASE_PROJECT_ID}
       OPES_SECURITY_STEP_UP_SECRET: ${OPES_SECURITY_STEP_UP_SECRET}
       EXPORT_HMAC_MASTER_SECRET: ${EXPORT_HMAC_MASTER_SECRET}
+      OPES_NATIVE_BROKER_SECRET: ${OPES_NATIVE_BROKER_SECRET}
+      OPES_NATIVE_VERIFY_SECRET: ${OPES_NATIVE_VERIFY_SECRET}
+      OPES_NATIVE_TOTP_KEY: ${OPES_NATIVE_TOTP_KEY}
+      OPES_NATIVE_AUTH_ENABLED: ${OPES_NATIVE_AUTH_ENABLED:-false}
+      OPES_NATIVE_AUTH_KEYCLOAK_BASE_URL: http://keycloak:8080/auth
+      # NFC patient health ID cards (#363). Off unless OPES_NFC_ENABLED=true; then OPES_NFC_TAG_KEY (32+ bytes) is required.
+      OPES_NFC_ENABLED: ${OPES_NFC_ENABLED:-false}
+      OPES_NFC_TAG_KEY: ${OPES_NFC_TAG_KEY:-}
+      OPES_NFC_KEY_ID: ${OPES_NFC_KEY_ID:-k1}
+      OPES_NFC_RETIRED_KEYS: ${OPES_NFC_RETIRED_KEYS:-}
+      OPES_NFC_URI_BASE: ${OPES_NFC_URI_BASE:-https://${OPES_DOMAIN}/h/}
       OPES_CORS_ALLOWED_ORIGINS: ${OPES_CORS_ALLOWED_ORIGINS}
       OPES_TRUSTED_PROXY_HOPS: "1"
       OPES_JOBS_ENABLED: "false"
@@ -167,24 +187,51 @@ services:
       - caddy_config:/config
     networks: [internal]
 
+  # Backups (backup/backup.sh): WAL shipping every minute (PITR, RPO <= 15 min via archive_timeout), weekly pg_basebackup,
+  # nightly pg_dump of the clinical AND Keycloak databases, retention, AES-256 encryption when BACKUP_ENCRYPTION_KEY is set,
+  # off-server copy with rclone when BACKUP_REMOTE_URL is set (refused without encryption). Status: exec backup backup.sh status
   backup:
-    image: postgres:16-alpine
+    build:
+      context: .
+      dockerfile: Dockerfile.backup
+    image: opes-backup:local
     restart: unless-stopped
     depends_on:
       db:
+        condition: service_healthy
+      keycloak-db:
         condition: service_healthy
     environment:
       PGPASSWORD: ${OPES_DB_OWNER_PASSWORD}
       PGHOST: db
       PGUSER: ${OPES_DB_OWNER_USER}
       PGDATABASE: ${OPES_DB_NAME}
-      RETENTION_DAYS: "30"
+      KEYCLOAK_PGHOST: keycloak-db
+      KEYCLOAK_PGUSER: ${KEYCLOAK_DB_USER}
+      KEYCLOAK_PGPASSWORD: ${KEYCLOAK_DB_PASSWORD}
+      KEYCLOAK_PGDATABASE: keycloak
+      RETENTION_DAYS: ${BACKUP_RETENTION_DAYS:-30}
+      BACKUP_BASE_RETENTION_DAYS: ${BACKUP_BASE_RETENTION_DAYS:-35}
       BACKUP_DIR: /backups
       BACKUP_INTERVAL_SECONDS: "86400"
+      BACKUP_BASE_INTERVAL_SECONDS: "604800"
+      BACKUP_WAL_SHIP_SECONDS: ${BACKUP_WAL_SHIP_SECONDS:-60}
+      BACKUP_ENCRYPTION_KEY: ${BACKUP_ENCRYPTION_KEY:-}
+      BACKUP_REMOTE_URL: ${BACKUP_REMOTE_URL:-}
+      BACKUP_REMOTE_INTERVAL_SECONDS: ${BACKUP_REMOTE_INTERVAL_SECONDS:-3600}
+      # rclone reads its remote settings from RCLONE_* variables (see .env.example); empty values are ignored by rclone.
+      RCLONE_S3_PROVIDER: ${BACKUP_REMOTE_S3_PROVIDER:-Other}
+      RCLONE_S3_ENDPOINT: ${BACKUP_REMOTE_S3_ENDPOINT:-}
+      RCLONE_S3_REGION: ${BACKUP_REMOTE_S3_REGION:-}
+      RCLONE_S3_ACCESS_KEY_ID: ${BACKUP_REMOTE_S3_ACCESS_KEY_ID:-}
+      RCLONE_S3_SECRET_ACCESS_KEY: ${BACKUP_REMOTE_S3_SECRET_ACCESS_KEY:-}
+      RCLONE_S3_NO_CHECK_BUCKET: "true"
+      RCLONE_SFTP_HOST: ${BACKUP_REMOTE_SFTP_HOST:-}
+      RCLONE_SFTP_USER: ${BACKUP_REMOTE_SFTP_USER:-}
+      RCLONE_SFTP_KEY_FILE: ${BACKUP_REMOTE_SFTP_KEY_FILE:-}
     volumes:
-      - ./backup.sh:/usr/local/bin/backup.sh:ro
       - ./backups:/backups
-    entrypoint: ["/bin/sh", "-c", "while true; do /bin/sh /usr/local/bin/backup.sh; sleep \"$$BACKUP_INTERVAL_SECONDS\"; done"]
+      - walarchive:/wal-archive
     networks: [internal]
 
 networks:
@@ -192,6 +239,7 @@ networks:
 
 volumes:
   pgdata:
+  walarchive:
   kcdata:
   caddy_data:
   caddy_config:
