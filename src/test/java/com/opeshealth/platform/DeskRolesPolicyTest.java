@@ -115,10 +115,10 @@ class DeskRolesPolicyTest {
     @Test
     void everyDeskRoleIsALoginRoleAndNothingElseGainedOne() {
         assertThat(RoleCatalogueDefaults.DESK_ROLES).isEqualTo(DESKS);
-        assertThat(RoleCatalogueDefaults.JWT_ROLES).containsAll(DESKS).contains("saas_admin", "research_officer", "admin", "clinician", "patient", "fhir_partner", "hr_payroll", "accountant").hasSize(13);   // D831: + hr_payroll
-        assertThat(KeycloakJwtConverter.KNOWN_ROLES).containsAll(DESKS).hasSize(14);   // + platform_admin, + hr_payroll (D831)
+        assertThat(RoleCatalogueDefaults.JWT_ROLES).containsAll(DESKS).contains("saas_admin", "research_officer", "admin", "clinician", "patient", "fhir_partner", "hr_payroll", "accountant", "pharmacy_assistant").hasSize(14);   // feat/workspaces D6: + pharmacy_assistant (a login role, not a desk role); D831: + hr_payroll
+        assertThat(KeycloakJwtConverter.KNOWN_ROLES).containsAll(DESKS).contains("pharmacy_assistant").hasSize(15);   // + pharmacy_assistant (feat/workspaces D6), + platform_admin, + hr_payroll (D831)
         // a tenant admin may hand out the desk roles and the two clinical ones, never the platform, partner, research or patient roles
-        assertThat(IdentityPolicy.defaults().grantableRoles()).containsExactlyInAnyOrder("admin", "clinician", "triage_nurse", "pharmacist", "cashier", "lab_technician", "radiographer", "hr_payroll", "accountant");
+        assertThat(IdentityPolicy.defaults().grantableRoles()).containsExactlyInAnyOrder("admin", "clinician", "triage_nurse", "pharmacist", "cashier", "lab_technician", "radiographer", "hr_payroll", "accountant", "pharmacy_assistant");
         // the catalogue roles that already existed in the TypeScript matrix map to the desk login role of the same name
         assertThat(RoleCatalogueDefaults.JWT_ROLE_OF_MATRIX_ROLE).containsEntry("triage_nurse", "triage_nurse").containsEntry("pharmacist", "pharmacist").containsEntry("cashier", "cashier")
                 .doesNotContainKey("lab_technician").doesNotContainKey("radiographer");
