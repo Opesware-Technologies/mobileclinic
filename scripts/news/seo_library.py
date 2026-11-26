@@ -18,6 +18,9 @@ Usage: python scripts/news/seo_library.py [--og] [--source PATH]
 Articles and country pages have no PDF (owner decision); the white paper and the four audience posts keep theirs.
 """
 import argparse
+import sys as _sys
+_sys.path.insert(0, str(__import__('pathlib').Path(__file__).resolve().parent))
+from trial_cta import inject as inject_trial
 import html
 import json
 import pathlib
@@ -412,7 +415,7 @@ def head(lang, title, desc, url, alt_url, og_img, og_alt, ld, kind='article', pr
 <meta name="twitter:image:alt" content="{e(og_alt)}">
 <link rel="icon" type="image/svg+xml" href="/favicon.svg">
 <link rel="stylesheet" href="/news/news.css?v=2">
-<link rel="stylesheet" href="/news/whitepaper.css?v=3">
+<link rel="stylesheet" href="/news/whitepaper.css?v=4">
 <link rel="stylesheet" href="/news/whitepaper-print.css?v=4">
 <link rel="stylesheet" href="/news/library.css?v=1">
 <style media="print">@page {{ @top-left {{ content: "{pt}"; }} }}</style>
@@ -867,7 +870,7 @@ def index_page(lang, items, topics):
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" type="image/svg+xml" href="/favicon.svg">
 <link rel="stylesheet" href="/news/news.css?v=2">
-<link rel="stylesheet" href="/news/whitepaper.css?v=3">
+<link rel="stylesheet" href="/news/whitepaper.css?v=4">
 <link rel="stylesheet" href="/news/library.css?v=1">
 <script>document.documentElement.classList.add('js')</script>
 <script type="application/ld+json">{json.dumps(ld, ensure_ascii=False).replace('</', '<\\/')}</script>
@@ -1025,7 +1028,7 @@ def main():
             path = art_urls(a)[0 if lang == 'en' else 1]
             out = PUB / path.lstrip('/') / 'index.html'
             out.parent.mkdir(parents=True, exist_ok=True)
-            out.write_text(article_page(a, lang, related, icons), encoding='utf-8')
+            out.write_text(inject_trial(article_page(a, lang, related, icons), lang), encoding='utf-8')
             slug = a['en_slug'] if lang == 'en' else a['fr_slug']
             OG_DIR.mkdir(parents=True, exist_ok=True)
             card = OG_DIR / f'{og_name("article", lang, slug)[:-4]}.html'
@@ -1042,7 +1045,7 @@ def main():
             path = country_urls(c)[0 if lang == 'en' else 1]
             out = PUB / path.lstrip('/') / 'index.html'
             out.parent.mkdir(parents=True, exist_ok=True)
-            out.write_text(country_page(c, lang, related, countries, icons), encoding='utf-8')
+            out.write_text(inject_trial(country_page(c, lang, related, countries, icons), lang), encoding='utf-8')
             slug = c['en_slug'] if lang == 'en' else c['fr_slug']
             name = c['country'] if lang == 'en' else COUNTRY_FR[c['country']]
             card = OG_DIR / f'{og_name("country", lang, slug)[:-4]}.html'

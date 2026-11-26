@@ -102,3 +102,15 @@ ol.steps li::before{content:counter(s);position:absolute;left:0;top:10px;width:2
 .faq summary{font-weight:700;color:var(--navy2);cursor:pointer}
 .faq details p{margin:.5em 0 0}
 @media print{.faq details{break-inside:avoid;border:.6pt solid #CBD5E1}.faq summary{list-style:none}}
+
+/* ---- Start-trial call to action (every article and post) ---- */
+.trial-cta{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:16px 24px;margin:22px 0;padding:22px 26px;border-radius:16px;
+  background:linear-gradient(115deg,#0B2545,#10345F 60%,#006955);color:#fff;box-shadow:0 10px 28px rgba(11,37,69,.18)}
+.trial-cta b{display:block;font-size:1.3rem;line-height:1.3;margin-bottom:4px}
+.trial-cta span{color:#E2F0F6;font-size:1rem;line-height:1.5}
+.trial-cta>div:first-child{flex:1 1 320px}
+.trial-actions{display:flex;flex-direction:column;align-items:flex-start;gap:6px}
+.btn.trial-btn,.btn.btn-trial{background:#F59E0B;color:#0B2545;font-weight:800;min-height:50px;padding:0 24px;font-size:1.05rem;box-shadow:0 4px 14px rgba(245,158,11,.35)}
+.btn.trial-btn:hover,.btn.btn-trial:hover{background:#FBBF24}
+.trial-alt{color:#9FE7DA;font-weight:600;font-size:.95rem}
+.share a.share-trial{background:#F59E0B;color:#0B2545;border-color:#F59E0B;font-weight:800}

@@ -8,6 +8,7 @@ import html
 import sys
 sys.path.insert(0, str(__import__('pathlib').Path(__file__).resolve().parent))
 from extra import EXTRA
+from trial_cta import inject as inject_trial
 import json
 import pathlib
 import re
@@ -372,7 +373,7 @@ def page(post):
 <meta name="twitter:image" content="{og}">
 <link rel="icon" type="image/svg+xml" href="/favicon.svg">
 <link rel="stylesheet" href="/news/news.css?v=2">
-<link rel="stylesheet" href="/news/whitepaper.css?v=3">
+<link rel="stylesheet" href="/news/whitepaper.css?v=4">
 <link rel="stylesheet" href="/news/whitepaper-print.css?v=5">
 <style media="print">@page {{ @top-left {{ content: "Medicabria IHIS · {e(post['og_title'])}"; }} }}</style>
 <script type="application/ld+json">{ld}</script>
@@ -489,7 +490,7 @@ if __name__ == '__main__':
     for post in POSTS:
         d = NEWS / post['slug']
         d.mkdir(parents=True, exist_ok=True)
-        (d / 'index.html').write_text(page(post), encoding='utf-8')
+        (d / 'index.html').write_text(inject_trial(page(post), 'en'), encoding='utf-8')
         (OG_DIR / f'{post["slug"]}.html').write_text(og_card(post), encoding='utf-8')
         words = len(re.sub(r'<[^>]+>', ' ', page(post).split('<main', 1)[1].split('id="feedback"')[0]).split())
         print(post['slug'], 'words', words)
