@@ -17,4 +17,8 @@
   <url><loc>https://medicabria.com/signup</loc><lastmod>2026-11-26</lastmod><changefreq>yearly</changefreq><priority>0.6</priority></url>
   <url><loc>https://medicabria.com/terms</loc><lastmod>2026-11-26</lastmod><changefreq>yearly</changefreq><priority>0.3</priority></url>
   <url><loc>https://medicabria.com/privacy</loc><lastmod>2026-11-26</lastmod><changefreq>yearly</changefreq><priority>0.3</priority></url>
+  <url><loc>https://medicabria.com/news/medicabria-for-pharmacies</loc><lastmod>2026-11-26</lastmod><changefreq>monthly</changefreq><priority>0.8</priority><image:image><image:loc>https://medicabria.com/news/img/medicabria-for-pharmacies-og.jpg</image:loc></image:image></url>
+  <url><loc>https://medicabria.com/news/medicabria-for-laboratories</loc><lastmod>2026-11-26</lastmod><changefreq>monthly</changefreq><priority>0.8</priority><image:image><image:loc>https://medicabria.com/news/img/medicabria-for-laboratories-og.jpg</image:loc></image:image></url>
+  <url><loc>https://medicabria.com/news/medicabria-for-clinics</loc><lastmod>2026-11-26</lastmod><changefreq>monthly</changefreq><priority>0.8</priority><image:image><image:loc>https://medicabria.com/news/img/medicabria-for-clinics-og.jpg</image:loc></image:image></url>
+  <url><loc>https://medicabria.com/news/medicabria-for-hospitals</loc><lastmod>2026-11-26</lastmod><changefreq>monthly</changefreq><priority>0.8</priority><image:image><image:loc>https://medicabria.com/news/img/medicabria-for-hospitals-og.jpg</image:loc></image:image></url>
 </urlset>

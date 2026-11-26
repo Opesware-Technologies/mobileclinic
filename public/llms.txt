@@ -23,6 +23,10 @@ Key facts:
 
 ## White papers and news
 - [Medicabria IHIS White Paper](https://medicabria.com/news/medicabria-launch): full description of who the platform is for, every capability, interoperability, security, deployment and licensing models, implementation
+- [Medicabria for Pharmacies](https://medicabria.com/news/medicabria-for-pharmacies): pharmacy and dispensary features
+- [Medicabria for Laboratories](https://medicabria.com/news/medicabria-for-laboratories): laboratory features
+- [Medicabria for Clinics](https://medicabria.com/news/medicabria-for-clinics): clinic and polyclinic features
+- [Medicabria for Hospitals](https://medicabria.com/news/medicabria-for-hospitals): district and referral hospital features
 - [News](https://medicabria.com/news): announcements
 
 ## Company and contact
