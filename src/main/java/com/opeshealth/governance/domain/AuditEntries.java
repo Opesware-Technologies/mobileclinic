@@ -45,7 +45,7 @@ public final class AuditEntries {
             "REQUEST_TIME_OFF", "DECIDE_TIME_OFF", "CANCEL_TIME_OFF", "RECORD_UNAVAILABILITY", "WITHDRAW_UNAVAILABILITY",
             // V60672: NFC patient health ID tags (issue, revoke, every resolve); not in the TypeScript list
             "ISSUE_HEALTH_ID_TAG", "REVOKE_HEALTH_ID_TAG", "NFC_RESOLVE",
-            // V60720 (audit trail upgrade): Health Chats, disclosure log, emergency access, results/worklist, sign-in, devices, emergency codes, handoff
+            // V60770 (audit trail upgrade): Health Chats, disclosure log, emergency access, results/worklist, sign-in, devices, emergency codes, handoff
             "CHAT_CREATE", "CHAT_SEND", "CHAT_ACK", "CHAT_HIDE", "CHAT_MEMBER_ADD", "CHAT_ESCALATE", "CHAT_SAVE_TO_CHART", "CHAT_SHARE_PATIENT_DATA",
             "CHAT_DISCLOSURE_RESOLVE", "CHAT_SCREENSHOT_DETECTED", "BREAK_GLASS_ACCESS", "RESULT_ACK", "WORKLIST_START", "WORKLIST_COMPLETE", "WORKLIST_REASSIGN",
             "LOGIN_FAILED", "ACCOUNT_LOCKED", "TOKEN_REUSE_DETECTED", "DEVICE_REGISTER", "DEVICE_REMOVE", "SESSION_SWITCH_USER", "EMERGENCY_BROADCAST", "EMERGENCY_ACK",
@@ -54,11 +54,11 @@ public final class AuditEntries {
     /** Actions whose successful entry must state a purpose (structured {@code purpose} column, hashed). */
     public static final Set<String> PURPOSE_REQUIRED = Set.of("BREAK_GLASS_ACCESS");
 
-    /** Hash versions: 1 = the original canonical form (every entry written before V60722); 2 = v1 plus the structured fields. */
+    /** Hash versions: 1 = the original canonical form (every entry written before V60772); 2 = v1 plus the structured fields. */
     public static final int HASH_V1 = 1, HASH_V2 = 2;
 
     /**
-     * Structured, PHI-free context of an entry (V60722). {@code beforeJson}/{@code afterJson}: changed fields only, ids and codes (validated by the service);
+     * Structured, PHI-free context of an entry (V60772). {@code beforeJson}/{@code afterJson}: changed fields only, ids and codes (validated by the service);
      * {@code purpose}: the stated reason (break-glass); device/app/client time as reported by the client. All optional.
      */
     public record Extra(String beforeJson, String afterJson, String purpose, String deviceId, String appVersion, Instant clientTime) {

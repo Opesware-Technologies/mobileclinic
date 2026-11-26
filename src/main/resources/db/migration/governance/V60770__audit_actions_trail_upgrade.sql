@@ -1,8 +1,8 @@
--- Audit trail upgrade (feat/audit-trail, V60720): 31 more TENANT-chain actions so every Health Chat, access, result/worklist, sign-in, device,
+-- Audit trail upgrade (feat/audit-trail, V60770): 31 more TENANT-chain actions so every Health Chat, access, result/worklist, sign-in, device,
 -- emergency-code and handoff action has its own name (other branches feat/worklist, feat/alerting, feat/handoff emit some of them; they are all defined here once).
 -- EXPORT_DATA already existed. Rebuilt from the latest list (V60672 on main: every earlier action incl. V60260/V60411/V60421, the twelve
 -- staff self-service actions of V60591 and the three NFC health ID tag actions): a strict superset, nothing dropped; the platform chain is unchanged.
--- Added NOT VALID (no full-table scan under ACCESS EXCLUSIVE); V60721 validates it in its own transaction. New rows are checked from this migration on.
+-- Added NOT VALID (no full-table scan under ACCESS EXCLUSIVE); V60771 validates it in its own transaction. New rows are checked from this migration on.
 ALTER TABLE governance.audit_entry DROP CONSTRAINT audit_action_vocabulary;
 ALTER TABLE governance.audit_entry ADD CONSTRAINT audit_action_vocabulary CHECK (
         (chain = 'tenant' AND action IN (
