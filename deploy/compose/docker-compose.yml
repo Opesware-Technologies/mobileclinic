@@ -122,6 +122,8 @@ services:
       OPES_DOMAIN: ${OPES_DOMAIN}        # substituted into the realm import (redirect URI and web origin)
     volumes:
       - ../../config/keycloak/opes-realm-export.json:/opt/keycloak/data/import/opes-realm-export.json:ro
+      # Medicabria hospital sign-in theme (realm loginTheme=medicabria)
+      - ../../config/keycloak/themes/medicabria:/opt/keycloak/themes/medicabria:ro
     networks: [internal]
 
   app:
