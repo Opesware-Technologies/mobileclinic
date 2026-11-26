@@ -94,9 +94,7 @@ GRANT SELECT, INSERT ON platform.mc_item_history TO opes_app;           -- inser
 GRANT USAGE ON SEQUENCE platform.mc_item_history_id_seq TO opes_app;
 GRANT SELECT, INSERT, UPDATE ON platform.mc_proposal TO opes_app;
 
--- tenant link: a facility item REFERENCES the master entry; unique per tenant per master item (the anti-duplicate rule for the facility list)
-ALTER TABLE revenue_cycle.catalogue_item ADD COLUMN master_item_id varchar(64) REFERENCES platform.mc_item (id);
-ALTER TABLE revenue_cycle.catalogue_item ADD COLUMN master_status varchar(16) NOT NULL DEFAULT 'unmatched' CHECK (master_status IN ('linked', 'unmatched', 'pending_review'));
-ALTER TABLE revenue_cycle.catalogue_item ADD CONSTRAINT catalogue_item_master_link_ck CHECK ((master_status = 'linked') = (master_item_id IS NOT NULL));
-CREATE UNIQUE INDEX catalogue_item_master_uq ON revenue_cycle.catalogue_item (tenant_id, master_item_id) WHERE master_item_id IS NOT NULL;
-CREATE INDEX catalogue_item_master_fk_idx ON revenue_cycle.catalogue_item (master_item_id) WHERE master_item_id IS NOT NULL;
+-- tenant-first list order for a facility's own proposals
+CREATE INDEX mc_proposal_tenant_created_idx ON platform.mc_proposal (tenant_id, created_at DESC, id DESC);
+
+-- the tenant link column on revenue_cycle.catalogue_item lives in revenue_cycle/V60681 (module-scoped Flyway runs load platform + one module)
