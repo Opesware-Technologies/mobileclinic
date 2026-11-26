@@ -924,6 +924,11 @@ Roles tested: saas_admin, research_officer, admin, clinician, patient, fhir_part
 | `GET /api/v1/outpatient-clinical/scheduling/waitlist` | clinical-records | api.outpatient_clinical | admin, clinician, triage_nurse | scope clinical-records:read |  |
 | `POST /api/v1/outpatient-clinical/scheduling/waitlist` | clinical-records | api.outpatient_clinical | admin, clinician, triage_nurse | scope clinical-records:write |  |
 | `POST /api/v1/outpatient-clinical/scheduling/waitlist/{id}/resolutions` | clinical-records | api.outpatient_clinical | admin, clinician, triage_nurse | scope clinical-records:write |  |
+| `GET /api/v1/outpatient-clinical/worklist/mine` | clinical-records | api.mobile_practitioner | admin, clinician, lab_technician, pharmacist, radiographer, triage_nurse | scope clinical-records:read |  |
+| `GET /api/v1/outpatient-clinical/worklist/mine/{id}` | clinical-records | api.mobile_practitioner | admin, clinician, lab_technician, pharmacist, radiographer, triage_nurse | scope clinical-records:read |  |
+| `POST /api/v1/outpatient-clinical/worklist/mine/{id}/complete` | clinical-records | api.mobile_practitioner | admin, clinician, lab_technician, pharmacist, radiographer, triage_nurse | scope clinical-records:write |  |
+| `POST /api/v1/outpatient-clinical/worklist/mine/{id}/reassign` | clinical-records | api.mobile_practitioner | admin, clinician, lab_technician, pharmacist, radiographer, triage_nurse | scope clinical-records:write |  |
+| `POST /api/v1/outpatient-clinical/worklist/mine/{id}/start` | clinical-records | api.mobile_practitioner | admin, clinician, lab_technician, pharmacist, radiographer, triage_nurse | scope clinical-records:write |  |
 | `GET /api/v1/partner-ecosystem/catalogue` | resource-scheduling | api.partner_ecosystem | saas_admin, admin, clinician | scope resource-scheduling:read |  |
 | `POST /api/v1/partner-ecosystem/catalogue` | resource-scheduling | api.partner_ecosystem | admin | scope resource-scheduling:write |  |
 | `PUT /api/v1/partner-ecosystem/catalogue/{id}` | resource-scheduling | api.partner_ecosystem | admin | scope resource-scheduling:write |  |
@@ -1779,17 +1784,17 @@ Roles tested: saas_admin, research_officer, admin, clinician, patient, fhir_part
 
 ## Operations reachable per role
 
-- saas_admin: 487 of 1761
-- research_officer: 42 of 1761
-- admin: 1539 of 1761
-- clinician: 1161 of 1761
-- patient: 47 of 1761
-- fhir_partner: 13 of 1761
-- platform_admin: 84 of 1761
-- triage_nurse: 221 of 1761
-- pharmacist: 135 of 1761
-- cashier: 107 of 1761
-- lab_technician: 114 of 1761
-- radiographer: 99 of 1761
-- hr_payroll: 108 of 1761
-- accountant: 65 of 1761
+- saas_admin: 487 of 1766
+- research_officer: 42 of 1766
+- admin: 1544 of 1766
+- clinician: 1166 of 1766
+- patient: 47 of 1766
+- fhir_partner: 13 of 1766
+- platform_admin: 84 of 1766
+- triage_nurse: 226 of 1766
+- pharmacist: 140 of 1766
+- cashier: 107 of 1766
+- lab_technician: 119 of 1766
+- radiographer: 104 of 1766
+- hr_payroll: 108 of 1766
+- accountant: 65 of 1766
