@@ -1,0 +1,409 @@
+# Source list for the synthetic institutional drug master (scripts/seed/gen_catalogues.py -> src/main/resources/seed/clinical/drugs.csv).
+# INN|ATC|stock category|presentation;presentation...   presentation = strength:form:route:pack:indicative unit price XAF
+# Indicative, institutional prices only (not tied to any supplier); the clinic admin edits them in the price list (tariff changes, maker-checker).
+Amoxicillin|J01CA04|antibiotic|250 mg:capsule:oral:box of 100:25;500 mg:capsule:oral:box of 100:40;125 mg/5 ml:powder for suspension:oral:100 ml bottle:900;250 mg/5 ml:powder for suspension:oral:100 ml bottle:1200;1 g:dispersible tablet:oral:box of 20:150
+Amoxicillin + clavulanic acid|J01CR02|antibiotic|500 mg/125 mg:tablet:oral:box of 16:250;1 g/125 mg:tablet:oral:box of 16:350;250 mg/62.5 mg per 5 ml:powder for suspension:oral:60 ml bottle:2500;1 g/200 mg:powder for injection:IV:vial:1800
+Ampicillin|J01CA01|antibiotic|500 mg:powder for injection:IV/IM:vial:400;1 g:powder for injection:IV/IM:vial:600;250 mg:capsule:oral:box of 100:30
+Benzathine benzylpenicillin|J01CE08|antibiotic|1.2 MIU:powder for injection:IM:vial:700;2.4 MIU:powder for injection:IM:vial:1100
+Benzylpenicillin|J01CE01|antibiotic|1 MIU:powder for injection:IV/IM:vial:350;5 MIU:powder for injection:IV/IM:vial:800
+Phenoxymethylpenicillin|J01CE02|antibiotic|250 mg:tablet:oral:box of 100:30
+Cloxacillin|J01CF02|antibiotic|500 mg:capsule:oral:box of 100:45;500 mg:powder for injection:IV/IM:vial:500;250 mg/5 ml:powder for suspension:oral:100 ml bottle:1300
+Ceftriaxone|J01DD04|antibiotic|250 mg:powder for injection:IM/IV:vial:400;500 mg:powder for injection:IM/IV:vial:500;1 g:powder for injection:IM/IV:vial:600;2 g:powder for injection:IV:vial:1100
+Cefixime|J01DD08|antibiotic|200 mg:tablet:oral:box of 10:150;100 mg/5 ml:powder for suspension:oral:60 ml bottle:2200
+Cefuroxime|J01DC02|antibiotic|250 mg:tablet:oral:box of 10:200;500 mg:tablet:oral:box of 10:300;750 mg:powder for injection:IV/IM:vial:1500
+Cefalexin|J01DB01|antibiotic|250 mg:capsule:oral:box of 100:50;500 mg:capsule:oral:box of 100:80;125 mg/5 ml:powder for suspension:oral:100 ml bottle:1500
+Cefotaxime|J01DD01|antibiotic|1 g:powder for injection:IV/IM:vial:800
+Ceftazidime|J01DD02|antibiotic|1 g:powder for injection:IV:vial:2500
+Cefazolin|J01DB04|antibiotic|1 g:powder for injection:IV/IM:vial:900
+Gentamicin|J01GB03|antibiotic|40 mg/ml:solution for injection:IV/IM:2 ml ampoule:150;10 mg/ml:solution for injection:IV/IM:2 ml ampoule:120;80 mg/2 ml:solution for injection:IV/IM:ampoule:180
+Amikacin|J01GB06|antibiotic|500 mg/2 ml:solution for injection:IV/IM:vial:900
+Ciprofloxacin|J01MA02|antibiotic|250 mg:tablet:oral:box of 10:80;500 mg:tablet:oral:box of 10:100;200 mg/100 ml:solution for infusion:IV:100 ml bag:1200;0.3%:eye drops:ophthalmic:5 ml bottle:900
+Levofloxacin|J01MA12|antibiotic|500 mg:tablet:oral:box of 10:250;500 mg/100 ml:solution for infusion:IV:100 ml bag:3500
+Ofloxacin|J01MA01|antibiotic|200 mg:tablet:oral:box of 10:120
+Norfloxacin|J01MA06|antibiotic|400 mg:tablet:oral:box of 10:100
+Azithromycin|J01FA10|antibiotic|250 mg:tablet:oral:box of 6:200;500 mg:tablet:oral:box of 3:300;200 mg/5 ml:powder for suspension:oral:15 ml bottle:2000
+Erythromycin|J01FA01|antibiotic|250 mg:tablet:oral:box of 100:40;500 mg:tablet:oral:box of 100:60;125 mg/5 ml:powder for suspension:oral:100 ml bottle:1400
+Clarithromycin|J01FA09|antibiotic|500 mg:tablet:oral:box of 14:300
+Doxycycline|J01AA02|antibiotic|100 mg:capsule:oral:box of 100:25
+Tetracycline|S01AA09|antibiotic|1%:eye ointment:ophthalmic:5 g tube:300
+Metronidazole|J01XD01|antibiotic|250 mg:tablet:oral:box of 100:15;500 mg:tablet:oral:box of 100:25;125 mg/5 ml:suspension:oral:100 ml bottle:800;500 mg/100 ml:solution for infusion:IV:100 ml bottle:600
+Tinidazole|P01AB02|antibiotic|500 mg:tablet:oral:box of 4:200
+Secnidazole|P01AB07|antibiotic|1 g:granules:oral:sachet:900
+Cotrimoxazole|J01EE01|antibiotic|480 mg:tablet:oral:box of 100:15;960 mg:tablet:oral:box of 100:25;240 mg/5 ml:suspension:oral:100 ml bottle:700
+Nitrofurantoin|J01XE01|antibiotic|100 mg:tablet:oral:box of 100:40
+Clindamycin|J01FF01|antibiotic|300 mg:capsule:oral:box of 16:200;600 mg/4 ml:solution for injection:IV/IM:ampoule:1500
+Vancomycin|J01XA01|antibiotic|500 mg:powder for infusion:IV:vial:3500;1 g:powder for infusion:IV:vial:6000
+Meropenem|J01DH02|antibiotic|1 g:powder for injection:IV:vial:7500
+Imipenem + cilastatin|J01DH51|antibiotic|500 mg/500 mg:powder for infusion:IV:vial:8000
+Piperacillin + tazobactam|J01CR05|antibiotic|4 g/0.5 g:powder for infusion:IV:vial:6500
+Chloramphenicol|J01BA01|antibiotic|1 g:powder for injection:IV:vial:700;250 mg:capsule:oral:box of 100:40
+Spiramycin|J01FA02|antibiotic|3 MIU:tablet:oral:box of 10:350
+Thiamphenicol|J01BA02|antibiotic|750 mg:powder for injection:IV/IM:vial:1500
+Fosfomycin trometamol|J01XX01|antibiotic|3 g:granules:oral:sachet:3500
+Artemether + lumefantrine|P01BF01|antimalarial|20 mg/120 mg:tablet:oral:pack of 6:600;20 mg/120 mg:tablet:oral:pack of 12:900;20 mg/120 mg:tablet:oral:pack of 18:1200;20 mg/120 mg:tablet:oral:pack of 24:1500;80 mg/480 mg:tablet:oral:pack of 6:1600;20 mg/120 mg:dispersible tablet:oral:pack of 6 (paediatric):600
+Artesunate + amodiaquine|P01BF03|antimalarial|25 mg/67.5 mg:tablet:oral:pack of 3:400;50 mg/135 mg:tablet:oral:pack of 3:500;100 mg/270 mg:tablet:oral:pack of 3:700;100 mg/270 mg:tablet:oral:pack of 6:1000
+Artesunate|P01BE03|antimalarial|60 mg:powder for injection:IV/IM:vial:1500;120 mg:powder for injection:IV/IM:vial:2800;100 mg:rectal capsule:rectal:pack of 1:900;50 mg:tablet:oral:box of 12:1200
+Dihydroartemisinin + piperaquine|P01BF05|antimalarial|40 mg/320 mg:tablet:oral:pack of 9:2500;20 mg/160 mg:tablet:oral:pack of 3:1000
+Artemether|P01BE02|antimalarial|80 mg/ml:solution for injection:IM:ampoule:900;20 mg/ml:solution for injection:IM:ampoule:600
+Quinine|P01BC01|antimalarial|300 mg:tablet:oral:box of 100:60;300 mg/ml:solution for injection:IV:2 ml ampoule:350;600 mg/2 ml:solution for injection:IV:ampoule:450;100 mg/5 ml:syrup:oral:100 ml bottle:1200
+Sulfadoxine + pyrimethamine|P01BD51|antimalarial|500 mg/25 mg:tablet:oral:pack of 3:300
+Amodiaquine|P01BA06|antimalarial|200 mg:tablet:oral:box of 100:40
+Atovaquone + proguanil|P01BB51|antimalarial|250 mg/100 mg:tablet:oral:box of 12:12000
+Primaquine|P01BA03|antimalarial|15 mg:tablet:oral:box of 100:80
+Chloroquine|P01BA01|antimalarial|150 mg:tablet:oral:box of 100:20
+Paracetamol|N02BE01|analgesic|500 mg:tablet:oral:box of 100:10;1 g:tablet:oral:box of 8:150;120 mg/5 ml:syrup:oral:100 ml bottle:500;250 mg/5 ml:syrup:oral:100 ml bottle:700;1 g/100 ml:solution for infusion:IV:100 ml bottle:1200;125 mg:suppository:rectal:box of 10:900;250 mg:suppository:rectal:box of 10:1000
+Ibuprofen|M01AE01|analgesic|200 mg:tablet:oral:box of 100:15;400 mg:tablet:oral:box of 100:20;100 mg/5 ml:suspension:oral:100 ml bottle:900
+Diclofenac|M01AB05|analgesic|50 mg:tablet:oral:box of 100:15;100 mg:sustained-release tablet:oral:box of 10:150;75 mg/3 ml:solution for injection:IM:ampoule:150;1%:gel:topical:50 g tube:1200
+Acetylsalicylic acid|N02BA01|analgesic|500 mg:tablet:oral:box of 100:10;100 mg:tablet:oral:box of 30:20;75 mg:tablet:oral:box of 30:20
+Metamizole|N02BB02|analgesic|500 mg:tablet:oral:box of 10:80;1 g/2 ml:solution for injection:IV/IM:ampoule:250
+Tramadol|N02AX02|analgesic|50 mg:capsule:oral:box of 10:150;100 mg/2 ml:solution for injection:IV/IM:ampoule:400
+Morphine|N02AA01|analgesic|10 mg/ml:solution for injection:IV/IM/SC:ampoule:900;10 mg:tablet:oral:box of 20:300;10 mg/5 ml:oral solution:oral:100 ml bottle:3500
+Pethidine|N02AB02|analgesic|50 mg/ml:solution for injection:IM/IV:2 ml ampoule:1200
+Ketoprofen|M01AE03|analgesic|100 mg:solution for injection:IM:ampoule:300;100 mg:tablet:oral:box of 10:120
+Piroxicam|M01AC01|analgesic|20 mg:capsule:oral:box of 100:20;20 mg/ml:solution for injection:IM:ampoule:300
+Meloxicam|M01AC06|analgesic|15 mg:tablet:oral:box of 10:80
+Naproxen|M01AE02|analgesic|500 mg:tablet:oral:box of 10:100
+Indometacin|M01AB01|analgesic|25 mg:capsule:oral:box of 100:20
+Codeine + paracetamol|N02AJ06|analgesic|30 mg/500 mg:tablet:oral:box of 16:150
+Ketamine|N01AX03|analgesic|50 mg/ml:solution for injection:IV/IM:10 ml vial:2500
+Lidocaine|N01BB02|analgesic|1%:solution for injection:local:20 ml vial:500;2%:solution for injection:local:20 ml vial:600;2% + epinephrine:solution for injection:dental:1.8 ml cartridge:300;2%:gel:topical:30 g tube:1500
+Bupivacaine|N01BB01|analgesic|0.5%:solution for injection:spinal:4 ml ampoule:1500;0.5% heavy:solution for injection:spinal:4 ml ampoule:1800
+Propofol|N01AX10|analgesic|10 mg/ml:emulsion for injection:IV:20 ml ampoule:2500
+Thiopental|N01AF03|analgesic|500 mg:powder for injection:IV:vial:2500
+Suxamethonium|M03AB01|analgesic|100 mg/2 ml:solution for injection:IV:ampoule:900
+Atracurium|M03AC04|analgesic|25 mg/2.5 ml:solution for injection:IV:ampoule:2000
+Neostigmine|N07AA01|analgesic|0.5 mg/ml:solution for injection:IV:ampoule:300
+Diazepam|N05BA01|analgesic|5 mg:tablet:oral:box of 100:10;10 mg/2 ml:solution for injection:IV/IM/rectal:ampoule:200
+Midazolam|N05CD08|analgesic|5 mg/ml:solution for injection:IV/IM:1 ml ampoule:600;5 mg/5 ml:solution for injection:IV:ampoule:700
+Amlodipine|C08CA01|antihypertensive|5 mg:tablet:oral:box of 30:15;10 mg:tablet:oral:box of 30:20
+Nifedipine|C08CA05|antihypertensive|10 mg:capsule:oral:box of 100:20;20 mg:sustained-release tablet:oral:box of 30:40;30 mg:sustained-release tablet:oral:box of 30:60
+Hydrochlorothiazide|C03AA03|antihypertensive|25 mg:tablet:oral:box of 30:15;12.5 mg:tablet:oral:box of 30:15
+Indapamide|C03BA11|antihypertensive|1.5 mg:sustained-release tablet:oral:box of 30:60
+Furosemide|C03CA01|antihypertensive|40 mg:tablet:oral:box of 100:10;20 mg/2 ml:solution for injection:IV/IM:ampoule:150
+Spironolactone|C03DA01|antihypertensive|25 mg:tablet:oral:box of 30:40;50 mg:tablet:oral:box of 30:60
+Enalapril|C09AA02|antihypertensive|5 mg:tablet:oral:box of 30:20;10 mg:tablet:oral:box of 30:25;20 mg:tablet:oral:box of 30:35
+Captopril|C09AA01|antihypertensive|25 mg:tablet:oral:box of 30:15;50 mg:tablet:oral:box of 30:20
+Lisinopril|C09AA03|antihypertensive|10 mg:tablet:oral:box of 30:30;20 mg:tablet:oral:box of 30:40
+Ramipril|C09AA05|antihypertensive|5 mg:capsule:oral:box of 30:60;10 mg:capsule:oral:box of 30:80
+Perindopril|C09AA04|antihypertensive|5 mg:tablet:oral:box of 30:80;10 mg:tablet:oral:box of 30:110
+Losartan|C09CA01|antihypertensive|50 mg:tablet:oral:box of 30:40;100 mg:tablet:oral:box of 30:60
+Valsartan|C09CA03|antihypertensive|80 mg:tablet:oral:box of 30:70;160 mg:tablet:oral:box of 30:100
+Irbesartan|C09CA04|antihypertensive|150 mg:tablet:oral:box of 30:80;300 mg:tablet:oral:box of 30:110
+Telmisartan|C09CA07|antihypertensive|40 mg:tablet:oral:box of 30:80;80 mg:tablet:oral:box of 30:110
+Losartan + hydrochlorothiazide|C09DA01|antihypertensive|50 mg/12.5 mg:tablet:oral:box of 30:70
+Amlodipine + valsartan|C09DB01|antihypertensive|5 mg/80 mg:tablet:oral:box of 30:150
+Atenolol|C07AB03|antihypertensive|50 mg:tablet:oral:box of 30:15;100 mg:tablet:oral:box of 30:20
+Bisoprolol|C07AB07|antihypertensive|2.5 mg:tablet:oral:box of 30:40;5 mg:tablet:oral:box of 30:50;10 mg:tablet:oral:box of 30:70
+Metoprolol|C07AB02|antihypertensive|50 mg:tablet:oral:box of 30:30;100 mg:tablet:oral:box of 30:40
+Carvedilol|C07AG02|antihypertensive|6.25 mg:tablet:oral:box of 30:40;25 mg:tablet:oral:box of 30:70
+Propranolol|C07AA05|antihypertensive|40 mg:tablet:oral:box of 100:15
+Methyldopa|C02AB01|antihypertensive|250 mg:tablet:oral:box of 100:30;500 mg:tablet:oral:box of 100:50
+Hydralazine|C02DB02|antihypertensive|20 mg:powder for injection:IV:ampoule:1500;25 mg:tablet:oral:box of 100:40
+Labetalol|C07AG01|antihypertensive|100 mg:tablet:oral:box of 30:150;5 mg/ml:solution for injection:IV:20 ml ampoule:3500
+Clonidine|C02AC01|antihypertensive|0.15 mg:tablet:oral:box of 30:60
+Nicardipine|C08CA04|antihypertensive|10 mg/10 ml:solution for injection:IV:ampoule:3000
+Digoxin|C01AA05|antihypertensive|0.25 mg:tablet:oral:box of 30:20;0.5 mg/2 ml:solution for injection:IV:ampoule:600
+Amiodarone|C01BD01|antihypertensive|200 mg:tablet:oral:box of 30:60;150 mg/3 ml:solution for injection:IV:ampoule:900
+Isosorbide dinitrate|C01DA08|antihypertensive|5 mg:sublingual tablet:sublingual:box of 30:30
+Glyceryl trinitrate|C01DA02|antihypertensive|0.5 mg:sublingual tablet:sublingual:box of 30:40
+Atorvastatin|C10AA05|antihypertensive|10 mg:tablet:oral:box of 30:40;20 mg:tablet:oral:box of 30:60;40 mg:tablet:oral:box of 30:80
+Simvastatin|C10AA01|antihypertensive|20 mg:tablet:oral:box of 30:30;40 mg:tablet:oral:box of 30:45
+Rosuvastatin|C10AA07|antihypertensive|10 mg:tablet:oral:box of 30:80;20 mg:tablet:oral:box of 30:120
+Clopidogrel|B01AC04|antihypertensive|75 mg:tablet:oral:box of 30:60
+Warfarin|B01AA03|antihypertensive|5 mg:tablet:oral:box of 30:40;2 mg:tablet:oral:box of 30:30
+Enoxaparin|B01AB05|antihypertensive|40 mg/0.4 ml:solution for injection:SC:prefilled syringe:2500;60 mg/0.6 ml:solution for injection:SC:prefilled syringe:3200
+Heparin sodium|B01AB01|antihypertensive|5000 IU/ml:solution for injection:IV/SC:5 ml vial:2500
+Metformin|A10BA02|antidiabetic|500 mg:tablet:oral:box of 30:15;850 mg:tablet:oral:box of 30:20;1000 mg:tablet:oral:box of 30:25;500 mg:sustained-release tablet:oral:box of 30:40
+Glibenclamide|A10BB01|antidiabetic|5 mg:tablet:oral:box of 100:10
+Gliclazide|A10BB09|antidiabetic|80 mg:tablet:oral:box of 60:25;30 mg:modified-release tablet:oral:box of 30:50;60 mg:modified-release tablet:oral:box of 30:80
+Glimepiride|A10BB12|antidiabetic|1 mg:tablet:oral:box of 30:40;2 mg:tablet:oral:box of 30:50;4 mg:tablet:oral:box of 30:80
+Metformin + glibenclamide|A10BD02|antidiabetic|500 mg/5 mg:tablet:oral:box of 30:50
+Sitagliptin|A10BH01|antidiabetic|100 mg:tablet:oral:box of 28:600
+Vildagliptin + metformin|A10BD08|antidiabetic|50 mg/1000 mg:tablet:oral:box of 60:400
+Pioglitazone|A10BG03|antidiabetic|30 mg:tablet:oral:box of 30:150
+Insulin human soluble|A10AB01|antidiabetic|100 IU/ml:solution for injection:SC/IV:10 ml vial:6500;100 IU/ml:solution for injection:SC:3 ml cartridge:3500
+Insulin human isophane (NPH)|A10AC01|antidiabetic|100 IU/ml:suspension for injection:SC:10 ml vial:6500;100 IU/ml:suspension for injection:SC:3 ml pen:4000
+Insulin human premixed 30/70|A10AD01|antidiabetic|100 IU/ml:suspension for injection:SC:10 ml vial:7000;100 IU/ml:suspension for injection:SC:3 ml pen:4200
+Insulin glargine|A10AE04|antidiabetic|100 IU/ml:solution for injection:SC:3 ml pen:9000
+Glucose|B05BA03|antidiabetic|5%:solution for infusion:IV:500 ml bottle:600;10%:solution for infusion:IV:500 ml bottle:800;50%:solution for injection:IV:50 ml vial:1000;30%:solution for injection:IV:10 ml ampoule:200
+Glucagon|H04AA01|antidiabetic|1 mg:powder for injection:IM/IV/SC:kit:12000
+Salbutamol|R03AC02|respiratory|100 mcg/dose:inhalation aerosol:inhalation:200 doses:2500;2 mg:tablet:oral:box of 100:10;2 mg/5 ml:syrup:oral:100 ml bottle:700;5 mg/ml:nebuliser solution:inhalation:20 ml bottle:2000;2.5 mg/2.5 ml:nebuliser solution:inhalation:ampoule:300
+Beclometasone|R03BA01|respiratory|100 mcg/dose:inhalation aerosol:inhalation:200 doses:4500;250 mcg/dose:inhalation aerosol:inhalation:200 doses:6000
+Budesonide + formoterol|R03AK07|respiratory|160 mcg/4.5 mcg:inhalation powder:inhalation:120 doses:15000
+Fluticasone + salmeterol|R03AK06|respiratory|250 mcg/25 mcg:inhalation aerosol:inhalation:120 doses:14000
+Ipratropium bromide|R03BB01|respiratory|0.25 mg/ml:nebuliser solution:inhalation:20 ml bottle:2500;20 mcg/dose:inhalation aerosol:inhalation:200 doses:4500
+Aminophylline|R03DA05|respiratory|250 mg/10 ml:solution for injection:IV:ampoule:300;100 mg:tablet:oral:box of 100:20
+Theophylline|R03DA04|respiratory|300 mg:sustained-release tablet:oral:box of 30:80
+Montelukast|R03DC03|respiratory|10 mg:tablet:oral:box of 30:150;5 mg:chewable tablet:oral:box of 30:120
+Prednisolone|H02AB06|respiratory|5 mg:tablet:oral:box of 100:10;20 mg:tablet:oral:box of 20:60;15 mg/5 ml:oral solution:oral:100 ml bottle:1800
+Prednisone|H02AB07|respiratory|5 mg:tablet:oral:box of 100:10;20 mg:tablet:oral:box of 20:50
+Dexamethasone|H02AB02|respiratory|4 mg/ml:solution for injection:IV/IM:1 ml ampoule:150;0.5 mg:tablet:oral:box of 100:10;8 mg/2 ml:solution for injection:IV/IM:ampoule:250
+Hydrocortisone|H02AB09|respiratory|100 mg:powder for injection:IV/IM:vial:900;1%:cream:topical:15 g tube:700
+Methylprednisolone|H02AB04|respiratory|40 mg:powder for injection:IV/IM:vial:1800;500 mg:powder for injection:IV:vial:6500
+Betamethasone|H02AB01|respiratory|0.1%:cream:topical:15 g tube:800;4 mg/ml:solution for injection:IM:ampoule:900
+Chlorphenamine|R06AB04|respiratory|4 mg:tablet:oral:box of 100:10;2 mg/5 ml:syrup:oral:100 ml bottle:500;10 mg/ml:solution for injection:IV/IM:ampoule:200
+Promethazine|R06AD02|respiratory|25 mg:tablet:oral:box of 100:15;5 mg/5 ml:syrup:oral:100 ml bottle:600;50 mg/2 ml:solution for injection:IM/IV:ampoule:200
+Cetirizine|R06AE07|respiratory|10 mg:tablet:oral:box of 10:50;5 mg/5 ml:syrup:oral:60 ml bottle:900
+Loratadine|R06AX13|respiratory|10 mg:tablet:oral:box of 10:50;5 mg/5 ml:syrup:oral:60 ml bottle:900
+Desloratadine|R06AX27|respiratory|5 mg:tablet:oral:box of 30:120
+Ambroxol|R05CB06|respiratory|30 mg:tablet:oral:box of 20:40;15 mg/5 ml:syrup:oral:100 ml bottle:900
+Carbocisteine|R05CB03|respiratory|250 mg/5 ml:syrup:oral:125 ml bottle:1200;750 mg:capsule:oral:box of 20:80
+Bromhexine|R05CB02|respiratory|8 mg:tablet:oral:box of 20:30;4 mg/5 ml:syrup:oral:100 ml bottle:700
+Dextromethorphan|R05DA09|respiratory|15 mg/5 ml:syrup:oral:100 ml bottle:1000
+Epinephrine (adrenaline)|C01CA24|respiratory|1 mg/ml:solution for injection:IM/IV/SC:ampoule:300
+Oxygen medicinal|V03AN01|respiratory|99.5%:medicinal gas:inhalation:cylinder 1 m3:9000
+Omeprazole|A02BC01|supplies|20 mg:capsule:oral:box of 14:40;40 mg:powder for injection:IV:vial:1500
+Esomeprazole|A02BC05|supplies|20 mg:tablet:oral:box of 14:80;40 mg:tablet:oral:box of 14:110;40 mg:powder for injection:IV:vial:2500
+Pantoprazole|A02BC02|supplies|40 mg:tablet:oral:box of 14:80;40 mg:powder for injection:IV:vial:2500
+Lansoprazole|A02BC03|supplies|30 mg:capsule:oral:box of 14:70
+Ranitidine|A02BA02|supplies|150 mg:tablet:oral:box of 20:30
+Cimetidine|A02BA01|supplies|200 mg:tablet:oral:box of 100:15;200 mg/2 ml:solution for injection:IV/IM:ampoule:200
+Aluminium hydroxide + magnesium hydroxide|A02AD01|supplies|400 mg/400 mg:chewable tablet:oral:box of 40:15;400 mg/400 mg per 5 ml:suspension:oral:250 ml bottle:1200
+Sodium alginate + sodium bicarbonate|A02BX13|supplies|500 mg/267 mg per 10 ml:suspension:oral:sachet:150
+Metoclopramide|A03FA01|supplies|10 mg:tablet:oral:box of 100:10;10 mg/2 ml:solution for injection:IV/IM:ampoule:150
+Domperidone|A03FA03|supplies|10 mg:tablet:oral:box of 30:30;1 mg/ml:suspension:oral:200 ml bottle:1500
+Ondansetron|A04AA01|supplies|4 mg:tablet:oral:box of 10:150;8 mg:tablet:oral:box of 10:200;4 mg/2 ml:solution for injection:IV/IM:ampoule:500
+Hyoscine butylbromide|A03BB01|supplies|10 mg:tablet:oral:box of 20:40;20 mg/ml:solution for injection:IV/IM:ampoule:250
+Phloroglucinol|A03AX12|supplies|80 mg:orodispersible tablet:oral:box of 10:150;40 mg/4 ml:solution for injection:IV/IM:ampoule:400
+Drotaverine|A03AD02|supplies|40 mg:tablet:oral:box of 20:40;40 mg/2 ml:solution for injection:IV/IM:ampoule:300
+Loperamide|A07DA03|supplies|2 mg:capsule:oral:box of 20:30
+Oral rehydration salts (low osmolarity)|A07CA|supplies|20.5 g/l:powder for oral solution:oral:sachet for 1 l:100
+Zinc sulfate|A12CB01|supplies|20 mg:dispersible tablet:oral:box of 10:50;10 mg/5 ml:syrup:oral:100 ml bottle:800
+Racecadotril|A07XA04|supplies|10 mg:granules:oral:sachet:150;100 mg:capsule:oral:box of 20:150
+Bisacodyl|A06AB02|supplies|5 mg:tablet:oral:box of 100:10;10 mg:suppository:rectal:box of 10:500
+Lactulose|A06AD11|supplies|10 g/15 ml:oral solution:oral:200 ml bottle:2500
+Macrogol 4000|A06AD15|supplies|10 g:powder for oral solution:oral:sachet:200
+Senna|A06AB06|supplies|7.5 mg:tablet:oral:box of 60:25
+Albendazole|P02CA03|supplies|400 mg:tablet:oral:box of 1:150;400 mg/10 ml:suspension:oral:10 ml bottle:400;200 mg:tablet:oral:box of 2:150
+Mebendazole|P02CA01|supplies|100 mg:tablet:oral:box of 6:150;500 mg:tablet:oral:box of 1:200;100 mg/5 ml:suspension:oral:30 ml bottle:500
+Praziquantel|P02BA01|supplies|600 mg:tablet:oral:box of 100:150
+Ivermectin|P02CF01|supplies|3 mg:tablet:oral:box of 4:200;6 mg:tablet:oral:box of 2:250
+Pyrantel|P02CC01|supplies|125 mg:tablet:oral:box of 6:200;250 mg/5 ml:suspension:oral:15 ml bottle:600
+Niclosamide|P02DA01|supplies|500 mg:chewable tablet:oral:box of 4:300
+Fluconazole|J02AC01|supplies|50 mg:capsule:oral:box of 7:150;150 mg:capsule:oral:box of 1:300;200 mg:capsule:oral:box of 7:250;2 mg/ml:solution for infusion:IV:100 ml bottle:3500
+Ketoconazole|D01AC08|supplies|2%:cream:topical:15 g tube:1000;2%:shampoo:topical:100 ml bottle:2500
+Clotrimazole|G01AF02|supplies|1%:cream:topical:20 g tube:600;500 mg:vaginal tablet:vaginal:box of 1:700;100 mg:vaginal tablet:vaginal:box of 6:900
+Miconazole|D01AC02|supplies|2%:cream:topical:30 g tube:1000;2%:oral gel:oral:40 g tube:2000
+Nystatin|A07AA02|supplies|100000 IU/ml:suspension:oral:30 ml bottle:1200;100000 IU:vaginal tablet:vaginal:box of 15:1500;500000 IU:tablet:oral:box of 16:1000
+Griseofulvin|D01BA01|supplies|500 mg:tablet:oral:box of 100:80;125 mg:tablet:oral:box of 100:40
+Terbinafine|D01BA02|supplies|250 mg:tablet:oral:box of 14:200;1%:cream:topical:15 g tube:1500
+Econazole|G01AF05|supplies|150 mg:pessary:vaginal:box of 3:1500;1%:cream:topical:30 g tube:1500
+Amphotericin B|J02AA01|supplies|50 mg:powder for infusion:IV:vial:6000
+Aciclovir|J05AB01|supplies|200 mg:tablet:oral:box of 25:60;400 mg:tablet:oral:box of 35:90;800 mg:tablet:oral:box of 35:150;5%:cream:topical:10 g tube:1500;250 mg:powder for infusion:IV:vial:3500;3%:eye ointment:ophthalmic:4.5 g tube:2500
+Valaciclovir|J05AB11|supplies|500 mg:tablet:oral:box of 10:400
+Tenofovir disoproxil + lamivudine + dolutegravir|J05AR27|supplies|300 mg/300 mg/50 mg:tablet:oral:bottle of 30:200
+Tenofovir disoproxil + lamivudine|J05AF30|supplies|300 mg/300 mg:tablet:oral:bottle of 30:150
+Tenofovir disoproxil + emtricitabine|J05AR03|supplies|300 mg/200 mg:tablet:oral:bottle of 30:180
+Tenofovir disoproxil + lamivudine + efavirenz|J05AR11|supplies|300 mg/300 mg/400 mg:tablet:oral:bottle of 30:200
+Tenofovir disoproxil fumarate|J05AF07|supplies|300 mg:tablet:oral:bottle of 30:120
+Dolutegravir|J05AJ03|supplies|50 mg:tablet:oral:bottle of 30:150;10 mg:dispersible tablet:oral:bottle of 90:100
+Abacavir + lamivudine|J05AR02|supplies|120 mg/60 mg:dispersible tablet:oral:bottle of 30:200;600 mg/300 mg:tablet:oral:bottle of 30:350
+Zidovudine + lamivudine|J05AR01|supplies|300 mg/150 mg:tablet:oral:bottle of 60:150;60 mg/30 mg:dispersible tablet:oral:bottle of 60:80
+Lopinavir + ritonavir|J05AR10|supplies|200 mg/50 mg:tablet:oral:bottle of 120:200;40 mg/10 mg:pellets:oral:box of 120 capsules:150
+Atazanavir + ritonavir|J05AR23|supplies|300 mg/100 mg:tablet:oral:bottle of 30:400
+Efavirenz|J05AG03|supplies|600 mg:tablet:oral:bottle of 30:120;200 mg:tablet:oral:bottle of 90:60
+Nevirapine|J05AG01|supplies|200 mg:tablet:oral:bottle of 60:40;50 mg/5 ml:suspension:oral:100 ml bottle:1500
+Lamivudine|J05AF05|supplies|150 mg:tablet:oral:bottle of 60:40;50 mg/5 ml:oral solution:oral:240 ml bottle:2000
+Rifampicin + isoniazid + pyrazinamide + ethambutol|J04AM06|supplies|150/75/400/275 mg:tablet:oral:box of 672:60
+Rifampicin + isoniazid|J04AM02|supplies|150 mg/75 mg:tablet:oral:box of 672:40;75 mg/50 mg:dispersible tablet:oral:box of 84:40
+Rifampicin + isoniazid + pyrazinamide|J04AM05|supplies|75/50/150 mg:dispersible tablet:oral:box of 84:50
+Isoniazid|J04AC01|supplies|100 mg:tablet:oral:box of 100:10;300 mg:tablet:oral:box of 100:20
+Ethambutol|J04AK02|supplies|400 mg:tablet:oral:box of 100:30
+Pyrazinamide|J04AK01|supplies|400 mg:tablet:oral:box of 100:30
+Rifampicin|J04AB02|supplies|300 mg:capsule:oral:box of 100:50;150 mg:capsule:oral:box of 100:30
+Streptomycin|J01GA01|supplies|1 g:powder for injection:IM:vial:500
+Pyridoxine|A11HA02|supplies|25 mg:tablet:oral:box of 100:10;50 mg:tablet:oral:box of 100:15
+Ferrous sulfate|B03AA07|supplies|200 mg:tablet:oral:box of 100:10
+Ferrous sulfate + folic acid|B03AD03|supplies|200 mg/0.4 mg:tablet:oral:box of 100:10
+Folic acid|B03BB01|supplies|5 mg:tablet:oral:box of 100:10;0.4 mg:tablet:oral:box of 100:10
+Iron sucrose|B03AC|supplies|100 mg/5 ml:solution for injection:IV:ampoule:4500
+Iron polymaltose|B03AB05|supplies|50 mg/5 ml:syrup:oral:150 ml bottle:2000
+Cyanocobalamin (vitamin B12)|B03BA01|supplies|1000 mcg/ml:solution for injection:IM:ampoule:300
+Vitamin B complex|A11EA|supplies|B1/B6/B12:tablet:oral:box of 100:10;B1/B6/B12:solution for injection:IM:2 ml ampoule:200
+Ascorbic acid (vitamin C)|A11GA01|supplies|500 mg:tablet:oral:box of 100:10;1 g:effervescent tablet:oral:tube of 10:100
+Retinol (vitamin A)|A11CA01|supplies|200000 IU:capsule:oral:box of 100:50;100000 IU:capsule:oral:box of 100:40
+Colecalciferol (vitamin D3)|A11CC05|supplies|1000 IU:tablet:oral:box of 30:40;200000 IU/ml:oral solution:oral:ampoule:1500
+Calcium carbonate|A12AA04|supplies|500 mg:tablet:oral:box of 100:15;1.25 g:chewable tablet:oral:box of 60:30
+Calcium carbonate + colecalciferol|A12AX|supplies|500 mg/400 IU:tablet:oral:box of 60:60
+Calcium gluconate|A12AA03|supplies|10%:solution for injection:IV:10 ml ampoule:300
+Magnesium sulfate|A12CC02|supplies|50%:solution for injection:IV/IM:10 ml ampoule:400;20%:solution for injection:IV:10 ml ampoule:300
+Potassium chloride|B05XA01|supplies|600 mg:sustained-release tablet:oral:box of 30:40;10%:solution for injection:IV:10 ml ampoule:250;15%:solution for injection:IV:10 ml ampoule:300
+Sodium bicarbonate|B05XA02|supplies|8.4%:solution for injection:IV:10 ml ampoule:400;4.2%:solution for infusion:IV:250 ml bottle:1500
+Multivitamins|A11BA|supplies|adult:tablet:oral:box of 100:10;paediatric:syrup:oral:200 ml bottle:1200
+Sodium chloride|B05BB01|supplies|0.9%:solution for infusion:IV:500 ml bottle:500;0.9%:solution for infusion:IV:1000 ml bottle:800;0.9%:solution for injection:IV:10 ml ampoule:100;0.9%:solution for infusion:IV:250 ml bottle:450;3%:solution for infusion:IV:500 ml bottle:1200
+Ringer lactate|B05BB01|supplies|compound sodium lactate:solution for infusion:IV:500 ml bottle:600;compound sodium lactate:solution for infusion:IV:1000 ml bottle:900
+Glucose + sodium chloride|B05BB02|supplies|5%/0.9%:solution for infusion:IV:500 ml bottle:700
+Water for injection|V07AB|supplies|10 ml:solvent:IV/IM:ampoule:50;5 ml:solvent:IV/IM:ampoule:40
+Gelatin polysuccinate|B05AA06|supplies|4%:solution for infusion:IV:500 ml bag:4500
+Mannitol|B05BC01|supplies|20%:solution for infusion:IV:500 ml bottle:2500
+Albumin human|B05AA01|supplies|20%:solution for infusion:IV:50 ml vial:35000
+Oxytocin|H01BB02|supplies|10 IU/ml:solution for injection:IM/IV:1 ml ampoule:250;5 IU/ml:solution for injection:IM/IV:1 ml ampoule:200
+Misoprostol|G02AD06|supplies|200 mcg:tablet:oral/vaginal:box of 4:600
+Ergometrine|G02AB03|supplies|0.2 mg/ml:solution for injection:IM:ampoule:400
+Carbetocin|H01BB03|supplies|100 mcg/ml:solution for injection:IV/IM:ampoule:4500
+Tranexamic acid|B02AA02|supplies|500 mg/5 ml:solution for injection:IV:ampoule:600;500 mg:tablet:oral:box of 20:150
+Phytomenadione (vitamin K1)|B02BA01|supplies|10 mg/ml:solution for injection:IM/IV:ampoule:300;1 mg/0.5 ml:solution for injection:IM:ampoule (neonatal):300
+Medroxyprogesterone acetate|G03AC06|supplies|150 mg/ml:suspension for injection:IM:vial:500;104 mg/0.65 ml:suspension for injection:SC:prefilled injector:600
+Levonorgestrel + ethinylestradiol|G03AA07|supplies|0.15 mg/0.03 mg:tablet:oral:cycle of 28:300
+Levonorgestrel|G03AC03|supplies|1.5 mg:tablet:oral:box of 1:1500;75 mg:implant:subdermal:2 rods:3000
+Etonogestrel|G03AC08|supplies|68 mg:implant:subdermal:1 rod:3500
+Copper intrauterine device|G02BA02|supplies|TCu380A:intrauterine device:intrauterine:1 device:2000
+Progesterone|G03DA04|supplies|200 mg:capsule:oral/vaginal:box of 15:4500
+Dydrogesterone|G03DB01|supplies|10 mg:tablet:oral:box of 20:4000
+Clomifene|G03GB02|supplies|50 mg:tablet:oral:box of 10:2500
+Methylergometrine|G02AB01|supplies|0.2 mg/ml:solution for injection:IM/IV:ampoule:500
+Anti-D immunoglobulin|J06BB01|supplies|300 mcg:solution for injection:IM:prefilled syringe:45000
+Tetanus toxoid vaccine|J07AM01|supplies|0.5 ml:suspension for injection:IM:10-dose vial:1500
+Tetanus immunoglobulin|J06BB02|supplies|250 IU:solution for injection:IM:ampoule:6000
+Rabies vaccine|J07BG01|supplies|2.5 IU:powder for injection:IM/ID:vial:12000
+Hepatitis B vaccine|J07BC01|supplies|20 mcg/ml:suspension for injection:IM:1 ml vial:3500
+Hepatitis B immunoglobulin|J06BB04|supplies|180 IU:solution for injection:IM:vial:45000
+Yellow fever vaccine|J07BL01|supplies|0.5 ml:powder for injection:SC:vial:7000
+Snake venom antiserum (polyvalent)|J06AA03|supplies|10 ml:solution for injection:IV:vial:65000
+Haloperidol|N05AD01|supplies|5 mg:tablet:oral:box of 100:20;5 mg/ml:solution for injection:IM:ampoule:300;1.5 mg:tablet:oral:box of 30:30
+Chlorpromazine|N05AA01|supplies|100 mg:tablet:oral:box of 100:20;25 mg/ml:solution for injection:IM:2 ml ampoule:300
+Risperidone|N05AX08|supplies|2 mg:tablet:oral:box of 30:60;1 mg:tablet:oral:box of 30:50
+Olanzapine|N05AH03|supplies|10 mg:tablet:oral:box of 30:120;5 mg:tablet:oral:box of 30:80
+Fluphenazine decanoate|N05AB02|supplies|25 mg/ml:solution for injection:IM:ampoule:1500
+Amitriptyline|N06AA09|supplies|25 mg:tablet:oral:box of 100:15
+Fluoxetine|N06AB03|supplies|20 mg:capsule:oral:box of 30:40
+Sertraline|N06AB06|supplies|50 mg:tablet:oral:box of 30:80
+Carbamazepine|N03AF01|supplies|200 mg:tablet:oral:box of 100:20;100 mg/5 ml:suspension:oral:100 ml bottle:1800
+Sodium valproate|N03AG01|supplies|200 mg:tablet:oral:box of 100:30;500 mg:tablet:oral:box of 30:80;200 mg/ml:oral solution:oral:40 ml bottle:2500
+Phenobarbital|N03AA02|supplies|100 mg:tablet:oral:box of 100:10;30 mg:tablet:oral:box of 100:10;200 mg/ml:solution for injection:IM/IV:ampoule:400
+Phenytoin|N03AB02|supplies|100 mg:tablet:oral:box of 100:20;50 mg/ml:solution for injection:IV:5 ml vial:800
+Levetiracetam|N03AX14|supplies|500 mg:tablet:oral:box of 30:150
+Biperiden|N04AA02|supplies|2 mg:tablet:oral:box of 100:30
+Trihexyphenidyl|N04AA01|supplies|2 mg:tablet:oral:box of 100:20
+Levodopa + carbidopa|N04BA02|supplies|250 mg/25 mg:tablet:oral:box of 100:80
+Bromazepam|N05BA08|supplies|6 mg:tablet:oral:box of 30:60
+Alprazolam|N05BA12|supplies|0.5 mg:tablet:oral:box of 30:60
+Allopurinol|M04AA01|supplies|100 mg:tablet:oral:box of 100:15;300 mg:tablet:oral:box of 30:40
+Colchicine|M04AC01|supplies|1 mg:tablet:oral:box of 20:50
+Methotrexate|L01BA01|supplies|2.5 mg:tablet:oral:box of 30:100;50 mg/2 ml:solution for injection:IM/IV:vial:3500
+Hydroxycarbamide|L01XX05|supplies|500 mg:capsule:oral:box of 100:150
+Hydroxychloroquine|P01BA02|supplies|200 mg:tablet:oral:box of 30:150
+Tamoxifen|L02BA01|supplies|20 mg:tablet:oral:box of 30:120
+Levothyroxine|H03AA01|supplies|50 mcg:tablet:oral:box of 100:20;100 mcg:tablet:oral:box of 100:25
+Carbimazole|H03BB01|supplies|5 mg:tablet:oral:box of 100:30
+Propylthiouracil|H03BA02|supplies|50 mg:tablet:oral:box of 100:30
+Tamsulosin|G04CA02|supplies|0.4 mg:modified-release capsule:oral:box of 30:150
+Finasteride|G04CB01|supplies|5 mg:tablet:oral:box of 30:150
+Sildenafil|G04BE03|supplies|50 mg:tablet:oral:box of 4:600;100 mg:tablet:oral:box of 4:900
+Oxybutynin|G04BD04|supplies|5 mg:tablet:oral:box of 30:80
+Gentamicin + betamethasone|D07CC01|supplies|0.1%/0.05%:cream:topical:15 g tube:1200
+Silver sulfadiazine|D06BA01|supplies|1%:cream:topical:50 g tube:2000
+Fusidic acid|D06AX01|supplies|2%:cream:topical:15 g tube:2500
+Mupirocin|D06AX09|supplies|2%:ointment:topical:15 g tube:3000
+Benzyl benzoate|P03AX01|supplies|25%:lotion:topical:125 ml bottle:1000
+Permethrin|P03AC04|supplies|5%:cream:topical:30 g tube:2500;1%:lotion:topical:100 ml bottle:2000
+Calamine|D04AX|supplies|8%:lotion:topical:100 ml bottle:800
+Povidone iodine|D08AG02|supplies|10%:solution:topical:125 ml bottle:1200;10%:solution:topical:500 ml bottle:3000
+Chlorhexidine|D08AC02|supplies|0.05%:solution:topical:250 ml bottle:900;7.1%:gel:umbilical:10 g tube:500;0.2%:mouthwash:oral:250 ml bottle:1500
+Hydrogen peroxide|D08AX01|supplies|3%:solution:topical:125 ml bottle:500
+Ethanol|D08AX08|supplies|70%:solution:topical:500 ml bottle:1200
+Methylrosanilinium (gentian violet)|D01AE02|supplies|0.5%:solution:topical:30 ml bottle:400
+Salicylic acid|D01AE12|supplies|5%:ointment:topical:30 g tube:800
+Zinc oxide|D02AB|supplies|10%:ointment:topical:30 g tube:600
+Neomycin + hydrocortisone|D07CA01|supplies|0.5%/1%:ointment:topical:15 g tube:1200
+Chloramphenicol (ophthalmic)|S01AA01|supplies|0.5%:eye drops:ophthalmic:10 ml bottle:600;1%:eye ointment:ophthalmic:4 g tube:600
+Gentamicin (ophthalmic)|S01AA11|supplies|0.3%:eye drops:ophthalmic:10 ml bottle:700
+Tobramycin + dexamethasone|S01CA01|supplies|0.3%/0.1%:eye drops:ophthalmic:5 ml bottle:2500
+Timolol|S01ED01|supplies|0.5%:eye drops:ophthalmic:5 ml bottle:1800
+Pilocarpine|S01EB01|supplies|2%:eye drops:ophthalmic:10 ml bottle:1500
+Atropine|A03BA01|supplies|1 mg/ml:solution for injection:IV/IM/SC:ampoule:200;1%:eye drops:ophthalmic:10 ml bottle:1500
+Tropicamide|S01FA06|supplies|1%:eye drops:ophthalmic:10 ml bottle:2000
+Tetracaine|S01HA03|supplies|0.5%:eye drops:ophthalmic:10 ml bottle:2500
+Ciprofloxacin (otic)|S02AA15|supplies|0.3%:ear drops:otic:10 ml bottle:1200
+Xylometazoline|R01AA07|supplies|0.1%:nasal drops:nasal:10 ml bottle:1200;0.05%:nasal drops (paediatric):nasal:10 ml bottle:1000
+Sodium chloride (nasal)|R01AX10|supplies|0.9%:nasal drops:nasal:10 ml bottle:500
+Naloxone|V03AB15|supplies|0.4 mg/ml:solution for injection:IV/IM:ampoule:2500
+Flumazenil|V03AB25|supplies|0.5 mg/5 ml:solution for injection:IV:ampoule:6000
+Activated charcoal|V03AB|supplies|50 g:powder for oral suspension:oral:bottle:3500
+Protamine sulfate|V03AB14|supplies|10 mg/ml:solution for injection:IV:5 ml ampoule:4500
+Calcium folinate|V03AF03|supplies|50 mg:powder for injection:IV/IM:vial:3500
+Acetylcysteine|R05CB01|supplies|200 mg:granules:oral:sachet:100;2 g/10 ml:solution for injection:IV:ampoule:3500
+Dopamine|C01CA04|supplies|200 mg/5 ml:solution for injection:IV:ampoule:1500
+Dobutamine|C01CA07|supplies|250 mg/20 ml:solution for injection:IV:vial:4500
+Norepinephrine|C01CA03|supplies|4 mg/4 ml:solution for injection:IV:ampoule:2500
+Ephedrine|C01CA26|supplies|30 mg/ml:solution for injection:IV:ampoule:900
+Adenosine|C01EB10|supplies|6 mg/2 ml:solution for injection:IV:vial:3500
+Verapamil|C08DA01|supplies|40 mg:tablet:oral:box of 30:40;5 mg/2 ml:solution for injection:IV:ampoule:900
+Diltiazem|C08DB01|supplies|60 mg:tablet:oral:box of 30:60
+Trimetazidine|C01EB15|supplies|35 mg:modified-release tablet:oral:box of 60:120
+Nicotinamide|A11HA01|supplies|50 mg:tablet:oral:box of 100:15
+Thiamine (vitamin B1)|A11DA01|supplies|100 mg/2 ml:solution for injection:IM/IV:ampoule:200;100 mg:tablet:oral:box of 100:15
+Ready-to-use therapeutic food|V06DB|supplies|92 g:paste:oral:sachet:300
+F-75 therapeutic milk|V06DB|supplies|102.5 g:powder:oral:sachet:900
+Sulfasalazine|A07EC01|supplies|500 mg:tablet:oral:box of 100:60
+Mesalazine|A07EC02|supplies|500 mg:tablet:oral:box of 100:120
+Ursodeoxycholic acid|A05AA02|supplies|250 mg:capsule:oral:box of 60:250
+Trimebutine|A03AA05|supplies|100 mg:tablet:oral:box of 30:80;24 mg/5 ml:suspension:oral:250 ml bottle:2500
+Simeticone|A03AX13|supplies|40 mg:chewable tablet:oral:box of 50:30
+Dimenhydrinate|A04AD|supplies|50 mg:tablet:oral:box of 20:50
+Betahistine|N07CA01|supplies|16 mg:tablet:oral:box of 30:80
+Piracetam|N06BX03|supplies|800 mg:tablet:oral:box of 30:80;1 g/5 ml:solution for injection:IV:ampoule:600
+Cinnarizine|N07CA02|supplies|25 mg:tablet:oral:box of 30:40
+Paracetamol + caffeine|N02BE51|analgesic|500 mg/65 mg:tablet:oral:box of 20:40
+Ibuprofen + paracetamol|M01AE51|analgesic|200 mg/500 mg:tablet:oral:box of 20:50
+Thiocolchicoside|M03BX05|analgesic|4 mg:capsule:oral:box of 12:150;4 mg/2 ml:solution for injection:IM:ampoule:500
+Baclofen|M03BX01|analgesic|10 mg:tablet:oral:box of 30:80
+Methocarbamol|M03BA03|analgesic|500 mg:tablet:oral:box of 30:80
+Etoricoxib|M01AH05|analgesic|90 mg:tablet:oral:box of 7:300
+Celecoxib|M01AH01|analgesic|200 mg:capsule:oral:box of 10:200
+Nefopam|N02BG06|analgesic|20 mg/2 ml:solution for injection:IV/IM:ampoule:600
+Fentanyl|N01AH01|analgesic|50 mcg/ml:solution for injection:IV:2 ml ampoule:1500
+Sevoflurane|N01AB08|analgesic|100%:inhalation vapour:inhalation:250 ml bottle:75000
+Halothane|N01AB01|analgesic|100%:inhalation vapour:inhalation:250 ml bottle:35000
+Vecuronium|M03AC03|analgesic|4 mg:powder for injection:IV:vial:2500
+Rocuronium|M03AC09|analgesic|50 mg/5 ml:solution for injection:IV:vial:4000
+Glycopyrronium|A03AB02|analgesic|0.2 mg/ml:solution for injection:IV/IM:ampoule:1500
+Ketorolac|M01AB15|analgesic|30 mg/ml:solution for injection:IV/IM:ampoule:500;10 mg:tablet:oral:box of 10:150
+Dexketoprofen|M01AE17|analgesic|25 mg:tablet:oral:box of 10:200;50 mg/2 ml:solution for injection:IV/IM:ampoule:700
+Nalbuphine|N02AF02|analgesic|20 mg/2 ml:solution for injection:IV/IM:ampoule:1500
+Hyoscine hydrobromide|A04AD01|supplies|0.4 mg/ml:solution for injection:SC:ampoule:900
+Erythropoietin (epoetin alfa)|B03XA01|supplies|4000 IU:solution for injection:SC/IV:prefilled syringe:12000
+Dextran 40|B05AA05|supplies|10%:solution for infusion:IV:500 ml bottle:5000
+Fluorescein|S01JA01|supplies|1%:eye drops:ophthalmic:minim:500
+Benzoyl peroxide|D10AE01|supplies|5%:gel:topical:40 g tube:2500
+Clobetasol|D07AD01|supplies|0.05%:cream:topical:30 g tube:1500
+Triamcinolone|H02AB08|supplies|40 mg/ml:suspension for injection:IM/intra-articular:vial:3500
+Furosemide (paediatric)|C03CA01|antihypertensive|10 mg/ml:oral solution:oral:50 ml bottle:2500
+Amlodipine + atorvastatin|C10BX03|antihypertensive|5 mg/10 mg:tablet:oral:box of 30:200
+Bisoprolol + hydrochlorothiazide|C07BB07|antihypertensive|5 mg/6.25 mg:tablet:oral:box of 30:120
+Perindopril + indapamide|C09BA04|antihypertensive|5 mg/1.25 mg:tablet:oral:box of 30:150
+Nitrazepam|N05CD02|supplies|5 mg:tablet:oral:box of 30:40
+Zolpidem|N05CF02|supplies|10 mg:tablet:oral:box of 14:150
+Escitalopram|N06AB10|supplies|10 mg:tablet:oral:box of 28:150
+Lamotrigine|N03AX09|supplies|100 mg:tablet:oral:box of 30:150
+Pregabalin|N03AX16|supplies|75 mg:capsule:oral:box of 14:200
+Gabapentin|N03AX12|supplies|300 mg:capsule:oral:box of 30:120
+Dapagliflozin|A10BK01|antidiabetic|10 mg:tablet:oral:box of 28:600
+Empagliflozin|A10BK03|antidiabetic|10 mg:tablet:oral:box of 30:700
+Linagliptin|A10BH05|antidiabetic|5 mg:tablet:oral:box of 30:700
+Acarbose|A10BF01|antidiabetic|50 mg:tablet:oral:box of 30:150
+Insulin aspart|A10AB05|antidiabetic|100 IU/ml:solution for injection:SC:3 ml pen:8000
+Fenofibrate|C10AB05|antihypertensive|200 mg:capsule:oral:box of 30:120
+Ezetimibe|C10AX09|antihypertensive|10 mg:tablet:oral:box of 30:200
+Rivaroxaban|B01AF01|antihypertensive|20 mg:tablet:oral:box of 28:1200
+Apixaban|B01AF02|antihypertensive|5 mg:tablet:oral:box of 60:900
+Ticagrelor|B01AC24|antihypertensive|90 mg:tablet:oral:box of 56:900
+Cefpodoxime|J01DD13|antibiotic|200 mg:tablet:oral:box of 10:300;40 mg/5 ml:powder for suspension:oral:100 ml bottle:3500
+Cefadroxil|J01DB05|antibiotic|500 mg:capsule:oral:box of 12:200
+Linezolid|J01XX08|antibiotic|600 mg:tablet:oral:box of 10:3500
+Colistin|J01XB01|antibiotic|1 MIU:powder for injection:IV:vial:6000
+Moxifloxacin|J01MA14|antibiotic|400 mg:tablet:oral:box of 5:900
+Roxithromycin|J01FA06|antibiotic|150 mg:tablet:oral:box of 10:200
+Josamycin|J01FA07|antibiotic|500 mg:tablet:oral:box of 20:250
+Pristinamycin|J01FG01|antibiotic|500 mg:tablet:oral:box of 16:500
+Oseltamivir|J05AH02|supplies|75 mg:capsule:oral:box of 10:1500
+Benznidazole|P01CA02|supplies|100 mg:tablet:oral:box of 100:300
+Diethylcarbamazine|P02CB02|supplies|100 mg:tablet:oral:box of 100:30
+Pentamidine|P01CX01|supplies|300 mg:powder for injection:IM/IV:vial:9000
+Hydroxyzine|N05BB01|supplies|25 mg:tablet:oral:box of 30:60
+Mometasone (nasal)|R01AD09|respiratory|50 mcg/dose:nasal spray:nasal:140 doses:6000
+Budesonide|R03BA02|respiratory|0.5 mg/2 ml:nebuliser suspension:inhalation:ampoule:1500
+Terbutaline|R03CC03|respiratory|0.5 mg/ml:solution for injection:SC:ampoule:900
+Guaifenesin|R05CA03|respiratory|100 mg/5 ml:syrup:oral:125 ml bottle:1200
+Pholcodine|R05DA08|respiratory|5 mg/5 ml:syrup:oral:125 ml bottle:1500
+Oxomemazine|R06AD08|respiratory|1.65 mg/5 ml:syrup:oral:150 ml bottle:1500

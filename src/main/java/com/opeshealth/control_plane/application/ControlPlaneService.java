@@ -29,7 +29,9 @@ public class ControlPlaneService {
 
     public record TenantView(String tenantId, String displayName, boolean demo, Instant createdAt, String planId, String status, Long monthlyFeeXaf, String billingCycle,
                              String legalEntity, String minsanteCode, String category, String region, String district, String address, Integer bedCapacity,
-                             List<String> activeModules, List<String> facilityIds) {}
+                             List<String> activeModules, List<String> facilityIds,
+                             /** Public facility IDs (<TYPE>-<CC>-<CODE>, immutable), aligned with facilityIds; publicCode = the first facility's. */
+                             List<String> facilityPublicCodes, String publicCode) {}
 
     public record TenantPage(List<TenantView> items, String nextCursor) {}
 
@@ -111,7 +113,8 @@ public class ControlPlaneService {
 
     private static TenantView view(TenantRow r) {
         return new TenantView(r.tenantId(), r.displayName(), r.demo(), r.createdAt(), r.planId(), r.status(), r.monthlyFeeXaf(), r.billingCycle(), r.legalEntity(), r.minsanteCode(),
-                r.category(), r.region(), r.district(), r.address(), r.bedCapacity(), r.activeModules(), r.facilityIds());
+                r.category(), r.region(), r.district(), r.address(), r.bedCapacity(), r.activeModules(), r.facilityIds(),
+                r.facilityPublicCodes(), r.facilityPublicCodes().isEmpty() ? null : r.facilityPublicCodes().get(0));
     }
 
     // ---- registry -------------------------------------------------------------------------------------------------------------

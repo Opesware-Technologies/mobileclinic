@@ -12,7 +12,8 @@ export const shellPaths = {
 export interface PolicyStatus { audience: 'staff' | 'patient'; currentVersion: string; policyUrl: string | null; acceptedVersion: string | null; acceptedAt: string | null; accepted: boolean }
 export type PrivacyType = 'export' | 'deletion';
 export interface PrivacyRequest { id: string; type: PrivacyType; status: 'received' | 'in_progress' | 'completed' | 'rejected'; note: string | null; createdAt: string; updatedAt: string; version: number }
-export interface FacilityName { facilityId: string; name: string }
+/** publicCode = public facility ID <TYPE>-<CC>-<CODE> (e.g. PHA-CM-1HSMN4), shown next to the name; null on older servers. */
+export interface FacilityName { facilityId: string; name: string; publicCode?: string | null }
 
 export function shellApi(c: ApiClient) {
   return {
