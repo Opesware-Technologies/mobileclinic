@@ -238,7 +238,7 @@ describe('Multi-page Public Website Router', () => {
     // Header navigation includes Home first in priority order; About lives cleanly in the footer
     const headerNav = screen.getByRole('navigation', { name: /Primary navigation/i });
     const headerLinks = Array.from(headerNav.querySelectorAll('a')).map((a) => a.textContent?.trim());
-    expect(headerLinks).toEqual(['Home', 'Features', 'Cloud Pricing', 'On-Premise', 'Custom Build']);
+    expect(headerLinks).toEqual(['Home', 'Features', 'Cloud Pricing', 'On-Premise', 'Custom Build', 'News']);
     expect(within(headerNav).queryByTestId('public-nav-about')).not.toBeInTheDocument();
     const footer = screen.getByRole('contentinfo');
     expect(within(footer).getByTestId('public-nav-about')).toBeInTheDocument();
