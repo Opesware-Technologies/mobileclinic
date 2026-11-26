@@ -42,6 +42,41 @@ public class MobilePatientConfig {
                 .withEmergencyContacts(new JdbcEmergencyContactRepository(jdbc));
     }
 
+    /**
+     * OPES Health Network port. {@code opes.health-network.enabled} (default false), {@code .base-url}, {@code .client-id}; the client secret comes from the
+     * environment only (OPES_HEALTH_NETWORK_CLIENT_SECRET). The network contract is not published yet (docs/HEALTH_NETWORK.md), so even when enabled this
+     * stays the disabled adapter and logs a warning until the real adapter is written.
+     */
+    @Bean
+    @org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean(com.opeshealth.patient_access.application.network.HealthNetworkPort.class)
+    com.opeshealth.patient_access.application.network.HealthNetworkPort healthNetworkPort(@Value("${opes.health-network.enabled:false}") boolean enabled,
+                                                                                         @Value("${opes.health-network.base-url:}") String baseUrl) {
+        if (enabled) {
+            org.slf4j.LoggerFactory.getLogger(MobilePatientConfig.class).warn("opes.health-network.enabled is true but no OPES Health Network adapter is implemented yet "
+                    + "(contract pending, docs/HEALTH_NETWORK.md); network lookups answer network_not_configured. base-url set: {}", !baseUrl.isBlank());
+        }
+        return new com.opeshealth.patient_access.application.network.DisabledHealthNetworkAdapter();
+    }
+
+    /**
+     * NFC health ID tags (flag api.mobile_practitioner). {@code opes.nfc.tag-key} (env OPES_NFC_TAG_KEY, 32+ bytes; blank = feature answers 404 "not configured"),
+     * {@code opes.nfc.key-id} (default k1), {@code opes.nfc.retired-keys} (env OPES_NFC_RETIRED_KEYS, keyId:secret pairs still accepted on resolve),
+     * {@code opes.nfc.uri-base} (https base of the NDEF URI record), {@code opes.nfc.tag-ttl-days} (0 = no expiry), {@code opes.nfc.resolve-rate.per-minute} (default 30).
+     */
+    @Bean
+    com.opeshealth.patient_access.application.mobile.HealthIdTagService healthIdTagService(TenantScopedTransactions tx, JdbcTemplate jdbc, PatientRepository patients, PatientBannerService banners,
+            IdempotencyKeys idem, AuditRecorder audit, Clock clock, com.opeshealth.patient_access.application.network.HealthNetworkPort network,
+            @Value("${opes.nfc.enabled:false}") boolean enabled,
+            @Value("${opes.nfc.tag-key:}") String tagKey, @Value("${opes.nfc.key-id:k1}") String keyId, @Value("${opes.nfc.retired-keys:}") String retired,
+            @Value("${opes.nfc.uri-base:}") String uriBase, @Value("${opes.nfc.tag-ttl-days:0}") long ttlDays, @Value("${opes.nfc.resolve-rate.per-minute:30}") int perMinute) {
+        var codec = enabled ? com.opeshealth.patient_access.application.mobile.HealthIdTagCodec.of(keyId, tagKey, retired)
+                : com.opeshealth.patient_access.application.mobile.HealthIdTagCodec.unconfigured();
+        return new com.opeshealth.patient_access.application.mobile.HealthIdTagService(tx, patients, new JdbcHealthIdTagRepository(jdbc), banners, codec, idem, audit,
+                new OutboxPatientEvents(jdbc), clock)
+                .withNetwork(network).withUriBase(uriBase).withTtl(Duration.ofDays(Math.max(0, ttlDays)))
+                .withResolveLimiter(new RateLimiter("nfc_resolve", RateLimiter.Config.of(Math.max(1, perMinute), 60), clock));
+    }
+
     @Bean
     WristbandDischargeJob wristbandDischargeJob(TenantScopedTransactions tx, JdbcTemplate jdbc, ObjectProvider<OutboxReader> outbox, PatientBannerService service, TenantFeatureFlags flags, Clock clock,
                                                 @Value("${opes.jobs.batch-size:100}") int batch, @Value("${opes.mobile.wristband-discharge-lookback-seconds:300}") long lookback) {

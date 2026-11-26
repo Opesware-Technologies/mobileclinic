@@ -31,7 +31,7 @@ import { createControlPlaneApi, type CpTenant, type CpImpersonationGrant, type C
 /** Server tenant -> registry row. Fields the control plane does not report stay empty/zero and are listed in D191 (never estimated). */
 function fromCpTenant(t: CpTenant): TenantHospital {
   return {
-    id: t.tenantId, name: t.displayName, legalEntity: t.legalEntity ?? '', code: t.minsanteCode ?? '',
+    id: t.tenantId, name: t.displayName, legalEntity: t.legalEntity ?? '', code: t.minsanteCode ?? '', publicId: t.publicCode ?? undefined,
     category: (t.category ?? 'District Hospital') as TenantHospital['category'], region: t.region ?? '', district: t.district ?? '',
     address: t.address ?? '', directorName: '', directorEmail: '', directorPhone: '', bedCapacity: t.bedCapacity ?? 0,
     activeStaff: 0, monthlyPatients: 0, subscriptionPlan: (t.planId ?? '') as TenantHospital['subscriptionPlan'],
@@ -232,7 +232,7 @@ export const SaasPlatformAdmin: React.FC<SaasPlatformAdminProps> = ({
       cpProvisionWrite(input, (key) => cp.provisionTenant(input, key)).then((t) => {
         cpTenants.reload(); cpMetrics.reload();
         setIsOnboardingWizardOpen(false); setOnboardingStep(1);
-        triggerToast(`${t.displayName} added. Its features start switched off.`);
+        triggerToast(`${t.displayName} added${t.publicCode ? ` (ID ${t.publicCode})` : ''}. Its features start switched off.`);
         if (onDataMutated) onDataMutated();
       }, cpFail('Hospital not added'));
       return;
@@ -548,7 +548,7 @@ export const SaasPlatformAdmin: React.FC<SaasPlatformAdminProps> = ({
                 <tbody>
                   {recentTenants.map((t) => (
                     <tr key={t.id} className="h-11">
-                      <td><Two a={t.name} b={[t.code, t.createdAt ? String(t.createdAt).slice(0, 10) : ''].filter(Boolean).join(' · ')} /></td>
+                      <td><Two a={t.name} b={[t.publicId, t.code, t.createdAt ? String(t.createdAt).slice(0, 10) : ''].filter(Boolean).join(' · ')} /></td>
                       <td className="text-slate-700">{t.subscriptionPlan || '—'}</td>
                       <td><Badge tone={statusTone(t.subscriptionStatus)}>{statusLabel(t.subscriptionStatus)}</Badge>{trialLabel(t, language) && <div className="text-xs text-slate-600 mt-0.5">{trialLabel(t, language)}</div>}</td>
                       <td className="text-right tabular-nums whitespace-nowrap">{xaf(t.monthlyFeeXaf)}</td>
@@ -698,7 +698,7 @@ export const SaasPlatformAdmin: React.FC<SaasPlatformAdminProps> = ({
                 <tbody>
                   {pgSubs.pageItems.map((t) => (
                     <tr key={t.id} className="h-11">
-                      <td><Two a={t.name} b={t.code} /></td>
+                      <td><Two a={t.name} b={[t.publicId, t.code].filter(Boolean).join(' · ')} /></td>
                       <td className="text-slate-700">{t.subscriptionPlan || '—'}</td>
                       <td className="text-slate-700">{sentence(t.billingCycle)}</td>
                       <td className="text-right tabular-nums whitespace-nowrap">{xaf(t.monthlyFeeXaf)}</td>
@@ -749,7 +749,7 @@ export const SaasPlatformAdmin: React.FC<SaasPlatformAdminProps> = ({
                     <tr key={t.id} className="h-11">
                       <td>
                         <button type="button" onClick={() => setSelectedFacilityScope(t.id)} title={L('Show only this hospital', 'Afficher seulement cet hôpital')} className="font-medium text-slate-900 text-left hover:underline cursor-pointer">{t.name}</button>
-                        {t.code ? <div className="text-xs text-slate-500">{t.code}</div> : null}
+                        {t.code || t.publicId ? <div className="text-xs text-slate-500">{[t.publicId, t.code].filter(Boolean).join(' · ')}</div> : null}
                       </td>
                       <td>
                         <div className="flex items-center gap-3">

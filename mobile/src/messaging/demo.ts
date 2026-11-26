@@ -25,4 +25,7 @@ export const messagingDemoRoutes: [RegExp, () => unknown][] = [
   [/clinical-messaging\/messages\/[^/]+\/items\/\d+$/, () => ({ cleared: false, type: null, label: 'Clinical item', id: null, quotedVersion: null, currentVersion: null, changedSinceQuoted: null, title: null, content: null })],
   [/clinical-messaging\/directory$/, () => [{ actorId: 'rn1', displayName: 'Nurse Demo (synthetic)', title: 'Triage Nurse', department: 'Clinical OPD', staffNumber: 'DEMO-N1', facilityId: 'FAC-DEMO-1' }]],
   [/clinical-messaging\/on-call$/, () => []],
+  // built-in purpose list (tenant not configured); POST .../disclosures/resolution and /platform/my-telemetry use the generic demo 201
+  [/clinical-messaging\/disclosure-purposes$/, () => ({ version: 0, configured: false, purposes: ['consult', 'second_opinion', 'handover', 'referral', 'medication_query', 'result_review', 'other']
+    .map((code, position) => ({ code, label: code, requiresText: code === 'other', active: true, position })) })],
 ];
