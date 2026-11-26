@@ -112,7 +112,7 @@ export const PublicShell: React.FC<PublicShellProps> = ({
     <div className="min-h-screen bg-white text-slate-900 flex flex-col">
       {/* Clean Single-Row Sticky Clinical Header */}
       <header className="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-slate-200/90">
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-8">
+        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 h-[4.5rem] sm:h-20 flex items-center justify-between gap-8">
           {/* Zone 1: Brand Logo */}
           <a
             href={ROUTE_TO_PATH.landing}
@@ -124,7 +124,7 @@ export const PublicShell: React.FC<PublicShellProps> = ({
               src={BRAND_LOGO_HORIZONTAL}
               alt={`${BRAND_NAME} Integrated Healthcare Information System`}
               referrerPolicy="no-referrer"
-              className="h-8 sm:h-9 w-auto object-contain"
+              className="h-12 sm:h-14 w-auto object-contain"
             />
             <span className="sr-only">{BRAND_NAME}</span>
           </a>
@@ -315,14 +315,14 @@ export const PublicShell: React.FC<PublicShellProps> = ({
                   src={BRAND_SEAL}
                   alt={`${BRAND_NAME} Official Institutional Seal`}
                   referrerPolicy="no-referrer"
-                  className="w-12 h-12 object-contain shrink-0"
+                  className="w-16 h-16 object-contain shrink-0"
                 />
-                <span className="h-8 w-px bg-slate-200 shrink-0" aria-hidden="true" />
+                <span className="h-12 w-px bg-slate-200 shrink-0" aria-hidden="true" />
                 <img
                   src={BRAND_LOGO_HORIZONTAL}
                   alt={`${BRAND_NAME} IHIS`}
                   referrerPolicy="no-referrer"
-                  className="h-8 w-auto object-contain"
+                  className="h-12 w-auto object-contain"
                 />
               </div>
               <p className="text-sm text-slate-600 leading-relaxed max-w-sm">

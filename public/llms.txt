@@ -1,0 +1,35 @@
+# Medicabria IHIS
+
+> Medicabria IHIS (Integrated Health Information System) is a secure, bilingual (English/French) platform by Opes Health Systems that runs the clinical, operational and financial work of hospitals, health centres, clinics, laboratories, imaging centres and pharmacies in Africa. It is available as managed cloud SaaS, as an on-premise perpetual licence, or as a custom build with full source code and IP transfer.
+
+Key facts:
+- Publisher: Opes Health Systems. Website: https://medicabria.com
+- Facility types: district and referral hospitals; clinics and polyclinics; health centres (CSI/CMA); laboratories; imaging centres; pharmacies and dispensaries. Multi-site networks and national or regional health programmes through custom editions.
+- 14 role workspaces: triage and emergency nurse, clinician, ward nurse, theatre team, pharmacist, laboratory scientist, radiographer, cold-chain officer, front desk and cashier, OHADA accountant, HR and payroll officer, facility administrator, research officer (de-identified data), integration partner.
+- Clinical: registration with unique facility codes, ESI 1–5 triage and emergency department board, NEWS2 early warning, signed consultation notes, laboratory and imaging orders and results with critical-result escalation, pharmacy with second-person prescription verification and first-expiry-first-out dispensing, wards and eMAR, discharge summaries, operating theatre with WHO Surgical Safety Checklist, appointments, follow-up, referrals, telehealth, emergency codes, maternal and immunisation programmes, NFC patient health ID cards.
+- Operations and finance: tariff-based billing, cashier, insurance and co-payment, OHADA general ledger, HR and payroll (CNPS, DIPE), procurement and biomedical equipment, cold-chain temperature monitoring, master catalogue of tests, examinations and medicines, revenue analytics. Pricing in FCFA.
+- Interoperability: HL7 FHIR R4, versioned REST API with OpenAPI specification, TypeScript SDK, scoped API keys, webhooks, de-identified research exports, Excel/CSV import. DHIS2, laboratory analyser (HL7/ASTM), PACS/DICOM, mobile money and insurer integrations in multi-site and custom editions.
+- Security: database-level isolation between organisations (row-level security), least-privilege role-based access, maker-checker rules, controlled emergency access, OpenID Connect sign-in with two-step verification, full audit trail, TLS, AES-256 encrypted backups with point-in-time recovery.
+- Mobile and offline: clinician and nurse apps (iOS, Android); the web app tolerates unreliable connectivity; on-premise installs need no internet for daily care.
+- Adoption: cloud SaaS with a 90-day free trial and unlimited staff accounts (plans for health centres, pharmacies, laboratories, imaging centres, clinics and hospitals; current prices at /pricing); on-premise perpetual licence on certified HPE ProLiant Gen11 servers (Tier 1 clinics 15–60 beds, Tier 2 hospitals 60–300+ beds); custom build with source code and IP transfer (single hospital from 30 000 000 FCFA, multi-site network from 55 000 000 FCFA, national programmes by proposal).
+
+## Main pages
+- [Home](https://medicabria.com/): overview of the platform and workspaces by care setting
+- [Features](https://medicabria.com/features): capabilities by role and module
+- [Pricing](https://medicabria.com/pricing): cloud SaaS plans in FCFA, trial, comparison with on-premise and custom ownership
+- [On-premise licence](https://medicabria.com/on-premise): perpetual licence, certified server specifications, facility equipment checklist, implementation and training
+- [Custom build and IP transfer](https://medicabria.com/custom-enterprise): owned platform editions, delivery phases, source code handover
+
+## White papers and news
+- [Medicabria IHIS White Paper](https://medicabria.com/news/medicabria-launch): full description of who the platform is for, every capability, interoperability, security, deployment and licensing models, implementation
+- [News](https://medicabria.com/news): announcements
+
+## Company and contact
+- [About](https://medicabria.com/about): Opes Health Systems
+- [Help centre](https://medicabria.com/help)
+- [Contact](https://medicabria.com/contact): sales, on-premise proposals and custom-build scoping
+- [Start a 90-day trial](https://medicabria.com/signup)
+
+## Legal
+- [Terms](https://medicabria.com/terms)
+- [Privacy](https://medicabria.com/privacy)
