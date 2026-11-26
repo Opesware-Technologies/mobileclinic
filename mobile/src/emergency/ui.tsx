@@ -9,15 +9,16 @@ import { useEffect, useState } from 'react';
 import { Animated, View } from 'react-native';
 import { useApp } from '../AppProvider';
 import type { EmergencyBroadcast } from '../api/endpoints';
+import { useFacilityNames } from '../shell/hooks';
 import { canOpen } from '../auth/roles';
 import { Button, T } from '../ui/components';
 import { formatTime } from '../ui/format';
 import { useReduceMotion } from '../ui/motion';
 import { colors, radius, space } from '../ui/theme';
-import { codeLabel, codeResponse, isFeatureOff, sortBroadcasts } from './logic';
+import { activeBroadcastsQuery, broadcastFacilityName, codeLabel, codeResponse, EM_ACTIVE_KEY, isFeatureOff, sortBroadcasts } from './logic';
 import { useEm } from './strings';
 
-export const EM_ACTIVE_KEY = 'emergencyActive';
+export { broadcastFacilityName, EM_ACTIVE_KEY };
 
 function Pulse({ children }: { children: React.ReactNode }) {
   const reduce = useReduceMotion();
@@ -67,12 +68,9 @@ export function BroadcastCard({ b, facilityName, onAck, acking, showResponse }: 
 
 /** Active broadcasts for the caller (hidden when the feature is off: 404). */
 export function useActiveBroadcasts() {
-  const { ep, user, facilityId } = useApp();
+  const { ep, user } = useApp();
   const roles = user?.roles ?? [];
-  const q = useQuery({
-    queryKey: [EM_ACTIVE_KEY, facilityId], queryFn: () => ep.emergencyActive(facilityId && facilityId !== '*' ? facilityId : undefined),
-    enabled: canOpen(roles, 'emergencyCodes'), retry: false, refetchInterval: 30_000,
-  });
+  const q = useQuery({ ...activeBroadcastsQuery(ep), enabled: canOpen(roles, 'emergencyCodes'), retry: false, refetchInterval: 30_000 });
   const off = !canOpen(roles, 'emergencyCodes') || isFeatureOff(q.error);
   return { q, off, items: sortBroadcasts(q.data?.items) };
 }
@@ -90,11 +88,12 @@ export function useAckBroadcast() {
 export function ActiveEmergencies() {
   const { off, items } = useActiveBroadcasts();
   const ack = useAckBroadcast();
+  const names = useFacilityNames();
   const { e } = useEm();
   if (off || !items.length) return null;
   return (
     <View style={{ gap: space.s }} testID="active-emergencies">
-      {items.map((b) => <BroadcastCard key={b.id} b={b} acking={ack.isPending && ack.variables === b.id} onAck={() => ack.mutate(b.id)} />)}
+      {items.map((b) => <BroadcastCard key={b.id} b={b} facilityName={broadcastFacilityName(b, names.data)} acking={ack.isPending && ack.variables === b.id} onAck={() => ack.mutate(b.id)} />)}
       <Button compact kind="secondary" title={e('open')} onPress={() => router.push('/(staff)/emergency' as never)} />
     </View>
   );

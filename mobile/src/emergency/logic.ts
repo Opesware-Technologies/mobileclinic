@@ -2,6 +2,7 @@
 import { ApiProblem } from '../api/problem';
 import type { EmergencyBroadcast, EmergencyCode } from '../api/endpoints';
 import type { Lang } from '../i18n';
+import { facilityLabel, type FacilityName } from '../shell/api';
 
 /** The module flag (api.hospital_operations) is off, or the server predates emergency codes: the feature is hidden, never an error. */
 export const isFeatureOff = (e: unknown) => e instanceof ApiProblem && (e.status === 404 || e.status === 501);
@@ -32,3 +33,19 @@ export function sortBroadcasts(items: readonly EmergencyBroadcast[] | undefined)
   return [...(items ?? [])].filter((b) => b.status === 'active')
     .sort((a, b) => Number(a.acknowledgedByMe) - Number(b.acknowledgedByMe) || b.raisedAt.localeCompare(a.raisedAt));
 }
+
+export const EM_ACTIVE_KEY = 'emergencyActive';
+
+/**
+ * Active broadcasts across ALL the caller's authorised facilities: never filtered by the selected facility, so an emergency at
+ * facility B is shown (with its facility name) while facility A is selected, e.g. when opened from B's push.
+ */
+export function activeBroadcastsQuery(ep: { emergencyActive: (facilityId?: string) => Promise<{ items: EmergencyBroadcast[] }> }) {
+  return { queryKey: [EM_ACTIVE_KEY], queryFn: () => ep.emergencyActive(undefined) };
+}
+
+/** Facility name shown on each card (resolved per broadcast, whatever facility is selected). */
+export function broadcastFacilityName(b: Pick<EmergencyBroadcast, 'facilityId'>, names: FacilityName[] | undefined): string {
+  return facilityLabel(b.facilityId, names, '');
+}
+

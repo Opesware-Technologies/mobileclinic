@@ -5,8 +5,7 @@ import { useApp } from '../../../src/AppProvider';
 import { canOpen } from '../../../src/auth/roles';
 import { isFeatureOff, raisableCodes } from '../../../src/emergency/logic';
 import { useEm } from '../../../src/emergency/strings';
-import { BroadcastCard, useAckBroadcast, useActiveBroadcasts } from '../../../src/emergency/ui';
-import { facilityLabel } from '../../../src/shell/api';
+import { BroadcastCard, broadcastFacilityName, useAckBroadcast, useActiveBroadcasts } from '../../../src/emergency/ui';
 import { useFacilityNames } from '../../../src/shell/hooks';
 import { Button, Empty, NotAvailable, ProblemView, Screen, Skeleton } from '../../../src/ui/components';
 import { space } from '../../../src/ui/theme';
@@ -31,7 +30,7 @@ export default function EmergencyCodes() {
           : items.length ? (
             <View style={{ gap: space.m }}>
               {items.map((b) => (
-                <BroadcastCard key={b.id} b={b} showResponse facilityName={facilityLabel(b.facilityId, names.data, '')}
+                <BroadcastCard key={b.id} b={b} showResponse facilityName={broadcastFacilityName(b, names.data)}
                   acking={ack.isPending && ack.variables === b.id} onAck={() => ack.mutate(b.id)} />
               ))}
             </View>
