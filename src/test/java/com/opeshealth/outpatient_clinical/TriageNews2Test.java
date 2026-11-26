@@ -192,4 +192,29 @@ class TriageNews2Test {
         assertThatThrownBy(() -> new News2Observations("A", true, null, null, "SCALE_3", "NOT_PREGNANT")).isInstanceOf(ClinicalValidationException.class);
         assertThatThrownBy(() -> record(ctx(T, "cashier"), "p", RED_RR, OBS)).isInstanceOf(OutpatientException.class);   // role first
     }
+
+    /** Nurse audit (X1): the triage nurse reads the waiting queue and the vitals history and scores NEWS2, but the clinical POST /preconsults stays clinician-only (nurses save through /nursing/preconsults). */
+    @Test
+    void aTriageNurseReadsTheQueueAndHistoryAndScoresNews2ButNotTheClinicalSave() {
+        GATES_ON.add(T);
+        var nurse = ctx(T, "triage_nurse");
+        String pid = patient(T, 52);
+        var saved = record(nurse, pid, RED_RR, OBS);                                                            // the nursing route (NURSING_ROLES)
+        assertThat(triage.queue(nurse, null, null, 200).items()).extracting(e -> e.preconsult().id()).contains(saved.preconsult().id());
+        assertThat(triage.vitalsHistory(nurse, pid, null, 50).items()).extracting(h -> h.news2().score()).containsExactly(3);
+        // the clinical save (POST /preconsults) is refused before anything is written
+        assertThatThrownBy(() -> triage.record(nurse, new TriageService.TriageInput(pid, "Synthetic reason", List.of(), null, 1, Preconsult.DurationUnit.fromDb("days"), false, null, 2, RED_RR, OBS), UUID.randomUUID().toString()))
+                .isInstanceOfSatisfying(OutpatientException.class, e -> assertThat(e.kind()).isEqualTo(OutpatientException.Kind.FORBIDDEN));
+        assertThat(triage.vitalsHistory(nurse, pid, null, 50).items()).hasSize(1);
+        // NEWS2 evaluation and the escalation levels (read); configuring them stays admin
+        var eval = news2.evaluate(nurse, new News2Service.Input(52, 25.0, 98.0, "SCALE_1", false, 120.0, 70.0, 36.8, "A", "NOT_PREGNANT"));
+        assertThat(eval.detail().score()).isEqualTo(3);
+        assertThat(news2.levels(nurse)).isNotNull();
+        assertThatThrownBy(() -> news2.putLevel(nurse, "HIGH", "Ward doctor", "Now (synthetic)", "SIGNED synthetic", false, 0)).isInstanceOf(RuntimeException.class);
+        // encounters, follow-ups and the decision-support alerts (TriageService.READ_ROLES) are unchanged
+        assertThat(TriageService.READ_ROLES).doesNotContain("triage_nurse");
+        assertThat(TriageService.QUEUE_READ_ROLES).containsAll(TriageService.READ_ROLES).contains("triage_nurse");
+        assertThat(TriageService.CLINICAL_WRITE_ROLES).containsExactly("clinician");
+        assertThatThrownBy(() -> triage.queue(ctx(T, "cashier"), null, null, 10)).isInstanceOf(OutpatientException.class);
+    }
 }
