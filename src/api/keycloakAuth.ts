@@ -49,6 +49,8 @@ const K_VERIFIER = 'opes.kc.verifier';
 const K_STATE = 'opes.kc.state';
 const K_NONCE = 'opes.kc.nonce';
 const K_FLAG = 'opes.kc.signedin';
+/** Set by logout(): the next interactive sign-in must show the credential screen, even if the Keycloak SSO cookie survived. */
+const K_LOGGED_OUT = 'opes.kc.loggedout';
 
 export function keycloakConfigFromEnv(origin = typeof window !== 'undefined' ? window.location.origin : ''): KeycloakConfig | null {
   let env: Record<string, string | undefined> = {};
@@ -153,6 +155,7 @@ export function createKeycloakClient(cfg: KeycloakConfig, deps: KeycloakDeps = {
       state, nonce, code_challenge: challenge, code_challenge_method: 'S256',
     });
     if (silent) q.set('prompt', 'none');
+    else if (safe.get(K_LOGGED_OUT) === '1') { q.set('prompt', 'login'); q.set('max_age', '0'); safe.del(K_LOGGED_OUT); }
     redirect(`${d.authorization_endpoint}?${q.toString()}`);
   }
 
@@ -162,7 +165,7 @@ export function createKeycloakClient(cfg: KeycloakConfig, deps: KeycloakDeps = {
   /** After a reload: SSO round trip without UI. Only when this tab was signed in before. */
   async function restore(): Promise<boolean> {
     if (tokens) return true;
-    if (safe.get(K_FLAG) !== '1') return false;
+    if (safe.get(K_FLAG) !== '1' || safe.get(K_LOGGED_OUT) === '1') return false;
     await startAuth(true);
     return false;
   }
@@ -224,6 +227,7 @@ export function createKeycloakClient(cfg: KeycloakConfig, deps: KeycloakDeps = {
   async function logout(): Promise<void> {
     const idHint = tokens?.id ?? null;
     drop(false);
+    safe.set(K_LOGGED_OUT, '1');
     try {
       const d = await disco();
       if (!d.end_session_endpoint) return;
