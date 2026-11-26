@@ -43,18 +43,14 @@ const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
   const [currentUser, setCurrentUser] = useState<UserAccount | null>(() => {
-    // Check if rememberMe session was active
-    const remembered = offlineDb.getRememberMeUser();
-    if (remembered?.email) {
-      return offlineDb.getCurrentUser();
-    }
-    // Check if there is an active session
+    // With Keycloak sign-in (the live site) the Keycloak session is the ONLY source of the signed-in user: a browser-stored
+    // session is never restored, so a logout can never be undone by a reload.
+    if (getApiAuthMode() === 'keycloak') return null;
+    // Sandbox / offline: restore only a session that was actually stored (never a fallback sample user).
     try {
       const stored = localStorage.getItem('mobileemr_auth_session');
-      if (stored) {
-        return JSON.parse(stored);
-      }
-    } catch (e) {
+      if (stored) return JSON.parse(stored) as UserAccount;
+    } catch {
       // ignore
     }
     return null;
