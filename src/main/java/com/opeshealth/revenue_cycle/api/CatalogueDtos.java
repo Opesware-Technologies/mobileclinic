@@ -13,10 +13,15 @@ public final class CatalogueDtos {
     public record CatalogueImportRequest(List<CatalogueImportRow> items, String csv, Boolean dryRun) {}
     public record CatalogueImportReject(int row, String reason) {}
     public record CatalogueImportView(int created, int updated, int unchanged, boolean dryRun, int rejected, List<CatalogueImportReject> rejects, boolean rejectsTruncated) {}
-    public record CatalogueItemView(String id, String kind, String code, String name, String tariffCode, boolean active, String createdAt, String updatedAt, long version) {}
+    /** masterItemId / masterStatus (linked | unmatched | pending_review) / masterName: the item's link to the platform master catalogue (anti-duplicate). */
+    public record CatalogueItemView(String id, String kind, String code, String name, String tariffCode, boolean active, String createdAt, String updatedAt, long version,
+                                    String masterItemId, String masterStatus, String masterName) {}
     public record CatalogueItemPage(List<CatalogueItemView> items, String nextCursor) {}
 
-    static CatalogueItemView view(Item i) {
-        return new CatalogueItemView(i.id(), i.kind().db(), i.code(), i.name(), i.tariffCode(), i.active(), i.createdAt().toString(), i.updatedAt().toString(), i.version());
+    static CatalogueItemView view(Item i) { return view(i, null); }
+
+    static CatalogueItemView view(Item i, com.opeshealth.master_catalogue.application.MasterCatalogueRepository.Link l) {
+        return new CatalogueItemView(i.id(), i.kind().db(), i.code(), i.name(), i.tariffCode(), i.active(), i.createdAt().toString(), i.updatedAt().toString(), i.version(),
+                l == null ? null : l.masterItemId(), l == null ? "unmatched" : l.masterStatus(), l == null ? null : l.masterName());
     }
 }

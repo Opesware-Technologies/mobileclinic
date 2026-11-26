@@ -49,6 +49,12 @@ public class RevenueConfig {
         return new com.opeshealth.revenue_cycle.application.FinanceReportsService(tx, new JdbcFinanceReportsRepository(jdbc));
     }
 
+    /** Anti-duplicate platform master catalogue + the tenant links / onboarding reconciliation. */
+    @Bean
+    com.opeshealth.master_catalogue.application.MasterCatalogueService masterCatalogueService(TenantScopedTransactions tx, JdbcTemplate jdbc, com.opeshealth.revenue_cycle.application.CatalogueRepository catalogue, Clock clock) {
+        return new com.opeshealth.master_catalogue.application.MasterCatalogueService(tx, new com.opeshealth.master_catalogue.infrastructure.JdbcMasterCatalogueRepository(jdbc), catalogue, clock).withAudit(auditRecorder);
+    }
+
     @Bean RevenueRepository revenueRepository(JdbcTemplate jdbc) { return new JdbcRevenueRepository(jdbc); }
     @Bean RevenueEvents revenueEvents(JdbcTemplate jdbc) { return new OutboxRevenueEvents(jdbc); }
     @Bean(name = "revenuePatientDirectory") PatientDirectory revenuePatientDirectory(PatientService patients) { return new PatientAccessPatientDirectory(patients); }
