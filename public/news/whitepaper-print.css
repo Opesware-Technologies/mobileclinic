@@ -2,6 +2,8 @@
 .print-watermark, .print-running { display: none; }
 .contact-card { background: #F4F7FB; border: 1px solid #E2E8F0; border-left: 4px solid #008A6E; border-radius: 12px; padding: 16px 20px; margin: 22px 0; }
 .contact-card h3 { margin-top: 0; }
+.cover-contact { margin: 18px 0 0; color: #E2F0F6; font-size: 1rem; }
+.cover-contact a { color: #fff; font-weight: 600; }
 
 @media print {
   @page {
@@ -22,7 +24,7 @@
 
   /* Watermark: the Medicabria seal, faint, centred on every printed page (fixed elements repeat per page) */
   .print-watermark { display: block !important; position: fixed; inset: 0; z-index: 0; pointer-events: none; }
-  .print-watermark img { position: absolute; top: 50%; left: 50%; width: 120mm; height: 120mm; transform: translate(-50%, -50%); opacity: .07; }
+  .print-watermark img { position: absolute; top: 50%; left: 50%; width: 120mm; height: 120mm; transform: translate(-50%, -50%); opacity: .06; }
 
   .cover, .wp-body, .site-foot { position: relative; z-index: 1; }
 
@@ -35,6 +37,8 @@
   .cover .kicker { color: #008A6E !important; font-size: 10pt; }
   .cover h1 { color: #0B2545 !important; font-size: 25pt; line-height: 1.2; margin: 4mm 0 6mm; }
   .cover .dek { color: #1E293B !important; font-size: 12pt; line-height: 1.6; }
+  .cover-contact { color: #0B2545 !important; font-size: 11pt; border: 1pt solid #CBD5E1; border-left: 3pt solid #008A6E; padding: 3mm 4mm; margin-top: 10mm; }
+  .cover-contact a { color: #10345F !important; }
   .docmeta { margin-top: auto; padding-top: 14mm; grid-template-columns: repeat(2, 1fr); }
   .docmeta div { border-left: 2pt solid #008A6E; }
   .docmeta dt { color: #475569 !important; }
