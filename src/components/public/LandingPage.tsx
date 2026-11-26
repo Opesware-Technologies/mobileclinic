@@ -33,8 +33,8 @@ import type { PublicRoute } from './PublicShell';
 import { facilityPlans, fcfa, startingPriceXaf, TRIAL_DAYS } from '../../platform/pricing';
 import { facilityTypeLabel } from '../../platform/facilityTypes';
 import { BRAND_EMBLEM_WHITE, BRAND_LOGO_HORIZONTAL, BRAND_NAME, BRAND_SEAL } from '../../brand';
-import heroHospitalImg from '../../assets/images/hero_doctor_medicabria_dashboard_1795647120434.jpg';
-import mobileAppImg from '../../assets/images/mobile_rounds_african_doctor_1795647132932.jpg';
+import heroHospitalImg from '../../assets/images/hero_doctor_medicabria_dashboard_1795647120434.webp';
+import mobileAppImg from '../../assets/images/mobile_rounds_african_doctor_1795647132932.webp';
 
 interface LandingPageProps {
   language: Language;

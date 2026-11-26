@@ -28,7 +28,7 @@ import type { PublicRoute } from './PublicShell';
 import { FormField, controlCls, Button } from '../ui/index';
 import { submitContactInquiry } from '../../platform/signup';
 import { BRAND_EMBLEM_WHITE, BRAND_NAME, BRAND_SEAL } from '../../brand';
-import enterpriseTeamImg from '../../assets/images/custom_enterprise_medicabria_boardroom_1795647126786.jpg';
+import enterpriseTeamImg from '../../assets/images/custom_enterprise_medicabria_boardroom_1795647126786.webp';
 
 interface CustomEnterprisePageProps {
   language: Language;

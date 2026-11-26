@@ -31,8 +31,8 @@ import type { PublicRoute } from './PublicShell';
 import { FormField, controlCls, Button } from '../ui/index';
 import { submitContactInquiry } from '../../platform/signup';
 import { BRAND_EMBLEM_WHITE, BRAND_NAME, BRAND_SEAL } from '../../brand';
-import serverRoomImg from '../../assets/images/onpremise_african_server_room_1795647132573.jpg';
-import mobileAppImg from '../../assets/images/mobile_rounds_african_doctor_1795647132932.jpg';
+import serverRoomImg from '../../assets/images/onpremise_african_server_room_1795647132573.webp';
+import mobileAppImg from '../../assets/images/mobile_rounds_african_doctor_1795647132932.webp';
 
 interface OnPremisePageProps {
   language: Language;

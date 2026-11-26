@@ -22,7 +22,7 @@ import {
 import type { Language } from '../../types/index';
 import type { PublicRoute } from './PublicShell';
 import { BRAND_EMBLEM_WHITE, BRAND_NAME, BRAND_SEAL } from '../../brand';
-import aboutTeamImg from '../../assets/images/about_african_medical_leadership_1795647129067.jpg';
+import aboutTeamImg from '../../assets/images/about_african_medical_leadership_1795647129067.webp';
 
 interface AboutPageProps {
   language: Language;

@@ -26,7 +26,7 @@ import type { PublicRoute } from './PublicShell';
 import { FormField, controlCls, Button } from '../ui/index';
 import { submitContactInquiry } from '../../platform/signup';
 import { BRAND_NAME, BRAND_SEAL } from '../../brand';
-import contactTeamImg from '../../assets/images/contact_african_deployment_team_1795647131388.jpg';
+import contactTeamImg from '../../assets/images/contact_african_deployment_team_1795647131388.webp';
 
 interface ContactPageProps {
   language: Language;

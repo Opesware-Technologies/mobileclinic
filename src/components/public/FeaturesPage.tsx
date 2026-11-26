@@ -28,7 +28,7 @@ import {
 import type { Language } from '../../types/index';
 import type { PublicRoute } from './PublicShell';
 import { BRAND_EMBLEM_WHITE } from '../../brand';
-import featuresHeroImg from '../../assets/images/features_command_medicabria_screens_1795647124315.jpg';
+import featuresHeroImg from '../../assets/images/features_command_medicabria_screens_1795647124315.webp';
 
 type FeatureCategory = 'all' | 'clinical' | 'pharmacy_diag' | 'finance_hr' | 'platform';
 
