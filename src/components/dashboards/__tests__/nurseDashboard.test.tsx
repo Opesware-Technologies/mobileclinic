@@ -95,7 +95,7 @@ describe('NurseDashboard', () => {
   });
 
   it('eMAR: due/overdue doses show patient NAMES and the drug; offline says it needs the eMAR module', async () => {
-    installApi(['emar', 'outpatient_clinical', 'workforce', 'inpatient_acute', 'patient_access']);
+    installApi(['emar', 'outpatient_clinical', 'workforce', 'inpatient_acute', 'patient_access', 'mobile_practitioner']);
     render(<NurseDashboard language="en" onNavigate={() => {}} />);
     const meds = await screen.findByTestId('w-meds');
     expect(await within(meds).findByText('Dose Patient')).toBeInTheDocument();
@@ -119,15 +119,15 @@ describe('NurseDashboard', () => {
   });
 
   it('handovers switched off on the server (404): an explanation, not an error', async () => {
-    installApi(['outpatient_clinical'], { '/api/v1/outpatient-clinical/handovers': () => ({ status: 404, body: { status: 404, title: 'Not Found' } }) });
+    installApi(['outpatient_clinical', 'mobile_practitioner'], { '/api/v1/outpatient-clinical/handovers': () => ({ status: 404, body: { status: 404, title: 'Not Found' } }) });
     render(<NurseDashboard language="en" />);
     const w = await screen.findByTestId('w-handover');
     expect(await within(w).findByText('Shift handover is not switched on for this facility.')).toBeInTheDocument();
     expect(within(w).queryByRole('alert')).toBeNull();
   });
 
-  it('quick actions: no arbitrary patient, no clinical intake; medication rounds and handover only with their module', async () => {
-    installApi(['emar', 'outpatient_clinical']);
+  it('quick actions: no arbitrary patient, no clinical intake; medication rounds and handover only with their module (handover follows api.mobile_practitioner, as on the server)', async () => {
+    installApi(['emar', 'mobile_practitioner']);
     render(<NurseDashboard language="en" onNavigate={() => {}} onQuickView={() => {}} />);
     await waitFor(() => expect(screen.getByRole('button', { name: 'Medication rounds' })).toBeInTheDocument());
     expect(screen.getByRole('button', { name: 'Shift handover' })).toBeInTheDocument();

@@ -20,7 +20,7 @@ import {
 import { TrendingUp } from 'lucide-react';
 import type { AppRole } from '../types/index.ts';
 
-export type ModuleFlag = 'hospital_operations' | 'revenue_cycle' | 'outpatient_clinical' | 'orders_medication' | 'emar' | 'workforce';
+export type ModuleFlag = 'hospital_operations' | 'revenue_cycle' | 'outpatient_clinical' | 'orders_medication' | 'emar' | 'workforce' | 'mobile_practitioner';
 
 export interface TabDef {
   id: string;
@@ -69,7 +69,7 @@ export const TABS: TabDef[] = [
   { id: 'ed-board', en: 'ED tracking board', fr: 'Tableau de suivi des urgences', icon: Siren, roles: ['admin', 'clinician', 'triage_nurse'], endpoints: ['outpatient-clinical/emergency/visits', 'outpatient-clinical/patient-queue'] },
   // Nursing: medication rounds (eMAR), shift handover (SBAR) and the staff member's own rota.
   { id: 'emar', en: 'Medication rounds', fr: 'Tournée des médicaments', icon: Syringe, short: { en: 'Meds', fr: 'Médicaments' }, roles: ['admin', 'clinician', 'triage_nurse'], endpoints: ['orders-medication/emar/administrations'], flag: 'emar' },
-  { id: 'handover', en: 'Shift handover', fr: 'Relève de service', icon: ArrowRightLeft, roles: ['clinician', 'triage_nurse'], endpoints: ['outpatient-clinical/handovers'], flag: 'outpatient_clinical' },
+  { id: 'handover', en: 'Shift handover', fr: 'Relève de service', icon: ArrowRightLeft, roles: ['clinician', 'triage_nurse'], endpoints: ['outpatient-clinical/handovers'], flag: 'mobile_practitioner' },
   { id: 'my-shifts', en: 'My shifts and leave', fr: 'Mes gardes et congés', icon: CalendarDays, roles: ['admin', 'clinician', 'triage_nurse', 'pharmacist', 'cashier', 'lab_technician', 'radiographer', 'hr_payroll'], endpoints: ['workforce/my-shifts'], flag: 'workforce' },
   { id: 'operating-theatre', en: 'Operating theatre', fr: 'Bloc opératoire', icon: Scissors, roles: ['admin', 'clinician'], endpoints: ['inpatient-acute/theatre'] },
   { id: 'clinics', en: 'Specialised programmes', fr: 'Programmes spécialisés', icon: HeartHandshake, roles: STAFF, endpoints: ['specialties/maternity'] },

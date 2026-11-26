@@ -137,7 +137,8 @@ const queueSpec = (wantTriaged: boolean): WidgetSpec =>
         const xs = p.items.filter((e) => (e.latestVitals != null) === wantTriaged);
         return {
           ...listCount(xs, (e) => ({
-            id: e.preconsult.id,
+            // The quick view opens a patient: use the patient id, not the preconsult id.
+            id: e.preconsult.patientId || e.preconsult.id,
             label: e.preconsult.patientName,
             detail: e.preconsult.clinicNumber,
             quickViewKind: 'patient',
@@ -416,7 +417,7 @@ export const medicationDosesSpec = (language?: string): WidgetSpec => ({
 
 /** Open SBAR handovers waiting for the incoming nurse (GET /outpatient-clinical/handovers?status=open). */
 export const handoverSpec = (language?: string): WidgetSpec => ({
-  module: 'outpatient_clinical',
+  module: 'mobile_practitioner',
   server: async (c) => {
     try {
       const pg = await c.call<{ items: Array<{ id: string; patientId: string; patientName: string; clinicNumber?: string | null; writtenBy: string; writtenAt: string }>; nextCursor?: string | null }>(
@@ -518,7 +519,7 @@ export const NurseDashboard: React.FC<DashboardProps> = (p) => {
   const L = p.language;
   const snap = useNurseSnapshot();
   const emarOn = useApiFlag('emar');
-  const opdOn = useApiFlag('outpatient_clinical');
+  const handoverOn = useApiFlag('mobile_practitioner');
   const queue = snap.queue;
   const pendingTriageCount = queue.filter((q) => !q.triaged).length;
   const triagedCount = queue.length - pendingTriageCount;
@@ -596,7 +597,7 @@ export const NurseDashboard: React.FC<DashboardProps> = (p) => {
           actions={[
             { id: 'qa-triage', label: tr(L, 'Record triage & vitals', 'Triage et constantes'), tab: 'triage', icon: HeartPulse, primary: true },
             ...(emarOn ? [{ id: 'qa-emar', label: tr(L, 'Medication rounds', 'Tournée des médicaments'), tab: 'emar', icon: Syringe }] : []),
-            ...(opdOn ? [{ id: 'qa-handover', label: tr(L, 'Shift handover', 'Relève de service'), tab: 'handover', icon: ArrowRightLeft }] : []),
+            ...(handoverOn ? [{ id: 'qa-handover', label: tr(L, 'Shift handover', 'Relève de service'), tab: 'handover', icon: ArrowRightLeft }] : []),
             { id: 'qa-ipd', label: tr(L, 'Wards & beds', 'Services et lits'), tab: 'ipd', icon: BedDouble },
           ]}
         />

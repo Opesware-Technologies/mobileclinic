@@ -75,6 +75,9 @@ import { SyncReviewQueue } from './components/SyncReviewQueue.tsx';
 import { FacilitySelector } from './components/FacilitySelector.tsx';
 import { MoneyControlsPanel } from './components/MoneyControlsPanel.tsx';
 import { SchedulingDeskPanel } from './components/SchedulingDeskPanel.tsx';
+import { ShiftHandover } from './components/ShiftHandover.tsx';
+import { MedicationRounds } from './components/MedicationRounds.tsx';
+import { MyShifts } from './components/MyShifts.tsx';
 import { OrderingDeskPanel } from './components/OrderingDeskPanel.tsx';
 import { RulePoliciesPanel } from './components/RulePoliciesPanel.tsx';
 import { PayrollRunPanel } from './components/finance/PayrollRunPanel';
@@ -146,6 +149,10 @@ export default function App() {
   const [isEmergencyModalOpen, setIsEmergencyModalOpen] = useState<boolean>(false);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState<boolean>(false);
   const [quickViewItem, setQuickViewItem] = useState<QuickViewPayload | null>(null);
+  // Patient preselected on the triage screen when a nurse starts triage from the triage desk.
+  const [triagePatientId, setTriagePatientId] = useState<string | undefined>(undefined);
+  // Patient whose medication record opens when a nurse clicks "Medication record" on a bed.
+  const [marPatientId, setMarPatientId] = useState<string | undefined>(undefined);
   const [rbacToast, setRbacToast] = useState<string | null>(null);
   const lastNonConsultTab = useRef<string>(home);
 
@@ -415,8 +422,9 @@ export default function App() {
             {currentTab === 'triage' && (
               <RoleGuard roles={roles} currentTab={currentTab} requiredTab="triage" onRedirect={handleRoleGuardRedirect} language={language === 'fr' ? 'fr' : 'en'}>
                 <TriageStation
-                  key={`triage-${dataVersion}-${language}`}
+                  key={`triage-${language}`}
                   language={language}
+                  initialPatientId={triagePatientId}
                   onSelectPatientForConsult={handleSelectPatientForConsult}
                   onDataMutated={handleDataMutated}
                 />
@@ -425,7 +433,7 @@ export default function App() {
 
             {currentTab === 'ed-board' && (
               <RoleGuard roles={roles} currentTab={currentTab} requiredTab="ed-board" onRedirect={handleRoleGuardRedirect} language={language === 'fr' ? 'fr' : 'en'}>
-                <EmergencyDepartmentBoard key={`ed-board-${dataVersion}-${language}`} language={language === 'fr' ? 'fr' : 'en'} roles={roles} />
+                <EmergencyDepartmentBoard key={`ed-board-${dataVersion}-${language}`} language={language === 'fr' ? 'fr' : 'en'} roles={roles} onQuickView={setQuickViewItem} />
               </RoleGuard>
             )}
             {currentTab === 'operating-theatre' && (
@@ -500,6 +508,7 @@ export default function App() {
             {currentTab === 'ipd' && (
               <InpatientWardManager
                 key={`ipd-${dataVersion}-${language}`}
+                onOpenMar={canSeeTab(roles, 'emar') ? (id) => { setMarPatientId(id); setCurrentTab('emar'); } : undefined}
                 language={language}
                 onSelectPatientForConsult={handleSelectPatientForConsult}
                 onDataMutated={handleDataMutated}
@@ -631,6 +640,7 @@ export default function App() {
               <RoleGuard roles={roles} currentTab={currentTab} requiredTab="intake" onRedirect={handleRoleGuardRedirect} language={language === 'fr' ? 'fr' : 'en'}>
                 <ClinicalIntakeWizard
                   key={`intake-${dataVersion}-${language}`}
+                  language={language}
                   onDataMutated={handleDataMutated}
                 />
               </RoleGuard>
@@ -662,7 +672,7 @@ export default function App() {
               />
             )}
 
-            {DESKS.map((d) => currentTab === `desk-${d}` && <DeskQueue key={`desk-${d}`} desk={d} role={role} roles={roles} language={language === 'fr' ? 'fr' : 'en'} />)}
+            {DESKS.map((d) => currentTab === `desk-${d}` && <DeskQueue key={`desk-${d}`} desk={d} role={role} roles={roles} language={language === 'fr' ? 'fr' : 'en'} onStartTriage={(id) => { setTriagePatientId(id); setCurrentTab('triage'); }} />)}
             {currentTab === 'standards' && <StandardsAssessmentScreen role={role} roles={roles} language={language === 'fr' ? 'fr' : 'en'} />}
             {currentTab.startsWith('reg-') && getRegisterModule(currentTab.slice(4)) && (
               <RegisterModuleScreen key={currentTab} def={getRegisterModule(currentTab.slice(4))!} role={role} roles={roles} language={language === 'fr' ? 'fr' : 'en'} />
@@ -676,6 +686,9 @@ export default function App() {
             {currentTab === 'approvals' && (roles.includes('admin') || roles.includes('saas_admin')) && <Approvals key="approvals" language={language === 'fr' ? 'fr' : 'en'} />}
             {currentTab === 'salaries-setup' && <SalarySetup key="salaries-setup" role={role} roles={roles} language={language === 'fr' ? 'fr' : 'en'} />}
             {currentTab === 'money-controls' && <MoneyControlsPanel key="money-controls" role={role} roles={roles} language={language === 'fr' ? 'fr' : 'en'} />}
+            {currentTab === 'emar' && <MedicationRounds key={`emar-${marPatientId ?? 'all'}`} language={language === 'fr' ? 'fr' : 'en'} roles={roles} patientId={marPatientId} />}
+            {currentTab === 'handover' && <ShiftHandover key="handover" language={language === 'fr' ? 'fr' : 'en'} roles={roles} />}
+            {currentTab === 'my-shifts' && <MyShifts key="my-shifts" language={language === 'fr' ? 'fr' : 'en'} roles={roles} />}
             {currentTab === 'scheduling-desk' && <SchedulingDeskPanel key="scheduling-desk" role={role} roles={roles} language={language === 'fr' ? 'fr' : 'en'} />}
             {currentTab === 'ordering-desk' && <OrderingDeskPanel key="ordering-desk" role={role} roles={roles} language={language === 'fr' ? 'fr' : 'en'} />}
             {currentTab === 'payroll-approval' && <PayrollRunPanel key="payroll-approval" roles={roles} language={language === 'fr' ? 'fr' : 'en'} />}
