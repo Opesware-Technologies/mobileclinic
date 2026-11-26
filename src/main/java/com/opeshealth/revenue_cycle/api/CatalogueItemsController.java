@@ -17,17 +17,27 @@ import org.springframework.web.bind.annotation.*;
 @ConditionalOnProperty(name = "opes.api.v1.enabled", havingValue = "true")
 public class CatalogueItemsController extends RevenueApi {
     private final CatalogueService service;
+    private final com.opeshealth.master_catalogue.application.MasterCatalogueService master;
 
-    public CatalogueItemsController(CatalogueService service, TenantFeatureFlags flags) { super(flags); this.service = service; }
+    public CatalogueItemsController(CatalogueService service, com.opeshealth.master_catalogue.application.MasterCatalogueService master, TenantFeatureFlags flags) { super(flags); this.service = service; this.master = master; }
+
+    private List<CatalogueItemView> views(com.opeshealth.platform.domain.TenantContext ctx, List<com.opeshealth.revenue_cycle.domain.Catalogue.Item> items) {
+        var links = master.links(ctx, items.stream().map(com.opeshealth.revenue_cycle.domain.Catalogue.Item::id).toList());
+        return items.stream().map(i -> CatalogueDtos.view(i, links.get(i.id()))).toList();
+    }
+
+    private CatalogueItemView view(com.opeshealth.platform.domain.TenantContext ctx, com.opeshealth.revenue_cycle.domain.Catalogue.Item i) { return views(ctx, List.of(i)).get(0); }
 
     @GetMapping
     public CatalogueItemPage list(@RequestParam(required = false) String kind, @RequestParam(required = false) Boolean active, @RequestParam(required = false) String cursor, @RequestParam(defaultValue = "50") int limit) {
-        var page = service.list(gate(), parse(kind, Kind::fromDb, "kind"), active, cursor, bounded(limit));
-        return new CatalogueItemPage(page.items().stream().map(CatalogueDtos::view).toList(), page.nextCursor());
+        var ctx = gate();
+        var page = service.list(ctx, parse(kind, Kind::fromDb, "kind"), active, cursor, bounded(limit));
+        if (cursor == null && ctx.roles().stream().anyMatch(com.opeshealth.master_catalogue.application.MasterCatalogueService.WRITE_ROLES::contains)) master.syncDecisions(ctx);
+        return new CatalogueItemPage(views(ctx, page.items()), page.nextCursor());
     }
 
     @GetMapping("/{id}")
-    public CatalogueItemView get(@PathVariable String id) { return CatalogueDtos.view(service.get(gate(), id)); }
+    public CatalogueItemView get(@PathVariable String id) { var ctx = gate(); return view(ctx, service.get(ctx, id)); }
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
@@ -35,12 +45,13 @@ public class CatalogueItemsController extends RevenueApi {
         var ctx = gate();
         service.requireWriteRole(ctx);
         requireKey(key);
-        return CatalogueDtos.view(service.create(ctx, new CatalogueService.ItemInput(parse(in.kind(), Kind::fromDb, "kind"), in.code(), in.name(), in.tariffCode()), key));
+        return view(ctx, service.create(ctx, new CatalogueService.ItemInput(parse(in.kind(), Kind::fromDb, "kind"), in.code(), in.name(), in.tariffCode()), key));
     }
 
     @PutMapping("/{id}")
     public CatalogueItemView update(@PathVariable String id, @RequestBody CatalogueItemUpdateRequest in) {
-        return CatalogueDtos.view(service.update(gate(), id, new CatalogueService.ItemUpdate(in.version(), in.name(), in.tariffCode(), in.active())));
+        var ctx = gate();
+        return view(ctx, service.update(ctx, id, new CatalogueService.ItemUpdate(in.version(), in.name(), in.tariffCode(), in.active())));
     }
 
     /** JSON or CSV import (also the path for catalogue data exported from the TypeScript app): upsert by (kind, code), idempotent, all-or-nothing. */

@@ -20,6 +20,11 @@ import { wfT, type WfLanguage } from '../i18n/workflowScreens';
 import { problemText } from './DeskQueue';
 import { PricingMoneyPanel } from './PricingMoneyPanel';
 import { anyRole, effectiveRoles } from '../auth/effectiveRoles';
+import { Badge, Button } from './ui';
+import { createMasterCatalogueApi, masterTypeForKind, type LinkedCatalogueItem, type MasterCatalogueApi, type AutoLinkResult } from '../api/masterCatalogueApi';
+import { mcT } from '../i18n/masterCatalogue';
+import { CatalogueAddBar } from './master/CatalogueAddBar';
+import { MasterItemPicker, MasterStatusBadge } from './master/MasterItemPicker';
 
 /** Mirrors the server (CatalogueService.WRITE_ROLES). */
 export const canManageCatalogue = (role: AppRole) => role === 'admin';
@@ -105,6 +110,7 @@ export function previewImport(rows: CatalogueImportRow[], existing: CatalogueIte
 export const CatalogueManager: React.FC<{ role: AppRole; roles?: readonly AppRole[]; language?: WfLanguage }> = ({ role, roles, language = 'en' }) => {
   const t = wfT(language);
   const api = useModuleApi('revenue_cycle', createWorkflowApi);
+  const master = useModuleApi('revenue_cycle', createMasterCatalogueApi);
   const mayManage = anyRole(effectiveRoles(role, roles), canManageCatalogue);
   const [tab, setTab] = useState<TabId>('medication');
   const tabs: TabId[] = [...CATALOGUE_KINDS, 'tariffs', ...(mayManage ? (['import', 'pricing'] as TabId[]) : [])];
@@ -128,7 +134,7 @@ export const CatalogueManager: React.FC<{ role: AppRole; roles?: readonly AppRol
             {tab === 'tariffs' ? <TariffPanel api={api} mayManage={mayManage} t={t} />
               : tab === 'import' ? <ImportPanel api={api} t={t} />
               : tab === 'pricing' ? <PricingMoneyPanel language={language} />
-              : <ItemsPanel key={tab} api={api} kind={tab} mayManage={mayManage} t={t} />}
+              : <ItemsPanel key={tab} api={api} master={master} kind={tab} mayManage={mayManage} t={t} language={language} />}
           </div>
         </>
       )}
@@ -139,7 +145,13 @@ export const CatalogueManager: React.FC<{ role: AppRole; roles?: readonly AppRol
 const field = 'border rounded px-2 py-1 w-full';
 const Err: React.FC<{ msg: string | null }> = ({ msg }) => (msg ? <div role="alert" className="p-2 rounded border border-red-300 bg-red-50 text-red-900 text-xs">{msg}</div> : null);
 
-const ItemsPanel: React.FC<{ api: WorkflowApi; kind: CatalogueKind; mayManage: boolean; t: (s: string) => string }> = ({ api, kind, mayManage, t }) => {
+const ItemsPanel: React.FC<{ api: WorkflowApi; master: MasterCatalogueApi | null; kind: CatalogueKind; mayManage: boolean; t: (s: string) => string; language: string }> = ({ api, master, kind, mayManage, t, language }) => {
+  const mt = mcT(language);
+  const masterType = masterTypeForKind(kind);
+  const withMaster = !!master && !!masterType;
+  const [linking, setLinking] = useState<LinkedCatalogueItem | null>(null);
+  const [auto, setAuto] = useState<AutoLinkResult | null>(null);
+  const [busyId, setBusyId] = useState<string | null>(null);
   const load = useMemo(() => () => collectAll((cursor) => api.listCatalogue({ kind, cursor, limit: 200 })), [api, kind]);
   const poll = usePolling(load, { baseMs: 60_000 });
   const [code, setCode] = useState(''); const [name, setName] = useState(''); const [tariff, setTariff] = useState('');
@@ -166,7 +178,17 @@ const ItemsPanel: React.FC<{ api: WorkflowApi; kind: CatalogueKind; mayManage: b
     } catch (err) { setError(problemText(toProblemInfo(err), t)); }
   };
 
-  const items = poll.data ?? [];
+  const items = (poll.data ?? []) as LinkedCatalogueItem[];
+  const taken = useMemo(() => new Set(items.map((i) => i.masterItemId).filter((x): x is string => !!x)), [items]);
+  const masterCall = async (id: string, fn: () => Promise<string | void>, ok: string) => {
+    setBusyId(id); setError(null); setNote(null);
+    try { const msg = await fn(); setNote(msg || ok); poll.refresh(); } catch (err) { setError(problemText(toProblemInfo(err), t)); } finally { setBusyId(null); }
+  };
+  const runAuto = (dryRun: boolean) => master && masterCall('auto', async () => {
+    const r = await master.autoLink(dryRun);
+    setAuto(dryRun ? r : null);
+    return dryRun ? '' : mt('Auto-linked: {l} linked, {p} proposed, {r} need review.', { l: r.linked, p: r.proposed, r: r.review });
+  }, '');
   return (
     <div className="space-y-3">
       {poll.error && <Err msg={problemText(poll.error, t)} />}
@@ -175,17 +197,22 @@ const ItemsPanel: React.FC<{ api: WorkflowApi; kind: CatalogueKind; mayManage: b
       <table className="w-full border text-left" aria-label={t(KIND_LABEL[kind])}>
         <thead><tr className="bg-slate-50 text-xs">
           <th scope="col" className="p-2">{t('Code')}</th><th scope="col" className="p-2">{t('Name')}</th><th scope="col" className="p-2">{t('Tariff code')}</th>
-          <th scope="col" className="p-2">{t('Active')}</th>{mayManage && <th scope="col" className="p-2">{t('Actions')}</th>}
+          <th scope="col" className="p-2">{t('Active')}</th>{withMaster && <th scope="col" className="p-2">{mt('Catalogue match')}</th>}{mayManage && <th scope="col" className="p-2">{t('Actions')}</th>}
         </tr></thead>
         <tbody>
-          {items.length === 0 && !poll.loading && <tr><td colSpan={5} className="p-3 text-slate-500">{t('Nothing in this list yet.')}</td></tr>}
+          {items.length === 0 && !poll.loading && <tr><td colSpan={6} className="p-3 text-slate-500">{t('Nothing in this list yet.')}</td></tr>}
           {items.map((it) => (
             <tr key={it.id} className="border-t" data-testid="catalogue-row">
               <td className="p-2">{it.code}</td><td className="p-2">{it.name}</td>
               <td className="p-2">{it.tariffCode ? it.tariffCode : <span className="inline-flex items-center gap-1 text-amber-800 font-semibold"><AlertTriangle className="w-3 h-3" aria-hidden="true" />{t('UNPRICED')}</span>}</td>
               <td className="p-2">{it.active ? t('Yes') : t('No')}</td>
-              {mayManage && <td className="p-2"><button type="button" className="px-2 py-1 border rounded text-xs" aria-label={`${t('Edit')} ${it.code}`}
-                onClick={() => { setEditing(it); setEName(it.name); setETariff(it.tariffCode ?? ''); setEActive(it.active); }}>{t('Edit')}</button></td>}
+              {withMaster && <td className="p-2"><span className="flex flex-wrap items-center gap-1.5"><MasterStatusBadge status={it.masterStatus} language={language} />{it.masterName && <span className="text-xs text-slate-600">{it.masterName}</span>}</span></td>}
+              {mayManage && <td className="p-2"><span className="flex flex-wrap gap-1.5"><button type="button" className="px-2 py-1 border rounded text-xs" aria-label={`${t('Edit')} ${it.code}`}
+                onClick={() => { setEditing(it); setEName(it.name); setETariff(it.tariffCode ?? ''); setEActive(it.active); }}>{t('Edit')}</button>
+                {withMaster && (it.masterStatus === 'linked'
+                  ? <Button size="sm" tone="plain" busy={busyId === it.id} aria-label={`${mt('Unlink')} ${it.code}`} onClick={() => void masterCall(it.id, async () => { await master!.unlink(it.id); }, mt('Saved.'))}>{mt('Unlink')}</Button>
+                  : it.masterStatus !== 'pending_review' && <Button size="sm" tone="plain" busy={busyId === it.id} aria-label={`${mt('Link')} ${it.code}`} onClick={() => setLinking(it)}>{mt('Link')}</Button>)}
+              </span></td>}
             </tr>
           ))}
         </tbody>
@@ -199,7 +226,37 @@ const ItemsPanel: React.FC<{ api: WorkflowApi; kind: CatalogueKind; mayManage: b
             <button type="button" className="px-3 py-1.5 rounded-lg border text-xs" onClick={() => setEditing(null)}>{t('Cancel')}</button></div>
         </form>
       )}
-      {mayManage && (
+      {mayManage && withMaster && (
+        <div className="p-3 border rounded-xl space-y-2" data-testid="catalogue-add-master">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="font-bold">{mt('Add from catalogue')}</h2>
+            <Button size="sm" tone="plain" busy={busyId === 'auto'} onClick={() => void runAuto(true)} data-testid="auto-link">{mt('Auto-link existing items')}</Button>
+          </div>
+          {auto && (
+            <div role="status" className="flex flex-wrap items-center gap-2 text-xs" data-testid="auto-link-preview">
+              <span>{mt('Auto-link preview: {l} will be linked, {p} proposed, {r} need review, {u} unchanged.', { l: auto.linked, p: auto.proposed, r: auto.review, u: auto.unchanged })}</span>
+              <Button size="sm" onClick={() => void runAuto(false)}>{mt('Apply auto-link')}</Button>
+              <Button size="sm" tone="ghost" onClick={() => setAuto(null)}>{mt('Cancel')}</Button>
+            </div>
+          )}
+          <CatalogueAddBar master={master!} workflow={api} type={masterType!} takenIds={taken} language={language}
+            onChanged={(m) => { setError(null); setNote(m); poll.refresh(); }} onError={(m) => { setNote(null); setError(m); }} />
+        </div>
+      )}
+      {linking && master && masterType && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4" role="presentation">
+          <div role="dialog" aria-modal="true" aria-label={`${mt('Link to catalogue item')}: ${linking.name}`} className="w-full max-w-lg rounded-2xl bg-white p-5 space-y-4 shadow-xl"
+            onKeyDown={(e) => { if (e.key === 'Escape') setLinking(null); }}>
+            <h2 className="text-base font-semibold text-slate-900">{mt('Link to catalogue item')}</h2>
+            <p className="text-sm text-slate-700">{linking.name} <Badge tone="warn">{mt('Unmatched')}</Badge></p>
+            <MasterItemPicker api={master} type={masterType} takenIds={taken} language={language}
+              onSelect={(c) => { const it = linking; setLinking(null); void masterCall(it.id, async () => { await master.link(it.id, c.item.id); }, mt('Saved.')); }}
+              onPropose={() => { const it = linking; setLinking(null); void masterCall(it.id, async () => { await master.propose(it.id); }, mt('Sent to the platform team for review.')); }} />
+            <div className="flex justify-end"><Button tone="plain" onClick={() => setLinking(null)}>{mt('Cancel')}</Button></div>
+          </div>
+        </div>
+      )}
+      {mayManage && !withMaster && (
         <form onSubmit={create} className="p-3 border rounded-xl space-y-2" aria-label={t('Add an item')}>
           <h2 className="font-bold">{t('Add an item')}</h2>
           <label className="block text-xs font-semibold">{t('Code')}<input className={field} value={code} onChange={(e) => setCode(e.target.value)} /></label>

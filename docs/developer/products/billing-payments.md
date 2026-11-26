@@ -1,6 +1,6 @@
 # Payments
 
-Product slug: `billing-payments`. 98 operations.
+Product slug: `billing-payments`. 107 operations.
 
 | Method | Path | Operation |
 |---|---|---|
@@ -10,9 +10,15 @@ Product slug: `billing-payments`. 98 operations.
 | POST | `/api/v1/revenue-cycle/cashier-shifts/{id}/close` | closeCashierShift |
 | GET | `/api/v1/revenue-cycle/catalogue-items` | listCatalogueItems |
 | POST | `/api/v1/revenue-cycle/catalogue-items` | createCatalogueItem |
+| POST | `/api/v1/revenue-cycle/catalogue-items/from-master` | createCatalogueItemFromMaster |
 | POST | `/api/v1/revenue-cycle/catalogue-items/import` | importCatalogueItems |
+| POST | `/api/v1/revenue-cycle/catalogue-items/master-links/auto` | autoLinkCatalogueToMaster |
+| POST | `/api/v1/revenue-cycle/catalogue-items/reconcile-import` | reconcileImportCatalogue |
 | GET | `/api/v1/revenue-cycle/catalogue-items/{id}` | getCatalogueItem |
 | PUT | `/api/v1/revenue-cycle/catalogue-items/{id}` | updateCatalogueItem |
+| PUT | `/api/v1/revenue-cycle/catalogue-items/{id}/master-link` | linkCatalogueItemToMaster |
+| DELETE | `/api/v1/revenue-cycle/catalogue-items/{id}/master-link` | unlinkCatalogueItemFromMaster |
+| POST | `/api/v1/revenue-cycle/catalogue-items/{id}/master-proposal` | proposeCatalogueItemToMaster |
 | GET | `/api/v1/revenue-cycle/claims` | listClaims |
 | POST | `/api/v1/revenue-cycle/claims` | createClaim |
 | GET | `/api/v1/revenue-cycle/claims/{id}` | getClaim |
@@ -49,6 +55,9 @@ Product slug: `billing-payments`. 98 operations.
 | POST | `/api/v1/revenue-cycle/letters-of-guarantee` | issueLetterOfGuarantee |
 | GET | `/api/v1/revenue-cycle/letters-of-guarantee/{id}` | getLetterOfGuarantee |
 | POST | `/api/v1/revenue-cycle/letters-of-guarantee/{id}/consumptions` | consumeLetterOfGuarantee |
+| POST | `/api/v1/revenue-cycle/master-catalogue/match` | matchMasterCatalogue |
+| GET | `/api/v1/revenue-cycle/master-catalogue/proposals` | listMyMasterProposals |
+| GET | `/api/v1/revenue-cycle/master-catalogue/search` | searchMasterCatalogue |
 | POST | `/api/v1/revenue-cycle/migrations` | runBillingMigration |
 | POST | `/api/v1/revenue-cycle/migrations/cash` | runCashMigration |
 | GET | `/api/v1/revenue-cycle/money-rules` | getMoneyRules |
@@ -241,6 +250,29 @@ Request body: `CatalogueItemRequest`
 | 409 | RFC 9457 problem details | ProblemDetail |
 | default | RFC 9457 problem details | ProblemDetail |
 
+### `POST /api/v1/revenue-cycle/catalogue-items/from-master`
+
+Operation: `createCatalogueItemFromMaster`  
+Tag: revenue_cycle
+
+Admin only; role checked before the body. Adds a catalogue item that REFERENCES a master entry (no retyping). 409 when this facility already has that master item (unique per facility).
+
+Request body: `CatalogueFromMasterRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `code` | string or null | no |
+| `masterItemId` | string | yes |
+| `tariffCode` | string or null | no |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 201 | Created | CatalogueItem |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
 ### `POST /api/v1/revenue-cycle/catalogue-items/import`
 
 Operation: `importCatalogueItems`  
@@ -259,6 +291,51 @@ Request body: `CatalogueImportRequest`
 | Response | Meaning | Schema |
 |---|---|---|
 | 200 | Imported | CatalogueImportResult |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/revenue-cycle/catalogue-items/master-links/auto`
+
+Operation: `autoLinkCatalogueToMaster`  
+Tag: revenue_cycle
+
+Admin only; role checked before the body. Matches every unlinked item: high-confidence matches are linked, items without any candidate are proposed, the rest are left for review. dryRun (default true) writes nothing.
+
+Request body: `CatalogueAutoLinkRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `dryRun` | boolean | no |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Result | CatalogueAutoLinkResult |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/revenue-cycle/catalogue-items/reconcile-import`
+
+Operation: `reconcileImportCatalogue`  
+Tag: revenue_cycle
+
+Admin only; role checked before the body. Onboarding import (.xlsx base64 or CSV) reconciled against the master catalogue. dryRun=true: every row with candidates and a suggested action, nothing written. dryRun=false: applies the per-row decisions (unconfirmed review rows become unmatched items + proposals, never a guessed link). Idempotent, all or nothing, audited.
+
+Request body: `CatalogueReconcileRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `csv` | string or null | no |
+| `decisions` | array of object | no |
+| `dryRun` | boolean | no |
+| `fileName` | string or null | no |
+| `xlsxBase64` | string or null | no |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Result | CatalogueReconcileResult |
 | 400 | RFC 9457 problem details | ProblemDetail |
 | 403 | RFC 9457 problem details | ProblemDetail |
 | 409 | RFC 9457 problem details | ProblemDetail |
@@ -304,6 +381,76 @@ Request body: `CatalogueItemUpdateRequest`
 | Response | Meaning | Schema |
 |---|---|---|
 | 200 | Updated | CatalogueItem |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `PUT /api/v1/revenue-cycle/catalogue-items/{id}/master-link`
+
+Operation: `linkCatalogueItemToMaster`  
+Tag: revenue_cycle
+
+Admin only; role checked before the body. Links an existing item to a master entry of the same type. 409 when another item of the facility already references it.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+Request body: `CatalogueMasterLinkRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `masterItemId` | string | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Linked | CatalogueItem |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `DELETE /api/v1/revenue-cycle/catalogue-items/{id}/master-link`
+
+Operation: `unlinkCatalogueItemFromMaster`  
+Tag: revenue_cycle
+
+Admin only; role checked before the body. Removes the link (the item stays, as unmatched).
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Unlinked | CatalogueItem |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/revenue-cycle/catalogue-items/{id}/master-proposal`
+
+Operation: `proposeCatalogueItemToMaster`  
+Tag: revenue_cycle
+
+Admin only; role checked before the body. Proposes an unmatched item for the master catalogue (pending review; one open proposal per item).
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+Request body: `CatalogueMasterProposalRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `note` | string or null | no |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 201 | Proposed | MasterProposal |
 | 400 | RFC 9457 problem details | ProblemDetail |
 | 403 | RFC 9457 problem details | ProblemDetail |
 | 404 | RFC 9457 problem details | ProblemDetail |
@@ -1176,6 +1323,67 @@ Request body: `PecConsumeRequest`
 | 403 | RFC 9457 problem details | ProblemDetail |
 | 404 | RFC 9457 problem details | ProblemDetail |
 | 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/revenue-cycle/master-catalogue/match`
+
+Operation: `matchMasterCatalogue`  
+Tag: revenue_cycle
+
+admin, clinician or saas_admin. Batch reconciliation of free-text rows (at most 500): best candidates with scores and a suggested action link | review | new. Nothing is written.
+
+Request body: `MasterMatchRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `rows` | array of object | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Matches | MasterMatchResponse |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/revenue-cycle/master-catalogue/proposals`
+
+Operation: `listMyMasterProposals`  
+Tag: revenue_cycle
+
+admin, clinician or saas_admin. This facility's proposals of unmatched items and the platform's decisions (applied to the catalogue on read).
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `status` | query | no | string (pending, accepted, merged, rejected) |
+| `cursor` | query | no | string |
+| `limit` | query | no | integer |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Proposals | MasterProposalPage |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/revenue-cycle/master-catalogue/search`
+
+Operation: `searchMasterCatalogue`  
+Tag: revenue_cycle
+
+admin, clinician or saas_admin. Typeahead over the platform master catalogue: exact, synonym (brand, local, FR/EN) and fuzzy (trigram) matches with a 0..1 score, best first. q needs 2+ characters; limit at most 50.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `type` | query | no | string (drug, lab_test, imaging, service) |
+| `q` | query | no | string |
+| `cursor` | query | no | string |
+| `limit` | query | no | integer |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Candidates | MasterCandidatePage |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
 | default | RFC 9457 problem details | ProblemDetail |
 
 ### `POST /api/v1/revenue-cycle/migrations`

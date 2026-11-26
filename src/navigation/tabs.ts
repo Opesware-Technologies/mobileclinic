@@ -14,7 +14,7 @@ import {
   TestTube2, Microscope, ScanLine, ScanSearch, Package, Pill, MessageSquare, FileText, FileBarChart2, BellRing, BadgeCheck,
   CalendarRange, Wallet, Banknote, Building2, Settings2, KeyRound, Network, RefreshCw, ScrollText,
   UserRound, Coins, CheckSquare, HandCoins, Webhook, Rocket, FlaskConical, UserCog, ListChecks, Globe2, Tags,
-  Receipt, Gauge, CalendarClock, DoorOpen, PiggyBank, ClipboardPlus, ListOrdered, BookOpen, Puzzle, Boxes, Scale, Server,
+  BookMarked, ListPlus, Receipt, Gauge, CalendarClock, DoorOpen, PiggyBank, ClipboardPlus, ListOrdered, BookOpen, Puzzle, Boxes, Scale, Server,
   Siren, Scissors, Wrench, ThermometerSnowflake,
 } from 'lucide-react';
 import type { AppRole } from '../types/index.ts';
@@ -89,6 +89,7 @@ export const TABS: TabDef[] = [
   { id: 'billing', en: 'Revenue and billing', fr: 'Recettes et facturation', icon: Wallet, roles: ['admin', 'saas_admin', 'cashier', 'accountant'], endpoints: ['revenue-cycle/invoices'] },
   { id: 'insurance', en: 'Insurance and claims', fr: 'Assurances et réclamations', icon: BadgeCheck, roles: ['admin', 'saas_admin', 'cashier', 'accountant'], endpoints: ['revenue-cycle/claims'] },
   { id: 'money-controls', en: 'Money controls', fr: 'Contrôles financiers', icon: Scale, roles: ['admin', 'saas_admin', 'cashier', 'accountant'], endpoints: ['revenue-cycle/money-rules'], flag: 'revenue_cycle' },
+  { id: 'facility-offer', en: 'What do you offer?', fr: 'Que proposez-vous ?', icon: ListPlus, roles: ['admin'], endpoints: ['revenue-cycle/catalogue-items', 'revenue-cycle/master-catalogue'], flag: 'revenue_cycle' },
   { id: 'catalogue', en: 'Clinic catalogue', fr: 'Catalogue de la clinique', icon: Tags, roles: ['admin', 'saas_admin'], endpoints: ['revenue-cycle/tariff-changes'], flag: 'revenue_cycle' },
   { id: 'prices-setup', en: 'Prices and setup', fr: 'Prix et configuration', icon: Coins, roles: ['admin', 'saas_admin'], endpoints: ['revenue-cycle/tariff-changes'] },
   { id: 'pricing-ledger', en: 'Pricing ledger', fr: 'Registre des prix', icon: Receipt, roles: ['admin', 'saas_admin', 'accountant'], endpoints: ['revenue-cycle/general-ledger'] },
@@ -116,6 +117,7 @@ export const TABS: TabDef[] = [
   { id: 'platform-activity', en: 'Activity', fr: 'Activité', icon: Activity, roles: ['saas_admin', 'platform_admin'], endpoints: ['platform/control-plane', 'governance/platform-audit-entries'] },
   { id: 'platform-audit', en: 'Audit log', fr: 'Journal d’audit', icon: ScrollText, roles: ['saas_admin', 'platform_admin'], endpoints: ['platform/control-plane', 'governance/platform-audit-entries'] },
   { id: 'tenant-onboarding', en: 'Tenant onboarding', fr: 'Intégration des locataires', icon: Rocket, roles: ['saas_admin', 'platform_admin'], endpoints: ['platform/control-plane', 'governance/platform-audit-entries'] },
+  { id: 'master-catalogue', en: 'Master catalogue', fr: 'Catalogue de référence', icon: BookMarked, roles: ['platform_admin'], endpoints: ['platform/control-plane/master-catalogue'] },
   { id: 'platform-pricing', en: 'Plans and pricing', fr: 'Offres et tarifs', icon: Coins, roles: ['saas_admin', 'platform_admin'], endpoints: ['platform/control-plane', 'governance/platform-audit-entries'] },
   { id: 'pharmacy-data-engine', en: 'Pharmacy data engine', fr: 'Moteur de données pharmacie', icon: DatabaseZap, roles: ['admin', 'saas_admin', 'research_officer'], endpoints: ['research-ctms/licensing-agreements'] },
   { id: 'deid-exports', en: 'De-identified research exports', fr: 'Exports de recherche anonymisés', icon: FlaskConical, roles: ['admin', 'clinician', 'saas_admin', 'research_officer'], endpoints: ['research-ctms/deid-exports'] },
