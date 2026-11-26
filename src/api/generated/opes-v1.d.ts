@@ -13235,7 +13235,7 @@ export interface paths {
         put?: never;
         /**
          * createServicePoint
-         * @description Flag api.outpatient_clinical (default OFF => 404). Creates a service point. Admin only.
+         * @description Flag api.outpatient_clinical (default OFF => 404). Creates a service point (code, nameEn, nameFr, active, kind registration|triage|consultation|nursing|laboratory|imaging|pharmacy|cashier|procedure|other, optional). Admin only.
          */
         post: operations["createServicePoint"];
         delete?: never;
@@ -13254,7 +13254,7 @@ export interface paths {
         get?: never;
         /**
          * updateServicePoint
-         * @description Flag api.outpatient_clinical (default OFF => 404). Updates a service point. Admin only.
+         * @description Flag api.outpatient_clinical (default OFF => 404). Updates a service point (names, active, kind; kind omitted = unchanged). Admin only.
          */
         put: operations["updateServicePoint"];
         post?: never;
@@ -13339,7 +13339,7 @@ export interface paths {
         put?: never;
         /**
          * transitionQueueTicket
-         * @description Flag api.outpatient_clinical (default OFF => 404). action call|serve|route (+ servicePointCode)|exit (+ reason). Read and operate admin|clinician|triage_nurse (placeholders).
+         * @description Flag api.outpatient_clinical (default OFF => 404). action call|serve|route (+ servicePointCode, + assignedClinicianId optional: only to a consultation or procedure point, an active staff member of the facility)|exit (+ reason). Read and operate admin|clinician|triage_nurse (placeholders).
          */
         post: operations["transitionQueueTicket"];
         delete?: never;
