@@ -91,7 +91,7 @@ export async function openApp(api, who = 'admin') {
   await page.route(`${API}/**`, api.handle);
   await page.route((url) => url.hostname !== 'localhost' && !url.href.startsWith(API), (r) => r.abort());
   // The platform operator signs in on its own page; hospital roles on the main page.
-  await page.goto(who === 'saas' ? `${APP}/platform` : APP);
+  await page.goto(who === 'saas' ? `${APP}/platform` : `${APP}/login`);
   // One-click demo entry on the login screen (seeded offline profile for that role).
   await page.getByTestId(`demo-role-${DEMO_ROLE[ROLE_ONLY.has(who) ? 'admin' : who]}`).click();
   // The login view stores the remembered session; the app picks it up on load.
