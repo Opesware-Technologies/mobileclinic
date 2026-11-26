@@ -24,6 +24,7 @@ import {
 import { offlineDb } from '../../db/offlineSqlEngine';
 import { useAuth } from '../../context/AuthContext';
 import { canSeeTab, hasPermission } from '../../navigation/permissions';
+import { TAB_BY_ID, canonicalTab } from '../../navigation/tabs';
 import type { AppRole } from '../../types/index';
 import { Badge, Button, type BadgeTone } from './index';
 import { PatientHealthSummary } from '../clinical/PatientHealthSummary';
@@ -133,9 +134,8 @@ export const QuickViewDrawer: React.FC<QuickViewDrawerProps> = ({
           canSeeTab(roles, 'lab') ||
           canSeeTab(roles, 'pharmacy'))));
   const canOpenBilling = hasVerifiedRoles && canSeeTab(roles, 'billing');
-  const allowedTargetTab =
+  const targetCandidate =
     item.targetTab && hasVerifiedRoles && canSeeTab(roles, item.targetTab) ? item.targetTab : undefined;
-
   const Icon = KIND_ICON[item.kind];
 
   // Hydrate rich live context from local clinical records when matching IDs exist
@@ -143,6 +143,19 @@ export const QuickViewDrawer: React.FC<QuickViewDrawerProps> = ({
     item.kind === 'patient'
       ? offlineDb.getPatients().find((p) => p.id === item.id || p.fullName === item.title)
       : undefined;
+
+  // The dedicated Triage / Open Consultation buttons already go there: no second button to the same screen.
+  const coveredByDedicated =
+    !!targetCandidate && !!patient && (
+      (canonicalTab(targetCandidate) === 'triage' && canOpenTriage) ||
+      (canonicalTab(targetCandidate) === 'consult' && canOpenConsult && !!onOpenConsult)
+    );
+  const allowedTargetTab = coveredByDedicated ? undefined : targetCandidate;
+  // The button names the screen it really opens (never a caller label that may name another screen).
+  const targetDef = allowedTargetTab ? TAB_BY_ID[canonicalTab(allowedTargetTab)] : undefined;
+  const targetButtonLabel = targetDef
+    ? tr(`Open ${targetDef.en.charAt(0).toLowerCase()}${targetDef.en.slice(1)}`, `Ouvrir : ${targetDef.fr.charAt(0).toLowerCase()}${targetDef.fr.slice(1)}`)
+    : item.targetLabel || tr('Open Full Workspace', 'Ouvrir l’espace complet');
 
   const patientEncounters = patient
     ? offlineDb.getEncounters().filter((e) => e.patientId === patient.id).slice(0, 4)
@@ -534,7 +547,7 @@ export const QuickViewDrawer: React.FC<QuickViewDrawerProps> = ({
               className={patient && onOpenConsult && canOpenConsult ? 'whitespace-nowrap' : 'flex-1 whitespace-nowrap'}
               onClick={() => go(allowedTargetTab)}
             >
-              <span>{item.targetLabel || tr('Open Full Workspace', 'Ouvrir l’espace complet')}</span>
+              <span>{targetButtonLabel}</span>
               <ArrowUpRight className="w-4 h-4" strokeWidth={1.75} />
             </Button>
           )}

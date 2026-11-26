@@ -12,7 +12,9 @@ import { offlineDb } from '../../db/offlineSqlEngine.ts';
 import { configureApiRuntime } from '../../api/apiRuntime';
 import { installMockApi, page, problem, BASE } from './apiMock';
 
-vi.mock('../../context/AuthContext.tsx', () => ({ useAuth: () => ({ currentUser: { fullName: 'Nurse Test', role: 'admin' } }) }));
+// Admit and mark-clean are clinician-only on the server (expected-roles.json), so the switch tests run as a clinician; nurse cases set mockAuth.role.
+const mockAuth = vi.hoisted(() => ({ role: 'clinician' as string, fullName: 'Clin Test' }));
+vi.mock('../../context/AuthContext.tsx', () => ({ useAuth: () => ({ currentUser: { fullName: mockAuth.fullName, role: mockAuth.role } }) }));
 
 const ward = { id: 'w-api', name: 'API Ward', category: 'general', capacity: 3, version: 1 };
 const beds = [
@@ -21,6 +23,18 @@ const beds = [
   { id: 'b-3', wardId: 'w-api', label: 'API-BED-3', status: 'occupied', currentAdmissionId: 'adm-1', version: 1 },
 ];
 const admission = { id: 'adm-1', patientId: 'p-x', patientName: 'Api Inpatient', wardId: 'w-api', bedId: 'b-3', admittedAt: '2026-11-01T08:00:00Z', admittedBy: 'Dr A', provisionalDiagnosis: 'Malaria', status: 'admitted', version: 1 };
+
+const set = (label: RegExp, value: string) => fireEvent.change(screen.getByLabelText(label), { target: { value } });
+function fillRound(v: { rr: string; spo2: string; o2: 'yes' | 'no'; sbp: string; hr: string; temp: string; avpu: string }) {
+  set(/^Respiratory rate/, v.rr); set(/^SpO2/, v.spo2); set(/^Supplemental oxygen/, v.o2); set(/^Systolic/, v.sbp);
+  set(/^Heart rate/, v.hr); set(/^Temperature/, v.temp); set(/^Consciousness/, v.avpu);
+}
+
+// Patient and diagnosis start empty (no default patient, no default diagnosis).
+function pickPatientAndDiagnosis() {
+  set(/^Patient/, offlineDb.getPatients()[0].id);
+  set(/^Admission diagnosis/, 'Malaria');
+}
 
 function routes(over: Record<string, (r: any) => { status: number; body: unknown }> = {}) {
   return {
@@ -33,7 +47,7 @@ function routes(over: Record<string, (r: any) => { status: number; body: unknown
 }
 
 describe('InpatientWardManager DataSource switch', () => {
-  beforeEach(() => { window.localStorage.clear(); offlineDb.resetToDefault(); });
+  beforeEach(() => { window.localStorage.clear(); offlineDb.resetToDefault(); mockAuth.role = 'clinician'; mockAuth.fullName = 'Clin Test'; });
   afterEach(() => { configureApiRuntime(null); vi.restoreAllMocks(); });
 
   it('(a) flag OFF: offline board and offline mark-clean, no inpatient request', async () => {
@@ -44,7 +58,10 @@ describe('InpatientWardManager DataSource switch', () => {
     expect(screen.queryByText('API-BED-1')).not.toBeInTheDocument();
     const cleaning = offlineDb.getBeds().find((b) => b.status === 'cleaning');
     if (cleaning) {
+      // Cleaning now asks for a confirmation first (a single click used to mark the bed clean).
       fireEvent.click(screen.getByText(cleaning.label));
+      expect(spy).not.toHaveBeenCalled();
+      fireEvent.click(await screen.findByText('Confirm: bed is clean'));
       expect(spy).toHaveBeenCalledWith(cleaning.id);
     }
     expect(reqs.filter((r) => r.path.includes('/inpatient-acute'))).toHaveLength(0);
@@ -58,6 +75,7 @@ describe('InpatientWardManager DataSource switch', () => {
     render(<InpatientWardManager language="en" />);
     expect(await screen.findByText('API-BED-1')).toBeInTheDocument();
     fireEvent.click(screen.getByText('API-BED-1'));
+    pickPatientAndDiagnosis();
     fireEvent.click(await screen.findByText('Confirm bed assignment'));
     await waitFor(() => expect(reqs.some((r) => r.method === 'POST')).toBe(true));
     const post = reqs.find((r) => r.method === 'POST')!;
@@ -74,6 +92,7 @@ describe('InpatientWardManager DataSource switch', () => {
     const spy = vi.spyOn(offlineDb, 'markBedClean');
     render(<InpatientWardManager language="en" />);
     fireEvent.click(await screen.findByText('API-BED-2'));
+    fireEvent.click(await screen.findByText('Confirm: bed is clean'));
     await waitFor(() => expect(reqs.some((r) => r.path === '/api/v1/inpatient-acute/beds/b-2/clean')).toBe(true));
     expect(spy).not.toHaveBeenCalled();
   });
@@ -85,6 +104,7 @@ describe('InpatientWardManager DataSource switch', () => {
     const spy = vi.spyOn(offlineDb, 'admitPatient');
     render(<InpatientWardManager language="en" />);
     fireEvent.click(await screen.findByText('API-BED-1'));
+    pickPatientAndDiagnosis();
     fireEvent.click(await screen.findByText('Confirm bed assignment'));
     expect(await screen.findByRole('alert')).toHaveTextContent('bed already occupied');
     fireEvent.click(screen.getByText('Confirm bed assignment'));
@@ -104,6 +124,8 @@ describe('InpatientWardManager DataSource switch', () => {
     render(<InpatientWardManager language="en" />);
     fireEvent.click(await screen.findByText('Discharge'));
     expect(screen.getByText(/No invoice is created on discharge/)).toBeInTheDocument();
+    // The summary starts empty (no pre-written clinical text); the clinician inserts the template explicitly.
+    fireEvent.click(screen.getByText('Insert the summary template'));
     fireEvent.click(await screen.findByText('Confirm discharge'));
     expect(await screen.findByRole('alert')).toHaveTextContent('discharge failed upstream');
     fail = false;
@@ -123,11 +145,18 @@ describe('InpatientWardManager DataSource switch', () => {
     fireEvent.click(await screen.findByText('Rounds'));
     const obs = await screen.findByPlaceholderText(/consciousness/i);
     fireEvent.change(obs, { target: { value: 'Patient stable' } });
+    // Fields start empty: nothing is pre-filled, and the round is refused until the observations are entered.
+    expect((screen.getByLabelText(/^Systolic/) as HTMLInputElement).value).toBe('');
+    fireEvent.click(screen.getByText('Save nursing round'));
+    expect(reqs.some((r) => r.method === 'POST' && r.path.endsWith('/nursing-notes'))).toBe(false);
+    fillRound({ rr: '18', spo2: '97', o2: 'no', sbp: '128', hr: '78', temp: '37.1', avpu: 'A' });
     fireEvent.click(screen.getByText('Save nursing round'));
     await waitFor(() => expect(reqs.some((r) => r.method === 'POST' && r.path.endsWith('/nursing-notes'))).toBe(true));
     const post = reqs.find((r) => r.method === 'POST' && r.path.endsWith('/nursing-notes'))!;
     expect(post.body.observation).toBe('Patient stable');
-    expect(post.body.vitals.systolicBp).toBe(128);
+    expect(post.body.vitals).toMatchObject({ systolicBp: 128, heartRate: 78, respiratoryRate: 18, spO2Percent: 97, temperatureC: 37.1, onSupplementalO2: false, avpu: 'A', news2Score: 0 });
+    expect(post.body.vitals.diastolicBp).toBeUndefined();
+    expect(post.body.nurseName).toBe('Clin Test');
     expect(spy).not.toHaveBeenCalled();
   });
 

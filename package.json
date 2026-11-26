@@ -13,7 +13,7 @@
     "lint": "tsc --noEmit",
     "test": "vitest run",
     "test:watch": "vitest",
-    "e2e:browser": "node --test --test-concurrency=1 e2e-browser/smoke.spec.mjs",
+    "e2e:browser": "node --test --test-concurrency=1 e2e-browser/smoke.spec.mjs e2e-browser/nurse.spec.mjs",
     "docs:screenshots": "node e2e-browser/doc-screenshots.mjs",
     "java:test": "mvn test",
     "java:build": "mvn package -DskipTests",

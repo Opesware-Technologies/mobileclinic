@@ -45,9 +45,9 @@ const SCOPED_SCREENS: Record<FacilityType, readonly string[] | null> = {
   hospital: null,
   health_centre: null,
   clinic: null,
-  pharmacy: ['dash-pharmacy', 'dash-pharmacist', 'desk-pharmacy', 'ordering-desk', 'pharmacy', 'directory', ...FINANCE, ...ADMIN],
-  imaging_centre: ['dash-imaging', 'dash-radiographer', 'radiology', 'desk-imaging', 'lab', 'directory', ...FINANCE, ...ADMIN],
-  laboratory: ['dash-laboratory', 'dash-lab', 'desk-lab', 'lab', 'directory', ...FINANCE, ...ADMIN],
+  pharmacy: ['dash-pharmacy', 'dash-pharmacist', 'desk-pharmacy', 'ordering-desk', 'pharmacy', 'directory', 'my-shifts', ...FINANCE, ...ADMIN],
+  imaging_centre: ['dash-imaging', 'dash-radiographer', 'radiology', 'desk-imaging', 'lab', 'directory', 'my-shifts', ...FINANCE, ...ADMIN],
+  laboratory: ['dash-laboratory', 'dash-lab', 'desk-lab', 'lab', 'directory', 'my-shifts', ...FINANCE, ...ADMIN],
 };
 
 /** Roles a facility of this type can hold (staff accounts). null = every hospital role. */

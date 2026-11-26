@@ -2,7 +2,8 @@
  * @license
  * SPDX-License-Identifier: Apache-2.0
  * ONE generic screen for every "standards pack" module (module list generated from the OpenAPI spec, see standardsApi.ts). The module picker
- * lists only modules whose api.<module> flag is ON; with none the screen renders nothing and sends no request. Per module: the published rules
+ * lists only modules whose api.<module> flag is ON AND whose server role list lets this account read them (STANDARDS_ROLES); with none the
+ * screen shows an explanatory empty state and sends no standards request. Record / review / rule settings follow the per-module server roles. Per module: the published rules
  * (rule, standard, edition, citation), an assessment form built from the chosen rule's input names, the server's score / band / flags / rule
  * edition, review with If-Match (a note is required when the assessment has flags), and (admin only) clinic rule parameters with If-Match.
  * The screen never computes a score; refusals (403/409/412/422) are shown readably; creates reuse their Idempotency-Key while the same input is
@@ -15,40 +16,61 @@ import { toProblemInfo } from '../api/apiCommon';
 import { registerProblemText } from '../api/registerProblem';
 import {
   type Assessment, type InputValue, type RuleConfig, type StandardsModuleDef, type StandardsRule,
-  canConfigureStandards, canReadStandards, canWriteStandards, createStandardsApi, ruleOf,
+  canConfigureStandardsModule, canReadStandardsModule, canReviewStandardsModule, canWriteStandardsModule, createStandardsApi, ruleOf,
 } from '../api/standardsApi';
+import { EmptyState, PageHeader } from './ui/index.tsx';
+import { Page, Panel, Segmented } from './ui/page.tsx';
 import { useEnabledStandardsModules } from '../api/useStandardsModules';
 import { getActiveFacility } from '../api/activeFacility';
 import { registerModuleName, type RegLanguage } from '../i18n/registerScreens';
 import { standardsT } from '../i18n/standardsScreens';
-import { anyRole, effectiveRoles } from '../auth/effectiveRoles';
+import { effectiveRoles } from '../auth/effectiveRoles';
 
 type Tab = 'standards' | 'assessments' | 'settings';
 type Kind = 'number' | 'boolean' | 'string';
 const KIND_LABEL: Record<Kind, string> = { number: 'Number', boolean: 'Yes / no', string: 'Text' };
-const field = 'border rounded px-2 py-1 min-h-[32px]';
-const btn = 'px-3 py-1 min-h-[32px] rounded bg-teal-700 text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-900 disabled:opacity-60';
+const field = 'border border-slate-300 rounded-lg px-2 py-1.5 min-h-[36px] bg-white text-sm';
+const btn = 'px-3 py-1.5 min-h-[36px] rounded-lg bg-[#1d4f91] text-white hover:bg-[#173f75] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-900 disabled:opacity-60';
+
+const LOCAL_FR: Record<string, string> = {
+  'No standards module is available for your role.': 'Aucun module de normes n’est disponible pour votre rôle.',
+  'Standards modules appear here when the clinic switches them on and your role may use them. Ask an administrator if you expect one.':
+    'Les modules de normes apparaissent ici lorsque la clinique les active et que votre rôle peut les utiliser. Demandez à un administrateur si vous en attendez un.',
+  'Record and review assessments against published clinical and operational standards.': 'Enregistrer et revoir des évaluations selon les normes cliniques et opérationnelles publiées.',
+  'You can record assessments here; a clinician reviews them.': 'Vous pouvez enregistrer des évaluations ici ; un clinicien les revoit.',
+  'Loading…': 'Chargement…',
+};
+const local = (language: RegLanguage, s: string) => (language === 'fr' ? LOCAL_FR[s] ?? s : s);
 
 export const StandardsAssessmentScreen: React.FC<{ role: AppRole; roles?: readonly AppRole[]; language?: RegLanguage }> = ({ role, roles, language = 'en' }) => {
   const rs = effectiveRoles(role, roles);
   const t = useMemo(() => standardsT(language), [language]);
-  const modules = useEnabledStandardsModules();
+  const enabled = useEnabledStandardsModules();
+  // Only the modules this account may read on the server (no "role cannot open" dead end, no 403 on every request).
+  const modules = useMemo(() => enabled.filter((m) => canReadStandardsModule(m.module, rs)), [enabled, rs]);
   const [moduleKey, setModuleKey] = useState<string>('');
   const def = modules.find((m) => m.module === moduleKey) ?? modules[0];
   const pickerId = useId();
-  if (!def) return null; // flag OFF for every standards module: nothing rendered, nothing requested
-  if (!anyRole(rs, canReadStandards)) return <div role="status" className="p-3 rounded-xl border bg-slate-50">{t('Your role cannot open this screen.')}</div>;
   return (
-    <section aria-labelledby={`${pickerId}-h`} data-testid="standards-screen" className="p-4 rounded-xl border bg-white space-y-3 text-sm">
-      <h2 id={`${pickerId}-h`} className="font-bold text-base">{t('Standards assessments')}</h2>
-      <div className="flex items-center gap-2">
-        <label htmlFor={`${pickerId}-m`} className="font-medium">{t('Module')}</label>
-        <select id={`${pickerId}-m`} value={def.module} onChange={(e) => setModuleKey(e.target.value)} className={field}>
-          {modules.map((m) => <option key={m.module} value={m.module}>{registerModuleName(m.module, language)}</option>)}
-        </select>
-      </div>
-      <ModulePanel key={def.module} def={def} roles={rs} language={language} />
-    </section>
+    <Page data-testid="standards-screen" lang={language}>
+      <PageHeader title={t('Standards assessments')} subtitle={local(language, 'Record and review assessments against published clinical and operational standards.')}
+        actions={def ? (
+          <div className="flex items-center gap-2 text-sm">
+            <label htmlFor={`${pickerId}-m`} className="font-medium text-slate-700">{t('Module')}</label>
+            <select id={`${pickerId}-m`} value={def.module} onChange={(e) => setModuleKey(e.target.value)} className={field}>
+              {modules.map((m) => <option key={m.module} value={m.module}>{registerModuleName(m.module, language)}</option>)}
+            </select>
+          </div>
+        ) : undefined} />
+      {def ? (
+        <ModulePanel key={def.module} def={def} roles={rs} language={language} />
+      ) : (
+        <EmptyState
+          title={local(language, 'No standards module is available for your role.')}
+          body={local(language, 'Standards modules appear here when the clinic switches them on and your role may use them. Ask an administrator if you expect one.')}
+        />
+      )}
+    </Page>
   );
 };
 
@@ -58,29 +80,27 @@ const ModulePanel: React.FC<{ def: StandardsModuleDef; roles: readonly AppRole[]
   const pack = useApiRead(api, async (a) => [await a.standards()]);
   const [tab, setTab] = useState<Tab>('standards');
   const [reloadKey, setReloadKey] = useState(0);
-  const mayWrite = anyRole(roles, canWriteStandards);
-  const mayConfig = anyRole(roles, canConfigureStandards) && def.ruleConfig;
+  const mayWrite = canWriteStandardsModule(def.module, roles);
+  const mayReview = canReviewStandardsModule(def.module, roles);
+  const mayConfig = canConfigureStandardsModule(def.module, roles) && def.ruleConfig;
   if (!api) return null;
   const data = pack.items?.[0];
   const rules = data?.items ?? [];
   const tabs: Tab[] = mayConfig ? ['standards', 'assessments', 'settings'] : ['standards', 'assessments'];
   const tabLabel: Record<Tab, string> = { standards: 'Standards', assessments: 'Assessments', settings: 'Rule settings' };
   return (
-    <div className="space-y-3">
-      {pack.loadError && <div role="alert" className="p-2 rounded border border-red-300 bg-red-50 text-red-900">{t('Could not load: {x}', pack.loadError)}</div>}
-      {data?.banner && <p role="note" className="p-2 rounded border bg-amber-50 text-amber-900">{data.banner}</p>}
-      {!mayWrite && <p role="note" className="text-xs p-2 rounded border bg-slate-50">{t('Read-only: your role can view assessments but cannot record or review them.')}</p>}
-      <div role="tablist" aria-label={t('Standards assessments')} className="flex gap-2">
-        {tabs.map((k) => (
-          <button key={k} type="button" role="tab" id={`std-tab-${k}`} aria-selected={tab === k} aria-controls={`std-panel-${k}`} onClick={() => setTab(k)}
-            className={`px-3 py-1 min-h-[32px] rounded border focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 ${tab === k ? 'bg-teal-700 text-white font-bold' : 'bg-white'}`}>{t(tabLabel[k])}</button>
-        ))}
-      </div>
-      <div role="tabpanel" id={`std-panel-${tab}`} aria-labelledby={`std-tab-${tab}`}>
+    <div className="space-y-4">
+      {pack.loadError && <div role="alert" className="p-3 rounded-xl border border-red-300 bg-red-50 text-sm text-red-900">{t('Could not load: {x}', pack.loadError)}</div>}
+      {data?.banner && <p role="note" className="p-3 rounded-xl border border-amber-200 bg-amber-50 text-sm text-amber-900">{data.banner}</p>}
+      {!mayWrite && !mayReview && <p role="note" className="text-sm p-3 rounded-xl border border-slate-200 bg-slate-50 text-slate-700">{t('Read-only: your role can view assessments but cannot record or review them.')}</p>}
+      {mayWrite && !mayReview && <p role="note" className="text-sm p-3 rounded-xl border border-slate-200 bg-slate-50 text-slate-700">{local(language, 'You can record assessments here; a clinician reviews them.')}</p>}
+      <Segmented label={t('Standards assessments')} value={tab} onChange={setTab} options={tabs.map((k) => ({ value: k, label: t(tabLabel[k]) }))} />
+      <Panel role="tabpanel" aria-label={t(tabLabel[tab])} className="text-sm">
+        {pack.loading && tab === 'standards' ? <p role="status" className="text-slate-500">{local(language, 'Loading…')}</p> : null}
         {tab === 'standards' && <RulesTable rules={rules} t={t} />}
-        {tab === 'assessments' && <Assessments def={def} api={api} rules={rules} mayWrite={mayWrite} t={t} reloadKey={reloadKey} onChanged={() => setReloadKey((n) => n + 1)} />}
+        {tab === 'assessments' && <Assessments def={def} api={api} rules={rules} mayWrite={mayWrite} mayReview={mayReview} t={t} reloadKey={reloadKey} onChanged={() => setReloadKey((n) => n + 1)} />}
         {tab === 'settings' && <Settings def={def} api={api} rules={rules} configs={data?.configs ?? []} t={t} onSaved={pack.reload} />}
-      </div>
+      </Panel>
     </div>
   );
 };
@@ -112,7 +132,7 @@ function parseValue(kind: Kind, raw: string): InputValue | undefined | typeof Na
   return raw;
 }
 
-const Assessments: React.FC<{ def: StandardsModuleDef; api: Api; rules: StandardsRule[]; mayWrite: boolean; t: T; reloadKey: number; onChanged: () => void }> = ({ def, api, rules, mayWrite, t, reloadKey, onChanged }) => {
+const Assessments: React.FC<{ def: StandardsModuleDef; api: Api; rules: StandardsRule[]; mayWrite: boolean; mayReview: boolean; t: T; reloadKey: number; onChanged: () => void }> = ({ def, api, rules, mayWrite, mayReview, t, reloadKey, onChanged }) => {
   const [facility, setFacility] = useState(() => getActiveFacility() ?? '');
   const [ruleCode, setRuleCode] = useState('');
   const [subject, setSubject] = useState('');
@@ -222,14 +242,14 @@ const Assessments: React.FC<{ def: StandardsModuleDef; api: Api; rules: Standard
       {loading && <p role="status">{t('Loading…')}</p>}
       {!loading && !listError && rows.length === 0 && <p>{t('Nothing recorded yet.')}</p>}
       <ul className="space-y-2">
-        {rows.map((a) => <AssessmentCard key={`${a.id}-${a.version}`} def={def} api={api} a={a} mayWrite={mayWrite} t={t} onChanged={onChanged} />)}
+        {rows.map((a) => <AssessmentCard key={`${a.id}-${a.version}`} def={def} api={api} a={a} mayReview={mayReview} t={t} onChanged={onChanged} />)}
       </ul>
       {next && <button type="button" onClick={() => load(next)} className={btn}>{t('Load more')}</button>}
     </div>
   );
 };
 
-const AssessmentCard: React.FC<{ def: StandardsModuleDef; api: Api; a: Assessment; mayWrite: boolean; t: T; onChanged: () => void }> = ({ def, api, a, mayWrite, t, onChanged }) => {
+const AssessmentCard: React.FC<{ def: StandardsModuleDef; api: Api; a: Assessment; mayReview: boolean; t: T; onChanged: () => void }> = ({ def, api, a, mayReview, t, onChanged }) => {
   const [note, setNote] = useState('');
   const [msg, setMsg] = useState<{ tone: 'ok' | 'warn'; text: string } | null>(null);
   const noteId = useId();
@@ -254,7 +274,7 @@ const AssessmentCard: React.FC<{ def: StandardsModuleDef; api: Api; a: Assessmen
         <dt>{t('Inputs')}</dt><dd className="font-mono">{Object.entries(a.inputs).map(([k, v]) => `${k}=${String(v)}`).join(', ')}</dd>
         {a.paramsUsed && Object.keys(a.paramsUsed).length > 0 && (<><dt>{t('Parameters in force')}</dt><dd className="font-mono">{Object.entries(a.paramsUsed).map(([k, v]) => `${k}=${v}`).join(', ')}</dd></>)}
       </dl>
-      {mayWrite && !reviewed && (
+      {mayReview && !reviewed && (
         <div className="flex flex-wrap items-end gap-2">
           <label htmlFor={noteId} className="flex flex-col gap-1">{t('Review note')}{flagged ? ' *' : ''}
             <textarea id={noteId} value={note} onChange={(e) => setNote(e.target.value)} maxLength={2000} required={flagged} aria-required={flagged} rows={2} className={field} /></label>
