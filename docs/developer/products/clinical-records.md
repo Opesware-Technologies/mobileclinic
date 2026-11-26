@@ -4721,7 +4721,7 @@ Flag api.outpatient_clinical (default OFF => 404). Clinic-authored service point
 Operation: `createServicePoint`  
 Tag: outpatient_clinical
 
-Flag api.outpatient_clinical (default OFF => 404). Creates a service point. Admin only.
+Flag api.outpatient_clinical (default OFF => 404). Creates a service point (code, nameEn, nameFr, active, kind registration|triage|consultation|nursing|laboratory|imaging|pharmacy|cashier|procedure|other, optional). Admin only.
 
 | Parameter | In | Required | Type |
 |---|---|---|---|
@@ -4745,7 +4745,7 @@ Request body: `G1FlowRequest`
 Operation: `updateServicePoint`  
 Tag: outpatient_clinical
 
-Flag api.outpatient_clinical (default OFF => 404). Updates a service point. Admin only.
+Flag api.outpatient_clinical (default OFF => 404). Updates a service point (names, active, kind; kind omitted = unchanged). Admin only.
 
 | Parameter | In | Required | Type |
 |---|---|---|---|
@@ -4889,7 +4889,7 @@ Flag api.outpatient_clinical (default OFF => 404). One ticket with its location 
 Operation: `transitionQueueTicket`  
 Tag: outpatient_clinical
 
-Flag api.outpatient_clinical (default OFF => 404). action call|serve|route (+ servicePointCode)|exit (+ reason). Read and operate admin|clinician|triage_nurse (placeholders).
+Flag api.outpatient_clinical (default OFF => 404). action call|serve|route (+ servicePointCode, + assignedClinicianId optional: only to a consultation or procedure point, an active staff member of the facility)|exit (+ reason). Read and operate admin|clinician|triage_nurse (placeholders).
 
 | Parameter | In | Required | Type |
 |---|---|---|---|

@@ -28,12 +28,12 @@ describe('Patient home', () => {
   it('shows an error with retry when the visits call fails', async () => {
     setApi({ appointments: fail500 });
     await render(<HomeScreen />);
-    expect(text()).toContain('Something broke on the server');
+    expect(text()).toContain('Something went wrong on our side');
   });
   it('shows an error when the linked-records call fails', async () => {
     setApi({});
     await render(<HomeScreen />, { patients: fail500 });
-    expect(text()).toContain('Something broke on the server');
+    expect(text()).toContain('Something went wrong on our side');
   });
   it('renders in French', async () => {
     setApi({});

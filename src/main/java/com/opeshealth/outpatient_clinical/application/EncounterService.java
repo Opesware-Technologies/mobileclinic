@@ -99,6 +99,7 @@ public class EncounterService {
             }
             repo.insertEncounter(ctx.tenantId(), e);
             if (w3) controls.afterRecorded(ctx, e);                                                  // D1069, D1073: the note is signed and the addition is logged
+            else if (controls != null) controls.sign(ctx, e);                                        // the author's signature is part of every consultation note, gate or not
             int closed = repo.closeWaitingPreconsults(ctx.tenantId(), pt.id(), e.id());
             FollowUp fu = null;
             if (e.followUpRequired()) {

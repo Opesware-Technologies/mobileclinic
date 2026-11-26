@@ -599,8 +599,48 @@ export const LoginPage: React.FC<LoginPageProps> = ({
             </form>
             )}
 
-            {/* Enterprise SSO Options */}
+            {kcOn && !localSignInOn && (
+            <form
+              data-testid="kc-signin-form"
+              onSubmit={(e) => { e.preventDefault(); setErrorMsg(null); setSsoNotice(null); void loginWithKeycloak(email); }}
+              className="space-y-4"
+              noValidate
+            >
+              <div className="space-y-1.5">
+                <label htmlFor="kc-login-email" className="block text-sm font-medium text-slate-800">
+                  {tr('Work email', 'Adresse e-mail professionnelle')}
+                </label>
+                <div className="relative">
+                  <Mail className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" aria-hidden="true" />
+                  <input
+                    id="kc-login-email"
+                    name="email"
+                    type="email"
+                    autoComplete="username"
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    placeholder="name@facility.cm"
+                    className="w-full min-h-11 pl-10 pr-3.5 rounded-xl border border-slate-300 bg-white text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#1d4f91]/40 focus:border-[#1d4f91]"
+                  />
+                </div>
+              </div>
+              <button
+                type="submit"
+                data-testid="kc-signin-submit"
+                className="w-full min-h-11 px-4 rounded-xl bg-[#10345F] hover:bg-[#0B2545] text-white text-sm font-semibold flex items-center justify-center gap-2 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1d4f91]"
+              >
+                <span>{tr('Sign In', 'Se connecter')}</span>
+                <ArrowRight className="w-4 h-4" aria-hidden="true" />
+              </button>
+              <p className="text-xs text-slate-500 text-center">
+                {tr('You will enter your password and verification code on the secure Medicabria sign-in page.', 'Vous saisirez votre mot de passe et votre code de vérification sur la page de connexion sécurisée Medicabria.')}
+              </p>
+            </form>
+            )}
+
+            {/* Enterprise SSO Options (sandbox only: in production the form above is the sign-in) */}
             <div className="space-y-3 pt-1">
+              {!kcOn && (<>
               <div className="relative flex items-center">
                 <div className="flex-1 border-t border-slate-200" />
                 <span className="px-3 text-xs font-medium text-slate-500">
@@ -649,6 +689,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({
                   </button>
                 )}
               </div>
+              </>)}
 
               {keycloakError && (
                 <p role="alert" data-testid="keycloak-error" className="text-sm text-red-700">
