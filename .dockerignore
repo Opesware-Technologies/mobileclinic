@@ -9,7 +9,6 @@ dist
 firebase-applet-config.json
 infra
 sdk
-public
 .github
 e2e-browser
 scripts
