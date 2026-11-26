@@ -507,10 +507,12 @@ export default function App() {
 
             {currentTab === 'ipd' && (
               <InpatientWardManager
-                key={`ipd-${dataVersion}-${language}`}
+                // Not keyed on dataVersion: a saved nursing round must not remount the screen (it closed the rounds dialog and dropped the NEWS2 escalation).
+                key={`ipd-${language}`}
                 onOpenMar={canSeeTab(roles, 'emar') ? (id) => { setMarPatientId(id); setCurrentTab('emar'); } : undefined}
                 language={language}
-                onSelectPatientForConsult={handleSelectPatientForConsult}
+                // A nurse cannot open the consultation: no dead "Consult" button on the bed card.
+                onSelectPatientForConsult={canSeeTab(roles, 'consult') ? handleSelectPatientForConsult : undefined}
                 onDataMutated={handleDataMutated}
               />
             )}

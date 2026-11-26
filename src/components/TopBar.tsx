@@ -42,6 +42,7 @@ import type { QuickViewPayload } from './ui/QuickViewDrawer';
 import { SyncStatusIndicator } from './ui/SyncStatusIndicator';
 import { BRAND_ICON_SVG, BRAND_LOGO_HORIZONTAL, BRAND_NAME } from '../brand';
 import { NotificationsBell } from './NotificationsBell';
+import { useNavModuleState } from '../api/apiFlags';
 
 const LANGUAGE_CODES: Partial<Record<Language, string>> = { en: 'EN', fr: 'FR', es: 'ES', pidgin: 'PCM', fulfulde: 'FF' };
 
@@ -144,10 +145,11 @@ export const TopBar: React.FC<TopBarProps> = ({
     [currentUser?.roles, role],
   );
 
+  const navFlagOn = useNavModuleState();
   // Role-scoped primary high-traffic modules + grouped administrative System dropdown
   const headerNav = useMemo(
-    () => headerNavigationFor(role, myRoles, currentUser?.facilityType, 4),
-    [role, myRoles, currentUser?.facilityType],
+    () => headerNavigationFor(role, myRoles, currentUser?.facilityType, 4, navFlagOn),
+    [role, myRoles, currentUser?.facilityType, navFlagOn],
   );
 
   const activeInSystem = useMemo(

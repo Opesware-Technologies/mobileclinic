@@ -207,9 +207,11 @@ export function headerNavigationFor(
   roles: readonly AppRole[],
   facilityType: FacilityType = getActiveFacilityType(),
   maxPrimary = 4,
+  flagOn: (f: string) => boolean = () => true,
 ): HeaderNavigation {
   const sections = menuFor(primaryRole, roles, facilityType);
-  const allPermitted = sections.flatMap((s) => s.items);
+  // Same rule as the sidebar and the bottom bar: a server-only screen is listed only while its module is on.
+  const allPermitted = sections.flatMap((s) => s.items).filter((t) => !t.flag || flagOn(t.flag));
   const permittedById = new Map<string, TabDef>(allPermitted.map((t) => [t.id, t]));
 
   const primary = allPermitted
