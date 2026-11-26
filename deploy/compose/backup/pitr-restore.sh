@@ -26,7 +26,8 @@ open_file() {
 }
 
 if [ "${1:-}" = fetch ]; then
-  src="${BACKUP_DIR}/wal/$2.gz.gpg"; [ -f "${src}" ] || src="${BACKUP_DIR}/wal/$2.gz"
+  # reads the copy made by "run" (backup files are root-only 0600; the restored server runs as postgres)
+  src="${PITR_WORK}/wal/$2.gz.gpg"; [ -f "${src}" ] || src="${PITR_WORK}/wal/$2.gz"
   [ -f "${src}" ] || exit 1
   open_file "${src}" | gunzip -c > "$3.tmp" && mv "$3.tmp" "$3"
   exit $?
@@ -56,16 +57,29 @@ recovery_target_action = 'promote'
 archive_mode = 'off'
 listen_addresses = ''
 shared_buffers = '32MB'
-max_connections = '20'
+fsync = 'off'
 hba_file = '${data}/pg_hba.conf'
 EOF
 [ -z "${PITR_TARGET_TIME}" ] || echo "recovery_target_time = '${PITR_TARGET_TIME}+00'" >> "${data}/postgresql.auto.conf"
 touch "${data}/recovery.signal"
+# Copy (still encrypted) the WAL needed after this base backup: segments from its start segment on, plus timeline history files.
+start=$(sed -n 's/^START WAL LOCATION: .*(file \([0-9A-F]\{24\}\)).*/\1/p' "${data}/backup_label")
+[ -n "${start}" ] || { echo "cannot read START WAL LOCATION from backup_label" >&2; exit 1; }
+mkdir -p "${PITR_WORK}/wal"
+for w in "${BACKUP_DIR}"/wal/*; do
+  [ -f "${w}" ] || continue
+  n=$(basename "${w}"); seg=${n%%.*}
+  case "${n}" in
+    *.history.gz*) cp "${w}" "${PITR_WORK}/wal/" ;;
+    *) [ "$(printf '%s\n%s\n' "${start}" "${seg}" | sort | head -n 1)" = "${start}" ] && cp "${w}" "${PITR_WORK}/wal/" ;;
+  esac
+done
+echo "pitr: start segment ${start}, $(ls "${PITR_WORK}/wal" | wc -l) WAL file(s) staged"
 chown -R postgres:postgres "${PITR_WORK}"
 
 # command-line settings override anything copied from the live server's config
 su-exec postgres pg_ctl -D "${data}" -l "${PITR_WORK}/server.log" -w -t 900 \
-  -o "-c archive_mode=off -c listen_addresses='' -c hba_file=${data}/pg_hba.conf -c unix_socket_directories=${PITR_WORK}" start \
+  -o "-c fsync=off -c archive_mode=off -c listen_addresses='' -c hba_file=${data}/pg_hba.conf -c unix_socket_directories=${PITR_WORK}" start \
   || { tail -n 30 "${PITR_WORK}/server.log" >&2; exit 1; }
 q() { su-exec postgres psql -h "${PITR_WORK}" -U "${PGUSER}" -d "${PGDATABASE}" -v ON_ERROR_STOP=1 -tAc "$1"; }
 i=0

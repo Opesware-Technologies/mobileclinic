@@ -118,7 +118,7 @@ do_prune() {
 do_remote() {
   [ -n "${BACKUP_REMOTE_URL}" ] || return 0
   if [ -z "${BACKUP_ENCRYPTION_KEY}" ]; then log "remote copy SKIPPED: BACKUP_ENCRYPTION_KEY is not set (refusing to send plain backups off the server)" >&2; return 1; fi
-  if rclone copy "${BACKUP_DIR}" "${BACKUP_REMOTE_URL}" --include '*.gpg' --exclude '.*/**' --exclude '*.partial' --no-traverse --transfers 2 --stats-log-level NOTICE; then
+  if rclone copy "${BACKUP_DIR}" "${BACKUP_REMOTE_URL}" --filter '- .*/**' --filter '- *.partial' --filter '+ *.gpg' --filter '- *' --no-traverse --transfers 2 --stats-log-level NOTICE; then
     stamp last_remote_ok; log "remote copy ok"
   else
     log "remote copy FAILED" >&2; return 1
