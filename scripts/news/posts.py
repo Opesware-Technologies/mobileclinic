@@ -312,8 +312,12 @@ def share(url, title):
   </div>'''
 
 
+SINGULAR = {'Pharmacies': 'pharmacy', 'Laboratories': 'laboratory', 'Clinics': 'clinic', 'Hospitals': 'hospital'}
+
+
 def page(post):
     slug = post['slug']
+    one = SINGULAR[post['audience']]
     url = f'https://medicabria.com/news/{slug}'
     pdf = f'/news/{slug}.pdf'
     og = f'https://medicabria.com/news/img/{slug}-og.jpg'
@@ -369,7 +373,8 @@ def page(post):
 <link rel="icon" type="image/svg+xml" href="/favicon.svg">
 <link rel="stylesheet" href="/news/news.css?v=2">
 <link rel="stylesheet" href="/news/whitepaper.css?v=3">
-<link rel="stylesheet" href="/news/whitepaper-print.css?v=4">
+<link rel="stylesheet" href="/news/whitepaper-print.css?v=5">
+<style media="print">@page {{ @top-left {{ content: "Medicabria IHIS · {e(post['og_title'])}"; }} }}</style>
 <script type="application/ld+json">{ld}</script>
 </head>
 <body class="wp">
@@ -396,12 +401,12 @@ def page(post):
     <dl class="docmeta">
       <div><dt>Publisher</dt><dd>Opes Health Systems</dd></div>
       <div><dt>Published</dt><dd>26 November 2026</dd></div>
-      <div><dt>For</dt><dd>{e(post['audience'])} owners and managers</dd></div>
+      <div><dt>For</dt><dd>{e(one.capitalize())} owners and managers</dd></div>
       <div><dt>Price</dt><dd>{e(post['plan'][1])} · 90-day free trial</dd></div>
     </dl>
     <div class="cover-actions no-print">
       <a class="btn" href="{pdf}" download>{icon('file-text')}Download PDF</a>
-      <a class="btn ghost" href="{WA}?text={('Hello Medicabria, I run a ' + post['audience'][:-1].lower() + ' and would like a demo.').replace(' ', '%20')}" target="_blank" rel="noopener">WhatsApp us</a>
+      <a class="btn ghost" href="{WA}?text={('Hello Medicabria, I run a ' + one + ' and would like a demo.').replace(' ', '%20')}" target="_blank" rel="noopener">WhatsApp us</a>
       <a class="btn ghost" href="/signup">Start 90-day trial</a>
     </div>
   </div>
