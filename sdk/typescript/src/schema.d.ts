@@ -26100,7 +26100,7 @@ export interface paths {
         };
         /**
          * getPractitionerDashboard
-         * @description Flag api.mobile_practitioner (default OFF => 404). The role check runs before any header, path or body validation. admin|clinician|triage_nurse|pharmacist|lab_technician. Counts only, one tile set per role the caller holds (admin: all). eMAR due = scheduled within the clinic's administration window either side of now, overdue = scheduled before now minus that window; without a configured window both are not_configured. early_warning_alerts is not_available (NEWS2 evaluations are not stored). Facility-scoped; facilityId narrows to one allowed facility.
+         * @description Flag api.mobile_practitioner (default OFF => 404). The role check runs before any header, path or body validation. admin|clinician|triage_nurse|pharmacist|lab_technician|radiographer|cashier. Counts only, one tile set per role the caller holds (admin: all), sorted by clinical order with a severity per tile. eMAR due/overdue use the clinic's eMAR window (else not_configured). early_warning_alerts / early_warning_obs_due are live only with the clinic's NEWS2 alert window and escalation levels (else not_configured). Radiographer: urgent/STAT imaging, today's studies, studies awaiting report. Cashier: payment counts only, no clinical field. alerts: the caller's open emergency/urgent items (ids only). 'today' is since 00:00 UTC. Facility-scoped; facilityId narrows to one allowed facility.
          */
         get: operations["getPractitionerDashboard"];
         put?: never;
@@ -26953,6 +26953,182 @@ export interface paths {
          * @description Flag api.mobile_practitioner (default OFF => 404). The role check runs before any header, path or body validation. admin|clinician|triage_nurse|pharmacist|lab_technician|radiographer|cashier|accountant|hr_payroll (every staff role; self only, no parameter names another person). The owner revokes their card (404 for anyone else's); If-Match = version (412); 409 when already revoked. The public verification then answers revoked. Audited.
          */
         post: operations["revokeMyAchievementShare"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/outpatient-clinical/news2-alert-settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * getNews2AlertSetting
+         * @description Flag api.mobile_practitioner (default OFF => 404). The role check runs before any header, path or body validation. admin|clinician|triage_nurse. The thresholds are the NEWS2 escalation levels configured in inpatient-acute.
+         */
+        get: operations["getNews2AlertSetting"];
+        /**
+         * putNews2AlertSetting
+         * @description Flag api.mobile_practitioner (default OFF => 404). The role check runs before any header, path or body validation. admin only. Create without If-Match (or 0); change with If-Match = current version. Audited.
+         */
+        put: operations["putNews2AlertSetting"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/push-alert-settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * getPushAlertSetting
+         * @description Flag api.mobile_practitioner (default OFF => 404). The role check runs before any header, path or body validation. admin only. Includes the Android channel list the app must register.
+         */
+        get: operations["getPushAlertSetting"];
+        /**
+         * putPushAlertSetting
+         * @description Flag api.mobile_practitioner (default OFF => 404). The role check runs before any header, path or body validation. admin only. Create without If-Match (or 0); change with If-Match = current version. Audited.
+         */
+        put: operations["putPushAlertSetting"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hospital-operations/emergency-codes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * listEmergencyCodes
+         * @description Flag api.hospital_operations (default OFF => 404). The role check runs before any header or body validation. admin|clinician|triage_nurse|pharmacist|lab_technician|radiographer|cashier. The tenant catalogue (nothing is seeded), ordered by code.
+         */
+        get: operations["listEmergencyCodes"];
+        put?: never;
+        /**
+         * createEmergencyCode
+         * @description Flag api.hospital_operations (default OFF => 404). The role check runs before any header or body validation. admin only. Idempotency-Key required; codes are unique per tenant (409). Audited.
+         */
+        post: operations["createEmergencyCode"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hospital-operations/emergency-codes/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * getEmergencyCode
+         * @description Flag api.hospital_operations (default OFF => 404). The role check runs before any header or body validation. admin|clinician|triage_nurse|pharmacist|lab_technician|radiographer|cashier.
+         */
+        get: operations["getEmergencyCode"];
+        /**
+         * replaceEmergencyCode
+         * @description Flag api.hospital_operations (default OFF => 404). The role check runs before any header or body validation. admin only. Full replacement; If-Match required (409 on mismatch). Disable to retire a code. Audited.
+         */
+        put: operations["replaceEmergencyCode"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hospital-operations/emergency-codes/{id}/broadcasts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * broadcastEmergencyCode
+         * @description Flag api.hospital_operations (default OFF => 404). The role check runs before any header or body validation. admin|clinician|triage_nurse|pharmacist|lab_technician|radiographer|cashier. Only the code's trigger roles (403) and only an enabled code (409). Pushes severity emergency (generic key emergency.code_called) to the code's audience roles at the facility. Idempotency-Key required. Audited.
+         */
+        post: operations["broadcastEmergencyCode"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hospital-operations/emergency-codes/broadcasts/active": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * listActiveEmergencyCodeBroadcasts
+         * @description Flag api.hospital_operations (default OFF => 404). The role check runs before any header or body validation. admin|clinician|triage_nurse|pharmacist|lab_technician|radiographer|cashier. Active broadcasts in the caller's facilities whose audience includes the caller's role (admin: all); newest first, at most 100.
+         */
+        get: operations["listActiveEmergencyCodeBroadcasts"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hospital-operations/emergency-codes/broadcasts/{broadcastId}/acknowledgements": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * acknowledgeEmergencyCodeBroadcast
+         * @description Flag api.hospital_operations (default OFF => 404). The role check runs before any header or body validation. admin|clinician|triage_nurse|pharmacist|lab_technician|radiographer|cashier. Audience members only (403); naturally idempotent (a repeat changes nothing). Audited once.
+         */
+        post: operations["acknowledgeEmergencyCodeBroadcast"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hospital-operations/emergency-codes/broadcasts/{broadcastId}/end": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * endEmergencyCodeBroadcast
+         * @description Flag api.hospital_operations (default OFF => 404). The role check runs before any header or body validation. admin|clinician|triage_nurse|pharmacist|lab_technician|radiographer|cashier. The raiser, a trigger role of the code or an admin; If-Match required. Audited.
+         */
+        post: operations["endEmergencyCodeBroadcast"];
         delete?: never;
         options?: never;
         head?: never;
@@ -43282,9 +43458,9 @@ export interface components {
         };
         PractitionerDashboardTile: {
             /** @enum {string} */
-            key: "queue_waiting" | "worklist_triage_open" | "emar_doses_due" | "emar_doses_overdue" | "early_warning_alerts" | "worklist_doctor_open" | "critical_results_unacknowledged" | "inbox_unsigned_mine" | "worklist_pharmacy_open" | "worklist_pharmacy_urgent" | "lab_orders_pending" | "lab_orders_in_progress" | "lab_orders_stat_open" | "worklist_lab_open";
+            key: "queue_waiting" | "worklist_triage_open" | "emar_doses_due" | "emar_doses_overdue" | "early_warning_alerts" | "worklist_doctor_open" | "critical_results_unacknowledged" | "inbox_unsigned_mine" | "worklist_pharmacy_open" | "worklist_pharmacy_urgent" | "lab_orders_pending" | "lab_orders_in_progress" | "lab_orders_stat_open" | "worklist_lab_open" | "early_warning_obs_due" | "worklist_imaging_urgent" | "imaging_studies_today" | "imaging_reports_pending" | "worklist_imaging_open" | "payment_collections_pending" | "payment_collections_failed_today" | "worklist_cashier_open" | "payments_today_count" | "payments_today_amount";
             /** @enum {string} */
-            role: "triage_nurse" | "clinician" | "pharmacist" | "lab_technician";
+            role: "triage_nurse" | "clinician" | "pharmacist" | "lab_technician" | "radiographer" | "cashier";
             /**
              * Format: int64
              * @description null when status is not ok
@@ -43293,15 +43469,20 @@ export interface components {
             /** @enum {string} */
             status: "ok" | "not_configured" | "not_available";
             note?: string | null;
+            /** @description Clinical sort position, lower first */
+            order: number;
+            /** @enum {string} */
+            severity: "emergency" | "urgent" | "important" | "routine";
         };
         PractitionerDashboard: {
             /** Format: date-time */
             generatedAt: string;
             facilityId?: string | null;
-            roles: ("triage_nurse" | "clinician" | "pharmacist" | "lab_technician")[];
+            roles: ("triage_nurse" | "clinician" | "pharmacist" | "lab_technician" | "radiographer" | "cashier")[];
             /** @description The clinic's eMAR administration window; null when not configured */
             emarWindowMinutes?: number | null;
             tiles: components["schemas"]["PractitionerDashboardTile"][];
+            alerts: components["schemas"]["PractitionerAlert"][];
         };
         ResultAcknowledgementRequest: {
             note?: string | null;
@@ -43402,15 +43583,18 @@ export interface components {
             communicated: boolean;
             escalation: {
                 /** @enum {string} */
-                status: "not_applicable" | "acknowledged" | "escalated" | "pending" | "not_configured";
+                status: "not_applicable" | "acknowledged" | "escalated" | "pending" | "not_configured" | "owner_realerted";
                 /** Format: date-time */
                 dueAt?: string | null;
             };
             routings: {
                 /** Format: int64 */
                 orderVersion: number;
-                /** @enum {integer} */
-                level: 0 | 1;
+                /**
+                 * @description 0 cover routing, 1 next level, 2 charge person, 3 owner re-alert
+                 * @enum {integer}
+                 */
+                level: 0 | 1 | 2 | 3;
                 recipient: string;
                 /** Format: date-time */
                 routedAt: string;
@@ -43419,8 +43603,20 @@ export interface components {
         ResultEscalationSettingRequest: {
             /** @description Clinic policy (verification required); no default is shipped */
             criticalAckMinutes: number;
-            escalateToActor: string;
+            /** @description Next-level recipient; required unless escalateToRole is set */
+            escalateToActor?: string | null;
             active: boolean;
+            /**
+             * @description On-call holders of this role at the result's facility
+             * @enum {string|null}
+             */
+            escalateToRole?: "clinician" | "triage_nurse" | "admin" | null;
+            /** @description Minutes after the owner re-alert before the next level; null = 0 (verification required) */
+            nextLevelDelayMinutes?: number | null;
+            /** @description Optional last level */
+            chargeActor?: string | null;
+            /** @description Minutes after criticalAckMinutes; required with chargeActor, > nextLevelDelayMinutes */
+            chargeDelayMinutes?: number | null;
         };
         ResultEscalationSetting: {
             /** @enum {string} */
@@ -43433,6 +43629,10 @@ export interface components {
             updatedAt?: string | null;
             /** Format: int64 */
             version?: number | null;
+            escalateToRole?: string | null;
+            nextLevelDelayMinutes?: number | null;
+            chargeActor?: string | null;
+            chargeDelayMinutes?: number | null;
         };
         PatientBanner: {
             patientId: string;
@@ -43629,6 +43829,11 @@ export interface components {
             readAt?: string | null;
             /** Format: int64 */
             version: number;
+            /**
+             * @description Alerting-standard severity of the message key
+             * @enum {string}
+             */
+            severity?: "emergency" | "urgent" | "important" | "routine";
         };
         StaffNotificationPage: {
             items: components["schemas"]["StaffNotification"][];
@@ -43958,6 +44163,138 @@ export interface components {
         };
         AchievementShareList: {
             items: components["schemas"]["AchievementShare"][];
+        };
+        PractitionerAlert: {
+            /** @enum {string} */
+            kind: "emergency_code" | "critical_result_unacknowledged" | "news2_escalation";
+            /** @enum {string} */
+            severity: "emergency" | "urgent" | "important" | "routine";
+            refType: string;
+            refId: string;
+            facilityId?: string | null;
+            /** Format: date-time */
+            at?: string | null;
+        };
+        News2AlertSettingRequest: {
+            /** @description How long a NEWS2 escalation stays open (clinic policy, verification required; no default) */
+            alertWindowMinutes: number;
+            /** @description Observation due interval (clinic policy); null = obs-due tile not configured */
+            observationIntervalMinutes?: number | null;
+        };
+        News2AlertSetting: {
+            /** @enum {string} */
+            status: "not_configured" | "configured";
+            alertWindowMinutes?: number | null;
+            observationIntervalMinutes?: number | null;
+            updatedBy?: string | null;
+            /** Format: date-time */
+            updatedAt?: string | null;
+            /** Format: int64 */
+            version?: number | null;
+            escalationTriggers: ("LOW" | "RED_SINGLE_PARAMETER" | "MEDIUM" | "HIGH")[];
+        };
+        PushAlertChannel: {
+            id: string;
+            /** @enum {string} */
+            severity: "emergency" | "urgent" | "important" | "routine";
+            /** @enum {string} */
+            importance: "MAX" | "HIGH" | "DEFAULT";
+            sound?: string | null;
+            bypassDnd: boolean;
+            nameEn: string;
+            nameFr: string;
+        };
+        PushAlertSettingRequest: {
+            iosCriticalAlerts: boolean;
+        };
+        PushAlertSetting: {
+            /** @enum {string} */
+            status: "not_configured" | "configured";
+            /** @description EMERGENCY pushes use the iOS critical level only when true AND the build has the critical-alerts entitlement */
+            iosCriticalAlerts?: boolean | null;
+            updatedBy?: string | null;
+            /** Format: date-time */
+            updatedAt?: string | null;
+            /** Format: int64 */
+            version?: number | null;
+            androidChannels: components["schemas"]["PushAlertChannel"][];
+        };
+        EmergencyCodeRequest: {
+            code: string;
+            labelEn: string;
+            labelFr: string;
+            colourToken: string;
+            /** @enum {string} */
+            severity: "emergency" | "urgent" | "important" | "routine";
+            audienceRoles: ("admin" | "clinician" | "triage_nurse" | "pharmacist" | "lab_technician" | "radiographer" | "cashier")[];
+            /** @description Default admin, clinician, triage_nurse */
+            triggerRoles?: ("admin" | "clinician" | "triage_nurse" | "pharmacist" | "lab_technician" | "radiographer" | "cashier")[] | null;
+            responseEn?: string | null;
+            responseFr?: string | null;
+            /** @description Default false */
+            enabled?: boolean | null;
+        };
+        EmergencyCode: {
+            id: string;
+            code: string;
+            labelEn: string;
+            labelFr: string;
+            colourToken: string;
+            /** @enum {string} */
+            severity: "emergency" | "urgent" | "important" | "routine";
+            audienceRoles: string[];
+            triggerRoles: string[];
+            responseEn?: string;
+            responseFr?: string;
+            enabled: boolean;
+            createdBy?: string;
+            /** Format: date-time */
+            createdAt?: string;
+            updatedBy?: string;
+            /** Format: date-time */
+            updatedAt?: string;
+            /** Format: int64 */
+            version: number;
+        };
+        EmergencyCodePage: {
+            items: components["schemas"]["EmergencyCode"][];
+            nextCursor?: string | null;
+        };
+        EmergencyCodeBroadcastRequest: {
+            facilityId: string;
+            /** @description A place only; never patient details. Any other field is refused (400). */
+            locationText: string;
+        };
+        EmergencyCodeBroadcast: {
+            id: string;
+            codeId: string;
+            code: string;
+            labelEn: string;
+            labelFr: string;
+            colourToken: string;
+            /** @enum {string} */
+            severity: "emergency" | "urgent" | "important" | "routine";
+            responseEn?: string;
+            responseFr?: string;
+            facilityId: string;
+            locationText: string;
+            raisedBy: string;
+            /** Format: date-time */
+            raisedAt: string;
+            recipients: number;
+            /** @enum {string} */
+            status: "active" | "ended";
+            endedBy?: string | null;
+            /** Format: date-time */
+            endedAt?: string | null;
+            /** Format: int64 */
+            acknowledgements: number;
+            acknowledgedByMe: boolean;
+            /** Format: int64 */
+            version: number;
+        };
+        EmergencyCodeBroadcastList: {
+            items: components["schemas"]["EmergencyCodeBroadcast"][];
         };
         SyncChange: {
             opId: string;
@@ -94277,6 +94614,343 @@ export interface operations {
             404: components["responses"]["Problem"];
             409: components["responses"]["Problem"];
             412: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getNews2AlertSetting: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Setting */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["News2AlertSetting"];
+                };
+            };
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    putNews2AlertSetting: {
+        parameters: {
+            query?: never;
+            header?: {
+                "If-Match"?: number;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["News2AlertSettingRequest"];
+            };
+        };
+        responses: {
+            /** @description Saved */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["News2AlertSetting"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            412: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getPushAlertSetting: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Setting */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PushAlertSetting"];
+                };
+            };
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    putPushAlertSetting: {
+        parameters: {
+            query?: never;
+            header?: {
+                "If-Match"?: number;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PushAlertSettingRequest"];
+            };
+        };
+        responses: {
+            /** @description Saved */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PushAlertSetting"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            412: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    listEmergencyCodes: {
+        parameters: {
+            query?: {
+                cursor?: components["parameters"]["Cursor"];
+                limit?: components["parameters"]["Limit"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Page */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EmergencyCodePage"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    createEmergencyCode: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EmergencyCodeRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EmergencyCode"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getEmergencyCode: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Code */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EmergencyCode"];
+                };
+            };
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    replaceEmergencyCode: {
+        parameters: {
+            query?: never;
+            header: {
+                "If-Match": number;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EmergencyCodeRequest"];
+            };
+        };
+        responses: {
+            /** @description Replaced */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EmergencyCode"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    broadcastEmergencyCode: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EmergencyCodeBroadcastRequest"];
+            };
+        };
+        responses: {
+            /** @description Broadcast */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EmergencyCodeBroadcast"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    listActiveEmergencyCodeBroadcasts: {
+        parameters: {
+            query?: {
+                facilityId?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Active */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EmergencyCodeBroadcastList"];
+                };
+            };
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    acknowledgeEmergencyCodeBroadcast: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                broadcastId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Acknowledged */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EmergencyCodeBroadcast"];
+                };
+            };
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    endEmergencyCodeBroadcast: {
+        parameters: {
+            query?: never;
+            header: {
+                "If-Match": number;
+            };
+            path: {
+                broadcastId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Ended */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EmergencyCodeBroadcast"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
             default: components["responses"]["Problem"];
         };
     };

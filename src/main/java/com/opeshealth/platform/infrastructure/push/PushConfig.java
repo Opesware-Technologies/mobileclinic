@@ -24,9 +24,10 @@ public class PushConfig {
     /** Expo adapter only when opes.push.expo.enabled=true; the optional access token comes from configuration (environment), never from code. */
     @Bean @ConditionalOnMissingBean(PushNotificationSender.class)
     PushNotificationSender pushNotificationSender(@Value("${opes.push.expo.enabled:false}") boolean enabled, @Value("${opes.push.expo.access-token:}") String accessToken,
-                                                  @Value("${opes.push.expo.max-attempts:3}") int attempts, @Value("${opes.push.expo.backoff-millis:500}") long backoff) {
+                                                  @Value("${opes.push.expo.max-attempts:3}") int attempts, @Value("${opes.push.expo.backoff-millis:500}") long backoff,
+                                                  @Value("${opes.push.ios-critical-entitlement:false}") boolean iosCriticalEntitlement) {
         if (!enabled) return (tenantId, tokens, messageKey) -> PushNotificationSender.Outcome.of(PushNotificationSender.Result.NOT_CONFIGURED);
-        return new ExpoPushNotificationSender(ExpoPushNotificationSender.http(accessToken), attempts, backoff, Thread::sleep);
+        return new ExpoPushNotificationSender(ExpoPushNotificationSender.http(accessToken), attempts, backoff, Thread::sleep, iosCriticalEntitlement);
     }
 
     @Bean
