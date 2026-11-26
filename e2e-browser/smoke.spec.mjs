@@ -160,9 +160,13 @@ test('inpatient_acute ON: admit to a server bed and discharge, both through the 
       return { status: 200, body: admissions[0] };
     },
   });
-  await scenario('inpatient_admit_discharge', api, 'admin', async (page) => {
+  // Admit is clinician-only on the server (POST /admissions), so the ward screen offers it to clinicians only; nothing is pre-filled.
+  await scenario('inpatient_admit_discharge', api, 'clinician', async (page) => {
     await nav(page, 'Wards and admissions');
     await page.getByText('E2E-BED-1').click();
+    const pick = page.getByRole('combobox', { name: /^Patient/ });
+    await pick.selectOption({ index: 1 });
+    await page.getByPlaceholder('Type the diagnosis').fill('Synthetic observation');
     const admit = page.waitForRequest((q) => q.method() === 'POST' && q.url().endsWith('/api/v1/inpatient-acute/admissions'));
     await page.getByText('Confirm Bed Assignment').click();
     const a = await admit;
@@ -171,6 +175,7 @@ test('inpatient_acute ON: admit to a server bed and discharge, both through the 
     const bed3 = page.locator('div').filter({ hasText: 'E2E-BED-3' }).filter({ has: page.getByRole('button', { name: 'Discharge' }) }).last();
     await bed3.getByRole('button', { name: 'Discharge' }).click();
     const dis = page.waitForRequest((q) => q.method() === 'POST' && q.url().endsWith('/admissions/adm-1/discharge'));
+    await page.getByLabel('Discharge summary and instructions').fill('Synthetic discharge summary');
     await page.getByText('Confirm Discharge').click();
     await dis;
     await page.getByText(/Discharged/).first().waitFor();
@@ -198,6 +203,8 @@ test('outpatient_clinical ON: triage recorded on the server, then the encounter'
     await nav(page, 'Triage and vitals');
     await page.getByRole('button', { name: /Select →/i }).first().click();
     await page.getByPlaceholder('e.g. High fever, chest tightness, severe body pains, child coughing...').fill('Synthetic fever');
+    // Duration is required (no invented default since the nurse audit fixes).
+    await page.getByLabel('For how long have you felt this way?', { exact: true }).fill('2');
     const triage = page.waitForRequest((q) => q.method() === 'POST' && q.url().endsWith(`${OP}/preconsults`));
     await page.getByRole('button', { name: /Complete Triage & Send to Doctor/i }).click();
     const t = await triage;
@@ -382,7 +389,7 @@ test('theatre ON (emergency OFF): Clinical modules lists only the ON module; pic
   });
   await scenario('clinical_theatre', api, 'clinician', async (page) => {
     await page.getByRole('button', { name: 'Operating Theatre, Anaesthesia & Surgery' }).waitFor();
-    assert.equal(await page.getByRole('button', { name: 'Emergency Department' }).count(), 0);
+    assert.equal(await page.getByRole('button', { name: 'Emergency Department', exact: true }).count(), 0);
     await nav(page, 'Operating Theatre, Anaesthesia & Surgery');
     await page.getByRole('heading', { name: 'Operating Theatre, Anaesthesia & Surgery' }).waitFor();
     const picker = page.getByTestId('clin-theatre-screen-picker');

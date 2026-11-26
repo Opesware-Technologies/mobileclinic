@@ -78,7 +78,9 @@ class DeskRolesPolicyTest {
             Map.entry("ChargePostingService.POST", Set.of("pharmacist")),
             Map.entry("PatientService.SUMMARY", Set.of("triage_nurse", "pharmacist")),
             Map.entry("PatientService.READ", Set.of()),
-            Map.entry("PatientService.WRITE", Set.of()));
+            Map.entry("PatientService.WRITE", Set.of()),
+            Map.entry("PatientService.DIRECTORY_READ", Set.of("triage_nurse")),   // nurse audit (X5): the triage nurse finds a patient and registers a walk-in
+            Map.entry("PatientService.REGISTER", Set.of("triage_nurse")));
 
     static Map<String, Set<String>> productionRouteSets() {
         Map<String, Set<String>> m = new LinkedHashMap<>();
@@ -104,6 +106,8 @@ class DeskRolesPolicyTest {
         m.put("PatientService.SUMMARY", PatientService.SUMMARY_ROLES);
         m.put("PatientService.READ", PatientService.READ_ROLES);
         m.put("PatientService.WRITE", PatientService.WRITE_ROLES);
+        m.put("PatientService.DIRECTORY_READ", PatientService.DIRECTORY_READ_ROLES);
+        m.put("PatientService.REGISTER", PatientService.REGISTER_ROLES);
         return m;
     }
 

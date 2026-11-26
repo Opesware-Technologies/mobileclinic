@@ -114,7 +114,7 @@ class ConsultationRecordControlsTest {
         var p = patient(t);
         var rec = encounters.record(doc, enc(p.id(), ClinicianRole.NURSE, false), "k1");                  // old behaviour: a nurse-role record is accepted
         assertThat(rec.encounter().clinicianRole()).isEqualTo(ClinicianRole.NURSE);
-        assertThat(count(doc, "select count(*) from outpatient_clinical.encounter_signature")).isZero();
+        assertThat(count(doc, "select count(*) from outpatient_clinical.encounter_signature")).isEqualTo(1);   // every note is signed, gate or not
         encounters.get(doc, rec.encounter().id());
         assertThat(count(doc, "select count(*) from outpatient_clinical.record_access_log")).isZero();    // nothing is logged while the gate is OFF
         assertThatThrownBy(() -> controls.addAddendum(doc, rec.encounter().id(), "addendum", "why", "text", null, "a1")).isInstanceOf(W3FeatureNotEnabledException.class);
@@ -210,5 +210,38 @@ class ConsultationRecordControlsTest {
         assertThatThrownBy(() -> followUps.bulkAssign(admin, new FollowUpService.BulkRequest(List.of(p.id()), LocalDate.now().plusDays(3), "r", "staff", null, null))).extracting(e -> ((OutpatientException) e).kind()).isEqualTo(Kind.FORBIDDEN);
         assertThat(followUps.updateStatus(nurse, fu.id(), FollowUp.Status.CONTACTED, "called", ConsultationControlsService.NURSING_ROLES).status()).isEqualTo(FollowUp.Status.CONTACTED);
         assertThatThrownBy(() -> followUps.updateStatus(nurse, fu.id(), FollowUp.Status.CONTACTED, "called")).extracting(e -> ((OutpatientException) e).kind()).isEqualTo(Kind.FORBIDDEN);
+    }
+
+    /** Nurse audit: with the consultation_record_controls gate OFF (a new hospital's default) a nurse still triages through POST /nursing/preconsults; the gate keeps guarding the rest. */
+    @Test
+    void withTheGateOffANurseStillTriagesThroughTheNursingRoute() throws Exception {
+        String t = "ten_c7";                                                                                // gate never switched on
+        var nurse = ctx(t, "nur", "triage_nurse");
+        var admin = ctx(t, "adm", "admin");
+        var p = patient(t);
+        var mvc = org.springframework.test.web.servlet.setup.MockMvcBuilders.standaloneSetup(new com.opeshealth.outpatient_clinical.api.ConsultationControlsController(controls, triage, followUps,
+                new com.opeshealth.platform.application.TenantFeatureFlags() {
+                    public boolean aiEnabled(TenantContext c) { return false; }
+                    public boolean isEnabled(TenantContext c, String flag) { return true; }
+                })).setControllerAdvice(new com.opeshealth.outpatient_clinical.api.OutpatientProblemAdvice()).build();
+        String body = "{\"patientId\":\"" + p.id() + "\",\"reasonForVisit\":\"cough\",\"symptoms\":[\"cough\"],\"durationValue\":2,\"durationUnit\":\"days\",\"tookPriorMedication\":false,\"painScore\":2,\"vitals\":{\"heartRate\":80}}";
+        try {
+            com.opeshealth.platform.application.TenantContextHolder.set(nurse);
+            mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post("/api/v1/outpatient-clinical/nursing/preconsults").contentType("application/json").header("Idempotency-Key", "nt-1").content(body))
+                    .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.status().isCreated());
+            com.opeshealth.platform.application.TenantContextHolder.set(admin);                                // role first: an administrator never records triage here
+            mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post("/api/v1/outpatient-clinical/nursing/preconsults").contentType("application/json").header("Idempotency-Key", "nt-2").content(body))
+                    .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.status().isForbidden());
+        } finally {
+            com.opeshealth.platform.application.TenantContextHolder.clear();
+        }
+        assertThat(count(nurse, "select count(*) from outpatient_clinical.preconsult where tenant_id = ? and patient_id = ?", t, p.id())).isEqualTo(1);
+        assertThat(count(nurse, "select count(*) from outpatient_clinical.record_access_log where tenant_id = ?", t)).isZero();       // no W3 record is written while the gate is OFF
+        // the gate still guards everything else it guarded: addenda, signatures, the access log and the nursing follow-up route
+        assertThatThrownBy(() -> controls.requireWriter(nurse, ConsultationControlsService.NURSING_ROLES)).isInstanceOf(W3FeatureNotEnabledException.class);
+        assertThatThrownBy(() -> controls.requireNursingTriage(admin)).extracting(e -> ((OutpatientException) e).kind()).isEqualTo(Kind.FORBIDDEN);
+        // and the clinical POST /preconsults stays clinician-only
+        var in = new TriageInput(p.id(), "cough", List.of("cough"), null, 2, Preconsult.DurationUnit.DAYS, false, null, 2, new VitalSigns(120.0, null, 80.0, 16.0, 37.0, 98.0, null, null));
+        assertThatThrownBy(() -> triage.record(nurse, in, "nt-3")).extracting(e -> ((OutpatientException) e).kind()).isEqualTo(Kind.FORBIDDEN);
     }
 }

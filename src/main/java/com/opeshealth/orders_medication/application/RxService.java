@@ -107,6 +107,8 @@ public class RxService {
         requireRole(ctx, PRESCRIBER_ROLES);
         return tx.execute(ctx, () -> {
             Order before = load(ctx, id, ifMatch);
+            if (before.prescriberId() != null && !before.prescriberId().equals(ctx.actorId()))
+                throw new StockException(Kind.FORBIDDEN, "only the prescriber can amend this prescription");   // RBAC audit: another clinician could re-sign it as theirs
             if (!before.state().amendable()) throw new StockException(Kind.CONFLICT, "an order that is " + before.state().db() + " cannot be amended");
             String licence = requireText(in.prescriberLicenceNumber(), "prescriberLicenceNumber", 80);
             String signature = requireText(in.signatureRef(), "signatureRef", 300);
@@ -152,6 +154,8 @@ public class RxService {
         return tx.execute(ctx, () -> {
             Order before = load(ctx, id, ifMatch);
             if (before.state() != State.ORDERED) throw new StockException(Kind.CONFLICT, "only an ordered prescription can be verified (it is " + before.state().db() + ")");
+            if (ctx.actorId().equals(before.prescriberId()) || ctx.actorId().equals(before.createdBy()))
+                throw new StockException(Kind.FORBIDDEN, "separation of duties: the prescriber cannot verify their own prescription");   // RBAC audit: maker-checker
             Instant now = now();
             List<DispenseSafety.Override> given = overrides == null ? List.of() : overrides;
             if (safety != null) {

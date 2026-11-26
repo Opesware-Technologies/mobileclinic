@@ -22,6 +22,8 @@ export interface ApiFlagResolver {
   /** Cached flags if still fresh, else null (no request is made). */
   peek(): ModuleFlags | null;
   invalidate(): void;
+  /** True when the last completed fetch got an answer from the server; false after an error; null before any fetch. */
+  lastFetchOk(): boolean | null;
 }
 
 export function parseApiFlags(body: unknown): ModuleFlags {
@@ -40,6 +42,7 @@ export function createApiFlagResolver(opts: { client: Client; ttlMs?: number; er
   const now = opts.now ?? Date.now;
   let cache: { flags: ModuleFlags; expires: number } | null = null;
   let inflight: Promise<ModuleFlags> | null = null;
+  let ok: boolean | null = null;
 
   const fresh = () => (cache && cache.expires > now() ? cache.flags : null);
 
@@ -48,8 +51,8 @@ export function createApiFlagResolver(opts: { client: Client; ttlMs?: number; er
     if (hit) return Promise.resolve(hit);
     if (inflight) return inflight;
     inflight = opts.client.call<unknown>('GET', API_FLAGS_PATH)
-      .then((body) => { cache = { flags: parseApiFlags(body), expires: now() + ttl }; return cache.flags; })
-      .catch(() => { cache = { flags: {}, expires: now() + errTtl }; return cache.flags; })
+      .then((body) => { cache = { flags: parseApiFlags(body), expires: now() + ttl }; ok = true; return cache.flags; })
+      .catch(() => { cache = { flags: {}, expires: now() + errTtl }; ok = false; return cache.flags; })
       .finally(() => { inflight = null; });
     return inflight;
   };
@@ -59,6 +62,7 @@ export function createApiFlagResolver(opts: { client: Client; ttlMs?: number; er
     isEnabled: async (m) => (await get())[m] === true,
     peek: fresh,
     invalidate: () => { cache = null; },
+    lastFetchOk: () => ok,
   };
 }
 
@@ -78,4 +82,28 @@ export function useApiFlag(module: ApiModule): boolean {
   }, [module, runtimeVersion]);
 
   return enabled;
+}
+
+/**
+ * Navigation view of the module flags (server-only screens: desk queues, scheduling, ordering, money controls, catalogue).
+ *  - no server runtime (offline sandbox, live demo session): false - these screens cannot work without the server, so they are not listed;
+ *  - the server answered and the module is OFF for the tenant: false;
+ *  - the module is ON, or the answer is still loading or failed (network, expired session): true - never hide a working screen on a hiccup.
+ */
+export function useNavModuleState(): (module: string) => boolean {
+  const [runtimeVersion, setRuntimeVersion] = useState(getApiRuntimeVersion());
+  const [state, setState] = useState<{ server: boolean; answer: ModuleFlags | null }>(() => {
+    const rt = getApiRuntime();
+    return { server: !!rt, answer: rt && rt.flags.lastFetchOk() === true ? rt.flags.peek() : null };
+  });
+  useEffect(() => subscribeApiRuntime(() => setRuntimeVersion(getApiRuntimeVersion())), []);
+  useEffect(() => {
+    const rt = getApiRuntime();
+    if (!rt) { setState({ server: false, answer: null }); return; }
+    setState((s) => ({ server: true, answer: s.answer }));
+    let live = true;
+    void rt.flags.get().then((f) => { if (live) setState({ server: true, answer: rt.flags.lastFetchOk() === true ? f : null }); });
+    return () => { live = false; };
+  }, [runtimeVersion]);
+  return (module: string) => state.server && (state.answer === null || state.answer[module as ApiModule] === true);
 }

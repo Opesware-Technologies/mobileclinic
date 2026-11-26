@@ -25,6 +25,7 @@ import { ClinicalPatientPicker, type PickedPatient } from './ClinicalPatientPick
 import { ClinicalRecordForm, InboxTaskForm } from './ClinicalRecordForm.tsx';
 import { ClinicalReportPanel, RegimenCatalogue } from './ClinicalReports.tsx';
 import { anyRole, effectiveRoles } from '../auth/effectiveRoles';
+import { Dialog } from './ui/dialog';
 
 type Outcome = { tone: 'ok'; text: string } | null;
 
@@ -208,14 +209,48 @@ const CollectionPanel: React.FC<PanelProps> = ({ api, coll, roles, language, pat
         </div>
       )}
 
-      {mayWrite && editor && (inbox ? (
-        <InboxTaskForm api={api} coll={coll} patient={patient} t={t} onCancel={() => setEditor(null)} onError={onError}
-          onSaved={(row) => { setEditor(null); setRows((rs) => [row, ...rs]); onOutcome(t('Record created.')); }} />
-      ) : (
-        <ClinicalRecordForm key={editor.mode === 'edit' ? editor.row.id : 'create'} api={api} coll={coll} patient={patient} regimens={regimens} t={t}
-          editing={editor.mode === 'edit' ? editor.row : null} onCancel={() => setEditor(null)} onError={onError}
-          onSaved={(row, created) => { setEditor(null); setRows((rs) => (created ? [row, ...rs] : rs.map((r) => (r.id === row.id ? row : r)))); onOutcome(t(created ? 'Record created.' : 'Record saved.')); }} />
-      ))}
+      {mayWrite && editor && (
+        <Dialog
+          title={editor.mode === 'create' ? `${t('New record')} — ${clinicalCollectionLabel(api.def.module, coll.id, language)}` : `${t('Edit')} ${title(editor.row)}`}
+          subtitle={patient ? `${patient.fullName} (${patient.clinicNumber})` : undefined}
+          onClose={() => setEditor(null)}
+          size="2xl"
+          testId="clin-editor-dialog"
+        >
+          {inbox ? (
+            <InboxTaskForm api={api} coll={coll} patient={patient} t={t} onCancel={() => setEditor(null)} onError={onError}
+              onSaved={(row) => { setEditor(null); setRows((rs) => [row, ...rs]); onOutcome(t('Record created.')); }} />
+          ) : (
+            <ClinicalRecordForm key={editor.mode === 'edit' ? editor.row.id : 'create'} api={api} coll={coll} patient={patient} regimens={regimens} t={t}
+              editing={editor.mode === 'edit' ? editor.row : null} onCancel={() => setEditor(null)} onError={onError}
+              onSaved={(row, created) => { setEditor(null); setRows((rs) => (created ? [row, ...rs] : rs.map((r) => (r.id === row.id ? row : r)))); onOutcome(t(created ? 'Record created.' : 'Record saved.')); }} />
+          )}
+        </Dialog>
+      )}
+
+      {stepping && (
+        <Dialog
+          title={inbox ? t('Sign') : t('Move to {status}').replace('{status}', humanise(stepping.to))}
+          subtitle={`${title(stepping.row)}${stepping.row.reference ? ` · Ref: ${stepping.row.reference}` : ''}`}
+          onClose={() => setStepping(null)}
+          size="md"
+          testId="clin-step-dialog"
+        >
+          <StepForm coll={coll} to={stepping.to} busy={busyId === stepping.row.id} t={t} onCancel={() => setStepping(null)} onConfirm={(extra) => void runStep(stepping.row, stepping.to, extra)} />
+        </Dialog>
+      )}
+
+      {withdrawing && (
+        <Dialog
+          title={t('Withdraw')}
+          subtitle={`${title(withdrawing)}${withdrawing.reference ? ` · Ref: ${withdrawing.reference}` : ''}`}
+          onClose={() => setWithdrawing(null)}
+          size="md"
+          testId="clin-withdraw-dialog"
+        >
+          <WithdrawForm busy={busyId === withdrawing.id} t={t} onCancel={() => setWithdrawing(null)} onConfirm={(reason) => void runWithdraw(withdrawing, reason)} />
+        </Dialog>
+      )}
 
       <div className="overflow-x-auto">
         <table className="w-full border text-left" aria-label={t('Records')}>
@@ -236,40 +271,28 @@ const CollectionPanel: React.FC<PanelProps> = ({ api, coll, roles, language, pat
               const to = maySteps ? offeredStep(coll, r) : null;
               const label = title(r);
               return (
-                <React.Fragment key={r.id}>
-                  <tr className="border-t align-top" data-testid="clin-row">
-                    <td className="p-2 font-semibold">{label}{r.inbox && <span className="ml-2 text-xs font-bold">{humanise(r.inbox.priority)}</span>}</td>
-                    <td className="p-2">{inbox ? humanise(r.kind) : coll.shape === 'clinical' ? r.reference ?? '' : (r.notes ?? '').slice(0, 60)}</td>
-                    <td className="p-2"><span className="font-semibold">{statusLabel(r)}</span>{r.signedAt && <span className="ml-1 text-xs">{t('Signed')}</span>}{r.withdrawnAt && <span className="ml-1 text-xs text-red-700 font-bold">{t('Withdrawn')}</span>}</td>
-                    <td className="p-2 text-xs">{inbox ? r.inbox?.assignedClinician : r.patientId && r.patientId === patient?.id && patient.fullName ? patient.fullName : r.patientId ?? t('Facility log')}</td>
-                    <td className="p-2 text-xs">{r.updatedAt ? new Date(r.updatedAt).toLocaleString() : ''}</td>
-                    <td className="p-2 text-xs">{r.version}</td>
-                    <td className="p-2 space-x-2 whitespace-nowrap">
-                      {mayWrite && coll.update && !rowIsLocked(r) && (
-                        <button type="button" onClick={() => { onClear(); setEditor({ mode: 'edit', row: r }); }} className="px-2 py-1 rounded border text-xs font-semibold" aria-label={`${t('Edit')} ${label}`}>{t('Edit')}</button>
-                      )}
-                      {to && (
-                        <button type="button" disabled={busyId === r.id} onClick={() => startStep(r, to)} className="px-2 py-1 rounded border text-xs font-semibold bg-teal-50"
-                          aria-label={`${inbox ? t('Sign') : t('Move to {status}').replace('{status}', humanise(to))}: ${label}`}>
-                          {inbox ? t('Sign') : t('Move to {status}').replace('{status}', humanise(to))}
-                        </button>
-                      )}
-                      {maySteps && canWithdraw(coll, r) && (
-                        <button type="button" disabled={busyId === r.id} onClick={() => { onClear(); setWithdrawing(r); }} className="px-2 py-1 rounded border text-xs font-semibold" aria-label={`${t('Withdraw')}: ${label}`}>{t('Withdraw')}</button>
-                      )}
-                    </td>
-                  </tr>
-                  {stepping?.row.id === r.id && (
-                    <tr><td colSpan={colSpan} className="p-2 bg-slate-50">
-                      <StepForm coll={coll} to={stepping.to} busy={busyId === r.id} t={t} onCancel={() => setStepping(null)} onConfirm={(extra) => void runStep(r, stepping.to, extra)} />
-                    </td></tr>
-                  )}
-                  {withdrawing?.id === r.id && (
-                    <tr><td colSpan={colSpan} className="p-2 bg-slate-50">
-                      <WithdrawForm busy={busyId === r.id} t={t} onCancel={() => setWithdrawing(null)} onConfirm={(reason) => void runWithdraw(r, reason)} />
-                    </td></tr>
-                  )}
-                </React.Fragment>
+                <tr key={r.id} className="border-t align-top" data-testid="clin-row">
+                  <td className="p-2 font-semibold">{label}{r.inbox && <span className="ml-2 text-xs font-bold">{humanise(r.inbox.priority)}</span>}</td>
+                  <td className="p-2">{inbox ? humanise(r.kind) : coll.shape === 'clinical' ? r.reference ?? '' : (r.notes ?? '').slice(0, 60)}</td>
+                  <td className="p-2"><span className="font-semibold">{statusLabel(r)}</span>{r.signedAt && <span className="ml-1 text-xs">{t('Signed')}</span>}{r.withdrawnAt && <span className="ml-1 text-xs text-red-700 font-bold">{t('Withdrawn')}</span>}</td>
+                  <td className="p-2 text-xs">{inbox ? r.inbox?.assignedClinician : r.patientId && r.patientId === patient?.id && patient.fullName ? patient.fullName : r.patientId ?? t('Facility log')}</td>
+                  <td className="p-2 text-xs">{r.updatedAt ? new Date(r.updatedAt).toLocaleString() : ''}</td>
+                  <td className="p-2 text-xs">{r.version}</td>
+                  <td className="p-2 space-x-2 whitespace-nowrap">
+                    {mayWrite && coll.update && !rowIsLocked(r) && (
+                      <button type="button" onClick={() => { onClear(); setEditor({ mode: 'edit', row: r }); }} className="px-2 py-1 rounded border text-xs font-semibold" aria-label={`${t('Edit')} ${label}`}>{t('Edit')}</button>
+                    )}
+                    {to && (
+                      <button type="button" disabled={busyId === r.id} onClick={() => startStep(r, to)} className="px-2 py-1 rounded border text-xs font-semibold bg-teal-50"
+                        aria-label={`${inbox ? t('Sign') : t('Move to {status}').replace('{status}', humanise(to))}: ${label}`}>
+                        {inbox ? t('Sign') : t('Move to {status}').replace('{status}', humanise(to))}
+                      </button>
+                    )}
+                    {maySteps && canWithdraw(coll, r) && (
+                      <button type="button" disabled={busyId === r.id} onClick={() => { onClear(); setWithdrawing(r); }} className="px-2 py-1 rounded border text-xs font-semibold" aria-label={`${t('Withdraw')}: ${label}`}>{t('Withdraw')}</button>
+                    )}
+                  </td>
+                </tr>
               );
             })}
           </tbody>

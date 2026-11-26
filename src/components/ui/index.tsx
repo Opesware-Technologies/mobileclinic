@@ -109,3 +109,8 @@ export const controlCls = 'w-full min-w-0 border border-slate-300 rounded-lg px-
 export const IconTile: React.FC<{ children: React.ReactNode; className?: string }> = ({ children, className }) => (
   <span aria-hidden="true" className={cx('inline-flex items-center justify-center w-9 h-9 rounded-lg border border-slate-200 bg-white text-slate-700 shrink-0', className)}>{children}</span>
 );
+
+export { StatGrid, StatTile, type StatGridItem, type StatGridProps, type StatTone } from './StatGrid';
+export { SyncStatusIndicator, type SyncStatusIndicatorProps, type SyncConnectionState } from './SyncStatusIndicator';
+export { PatientVitalsTrend, type PatientVitalsTrendProps, type TimeRangeKey } from './PatientVitalsTrend';
+export { Dialog, DialogActions, Field, FormModal, Modal, type DialogProps, type DialogSize } from './dialog';

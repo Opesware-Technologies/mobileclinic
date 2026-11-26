@@ -4401,6 +4401,130 @@ def typed_11a_a(paths, schemas):
 
 
 
+
+def typed_alerting_standard(paths, schemas, tags):
+    """Alerting standard (wave 6): severity on pushes and the staff feed, the tenant push alerting setting with the Android channel list, the critical-result
+    escalation ladder, the NEWS2 alert window, radiographer/cashier dashboards with tile order/severity and the pinned alert list, and the tenant emergency-code
+    catalogue + broadcasts. No clinical number is defined here: every interval is the clinic's choice (verification required)."""
+    s_ = lambda t, **k: {"type": t, **k}
+    nul = lambda t, **k: {"type": [t, "null"], **k}
+    arr = lambda items: {"type": "array", "items": items}
+    pr = {"$ref": "#/components/responses/Problem"}
+    idp = {"$ref": "#/components/parameters/IdempotencyKeyRequired"}
+    sev = ["emergency", "urgent", "important", "routine"]
+    staff = "admin|clinician|triage_nurse|pharmacist|lab_technician|radiographer|cashier. "
+    fl = "Flag api.mobile_practitioner (default OFF => 404). The role check runs before any header, path or body validation. "
+    oc = {"tags": ["mobile_practitioner"], "x-opes-product": "clinical-records"}
+    pl = {"tags": ["mobile_practitioner"]}
+    # staff feed + dashboard additions
+    schemas["StaffNotification"]["properties"]["severity"] = s_("string", enum=sev, description="Alerting-standard severity of the message key")
+    t = schemas["PractitionerDashboardTile"]
+    t["properties"]["key"]["enum"] = t["properties"]["key"]["enum"] + ["early_warning_obs_due", "worklist_imaging_urgent", "imaging_studies_today", "imaging_reports_pending",
+        "worklist_imaging_open", "payment_collections_pending", "payment_collections_failed_today", "worklist_cashier_open", "payments_today_count", "payments_today_amount"]
+    t["properties"]["role"]["enum"] = t["properties"]["role"]["enum"] + ["radiographer", "cashier"]
+    t["properties"]["order"] = s_("integer", description="Clinical sort position, lower first")
+    t["properties"]["severity"] = s_("string", enum=sev)
+    t["required"] = t["required"] + ["order", "severity"]
+    d = schemas["PractitionerDashboard"]
+    d["properties"]["roles"]["items"]["enum"] = d["properties"]["roles"]["items"]["enum"] + ["radiographer", "cashier"]
+    schemas["PractitionerAlert"] = {"type": "object", "required": ["kind", "severity", "refType", "refId"], "properties": {
+        "kind": s_("string", enum=["emergency_code", "critical_result_unacknowledged", "news2_escalation"]), "severity": s_("string", enum=sev), "refType": s_("string"),
+        "refId": s_("string"), "facilityId": nul("string"), "at": nul("string", format="date-time")}}
+    d["properties"]["alerts"] = arr(ref("PractitionerAlert"))
+    d["required"] = d["required"] + ["alerts"]
+    dash = paths["/api/v1/outpatient-clinical/practitioner-dashboard"]["get"]
+    dash["description"] = fl + staff + ("Counts only, one tile set per role the caller holds (admin: all), sorted by clinical order with a severity per tile. eMAR due/overdue use the clinic's eMAR "
+        "window (else not_configured). early_warning_alerts / early_warning_obs_due are live only with the clinic's NEWS2 alert window and escalation levels (else not_configured). Radiographer: "
+        "urgent/STAT imaging, today's studies, studies awaiting report. Cashier: payment counts only, no clinical field. alerts: the caller's open emergency/urgent items (ids only). "
+        "'today' is since 00:00 UTC. Facility-scoped; facilityId narrows to one allowed facility.")
+    # escalation ladder
+    rq = schemas["ResultEscalationSettingRequest"]
+    rq["required"] = ["criticalAckMinutes", "active"]
+    rq["properties"]["escalateToActor"] = nul("string", maxLength=120, description="Next-level recipient; required unless escalateToRole is set")
+    rq["properties"].update({"escalateToRole": nul("string", enum=["clinician", "triage_nurse", "admin", None], description="On-call holders of this role at the result's facility"),
+        "nextLevelDelayMinutes": nul("integer", minimum=0, maximum=10080, description="Minutes after the owner re-alert before the next level; null = 0 (verification required)"),
+        "chargeActor": nul("string", maxLength=120, description="Optional last level"), "chargeDelayMinutes": nul("integer", minimum=1, maximum=10080, description="Minutes after criticalAckMinutes; required with chargeActor, > nextLevelDelayMinutes")})
+    schemas["ResultEscalationSetting"]["properties"].update({"escalateToRole": nul("string"), "nextLevelDelayMinutes": nul("integer"), "chargeActor": nul("string"), "chargeDelayMinutes": nul("integer")})
+    loop = schemas["ResultLoop"]["properties"]
+    loop["escalation"]["properties"]["status"]["enum"] = loop["escalation"]["properties"]["status"]["enum"] + ["owner_realerted"]
+    loop["routings"]["items"]["properties"]["level"]["enum"] = [0, 1, 2, 3]
+    loop["routings"]["items"]["properties"]["level"]["description"] = "0 cover routing, 1 next level, 2 charge person, 3 owner re-alert"
+    # NEWS2 alert window
+    schemas["News2AlertSettingRequest"] = {"type": "object", "required": ["alertWindowMinutes"], "properties": {
+        "alertWindowMinutes": s_("integer", minimum=1, maximum=10080, description="How long a NEWS2 escalation stays open (clinic policy, verification required; no default)"),
+        "observationIntervalMinutes": nul("integer", minimum=1, maximum=10080, description="Observation due interval (clinic policy); null = obs-due tile not configured")}}
+    schemas["News2AlertSetting"] = {"type": "object", "required": ["status", "escalationTriggers"], "properties": {"status": s_("string", enum=["not_configured", "configured"]),
+        "alertWindowMinutes": nul("integer"), "observationIntervalMinutes": nul("integer"), "updatedBy": nul("string"), "updatedAt": nul("string", format="date-time"),
+        "version": nul("integer", format="int64"), "escalationTriggers": arr(s_("string", enum=["LOW", "RED_SINGLE_PARAMETER", "MEDIUM", "HIGH"]))}}
+    paths["/api/v1/outpatient-clinical/news2-alert-settings"] = {
+        "get": {**oc, "operationId": "getNews2AlertSetting", "description": fl + "admin|clinician|triage_nurse. The thresholds are the NEWS2 escalation levels configured in inpatient-acute.",
+                "responses": {**jok("200", "Setting", ref("News2AlertSetting")), "403": pr, "404": pr, "default": pr}},
+        "put": {**oc, "operationId": "putNews2AlertSetting", "description": fl + "admin only. Create without If-Match (or 0); change with If-Match = current version. Audited.",
+                "parameters": [{"name": "If-Match", "in": "header", "required": False, "schema": s_("integer", format="int64")}], "requestBody": jbody("News2AlertSettingRequest"),
+                "responses": {**jok("200", "Saved", ref("News2AlertSetting")), "400": pr, "403": pr, "404": pr, "412": pr, "default": pr}}}
+    # push alert setting
+    schemas["PushAlertChannel"] = {"type": "object", "required": ["id", "severity", "importance", "bypassDnd", "nameEn", "nameFr"], "properties": {"id": s_("string"), "severity": s_("string", enum=sev),
+        "importance": s_("string", enum=["MAX", "HIGH", "DEFAULT"]), "sound": nul("string"), "bypassDnd": s_("boolean"), "nameEn": s_("string"), "nameFr": s_("string")}}
+    schemas["PushAlertSettingRequest"] = {"type": "object", "required": ["iosCriticalAlerts"], "properties": {"iosCriticalAlerts": s_("boolean")}}
+    schemas["PushAlertSetting"] = {"type": "object", "required": ["status", "androidChannels"], "properties": {"status": s_("string", enum=["not_configured", "configured"]),
+        "iosCriticalAlerts": nul("boolean", description="EMERGENCY pushes use the iOS critical level only when true AND the build has the critical-alerts entitlement"),
+        "updatedBy": nul("string"), "updatedAt": nul("string", format="date-time"), "version": nul("integer", format="int64"), "androidChannels": arr(ref("PushAlertChannel"))}}
+    paths["/api/v1/platform/push-alert-settings"] = {
+        "get": {**pl, "operationId": "getPushAlertSetting", "description": fl + "admin only. Includes the Android channel list the app must register.",
+                "responses": {**jok("200", "Setting", ref("PushAlertSetting")), "403": pr, "404": pr, "default": pr}},
+        "put": {**pl, "operationId": "putPushAlertSetting", "description": fl + "admin only. Create without If-Match (or 0); change with If-Match = current version. Audited.",
+                "parameters": [{"name": "If-Match", "in": "header", "required": False, "schema": s_("integer", format="int64")}], "requestBody": jbody("PushAlertSettingRequest"),
+                "responses": {**jok("200", "Saved", ref("PushAlertSetting")), "400": pr, "403": pr, "404": pr, "412": pr, "default": pr}}}
+    # emergency codes
+    roles = ["admin", "clinician", "triage_nurse", "pharmacist", "lab_technician", "radiographer", "cashier"]
+    eh = {"tags": ["hospital_operations"], "x-opes-product": "resource-scheduling"}
+    efl = "Flag api.hospital_operations (default OFF => 404). The role check runs before any header or body validation. "
+    schemas["EmergencyCodeRequest"] = {"type": "object", "additionalProperties": False, "required": ["code", "labelEn", "labelFr", "colourToken", "severity", "audienceRoles"], "properties": {
+        "code": s_("string", pattern="^[A-Za-z0-9_-]{1,40}$"), "labelEn": s_("string", maxLength=120), "labelFr": s_("string", maxLength=120),
+        "colourToken": s_("string", pattern="^[a-z][a-z0-9_.-]{0,39}$"), "severity": s_("string", enum=sev), "audienceRoles": arr(s_("string", enum=roles)),
+        "triggerRoles": nul("array", items=s_("string", enum=roles), description="Default admin, clinician, triage_nurse"), "responseEn": nul("string", maxLength=1000),
+        "responseFr": nul("string", maxLength=1000), "enabled": nul("boolean", description="Default false")}}
+    schemas["EmergencyCode"] = {"type": "object", "required": ["id", "code", "labelEn", "labelFr", "colourToken", "severity", "audienceRoles", "triggerRoles", "enabled", "version"], "properties": {
+        "id": s_("string"), "code": s_("string"), "labelEn": s_("string"), "labelFr": s_("string"), "colourToken": s_("string"), "severity": s_("string", enum=sev),
+        "audienceRoles": arr(s_("string")), "triggerRoles": arr(s_("string")), "responseEn": s_("string"), "responseFr": s_("string"), "enabled": s_("boolean"),
+        "createdBy": s_("string"), "createdAt": s_("string", format="date-time"), "updatedBy": s_("string"), "updatedAt": s_("string", format="date-time"), "version": s_("integer", format="int64")}}
+    schemas["EmergencyCodePage"] = {"type": "object", "required": ["items"], "properties": {"items": arr(ref("EmergencyCode")), "nextCursor": nul("string")}}
+    schemas["EmergencyCodeBroadcastRequest"] = {"type": "object", "additionalProperties": False, "required": ["facilityId", "locationText"], "properties": {
+        "facilityId": s_("string", maxLength=64), "locationText": s_("string", minLength=1, maxLength=200, description="A place only; never patient details. Any other field is refused (400).")}}
+    schemas["EmergencyCodeBroadcast"] = {"type": "object", "required": ["id", "codeId", "code", "labelEn", "labelFr", "colourToken", "severity", "facilityId", "locationText", "raisedBy",
+        "raisedAt", "recipients", "status", "acknowledgements", "acknowledgedByMe", "version"], "properties": {"id": s_("string"), "codeId": s_("string"), "code": s_("string"),
+        "labelEn": s_("string"), "labelFr": s_("string"), "colourToken": s_("string"), "severity": s_("string", enum=sev), "responseEn": s_("string"), "responseFr": s_("string"),
+        "facilityId": s_("string"), "locationText": s_("string"), "raisedBy": s_("string"), "raisedAt": s_("string", format="date-time"), "recipients": s_("integer"),
+        "status": s_("string", enum=["active", "ended"]), "endedBy": nul("string"), "endedAt": nul("string", format="date-time"), "acknowledgements": s_("integer", format="int64"),
+        "acknowledgedByMe": s_("boolean"), "version": s_("integer", format="int64")}}
+    schemas["EmergencyCodeBroadcastList"] = {"type": "object", "required": ["items"], "properties": {"items": arr(ref("EmergencyCodeBroadcast"))}}
+    cid = {"name": "id", "in": "path", "required": True, "schema": s_("string", maxLength=120)}
+    bid = {"name": "broadcastId", "in": "path", "required": True, "schema": s_("string", maxLength=120)}
+    ec = "/api/v1/hospital-operations/emergency-codes"
+    paths[ec] = {
+        "get": {**eh, "operationId": "listEmergencyCodes", "description": efl + staff + "The tenant catalogue (nothing is seeded), ordered by code.",
+                "parameters": [{"$ref": "#/components/parameters/Cursor"}, {"$ref": "#/components/parameters/Limit"}],
+                "responses": {**jok("200", "Page", ref("EmergencyCodePage")), "400": pr, "403": pr, "404": pr, "default": pr}},
+        "post": {**eh, "operationId": "createEmergencyCode", "description": efl + "admin only. Idempotency-Key required; codes are unique per tenant (409). Audited.", "parameters": [idp],
+                 "requestBody": jbody("EmergencyCodeRequest"), "responses": {**jok("201", "Created", ref("EmergencyCode")), "400": pr, "403": pr, "404": pr, "409": pr, "default": pr}}}
+    paths[ec + "/{id}"] = {
+        "get": {**eh, "operationId": "getEmergencyCode", "description": efl + staff, "parameters": [cid], "responses": {**jok("200", "Code", ref("EmergencyCode")), "403": pr, "404": pr, "default": pr}},
+        "put": {**eh, "operationId": "replaceEmergencyCode", "description": efl + "admin only. Full replacement; If-Match required (409 on mismatch). Disable to retire a code. Audited.",
+                "parameters": [cid, {"name": "If-Match", "in": "header", "required": True, "schema": s_("integer", format="int64")}], "requestBody": jbody("EmergencyCodeRequest"),
+                "responses": {**jok("200", "Replaced", ref("EmergencyCode")), "400": pr, "403": pr, "404": pr, "409": pr, "default": pr}}}
+    paths[ec + "/{id}/broadcasts"] = {"post": {**eh, "operationId": "broadcastEmergencyCode", "description": efl + staff + "Only the code's trigger roles (403) and only an enabled code (409). "
+        "Pushes severity emergency (generic key emergency.code_called) to the code's audience roles at the facility. Idempotency-Key required. Audited.", "parameters": [cid, idp],
+        "requestBody": jbody("EmergencyCodeBroadcastRequest"), "responses": {**jok("201", "Broadcast", ref("EmergencyCodeBroadcast")), "400": pr, "403": pr, "404": pr, "409": pr, "default": pr}}}
+    paths[ec + "/broadcasts/active"] = {"get": {**eh, "operationId": "listActiveEmergencyCodeBroadcasts", "description": efl + staff + "Active broadcasts in the caller's facilities whose audience "
+        "includes the caller's role (admin: all); newest first, at most 100.", "parameters": [{"name": "facilityId", "in": "query", "schema": s_("string", maxLength=64)}],
+        "responses": {**jok("200", "Active", ref("EmergencyCodeBroadcastList")), "403": pr, "404": pr, "default": pr}}}
+    paths[ec + "/broadcasts/{broadcastId}/acknowledgements"] = {"post": {**eh, "operationId": "acknowledgeEmergencyCodeBroadcast", "description": efl + staff + "Audience members only (403); "
+        "naturally idempotent (a repeat changes nothing). Audited once.", "parameters": [bid],
+        "responses": {**jok("200", "Acknowledged", ref("EmergencyCodeBroadcast")), "403": pr, "404": pr, "409": pr, "default": pr}}}
+    paths[ec + "/broadcasts/{broadcastId}/end"] = {"post": {**eh, "operationId": "endEmergencyCodeBroadcast", "description": efl + staff + "The raiser, a trigger role of the code or an admin; "
+        "If-Match required. Audited.", "parameters": [bid, {"name": "If-Match", "in": "header", "required": True, "schema": s_("integer", format="int64")}],
+        "responses": {**jok("200", "Ended", ref("EmergencyCodeBroadcast")), "400": pr, "403": pr, "404": pr, "409": pr, "default": pr}}}
+
 def typed_mobile_practitioner(paths, schemas, tags):
     """Mobile practitioner app gaps (flag api.mobile_practitioner, default OFF => 404): role home dashboard, lab-result acknowledgement, patient banner,
     QR wristband issue/lookup and the caller's own Expo push-device registrations. Roles are placeholders (D37). No clinical threshold is defined here:
@@ -6184,13 +6308,13 @@ def typed_g1_flow(paths, schemas):
     op("post", sc + "/waitlist/{id}/resolutions", "resolveAppointmentWaitlistEntry", "action book (+ appointmentId) or cancel.", "outpatient_clinical", P, rn, params=[pid, ifm], body=True, out="WaitlistEntry")
     # module 3
     op("get", qu + "/service-points", "listServicePoints", "Clinic-authored service points.", "outpatient_clinical", P, rn, out="[ServicePoint]", errs=("403", "404"))
-    op("post", qu + "/service-points", "createServicePoint", "Creates a service point.", "outpatient_clinical", P, cn, params=[idp], body=True, out="ServicePoint", code="201")
-    op("put", qu + "/service-points/{code}", "updateServicePoint", "Updates a service point.", "outpatient_clinical", P, cn, params=[{"name": "code", "in": "path", "required": True, "schema": s_("string")}, ifm], body=True, out="ServicePoint")
+    op("post", qu + "/service-points", "createServicePoint", "Creates a service point (code, nameEn, nameFr, active, kind registration|triage|consultation|nursing|laboratory|imaging|pharmacy|cashier|procedure|other, optional).", "outpatient_clinical", P, cn, params=[idp], body=True, out="ServicePoint", code="201")
+    op("put", qu + "/service-points/{code}", "updateServicePoint", "Updates a service point (names, active, kind; kind omitted = unchanged).", "outpatient_clinical", P, cn, params=[{"name": "code", "in": "path", "required": True, "schema": s_("string")}, ifm], body=True, out="ServicePoint")
     op("post", qu + "/tickets", "checkInQueueTicket", "Check-in: facilityId, patientId, servicePointCode, appointmentId optional. Token label is service point code plus a per-day number.", "outpatient_clinical", P, rn, params=[idp], body=True, out="QueueTicketView", code="201")
     op("get", qu + "/tickets", "listQueueTickets", "Newest check-in first; facility-scoped.", "outpatient_clinical", P, rn, params=[q(x) for x in ("facilityId", "servicePointCode", "status", "patientId")] + cl, errs=("400", "403", "404"))
     op("get", qu + "/tickets/summary", "summarizeQueueTickets", "Counts by service point and status.", "outpatient_clinical", P, rn, out="FlowPage", errs=("403", "404"))
     op("get", qu + "/tickets/{id}", "getQueueTicket", "One ticket with its location trail.", "outpatient_clinical", P, rn, params=[pid], out="QueueTicketView", errs=("403", "404"))
-    op("post", qu + "/tickets/{id}/transitions", "transitionQueueTicket", "action call|serve|route (+ servicePointCode)|exit (+ reason).", "outpatient_clinical", P, rn, params=[pid, ifm], body=True, out="QueueTicketView")
+    op("post", qu + "/tickets/{id}/transitions", "transitionQueueTicket", "action call|serve|route (+ servicePointCode, + assignedClinicianId optional: only to a consultation or procedure point, an active staff member of the facility)|exit (+ reason).", "outpatient_clinical", P, rn, params=[pid, ifm], body=True, out="QueueTicketView")
     op("get", qu + "/board", "getQueueBoard", "Waiting-room display feed: token labels only, no patient data.", "outpatient_clinical", P, rn, params=[{"name": "facilityId", "in": "query", "required": True, "schema": s_("string")}, q("servicePointCode")], out="[QueueBoardRow]", errs=("400", "403", "404"))
     # module 7
     cn2 = "Directory writes admin; clinical work admin|clinician."
@@ -8262,6 +8386,106 @@ def typed_c10_news2_triage(schemas):
     schemas["News2EscalationLevel"]["properties"]["notifyResponsibleClinician"] = s_("boolean")
 
 
+def typed_master_catalogue(paths, schemas):
+    """Anti-duplicate platform master catalogue (drugs, lab tests, imaging, services) + tenant links + onboarding reconciliation (V60680)."""
+    s_ = lambda t, **k: {"type": t, **k}
+    nul = lambda t, **k: {"type": [t, "null"], **k}
+    arr = lambda i: {"type": "array", "items": i}
+    pr = {"$ref": "#/components/responses/Problem"}
+    cl = [{"$ref": "#/components/parameters/Cursor"}, {"$ref": "#/components/parameters/Limit"}]
+    types = ["drug", "lab_test", "imaging", "service"]
+    pid = {"name": "id", "in": "path", "required": True, "schema": s_("string")}
+    tq = {"name": "type", "in": "query", "schema": s_("string", enum=types)}
+    fields = {"name": s_("string", minLength=1, maxLength=300), "strength": nul("string", description="drug, e.g. 500 mg"), "form": nul("string", description="drug, e.g. tablet"), "route": nul("string"),
+              "atcCode": nul("string"), "loincCode": nul("string"), "specimen": nul("string"), "unit": nul("string"), "referenceRange": nul("string"), "modality": nul("string"), "bodyPart": nul("string"),
+              "category": nul("string"), "synonyms": arr(s_("string", description="brand, local or FR/EN name"))}
+    schemas["MasterItem"] = {"type": "object", "required": ["id", "type", "name", "synonyms", "status", "version"], "properties": {"id": s_("string"), "type": s_("string", enum=types), **fields,
+        "status": s_("string", enum=["active", "deprecated", "merged"]), "mergedInto": nul("string"), "version": s_("integer", format="int64"), "updatedAt": s_("string", format="date-time")}}
+    schemas["MasterItemRequest"] = {"type": "object", "required": ["type", "name"], "properties": {"type": s_("string", enum=types), **fields, "version": s_("integer", format="int64", description="required on update"),
+        "status": s_("string", enum=["active", "deprecated"], description="update only")}}
+    schemas["MasterItemPage"] = {"type": "object", "required": ["items"], "properties": {"items": arr(ref("MasterItem")), "nextCursor": nul("string")}}
+    schemas["MasterCandidate"] = {"type": "object", "required": ["item", "score", "matchedOn", "matchedText"], "properties": {"item": ref("MasterItem"), "score": s_("number", minimum=0, maximum=1),
+        "matchedOn": s_("string", enum=["exact", "synonym", "fuzzy"]), "matchedText": s_("string")}}
+    schemas["MasterCandidatePage"] = {"type": "object", "required": ["items"], "properties": {"items": arr(ref("MasterCandidate")), "nextCursor": nul("string")}}
+    schemas["MasterMatchRequest"] = {"type": "object", "required": ["rows"], "properties": {"rows": {"type": "array", "maxItems": 500, "items": {"type": "object", "required": ["type", "name"],
+        "properties": {"type": s_("string", enum=types + ["medication"]), "name": s_("string", minLength=1, maxLength=300)}}}}}
+    schemas["MasterMatchResponse"] = {"type": "object", "required": ["results"], "properties": {"results": arr({"type": "object", "required": ["row", "type", "name", "action", "candidates"], "properties": {
+        "row": s_("integer"), "type": s_("string"), "name": s_("string"), "normalized": s_("string"), "action": s_("string", enum=["link", "review", "new"], description="link: best >= 0.92 and 0.03 ahead of the next; review: >= 0.60; new otherwise"),
+        "candidates": arr(ref("MasterCandidate"))}})}}
+    schemas["MasterProposal"] = {"type": "object", "required": ["id", "tenantId", "type", "proposedName", "status", "createdAt", "createdBy"], "properties": {"id": s_("string"), "tenantId": s_("string"),
+        "catalogueItemId": nul("string"), "type": s_("string", enum=types), "proposedName": s_("string"), "detail": nul("string"), "status": s_("string", enum=["pending", "accepted", "merged", "rejected"]),
+        "masterItemId": nul("string"), "createdAt": s_("string", format="date-time"), "createdBy": s_("string"), "decidedBy": nul("string"), "decidedAt": nul("string", format="date-time"), "note": nul("string")}}
+    schemas["MasterProposalPage"] = {"type": "object", "required": ["items"], "properties": {"items": arr(ref("MasterProposal")), "nextCursor": nul("string")}}
+    schemas["MasterHistoryPage"] = {"type": "object", "required": ["items"], "properties": {"items": arr({"type": "object", "required": ["id", "version", "action", "actor", "at", "snapshot"], "properties": {
+        "id": s_("integer", format="int64"), "version": s_("integer", format="int64"), "action": s_("string"), "actor": s_("string"), "at": s_("string", format="date-time"), "snapshot": s_("string", description="JSON snapshot")}}), "nextCursor": nul("string")}}
+    schemas["MasterImportRequest"] = {"type": "object", "properties": {"csv": nul("string", description="header type,name[,strength,form,route,atc,loinc,specimen,unit,referenceRange,modality,bodyPart,category,synonyms(|-separated)]"),
+        "xlsxBase64": nul("string", description="first worksheet, same columns; at most 2.5 MB"), "dryRun": s_("boolean", default=True)}}
+    schemas["MasterImportResult"] = {"type": "object", "required": ["dryRun", "created", "synonymsAdded", "duplicates", "rejected", "rejects"], "properties": {"dryRun": s_("boolean"), "created": s_("integer"),
+        "synonymsAdded": s_("integer"), "duplicates": s_("integer"), "rejected": s_("integer"), "rejects": arr({"type": "object", "required": ["row", "reason"], "properties": {"row": s_("integer"), "reason": s_("string")}})}}
+    schemas["MasterDecisionRequest"] = {"type": "object", "required": ["action"], "properties": {"action": s_("string", enum=["accept", "merge", "reject"]), "masterItemId": nul("string", description="merge target"),
+        "item": {"anyOf": [ref("MasterItemRequest"), {"type": "null"}]}, "note": nul("string", maxLength=300, description="required to reject")}}
+    schemas["MasterMergeRequest"] = {"type": "object", "required": ["intoId"], "properties": {"intoId": s_("string")}}
+    schemas["CatalogueFromMasterRequest"] = {"type": "object", "required": ["masterItemId"], "properties": {"masterItemId": s_("string"), "code": nul("string", description="generated from the name when absent"), "tariffCode": nul("string")}}
+    schemas["CatalogueMasterLinkRequest"] = {"type": "object", "required": ["masterItemId"], "properties": {"masterItemId": s_("string")}}
+    schemas["CatalogueMasterProposalRequest"] = {"type": "object", "properties": {"note": nul("string", maxLength=500)}}
+    schemas["CatalogueAutoLinkRequest"] = {"type": "object", "properties": {"dryRun": s_("boolean", default=True)}}
+    schemas["CatalogueAutoLinkResult"] = {"type": "object", "required": ["dryRun", "linked", "proposed", "review", "unchanged"], "properties": {"dryRun": s_("boolean"), "linked": s_("integer"), "proposed": s_("integer"), "review": s_("integer"), "unchanged": s_("integer")}}
+    schemas["CatalogueReconcileRequest"] = {"type": "object", "properties": {"fileName": nul("string"), "csv": nul("string", description="header kind,name[,code,tariffCode,active]"), "xlsxBase64": nul("string", description="first worksheet; at most 2.5 MB / 2000 rows"),
+        "dryRun": s_("boolean", default=True), "decisions": arr({"type": "object", "required": ["row", "action"], "properties": {"row": s_("integer", description="1-based data row"), "action": s_("string", enum=["link", "new", "skip"]), "masterItemId": nul("string")}})}}
+    schemas["CatalogueReconcileResult"] = {"type": "object", "required": ["dryRun", "rows", "created", "linked", "proposed", "skipped", "rejected"], "properties": {"dryRun": s_("boolean"), "rows": arr({"type": "object", "required": ["row", "action", "candidates", "status"], "properties": {
+        "row": s_("integer"), "kind": nul("string"), "code": nul("string"), "name": nul("string"), "tariffCode": nul("string"), "action": s_("string", enum=["link", "review", "new", "skip"]), "masterItemId": nul("string"),
+        "candidates": arr(ref("MasterCandidate")), "existingItemId": nul("string"), "status": s_("string", enum=["create", "link_existing", "unchanged", "duplicate", "rejected"]), "reason": nul("string")}}),
+        "created": s_("integer"), "linked": s_("integer"), "proposed": s_("integer"), "skipped": s_("integer"), "rejected": s_("integer")}}
+    if "CatalogueItem" in schemas:
+        schemas["CatalogueItem"]["properties"].update({"masterItemId": nul("string", description="platform master catalogue entry this item references"),
+            "masterStatus": s_("string", enum=["linked", "unmatched", "pending_review"]), "masterName": nul("string")})
+    rtag, rprod = ["revenue_cycle"], "billing-payments"
+    rb = "/api/v1/revenue-cycle"
+    read = "admin, clinician or saas_admin. "
+    adm = "Admin only; role checked before the body. "
+    paths[rb + "/master-catalogue/search"] = {"get": {"tags": rtag, "operationId": "searchMasterCatalogue", "x-opes-product": rprod, "description": read + "Typeahead over the platform master catalogue: exact, synonym (brand, local, FR/EN) and fuzzy (trigram) matches with a 0..1 score, best first. q needs 2+ characters; limit at most 50.",
+        "parameters": [tq, {"name": "q", "in": "query", "schema": s_("string", maxLength=200)}] + cl, "responses": {**jok("200", "Candidates", ref("MasterCandidatePage")), "400": pr, "403": pr, "default": pr}}}
+    paths[rb + "/master-catalogue/match"] = {"post": {"tags": rtag, "operationId": "matchMasterCatalogue", "x-opes-product": rprod, "description": read + "Batch reconciliation of free-text rows (at most 500): best candidates with scores and a suggested action link | review | new. Nothing is written.",
+        "requestBody": jbody("MasterMatchRequest"), "responses": {**jok("200", "Matches", ref("MasterMatchResponse")), "400": pr, "403": pr, "default": pr}}}
+    paths[rb + "/master-catalogue/proposals"] = {"get": {"tags": rtag, "operationId": "listMyMasterProposals", "x-opes-product": rprod, "description": read + "This facility's proposals of unmatched items and the platform's decisions (applied to the catalogue on read).",
+        "parameters": [{"name": "status", "in": "query", "schema": s_("string", enum=["pending", "accepted", "merged", "rejected"])}] + cl, "responses": {**jok("200", "Proposals", ref("MasterProposalPage")), "400": pr, "403": pr, "default": pr}}}
+    cb = rb + "/catalogue-items"
+    paths[cb + "/from-master"] = {"post": {"tags": rtag, "operationId": "createCatalogueItemFromMaster", "x-opes-product": rprod, "description": adm + "Adds a catalogue item that REFERENCES a master entry (no retyping). 409 when this facility already has that master item (unique per facility).",
+        "requestBody": jbody("CatalogueFromMasterRequest"), "responses": {**jok("201", "Created", ref("CatalogueItem")), "400": pr, "403": pr, "409": pr, "default": pr}}}
+    paths[cb + "/{id}/master-link"] = {
+        "put": {"tags": rtag, "operationId": "linkCatalogueItemToMaster", "x-opes-product": rprod, "description": adm + "Links an existing item to a master entry of the same type. 409 when another item of the facility already references it.", "parameters": [pid],
+                "requestBody": jbody("CatalogueMasterLinkRequest"), "responses": {**jok("200", "Linked", ref("CatalogueItem")), "400": pr, "403": pr, "404": pr, "409": pr, "default": pr}},
+        "delete": {"tags": rtag, "operationId": "unlinkCatalogueItemFromMaster", "x-opes-product": rprod, "description": adm + "Removes the link (the item stays, as unmatched).", "parameters": [pid],
+                   "responses": {**jok("200", "Unlinked", ref("CatalogueItem")), "403": pr, "404": pr, "default": pr}}}
+    paths[cb + "/{id}/master-proposal"] = {"post": {"tags": rtag, "operationId": "proposeCatalogueItemToMaster", "x-opes-product": rprod, "description": adm + "Proposes an unmatched item for the master catalogue (pending review; one open proposal per item).", "parameters": [pid],
+        "requestBody": {"required": False, "content": {"application/json": {"schema": ref("CatalogueMasterProposalRequest")}}}, "responses": {**jok("201", "Proposed", ref("MasterProposal")), "400": pr, "403": pr, "404": pr, "409": pr, "default": pr}}}
+    paths[cb + "/master-links/auto"] = {"post": {"tags": rtag, "operationId": "autoLinkCatalogueToMaster", "x-opes-product": rprod, "description": adm + "Matches every unlinked item: high-confidence matches are linked, items without any candidate are proposed, the rest are left for review. dryRun (default true) writes nothing.",
+        "requestBody": {"required": False, "content": {"application/json": {"schema": ref("CatalogueAutoLinkRequest")}}}, "responses": {**jok("200", "Result", ref("CatalogueAutoLinkResult")), "400": pr, "403": pr, "default": pr}}}
+    paths[cb + "/reconcile-import"] = {"post": {"tags": rtag, "operationId": "reconcileImportCatalogue", "x-opes-product": rprod, "description": adm + "Onboarding import (.xlsx base64 or CSV) reconciled against the master catalogue. dryRun=true: every row with candidates and a suggested action, nothing written. dryRun=false: applies the per-row decisions (unconfirmed review rows become unmatched items + proposals, never a guessed link). Idempotent, all or nothing, audited.",
+        "requestBody": jbody("CatalogueReconcileRequest"), "responses": {**jok("200", "Result", ref("CatalogueReconcileResult")), "400": pr, "403": pr, "409": pr, "default": pr}}}
+    tag, prod, sec = ["platform"], "platform", [{"bearerAuth": []}]
+    who = "platform_admin only; role checked before the body. "
+    base = "/api/v1/platform/control-plane/master-catalogue"
+    paths[base + "/items"] = {
+        "get": {"tags": tag, "operationId": "listMasterItems", "x-opes-product": prod, "security": sec, "description": who + "The master catalogue, filtered by type/status/text.",
+                "parameters": [tq, {"name": "status", "in": "query", "schema": s_("string", enum=["active", "deprecated", "merged"])}, {"name": "q", "in": "query", "schema": s_("string")}] + cl,
+                "responses": {**jok("200", "Items", ref("MasterItemPage")), "400": pr, "403": pr, "default": pr}},
+        "post": {"tags": tag, "operationId": "createMasterItem", "x-opes-product": prod, "security": sec, "description": who + "Adds an entry. 409 when the normalised identity (name | strength | form) already exists: add a synonym there instead. Versioned and audited.",
+                 "requestBody": jbody("MasterItemRequest"), "responses": {**jok("201", "Created", ref("MasterItem")), "400": pr, "403": pr, "409": pr, "default": pr}}}
+    paths[base + "/items/{id}"] = {"put": {"tags": tag, "operationId": "updateMasterItem", "x-opes-product": prod, "security": sec, "description": who + "Edits an entry or deprecates it (optimistic version). Never deleted.", "parameters": [pid],
+        "requestBody": jbody("MasterItemRequest"), "responses": {**jok("200", "Updated", ref("MasterItem")), "400": pr, "403": pr, "404": pr, "409": pr, "default": pr}}}
+    paths[base + "/items/{id}/merge"] = {"post": {"tags": tag, "operationId": "mergeMasterItem", "x-opes-product": prod, "security": sec, "description": who + "Folds a duplicate entry into another (its names become synonyms; facility links follow merged-into).", "parameters": [pid],
+        "requestBody": jbody("MasterMergeRequest"), "responses": {**jok("200", "Surviving entry", ref("MasterItem")), "400": pr, "403": pr, "404": pr, "409": pr, "default": pr}}}
+    paths[base + "/items/{id}/history"] = {"get": {"tags": tag, "operationId": "listMasterItemHistory", "x-opes-product": prod, "security": sec, "description": who + "Every version of one entry, oldest first.", "parameters": [pid] + cl,
+        "responses": {**jok("200", "Versions", ref("MasterHistoryPage")), "400": pr, "403": pr, "404": pr, "default": pr}}}
+    paths[base + "/import"] = {"post": {"tags": tag, "operationId": "importMasterCatalogue", "x-opes-product": prod, "security": sec, "description": who + "CSV or .xlsx. dryRun (default true) counts and reasons; apply is all or nothing. A row matching an existing identity adds its new names as synonyms (never a duplicate).",
+        "requestBody": jbody("MasterImportRequest"), "responses": {**jok("200", "Result", ref("MasterImportResult")), "400": pr, "403": pr, "default": pr}}}
+    paths[base + "/proposals"] = {"get": {"tags": tag, "operationId": "listMasterProposals", "x-opes-product": prod, "security": sec, "description": who + "Facility proposals of unmatched items, every tenant.",
+        "parameters": [{"name": "status", "in": "query", "schema": s_("string", enum=["pending", "accepted", "merged", "rejected"])}] + cl, "responses": {**jok("200", "Proposals", ref("MasterProposalPage")), "400": pr, "403": pr, "default": pr}}}
+    paths[base + "/proposals/{id}/decision"] = {"post": {"tags": tag, "operationId": "decideMasterProposal", "x-opes-product": prod, "security": sec, "description": who + "accept (creates the entry, or reuses an identical one), merge (into masterItemId; the name becomes a synonym) or reject (note required). The facility's item is linked on its next read.", "parameters": [pid],
+        "requestBody": jbody("MasterDecisionRequest"), "responses": {**jok("200", "Decided", ref("MasterProposal")), "400": pr, "403": pr, "404": pr, "409": pr, "default": pr}}}
+
+
 def build():
     paths, schemas, tags = {}, {}, []
     for mod, resources in MODULES.items():
@@ -8467,6 +8691,7 @@ def build():
     typed_export_jobs(paths, schemas, tags)
     typed_standards_pack(paths, schemas)
     typed_mobile_practitioner(paths, schemas, tags)
+    typed_alerting_standard(paths, schemas, tags)
     # platform sync
     schemas["SyncChange"] = {"type": "object", "required": ["opId", "entity", "recordId", "baseVersion", "action"],
                              "properties": {"opId": {"type": "string"}, "entity": {"type": "string"},
@@ -8494,6 +8719,7 @@ def build():
                        {"$ref": "#/components/parameters/Limit"}],
         "responses": {"200": {"description": "Page"}, "default": {"$ref": "#/components/responses/Problem"}}}}
 
+    typed_master_catalogue(paths, schemas)
     for pv in paths.values():
         for op in pv.values():
             op["summary"] = op["operationId"]

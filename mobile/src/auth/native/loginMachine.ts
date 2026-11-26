@@ -10,10 +10,11 @@
 import { BrokerError, type NativeAuthApi, type OtpEnrollment } from './api';
 import type { Pkce, PkceFactory } from './pkce';
 import type { TokenSet } from '../session';
+import { isServerSideCode } from '../oauthErrors';
 
 export type LoginStep = 'credentials' | 'otp' | 'otpEnroll' | 'done';
 export type LoginBusy = null | 'password' | 'passkey' | 'otp';
-export type LoginError = 'unavailable' | 'generic' | 'rateLimited' | 'locked' | 'otpInvalid' | 'expired' | 'network' | 'passkeyUnavailable';
+export type LoginError = 'unavailable' | 'generic' | 'rateLimited' | 'locked' | 'otpInvalid' | 'expired' | 'network' | 'passkeyUnavailable' | 'server';
 
 export interface LoginState {
   step: LoginStep;
@@ -21,6 +22,8 @@ export interface LoginState {
   flowId: string | null;
   enrollment: OtpEnrollment | null;
   error: LoginError | null;
+  /** with error 'server': the OAuth / broker code (e.g. invalid_scope), explained in plain words by oauthErrorText */
+  errorCode?: string | null;
   /** epoch ms when a rate limit / lockout ends (null = unknown or none) */
   retryAt: number | null;
 }
@@ -32,7 +35,7 @@ export type LoginEvent =
   | { type: 'needOtp'; flowId: string }
   | { type: 'needEnroll'; flowId: string; enrollment: OtpEnrollment }
   | { type: 'done' }
-  | { type: 'fail'; error: LoginError; retryAt?: number | null }
+  | { type: 'fail'; error: LoginError; retryAt?: number | null; code?: string | null }
   | { type: 'cancelled' }
   | { type: 'back' }
   | { type: 'clearError' };
@@ -47,7 +50,7 @@ export function loginReducer(s: LoginState, e: LoginEvent): LoginState {
     case 'fail':
       // an expired / used flow sends the user back to the first step; everything else stays where it is
       if (e.error === 'expired') return { ...initialLoginState, error: 'expired' };
-      return { ...s, busy: null, error: e.error, retryAt: e.retryAt ?? null };
+      return { ...s, busy: null, error: e.error, retryAt: e.retryAt ?? null, errorCode: e.code ?? null };
     case 'back': return { ...initialLoginState };
     case 'clearError': return { ...s, error: null };
     default: return s;
@@ -55,8 +58,10 @@ export function loginReducer(s: LoginState, e: LoginEvent): LoginState {
 }
 
 /** Broker error -> what the user is told. Unknown account, wrong password and disabled account all read the same. */
-export function errorFor(e: unknown, now: number): { error: LoginError; retryAt: number | null } {
+export function errorFor(e: unknown, now: number): { error: LoginError; retryAt: number | null; code?: string | null } {
   if (!(e instanceof BrokerError)) return { error: 'generic', retryAt: null };
+  // server / app-registration problem passed through from Keycloak (invalid_scope, unauthorized_client, ...): say so, never "check your details"
+  if (isServerSideCode(e.raw)) return { error: 'server', retryAt: null, code: e.raw };
   // phone offline / server unreachable (fetch threw): "no internet connection", not the "being switched on" message
   if (e.code === 'network') return { error: 'network', retryAt: null };
   // broker not deployed / switched off on this server (404, 501, 502, 503): friendly "not yet" message, never a raw error
@@ -98,7 +103,7 @@ export function createLoginController(deps: LoginDeps) {
   let pkce: Pkce | null = null;
   const listeners = new Set<() => void>();
   const dispatch = (e: LoginEvent) => { state = loginReducer(state, e); listeners.forEach((l) => l()); };
-  const fail = (e: unknown) => { const f = errorFor(e, now()); dispatch({ type: 'fail', error: f.error, retryAt: f.retryAt }); };
+  const fail = (e: unknown) => { const f = errorFor(e, now()); dispatch({ type: 'fail', error: f.error, retryAt: f.retryAt, code: f.code ?? null }); };
   const blocked = () => state.busy !== null || (state.retryAt !== null && now() < state.retryAt);
 
   async function finish(code: string) {

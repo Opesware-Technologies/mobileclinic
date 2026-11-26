@@ -1,6 +1,7 @@
 package com.opeshealth.platform.infrastructure.push;
 
 import com.opeshealth.platform.application.push.PushNotificationSender;
+import com.opeshealth.platform.application.push.PushNotificationSender.Severity;
 import java.io.IOException;
 import java.net.URI;
 import java.net.http.HttpClient;
@@ -39,9 +40,14 @@ public class ExpoPushNotificationSender implements PushNotificationSender {
     private final int maxAttempts;
     private final long baseBackoffMillis;
     private final Sleeper sleeper;
+    private final boolean iosCriticalEntitlement;
 
-    public ExpoPushNotificationSender(Transport transport, int maxAttempts, long baseBackoffMillis, Sleeper sleeper) {
+    public ExpoPushNotificationSender(Transport transport, int maxAttempts, long baseBackoffMillis, Sleeper sleeper) { this(transport, maxAttempts, baseBackoffMillis, sleeper, false); }
+
+    /** @param iosCriticalEntitlement true only when the shipped iOS build carries Apple's critical-alerts entitlement (opes.push.ios-critical-entitlement). */
+    public ExpoPushNotificationSender(Transport transport, int maxAttempts, long baseBackoffMillis, Sleeper sleeper, boolean iosCriticalEntitlement) {
         this.transport = transport; this.maxAttempts = Math.max(1, maxAttempts); this.baseBackoffMillis = Math.max(0, baseBackoffMillis); this.sleeper = sleeper;
+        this.iosCriticalEntitlement = iosCriticalEntitlement;
     }
 
     /** Default HTTP transport; the optional access token (enhanced push security) is sent as a bearer header. */
@@ -63,6 +69,37 @@ public class ExpoPushNotificationSender implements PushNotificationSender {
 
     @Override
     public Outcome send(String tenantId, List<String> pushTokens, String messageKey) {
+        return send(tenantId, pushTokens, messageKey, PushNotificationSender.severity(messageKey), false);
+    }
+
+    /** One Expo message (PHI-free: generic title/body, data = {key, severity} only). Package-visible for the payload tests. */
+    public ObjectNode message(String token, String messageKey, Severity severity, boolean iosCriticalAllowed) {
+        Severity sev = severity == null ? PushNotificationSender.severity(messageKey) : severity;
+        boolean shifts = sev == Severity.ROUTINE && "shifts".equals(PushNotificationSender.channel(messageKey, sev));
+        boolean critical = sev == Severity.EMERGENCY && iosCriticalAllowed && iosCriticalEntitlement;
+        ObjectNode m = JSON.createObjectNode();
+        m.put("to", token);
+        m.put("title", "Medicabria");
+        m.put("body", PushNotificationSender.text(messageKey));
+        if (critical) m.putObject("sound").put("critical", true).put("name", "default").put("volume", 1.0);
+        else if (sev == Severity.ROUTINE && !shifts) m.putNull("sound");          // iOS passive: delivered silently (Android sound comes from the channel)
+        else m.put("sound", "default");
+        // roster keys keep their existing sounded behaviour (the "shifts" channel): iOS active, not passive
+        m.put("interruptionLevel", shifts ? "active" : PushNotificationSender.iosInterruptionLevel(sev, iosCriticalAllowed && iosCriticalEntitlement));
+        m.put("channelId", PushNotificationSender.channel(messageKey, sev));
+        m.put("priority", sev == Severity.ROUTINE && !shifts ? "normal" : "high");
+        // secure messaging (main): urgent / STAT use their own Android channel (distinct sound configured by the app); iOS time-sensitive
+        if (!critical && ("message.stat".equals(messageKey) || "message.urgent".equals(messageKey))) {
+            m.put("channelId", messageKey.substring(8)); m.put("interruptionLevel", "time-sensitive"); m.put("sound", "default"); m.put("priority", "high");
+        }
+        ObjectNode data = m.putObject("data");
+        data.put("key", messageKey);
+        data.put("severity", sev.db());
+        return m;
+    }
+
+    @Override
+    public Outcome send(String tenantId, List<String> pushTokens, String messageKey, Severity severity, boolean iosCriticalAllowed) {
         if (pushTokens == null || pushTokens.isEmpty()) return Outcome.of(Result.NOT_CONFIGURED);
         List<String> tokens = List.copyOf(new LinkedHashSet<>(pushTokens));
         Set<String> invalid = new LinkedHashSet<>();
@@ -70,19 +107,7 @@ public class ExpoPushNotificationSender implements PushNotificationSender {
         for (int i = 0; i < tokens.size(); i += 100) {
             List<String> chunk = tokens.subList(i, Math.min(tokens.size(), i + 100));
             ArrayNode messages = JSON.createArrayNode();
-            for (String t : chunk) {
-                ObjectNode m = messages.addObject();
-                m.put("to", t);
-                m.put("title", "Medicabria");
-                m.put("body", PushNotificationSender.text(messageKey));
-                m.put("sound", "default");   // iOS: the default sound; the OS Do Not Disturb / Focus still applies (never critical / time-sensitive)
-                m.put("channelId", PushNotificationSender.channel(messageKey));   // Android: "shifts" (sound, high importance) for roster keys
-                m.put("priority", "high");
-                // secure messaging: urgent / STAT use their own Android channel (distinct sound configured by the app); iOS time-sensitive
-                if ("message.stat".equals(messageKey) || "message.urgent".equals(messageKey)) { m.put("channelId", messageKey.substring(8)); m.put("interruptionLevel", "time-sensitive"); }
-                else if (messageKey != null && messageKey.startsWith("message.")) m.put("channelId", "messages");
-                m.putObject("data").put("key", messageKey);
-            }
+            for (String t : chunk) messages.add(message(t, messageKey, severity, iosCriticalAllowed));
             Response r = postWithRetry(messages.toString());
             if (r == null || r.status() / 100 != 2) { anyFailed = true; continue; }
             try {

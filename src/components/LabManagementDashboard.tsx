@@ -5,7 +5,7 @@
  * Developed for Cameroon National Health Architecture & Opes Health Systems
  */
 
-import React, { useId, useState, useMemo } from 'react';
+import React, { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { Plus, Printer, X, QrCode } from 'lucide-react';
 import {
   Language,
@@ -16,12 +16,18 @@ import {
 } from '../types/index.ts';
 import { offlineDb } from '../db/offlineSqlEngine.ts';
 import { useAuth } from '../context/AuthContext.tsx';
-import { useDiagnosticsSource, isCriticalOrder } from '../api/diagnosticsSource';
+import { useDiagnosticsSource, isCriticalOrder, toUiLabOrder } from '../api/diagnosticsSource';
 import { toProblemInfo } from '../api/apiCommon';
+import { emergencyBroadcastService } from '../services/emergencyBroadcastService.ts';
+import {
+  buildCriticalLabEventFromOrder,
+  labCriticalAlertService,
+} from '../services/labCriticalAlertService.ts';
 import { LabReleaseActions } from './LabReleaseActions.tsx';
 import { Pagination, SearchInput, useDebouncedValue, usePagination } from './ui/list.tsx';
 import { Badge, Button, EmptyState, FormField, PageHeader, Table, controlCls, type BadgeTone } from './ui/index.tsx';
 import { Page, Panel, Segmented, StatGrid, StatTile, Toolbar } from './ui/page.tsx';
+import { Dialog } from './ui/dialog.tsx';
 
 const fieldCls = `${controlCls} h-10`;
 
@@ -53,28 +59,6 @@ const FLAG_LABELS: Labels = {
   low: { en: 'Low', fr: 'Bas' },
   high: { en: 'High', fr: 'Élevé' },
   critical: { en: 'Critical', fr: 'Critique' },
-};
-
-/** Solid white dialog: one title, close button, content; actions go bottom right inside the content. `printable` hides the title bar on paper. */
-const Dialog: React.FC<{ title: string; closeLabel: string; onClose: () => void; size?: 'max-w-md' | 'max-w-lg' | 'max-w-2xl' | 'max-w-3xl'; printable?: boolean; children: React.ReactNode }> = ({
-  title, closeLabel, onClose, size = 'max-w-lg', printable, children,
-}) => {
-  const id = useId();
-  return (
-    <div className="fixed inset-0 z-50 overflow-y-auto bg-slate-900/50" role="dialog" aria-modal="true" aria-labelledby={id}>
-      <div className="flex min-h-full items-center justify-center p-4">
-        <div className={`w-full ${size} rounded-2xl border border-slate-200 bg-white p-5 sm:p-6`}>
-          <div className={`mb-4 flex items-start justify-between gap-3${printable ? ' no-print' : ''}`}>
-            <h2 id={id} className="min-w-0 break-words text-base font-semibold text-slate-900">{title}</h2>
-            <button type="button" onClick={onClose} aria-label={closeLabel} className="-mr-2 -mt-2 inline-flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100">
-              <X className="h-5 w-5" aria-hidden="true" />
-            </button>
-          </div>
-          {children}
-        </div>
-      </div>
-    </div>
-  );
 };
 
 interface LabManagementDashboardProps {
@@ -234,8 +218,103 @@ export const LabManagementDashboard: React.FC<LabManagementDashboardProps> = ({
       return false;
     }
   };
+  const [, setOfflineTick] = useState(0);
   const labOrders: Array<ReturnType<typeof offlineDb.getLabOrders>[number] & { hasCriticalResult?: boolean }> = source.labOrders ?? offlineDb.getLabOrders();
   const patients = apiMode ? [] : offlineDb.getPatients();
+
+  // Track already-finalized critical lab orders so initial mount does not trigger alerts for historical results
+  const knownFinalizedCriticalRef = useRef<Set<string> | null>(null);
+  const apiInitialSeededRef = useRef(false);
+
+  // Real-time critical lab notification listener (WebSocket + BroadcastChannel + local finalizations)
+  useEffect(() => {
+    const unsubscribeAlerts = labCriticalAlertService.subscribe((event) => {
+      emergencyBroadcastService.triggerCriticalLabAlert(event);
+      if (apiMode) {
+        source.reload();
+      } else {
+        setOfflineTick((n) => n + 1);
+      }
+    });
+
+    return () => {
+      unsubscribeAlerts();
+    };
+  }, [apiMode, source.reload]);
+
+  // Listen for offline SQLite lab order finalizations and publish critical results in real time
+  useEffect(() => {
+    if (knownFinalizedCriticalRef.current === null) {
+      const initial = new Set<string>();
+      for (const order of offlineDb.getLabOrders()) {
+        if (order.status === 'completed' && isCriticalOrder(order)) {
+          const key = `${order.id}:${order.completedAt ?? 'completed'}`;
+          initial.add(key);
+          labCriticalAlertService.markOrderEventKnown(order.id, order.completedAt);
+        }
+      }
+      knownFinalizedCriticalRef.current = initial;
+    }
+
+    const unsubscribeDb = offlineDb.subscribe(() => {
+      setOfflineTick((n) => n + 1);
+      if (apiMode) return;
+      const seen = knownFinalizedCriticalRef.current ?? new Set<string>();
+      for (const order of offlineDb.getLabOrders()) {
+        if (order.status === 'completed' && isCriticalOrder(order)) {
+          const key = `${order.id}:${order.completedAt ?? 'completed'}`;
+          if (!seen.has(key)) {
+            seen.add(key);
+            const event = buildCriticalLabEventFromOrder(order);
+            if (event) {
+              labCriticalAlertService.publishCriticalLabResult(event);
+            }
+          }
+        }
+      }
+    });
+
+    return () => {
+      unsubscribeDb();
+    };
+  }, [apiMode]);
+
+  // In API mode, detect newly finalized critical lab results synced from the diagnostics server
+  useEffect(() => {
+    if (!apiMode || !source.labOrders) {
+      apiInitialSeededRef.current = false;
+      return;
+    }
+    const seen = knownFinalizedCriticalRef.current ?? new Set<string>();
+    knownFinalizedCriticalRef.current = seen;
+
+    if (!apiInitialSeededRef.current) {
+      // Seed initial server snapshot once loaded (ignore empty loading array until first non-empty sync or subsequent update)
+      if (source.labOrders.length === 0) return;
+      for (const order of source.labOrders) {
+        if (order.status === 'completed' && isCriticalOrder(order)) {
+          const key = `${order.id}:${order.completedAt ?? 'completed'}`;
+          seen.add(key);
+          labCriticalAlertService.markOrderEventKnown(order.id, order.completedAt);
+        }
+      }
+      apiInitialSeededRef.current = true;
+      return;
+    }
+
+    for (const order of source.labOrders) {
+      if (order.status === 'completed' && isCriticalOrder(order)) {
+        const key = `${order.id}:${order.completedAt ?? 'completed'}`;
+        if (!seen.has(key)) {
+          seen.add(key);
+          const event = buildCriticalLabEventFromOrder(order);
+          if (event) {
+            labCriticalAlertService.publishCriticalLabResult(event);
+          }
+        }
+      }
+    }
+  }, [apiMode, source.labOrders]);
 
   // Statistics calculation
   const stats = useMemo(() => {
@@ -456,18 +535,34 @@ export const LabManagementDashboard: React.FC<LabManagementDashboardProps> = ({
     e.preventDefault();
     if (!recordingOrder) return;
 
+    const targetOrder = recordingOrder;
+    const verifierName = currentUser?.fullName || 'Dr. Kwame Mensah, MD';
+
     if (apiMode) {
-      void runApiWrite('Results were not saved', () => source.recordResults(recordingOrder.id, resultItems, interpretationText, technicianName))
-        .then((ok) => { if (ok) setRecordingOrder(null); });
+      let savedOrder: (ReturnType<typeof offlineDb.getLabOrders>[number] & { hasCriticalResult?: boolean }) | null = null;
+      void runApiWrite('Results were not saved', async () => {
+        savedOrder = await source.recordResults(targetOrder.id, resultItems, interpretationText, technicianName);
+      }).then((ok) => {
+        if (ok) {
+          setRecordingOrder(null);
+          if (savedOrder && savedOrder.status === 'completed' && isCriticalOrder(savedOrder)) {
+            const event = buildCriticalLabEventFromOrder(savedOrder, { finalizedBy: verifierName });
+            if (event) {
+              knownFinalizedCriticalRef.current?.add(`${savedOrder.id}:${savedOrder.completedAt ?? event.finalizedAt}`);
+              labCriticalAlertService.publishCriticalLabResult(event);
+            }
+          }
+        }
+      });
       return;
     }
 
     offlineDb.recordLabResult(
-      recordingOrder.id,
+      targetOrder.id,
       resultItems,
       interpretationText,
       technicianName,
-      currentUser?.fullName || 'Dr. Kwame Mensah, MD'
+      verifierName
     );
 
     setRecordingOrder(null);
@@ -680,7 +775,23 @@ export const LabManagementDashboard: React.FC<LabManagementDashboardProps> = ({
                         )}
                       </div>
                       {apiMode && (order.status === 'in_progress' || order.status === 'completed') && (
-                        <LabReleaseActions orderId={order.id} language={language} onChanged={() => source.reload()} />
+                        <LabReleaseActions
+                          orderId={order.id}
+                          language={language}
+                          onChanged={() => source.reload()}
+                          onCriticalReleased={(releasedOrder) => {
+                            const uiOrder = toUiLabOrder(releasedOrder);
+                            const releasedAt = new Date().toISOString();
+                            const event = buildCriticalLabEventFromOrder(uiOrder, {
+                              finalizedBy: currentUser?.fullName || uiOrder.verifiedBy || 'Laboratory Verifier',
+                              finalizedAt: releasedAt,
+                            });
+                            if (event) {
+                              knownFinalizedCriticalRef.current?.add(`${uiOrder.id}:${uiOrder.completedAt ?? releasedAt}`);
+                              labCriticalAlertService.publishCriticalLabResult(event);
+                            }
+                          }}
+                        />
                       )}
                     </td>
                   </tr>

@@ -1,6 +1,6 @@
 # Clinical records
 
-Product slug: `clinical-records`. 394 operations.
+Product slug: `clinical-records`. 396 operations.
 
 | Method | Path | Operation |
 |---|---|---|
@@ -187,6 +187,8 @@ Product slug: `clinical-records`. 394 operations.
 | GET | `/api/v1/outpatient-clinical/lab-results/{labOrderId}/loop` | getLabResultLoop |
 | POST | `/api/v1/outpatient-clinical/migrations` | runOutpatientMigration |
 | POST | `/api/v1/outpatient-clinical/migrations/remote-consults` | runRemoteConsultMigration |
+| GET | `/api/v1/outpatient-clinical/news2-alert-settings` | getNews2AlertSetting |
+| PUT | `/api/v1/outpatient-clinical/news2-alert-settings` | putNews2AlertSetting |
 | POST | `/api/v1/outpatient-clinical/nursing/follow-ups/{id}/status` | updateNursingFollowUpStatus |
 | POST | `/api/v1/outpatient-clinical/nursing/preconsults` | recordNursingTriage |
 | GET | `/api/v1/outpatient-clinical/patient-queue/board` | getQueueBoard |
@@ -4573,6 +4575,47 @@ Request body: `RemoteConsultMigrationRequest`
 | 403 | RFC 9457 problem details | ProblemDetail |
 | default | RFC 9457 problem details | ProblemDetail |
 
+### `GET /api/v1/outpatient-clinical/news2-alert-settings`
+
+Operation: `getNews2AlertSetting`  
+Tag: mobile_practitioner
+
+Flag api.mobile_practitioner (default OFF => 404). The role check runs before any header, path or body validation. admin|clinician|triage_nurse. The thresholds are the NEWS2 escalation levels configured in inpatient-acute.
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Setting | News2AlertSetting |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `PUT /api/v1/outpatient-clinical/news2-alert-settings`
+
+Operation: `putNews2AlertSetting`  
+Tag: mobile_practitioner
+
+Flag api.mobile_practitioner (default OFF => 404). The role check runs before any header, path or body validation. admin only. Create without If-Match (or 0); change with If-Match = current version. Audited.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `If-Match` | header | no | integer (int64) |
+
+Request body: `News2AlertSettingRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `alertWindowMinutes` | integer | yes |
+| `observationIntervalMinutes` | integer or null | no |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Saved | News2AlertSetting |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
 ### `POST /api/v1/outpatient-clinical/nursing/follow-ups/{id}/status`
 
 Operation: `updateNursingFollowUpStatus`  
@@ -4673,7 +4716,7 @@ Flag api.outpatient_clinical (default OFF => 404). Clinic-authored service point
 Operation: `createServicePoint`  
 Tag: outpatient_clinical
 
-Flag api.outpatient_clinical (default OFF => 404). Creates a service point. Admin only.
+Flag api.outpatient_clinical (default OFF => 404). Creates a service point (code, nameEn, nameFr, active, kind registration|triage|consultation|nursing|laboratory|imaging|pharmacy|cashier|procedure|other, optional). Admin only.
 
 | Parameter | In | Required | Type |
 |---|---|---|---|
@@ -4697,7 +4740,7 @@ Request body: `G1FlowRequest`
 Operation: `updateServicePoint`  
 Tag: outpatient_clinical
 
-Flag api.outpatient_clinical (default OFF => 404). Updates a service point. Admin only.
+Flag api.outpatient_clinical (default OFF => 404). Updates a service point (names, active, kind; kind omitted = unchanged). Admin only.
 
 | Parameter | In | Required | Type |
 |---|---|---|---|
@@ -4841,7 +4884,7 @@ Flag api.outpatient_clinical (default OFF => 404). One ticket with its location 
 Operation: `transitionQueueTicket`  
 Tag: outpatient_clinical
 
-Flag api.outpatient_clinical (default OFF => 404). action call|serve|route (+ servicePointCode)|exit (+ reason). Read and operate admin|clinician|triage_nurse (placeholders).
+Flag api.outpatient_clinical (default OFF => 404). action call|serve|route (+ servicePointCode, + assignedClinicianId optional: only to a consultation or procedure point, an active staff member of the facility)|exit (+ reason). Read and operate admin|clinician|triage_nurse (placeholders).
 
 | Parameter | In | Required | Type |
 |---|---|---|---|
@@ -5055,7 +5098,7 @@ Role patient only (checked before any header or body); the patient must be linke
 Operation: `getPractitionerDashboard`  
 Tag: mobile_practitioner
 
-Flag api.mobile_practitioner (default OFF => 404). The role check runs before any header, path or body validation. admin|clinician|triage_nurse|pharmacist|lab_technician. Counts only, one tile set per role the caller holds (admin: all). eMAR due = scheduled within the clinic's administration window either side of now, overdue = scheduled before now minus that window; without a configured window both are not_configured. early_warning_alerts is not_available (NEWS2 evaluations are not stored). Facility-scoped; facilityId narrows to one allowed facility.
+Flag api.mobile_practitioner (default OFF => 404). The role check runs before any header, path or body validation. admin|clinician|triage_nurse|pharmacist|lab_technician|radiographer|cashier. Counts only, one tile set per role the caller holds (admin: all), sorted by clinical order with a severity per tile. eMAR due/overdue use the clinic's eMAR window (else not_configured). early_warning_alerts / early_warning_obs_due are live only with the clinic's NEWS2 alert window and escalation levels (else not_configured). Radiographer: urgent/STAT imaging, today's studies, studies awaiting report. Cashier: payment counts only, no clinical field. alerts: the caller's open emergency/urgent items (ids only). 'today' is since 00:00 UTC. Facility-scoped; facilityId narrows to one allowed facility.
 
 | Parameter | In | Required | Type |
 |---|---|---|---|
@@ -5780,8 +5823,12 @@ Request body: `ResultEscalationSettingRequest`
 | Field | Type | Required |
 |---|---|---|
 | `active` | boolean | yes |
+| `chargeActor` | string or null | no |
+| `chargeDelayMinutes` | integer or null | no |
 | `criticalAckMinutes` | integer | yes |
-| `escalateToActor` | string | yes |
+| `escalateToActor` | string or null | no |
+| `escalateToRole` | string or null (clinician, triage_nurse, admin, None) | no |
+| `nextLevelDelayMinutes` | integer or null | no |
 
 | Response | Meaning | Schema |
 |---|---|---|

@@ -46,6 +46,9 @@ public class InpatientService {
     public static final Set<String> READ_ROLES = Set.of("admin", "clinician", "saas_admin");
     public static final Set<String> WORK_ROLES = Set.of("clinician", "admin");
     public static final Set<String> CONFIG_ROLES = Set.of("admin");
+    /** Nurse audit (X1): the ward nurse reads wards, beds, admissions and nursing notes and records the bedside round; admit, discharge and bed clean stay WORK_ROLES. */
+    public static final Set<String> WARD_READ_ROLES = Set.of("admin", "clinician", "saas_admin", "triage_nurse");
+    public static final Set<String> NOTE_ROLES = Set.of("clinician", "admin", "triage_nurse");
 
     public record AdmitInput(String patientId, String bedId, String wardId, String provisionalDiagnosis, String admittedBy) {}
     public record NoteInput(String admissionId, String nurseName, String vitalsJson, String observation, String interventions) {}
@@ -87,7 +90,7 @@ public class InpatientService {
     }
 
     public Page<Ward> wards(TenantContext ctx, String cursor, int limit) {
-        requireRole(ctx, READ_ROLES);
+        requireRole(ctx, WARD_READ_ROLES);
         return tx.execute(ctx, () -> repo.wards(ctx.tenantId(), ctx.allowedFacilityIds(), cursor, bounded(limit)));
     }
 
@@ -107,7 +110,7 @@ public class InpatientService {
     }
 
     public Page<Bed> beds(TenantContext ctx, String wardId, BedStatus status, String cursor, int limit) {
-        requireRole(ctx, READ_ROLES);
+        requireRole(ctx, WARD_READ_ROLES);
         return tx.execute(ctx, () -> repo.beds(ctx.tenantId(), wardId, status, ctx.allowedFacilityIds(), cursor, bounded(limit)));
     }
 
@@ -168,6 +171,7 @@ public class InpatientService {
             repo.findBed(ctx.tenantId(), before.bedId(), true).ifPresent(b -> {
                 if (admissionId.equals(b.currentAdmissionId())) repo.saveBed(ctx.tenantId(), b, b.released());
             });
+            if (controls != null) controls.recordFreeTextSummary(ctx, after, summary);     // the discharge summary is a signed record on every path, not only the structured one
             events.publish(ctx, after.facilityId(), admissionId, "admission", "inpatient_acute.admission.discharged", "{\"admissionId\":\"" + admissionId + "\",\"patientId\":\"" + after.patientId() + "\",\"admittedAt\":\"" + after.admittedAt() + "\",\"dischargedAt\":\"" + after.dischargedAt() + "\"}");
             audit.record(ctx, after.facilityId(), "UPDATE_PATIENT", admissionId, "Discharged inpatient, admission " + admissionId);
             return loadAdmission(ctx, admissionId, false);
@@ -188,12 +192,12 @@ public class InpatientService {
     }
 
     public Admission getAdmission(TenantContext ctx, String id) {
-        requireRole(ctx, READ_ROLES);
+        requireRole(ctx, WARD_READ_ROLES);
         return tx.execute(ctx, () -> loadAdmission(ctx, id, false));
     }
 
     public Page<Admission> admissions(TenantContext ctx, String patientId, AdmissionStatus status, String cursor, int limit) {
-        requireRole(ctx, READ_ROLES);
+        requireRole(ctx, WARD_READ_ROLES);
         return tx.execute(ctx, () -> repo.admissions(ctx.tenantId(), patientId, status, ctx.allowedFacilityIds(), cursor, bounded(limit)));
     }
 
@@ -202,7 +206,7 @@ public class InpatientService {
 
     /** Notes are append-only. With an idempotency key (offline sync passes the sync record id) a retry returns the original note instead of appending a second one. */
     public NursingNote addNote(TenantContext ctx, NoteInput in, String idempotencyKey) {
-        requireRole(ctx, WORK_ROLES);
+        requireRole(ctx, NOTE_ROLES);
         return tx.execute(ctx, () -> {
             String hash = null;
             if (idempotencyKey != null && idempotency != null) {
@@ -214,7 +218,8 @@ public class InpatientService {
                 }
             }
             Admission a = loadAdmission(ctx, in.admissionId(), false);
-            NursingNote n = valid(() -> new NursingNote(UUID.randomUUID().toString(), a.facilityId(), a.id(), blank(in.nurseName()) ? ctx.actorId() : in.nurseName(), ctx.actorId(), in.vitalsJson(),
+            // nurse audit: the author is always the authenticated actor (recordedByActor, never taken from the body); the body nurseName is only an optional display label
+            NursingNote n = valid(() -> new NursingNote(UUID.randomUUID().toString(), a.facilityId(), a.id(), blank(in.nurseName()) ? ctx.actorId() : in.nurseName().trim(), ctx.actorId(), in.vitalsJson(),
                     in.observation(), in.interventions(), now()));
             repo.insertNote(ctx.tenantId(), n);
             audit.record(ctx, n.facilityId(), "CREATE_ENCOUNTER", n.id(), "Recorded bedside nursing round " + n.id() + " for admission " + a.id());
@@ -224,7 +229,7 @@ public class InpatientService {
     }
 
     public Page<NursingNote> notes(TenantContext ctx, String admissionId, String cursor, int limit) {
-        requireRole(ctx, READ_ROLES);
+        requireRole(ctx, WARD_READ_ROLES);
         return tx.execute(ctx, () -> {
             loadAdmission(ctx, admissionId, false);
             return repo.notes(ctx.tenantId(), admissionId, cursor, bounded(limit));

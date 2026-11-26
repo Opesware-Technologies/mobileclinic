@@ -6,6 +6,7 @@
  * "Sign in with the Medicabria website" link (Keycloak browser + PKCE, EXPO_PUBLIC_BROWSER_SIGNIN=1) and "Try a demo" (on-device demo
  * session with synthetic data, src/demo/demo.ts).
  */
+import { oauthErrorText } from '../src/auth/oauthErrors';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type ComponentRef } from 'react';
 import { KeyboardAvoidingView, Linking, Platform, ScrollView, StyleSheet, TextInput, View, useWindowDimensions } from 'react-native';
@@ -87,10 +88,12 @@ export default function Login() {
     if (e === 'rateLimited') return st.retryAt && waiting ? t('errRateLimited', { time: waitText(st.retryAt, now, t) }) : t('errRateLimitedNoTime');
     if (e === 'locked') return st.retryAt && waiting ? t('errLocked', { time: waitText(st.retryAt, now, t) }) : t('errLockedNoTime');
     const map: Record<Exclude<LoginError, 'rateLimited' | 'locked'>, LoginKey> = {
-      generic: 'errGeneric', otpInvalid: 'errOtp', expired: 'errExpired', network: 'errNetwork', unavailable: 'errUnavailable', passkeyUnavailable: 'errPasskeyUnavailable',
+      server: 'errGeneric', generic: 'errGeneric', otpInvalid: 'errOtp', expired: 'errExpired', network: 'errNetwork', unavailable: 'errUnavailable', passkeyUnavailable: 'errPasskeyUnavailable',
     };
+    if (e === 'server') return oauthErrorText(st.errorCode, lang);
     return t(map[e]);
   };
+  const [browserErr, setBrowserErr] = useState<string | null>(null);
   const err = errorText(st.error);
 
   const body = (() => {
@@ -139,7 +142,8 @@ export default function Login() {
         {SHOW_WEBSITE_SIGNIN_LINK ? (
           <View style={s.website} testID="website-signin">
             {/* Keycloak browser + PKCE; refresh is routed back to Keycloak by azp (routing.ts) */}
-            <BrowserSignIn kind="tertiary" title={t('browserFallback')} onError={() => undefined} />
+            <BrowserSignIn kind="tertiary" title={t('browserFallback')} onError={(code) => setBrowserErr(oauthErrorText(code, lang))} />
+            {browserErr ? <ErrorLine text={browserErr} /> : null}
             <T variant="small" muted style={{ textAlign: 'center' }}>{t('browserHelp')}</T>
           </View>
         ) : null}

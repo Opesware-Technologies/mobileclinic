@@ -173,13 +173,18 @@ describe('CatalogueManager', () => {
     const reqs = install(['revenue_cycle'], handler);
     render(<CatalogueManager role="admin" />);
     await screen.findByText('Synthetic amoxicillin');
+    // Medications, lab tests, imaging and services are added through the master catalogue picker; free entry stays for beds.
+    expect(screen.queryByLabelText('Code')).toBeNull();
+    expect(screen.getByTestId('master-picker-drug')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('tab', { name: 'Beds' }));
+    await screen.findByText('Synthetic amoxicillin');
     fireEvent.change(screen.getByLabelText('Code'), { target: { value: 'SYN-NEW' } });
     fireEvent.change(screen.getAllByLabelText('Name').at(-1)!, { target: { value: 'Synthetic new' } });
     fireEvent.click(screen.getByRole('button', { name: 'Add' }));
     await waitFor(() => expect(reqs.some((r) => r.method === 'POST' && r.path.endsWith('/catalogue-items'))).toBe(true));
     const post = reqs.find((r) => r.method === 'POST' && r.path.endsWith('/catalogue-items'))!;
     expect(post.headers['Idempotency-Key']).toBeTruthy();
-    expect(post.body).toMatchObject({ kind: 'medication', code: 'SYN-NEW', tariffCode: null });
+    expect(post.body).toMatchObject({ kind: 'bed', code: 'SYN-NEW', tariffCode: null });
 
     fireEvent.click(screen.getByRole('button', { name: 'Edit SYN-AMOX' }));
     fireEvent.click(screen.getByRole('button', { name: 'Save' }));
@@ -216,6 +221,8 @@ describe('CatalogueManager', () => {
     configureApiRuntime(null);
     install(['revenue_cycle'], (r) => (r.method === 'POST' ? { status: 403, body: { status: 403, title: 'Forbidden' } } : handler(r)));
     render(<CatalogueManager role="admin" />);
+    await screen.findByText('Synthetic amoxicillin');
+    fireEvent.click(screen.getByRole('tab', { name: 'Beds' }));
     await screen.findByText('Synthetic amoxicillin');
     fireEvent.change(screen.getByLabelText('Code'), { target: { value: 'X' } });
     fireEvent.change(screen.getAllByLabelText('Name').at(-1)!, { target: { value: 'Y' } });

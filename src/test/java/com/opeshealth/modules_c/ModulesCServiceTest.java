@@ -19,6 +19,7 @@ import com.opeshealth.modules_c.application.ModulesCService;
 import com.opeshealth.modules_c.application.ModulesCService.CatalogueInput;
 import com.opeshealth.modules_c.application.ModulesCService.RecordChange;
 import com.opeshealth.modules_c.application.ModulesCService.RecordInput;
+import com.opeshealth.modules_c.domain.ModulesC.ModuleRecord;
 import com.opeshealth.modules_c.infrastructure.JdbcModulesCRepository;
 import com.opeshealth.modules_c.infrastructure.OutboxModulesCEvents;
 import io.zonky.test.db.postgres.embedded.EmbeddedPostgres;
@@ -58,7 +59,7 @@ class ModulesCServiceTest {
         Flyway.configure().dataSource(pg.getPostgresDatabase()).locations(locations.toArray(new String[0])).load().migrate();
         try (Connection c = pg.getPostgresDatabase().getConnection(); Statement s = c.createStatement()) {
             s.execute("CREATE ROLE rg_login LOGIN PASSWORD 'x' IN ROLE opes_app NOSUPERUSER NOBYPASSRLS");
-            s.execute("INSERT INTO platform.tenants (tenant_id, display_name) SELECT 'rg' || g, 'R' || g FROM generate_series(1, 4) g");
+            s.execute("INSERT INTO platform.tenants (tenant_id, display_name) SELECT 'rg' || g, 'R' || g FROM generate_series(1, 5) g");
             s.execute("INSERT INTO platform.tenant_feature_flags (tenant_id, flag, enabled) VALUES ('rg3','api.housekeeping',true)");
         }
         DriverManagerDataSource ds = new DriverManagerDataSource(pg.getJdbcUrl("rg_login", "postgres"), "rg_login", "x");
@@ -155,5 +156,33 @@ class ModulesCServiceTest {
         mvc.perform(get("/api/v1/housekeeping/reports/counts")).andExpect(status().isOk());
         TenantContextHolder.set(new TenantContext("rg3", Set.of("*"), "u", Set.of("patient"), false));
         mvc.perform(get("/api/v1/housekeeping/records")).andExpect(status().isForbidden());
+    }
+
+    /** Nurse audit: the triage nurse keeps the vaccine fridge temperature log (list, read, create) and nothing else of the cold-chain register or of another module. */
+    @Test
+    void aTriageNurseKeepsTheFridgeLogOnlyOnTheColdChainRegister() {
+        String m = "immunisation_cold_chain";
+        var admin = ctx("rg5", "admin", "f1");
+        var nurse = ctx("rg5", "triage_nurse", "f1");
+        var vaccination = svc.create(admin, m, in("vaccination_register", "f1", "Synthetic dose"), "a1");
+        var reading = svc.create(nurse, m, new RecordInput("fridge_temperature_log", "f1", "Fridge A", null, Map.of("fridge", "Fridge A", "tempC", 5.2)), "n1");
+        assertThat(reading.createdBy()).isEqualTo("u-triage_nurse");
+        assertThat(svc.create(nurse, m, new RecordInput("fridge_temperature_log", "f1", "Fridge A", null, Map.of("fridge", "Fridge A", "tempC", 5.2)), "n1").id()).isEqualTo(reading.id());   // retry, no second reading
+        assertThat(svc.get(nurse, m, reading.id()).formKey()).isEqualTo("fridge_temperature_log");
+        assertThat(svc.list(nurse, m, null, null, null, 50).items()).extracting(ModuleRecord::id).containsExactly(reading.id());      // the other forms are not listed for the nurse
+        assertThat(svc.list(admin, m, null, null, null, 50).items()).hasSize(2);
+        assertThat(fail(() -> svc.list(nurse, m, "vaccination_register", null, null, 50)).kind()).isEqualTo(Kind.FORBIDDEN);
+        assertThat(fail(() -> svc.get(nurse, m, vaccination.id())).kind()).isEqualTo(Kind.NOT_FOUND);
+        assertThat(fail(() -> svc.create(nurse, m, in("vaccination_register", "f1", "x"), "n2")).kind()).isEqualTo(Kind.FORBIDDEN);
+        assertThat(fail(() -> svc.create(nurse, m, in("no_such_form", "f1", "x"), "n3")).kind()).isEqualTo(Kind.INVALID);
+        assertThat(fail(() -> svc.update(nurse, m, reading.id(), new RecordChange("Fridge B", null, null, reading.version()))).kind()).isEqualTo(Kind.FORBIDDEN);
+        assertThat(fail(() -> svc.counts(nurse, m)).kind()).isEqualTo(Kind.FORBIDDEN);
+        assertThat(fail(() -> svc.catalogue(nurse, m, null, null, 10)).kind()).isEqualTo(Kind.FORBIDDEN);
+        // another module and another desk role stay closed
+        assertThat(fail(() -> svc.list(nurse, "cssd", null, null, null, 10)).kind()).isEqualTo(Kind.FORBIDDEN);
+        assertThat(fail(() -> svc.create(nurse, "housekeeping", in("cleaning_request", "f1", "x"), "n4")).kind()).isEqualTo(Kind.FORBIDDEN);
+        assertThat(fail(() -> svc.list(ctx("rg5", "pharmacist", "f1"), m, null, null, null, 10)).kind()).isEqualTo(Kind.FORBIDDEN);
+        assertThat(ModulesCService.READ_ROLES).doesNotContain("triage_nurse");
+        assertThat(ModulesCService.WRITE_ROLES).doesNotContain("triage_nurse");
     }
 }

@@ -30,6 +30,7 @@ public class DeidExportsController extends ResearchApi {
     @ResponseStatus(HttpStatus.CREATED)
     public ExportJobView create(@RequestBody ExportJobRequest in, @RequestHeader(value = "Idempotency-Key", required = false) String key) {
         var ctx = gate();
+        service.authorize(ctx);   // AUTHZ-2: role before the key and the body
         requireKey(key);
         if (in == null) throw new ResearchException(Kind.INVALID, "request body is required");
         var req = ExportService.request(in.pipelineId(), in.irbProtocol(), in.intendedUse(), in.kAnonymityThreshold(), in.facilityIds() == null ? null : new LinkedHashSet<>(in.facilityIds()));
