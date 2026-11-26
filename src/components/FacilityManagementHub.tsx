@@ -10,6 +10,7 @@ import { Plus, Check } from 'lucide-react';
 import { Badge, Button, EmptyState, FormField, PageHeader, Table, controlCls, type BadgeTone } from './ui';
 import { Page, Panel, Segmented, StatGrid, StatTile, Toolbar } from './ui/page';
 import { Pagination, SearchInput, useDebouncedValue, usePagination } from './ui/list';
+import { Dialog, Modal } from './ui/dialog';
 import {
   Language,
   FacilityAccountProfile,
@@ -59,25 +60,6 @@ const noticeCls = { warn: 'bg-amber-50 border-amber-200 text-amber-900', danger:
 const Notice: React.FC<{ tone: keyof typeof noticeCls; role: 'alert' | 'status'; children: React.ReactNode }> = ({ tone, role, children }) => (
   <div role={role} className={`p-3 rounded-xl border text-sm ${noticeCls[tone]}`}>{children}</div>
 );
-/** Dialog: solid white, one title, actions bottom right. Renders a form when onSubmit is given. */
-const Modal: React.FC<{ title: string; footer: React.ReactNode; wide?: boolean; onSubmit?: (e: React.FormEvent) => void; children: React.ReactNode }> = ({ title, footer, wide, onSubmit, children }) => {
-  const id = useId();
-  const cls = `bg-white rounded-2xl border border-slate-200 w-full ${wide ? 'max-w-2xl' : 'max-w-lg'} max-h-[90vh] overflow-y-auto p-5 sm:p-6 space-y-4`;
-  const body = (
-    <>
-      <h2 id={id} className="text-base font-semibold text-slate-900 break-words">{title}</h2>
-      {children}
-      <div className="flex flex-wrap justify-end gap-2 pt-2">{footer}</div>
-    </>
-  );
-  return (
-    <div className="fixed inset-0 z-50 bg-slate-900/50 flex items-center justify-center p-4">
-      {onSubmit
-        ? <form role="dialog" aria-modal="true" aria-labelledby={id} onSubmit={onSubmit} className={cls}>{body}</form>
-        : <div role="dialog" aria-modal="true" aria-labelledby={id} className={cls}>{body}</div>}
-    </div>
-  );
-};
 
 interface FacilityManagementHubProps {
   language: Language;

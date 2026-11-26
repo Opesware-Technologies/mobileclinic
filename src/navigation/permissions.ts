@@ -48,3 +48,55 @@ export function tabStatus(roles: AppRole | readonly AppRole[] | undefined | null
   if (!isKnownTab(tab)) return 'not-found';
   return canSeeTab(roles, tab, facilityType) ? 'ok' : 'forbidden';
 }
+
+export type RolePermissionCode = 'can_print';
+
+const DEFAULT_ROLE_PERMISSIONS: Record<RolePermissionCode, readonly AppRole[]> = {
+  can_print: [
+    'platform_admin',
+    'saas_admin',
+    'admin',
+    'clinician',
+    'triage_nurse',
+    'pharmacist',
+    'lab_technician',
+    'radiographer',
+  ],
+};
+
+const APP_ROLE_TO_MATRIX_KEY: Partial<Record<AppRole, string>> = {
+  platform_admin: 'super_admin',
+  saas_admin: 'super_admin',
+  admin: 'facility_director',
+  clinician: 'senior_doctor',
+  triage_nurse: 'triage_nurse',
+  pharmacist: 'pharmacist',
+  cashier: 'cashier',
+};
+
+export interface RbacMatrixEntryLike {
+  roleKey: string;
+  permissions: ReadonlyArray<{ code: string; allowed: boolean }>;
+}
+
+/**
+ * Fail-closed check for fine-grained action permissions (e.g. 'can_print').
+ * Respects live RBAC matrix overrides when provided, falling back to DEFAULT_ROLE_PERMISSIONS.
+ */
+export function hasPermission(
+  roles: AppRole | readonly AppRole[] | undefined | null,
+  permission: RolePermissionCode,
+  rbacMatrix?: readonly RbacMatrixEntryLike[],
+): boolean {
+  const list = asList(roles);
+  if (list.length === 0) return false;
+  return list.some((role) => {
+    const matrixKey = APP_ROLE_TO_MATRIX_KEY[role];
+    if (matrixKey && rbacMatrix) {
+      const entry = rbacMatrix.find((r) => r.roleKey === matrixKey);
+      const override = entry?.permissions.find((p) => p.code === permission);
+      if (override !== undefined) return override.allowed;
+    }
+    return DEFAULT_ROLE_PERMISSIONS[permission].includes(role);
+  });
+}

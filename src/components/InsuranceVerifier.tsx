@@ -24,27 +24,9 @@ import { Plus, X } from 'lucide-react';
 import { Badge, Button, EmptyState, FormField, PageHeader, Table, controlCls } from './ui';
 import { Page, Panel, Segmented, StatGrid, StatTile, Toolbar } from './ui/page';
 import { Pagination, SearchInput, useDebouncedValue, usePagination } from './ui/list';
+import { Dialog } from './ui/dialog';
 
 const ctl = `${controlCls} min-h-10`;
-
-/** Solid white dialog: one title, a close button, the form's actions at the bottom right. */
-const Dialog: React.FC<{ title: string; onClose: () => void; closeLabel: string; children: React.ReactNode }> = ({ title, onClose, closeLabel, children }) => {
-  const id = useId();
-  return (
-    <div className="fixed inset-0 z-50 flex items-start sm:items-center justify-center bg-slate-900/50 p-4 overflow-y-auto">
-      <div role="dialog" aria-modal="true" aria-labelledby={id} className="bg-white w-full max-w-md rounded-2xl border border-slate-200 p-5 sm:p-6">
-        <div className="flex items-start justify-between gap-3 mb-4">
-          <h2 id={id} className="text-base font-semibold text-slate-900 pt-2">{title}</h2>
-          <button type="button" onClick={onClose} aria-label={closeLabel}
-            className="w-10 h-10 shrink-0 inline-flex items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100 cursor-pointer">
-            <X className="w-5 h-5" aria-hidden="true" />
-          </button>
-        </div>
-        {children}
-      </div>
-    </div>
-  );
-};
 
 function parseCoveragePercentage(coverageLevel?: string): number {
   if (!coverageLevel) return 0;
