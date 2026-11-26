@@ -108,6 +108,10 @@ INSERT INTO platform.workspace_item (kind, item_key, services, roles, route, sor
     ('mobile_screen', 'pushDevices', '{}', '{admin,clinician,triage_nurse,pharmacist,pharmacy_assistant,lab_technician,cashier,radiographer}', NULL, 11),
     ('mobile_screen', 'verifyDocument', '{}', '{admin,clinician,triage_nurse,pharmacist,pharmacy_assistant,cashier,lab_technician,radiographer}', NULL, 12),
     ('mobile_screen', 'billing', '{}', '{saas_admin,admin,clinician,cashier,accountant}', NULL, 13),
+    -- achievements: GET /workforce/my-achievements (self only, every staff role). nfcTap / nfcWrite: HealthIdTagsController (resolve = banner READ roles, issue = wristband ISSUE roles)
+    ('mobile_screen', 'achievements', '{}', '{}', NULL, 14),
+    ('mobile_screen', 'nfcTap', '{}', '{admin,clinician,triage_nurse,pharmacist,lab_technician}', NULL, 15),
+    ('mobile_screen', 'nfcWrite', '{}', '{admin,clinician,triage_nurse}', NULL, 16),
     ('mobile_screen', 'queue', '{consultation,triage,emergency}', '{admin,clinician,triage_nurse}', NULL, 20),
     ('mobile_screen', 'triage', '{triage,emergency}', '{clinician,triage_nurse}', NULL, 21),
     ('mobile_screen', 'encounter', '{consultation,emergency,inpatient}', '{saas_admin,admin,clinician}', NULL, 22),

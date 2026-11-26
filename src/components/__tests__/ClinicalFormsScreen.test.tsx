@@ -446,6 +446,7 @@ describe('specialty shape (oncology, dental, cardiology)', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'New record' }));
     const form = screen.getByTestId('clin-form');
     fireEvent.change(within(form).getByLabelText('Form kind'), { target: { value: 'chemotherapy_spill_cleanup_checklist' } });
+    await within(form).findByRole('option', { name: 'Synthetic regimen' }); // wait for the regimen catalogue (CI race)
     expect(within(form).queryByText('Retired regimen')).toBeNull();
     fireEvent.change(within(form).getByLabelText('Regimen (from the clinic catalogue)'), { target: { value: 'rg-1' } });
     fireEvent.change(within(form).getByLabelText('Facility ID (log without a patient)'), { target: { value: 'fac-1' } });

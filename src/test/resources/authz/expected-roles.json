@@ -24,6 +24,9 @@
   "cashier",
   "radiographer"
  ],
+ "DELETE /api/v1/revenue-cycle/catalogue-items/{id}/master-link": [
+  "admin"
+ ],
  "GET /api/v1/adr-reporting/adr-reports": [
   "admin",
   "clinician",
@@ -2612,6 +2615,15 @@
  "GET /api/v1/platform/control-plane/changes/{id}": [
   "platform_admin"
  ],
+ "GET /api/v1/platform/control-plane/master-catalogue/items": [
+  "platform_admin"
+ ],
+ "GET /api/v1/platform/control-plane/master-catalogue/items/{id}/history": [
+  "platform_admin"
+ ],
+ "GET /api/v1/platform/control-plane/master-catalogue/proposals": [
+  "platform_admin"
+ ],
  "GET /api/v1/platform/control-plane/master-records": [
   "platform_admin"
  ],
@@ -3215,6 +3227,16 @@
   "clinician"
  ],
  "GET /api/v1/revenue-cycle/letters-of-guarantee/{id}": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/revenue-cycle/master-catalogue/proposals": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/revenue-cycle/master-catalogue/search": [
   "saas_admin",
   "admin",
   "clinician"
@@ -6065,6 +6087,18 @@
  "POST /api/v1/platform/control-plane/impersonations/{id}/end": [
   "platform_admin"
  ],
+ "POST /api/v1/platform/control-plane/master-catalogue/import": [
+  "platform_admin"
+ ],
+ "POST /api/v1/platform/control-plane/master-catalogue/items": [
+  "platform_admin"
+ ],
+ "POST /api/v1/platform/control-plane/master-catalogue/items/{id}/merge": [
+  "platform_admin"
+ ],
+ "POST /api/v1/platform/control-plane/master-catalogue/proposals/{id}/decision": [
+  "platform_admin"
+ ],
  "POST /api/v1/platform/control-plane/price-catalogue/import": [
   "platform_admin"
  ],
@@ -6376,7 +6410,19 @@
  "POST /api/v1/revenue-cycle/catalogue-items": [
   "admin"
  ],
+ "POST /api/v1/revenue-cycle/catalogue-items/from-master": [
+  "admin"
+ ],
  "POST /api/v1/revenue-cycle/catalogue-items/import": [
+  "admin"
+ ],
+ "POST /api/v1/revenue-cycle/catalogue-items/master-links/auto": [
+  "admin"
+ ],
+ "POST /api/v1/revenue-cycle/catalogue-items/reconcile-import": [
+  "admin"
+ ],
+ "POST /api/v1/revenue-cycle/catalogue-items/{id}/master-proposal": [
   "admin"
  ],
  "POST /api/v1/revenue-cycle/claims": [
@@ -6434,6 +6480,11 @@
  ],
  "POST /api/v1/revenue-cycle/letters-of-guarantee/{id}/consumptions": [
   "admin"
+ ],
+ "POST /api/v1/revenue-cycle/master-catalogue/match": [
+  "saas_admin",
+  "admin",
+  "clinician"
  ],
  "POST /api/v1/revenue-cycle/migrations": [
   "admin"
@@ -7395,6 +7446,9 @@
   "admin",
   "platform_admin"
  ],
+ "PUT /api/v1/platform/control-plane/master-catalogue/items/{id}": [
+  "platform_admin"
+ ],
  "PUT /api/v1/platform/control-plane/plans/{id}/entitlements": [
   "platform_admin"
  ],
@@ -7473,6 +7527,9 @@
   "clinician"
  ],
  "PUT /api/v1/revenue-cycle/catalogue-items/{id}": [
+  "admin"
+ ],
+ "PUT /api/v1/revenue-cycle/catalogue-items/{id}/master-link": [
   "admin"
  ],
  "PUT /api/v1/revenue-cycle/money-rules": [
