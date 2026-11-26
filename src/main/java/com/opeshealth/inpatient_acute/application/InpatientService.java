@@ -168,6 +168,7 @@ public class InpatientService {
             repo.findBed(ctx.tenantId(), before.bedId(), true).ifPresent(b -> {
                 if (admissionId.equals(b.currentAdmissionId())) repo.saveBed(ctx.tenantId(), b, b.released());
             });
+            if (controls != null) controls.recordFreeTextSummary(ctx, after, summary);     // the discharge summary is a signed record on every path, not only the structured one
             events.publish(ctx, after.facilityId(), admissionId, "admission", "inpatient_acute.admission.discharged", "{\"admissionId\":\"" + admissionId + "\",\"patientId\":\"" + after.patientId() + "\",\"admittedAt\":\"" + after.admittedAt() + "\",\"dischargedAt\":\"" + after.dischargedAt() + "\"}");
             audit.record(ctx, after.facilityId(), "UPDATE_PATIENT", admissionId, "Discharged inpatient, admission " + admissionId);
             return loadAdmission(ctx, admissionId, false);
