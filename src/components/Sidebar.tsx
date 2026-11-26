@@ -19,6 +19,7 @@ import { menuFor, SECTION_LABELS } from '../navigation/menus';
 import { canSeeTab } from '../navigation/permissions';
 import { DYNAMIC_PREFIXES, TAB_BY_ID, canonicalTab, type ModuleFlag } from '../navigation/tabs';
 import { MODULE_OFF } from '../navigation/panels';
+import { useNavModuleState } from '../api/apiFlags';
 import { useAuth } from '../context/AuthContext.tsx';
 import { BRAND_EMBLEM_WHITE, BRAND_ICON_SVG, BRAND_NAME } from '../brand';
 
@@ -36,15 +37,9 @@ interface SidebarProps {
 interface NavItem { id: string; label: string; icon: React.ComponentType<{ className?: string }>; disabled?: boolean; badge?: number }
 interface NavSection { title: string; items: NavItem[]; collapsible?: boolean }
 
-/** Reads the four module flags the navigation needs (hooks are always called in the same order). */
+/** Module state for the menu: greyed out only when the server explicitly reports the module OFF for this tenant (see useNavModuleState). */
 export function useNavFlags(): (flag: string) => boolean {
-  const flags: Record<ModuleFlag, boolean> = {
-    hospital_operations: useApiFlag('hospital_operations'),
-    revenue_cycle: useApiFlag('revenue_cycle'),
-    outpatient_clinical: useApiFlag('outpatient_clinical'),
-    orders_medication: useApiFlag('orders_medication'),
-  };
-  return (f: string) => !!flags[f as ModuleFlag];
+  return useNavModuleState();
 }
 
 export const Sidebar: React.FC<SidebarProps> = ({

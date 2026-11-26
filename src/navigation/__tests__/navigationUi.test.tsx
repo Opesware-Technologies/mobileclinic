@@ -1,6 +1,7 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 import React from 'react';
-import { render, screen, act, fireEvent } from '@testing-library/react';
+import { render, screen, act, fireEvent, waitFor } from '@testing-library/react';
+import { configureApiRuntime } from '../../api/apiRuntime';
 import { Sidebar } from '../../components/Sidebar';
 import { NotAuthorisedPanel, NotFoundPanel } from '../panels';
 import { useHashTab, usePathTab, tabFromHash, tabFromPath, hashForTab, pathForTab, isReservedPath, readTabFromLocation, documentTitle, tabLabel } from '../routing';
@@ -26,22 +27,44 @@ describe('Sidebar per role', () => {
     expect(container.textContent).not.toMatch(/Platform overview|SaaS platform admin|Data engine|Admin and facility hub|Payroll|Launch auditor|Interoperability gateway|Sync manager|Form builder/);
   });
 
-  it('shows a module that is OFF as disabled with "Module not enabled"', () => {
+  it('with no server (sandbox / demo session) a flagged screen stays clickable', () => {
     const select: string[] = [];
     const { container } = render(<Sidebar currentTab="" onSelectTab={(t) => select.push(t)} language="en" role="pharmacist" />);
     const desk = container.querySelector('aside button[data-tab="desk-pharmacy"]') as HTMLButtonElement;
-    expect(desk.disabled).toBe(true);
-    expect(desk.textContent).toContain('Module not enabled');
+    expect(desk.disabled).toBe(false);
+    expect(desk.textContent).not.toContain('Module not enabled');
     fireEvent.click(desk);
-    expect(select).toEqual([]);
-    fireEvent.click(container.querySelector('aside button[data-tab="pharmacy"]')!);
-    expect(select).toEqual(['pharmacy']);
+    expect(select).toEqual(['desk-pharmacy']);
   });
 
-  it('renders French labels', () => {
-    const { container } = render(<Sidebar currentTab="" onSelectTab={() => {}} language="fr" role="cashier" />);
-    expect(container.textContent).toContain('Mon tableau de bord');
-    expect(container.textContent).toContain('Module non activé');
+  const flagsRuntime = (fetchImpl: typeof fetch) => configureApiRuntime({ baseUrl: 'https://api.test', getToken: async () => 'tok', fetchImpl });
+  const json = (body: unknown) => async () => new Response(JSON.stringify(body), { status: 200, headers: { 'Content-Type': 'application/json' } });
+
+  it('greys a screen out only when the server answers that its module is OFF for the tenant', async () => {
+    flagsRuntime(json({ flags: { hospital_operations: false, revenue_cycle: true } }) as unknown as typeof fetch);
+    try {
+      const { container } = render(<Sidebar currentTab="" onSelectTab={() => {}} language="en" role="pharmacist" />);
+      await waitFor(() => expect((container.querySelector('aside button[data-tab="desk-pharmacy"]') as HTMLButtonElement).disabled).toBe(true));
+      expect(container.querySelector('aside button[data-tab="desk-pharmacy"]')!.textContent).toContain('Module not enabled');
+    } finally { configureApiRuntime(null); }
+  });
+
+  it('a failed flag request (network, expired session) never greys the menu out', async () => {
+    flagsRuntime((async () => { throw new Error('offline'); }) as unknown as typeof fetch);
+    try {
+      const { container } = render(<Sidebar currentTab="" onSelectTab={() => {}} language="en" role="pharmacist" />);
+      await act(async () => { await new Promise((r) => setTimeout(r, 20)); });
+      expect((container.querySelector('aside button[data-tab="desk-pharmacy"]') as HTMLButtonElement).disabled).toBe(false);
+    } finally { configureApiRuntime(null); }
+  });
+
+  it('renders French labels (and the French OFF label when the server says OFF)', async () => {
+    flagsRuntime(json({ flags: {} }) as unknown as typeof fetch);
+    try {
+      const { container } = render(<Sidebar currentTab="" onSelectTab={() => {}} language="fr" role="cashier" />);
+      expect(container.textContent).toContain('Mon tableau de bord');
+      await waitFor(() => expect(container.textContent).toContain('Module non activé'));
+    } finally { configureApiRuntime(null); }
   });
 
   it('renders nothing for a patient-only account', () => {
