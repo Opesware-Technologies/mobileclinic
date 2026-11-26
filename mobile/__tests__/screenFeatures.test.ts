@@ -8,7 +8,7 @@ import { SCREEN_FEATURE } from '../src/auth/roles';
 describe('SCREEN_FEATURE matches the server flag checks', () => {
   it('pins every screen', () => {
     expect(SCREEN_FEATURE).toEqual({
-      dashboard: null, verifyDocument: null,
+      dashboard: null, verifyDocument: null, emergencyCodes: null,
       patients: 'patients', patientDetail: 'patients',                       // /patient-access/patients (module api.patient_access)
       patientRegister: 'practitioner',                                       // PatientDetailsController.register: api.mobile_practitioner
       queue: 'queue', triage: 'queue', encounter: 'encounters',              // /outpatient-clinical (module)

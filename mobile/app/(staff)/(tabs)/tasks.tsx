@@ -1,6 +1,7 @@
 import { router } from 'expo-router';
 import { useApp } from '../../../src/AppProvider';
-import { canOpen, workQueuesFor } from '../../../src/auth/roles';
+import { canSee, workQueuesFor, type ScreenId } from '../../../src/auth/roles';
+import { useWorkspace } from '../../../src/workspace/hooks';
 import { useI18n } from '../../../src/i18n';
 import { Avatar, Row, Screen, Section } from '../../../src/ui/components';
 import { SyncBanner } from '../../../src/ui/SyncBanner';
@@ -9,7 +10,9 @@ export default function Tasks() {
   const { t } = useI18n();
   const { user } = useApp();
   const roles = user?.roles ?? [];
-  const queues = workQueuesFor(roles).filter((q) => q !== 'pharmacy');
+  const { ws } = useWorkspace();
+  const canOpen = (r: typeof roles, x: ScreenId) => canSee(r, x, ws);
+  const queues = workQueuesFor(roles, ws).filter((q) => q !== 'pharmacy');
   return (
     <Screen title={t('tasks')}>
       <SyncBanner />

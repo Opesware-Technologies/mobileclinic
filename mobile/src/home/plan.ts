@@ -13,9 +13,9 @@ export const toSeverity = (s: string | null | undefined): Severity | null => (s 
 /** PractitionerDashboardTile: `order` and `severity` (emergency | urgent | important | routine) come from feat/alerting. */
 export interface Tile { key: string; count: number | null; status: string; order?: number | null; severity?: string | null }
 export interface ServerAlert { id: string; severity: Severity; kind?: string | null; messageKey?: string | null; title?: string | null; refType?: string | null; refId?: string | null; notificationId?: string | null; version?: number | null; createdAt?: string | null }
-export type HomeRole = 'clinician' | 'triage_nurse' | 'pharmacist' | 'lab_technician' | 'radiographer' | 'cashier' | 'admin';
+export type HomeRole = 'clinician' | 'triage_nurse' | 'pharmacist' | 'pharmacy_assistant' | 'lab_technician' | 'radiographer' | 'cashier' | 'admin';
 export interface SectionDef { id: HomeKey; tile?: string; legacy?: LegacyKey; route: string; icon: string; severity?: Severity }
-export type LegacyKey = 'queue' | 'breaches' | 'dosesDue' | 'dosesOverdue' | 'labOpen' | 'labCritical' | 'work' | 'invoices' | 'handovers';
+export type LegacyKey = 'queue' | 'breaches' | 'dosesDue' | 'dosesOverdue' | 'labOpen' | 'labCritical' | 'work' | 'invoices' | 'handovers' | 'toSign';
 
 const S = (id: HomeKey, route: string, icon: string, src: { tile?: string; legacy?: LegacyKey; severity?: Severity }): SectionDef => ({ id, route, icon, ...src });
 export const PLAN: Record<HomeRole, SectionDef[]> = {
@@ -25,7 +25,7 @@ export const PLAN: Record<HomeRole, SectionDef[]> = {
     S('s_myPatients', '/(staff)/worklist/doctor', 'people-outline', { tile: 'worklist_doctor_open', legacy: 'work' }),
     S('s_urgentChats', '/(staff)/notifications', 'chatbubbles-outline', {}),
     S('s_todayClinic', '/(staff)/queue', 'time-outline', { tile: 'queue_waiting', legacy: 'queue' }),
-    S('s_toSign', '/(staff)/(tabs)/inbox', 'create-outline', { tile: 'inbox_unsigned_mine' }),
+    S('s_toSign', '/(staff)/(tabs)/inbox', 'create-outline', { tile: 'inbox_unsigned_mine', legacy: 'toSign' }),
     S('s_handover', '/(staff)/handovers', 'swap-horizontal-outline', { legacy: 'handovers' }),
   ],
   triage_nurse: [
@@ -39,6 +39,11 @@ export const PLAN: Record<HomeRole, SectionDef[]> = {
   pharmacist: [
     S('s_verifyStat', '/(staff)/pharmacy', 'flash-outline', { tile: 'worklist_pharmacy_urgent', severity: 'urgent' }),
     S('s_dispense', '/(staff)/pharmacy', 'bandage-outline', { tile: 'worklist_pharmacy_open', legacy: 'work' }),
+  ],
+  // counter work under a pharmacist's supervision: no STAT verification
+  pharmacy_assistant: [
+    S('s_dispense', '/(staff)/pharmacy', 'bandage-outline', { tile: 'worklist_pharmacy_open', legacy: 'work' }),
+    S('s_counterSales', '/(staff)/worklist/pharmacy', 'cart-outline', { legacy: 'work' }),
   ],
   lab_technician: [
     S('s_criticalToPhone', '/(staff)/lab', 'call-outline', { legacy: 'labCritical', severity: 'emergency' }),
@@ -57,7 +62,7 @@ export const PLAN: Record<HomeRole, SectionDef[]> = {
 };
 
 export function homeRole(roles: readonly AppRole[]): HomeRole | null {
-  for (const r of ['clinician', 'triage_nurse', 'pharmacist', 'lab_technician', 'radiographer', 'cashier', 'admin'] as const) if (roles.includes(r)) return r;
+  for (const r of ['clinician', 'triage_nurse', 'pharmacist', 'pharmacy_assistant', 'lab_technician', 'radiographer', 'cashier', 'admin'] as const) if (roles.includes(r)) return r;
   return null;
 }
 
@@ -112,4 +117,20 @@ export function alertRoute(a: Pick<ServerAlert, 'kind' | 'refType' | 'refId'>, r
   if (a.kind === 'news2_escalation') return '/(staff)/queue';
   if (a.kind === 'critical_result_unacknowledged') return '/(staff)/lab';
   return null;
+}
+
+/** State of one count source: disabled (not asked for this role), loading, failed, or confirmed. */
+export type SourceState = 'off' | 'pending' | 'error' | 'success';
+export type HomeEmpty = 'loading' | 'unavailable' | 'clear';
+/**
+ * What the home shows when no section has anything: "all clear" only when the counts were confirmed.
+ * The dashboard counts as confirmation; when it failed, every legacy count asked for must have loaded.
+ */
+export function homeEmptyState(dashboard: SourceState, legacy: SourceState[]): HomeEmpty {
+  if (dashboard === 'pending') return 'loading';
+  if (dashboard === 'success') return 'clear';
+  const on = legacy.filter((x) => x !== 'off');
+  if (on.some((x) => x === 'pending')) return 'loading';
+  if (!on.length || on.some((x) => x === 'error')) return 'unavailable';
+  return 'clear';
 }

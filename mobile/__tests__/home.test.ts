@@ -1,5 +1,5 @@
 /** Role home: ordered sections per role, empty ones collapsed, server order/severity honoured, alert strip with fallback. */
-import { alertRoute, alertStrip, homeRole, PLAN, resolveSections } from '../src/home/plan';
+import { alertRoute, alertStrip, homeEmptyState, homeRole, PLAN, resolveSections } from '../src/home/plan';
 import { homeEn, homeFr } from '../src/home/strings';
 import { staffTabsFor, type AppRole } from '../src/auth/roles';
 
@@ -74,5 +74,33 @@ describe('tabs', () => {
       expect(tabs.length).toBeLessThanOrEqual(5);
       expect(tabs as string[]).not.toContain('messages');
     }
+  });
+});
+
+describe('home empty state (only "all clear" when counts were confirmed)', () => {
+  it('dashboard loading or legacy counts loading -> loading', () => {
+    expect(homeEmptyState('pending', [])).toBe('loading');
+    expect(homeEmptyState('error', ['success', 'pending'])).toBe('loading');
+  });
+  it('dashboard failed and a legacy count failed, or nothing confirmed -> unavailable', () => {
+    expect(homeEmptyState('error', ['success', 'error'])).toBe('unavailable');
+    expect(homeEmptyState('error', ['off', 'off'])).toBe('unavailable');
+    expect(homeEmptyState('off', [])).toBe('unavailable');
+  });
+  it('confirmed by the dashboard or by every legacy count asked for -> clear', () => {
+    expect(homeEmptyState('success', ['error'])).toBe('clear');
+    expect(homeEmptyState('error', ['success', 'off', 'success'])).toBe('clear');
+  });
+  it('unavailable text exists in EN and FR', () => {
+    expect(homeEn.countsUnavailable).toBeTruthy();
+    expect(homeFr.countsUnavailable).toBeTruthy();
+  });
+});
+
+describe('"to sign" legacy fallback (dashboard 404)', () => {
+  it('s_toSign uses the inbox summary count when there is no dashboard tile', () => {
+    expect(PLAN.clinician.find((s) => s.id === 's_toSign')!.legacy).toBe('toSign');
+    const { shown } = resolveSections(PLAN.clinician, undefined, { toSign: 4 });
+    expect(shown.map((s) => [s.id, s.count])).toEqual([['s_toSign', 4]]);
   });
 });

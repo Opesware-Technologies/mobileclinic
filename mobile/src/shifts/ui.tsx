@@ -11,6 +11,7 @@ import { useSnackbar } from '../ui/Snackbar';
 import { facilityLabel } from '../shell/api';
 import { useFacilityNames } from '../shell/hooks';
 import { shiftEndpoints, type MyShiftDetail, type ShiftStatus } from './api';
+import { useNow } from '../lib/useNow';
 import { dateLabel, dayWindow, formatIn, shiftChip, timeRange } from './logic';
 import { useSt } from './strings';
 
@@ -36,7 +37,7 @@ export function TodayShiftTile() {
   const snack = useSnackbar();
   const qc = useQueryClient();
   const [w] = useState(() => dayWindow(new Date()));
-  const [now] = useState(() => Date.now());
+  const now = useNow(); // refreshed every minute and on focus so the status chip stays accurate
   const se = shiftEndpoints(api);
   const on = featureOn('shifts');
   const q = useQuery({ queryKey: ['myShifts', 'today', w.from], queryFn: () => se.today(w.from, w.to), retry: false, enabled: on });

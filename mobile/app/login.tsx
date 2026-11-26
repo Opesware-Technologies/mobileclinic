@@ -21,7 +21,8 @@ import { useLT, waitText, type LoginKey } from '../src/auth/native/strings';
 import { BrandMark, ClinicCodeField, IdentifierField, LangToggle, OtpBoxes, PasswordField, SelectField } from '../src/auth/native/ui';
 import { experienceFor, type AppRole } from '../src/auth/roles';
 import { DEVELOPED_BY, SHOW_DEMO_PICKER, SHOW_WEBSITE_SIGNIN_LINK } from '../src/config';
-import { DEMO_LOGIN_STEP, DEMO_ROLES } from '../src/demo/demo';
+import { DEMO_FACILITY_TYPES, DEMO_LOGIN_STEP, DEMO_ROLES } from '../src/demo/demo';
+import type { FacilityType } from '../src/workspace/types';
 import { KAV_BEHAVIOR } from '../src/ui/keyboard';
 import { useI18n } from '../src/i18n';
 import { Button, T } from '../src/ui/components';
@@ -45,6 +46,7 @@ export default function Login() {
   const [password, setPassword] = useState('');
   const [clinic, setClinic] = useState('');
   const [demoRole, setDemoRole] = useState<AppRole>('clinician');
+  const [demoType, setDemoType] = useState<FacilityType>('hospital');
   const [demoBusy, setDemoBusy] = useState(false);
   const staffId = detectIdentifier(identifier) === 'staffId';
   const [otp, setOtp] = useState('');
@@ -169,8 +171,10 @@ export default function Login() {
               <T variant="secondary" muted style={{ marginTop: space.xs, marginBottom: space.m }}>{t('demoSub')}</T>
               <SelectField label={t('demoRole')} pickTitle={t('demoRolePick')} value={demoRole} onChange={setDemoRole} testID="demo-role"
                 options={DEMO_ROLES.map((r) => ({ value: r.role, label: lang === 'fr' ? r.fr : r.en }))} />
+              <SelectField label={t('demoFacilityType')} pickTitle={t('demoFacilityTypePick')} value={demoType} onChange={setDemoType} testID="demo-facility-type"
+                options={DEMO_FACILITY_TYPES.map((f) => ({ value: f.type, label: lang === 'fr' ? f.fr : f.en }))} />
               <Button kind="secondary" icon="flask-outline" title={t('demoStart')} accessibilityHint={t('demoStartHint')} busy={demoBusy} disabled={demoBusy || st.busy !== null}
-                onPress={async () => { setDemoBusy(true); try { await startDemoSession(demoRole); } finally { setDemoBusy(false); } }} />
+                onPress={async () => { setDemoBusy(true); try { await startDemoSession(demoRole, demoType); } finally { setDemoBusy(false); } }} />
             </View>
           ) : null}
           {st.step === 'credentials' && !unsupported ? (
