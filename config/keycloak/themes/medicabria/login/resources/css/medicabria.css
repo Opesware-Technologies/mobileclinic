@@ -1,0 +1,63 @@
+/* Medicabria hospital sign-in. Navy #10345F / #0B2545, teal #008A6E, page #F4F7FB. */
+.login-pf body, body.login-pf {
+  background: linear-gradient(115deg, rgba(11,37,69,.93) 0%, rgba(16,52,95,.86) 45%, rgba(0,138,110,.55) 100%),
+              url(../img/hospital.webp) center/cover no-repeat fixed !important;
+  font-family: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif !important;
+  min-height: 100vh;
+}
+.login-pf-page { padding-top: 48px !important; }
+/* Header: the Medicabria seal and the platform name, replacing the plain realm text */
+#kc-header { margin-bottom: 22px !important; }
+#kc-header-wrapper {
+  font-size: 0 !important; color: transparent !important; letter-spacing: 0 !important; padding: 0 !important;
+  height: 96px; background: url(../img/seal.webp) center top/88px 88px no-repeat;
+}
+#kc-header::after {
+  content: "Medicabria Integrated Health Information System";
+  display: block; text-align: center; color: #E6F4F1; font-size: 15px; font-weight: 600; letter-spacing: .02em; margin-top: 6px;
+}
+/* The card */
+.card-pf, .login-pf-page .card-pf {
+  background: #ffffff !important; color: #0F172A !important;
+  border: 0 !important; border-top: 5px solid #008A6E !important; border-radius: 16px !important;
+  box-shadow: 0 24px 60px rgba(4,20,40,.45) !important;
+  max-width: 460px !important; padding: 28px 34px 30px !important;
+}
+.card-pf::before {
+  content: ""; display: block; height: 46px; margin: 0 auto 14px;
+  background: url(../img/logo.webp) center/contain no-repeat;
+}
+#kc-page-title, .login-pf-page .login-pf-header h1 {
+  color: #10345F !important; font-size: 22px !important; font-weight: 700 !important; text-align: center !important; margin-bottom: 4px !important;
+}
+.login-pf-page .login-pf-header::after {
+  content: "Authorised hospital, clinic, laboratory and pharmacy staff only. Activity is audited.";
+  display: block; text-align: center; color: #475569; font-size: 12.5px; margin: 4px 0 18px;
+}
+.login-pf-page .card-pf label, .pf-c-form__label, .control-label { color: #1E293B !important; font-weight: 600 !important; font-size: 13px !important; }
+.card-pf input[type=text], .card-pf input[type=password], .card-pf input[type=email], .pf-c-form-control, .form-control {
+  background: #F8FAFC !important; color: #0F172A !important; border: 1px solid #CBD5E1 !important; border-radius: 10px !important;
+  min-height: 44px !important; font-size: 15px !important; box-shadow: none !important;
+}
+.card-pf input:focus, .pf-c-form-control:focus, .form-control:focus { border-color: #10345F !important; outline: 3px solid rgba(29,79,145,.25) !important; background: #fff !important; }
+.pf-c-input-group button, .pf-c-button.pf-m-control { background: #F1F5F9 !important; border: 1px solid #CBD5E1 !important; border-radius: 0 10px 10px 0 !important; color: #10345F !important; }
+#kc-login, .btn-primary, .pf-c-button.pf-m-primary, input[type=submit] {
+  background: #10345F !important; border: 0 !important; border-radius: 10px !important; min-height: 46px !important;
+  font-size: 15px !important; font-weight: 600 !important; color: #fff !important; box-shadow: 0 6px 16px rgba(16,52,95,.3) !important;
+}
+#kc-login:hover, .btn-primary:hover, .pf-c-button.pf-m-primary:hover { background: #0B2545 !important; }
+.card-pf a, #kc-form-options a, #kc-registration a { color: #008A6E !important; font-weight: 600 !important; }
+.alert, .pf-c-alert { border-radius: 10px !important; }
+#kc-info, #kc-info-wrapper { background: #F4F7FB !important; color: #334155 !important; border-radius: 0 0 12px 12px !important; }
+/* Footer note under the card */
+.login-pf-page::after {
+  content: "Secured by Opes Health Systems \00B7  Encrypted session \00B7  Two-step verification for clinical staff";
+  display: block; text-align: center; color: rgba(230,244,241,.85); font-size: 12px; margin: 22px auto 30px; max-width: 460px;
+}
+#kc-locale ul { background: #fff !important; border-radius: 8px !important; }
+#kc-locale-dropdown a, #kc-current-locale-link { color: #E6F4F1 !important; }
+@media (max-width: 600px) {
+  .login-pf-page { padding-top: 20px !important; }
+  .card-pf { margin: 0 16px !important; padding: 22px 20px !important; }
+  .login-pf body, body.login-pf { background-attachment: scroll !important; }
+}
