@@ -106,4 +106,19 @@ class NursingRecordsTest {
         as("ten_19x5", "clinician", "*");
         mvc.perform(get(base)).andExpect(status().isNotFound());
     }
+
+    /** Nurse audit: fluid balance, care plans, Braden, Morse etc. are nursing documentation, so the triage nurse lists, reads, creates and updates them (other desk roles still cannot). */
+    @Test
+    void aTriageNurseDocumentsNursingFormsButAnotherDeskRoleCannot() {
+        var nurse = ctx("ten_19x6", "triage_nurse", "f1");
+        var p = db.patient("ten_19x6", "f1", "Synthetic Ward Patient");
+        var r = svc.create(nurse, new CreateInput("intake_output_chart", p.id(), null, null, null, json("{\"inMl\":500,\"outMl\":300}"), "synthetic balance"), "n1");
+        assertThat(svc.get(nurse, r.id()).kind()).isEqualTo("intake_output_chart");
+        assertThat(svc.list(nurse, null, p.id(), null, null, 10).items()).hasSize(1);
+        var u = svc.update(nurse, r.id(), r.version(), new ClinicalRecordService.UpdateInput(null, json("{\"inMl\":700,\"outMl\":300}"), "corrected"));
+        assertThat(u.version()).isGreaterThan(r.version());
+        assertThat(svc.create(nurse, new CreateInput("braden_scale", p.id(), null, null, null, json("{\"total\":14}"), null), "n2").kind()).isEqualTo("braden_scale");
+        assertThat(kind(() -> svc.list(ctx("ten_19x6", "pharmacist", "f1"), null, null, null, null, 10))).isEqualTo(Kind.FORBIDDEN);
+        assertThat(kind(() -> svc.create(ctx("ten_19x6", "cashier", "f1"), new CreateInput("braden_scale", p.id(), null, null, null, null, null), "n3"))).isEqualTo(Kind.FORBIDDEN);
+    }
 }

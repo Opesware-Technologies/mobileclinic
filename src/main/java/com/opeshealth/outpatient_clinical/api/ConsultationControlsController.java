@@ -70,12 +70,12 @@ public class ConsultationControlsController extends OutpatientApi {
         return new AccessPageView(page.items().stream().map(ConsultationControlsController::view).toList(), page.nextCursor());
     }
 
-    /** Triage by a nurse (or a clinician): the same checks and effects as POST /preconsults, for the nursing role (D1072). */
+    /** Triage by a nurse (or a clinician): the same checks and effects as POST /preconsults, for the nursing role (D1072). Works with the consultation_record_controls gate OFF (nurse audit). */
     @PostMapping("/nursing/preconsults")
     @ResponseStatus(HttpStatus.CREATED)
     public TriageOutcomeView nursingTriage(@RequestBody(required = false) String raw, @RequestHeader(value = "Idempotency-Key", required = false) String key) {
         var ctx = gate();
-        service.requireWriter(ctx, ConsultationControlsService.NURSING_ROLES);
+        service.requireNursingTriage(ctx);   // nurse audit: role first; the W3 gate is not required here (TriageService.record still requires the triage_scoring clinical gate)
         TriageRequest in;
         try { in = JSON.readValue(body(raw).toString(), TriageRequest.class); } catch (OutpatientException e) { throw e; } catch (RuntimeException e) { throw new OutpatientException(Kind.INVALID, "malformed request"); }
         return OutpatientDtos.view(triage.record(ctx, OutpatientDtos.triage(in), requireKey(key), ConsultationControlsService.NURSING_ROLES));

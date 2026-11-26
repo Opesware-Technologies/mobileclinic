@@ -66,6 +66,8 @@ public class TriageService {
 
     public static final Set<String> READ_ROLES = Set.of("admin", "clinician", "saas_admin");
     public static final Set<String> CLINICAL_WRITE_ROLES = Set.of("clinician");
+    /** Nurse audit (X1): the waiting queue and a patient's vitals history are read by the triage nurse too; READ_ROLES (encounters, follow-ups, alerts) is unchanged. */
+    public static final Set<String> QUEUE_READ_ROLES = Set.of("admin", "clinician", "saas_admin", "triage_nurse");
 
     public record TriageInput(String patientId, String reasonForVisit, List<String> symptoms, String symptomNotes, int durationValue, Preconsult.DurationUnit durationUnit,
                               boolean tookPriorMedication, String priorMedicationDetails, int painScore, VitalSigns vitals,
@@ -158,14 +160,14 @@ public class TriageService {
 
     /** The waiting queue, newest first, with each visit's latest vitals (TypeScript getPreconsultQueue / searchPreconsultQueue). */
     public Page<QueueEntry> queue(TenantContext ctx, String text, String cursor, int limit) {
-        requireRole(ctx, READ_ROLES);
+        requireRole(ctx, QUEUE_READ_ROLES);
         int l = Math.max(1, Math.min(limit, 200));
         return tx.execute(ctx, () -> repo.waitingQueue(ctx.tenantId(), text == null ? "" : text.trim(), ctx.allowedFacilityIds(), cursor, l));
     }
 
     /** Vitals history of one patient (D1570-D1573): triage and encounter vitals as recorded, newest first, cursor-paged. Role first, then patient + facility; read-only. */
     public Page<com.opeshealth.outpatient_clinical.domain.VitalsHistoryPoint> vitalsHistory(TenantContext ctx, String patientId, String cursor, int limit) {
-        requireRole(ctx, READ_ROLES);
+        requireRole(ctx, QUEUE_READ_ROLES);
         int l = Math.max(1, Math.min(limit, 200));
         return tx.execute(ctx, () -> {
             PatientSummary pt = patient(ctx, patientId);
