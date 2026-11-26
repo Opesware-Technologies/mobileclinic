@@ -261,6 +261,35 @@ export const SyncQueueDashboard: React.FC<SyncQueueDashboardProps> = ({
     }
   };
 
+  // Table progress summary for individual tables tabular view
+  const tableProgressSummary = useMemo(() => {
+    const map: Record<string, { total: number; pending: number; synced: number; failed: number; lastError: string | null }> = {};
+    for (const item of queue) {
+      const entity = item.entity || 'general';
+      if (!map[entity]) {
+        map[entity] = { total: 0, pending: 0, synced: 0, failed: 0, lastError: null };
+      }
+      map[entity].total += 1;
+      if (item.status === 'pending') map[entity].pending += 1;
+      else if (item.status === 'synced') map[entity].synced += 1;
+      else if (item.status === 'failed') {
+        map[entity].failed += 1;
+        if (item.errorMessage) map[entity].lastError = item.errorMessage;
+      }
+    }
+    return map;
+  }, [queue]);
+
+  const handleRetryTable = async (entityName: string) => {
+    const tableItems = queue.filter((q) => q.entity === entityName && (q.status === 'pending' || q.status === 'failed'));
+    const ids = tableItems.map((i) => i.id);
+    if (ids.length > 0) {
+      await handleTriggerBatchSync(ids);
+    } else {
+      setBannerNotice({ type: 'info', message: `No pending or failed records for table ${entityName}.` });
+    }
+  };
+
   // Trigger batch sync
   const handleTriggerBatchSync = async (ids?: string[]) => {
     if (!effectiveOnline) {
@@ -481,19 +510,19 @@ export const SyncQueueDashboard: React.FC<SyncQueueDashboardProps> = ({
   const getEntityIcon = (entity: SyncEntity) => {
     switch (entity) {
       case 'patients':
-        return <User className="w-4 h-4 text-sky-600" />;
+        return <User className="w-4 h-4 text-teal-700" />;
       case 'clinical_encounters':
-        return <Stethoscope className="w-4 h-4 text-teal-600" />;
+        return <Stethoscope className="w-4 h-4 text-teal-700" />;
       case 'triage_vitals':
-        return <HeartPulse className="w-4 h-4 text-rose-600" />;
+        return <HeartPulse className="w-4 h-4 text-red-700" />;
       case 'preconsult_records':
-        return <ClipboardList className="w-4 h-4 text-amber-600" />;
+        return <ClipboardList className="w-4 h-4 text-amber-700" />;
       case 'inventory_items':
-        return <PackageCheck className="w-4 h-4 text-violet-600" />;
+        return <PackageCheck className="w-4 h-4 text-teal-700" />;
       case 'follow_up_records':
-        return <CalendarCheck className="w-4 h-4 text-emerald-600" />;
+        return <CalendarCheck className="w-4 h-4 text-emerald-700" />;
       default:
-        return <Database className="w-4 h-4 text-slate-500" />;
+        return <Database className="w-4 h-4 text-slate-600" />;
     }
   };
 
@@ -503,7 +532,7 @@ export const SyncQueueDashboard: React.FC<SyncQueueDashboardProps> = ({
         return (
           <span
             title={txnId ? `PostgreSQL Txn: ${txnId}` : 'Synced'}
-            className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200"
+            className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md text-xs font-medium bg-emerald-50 text-emerald-800 border border-emerald-200"
           >
             <CheckCircle2 className="w-3 h-3" />
             <span>Synced</span>
@@ -511,31 +540,31 @@ export const SyncQueueDashboard: React.FC<SyncQueueDashboardProps> = ({
         );
       case 'syncing':
         return (
-          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md text-xs font-semibold bg-sky-50 text-sky-700 border border-sky-200">
+          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md text-xs font-medium bg-teal-50 text-teal-800 border border-teal-200">
             <RefreshCw className="w-3 h-3 animate-spin" />
             <span>Uplinking...</span>
           </span>
         );
       case 'failed':
         return (
-          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md text-xs font-semibold bg-rose-50 text-rose-700 border border-rose-200">
+          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md text-xs font-medium bg-red-50 text-red-800 border border-red-200">
             <AlertTriangle className="w-3 h-3" />
             <span>Failed</span>
           </span>
         );
       case 'conflict':
         return (
-          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md text-xs font-semibold bg-orange-50 text-orange-700 border border-orange-200">
+          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md text-xs font-medium bg-amber-50 text-amber-800 border border-amber-200">
             <GitMerge className="w-3 h-3" />
-            <span>Sync Conflict</span>
+            <span>Sync conflict</span>
           </span>
         );
       case 'pending':
       default:
         return (
-          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md text-xs font-semibold bg-amber-50 text-amber-700 border border-amber-200">
+          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md text-xs font-medium bg-amber-50 text-amber-800 border border-amber-200">
             <Clock className="w-3 h-3" />
-            <span>Pending Sync</span>
+            <span>Pending sync</span>
           </span>
         );
     }
@@ -778,17 +807,17 @@ export const SyncQueueDashboard: React.FC<SyncQueueDashboardProps> = ({
           </div>
           <div className="mt-2 text-xs text-slate-500 flex flex-wrap gap-1">
             {stats.pendingByEntity.patients > 0 && (
-              <span className="px-1.5 py-0.5 bg-sky-50 text-sky-700 rounded text-xs">
+              <span className="px-1.5 py-0.5 bg-teal-50 text-teal-800 rounded text-xs">
                 {stats.pendingByEntity.patients} pts
               </span>
             )}
             {stats.pendingByEntity.clinical_encounters > 0 && (
-              <span className="px-1.5 py-0.5 bg-teal-50 text-teal-700 rounded text-xs">
+              <span className="px-1.5 py-0.5 bg-teal-50 text-teal-800 rounded text-xs">
                 {stats.pendingByEntity.clinical_encounters} encounters
               </span>
             )}
             {stats.pendingByEntity.inventory_items > 0 && (
-              <span className="px-1.5 py-0.5 bg-violet-50 text-violet-700 rounded text-xs">
+              <span className="px-1.5 py-0.5 bg-slate-100 text-slate-700 rounded text-xs">
                 {stats.pendingByEntity.inventory_items} rx stock
               </span>
             )}
@@ -951,6 +980,89 @@ export const SyncQueueDashboard: React.FC<SyncQueueDashboardProps> = ({
             </div>
           </div>
         )}
+      </div>
+
+      {/* Detailed Table Synchronization Progress & Error Reporting Panel */}
+      <div className="bg-white border border-slate-200 rounded-2xl shadow-xs overflow-hidden mb-6">
+        <div className="px-5 py-4 border-b border-slate-200 bg-slate-50 flex items-center justify-between">
+          <div className="flex items-center gap-2.5">
+            <Database className="w-5 h-5 text-[#1d4f91]" />
+            <div>
+              <h3 className="text-sm font-semibold text-slate-900">
+                Individual Table Synchronization Progress & Error Reporting
+              </h3>
+              <p className="text-xs text-slate-500">
+                Detailed replication progress, failed row error reports, and per-table manual retry actions
+              </p>
+            </div>
+          </div>
+        </div>
+        <div className="overflow-x-auto">
+          <table className="w-full text-left text-xs sm:text-sm">
+            <thead className="bg-slate-50/80 border-b border-slate-200 text-slate-500 font-semibold text-xs uppercase tracking-wider">
+              <tr>
+                <th className="py-3 px-4">Database Table / Entity</th>
+                <th className="py-3 px-4">Total Records</th>
+                <th className="py-3 px-4">Pending</th>
+                <th className="py-3 px-4">Synced</th>
+                <th className="py-3 px-4">Failed</th>
+                <th className="py-3 px-4">Error Details / Status</th>
+                <th className="py-3 px-4 text-right">Action</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-100">
+              {Object.keys(tableProgressSummary).length === 0 ? (
+                <tr>
+                  <td colSpan={7} className="py-6 text-center text-slate-500 italic">
+                    No active database tables in replication queue.
+                  </td>
+                </tr>
+              ) : (
+                Object.entries(tableProgressSummary).map(([tableName, counts]) => (
+                  <tr key={tableName} className="hover:bg-slate-50 transition-colors">
+                    <td className="py-3 px-4 font-semibold text-slate-900 font-mono">
+                      {tableName}
+                    </td>
+                    <td className="py-3 px-4 font-mono tabular-nums">{counts.total}</td>
+                    <td className="py-3 px-4 font-mono tabular-nums text-amber-700 font-medium">
+                      {counts.pending}
+                    </td>
+                    <td className="py-3 px-4 font-mono tabular-nums text-emerald-700 font-medium">
+                      {counts.synced}
+                    </td>
+                    <td className="py-3 px-4 font-mono tabular-nums text-red-700 font-semibold">
+                      {counts.failed}
+                    </td>
+                    <td className="py-3 px-4 text-xs max-w-xs truncate text-slate-600">
+                      {counts.failed > 0 ? (
+                        <span className="text-red-700 font-medium inline-flex items-center gap-1">
+                          <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
+                          {counts.lastError || 'Replication conflict or timeout'}
+                        </span>
+                      ) : (
+                        <span className="text-emerald-700 font-medium inline-flex items-center gap-1">
+                          <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
+                          All rows synced
+                        </span>
+                      )}
+                    </td>
+                    <td className="py-3 px-4 text-right">
+                      <button
+                        type="button"
+                        onClick={() => handleRetryTable(tableName)}
+                        disabled={isSyncing || (counts.pending === 0 && counts.failed === 0)}
+                        className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-[#1d4f91] text-white hover:bg-[#173f75] disabled:opacity-50 text-xs font-semibold transition-colors cursor-pointer"
+                      >
+                        <RotateCcw className="w-3.5 h-3.5" />
+                        <span>Retry Table</span>
+                      </button>
+                    </td>
+                  </tr>
+                ))
+              )}
+            </tbody>
+          </table>
+        </div>
       </div>
 
       {/* Main Queue Records Table */}

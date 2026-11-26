@@ -42,6 +42,7 @@ import { offlineDb } from '../db/offlineSqlEngine.ts';
 import { useModuleApi } from '../api/moduleSource';
 import { createRevenueCycleApi, type PaymentGateway, type GatewayLog } from '../api/revenueCycleApi';
 import { gatewayT } from '../i18n/gatewayScreens';
+import { Dialog, DialogActions, Field } from './ui/dialog.tsx';
 
 const fromServer = (g: PaymentGateway): PaymentGatewayConfig => ({
   id: g.id, provider: g.provider, environment: g.environment, apiEndpoint: g.apiEndpoint,
@@ -325,10 +326,10 @@ export const PaymentGatewayManager: React.FC<PaymentGatewayManagerProps> = ({
               <div className="flex items-start justify-between gap-3 mb-4">
                 <div className="flex items-center gap-3">
                   <div
-                    className={`w-11 h-11 rounded-xl flex items-center justify-center font-black text-base ${
+                    className={`w-11 h-11 rounded-xl flex items-center justify-center font-semibold text-sm border ${
                       isMtn
-                        ? 'bg-amber-400 text-slate-950 font-sans'
-                        : 'bg-orange-500 text-white font-sans'
+                        ? 'bg-teal-700 text-white border-teal-800'
+                        : 'bg-slate-800 text-white border-slate-900'
                     }`}
                   >
                     {isMtn ? 'MTN' : 'OM'}
@@ -395,9 +396,9 @@ export const PaymentGatewayManager: React.FC<PaymentGatewayManagerProps> = ({
                   </button>
                   <button
                     onClick={() => handleToggleScope(gw.id, 'platform_subscription')}
-                    className={`text-xs font-bold px-2.5 py-1 rounded-lg border transition flex items-center gap-1.5 ${
+                    className={`text-xs font-semibold px-2.5 py-1 rounded-lg border transition flex items-center gap-1.5 ${
                       gw.scope.includes('platform_subscription')
-                        ? 'bg-purple-50 border-purple-300 text-purple-700'
+                        ? 'bg-teal-50 border-teal-300 text-teal-800'
                         : 'bg-slate-100 border-transparent text-slate-400'
                     }`}
                   >
@@ -686,10 +687,10 @@ export const PaymentGatewayManager: React.FC<PaymentGatewayManagerProps> = ({
                     </td>
                     <td className="px-5 py-3.5 font-bold text-slate-900">
                       <span
-                        className={`inline-block px-2 py-0.5 rounded text-xs font-black uppercase ${
+                        className={`inline-block px-2 py-0.5 rounded text-xs font-semibold border ${
                           log.provider === 'MTN MoMo'
-                            ? 'bg-amber-100 text-amber-900'
-                            : 'bg-orange-100 text-orange-900'
+                            ? 'bg-teal-50 text-teal-800 border-teal-200'
+                            : 'bg-slate-100 text-slate-800 border-slate-200'
                         }`}
                       >
                         {log.provider}
@@ -697,11 +698,11 @@ export const PaymentGatewayManager: React.FC<PaymentGatewayManagerProps> = ({
                     </td>
                     <td className="px-5 py-3.5 text-xs font-sans font-medium text-slate-600">
                       {log.scope === 'hospital_collection' ? (
-                        <span className="text-blue-600 font-semibold">
+                        <span className="text-teal-700 font-semibold">
                           Hospital Bill
                         </span>
                       ) : (
-                        <span className="text-purple-600 font-semibold">
+                        <span className="text-slate-700 font-semibold">
                           Platform SaaS
                         </span>
                       )}
@@ -736,102 +737,86 @@ export const PaymentGatewayManager: React.FC<PaymentGatewayManagerProps> = ({
 
       {/* Standalone USSD Push Simulation Modal */}
       {testModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/70 p-4 backdrop-blur-xs">
-          <div className="bg-white w-full max-w-md rounded-2xl border border-slate-200 p-6 shadow-sm relative">
-            <button
-              onClick={() => setTestModalOpen(false)}
-              className="absolute top-4 right-4 p-1.5 text-slate-400 hover:text-slate-600 rounded-lg cursor-pointer"
-            >
-              ✕
-            </button>
-
-            <div className="flex items-center gap-3 mb-4">
-              <div
-                className={`w-10 h-10 rounded-xl flex items-center justify-center font-black ${
-                  testProvider === 'MTN MoMo' ? 'bg-amber-400 text-slate-950' : 'bg-orange-500 text-white'
-                }`}
-              >
-                <Zap className="w-5 h-5" />
-              </div>
-              <div>
-                <h3 className="text-sm font-black text-slate-900 uppercase tracking-tight">
-                  Simulate {testProvider} USSD Push
-                </h3>
-                <p className="text-xs text-slate-500">
-                  Send live simulated USSD prompt to Cameroon MSISDN
-                </p>
-              </div>
-            </div>
-
-            {testSuccessNotice ? (
+        <Dialog
+          title={`Simulate ${testProvider} USSD Push`}
+          subtitle="Send live simulated USSD prompt to Cameroon MSISDN"
+          icon={<Zap className="w-5 h-5 text-teal-600" />}
+          onClose={() => setTestModalOpen(false)}
+          size="md"
+        >
+          {testSuccessNotice ? (
+            <div className="space-y-4">
               <div className="p-4 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-bold flex items-center gap-2">
                 <CheckCircle2 className="w-4 h-4 shrink-0 text-emerald-600" />
                 <span>{testSuccessNotice}</span>
               </div>
-            ) : (
-              <form onSubmit={handleExecuteTestSimulation} className="space-y-4">
-                <div>
-                  <label className="block text-xs font-bold text-slate-600 uppercase tracking-wider mb-1">
-                    Subscriber Phone Number (MSISDN) *
-                  </label>
-                  <input
-                    type="text"
-                    required
-                    value={testPhone}
-                    onChange={(e) => setTestPhone(e.target.value)}
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 font-mono text-xs text-slate-900"
-                  />
-                </div>
+              <DialogActions>
+                <button
+                  type="button"
+                  onClick={() => setTestModalOpen(false)}
+                  className="px-4 py-2 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-xs font-bold cursor-pointer transition-colors"
+                >
+                  Close
+                </button>
+              </DialogActions>
+            </div>
+          ) : (
+            <form onSubmit={handleExecuteTestSimulation} className="space-y-4">
+              <Field label="Subscriber Phone Number (MSISDN)" required>
+                <input
+                  type="text"
+                  required
+                  value={testPhone}
+                  onChange={(e) => setTestPhone(e.target.value)}
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 font-mono text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-navy-600"
+                />
+              </Field>
 
-                <div>
-                  <label className="block text-xs font-bold text-slate-600 uppercase tracking-wider mb-1">
-                    Amount to Debit (XAF) *
-                  </label>
-                  <input
-                    type="number"
-                    required
-                    min="100"
-                    step="100"
-                    value={testAmount}
-                    onChange={(e) => setTestAmount(e.target.value)}
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 font-mono text-xs text-slate-900"
-                  />
-                </div>
+              <Field label="Amount to Debit (XAF)" required>
+                <input
+                  type="number"
+                  required
+                  min="100"
+                  step="100"
+                  value={testAmount}
+                  onChange={(e) => setTestAmount(e.target.value)}
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 font-mono text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-navy-600"
+                />
+              </Field>
 
-                <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-600">
-                  USSD Dial Prompt will simulate subscriber PIN entry: <strong className="font-mono text-teal-700">*126#</strong> (MTN) or <strong className="font-mono text-orange-600">*150#</strong> (Orange).
-                </div>
+              <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-600">
+                USSD Dial Prompt will simulate subscriber PIN entry: <strong className="font-mono text-teal-700">*126#</strong> (MTN) or <strong className="font-mono text-teal-700">*150#</strong> (Orange).
+              </div>
 
-                <div className="flex justify-end gap-2 pt-2">
-                  <button
-                    type="button"
-                    onClick={() => setTestModalOpen(false)}
-                    className="px-4 py-2 rounded-xl border border-slate-200 text-xs font-semibold text-slate-600 cursor-pointer"
-                  >
-                    Cancel
-                  </button>
-                  <button
-                    type="submit"
-                    disabled={testSimulating}
-                    className="px-4 py-2 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-xs font-bold flex items-center gap-2 cursor-pointer"
-                  >
-                    {testSimulating ? (
-                      <>
-                        <div className="w-3.5 h-3.5 border-2 border-white/30 border-t-white rounded-full animate-spin" />
-                        <span>Dispatching USSD...</span>
-                      </>
-                    ) : (
-                      <>
-                        <Zap className="w-3.5 h-3.5" />
-                        <span>Send USSD Push</span>
-                      </>
-                    )}
-                  </button>
-                </div>
-              </form>
-            )}
-          </div>
-        </div>
+              <DialogActions>
+                <button
+                  type="button"
+                  onClick={() => setTestModalOpen(false)}
+                  className="px-4 py-2 rounded-xl border border-slate-200 text-xs font-semibold text-slate-600 hover:bg-slate-50 cursor-pointer transition-colors"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={testSimulating}
+                  className="px-4 py-2 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-xs font-bold flex items-center gap-2 cursor-pointer transition-colors"
+                >
+                  {testSimulating ? (
+                    <>
+                      <div className="w-3.5 h-3.5 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+                      <span>Dispatching USSD...</span>
+                    </>
+                  ) : (
+                    <>
+                      <Zap className="w-3.5 h-3.5" />
+                      <span>Send USSD Push</span>
+                    </>
+                  )}
+                </button>
+              </DialogActions>
+            </form>
+          )}
+        </Dialog>
       )}
     </div>
   );
