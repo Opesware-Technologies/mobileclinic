@@ -6,7 +6,7 @@
  */
 import React from 'react';
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
-import { render, screen, fireEvent, within } from '@testing-library/react';
+import { cleanup, render, screen, fireEvent, within } from '@testing-library/react';
 import {
   OperatingTheatreBoard, fromServer, serverCaseStatus, phase, groupByRoom, checklistGap, fromBookings, isTheatreRoom, localDay, type TheatreCase,
 } from '../OperatingTheatreBoard';
@@ -78,7 +78,7 @@ describe('theatre board model', () => {
 
 describe('OperatingTheatreBoard screen', () => {
   beforeEach(() => { window.localStorage.clear(); });
-  afterEach(() => { setDemoSeedOverride(null); configureApiRuntime(null); });
+  afterEach(() => { cleanup(); setDemoSeedOverride(null); configureApiRuntime(null); });
 
   it('sandbox: the sample case appears on its day, grouped by room, with the WHO checklist', () => {
     setDemoSeedOverride(true);
@@ -123,7 +123,7 @@ describe('OperatingTheatreBoard screen', () => {
     render(<OperatingTheatreBoard language="en" roles={['clinician']} now={SAMPLE_DAY_NOW} />);
     expect(await screen.findByText('Server Case')).toBeInTheDocument();
     expect(screen.getByText('Caesarean section')).toBeInTheDocument();
-    expect(screen.getByText('In pre-op')).toBeInTheDocument();
+    expect(within(screen.getByTestId('ot-row')).getByText('In pre-op')).toBeInTheDocument();
     expect(reqs.some((r) => r.path.includes('kind=who_surgical_safety_checklist'))).toBe(true);
   });
 });

@@ -7,7 +7,7 @@
  * Data, server first (nothing is invented; a value the record does not carry is shown as "Not recorded"):
  *  - api.emergency ON and the role may read ED visits (admin, clinician): GET /outpatient-clinical/emergency/visits. The status is the
  *    server's (arrival, triage, bay, treatment, disposition); triage colour, bay, clinician and arrival time come from the visit answers.
- *  - otherwise api.outpatient_clinical ON (the triage nurse cannot read ED visits): the patient-queue tickets of the ED service points.
+ *  - a role that may not read ED visits (the triage nurse) with api.outpatient_clinical ON: the patient-queue tickets of the ED service points.
  *  - otherwise (offline / sandbox): the offline engine's waiting triage queue, the patients' pending lab orders and, in the sandbox only,
  *    the sample ED bays.
  * Developed by Opes Health Systems
@@ -230,7 +230,8 @@ export const EmergencyDepartmentBoard: React.FC<EmergencyDepartmentBoardProps> =
   const edApi = useModuleApi('emergency', (c) => (emergencyDef ? createClinicalApi(c, emergencyDef) : null));
   const queueApi = useModuleApi('outpatient_clinical', createSchedulingApi);
   const visitsApi = canReadVisits ? edApi : null;
-  const ticketsApi = !visitsApi ? queueApi : null;
+  // A role that may not read ED visits (the triage nurse) gets the ED queue tickets instead.
+  const ticketsApi = !canReadVisits ? queueApi : null;
 
   const visits = useApiLoad<ClinicalRow[]>(visitsApi, visitsApi ? () => collectAll((cursor) => visitsApi.list('visits', { cursor, limit: 200 })) : null, tick);
   const tickets = useApiLoad<QueueTicket[]>(ticketsApi, ticketsApi ? () => collectAll((cursor) => ticketsApi.listTickets({ cursor, limit: 200 })) : null, tick);

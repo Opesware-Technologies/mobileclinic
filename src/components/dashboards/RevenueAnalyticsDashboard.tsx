@@ -4,7 +4,7 @@
  * Revenue analytics (tab `revenue-analytics`, the Analytics view of Revenue and billing, and a compact block on the admin and
  * accountant dashboards): billed vs collected, by service line and by payer, outstanding balances in ageing buckets and a daily trend.
  *
- * Data: the invoices and payments the billing screen uses (server first through loadBilling when api.revenue_cycle is ON, else the
+ * Data: the invoices and payments the billing screen uses (server first through the revenue-cycle client when api.revenue_cycle is ON, else the
  * offline engine; a host screen may pass its own lists). Amounts are the server's / ledger's whole XAF; this screen only adds them up.
  * Service-line collections are the invoice's payments shared pro rata over its lines (labelled as such).
  * Developed by Opes Health Systems
@@ -13,7 +13,8 @@ import React, { useMemo, useState } from 'react';
 import { ArrowUpRight, Banknote, CalendarClock, HandCoins, Layers, Receipt, TrendingUp, Wallet } from 'lucide-react';
 import type { BillingInvoice, InvoiceLine, PatientInsurancePolicy, PaymentTransaction } from '../../types/index';
 import { offlineDb } from '../../db/offlineSqlEngine';
-import { loadBilling, type BillingSnapshot } from '../../api/revenueDataSource';
+import { toUiInvoice, toUiPayment } from '../../api/revenueDataSource';
+import { collectAll } from '../../api/apiCommon';
 import { createRevenueCycleApi } from '../../api/revenueCycleApi';
 import { useApiLoad, useModuleApi } from '../../api/dataSourceCommon';
 import { Badge, Button, EmptyState, PageHeader, Table } from '../ui/index';
@@ -190,7 +191,13 @@ type Period = '30' | '90' | '365' | 'all';
 function useOwnRevenue(skip: boolean) {
   const api = useModuleApi('revenue_cycle', createRevenueCycleApi);
   const readApi = skip ? null : api;
-  const { data, loadError } = useApiLoad<BillingSnapshot>(readApi, readApi ? () => loadBilling(readApi) : null, 0);
+  const { data, loadError } = useApiLoad<{ invoices: BillingInvoice[]; payments: PaymentTransaction[] }>(readApi, readApi ? async () => {
+    const [i, p] = await Promise.all([
+      collectAll((cursor) => readApi.listInvoices({ cursor, limit: 200 })),
+      collectAll((cursor) => readApi.listPayments({ cursor, limit: 200 })),
+    ]);
+    return { invoices: i.map(toUiInvoice), payments: p.map(toUiPayment) };
+  } : null, 0);
   return useMemo(() => {
     if (skip) return null;
     const server = !!api && !loadError;

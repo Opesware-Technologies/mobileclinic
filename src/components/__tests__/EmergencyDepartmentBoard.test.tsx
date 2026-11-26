@@ -5,8 +5,8 @@
  * the total and by-colour header, filters, and EN/FR labels.
  */
 import React from 'react';
-import { describe, it, expect, beforeEach, afterEach } from 'vitest';
-import { render, screen, fireEvent, waitFor, within } from '@testing-library/react';
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
+import { cleanup, render, screen, fireEvent, waitFor, within } from '@testing-library/react';
 import {
   EmergencyDepartmentBoard, toAcuity, fromVisit, fromTicket, offlineBoard, formatDuration, overTarget, isEdServicePoint, type EdPatient,
 } from '../EmergencyDepartmentBoard';
@@ -74,7 +74,7 @@ describe('ED board model', () => {
 
 describe('EmergencyDepartmentBoard screen', () => {
   beforeEach(() => { window.localStorage.clear(); });
-  afterEach(() => { setDemoSeedOverride(null); configureApiRuntime(null); });
+  afterEach(() => { cleanup(); setDemoSeedOverride(null); configureApiRuntime(null); vi.restoreAllMocks(); });
 
   it('sandbox: shows the offline queue and sample bays with the total and by-colour header', () => {
     setDemoSeedOverride(true);
@@ -87,6 +87,8 @@ describe('EmergencyDepartmentBoard screen', () => {
     expect(within(rows[0]).getByTestId('acuity-1')).toBeInTheDocument();
     fireEvent.click(screen.getByTestId('ed-acuity-1'));
     expect(screen.getAllByTestId('ed-row').every((r) => within(r).queryByTestId('acuity-1'))).toBe(true);
+    fireEvent.click(screen.getByTestId('ed-acuity-1'));
+    expect(screen.getAllByTestId('ed-row')).toHaveLength(rows.length);
     fireEvent.click(screen.getByRole('tab', { name: /Waiting/ }));
     expect(screen.getAllByTestId('ed-row').every((r) => within(r).queryByText('Waiting'))).toBe(true);
   });
@@ -103,6 +105,8 @@ describe('EmergencyDepartmentBoard screen', () => {
   it('connected tenant without demo data: an empty board, never sample patients', () => {
     setDemoSeedOverride(false);
     offlineDb.resetToDefault();
+    // a real tenant's device holds no sample triage queue; the sample ED bays must not appear either
+    vi.spyOn(offlineDb, 'getPreconsultQueue').mockReturnValue([]);
     render(<EmergencyDepartmentBoard language="en" roles={['clinician']} now={NOW} />);
     expect(screen.getByText('No patient in the emergency department')).toBeInTheDocument();
     expect(screen.queryByText('Amara Kante')).toBeNull();

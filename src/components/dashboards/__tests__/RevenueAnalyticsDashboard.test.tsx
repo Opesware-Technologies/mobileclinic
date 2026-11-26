@@ -6,7 +6,7 @@
  */
 import React from 'react';
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
-import { render, screen, within, fireEvent } from '@testing-library/react';
+import { cleanup, render, screen, within, fireEvent, waitFor } from '@testing-library/react';
 import type { BillingInvoice, PaymentTransaction } from '../../../types/index';
 import { computeRevenueAnalytics, agingBucket, RevenueAnalyticsDashboard, RevenueAnalyticsDashboardBlock } from '../RevenueAnalyticsDashboard';
 import { offlineDb } from '../../../db/offlineSqlEngine';
@@ -75,7 +75,7 @@ describe('computeRevenueAnalytics', () => {
 
 describe('RevenueAnalyticsDashboard', () => {
   beforeEach(() => { window.localStorage.clear(); auth.roles = ['accountant']; });
-  afterEach(() => { setDemoSeedOverride(null); configureApiRuntime(null); });
+  afterEach(() => { cleanup(); setDemoSeedOverride(null); configureApiRuntime(null); });
 
   it('renders the full screen from the lists it is given, in English and French', () => {
     const { unmount } = render(<RevenueAnalyticsDashboard language="en" invoices={INVOICES} payments={PAYMENTS} now={NOW} />);
@@ -97,11 +97,10 @@ describe('RevenueAnalyticsDashboard', () => {
     installMockApi({ revenue_cycle: true }, {
       'GET /api/v1/revenue-cycle/invoices': () => page([{ ...INVOICES[0], id: 'srv', totalAmount: 42000, lines: [{ description: 'x', quantity: 1, unitPrice: 42000, total: 42000, category: 'procedure' }], version: 1 }]),
       'GET /api/v1/revenue-cycle/payments': () => page([{ id: 'sp', invoiceId: 'srv', amount: 42000, method: 'cash', paidAt: '2026-11-25T09:00:00Z' }]),
-      'GET /api/v1/revenue-cycle/cashier-shifts': () => page([]),
     });
     render(<RevenueAnalyticsDashboard language="en" now={NOW} />);
     fireAll();
-    expect(await within(screen.getByTestId('ra-billed')).findByText('42 000')).toBeInTheDocument();
+    await waitFor(() => expect(within(screen.getByTestId('ra-billed')).getByText('42 000')).toBeInTheDocument());
   });
 
   it('dashboard block: shown to the accountant and admin, hidden from other roles', () => {
