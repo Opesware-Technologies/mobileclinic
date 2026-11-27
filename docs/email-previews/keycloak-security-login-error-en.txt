@@ -1,0 +1,25 @@
+Subject: Failed sign-in attempt on your Medicabria account
+
+Failed sign-in attempt
+======================
+
+Hello Ada,
+
+Someone tried to sign in to your Medicabria account and failed.
+
+When: 2026-11-27 08:45 GMT
+From IP address: 172.25.0.1
+
+If this was you, there is nothing to do. If it was not you, change your password and contact your administrator or Medicabria support right away.
+
+Kind regards,
+The Medicabria team
+
+--
+Medicabria IHIS · Developed by Opes Health Systems
+Need help? Write to us or message us on WhatsApp:
+medicabria@opeshealthsystems.com
+WhatsApp +237 670 416 238 (https://wa.me/237670416238)
+https://medicabria.com
+
+This e-mail was sent automatically by Medicabria IHIS. Medicabria will never ask for your password, a sign-in code or a PIN by e-mail, phone or WhatsApp.

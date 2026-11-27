@@ -1,0 +1,22 @@
+Subject: Medicabria e-mail test
+
+E-mail delivery works
+=====================
+
+Hello,
+
+This is a test message from Medicabria. If you can read it, the sign-in service can send e-mails (password resets, staff invitations and security notices).
+
+No action is needed. You received this because an administrator tested the e-mail settings.
+
+Kind regards,
+The Medicabria team
+
+--
+Medicabria IHIS · Developed by Opes Health Systems
+Need help? Write to us or message us on WhatsApp:
+medicabria@opeshealthsystems.com
+WhatsApp +237 670 416 238 (https://wa.me/237670416238)
+https://medicabria.com
+
+This e-mail was sent automatically by Medicabria IHIS. Medicabria will never ask for your password, a sign-in code or a PIN by e-mail, phone or WhatsApp.

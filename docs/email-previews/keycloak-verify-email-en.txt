@@ -1,0 +1,27 @@
+Subject: Confirm your e-mail address for Medicabria
+
+Confirm your e-mail address
+===========================
+
+Hello Ada,
+
+Please confirm that this e-mail address is yours. Medicabria uses it to help you sign in, to reset your password and to send you security notices.
+
+Confirm my e-mail address:
+http://localhost:8080/auth/realms/opes/login-actions/action-token?key=PREVIEW-TOKEN
+
+This link expires in 12 hours.
+
+If you did not request this, ignore this e-mail; your account is safe.
+
+Kind regards,
+The Medicabria team
+
+--
+Medicabria IHIS · Developed by Opes Health Systems
+Need help? Write to us or message us on WhatsApp:
+medicabria@opeshealthsystems.com
+WhatsApp +237 670 416 238 (https://wa.me/237670416238)
+https://medicabria.com
+
+This e-mail was sent automatically by Medicabria IHIS. Medicabria will never ask for your password, a sign-in code or a PIN by e-mail, phone or WhatsApp.

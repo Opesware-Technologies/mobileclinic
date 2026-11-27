@@ -86,6 +86,34 @@ Without `--native`/`--nfc` it only prepares (secrets + Keycloak) and restarts no
   `docker compose --env-file .env up -d app`.
 - Self-test without a server: `sh scripts/enable-native-auth-nfc-selftest.sh` (stub docker/curl, temp `.env`).
 
+## Keycloak e-mail (password reset, staff invitation, security notices)
+
+Keycloak sends its own e-mails (password reset, staff invitation = "execute actions", e-mail verification, security notices) only once the realm
+has an SMTP server. One script, run as root from `deploy/compose`, safe to re-run; it never prints a secret value.
+```sh
+git pull                                                              # the checkout must contain config/keycloak/themes/medicabria/email
+docker compose --env-file .env up -d keycloak                         # only if keycloak was started before the pull (picks up the theme)
+sh scripts/enable-keycloak-email.sh --dry-run                         # read the plan (setting names only), changes nothing
+sh scripts/enable-keycloak-email.sh --test-to medicabria@opeshealthsystems.com
+```
+What it does: reads `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD` (optional `SMTP_FROM`, `SMTP_FROM_NAME`) from `.env` (the same values the
+app uses); sets realm `opes` `smtpServer` (host, port, port 465 = SSL / 587 = STARTTLS, auth, user, from/reply-to, display name "Medicabria") and
+pipes the password into kcadm through stdin (never a command-line argument, never a file); sets `emailTheme=medicabria`; re-reads the realm and
+checks it. A second run prints `kept ...` and changes nothing. With `--test-to`, it sends Keycloak's own (branded) test e-mail: Keycloak mails the
+signed-in admin, so the script puts the address on that admin user for the test and restores the previous value right after.
+
+- Mailbox password rotated: update `SMTP_PASSWORD` in `.env`, then `sh scripts/enable-keycloak-email.sh --update-password --test-to <address>`.
+- Templates: `config/keycloak/themes/medicabria/email` (HTML + text, English and French, logo and seal from `https://medicabria.com/email/`).
+  Keycloak caches templates in production: after changing a template, `docker compose --env-file .env restart keycloak`.
+  Previews as received from a real Keycloak 26.0: `docs/email-previews/keycloak-*.html|txt|png`.
+- Language: French e-mails go to users whose locale is `fr`, which needs realm internationalization (`en`, `fr`) switched on (admin console:
+  Realm settings -> Localization). Without it every e-mail is English.
+- "Forgot password?" on the sign-in page needs Realm settings -> Login -> Forgot password (`resetPasswordAllowed`). The admin "Send reset e-mail"
+  and the staff invitation both use the invitation template (Keycloak 26 behaviour); a password-only request gets password wording in the body.
+- Security notices (`event-*` templates: password changed, authenticator added/removed, failed sign-in, account locked) are sent only when the
+  realm event listener `email` is enabled (Realm settings -> Events) and only to users with a verified e-mail address.
+- Self-test without a server: `sh scripts/enable-keycloak-email-selftest.sh` (stub docker + kcadm, temp `.env`).
+
 ## Small host memory limits (opt-in, ~2 GB VPS)
 
 Use when the host has about 2 GB RAM and `free -h` shows swap in use or Keycloak is slow (seconds per request). On a normal dedicated server leave it off.

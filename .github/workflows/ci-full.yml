@@ -74,6 +74,7 @@ jobs:
       - run: bash scripts/preflight-selftest.sh
       - run: bash scripts/staging-smoke-selftest.sh
       - run: bash scripts/provision-clinic-selftest.sh
+      - run: sh deploy/compose/scripts/enable-keycloak-email-selftest.sh   # dash: the server runs it with sh
 
   generated-files-fresh:
     name: generated files are up to date
