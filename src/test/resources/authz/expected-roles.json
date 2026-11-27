@@ -176,6 +176,101 @@
   "clinician",
   "saas_admin"
  ],
+ "GET /api/v1/care-plans/caseload/due": [
+  "admin",
+  "clinician",
+  "triage_nurse"
+ ],
+ "GET /api/v1/care-plans/caseload/overdue": [
+  "admin",
+  "clinician",
+  "triage_nurse"
+ ],
+ "GET /api/v1/care-plans/caseload/summary": [
+  "admin",
+  "clinician",
+  "triage_nurse"
+ ],
+ "GET /api/v1/care-plans/enrolments": [
+  "admin",
+  "clinician",
+  "triage_nurse"
+ ],
+ "GET /api/v1/care-plans/enrolments/{id}": [
+  "admin",
+  "clinician",
+  "triage_nurse"
+ ],
+ "GET /api/v1/care-plans/enrolments/{id}/chat/messages": [
+  "clinician",
+  "triage_nurse"
+ ],
+ "GET /api/v1/care-plans/enrolments/{id}/progress": [
+  "admin",
+  "clinician",
+  "triage_nurse"
+ ],
+ "GET /api/v1/care-plans/enrolments/{id}/refills": [
+  "admin",
+  "clinician",
+  "triage_nurse",
+  "pharmacist"
+ ],
+ "GET /api/v1/care-plans/enrolments/{id}/reviews": [
+  "admin",
+  "clinician",
+  "triage_nurse"
+ ],
+ "GET /api/v1/care-plans/enrolments/{id}/visits": [
+  "admin",
+  "clinician",
+  "triage_nurse"
+ ],
+ "GET /api/v1/care-plans/portal/patients/{patientId}": [
+  "patient"
+ ],
+ "GET /api/v1/care-plans/portal/patients/{patientId}/catalogue": [
+  "patient"
+ ],
+ "GET /api/v1/care-plans/portal/patients/{patientId}/enrolments/{enrolmentId}/chat": [
+  "patient"
+ ],
+ "GET /api/v1/care-plans/portal/patients/{patientId}/enrolments/{enrolmentId}/education": [
+  "patient"
+ ],
+ "GET /api/v1/care-plans/portal/patients/{patientId}/enrolments/{enrolmentId}/progress": [
+  "patient"
+ ],
+ "GET /api/v1/care-plans/portal/patients/{patientId}/enrolments/{enrolmentId}/visits": [
+  "patient"
+ ],
+ "GET /api/v1/care-plans/reviews/due": [
+  "admin",
+  "clinician",
+  "triage_nurse"
+ ],
+ "GET /api/v1/care-plans/settings": [
+  "admin"
+ ],
+ "GET /api/v1/care-plans/subscriptions": [
+  "admin",
+  "cashier"
+ ],
+ "GET /api/v1/care-plans/templates": [
+  "admin",
+  "clinician",
+  "triage_nurse"
+ ],
+ "GET /api/v1/care-plans/templates/{id}": [
+  "admin",
+  "clinician",
+  "triage_nurse"
+ ],
+ "GET /api/v1/care-plans/templates/{id}/offerings": [
+  "admin",
+  "clinician",
+  "triage_nurse"
+ ],
  "GET /api/v1/charity-donor-grants/catalogue-entries": [
   "admin",
   "clinician",
@@ -4703,6 +4798,76 @@
   "admin",
   "clinician"
  ],
+ "POST /api/v1/care-plans/enrolments": [
+  "admin",
+  "clinician"
+ ],
+ "POST /api/v1/care-plans/enrolments/{id}/acceptance": [
+  "clinician"
+ ],
+ "POST /api/v1/care-plans/enrolments/{id}/chat": [
+  "clinician"
+ ],
+ "POST /api/v1/care-plans/enrolments/{id}/chat/messages": [
+  "clinician",
+  "triage_nurse"
+ ],
+ "POST /api/v1/care-plans/enrolments/{id}/checks": [
+  "clinician",
+  "triage_nurse"
+ ],
+ "POST /api/v1/care-plans/enrolments/{id}/refills/{refillId}/collection": [
+  "clinician",
+  "triage_nurse",
+  "pharmacist"
+ ],
+ "POST /api/v1/care-plans/enrolments/{id}/reviews": [
+  "clinician"
+ ],
+ "POST /api/v1/care-plans/enrolments/{id}/transitions": [
+  "admin",
+  "clinician"
+ ],
+ "POST /api/v1/care-plans/enrolments/{id}/visits/{visitId}/transitions": [
+  "clinician",
+  "triage_nurse"
+ ],
+ "POST /api/v1/care-plans/offerings/{id}/transitions": [
+  "admin"
+ ],
+ "POST /api/v1/care-plans/portal/patients/{patientId}/enrolments/{enrolmentId}/chat": [
+  "patient"
+ ],
+ "POST /api/v1/care-plans/portal/patients/{patientId}/enrolments/{enrolmentId}/chat/messages": [
+  "patient"
+ ],
+ "POST /api/v1/care-plans/portal/patients/{patientId}/enrolments/{enrolmentId}/unsubscribe": [
+  "patient"
+ ],
+ "POST /api/v1/care-plans/portal/patients/{patientId}/subscriptions": [
+  "patient"
+ ],
+ "POST /api/v1/care-plans/portal/patients/{patientId}/subscriptions/{subscriptionId}/payments": [
+  "patient"
+ ],
+ "POST /api/v1/care-plans/portal/patients/{patientId}/subscriptions/{subscriptionId}/renewal": [
+  "patient"
+ ],
+ "POST /api/v1/care-plans/reviews/{reviewId}/sign": [
+  "clinician"
+ ],
+ "POST /api/v1/care-plans/templates": [
+  "admin"
+ ],
+ "POST /api/v1/care-plans/templates/{id}/transitions": [
+  "admin"
+ ],
+ "POST /api/v1/care-plans/templates/{id}/versions": [
+  "admin"
+ ],
+ "POST /api/v1/care-plans/templates/{id}/versions/{versionNo}/verification": [
+  "clinician"
+ ],
  "POST /api/v1/charity-donor-grants/catalogue-entries": [
   "admin"
  ],
@@ -7360,6 +7525,17 @@
  "PUT /api/v1/analytics-ai/ai-decisions/{id}": [
   "admin",
   "clinician"
+ ],
+ "PUT /api/v1/care-plans/enrolments/{id}/day": [
+  "admin",
+  "clinician",
+  "triage_nurse"
+ ],
+ "PUT /api/v1/care-plans/settings/{key}": [
+  "admin"
+ ],
+ "PUT /api/v1/care-plans/templates/{id}/offering": [
+  "admin"
  ],
  "PUT /api/v1/chart-tracking/retention-rules/{recordClass}": [
   "admin"

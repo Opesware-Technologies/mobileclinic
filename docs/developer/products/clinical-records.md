@@ -1,6 +1,6 @@
 # Clinical records
 
-Product slug: `clinical-records`. 405 operations.
+Product slug: `clinical-records`. 442 operations.
 
 | Method | Path | Operation |
 |---|---|---|
@@ -10,6 +10,52 @@ Product slug: `clinical-records`. 405 operations.
 | POST | `/api/v1/adr-reporting/adr-reports/{id}/causality-assessment` | causalityAssessmentAdrReport |
 | POST | `/api/v1/adr-reporting/adr-reports/{id}/closure` | closureAdrReport |
 | POST | `/api/v1/adr-reporting/adr-reports/{id}/regulator-submission` | regulatorSubmissionAdrReport |
+| GET | `/api/v1/care-plans/caseload/due` | listCarePlanVisitsDue |
+| GET | `/api/v1/care-plans/caseload/overdue` | listCarePlanVisitsOverdue |
+| GET | `/api/v1/care-plans/caseload/summary` | getCarePlanCaseloadSummary |
+| GET | `/api/v1/care-plans/enrolments` | listCarePlanEnrolments |
+| POST | `/api/v1/care-plans/enrolments` | enrolCarePlanPatient |
+| GET | `/api/v1/care-plans/enrolments/{id}` | getCarePlanEnrolment |
+| POST | `/api/v1/care-plans/enrolments/{id}/acceptance` | acceptCarePlanSubscription |
+| POST | `/api/v1/care-plans/enrolments/{id}/chat` | openCarePlanChat |
+| GET | `/api/v1/care-plans/enrolments/{id}/chat/messages` | getCarePlanChat |
+| POST | `/api/v1/care-plans/enrolments/{id}/chat/messages` | postCarePlanChat |
+| POST | `/api/v1/care-plans/enrolments/{id}/checks` | recordCarePlanChecks |
+| PUT | `/api/v1/care-plans/enrolments/{id}/day` | changeCarePlanDay |
+| GET | `/api/v1/care-plans/enrolments/{id}/progress` | getCarePlanProgress |
+| GET | `/api/v1/care-plans/enrolments/{id}/refills` | listCarePlanRefills |
+| POST | `/api/v1/care-plans/enrolments/{id}/refills/{refillId}/collection` | collectCarePlanRefill |
+| GET | `/api/v1/care-plans/enrolments/{id}/reviews` | listCarePlanReviews |
+| POST | `/api/v1/care-plans/enrolments/{id}/reviews` | openCarePlanReview |
+| POST | `/api/v1/care-plans/enrolments/{id}/transitions` | transitionCarePlanEnrolment |
+| GET | `/api/v1/care-plans/enrolments/{id}/visits` | listCarePlanVisits |
+| POST | `/api/v1/care-plans/enrolments/{id}/visits/{visitId}/transitions` | transitionCarePlanVisit |
+| POST | `/api/v1/care-plans/offerings/{id}/transitions` | transitionCarePlanOffering |
+| GET | `/api/v1/care-plans/portal/patients/{patientId}` | listMyCarePlans |
+| GET | `/api/v1/care-plans/portal/patients/{patientId}/catalogue` | listCarePlanCatalogue |
+| GET | `/api/v1/care-plans/portal/patients/{patientId}/enrolments/{enrolmentId}/chat` | getMyCarePlanChat |
+| POST | `/api/v1/care-plans/portal/patients/{patientId}/enrolments/{enrolmentId}/chat` | openMyCarePlanChat |
+| POST | `/api/v1/care-plans/portal/patients/{patientId}/enrolments/{enrolmentId}/chat/messages` | postMyCarePlanChat |
+| GET | `/api/v1/care-plans/portal/patients/{patientId}/enrolments/{enrolmentId}/education` | getMyCarePlanEducation |
+| GET | `/api/v1/care-plans/portal/patients/{patientId}/enrolments/{enrolmentId}/progress` | getMyCarePlanProgress |
+| POST | `/api/v1/care-plans/portal/patients/{patientId}/enrolments/{enrolmentId}/unsubscribe` | unsubscribeCarePlan |
+| GET | `/api/v1/care-plans/portal/patients/{patientId}/enrolments/{enrolmentId}/visits` | listMyCarePlanVisits |
+| POST | `/api/v1/care-plans/portal/patients/{patientId}/subscriptions` | subscribeCarePlan |
+| POST | `/api/v1/care-plans/portal/patients/{patientId}/subscriptions/{subscriptionId}/payments` | payCarePlanSubscription |
+| POST | `/api/v1/care-plans/portal/patients/{patientId}/subscriptions/{subscriptionId}/renewal` | renewCarePlanSubscription |
+| GET | `/api/v1/care-plans/reviews/due` | listCarePlanReviewsDue |
+| POST | `/api/v1/care-plans/reviews/{reviewId}/sign` | signCarePlanReview |
+| GET | `/api/v1/care-plans/settings` | listCarePlanSettings |
+| PUT | `/api/v1/care-plans/settings/{key}` | putCarePlanSetting |
+| GET | `/api/v1/care-plans/subscriptions` | listCarePlanSubscriptions |
+| GET | `/api/v1/care-plans/templates` | listCarePlanTemplates |
+| POST | `/api/v1/care-plans/templates` | createCarePlanTemplate |
+| GET | `/api/v1/care-plans/templates/{id}` | getCarePlanTemplate |
+| PUT | `/api/v1/care-plans/templates/{id}/offering` | putCarePlanOffering |
+| GET | `/api/v1/care-plans/templates/{id}/offerings` | listCarePlanOfferings |
+| POST | `/api/v1/care-plans/templates/{id}/transitions` | transitionCarePlanTemplate |
+| POST | `/api/v1/care-plans/templates/{id}/versions` | addCarePlanTemplateVersion |
+| POST | `/api/v1/care-plans/templates/{id}/versions/{versionNo}/verification` | verifyCarePlanTemplateVersion |
 | GET | `/api/v1/clinical-media/catalogue-entries` | listClinicalMediaCatalogueEntries |
 | POST | `/api/v1/clinical-media/catalogue-entries` | createClinicalMediaCatalogueEntry |
 | GET | `/api/v1/clinical-media/records` | listClinicalMediaRecords |
@@ -168,9 +214,6 @@ Product slug: `clinical-records`. 405 operations.
 | GET | `/api/v1/outpatient-clinical/encounters/{id}` | getEncounter |
 | GET | `/api/v1/outpatient-clinical/encounters/{id}/addenda` | listEncounterAddenda |
 | POST | `/api/v1/outpatient-clinical/encounters/{id}/addenda` | addEncounterAddendum |
-| GET | `/api/v1/outpatient-clinical/encounters/{id}/draft` | getEncounterDraft |
-| PUT | `/api/v1/outpatient-clinical/encounters/{id}/draft` | putEncounterDraft |
-| POST | `/api/v1/outpatient-clinical/encounters/{id}/draft/lease` | leaseEncounterDraft |
 | GET | `/api/v1/outpatient-clinical/encounters/{id}/signature` | getEncounterSignature |
 | GET | `/api/v1/outpatient-clinical/external-physicians` | listExternalPhysicians |
 | POST | `/api/v1/outpatient-clinical/external-physicians` | addExternalPhysician |
@@ -217,9 +260,6 @@ Product slug: `clinical-records`. 405 operations.
 | GET | `/api/v1/outpatient-clinical/preconsults` | listWaitingPreconsults |
 | POST | `/api/v1/outpatient-clinical/preconsults` | recordTriage |
 | POST | `/api/v1/outpatient-clinical/progress-notes` | writeProgressNote |
-| GET | `/api/v1/outpatient-clinical/progress-notes/{id}/draft` | getProgressNoteDraft |
-| PUT | `/api/v1/outpatient-clinical/progress-notes/{id}/draft` | putProgressNoteDraft |
-| POST | `/api/v1/outpatient-clinical/progress-notes/{id}/draft/lease` | leaseProgressNoteDraft |
 | POST | `/api/v1/outpatient-clinical/progress-notes/{id}/sign` | signProgressNote |
 | GET | `/api/v1/outpatient-clinical/record-access-log` | listRecordAccessLog |
 | GET | `/api/v1/outpatient-clinical/referral-directory` | listReferralDirectory |
@@ -261,9 +301,6 @@ Product slug: `clinical-records`. 405 operations.
 | GET | `/api/v1/outpatient-clinical/scheduling/waitlist` | listAppointmentWaitlist |
 | POST | `/api/v1/outpatient-clinical/scheduling/waitlist` | addToAppointmentWaitlist |
 | POST | `/api/v1/outpatient-clinical/scheduling/waitlist/{id}/resolutions` | resolveAppointmentWaitlistEntry |
-| GET | `/api/v1/outpatient-clinical/treatments/{id}/draft` | getTreatmentDraft |
-| PUT | `/api/v1/outpatient-clinical/treatments/{id}/draft` | putTreatmentDraft |
-| POST | `/api/v1/outpatient-clinical/treatments/{id}/draft/lease` | leaseTreatmentDraft |
 | GET | `/api/v1/patient-relations/catalogue-entries` | listPatientRelationsCatalogueEntries |
 | POST | `/api/v1/patient-relations/catalogue-entries` | createPatientRelationsCatalogueEntry |
 | GET | `/api/v1/patient-relations/records` | listPatientRelationsRecords |
@@ -571,6 +608,1123 @@ Request body: `AdrReportRegulatorSubmissionRequest`
 | 404 | RFC 9457 problem details | ProblemDetail |
 | 409 | RFC 9457 problem details | ProblemDetail |
 | 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/care-plans/caseload/due`
+
+Operation: `listCarePlanVisitsDue`  
+Tag: care_plans
+
+Flag api.care_plans (default OFF => 404). Role checked before any header, query or body. admin|clinician|triage_nurse. Visits in [from, to) (default today UTC, at most 31 days, bounded).
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `from` | query | no | string (date-time) |
+| `to` | query | no | string (date-time) |
+| `all` | query | no | boolean |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Items | CarePlanItems |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/care-plans/caseload/overdue`
+
+Operation: `listCarePlanVisitsOverdue`  
+Tag: care_plans
+
+Flag api.care_plans (default OFF => 404). Role checked before any header, query or body. admin|clinician|triage_nurse. Missed visits of the caseload (bounded).
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `all` | query | no | boolean |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Items | CarePlanItems |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/care-plans/caseload/summary`
+
+Operation: `getCarePlanCaseloadSummary`  
+Tag: care_plans
+
+Flag api.care_plans (default OFF => 404). Role checked before any header, query or body. admin|clinician|triage_nurse. Counts for the home tiles.
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | CarePlanObject |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/care-plans/enrolments`
+
+Operation: `listCarePlanEnrolments`  
+Tag: care_plans
+
+Flag api.care_plans (default OFF => 404). Role checked before any header, query or body. admin|clinician|triage_nurse. Caseload (the caller's care-team enrolments; admin may pass mine=false).
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `status` | query | no | string |
+| `mine` | query | no | boolean |
+| `patientId` | query | no | string |
+| `cursor` | query | no | string |
+| `limit` | query | no | integer |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Page | CarePlanPage |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/care-plans/enrolments`
+
+Operation: `enrolCarePlanPatient`  
+Tag: care_plans
+
+Flag api.care_plans (default OFF => 404). Role checked before any header, query or body. admin|clinician. Clinician enrolment: active at once; visits booked through outpatient scheduling.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `Idempotency-Key` | header | yes | string |
+
+Request body: `CarePlanEnrolRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `careTeam` | array of string | no |
+| `dayRule` | CarePlanDayRule | yes |
+| `facilityId` | string | yes |
+| `patientId` | string | yes |
+| `primaryClinicianId` | string or null | no |
+| `registryKind` | string or null (ncd, hiv, pregnancy, tb, None) | no |
+| `registryRef` | string or null | no |
+| `startDate` | string or null (date) | no |
+| `templateId` | string | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 201 | Enrolled | CarePlanObject |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/care-plans/enrolments/{id}`
+
+Operation: `getCarePlanEnrolment`  
+Tag: care_plans
+
+Flag api.care_plans (default OFF => 404). Role checked before any header, query or body. admin|clinician|triage_nurse. Care team or admin.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | CarePlanObject |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/care-plans/enrolments/{id}/acceptance`
+
+Operation: `acceptCarePlanSubscription`  
+Tag: care_plans
+
+Flag api.care_plans (default OFF => 404). Role checked before any header, query or body. clinician. Accepts a patient self-subscription (D5) and sets the day; active once paid or not charged.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+| `If-Match` | header | yes | string |
+
+Request body: `CarePlanAcceptRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `careTeam` | array of string | no |
+| `dayRule` | CarePlanDayRule | yes |
+| `primaryClinicianId` | string or null | no |
+| `startDate` | string or null (date) | no |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | CarePlanObject |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/care-plans/enrolments/{id}/chat`
+
+Operation: `openCarePlanChat`  
+Tag: care_plans
+
+Flag api.care_plans (default OFF => 404). Role checked before any header, query or body. clinician (care team). Care-team clinician opens the Health Chat (active enrolment).
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | CarePlanObject |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/care-plans/enrolments/{id}/chat/messages`
+
+Operation: `getCarePlanChat`  
+Tag: care_plans
+
+Flag api.care_plans (default OFF => 404). Role checked before any header, query or body. clinician|triage_nurse (care team). Thread, banner, emergency number, reply time and the disclosure log of patient shares.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+| `cursor` | query | no | string |
+| `limit` | query | no | integer |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | CarePlanObject |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/care-plans/enrolments/{id}/chat/messages`
+
+Operation: `postCarePlanChat`  
+Tag: care_plans
+
+Flag api.care_plans (default OFF => 404). Role checked before any header, query or body. clinician|triage_nurse (care team). Care-team message to the patient.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+| `Idempotency-Key` | header | yes | string |
+
+Request body: `CarePlanMessageRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `body` | string | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 201 | Sent | CarePlanObject |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/care-plans/enrolments/{id}/checks`
+
+Operation: `recordCarePlanChecks`  
+Tag: care_plans
+
+Flag api.care_plans (default OFF => 404). Role checked before any header, query or body. clinician|triage_nurse (care team). Values of the configured checks only.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+| `Idempotency-Key` | header | yes | string |
+
+Request body: `CarePlanChecksRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `values` | array of object | yes |
+| `visitId` | string or null | no |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 201 | Recorded | CarePlanItems |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `PUT /api/v1/care-plans/enrolments/{id}/day`
+
+Operation: `changeCarePlanDay`  
+Tag: care_plans
+
+Flag api.care_plans (default OFF => 404). Role checked before any header, query or body. admin|clinician|triage_nurse (care team). Changes their day; future visits are cancelled and re-booked.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+| `If-Match` | header | yes | string |
+
+Request body: `CarePlanDayRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `dayRule` | CarePlanDayRule | yes |
+| `from` | string or null (date) | no |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | CarePlanObject |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/care-plans/enrolments/{id}/progress`
+
+Operation: `getCarePlanProgress`  
+Tag: care_plans
+
+Flag api.care_plans (default OFF => 404). Role checked before any header, query or body. admin|clinician|triage_nurse. Trends, attendance and refill adherence; targets only when verified.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | CarePlanObject |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/care-plans/enrolments/{id}/refills`
+
+Operation: `listCarePlanRefills`  
+Tag: care_plans
+
+Flag api.care_plans (default OFF => 404). Role checked before any header, query or body. admin|clinician|triage_nurse|pharmacist (pharmacist read-only, D9). Refill events (bounded).
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Items | CarePlanItems |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/care-plans/enrolments/{id}/refills/{refillId}/collection`
+
+Operation: `collectCarePlanRefill`  
+Tag: care_plans
+
+Flag api.care_plans (default OFF => 404). Role checked before any header, query or body. clinician|triage_nurse|pharmacist. Marks a refill collected.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+| `refillId` | path | yes | string |
+| `If-Match` | header | yes | string |
+
+Request body: `CarePlanRefillRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `dispenseRef` | string or null | no |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | CarePlanObject |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/care-plans/enrolments/{id}/reviews`
+
+Operation: `listCarePlanReviews`  
+Tag: care_plans
+
+Flag api.care_plans (default OFF => 404). Role checked before any header, query or body. admin|clinician|triage_nurse. Monthly reviews (bounded).
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Items | CarePlanItems |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/care-plans/enrolments/{id}/reviews`
+
+Operation: `openCarePlanReview`  
+Tag: care_plans
+
+Flag api.care_plans (default OFF => 404). Role checked before any header, query or body. clinician (care team). Opens (or returns) the period's review.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+Request body: `CarePlanReviewRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `period` | string or null | no |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | CarePlanObject |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/care-plans/enrolments/{id}/transitions`
+
+Operation: `transitionCarePlanEnrolment`  
+Tag: care_plans
+
+Flag api.care_plans (default OFF => 404). Role checked before any header, query or body. admin|clinician. pause|resume|withdraw|discharge|complete|decline.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+| `If-Match` | header | yes | string |
+
+Request body: `CarePlanAction`
+
+| Field | Type | Required |
+|---|---|---|
+| `action` | string | yes |
+| `reason` | string or null | no |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | CarePlanObject |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/care-plans/enrolments/{id}/visits`
+
+Operation: `listCarePlanVisits`  
+Tag: care_plans
+
+Flag api.care_plans (default OFF => 404). Role checked before any header, query or body. admin|clinician|triage_nurse. All visits of the enrolment (bounded).
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Items | CarePlanItems |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/care-plans/enrolments/{id}/visits/{visitId}/transitions`
+
+Operation: `transitionCarePlanVisit`  
+Tag: care_plans
+
+Flag api.care_plans (default OFF => 404). Role checked before any header, query or body. clinician|triage_nurse (care team). attended|missed|excused.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+| `visitId` | path | yes | string |
+| `If-Match` | header | yes | string |
+
+Request body: `CarePlanAction`
+
+| Field | Type | Required |
+|---|---|---|
+| `action` | string | yes |
+| `reason` | string or null | no |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | CarePlanObject |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/care-plans/offerings/{id}/transitions`
+
+Operation: `transitionCarePlanOffering`  
+Tag: care_plans
+
+Flag api.care_plans (default OFF => 404). Role checked before any header, query or body. admin. activate (needs published template, visit type, grace days, escalation steps and the facility horizon; 409 NOT_CONFIGURED) or deactivate.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+| `If-Match` | header | yes | string |
+
+Request body: `CarePlanAction`
+
+| Field | Type | Required |
+|---|---|---|
+| `action` | string | yes |
+| `reason` | string or null | no |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | CarePlanObject |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/care-plans/portal/patients/{patientId}`
+
+Operation: `listMyCarePlans`  
+Tag: care_plans
+
+Role patient, own linked patient only (another id answers 404). Flags api.care_plans and api.patient_engagement. My plans: next visit (your day), tasks, subscription (bounded).
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `patientId` | path | yes | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Items | CarePlanItems |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/care-plans/portal/patients/{patientId}/catalogue`
+
+Operation: `listCarePlanCatalogue`  
+Tag: care_plans
+
+Role patient, own linked patient only (another id answers 404). Flags api.care_plans and api.patient_engagement. Subscribable plans at the patient's facility (bounded).
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `patientId` | path | yes | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Items | CarePlanItems |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/care-plans/portal/patients/{patientId}/enrolments/{enrolmentId}/chat`
+
+Operation: `getMyCarePlanChat`  
+Tag: care_plans
+
+Role patient, own linked patient only (another id answers 404). Flags api.care_plans and api.patient_engagement. Health Chat with my care team, non-emergency banner, emergency number and reply time.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `patientId` | path | yes | string |
+| `enrolmentId` | path | yes | string |
+| `cursor` | query | no | string |
+| `limit` | query | no | integer |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | CarePlanObject |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/care-plans/portal/patients/{patientId}/enrolments/{enrolmentId}/chat`
+
+Operation: `openMyCarePlanChat`  
+Tag: care_plans
+
+Role patient, own linked patient only (another id answers 404). Flags api.care_plans and api.patient_engagement. Opens the chat when the plan allows patient-initiated chat (D7).
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `patientId` | path | yes | string |
+| `enrolmentId` | path | yes | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | CarePlanObject |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/care-plans/portal/patients/{patientId}/enrolments/{enrolmentId}/chat/messages`
+
+Operation: `postMyCarePlanChat`  
+Tag: care_plans
+
+Role patient, own linked patient only (another id answers 404). Flags api.care_plans and api.patient_engagement. Message to my care team, optionally sharing one of my released results (logged).
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `patientId` | path | yes | string |
+| `enrolmentId` | path | yes | string |
+| `Idempotency-Key` | header | yes | string |
+
+Request body: `CarePlanPatientMessageRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `body` | string | yes |
+| `share` | object or null | no |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 201 | Sent | CarePlanObject |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/care-plans/portal/patients/{patientId}/enrolments/{enrolmentId}/education`
+
+Operation: `getMyCarePlanEducation`  
+Tag: care_plans
+
+Role patient, own linked patient only (another id answers 404). Flags api.care_plans and api.patient_engagement. Education items (bounded).
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `patientId` | path | yes | string |
+| `enrolmentId` | path | yes | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Items | CarePlanItems |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/care-plans/portal/patients/{patientId}/enrolments/{enrolmentId}/progress`
+
+Operation: `getMyCarePlanProgress`  
+Tag: care_plans
+
+Role patient, own linked patient only (another id answers 404). Flags api.care_plans and api.patient_engagement. My progress.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `patientId` | path | yes | string |
+| `enrolmentId` | path | yes | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | CarePlanObject |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/care-plans/portal/patients/{patientId}/enrolments/{enrolmentId}/unsubscribe`
+
+Operation: `unsubscribeCarePlan`  
+Tag: care_plans
+
+Role patient, own linked patient only (another id answers 404). Flags api.care_plans and api.patient_engagement. Withdraws the enrolment and cancels the subscription.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `patientId` | path | yes | string |
+| `enrolmentId` | path | yes | string |
+| `If-Match` | header | yes | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | CarePlanObject |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/care-plans/portal/patients/{patientId}/enrolments/{enrolmentId}/visits`
+
+Operation: `listMyCarePlanVisits`  
+Tag: care_plans
+
+Role patient, own linked patient only (another id answers 404). Flags api.care_plans and api.patient_engagement. My visits (bounded).
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `patientId` | path | yes | string |
+| `enrolmentId` | path | yes | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Items | CarePlanItems |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/care-plans/portal/patients/{patientId}/subscriptions`
+
+Operation: `subscribeCarePlan`  
+Tag: care_plans
+
+Role patient, own linked patient only (another id answers 404). Flags api.care_plans and api.patient_engagement. Self-subscription: pending until a clinician accepts (D5).
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `patientId` | path | yes | string |
+| `Idempotency-Key` | header | yes | string |
+
+Request body: `CarePlanSubscribeRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `offeringId` | string | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 201 | Subscribed | CarePlanObject |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/care-plans/portal/patients/{patientId}/subscriptions/{subscriptionId}/payments`
+
+Operation: `payCarePlanSubscription`  
+Tag: care_plans
+
+Role patient, own linked patient only (another id answers 404). Flags api.care_plans and api.patient_engagement. Mobile money for the subscription invoice (own invoice, registered phone, pending until the provider confirms). Also needs api.provider_adapters.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `patientId` | path | yes | string |
+| `subscriptionId` | path | yes | string |
+| `Idempotency-Key` | header | yes | string |
+
+Request body: `CarePlanPayRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `payerPhone` | string | yes |
+| `provider` | string | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 202 | Pending | CarePlanObject |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/care-plans/portal/patients/{patientId}/subscriptions/{subscriptionId}/renewal`
+
+Operation: `renewCarePlanSubscription`  
+Tag: care_plans
+
+Role patient, own linked patient only (another id answers 404). Flags api.care_plans and api.patient_engagement. Manual renewal (D6): issues the next period's invoice.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `patientId` | path | yes | string |
+| `subscriptionId` | path | yes | string |
+| `Idempotency-Key` | header | yes | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | CarePlanObject |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/care-plans/reviews/due`
+
+Operation: `listCarePlanReviewsDue`  
+Tag: care_plans
+
+Flag api.care_plans (default OFF => 404). Role checked before any header, query or body. admin|clinician|triage_nurse. Due reviews of the caller's caseload (bounded).
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `all` | query | no | boolean |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Items | CarePlanItems |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/care-plans/reviews/{reviewId}/sign`
+
+Operation: `signCarePlanReview`  
+Tag: care_plans
+
+Flag api.care_plans (default OFF => 404). Role checked before any header, query or body. clinician (care team). Signs; optional outpatient follow-up (origin care_plan).
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `reviewId` | path | yes | string |
+| `If-Match` | header | yes | string |
+
+Request body: `CarePlanSignRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `decisions` | string or null | no |
+| `followUpDue` | string or null (date) | no |
+| `followUpReason` | string or null | no |
+| `summary` | string | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | CarePlanObject |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/care-plans/settings`
+
+Operation: `listCarePlanSettings`  
+Tag: care_plans
+
+Flag api.care_plans (default OFF => 404). Role checked before any header, query or body. admin. Facility settings, UNSET until set (bounded).
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `facilityId` | query | no | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Items | CarePlanItems |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `PUT /api/v1/care-plans/settings/{key}`
+
+Operation: `putCarePlanSetting`  
+Tag: care_plans
+
+Flag api.care_plans (default OFF => 404). Role checked before any header, query or body. admin. generation_horizon_weeks, chat_banner_en/fr, emergency_number, reply_time_en/fr, renewal_reminder_days. If-Match 0 when never set.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `key` | path | yes | string |
+| `facilityId` | query | no | string |
+| `If-Match` | header | yes | string |
+
+Request body: `CarePlanSettingRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `value` | string or null | no |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | CarePlanObject |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/care-plans/subscriptions`
+
+Operation: `listCarePlanSubscriptions`  
+Tag: care_plans
+
+Flag api.care_plans (default OFF => 404). Role checked before any header, query or body. admin|cashier (billing only). Billing view of subscriptions (no clinical content).
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `status` | query | no | string |
+| `cursor` | query | no | string |
+| `limit` | query | no | integer |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Page | CarePlanPage |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/care-plans/templates`
+
+Operation: `listCarePlanTemplates`  
+Tag: care_plans
+
+Flag api.care_plans (default OFF => 404). Role checked before any header, query or body. admin|clinician|triage_nurse. Template library.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `status` | query | no | string (draft, published, retired) |
+| `cursor` | query | no | string |
+| `limit` | query | no | integer |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Page | CarePlanPage |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/care-plans/templates`
+
+Operation: `createCarePlanTemplate`  
+Tag: care_plans
+
+Flag api.care_plans (default OFF => 404). Role checked before any header, query or body. admin. Creates the template with version 1 (unverified).
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `Idempotency-Key` | header | yes | string |
+
+Request body: `CarePlanTemplateRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `checks` | array of CarePlanCheck | no |
+| `code` | string | yes |
+| `conditionTag` | string (diabetes, hypertension, hiv, antenatal, asthma, ckd, tb, other) | yes |
+| `definition` | CarePlanDefinition | yes |
+| `nameEn` | string | yes |
+| `nameFr` | string | yes |
+| `visibility` | string (staff_only, patient_subscribable) | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 201 | Created | CarePlanObject |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/care-plans/templates/{id}`
+
+Operation: `getCarePlanTemplate`  
+Tag: care_plans
+
+Flag api.care_plans (default OFF => 404). Role checked before any header, query or body. admin|clinician|triage_nurse. Template with all versions.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | CarePlanObject |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `PUT /api/v1/care-plans/templates/{id}/offering`
+
+Operation: `putCarePlanOffering`  
+Tag: care_plans
+
+Flag api.care_plans (default OFF => 404). Role checked before any header, query or body. admin. Upsert the facility's offering. If-Match 0 creates. Price null = not charged.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+| `If-Match` | header | yes | string |
+
+Request body: `CarePlanOfferingRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `billingPeriod` | string or null (monthly, quarterly, programme, None) | no |
+| `capacity` | integer or null | no |
+| `escalationSteps` | array or null | no |
+| `facilityId` | string | yes |
+| `missedGraceDays` | integer or null | no |
+| `priceXaf` | integer or null (int64) | no |
+| `slotMinutes` | integer or null | no |
+| `visitTypeCode` | string or null | no |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | CarePlanObject |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/care-plans/templates/{id}/offerings`
+
+Operation: `listCarePlanOfferings`  
+Tag: care_plans
+
+Flag api.care_plans (default OFF => 404). Role checked before any header, query or body. admin|clinician|triage_nurse. Facility offerings of the template (bounded).
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Items | CarePlanItems |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/care-plans/templates/{id}/transitions`
+
+Operation: `transitionCarePlanTemplate`  
+Tag: care_plans
+
+Flag api.care_plans (default OFF => 404). Role checked before any header, query or body. admin. action publish (current version must be verified, else 409 VERIFICATION_REQUIRED) or retire.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+| `If-Match` | header | yes | string |
+
+Request body: `CarePlanAction`
+
+| Field | Type | Required |
+|---|---|---|
+| `action` | string | yes |
+| `reason` | string or null | no |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | CarePlanObject |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/care-plans/templates/{id}/versions`
+
+Operation: `addCarePlanTemplateVersion`  
+Tag: care_plans
+
+Flag api.care_plans (default OFF => 404). Role checked before any header, query or body. admin. New immutable version (unverified). If-Match = template version.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+| `If-Match` | header | yes | string |
+
+Request body: `CarePlanVersionRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `checks` | array of CarePlanCheck | no |
+| `definition` | CarePlanDefinition | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | CarePlanObject |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/care-plans/templates/{id}/versions/{versionNo}/verification`
+
+Operation: `verifyCarePlanTemplateVersion`  
+Tag: care_plans
+
+Flag api.care_plans (default OFF => 404). Role checked before any header, query or body. clinician (who also holds admin rights, D3). Clinical verification of the version's checks and targets (idempotent).
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+| `versionNo` | path | yes | integer |
+
+Request body: `CarePlanNote`
+
+| Field | Type | Required |
+|---|---|---|
+| `note` | string or null | no |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | CarePlanObject |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
 | default | RFC 9457 problem details | ProblemDetail |
 
 ### `GET /api/v1/clinical-media/catalogue-entries`
@@ -4153,84 +5307,6 @@ Request body: `EncounterAddendumRequest`
 | 409 | RFC 9457 problem details | ProblemDetail |
 | default | RFC 9457 problem details | ProblemDetail |
 
-### `GET /api/v1/outpatient-clinical/encounters/{id}/draft`
-
-Operation: `getEncounterDraft`  
-Tag: mobile_practitioner
-
-Flag api.mobile_practitioner (default OFF => 404). The role check runs before any header, path or body validation. clinician only (placeholders, D37); the caller's OWN draft. A draft of a consultation NOT yet recorded (a recorded encounter is final); id is a client-generated UUID. The first PUT (no If-Match, patientId required) starts it (201); later PUTs need If-Match = version (412). status submitted|discarded closes it. Returns the lease holder's device label. ETag = version.
-
-| Parameter | In | Required | Type |
-|---|---|---|---|
-| `id` | path | yes | string |
-
-| Response | Meaning | Schema |
-|---|---|---|
-| 200 | Draft | ClinicalDraft |
-| 403 | RFC 9457 problem details | ProblemDetail |
-| 404 | RFC 9457 problem details | ProblemDetail |
-| default | RFC 9457 problem details | ProblemDetail |
-
-### `PUT /api/v1/outpatient-clinical/encounters/{id}/draft`
-
-Operation: `putEncounterDraft`  
-Tag: mobile_practitioner
-
-Flag api.mobile_practitioner (default OFF => 404). The role check runs before any header, path or body validation. clinician only (placeholders, D37); the caller's OWN draft. A draft of a consultation NOT yet recorded (a recorded encounter is final); id is a client-generated UUID. The first PUT (no If-Match, patientId required) starts it (201); later PUTs need If-Match = version (412). status submitted|discarded closes it. Audited.
-
-| Parameter | In | Required | Type |
-|---|---|---|---|
-| `id` | path | yes | string |
-| `If-Match` | header | no | string |
-
-Request body: `ClinicalDraftRequest`
-
-| Field | Type | Required |
-|---|---|---|
-| `form` | object | no |
-| `patientId` | string or null | no |
-| `status` | string or null (open, submitted, discarded) | no |
-| `step` | string or null | no |
-
-| Response | Meaning | Schema |
-|---|---|---|
-| 200 | Saved | ClinicalDraft |
-| 201 | Started | ClinicalDraft |
-| 400 | RFC 9457 problem details | ProblemDetail |
-| 403 | RFC 9457 problem details | ProblemDetail |
-| 404 | RFC 9457 problem details | ProblemDetail |
-| 409 | RFC 9457 problem details | ProblemDetail |
-| 412 | RFC 9457 problem details | ProblemDetail |
-| default | RFC 9457 problem details | ProblemDetail |
-
-### `POST /api/v1/outpatient-clinical/encounters/{id}/draft/lease`
-
-Operation: `leaseEncounterDraft`  
-Tag: mobile_practitioner
-
-Flag api.mobile_practitioner (default OFF => 404). The role check runs before any header, path or body validation. clinician only (placeholders, D37); the caller's OWN draft. Takes or renews (heartbeat) the 60 s editing lease (configurable) for one end of one of the caller's active device links. 409 with the holder's label while another device holds it, unless takeOver (audited).
-
-| Parameter | In | Required | Type |
-|---|---|---|---|
-| `id` | path | yes | string |
-
-Request body: `ClinicalDraftLeaseRequest`
-
-| Field | Type | Required |
-|---|---|---|
-| `device` | string (pc, phone) | yes |
-| `deviceLinkId` | string (uuid) | yes |
-| `takeOver` | boolean | no |
-
-| Response | Meaning | Schema |
-|---|---|---|
-| 200 | Lease | ClinicalDraftLease |
-| 400 | RFC 9457 problem details | ProblemDetail |
-| 403 | RFC 9457 problem details | ProblemDetail |
-| 404 | RFC 9457 problem details | ProblemDetail |
-| 409 | RFC 9457 problem details | ProblemDetail |
-| default | RFC 9457 problem details | ProblemDetail |
-
 ### `GET /api/v1/outpatient-clinical/encounters/{id}/signature`
 
 Operation: `getEncounterSignature`  
@@ -4448,6 +5524,7 @@ Any status may follow any other; every update stamps last contact. With the tena
 | Parameter | In | Required | Type |
 |---|---|---|---|
 | `id` | path | yes | string |
+| `If-Match` | header | no | string |
 
 Request body: `FollowUpStatusRequest`
 
@@ -4460,6 +5537,7 @@ Request body: `FollowUpStatusRequest`
 |---|---|---|
 | 200 | Updated | FollowUp |
 | 400 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
 | default | RFC 9457 problem details | ProblemDetail |
 
 ### `GET /api/v1/outpatient-clinical/handovers`
@@ -5277,82 +6355,6 @@ Request body: `ProgressNoteRequest`
 | Response | Meaning | Schema |
 |---|---|---|
 | 201 | Drafted | ProgressNote |
-| 400 | RFC 9457 problem details | ProblemDetail |
-| 403 | RFC 9457 problem details | ProblemDetail |
-| 404 | RFC 9457 problem details | ProblemDetail |
-| 409 | RFC 9457 problem details | ProblemDetail |
-| default | RFC 9457 problem details | ProblemDetail |
-
-### `GET /api/v1/outpatient-clinical/progress-notes/{id}/draft`
-
-Operation: `getProgressNoteDraft`  
-Tag: mobile_practitioner
-
-Flag api.mobile_practitioner (default OFF => 404). The role check runs before any header, path or body validation. clinician only (placeholders, D37); the caller's OWN draft. Reuses the existing DRAFT progress note: S/O/A/P text and its version (the ETag); only the author; 409 once signed. The step is kept beside it. Returns the lease holder's device label. ETag = version.
-
-| Parameter | In | Required | Type |
-|---|---|---|---|
-| `id` | path | yes | string |
-
-| Response | Meaning | Schema |
-|---|---|---|
-| 200 | Draft | ClinicalDraft |
-| 403 | RFC 9457 problem details | ProblemDetail |
-| 404 | RFC 9457 problem details | ProblemDetail |
-| default | RFC 9457 problem details | ProblemDetail |
-
-### `PUT /api/v1/outpatient-clinical/progress-notes/{id}/draft`
-
-Operation: `putProgressNoteDraft`  
-Tag: mobile_practitioner
-
-Flag api.mobile_practitioner (default OFF => 404). The role check runs before any header, path or body validation. clinician only (placeholders, D37); the caller's OWN draft. Reuses the existing DRAFT progress note: S/O/A/P text and its version (the ETag); only the author; 409 once signed. The step is kept beside it. Audited.
-
-| Parameter | In | Required | Type |
-|---|---|---|---|
-| `id` | path | yes | string |
-| `If-Match` | header | no | string |
-
-Request body: `ProgressNoteDraftRequest`
-
-| Field | Type | Required |
-|---|---|---|
-| `form` | object | yes |
-| `step` | string or null | no |
-
-| Response | Meaning | Schema |
-|---|---|---|
-| 200 | Saved | ClinicalDraft |
-| 400 | RFC 9457 problem details | ProblemDetail |
-| 403 | RFC 9457 problem details | ProblemDetail |
-| 404 | RFC 9457 problem details | ProblemDetail |
-| 409 | RFC 9457 problem details | ProblemDetail |
-| 412 | RFC 9457 problem details | ProblemDetail |
-| 422 | RFC 9457 problem details | ProblemDetail |
-| default | RFC 9457 problem details | ProblemDetail |
-
-### `POST /api/v1/outpatient-clinical/progress-notes/{id}/draft/lease`
-
-Operation: `leaseProgressNoteDraft`  
-Tag: mobile_practitioner
-
-Flag api.mobile_practitioner (default OFF => 404). The role check runs before any header, path or body validation. clinician only (placeholders, D37); the caller's OWN draft. Takes or renews (heartbeat) the 60 s editing lease (configurable) for one end of one of the caller's active device links. 409 with the holder's label while another device holds it, unless takeOver (audited).
-
-| Parameter | In | Required | Type |
-|---|---|---|---|
-| `id` | path | yes | string |
-
-Request body: `ClinicalDraftLeaseRequest`
-
-| Field | Type | Required |
-|---|---|---|
-| `device` | string (pc, phone) | yes |
-| `deviceLinkId` | string (uuid) | yes |
-| `takeOver` | boolean | no |
-
-| Response | Meaning | Schema |
-|---|---|---|
-| 200 | Lease | ClinicalDraftLease |
 | 400 | RFC 9457 problem details | ProblemDetail |
 | 403 | RFC 9457 problem details | ProblemDetail |
 | 404 | RFC 9457 problem details | ProblemDetail |
@@ -6315,84 +7317,6 @@ Request body: `G1FlowRequest`
 | 404 | RFC 9457 problem details | ProblemDetail |
 | 409 | RFC 9457 problem details | ProblemDetail |
 | 412 | RFC 9457 problem details | ProblemDetail |
-| default | RFC 9457 problem details | ProblemDetail |
-
-### `GET /api/v1/outpatient-clinical/treatments/{id}/draft`
-
-Operation: `getTreatmentDraft`  
-Tag: mobile_practitioner
-
-Flag api.mobile_practitioner (default OFF => 404). The role check runs before any header, path or body validation. clinician only (placeholders, D37); the caller's OWN draft. A draft of a consultation NOT yet recorded (a recorded encounter is final); id is a client-generated UUID. The first PUT (no If-Match, patientId required) starts it (201); later PUTs need If-Match = version (412). status submitted|discarded closes it. Returns the lease holder's device label. ETag = version.
-
-| Parameter | In | Required | Type |
-|---|---|---|---|
-| `id` | path | yes | string |
-
-| Response | Meaning | Schema |
-|---|---|---|
-| 200 | Draft | ClinicalDraft |
-| 403 | RFC 9457 problem details | ProblemDetail |
-| 404 | RFC 9457 problem details | ProblemDetail |
-| default | RFC 9457 problem details | ProblemDetail |
-
-### `PUT /api/v1/outpatient-clinical/treatments/{id}/draft`
-
-Operation: `putTreatmentDraft`  
-Tag: mobile_practitioner
-
-Flag api.mobile_practitioner (default OFF => 404). The role check runs before any header, path or body validation. clinician only (placeholders, D37); the caller's OWN draft. A draft of a consultation NOT yet recorded (a recorded encounter is final); id is a client-generated UUID. The first PUT (no If-Match, patientId required) starts it (201); later PUTs need If-Match = version (412). status submitted|discarded closes it. Audited.
-
-| Parameter | In | Required | Type |
-|---|---|---|---|
-| `id` | path | yes | string |
-| `If-Match` | header | no | string |
-
-Request body: `ClinicalDraftRequest`
-
-| Field | Type | Required |
-|---|---|---|
-| `form` | object | no |
-| `patientId` | string or null | no |
-| `status` | string or null (open, submitted, discarded) | no |
-| `step` | string or null | no |
-
-| Response | Meaning | Schema |
-|---|---|---|
-| 200 | Saved | ClinicalDraft |
-| 201 | Started | ClinicalDraft |
-| 400 | RFC 9457 problem details | ProblemDetail |
-| 403 | RFC 9457 problem details | ProblemDetail |
-| 404 | RFC 9457 problem details | ProblemDetail |
-| 409 | RFC 9457 problem details | ProblemDetail |
-| 412 | RFC 9457 problem details | ProblemDetail |
-| default | RFC 9457 problem details | ProblemDetail |
-
-### `POST /api/v1/outpatient-clinical/treatments/{id}/draft/lease`
-
-Operation: `leaseTreatmentDraft`  
-Tag: mobile_practitioner
-
-Flag api.mobile_practitioner (default OFF => 404). The role check runs before any header, path or body validation. clinician only (placeholders, D37); the caller's OWN draft. Takes or renews (heartbeat) the 60 s editing lease (configurable) for one end of one of the caller's active device links. 409 with the holder's label while another device holds it, unless takeOver (audited).
-
-| Parameter | In | Required | Type |
-|---|---|---|---|
-| `id` | path | yes | string |
-
-Request body: `ClinicalDraftLeaseRequest`
-
-| Field | Type | Required |
-|---|---|---|
-| `device` | string (pc, phone) | yes |
-| `deviceLinkId` | string (uuid) | yes |
-| `takeOver` | boolean | no |
-
-| Response | Meaning | Schema |
-|---|---|---|
-| 200 | Lease | ClinicalDraftLease |
-| 400 | RFC 9457 problem details | ProblemDetail |
-| 403 | RFC 9457 problem details | ProblemDetail |
-| 404 | RFC 9457 problem details | ProblemDetail |
-| 409 | RFC 9457 problem details | ProblemDetail |
 | default | RFC 9457 problem details | ProblemDetail |
 
 ### `GET /api/v1/patient-relations/catalogue-entries`

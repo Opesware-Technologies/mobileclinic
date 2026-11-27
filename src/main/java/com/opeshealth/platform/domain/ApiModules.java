@@ -29,7 +29,7 @@ public final class ApiModules {
             "emar", "referrals", "credit_notes", "claims_register",
             "disease_surveillance", "malaria_register", "ncd_register",
             "video_consultation", "clinical_photography", "provider_adapters", "device_interop", "export_jobs",
-            "mobile_practitioner");
+            "mobile_practitioner", "care_plans");
 
     private ApiModules() {}
 

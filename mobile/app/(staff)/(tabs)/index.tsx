@@ -11,6 +11,7 @@ import { useHt } from '../../../src/home/strings';
 import { Avatar, Badge, Empty, Hero, HeroPill, Row, Screen, Section, Skeleton } from '../../../src/ui/components';
 import { SyncBanner } from '../../../src/ui/SyncBanner';
 import { TodayShiftTile } from '../../../src/shifts/ui';
+import { CarePlanStaffTile } from '../../../src/careplans/ui';
 import { headerFacility } from '../../../src/shell/api';
 import { useFacilityNames } from '../../../src/shell/hooks';
 import { flowEndpoints } from '../../../src/flows/api';
@@ -95,6 +96,7 @@ export default function Dashboard() {
         : empty === 'unavailable' ? <Empty text={h('countsUnavailable')} icon="cloud-offline-outline" />
         : <Empty text={h('allClear')} icon="checkmark-done-outline" />}
       <TodayShiftTile />
+      <CarePlanStaffTile roles={roles} />
       <Section title={t('quickActions')}>
         {can('queue') ? <Row leading={<Avatar icon="pulse-outline" />} title={t('triage')} subtitle={t('queueTitle')} onPress={() => router.push('/(staff)/queue')} /> : null}
         {can('emar') ? <Row leading={<Avatar icon="medkit-outline" />} title={t('emarDue')} onPress={() => router.push('/(staff)/emar')} /> : null}

@@ -247,7 +247,7 @@ def typed_outpatient_clinical(paths, schemas):
     schemas["FollowUpNote"] = {"type": "object", "properties": {"text": s_("string"), "notedBy": s_("string"), "notedAt": s_("string", format="date-time")}}
     schemas["FollowUp"] = {"type": "object", "required": ["id", "patientId", "patientName", "patientPhone", "origin", "dueDate", "reason", "assignedStaff", "status", "version"], "properties": {
         "id": s_("string"), "facilityId": nul("string"), "patientId": s_("string"), "patientName": s_("string"), "patientPhone": s_("string"), "encounterId": nul("string", description="null for bulk campaigns"),
-        "origin": s_("string", enum=["encounter", "bulk"]), "dueDate": s_("string", format="date"), "reason": s_("string"), "assignedStaff": s_("string"), "status": fu_status,
+        "origin": s_("string", enum=["encounter", "bulk", "care_plan"]), "dueDate": s_("string", format="date"), "reason": s_("string"), "assignedStaff": s_("string"), "status": fu_status,
         "lastContactedAt": nul("string", format="date-time"), "notes": arr(ref("FollowUpNote")), "version": s_("integer", format="int64")}}
     schemas["FollowUpPage"] = {"type": "object", "required": ["items"], "properties": {"items": arr(ref("FollowUp")), "nextCursor": nul("string")}}
     schemas["EncounterRecorded"] = {"type": "object", "required": ["encounter", "closedVisits"], "properties": {"encounter": ref("Encounter"), "followUp": {"oneOf": [ref("FollowUp"), {"type": "null"}]},
@@ -296,7 +296,8 @@ def typed_outpatient_clinical(paths, schemas):
         "parameters": [{"name": "status", "in": "query", "schema": fu_status}] + cl, "responses": {**jok("200", "Page", ref("FollowUpPage")), **err}}}
     paths[base + "/follow-ups/{id}"] = {"get": {"tags": tag, "operationId": "getFollowUp", "x-opes-product": prod, "parameters": [pid], "responses": {**jok("200", "OK", ref("FollowUp")), "404": {"$ref": "#/components/responses/Problem"}, **err}}}
     paths[base + "/follow-ups/{id}/status"] = {"post": {"tags": tag, "operationId": "updateFollowUpStatus", "x-opes-product": prod, "description": "Any status may follow any other; every update stamps last contact.",
-        "parameters": [pid], "requestBody": jbody("FollowUpStatusRequest"), "responses": {**jok("200", "Updated", ref("FollowUp")), **bad, **err}}}
+        "parameters": [pid, {"name": "If-Match", "in": "header", "required": False, "schema": s_("string"), "description": "Follow-up version; 409 when it moved. Required for a care-plan follow-up (origin care_plan), optional for the older origins."}],
+        "requestBody": jbody("FollowUpStatusRequest"), "responses": {**jok("200", "Updated", ref("FollowUp")), **bad, "409": {"$ref": "#/components/responses/Problem"}, **err}}}
     paths[base + "/follow-ups/bulk"] = {"post": {"tags": tag, "operationId": "bulkAssignFollowUps", "x-opes-product": prod, "description": "One pending follow-up per known patient; unknown ids are skipped; max 500.",
         "requestBody": jbody("FollowUpBulkRequest"), "responses": {**jok("200", "Created follow-ups", ref("FollowUpBulkResult")), **bad, **err}}}
 
@@ -8836,6 +8837,7 @@ def build():
     typed_standards_pack(paths, schemas)
     typed_mobile_practitioner(paths, schemas, tags)
     typed_alerting_standard(paths, schemas, tags)
+    typed_care_plans(paths, schemas, tags)
     # platform sync
     schemas["SyncChange"] = {"type": "object", "required": ["opId", "entity", "recordId", "baseVersion", "action"],
                              "properties": {"opId": {"type": "string"}, "entity": {"type": "string"},
@@ -8996,6 +8998,17 @@ def build():
     events["modules"].setdefault("workforce", []).extend({"eventType": e, "aggregateType": "achievement_share", "schemaVersion": 1} for e in ("workforce.achievement_share.created", "workforce.achievement_share.revoked"))
     events["modules"].setdefault("outpatient_clinical", []).extend([{"eventType": e, "aggregateType": "shift_handover", "schemaVersion": 1} for e in ("outpatient_clinical.handover.written", "outpatient_clinical.handover.acknowledged")]
         + [{"eventType": e, "aggregateType": "progress_note", "schemaVersion": 1} for e in ("outpatient_clinical.progress_note.drafted", "outpatient_clinical.progress_note.signed")])
+    events["modules"]["care_plans"] = [{"eventType": "care_plans." + e, "aggregateType": a, "schemaVersion": 1} for e, a in [
+        ("template.created", "care_plan_template"), ("template.version_added", "care_plan_template"), ("template.verified", "care_plan_template"), ("template.published", "care_plan_template"),
+        ("template.retired", "care_plan_template"), ("offering.saved", "care_plan_offering"), ("offering.active", "care_plan_offering"), ("offering.inactive", "care_plan_offering"),
+        ("enrolment.enrolled", "care_plan_enrolment"), ("enrolment.subscribed", "care_plan_enrolment"), ("enrolment.accepted", "care_plan_enrolment"), ("enrolment.paused", "care_plan_enrolment"),
+        ("enrolment.active", "care_plan_enrolment"), ("enrolment.withdrawn", "care_plan_enrolment"), ("enrolment.discharged", "care_plan_enrolment"), ("enrolment.completed", "care_plan_enrolment"),
+        ("enrolment.declined", "care_plan_enrolment"), ("enrolment.day_changed", "care_plan_enrolment"), ("checks.recorded", "care_plan_enrolment"), ("chat.opened", "care_plan_enrolment"),
+        ("chat.record_shared", "care_plan_enrolment"), ("visit.booked", "care_plan_visit"), ("visit.attended", "care_plan_visit"), ("visit.missed", "care_plan_visit"), ("visit.excused", "care_plan_visit"),
+        ("visit.cancelled", "care_plan_visit"), ("visit.escalated", "care_plan_visit"), ("review.due", "care_plan_review"), ("review.signed", "care_plan_review"), ("refill.due", "care_plan_refill"),
+        ("refill.collected", "care_plan_refill"), ("refill.missed", "care_plan_refill"), ("subscription.active", "care_plan_subscription"), ("subscription.cancelled", "care_plan_subscription"),
+        ("subscription.past_due", "care_plan_subscription"), ("subscription.renewal_due", "care_plan_subscription"), ("subscription.renewal_requested", "care_plan_subscription"),
+        ("subscription.payment_started", "care_plan_subscription")]]
     for m, evs in events["modules"].items():   # one entry per event type (earlier merges left the workforce block duplicated)
         seen, uniq = set(), []
         for e in evs:
@@ -9003,6 +9016,126 @@ def build():
                 seen.add(e["eventType"]); uniq.append(e)
         events["modules"][m] = uniq
     return spec, events
+
+def typed_care_plans(paths, schemas, tags):
+    """Care plans (flag api.care_plans, default OFF => 404). Templates (versioned; publish needs the current version verified by a clinician with admin rights, D3;
+    no clinical target is seeded, every check is "verification required" until verified), facility offerings (price optional, grace/escalation UNSET until set, D14),
+    enrolment by a clinician or patient self-subscription accepted by a clinician (D5), "their day" booked through outpatient scheduling, missed-visit escalation to
+    outpatient follow-ups (origin care_plan), monthly review, refills, progress, Health Chat (portal thread with the plan's care team, not for emergencies)."""
+    s_ = lambda t, **k: {"type": t, **k}
+    nul = lambda t, **k: {"type": [t, "null"], **k}
+    arr = lambda items: {"type": "array", "items": items}
+    obj = lambda desc: {"type": "object", "additionalProperties": True, "description": desc}
+    P = {"$ref": "#/components/responses/Problem"}
+    resp = {"400": P, "403": P, "404": P, "409": P, "default": P}
+    idp = {"$ref": "#/components/parameters/IdempotencyKeyRequired"}
+    ifm = {"name": "If-Match", "in": "header", "required": True, "schema": s_("string"), "description": "Current version (409 when it moved)"}
+    cl = [{"$ref": "#/components/parameters/Cursor"}, {"$ref": "#/components/parameters/Limit"}]
+    pp = lambda n: {"name": n, "in": "path", "required": True, "schema": s_("string")}
+    q = lambda n, **k: {"name": n, "in": "query", "schema": s_("string", **k)}
+    qb = lambda n: {"name": n, "in": "query", "schema": s_("boolean")}
+    tag = "care_plans"
+    tags.append({"name": tag})
+    fl = "Flag api.care_plans (default OFF => 404). Role checked before any header, query or body. "
+    pfl = "Role patient, own linked patient only (another id answers 404). Flags api.care_plans and api.patient_engagement. "
+    def o(op, desc, params=None, body=None, ok=("200", "OK", "CarePlanObject"), roles="", prod="clinical-records", portal=False):
+        return {"tags": [tag], "operationId": op, "x-opes-product": prod, "description": (pfl if portal else fl) + roles + desc, "parameters": params or [],
+                **({"requestBody": jbody(body)} if body else {}), "responses": {**jok(ok[0], ok[1], ref(ok[2])), **resp}}
+    schemas["CarePlanObject"] = obj("Care-plan resource (see the module documentation for fields).")
+    schemas["CarePlanItems"] = {"type": "object", "required": ["items"], "properties": {"items": arr(obj("item"))}}
+    schemas["CarePlanPage"] = {"type": "object", "required": ["items"], "properties": {"items": arr(obj("item")), "nextCursor": nul("string")}}
+    cad = {"type": "object", "required": ["kind"], "properties": {"kind": s_("string", enum=["weekly", "every_n_days", "monthly_day"]), "value": nul("integer", description="weeks or days")}}
+    edu = {"type": "object", "required": ["titleEn", "titleFr"], "properties": {"titleEn": s_("string"), "titleFr": s_("string"), "bodyEn": nul("string"), "bodyFr": nul("string")}}
+    schemas["CarePlanDefinition"] = {"type": "object", "required": ["cadence"], "properties": {"cadence": cad, "durationMonths": nul("integer"), "monthlyReview": s_("boolean"),
+        "refillEveryDays": nul("integer"), "allowPatientChat": s_("boolean"), "education": arr(edu)}}
+    schemas["CarePlanCheck"] = {"type": "object", "required": ["code", "labelEn", "labelFr", "kind", "source"], "description": "Targets optional, never seeded; shown only once the version is verified (verification required).",
+        "properties": {"code": s_("string"), "labelEn": s_("string"), "labelFr": s_("string"), "kind": s_("string", enum=["numeric", "coded", "boolean", "free_text"]), "unit": nul("string"),
+        "source": s_("string", enum=["vitals", "lab", "manual"]), "targetLow": nul("number"), "targetHigh": nul("number"), "targetNote": nul("string")}}
+    schemas["CarePlanTemplateRequest"] = {"type": "object", "required": ["code", "nameEn", "nameFr", "conditionTag", "visibility", "definition"], "properties": {"code": s_("string"), "nameEn": s_("string"), "nameFr": s_("string"),
+        "conditionTag": s_("string", enum=["diabetes", "hypertension", "hiv", "antenatal", "asthma", "ckd", "tb", "other"]), "visibility": s_("string", enum=["staff_only", "patient_subscribable"]),
+        "definition": ref("CarePlanDefinition"), "checks": arr(ref("CarePlanCheck"))}}
+    schemas["CarePlanVersionRequest"] = {"type": "object", "required": ["definition"], "properties": {"definition": ref("CarePlanDefinition"), "checks": arr(ref("CarePlanCheck"))}}
+    schemas["CarePlanNote"] = {"type": "object", "properties": {"note": nul("string", maxLength=1000)}}
+    schemas["CarePlanAction"] = {"type": "object", "required": ["action"], "properties": {"action": s_("string"), "reason": nul("string", maxLength=500)}}
+    step = {"type": "object", "required": ["afterDays", "action"], "properties": {"afterDays": s_("integer"), "action": s_("string", enum=["notify_clinician", "create_follow_up", "notify_supervisor"])}}
+    schemas["CarePlanOfferingRequest"] = {"type": "object", "required": ["facilityId"], "properties": {"facilityId": s_("string"), "priceXaf": nul("integer", format="int64", description="null = not charged"),
+        "billingPeriod": nul("string", enum=["monthly", "quarterly", "programme", None]), "visitTypeCode": nul("string"), "slotMinutes": nul("integer"), "missedGraceDays": nul("integer", description="UNSET until the facility sets it"),
+        "escalationSteps": {"type": ["array", "null"], "items": step}, "capacity": nul("integer")}}
+    schemas["CarePlanSettingRequest"] = {"type": "object", "properties": {"value": nul("string", maxLength=1000, description="null clears the setting (UNSET)")}}
+    rule = {"type": "object", "required": ["time", "timeZone"], "properties": {"weekday": nul("string", enum=["MONDAY", "TUESDAY", "WEDNESDAY", "THURSDAY", "FRIDAY", "SATURDAY", "SUNDAY", None]),
+        "monthDay": nul("integer"), "time": s_("string", description="HH:mm"), "timeZone": s_("string", description="IANA zone")}}
+    schemas["CarePlanDayRule"] = rule
+    schemas["CarePlanEnrolRequest"] = {"type": "object", "required": ["patientId", "templateId", "facilityId", "dayRule"], "properties": {"patientId": s_("string"), "templateId": s_("string"), "facilityId": s_("string"),
+        "primaryClinicianId": nul("string"), "careTeam": arr(s_("string")), "dayRule": ref("CarePlanDayRule"), "startDate": nul("string", format="date"),
+        "registryKind": nul("string", enum=["ncd", "hiv", "pregnancy", "tb", None]), "registryRef": nul("string", description="Reference to an existing register record (not copied)")}}
+    schemas["CarePlanAcceptRequest"] = {"type": "object", "required": ["dayRule"], "properties": {"primaryClinicianId": nul("string"), "careTeam": arr(s_("string")), "dayRule": ref("CarePlanDayRule"), "startDate": nul("string", format="date")}}
+    schemas["CarePlanDayRequest"] = {"type": "object", "required": ["dayRule"], "properties": {"dayRule": ref("CarePlanDayRule"), "from": nul("string", format="date")}}
+    schemas["CarePlanChecksRequest"] = {"type": "object", "required": ["values"], "properties": {"visitId": nul("string"), "values": arr({"type": "object", "required": ["code"], "properties": {"code": s_("string"),
+        "valueNum": nul("number"), "valueText": nul("string"), "source": nul("string", enum=["manual", "vitals", "lab", None]), "sourceRef": nul("string")}})}}
+    schemas["CarePlanReviewRequest"] = {"type": "object", "properties": {"period": nul("string", description="yyyy-mm, default this month")}}
+    schemas["CarePlanSignRequest"] = {"type": "object", "required": ["summary"], "properties": {"summary": s_("string"), "decisions": nul("string"), "followUpDue": nul("string", format="date"), "followUpReason": nul("string")}}
+    schemas["CarePlanRefillRequest"] = {"type": "object", "properties": {"dispenseRef": nul("string")}}
+    schemas["CarePlanMessageRequest"] = {"type": "object", "required": ["body"], "properties": {"body": s_("string", maxLength=4000)}}
+    schemas["CarePlanSubscribeRequest"] = {"type": "object", "required": ["offeringId"], "properties": {"offeringId": s_("string")}}
+    schemas["CarePlanPayRequest"] = {"type": "object", "required": ["provider", "payerPhone"], "properties": {"provider": s_("string"), "payerPhone": s_("string", description="Must be the patient's registered phone")}}
+    schemas["CarePlanPatientMessageRequest"] = {"type": "object", "required": ["body"], "properties": {"body": s_("string", maxLength=4000),
+        "share": {"type": ["object", "null"], "required": ["kind", "id"], "properties": {"kind": s_("string", enum=["lab_result", "imaging_result"]), "id": s_("string")}, "description": "One of the patient's own RELEASED results; logged in the disclosure log"}}}
+    b = "/api/v1/care-plans"
+    R, TW, CL, EN, DY, VI, RS, RR, RW, BI, ST, CH = ("admin|clinician|triage_nurse. ", "admin. ", "clinician (who also holds admin rights, D3). ", "admin|clinician. ", "admin|clinician|triage_nurse (care team). ",
+        "clinician|triage_nurse (care team). ", "clinician (care team). ", "admin|clinician|triage_nurse|pharmacist (pharmacist read-only, D9). ", "clinician|triage_nurse|pharmacist. ", "admin|cashier (billing only). ", "admin. ", "clinician|triage_nurse (care team). ")
+    tid, eid = pp("id"), pp("id")
+    paths[b + "/templates"] = {"get": o("listCarePlanTemplates", "Template library.", [q("status", enum=["draft", "published", "retired"])] + cl, ok=("200", "Page", "CarePlanPage"), roles=R),
+                               "post": o("createCarePlanTemplate", "Creates the template with version 1 (unverified).", [idp], "CarePlanTemplateRequest", ("201", "Created", "CarePlanObject"), roles=TW)}
+    paths[b + "/templates/{id}"] = {"get": o("getCarePlanTemplate", "Template with all versions.", [tid], roles=R)}
+    paths[b + "/templates/{id}/versions"] = {"post": o("addCarePlanTemplateVersion", "New immutable version (unverified). If-Match = template version.", [tid, ifm], "CarePlanVersionRequest", roles=TW)}
+    paths[b + "/templates/{id}/versions/{versionNo}/verification"] = {"post": o("verifyCarePlanTemplateVersion", "Clinical verification of the version's checks and targets (idempotent).", [tid, {"name": "versionNo", "in": "path", "required": True, "schema": s_("integer")}], "CarePlanNote", roles=CL)}
+    paths[b + "/templates/{id}/transitions"] = {"post": o("transitionCarePlanTemplate", "action publish (current version must be verified, else 409 VERIFICATION_REQUIRED) or retire.", [tid, ifm], "CarePlanAction", roles=TW)}
+    paths[b + "/templates/{id}/offerings"] = {"get": o("listCarePlanOfferings", "Facility offerings of the template (bounded).", [tid], ok=("200", "Items", "CarePlanItems"), roles=R)}
+    paths[b + "/templates/{id}/offering"] = {"put": o("putCarePlanOffering", "Upsert the facility's offering. If-Match 0 creates. Price null = not charged.", [tid, ifm], "CarePlanOfferingRequest", roles=TW, prod="clinical-records")}
+    paths[b + "/offerings/{id}/transitions"] = {"post": o("transitionCarePlanOffering", "activate (needs published template, visit type, grace days, escalation steps and the facility horizon; 409 NOT_CONFIGURED) or deactivate.", [pp("id"), ifm], "CarePlanAction", roles=TW)}
+    paths[b + "/settings"] = {"get": o("listCarePlanSettings", "Facility settings, UNSET until set (bounded).", [q("facilityId")], ok=("200", "Items", "CarePlanItems"), roles=ST)}
+    paths[b + "/settings/{key}"] = {"put": o("putCarePlanSetting", "generation_horizon_weeks, chat_banner_en/fr, emergency_number, reply_time_en/fr, renewal_reminder_days. If-Match 0 when never set.", [pp("key"), q("facilityId"), ifm], "CarePlanSettingRequest", roles=ST)}
+    paths[b + "/enrolments"] = {"get": o("listCarePlanEnrolments", "Caseload (the caller's care-team enrolments; admin may pass mine=false).", [q("status"), qb("mine"), q("patientId")] + cl, ok=("200", "Page", "CarePlanPage"), roles=R),
+                                "post": o("enrolCarePlanPatient", "Clinician enrolment: active at once; visits booked through outpatient scheduling.", [idp], "CarePlanEnrolRequest", ("201", "Enrolled", "CarePlanObject"), roles=EN)}
+    paths[b + "/enrolments/{id}"] = {"get": o("getCarePlanEnrolment", "Care team or admin.", [eid], roles=R)}
+    paths[b + "/enrolments/{id}/acceptance"] = {"post": o("acceptCarePlanSubscription", "Accepts a patient self-subscription (D5) and sets the day; active once paid or not charged.", [eid, ifm], "CarePlanAcceptRequest", roles="clinician. ")}
+    paths[b + "/enrolments/{id}/transitions"] = {"post": o("transitionCarePlanEnrolment", "pause|resume|withdraw|discharge|complete|decline.", [eid, ifm], "CarePlanAction", roles=EN)}
+    paths[b + "/enrolments/{id}/day"] = {"put": o("changeCarePlanDay", "Changes their day; future visits are cancelled and re-booked.", [eid, ifm], "CarePlanDayRequest", roles=DY)}
+    paths[b + "/enrolments/{id}/visits"] = {"get": o("listCarePlanVisits", "All visits of the enrolment (bounded).", [eid], ok=("200", "Items", "CarePlanItems"), roles=R)}
+    paths[b + "/enrolments/{id}/visits/{visitId}/transitions"] = {"post": o("transitionCarePlanVisit", "attended|missed|excused.", [eid, pp("visitId"), ifm], "CarePlanAction", roles=VI)}
+    paths[b + "/enrolments/{id}/checks"] = {"post": o("recordCarePlanChecks", "Values of the configured checks only.", [eid, idp], "CarePlanChecksRequest", ("201", "Recorded", "CarePlanItems"), roles=VI)}
+    paths[b + "/enrolments/{id}/progress"] = {"get": o("getCarePlanProgress", "Trends, attendance and refill adherence; targets only when verified.", [eid], roles=R)}
+    paths[b + "/enrolments/{id}/reviews"] = {"get": o("listCarePlanReviews", "Monthly reviews (bounded).", [eid], ok=("200", "Items", "CarePlanItems"), roles=R),
+                                             "post": o("openCarePlanReview", "Opens (or returns) the period's review.", [eid], "CarePlanReviewRequest", roles=RS)}
+    paths[b + "/reviews/{reviewId}/sign"] = {"post": o("signCarePlanReview", "Signs; optional outpatient follow-up (origin care_plan).", [pp("reviewId"), ifm], "CarePlanSignRequest", roles=RS)}
+    paths[b + "/reviews/due"] = {"get": o("listCarePlanReviewsDue", "Due reviews of the caller's caseload (bounded).", [qb("all")], ok=("200", "Items", "CarePlanItems"), roles=R)}
+    paths[b + "/caseload/due"] = {"get": o("listCarePlanVisitsDue", "Visits in [from, to) (default today UTC, at most 31 days, bounded).", [q("from", format="date-time"), q("to", format="date-time"), qb("all")], ok=("200", "Items", "CarePlanItems"), roles=R)}
+    paths[b + "/caseload/overdue"] = {"get": o("listCarePlanVisitsOverdue", "Missed visits of the caseload (bounded).", [qb("all")], ok=("200", "Items", "CarePlanItems"), roles=R)}
+    paths[b + "/caseload/summary"] = {"get": o("getCarePlanCaseloadSummary", "Counts for the home tiles.", roles=R)}
+    paths[b + "/enrolments/{id}/refills"] = {"get": o("listCarePlanRefills", "Refill events (bounded).", [eid], ok=("200", "Items", "CarePlanItems"), roles=RR)}
+    paths[b + "/enrolments/{id}/refills/{refillId}/collection"] = {"post": o("collectCarePlanRefill", "Marks a refill collected.", [eid, pp("refillId"), ifm], "CarePlanRefillRequest", roles=RW)}
+    paths[b + "/enrolments/{id}/chat"] = {"post": o("openCarePlanChat", "Care-team clinician opens the Health Chat (active enrolment).", [eid], roles="clinician (care team). ")}
+    paths[b + "/enrolments/{id}/chat/messages"] = {"get": o("getCarePlanChat", "Thread, banner, emergency number, reply time and the disclosure log of patient shares.", [eid] + cl, roles=CH),
+                                                   "post": o("postCarePlanChat", "Care-team message to the patient.", [eid, idp], "CarePlanMessageRequest", ("201", "Sent", "CarePlanObject"), roles=CH)}
+    paths[b + "/subscriptions"] = {"get": o("listCarePlanSubscriptions", "Billing view of subscriptions (no clinical content).", [q("status")] + cl, ok=("200", "Page", "CarePlanPage"), roles=BI)}
+    pb = b + "/portal/patients/{patientId}"
+    pt = pp("patientId")
+    po = lambda op, desc, params=None, body=None, ok=("200", "OK", "CarePlanObject"): o(op, desc, [pt] + (params or []), body, ok, portal=True)
+    pe = pp("enrolmentId")
+    paths[pb] = {"get": po("listMyCarePlans", "My plans: next visit (your day), tasks, subscription (bounded).", ok=("200", "Items", "CarePlanItems"))}
+    paths[pb + "/catalogue"] = {"get": po("listCarePlanCatalogue", "Subscribable plans at the patient's facility (bounded).", ok=("200", "Items", "CarePlanItems"))}
+    paths[pb + "/subscriptions"] = {"post": po("subscribeCarePlan", "Self-subscription: pending until a clinician accepts (D5).", [idp], "CarePlanSubscribeRequest", ("201", "Subscribed", "CarePlanObject"))}
+    paths[pb + "/subscriptions/{subscriptionId}/payments"] = {"post": po("payCarePlanSubscription", "Mobile money for the subscription invoice (own invoice, registered phone, pending until the provider confirms). Also needs api.provider_adapters.",
+        [pp("subscriptionId"), idp], "CarePlanPayRequest", ("202", "Pending", "CarePlanObject"))}
+    paths[pb + "/subscriptions/{subscriptionId}/renewal"] = {"post": po("renewCarePlanSubscription", "Manual renewal (D6): issues the next period's invoice.", [pp("subscriptionId"), idp])}
+    paths[pb + "/enrolments/{enrolmentId}/unsubscribe"] = {"post": po("unsubscribeCarePlan", "Withdraws the enrolment and cancels the subscription.", [pe, ifm])}
+    paths[pb + "/enrolments/{enrolmentId}/progress"] = {"get": po("getMyCarePlanProgress", "My progress.", [pe])}
+    paths[pb + "/enrolments/{enrolmentId}/education"] = {"get": po("getMyCarePlanEducation", "Education items (bounded).", [pe], ok=("200", "Items", "CarePlanItems"))}
+    paths[pb + "/enrolments/{enrolmentId}/visits"] = {"get": po("listMyCarePlanVisits", "My visits (bounded).", [pe], ok=("200", "Items", "CarePlanItems"))}
+    paths[pb + "/enrolments/{enrolmentId}/chat"] = {"get": po("getMyCarePlanChat", "Health Chat with my care team, non-emergency banner, emergency number and reply time.", [pe] + cl),
+                                                    "post": po("openMyCarePlanChat", "Opens the chat when the plan allows patient-initiated chat (D7).", [pe])}
+    paths[pb + "/enrolments/{enrolmentId}/chat/messages"] = {"post": po("postMyCarePlanChat", "Message to my care team, optionally sharing one of my released results (logged).", [pe, idp], "CarePlanPatientMessageRequest", ("201", "Sent", "CarePlanObject"))}
+
 if __name__ == "__main__":
     spec, events = build()
     os.makedirs("openapi", exist_ok=True)
@@ -9014,6 +9147,7 @@ if __name__ == "__main__":
             if "visitor_security" in node and "webhooks" in node and all(isinstance(x, str) for x in node):
                 if "provider_adapters" not in node: node.append("provider_adapters")
                 if "mobile_practitioner" not in node: node.append("mobile_practitioner")
+                if "care_plans" not in node: node.append("care_plans")
             else:
                 for v in node: _flag_enum(v)
     _flag_enum(spec)   # api.provider_adapters (ApiModules.ALL, platform.cp_flag_modules())

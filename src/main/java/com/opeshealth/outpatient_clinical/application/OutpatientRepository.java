@@ -35,4 +35,8 @@ public interface OutpatientRepository {
     Page<FollowUp> followUps(String tenantId, FollowUp.Status status, Set<String> facilityScope, String cursor, int limit);
     /** Sets status and last_contacted_at (always, as in TypeScript) and appends the note, if any. */
     void updateFollowUpStatus(String tenantId, String id, FollowUp.Status status, Instant at, String note, String actor);
+    /** Same, only when the row is still at {@code expectedVersion} (If-Match); false when it moved. */
+    boolean updateFollowUpStatusIfVersion(String tenantId, String id, long expectedVersion, FollowUp.Status status, Instant at, String note, String actor);
+    /** A care-plan follow-up (origin care_plan) linked to its enrolment. */
+    void insertCarePlanFollowUp(String tenantId, FollowUp f, String createdBy, String enrolmentId);
 }

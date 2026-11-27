@@ -221,6 +221,53 @@ public class SchedulingService {
         });
     }
 
+    // ---- care plans (module care_plans books "their day" through here, so every slot, overbooking and visit-type rule applies) ----
+    /** Who may book for a care plan: the operate roles, or the background generator (role system, tenant job context). */
+    public static final java.util.Set<String> CARE_PLAN_ROLES = java.util.Set.of("admin", "clinician", "triage_nurse", "system");
+    /** What another module sees of a booked appointment (no domain types cross the module boundary). */
+    public record BookedVisit(String id, String facilityId, String patientId, String providerId, Instant startsAt, Instant endsAt, String status, long version) {}
+
+    private static BookedVisit booked(Appointment a) { return new BookedVisit(a.id(), a.facilityId(), a.patientId(), a.providerId(), a.startsAt(), a.endsAt(), a.status().db(), a.version()); }
+
+    /** Same validation, idempotency, facility, patient, visit-type and slot rules as {@link #create}; the channel is DESK. */
+    public BookedVisit bookForCarePlan(TenantContext ctx, String facilityId, String patientId, String visitTypeCode, String providerId, Instant startsAt, Instant endsAt, String key) {
+        requireRole(ctx, CARE_PLAN_ROLES);
+        requireKey(key);
+        CreateInput c = validate(new CreateInput(facilityId, patientId, visitTypeCode, providerId, null, startsAt, endsAt, Channel.DESK));
+        return tx.execute(ctx, () -> {
+            String hash = IdempotencyKeys.sha256("appt|" + c);
+            var prior = replay(idempotency, ctx, key, hash, id -> loadAllowed(ctx, id));
+            if (prior.isPresent()) { Appointment a = prior.get(); if (!ctx.canAccessFacility(a.facilityId())) throw new Failure(Kind.FACILITY_FORBIDDEN, "facility not permitted"); return booked(a); }
+            Appointment a = build(ctx, c, UUID.randomUUID().toString(), null, now());
+            insertChecked(ctx, a);
+            if (idempotency != null) idempotency.remember(ctx.tenantId(), key, hash, a.id());
+            return booked(a);
+        });
+    }
+
+    /** The current state of a care-plan appointment (facility-checked); empty when it no longer exists. */
+    public java.util.Optional<BookedVisit> carePlanVisit(TenantContext ctx, String id) {
+        requireRole(ctx, CARE_PLAN_ROLES);
+        return tx.execute(ctx, () -> repo.find(ctx.tenantId(), id).filter(a -> ctx.canAccessFacility(a.facilityId())).map(SchedulingService::booked));
+    }
+
+    /** Cancels a still-open care-plan appointment (enrolment withdrawn, paused or discharged); a no-op when it is already closed. */
+    public void cancelForCarePlan(TenantContext ctx, String id, String reason) {
+        requireRole(ctx, CARE_PLAN_ROLES);
+        tx.execute(ctx, () -> {
+            var cur = repo.find(ctx.tenantId(), id).filter(a -> ctx.canAccessFacility(a.facilityId()));
+            if (cur.isEmpty()) return null;
+            Appointment a = cur.get();
+            var to = Action.CANCEL.from(a.status());
+            if (to.isEmpty()) return null;
+            Appointment n = a.transition(to.get(), optional(reason, 300, "reason"), now());
+            if (!repo.update(ctx.tenantId(), n, a.version())) throw new Failure(Kind.VERSION_CONFLICT, "appointment changed concurrently");
+            audit.record(ctx, n.facilityId(), "BOOK_RESOURCE", n.id(), "Appointment " + n.id() + " " + a.status().db() + " -> " + to.get().db() + " (care plan)");
+            FlowEvents.publish(events, ctx, n.facilityId(), n.id(), "appointment", Action.CANCEL.db(), "patientId", n.patientId(), "status", to.get().db());
+            return null;
+        });
+    }
+
     /** Recurring visits: fixed interval in days, count capped by the clinic setting recurrence_max_occurrences (UNSET = refused). All or none. */
     public List<Appointment> createSeries(TenantContext ctx, SeriesInput in, String key) {
         requireRole(ctx, OPERATE_ROLES);

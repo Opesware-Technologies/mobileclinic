@@ -1,0 +1,2 @@
+ALTER TABLE outpatient_clinical.follow_up VALIDATE CONSTRAINT follow_up_origin_check;
+ALTER TABLE outpatient_clinical.follow_up VALIDATE CONSTRAINT follow_up_care_plan_link;

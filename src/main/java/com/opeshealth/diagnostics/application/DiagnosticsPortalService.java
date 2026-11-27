@@ -64,5 +64,15 @@ public class DiagnosticsPortalService {
         });
     }
 
+    /**
+     * For another module's portal flow (care-plan Health Chat share): true only when the caller holds role patient, is linked to the patient, and the result is
+     * RELEASED and the patient's own. Joins the caller's transaction; kind is lab or imaging.
+     */
+    public boolean isReleasedForLinkedPatient(TenantContext ctx, String patientId, String kind, String resultId) {
+        authorize(ctx);
+        links.requireLinked(ctx, patientId);
+        return reads.releasedFor(ctx.tenantId(), patientId, kind, resultId);
+    }
+
     private static int bound(int limit) { return Math.max(1, Math.min(limit, 200)); }
 }

@@ -254,6 +254,9 @@
       "name": "mobile_practitioner"
     },
     {
+      "name": "care_plans"
+    },
+    {
       "name": "platform"
     }
   ],
@@ -2459,6 +2462,15 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Follow-up version; 409 when it moved. Required for a care-plan follow-up (origin care_plan), optional for the older origins."
           }
         ],
         "requestBody": {
@@ -2483,6 +2495,9 @@
             }
           },
           "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
             "$ref": "#/components/responses/Problem"
           },
           "default": {
@@ -94120,6 +94135,2672 @@
         "summary": "endEmergencyCodeBroadcast"
       }
     },
+    "/api/v1/care-plans/templates": {
+      "get": {
+        "tags": [
+          "care_plans"
+        ],
+        "operationId": "listCarePlanTemplates",
+        "x-opes-product": "clinical-records",
+        "description": "Flag api.care_plans (default OFF => 404). Role checked before any header, query or body. admin|clinician|triage_nurse. Template library.",
+        "parameters": [
+          {
+            "name": "status",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "draft",
+                "published",
+                "retired"
+              ]
+            }
+          },
+          {
+            "$ref": "#/components/parameters/Cursor"
+          },
+          {
+            "$ref": "#/components/parameters/Limit"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Page",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CarePlanPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "listCarePlanTemplates"
+      },
+      "post": {
+        "tags": [
+          "care_plans"
+        ],
+        "operationId": "createCarePlanTemplate",
+        "x-opes-product": "clinical-records",
+        "description": "Flag api.care_plans (default OFF => 404). Role checked before any header, query or body. admin. Creates the template with version 1 (unverified).",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdempotencyKeyRequired"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CarePlanTemplateRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CarePlanObject"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "createCarePlanTemplate"
+      }
+    },
+    "/api/v1/care-plans/templates/{id}": {
+      "get": {
+        "tags": [
+          "care_plans"
+        ],
+        "operationId": "getCarePlanTemplate",
+        "x-opes-product": "clinical-records",
+        "description": "Flag api.care_plans (default OFF => 404). Role checked before any header, query or body. admin|clinician|triage_nurse. Template with all versions.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CarePlanObject"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "getCarePlanTemplate"
+      }
+    },
+    "/api/v1/care-plans/templates/{id}/versions": {
+      "post": {
+        "tags": [
+          "care_plans"
+        ],
+        "operationId": "addCarePlanTemplateVersion",
+        "x-opes-product": "clinical-records",
+        "description": "Flag api.care_plans (default OFF => 404). Role checked before any header, query or body. admin. New immutable version (unverified). If-Match = template version.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Current version (409 when it moved)"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CarePlanVersionRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CarePlanObject"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "addCarePlanTemplateVersion"
+      }
+    },
+    "/api/v1/care-plans/templates/{id}/versions/{versionNo}/verification": {
+      "post": {
+        "tags": [
+          "care_plans"
+        ],
+        "operationId": "verifyCarePlanTemplateVersion",
+        "x-opes-product": "clinical-records",
+        "description": "Flag api.care_plans (default OFF => 404). Role checked before any header, query or body. clinician (who also holds admin rights, D3). Clinical verification of the version's checks and targets (idempotent).",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "versionNo",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CarePlanNote"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CarePlanObject"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "verifyCarePlanTemplateVersion"
+      }
+    },
+    "/api/v1/care-plans/templates/{id}/transitions": {
+      "post": {
+        "tags": [
+          "care_plans"
+        ],
+        "operationId": "transitionCarePlanTemplate",
+        "x-opes-product": "clinical-records",
+        "description": "Flag api.care_plans (default OFF => 404). Role checked before any header, query or body. admin. action publish (current version must be verified, else 409 VERIFICATION_REQUIRED) or retire.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Current version (409 when it moved)"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CarePlanAction"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CarePlanObject"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "transitionCarePlanTemplate"
+      }
+    },
+    "/api/v1/care-plans/templates/{id}/offerings": {
+      "get": {
+        "tags": [
+          "care_plans"
+        ],
+        "operationId": "listCarePlanOfferings",
+        "x-opes-product": "clinical-records",
+        "description": "Flag api.care_plans (default OFF => 404). Role checked before any header, query or body. admin|clinician|triage_nurse. Facility offerings of the template (bounded).",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Items",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CarePlanItems"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "listCarePlanOfferings"
+      }
+    },
+    "/api/v1/care-plans/templates/{id}/offering": {
+      "put": {
+        "tags": [
+          "care_plans"
+        ],
+        "operationId": "putCarePlanOffering",
+        "x-opes-product": "clinical-records",
+        "description": "Flag api.care_plans (default OFF => 404). Role checked before any header, query or body. admin. Upsert the facility's offering. If-Match 0 creates. Price null = not charged.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Current version (409 when it moved)"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CarePlanOfferingRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CarePlanObject"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "putCarePlanOffering"
+      }
+    },
+    "/api/v1/care-plans/offerings/{id}/transitions": {
+      "post": {
+        "tags": [
+          "care_plans"
+        ],
+        "operationId": "transitionCarePlanOffering",
+        "x-opes-product": "clinical-records",
+        "description": "Flag api.care_plans (default OFF => 404). Role checked before any header, query or body. admin. activate (needs published template, visit type, grace days, escalation steps and the facility horizon; 409 NOT_CONFIGURED) or deactivate.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Current version (409 when it moved)"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CarePlanAction"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CarePlanObject"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "transitionCarePlanOffering"
+      }
+    },
+    "/api/v1/care-plans/settings": {
+      "get": {
+        "tags": [
+          "care_plans"
+        ],
+        "operationId": "listCarePlanSettings",
+        "x-opes-product": "clinical-records",
+        "description": "Flag api.care_plans (default OFF => 404). Role checked before any header, query or body. admin. Facility settings, UNSET until set (bounded).",
+        "parameters": [
+          {
+            "name": "facilityId",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Items",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CarePlanItems"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "listCarePlanSettings"
+      }
+    },
+    "/api/v1/care-plans/settings/{key}": {
+      "put": {
+        "tags": [
+          "care_plans"
+        ],
+        "operationId": "putCarePlanSetting",
+        "x-opes-product": "clinical-records",
+        "description": "Flag api.care_plans (default OFF => 404). Role checked before any header, query or body. admin. generation_horizon_weeks, chat_banner_en/fr, emergency_number, reply_time_en/fr, renewal_reminder_days. If-Match 0 when never set.",
+        "parameters": [
+          {
+            "name": "key",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "facilityId",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Current version (409 when it moved)"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CarePlanSettingRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CarePlanObject"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "putCarePlanSetting"
+      }
+    },
+    "/api/v1/care-plans/enrolments": {
+      "get": {
+        "tags": [
+          "care_plans"
+        ],
+        "operationId": "listCarePlanEnrolments",
+        "x-opes-product": "clinical-records",
+        "description": "Flag api.care_plans (default OFF => 404). Role checked before any header, query or body. admin|clinician|triage_nurse. Caseload (the caller's care-team enrolments; admin may pass mine=false).",
+        "parameters": [
+          {
+            "name": "status",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "mine",
+            "in": "query",
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "patientId",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/Cursor"
+          },
+          {
+            "$ref": "#/components/parameters/Limit"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Page",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CarePlanPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "listCarePlanEnrolments"
+      },
+      "post": {
+        "tags": [
+          "care_plans"
+        ],
+        "operationId": "enrolCarePlanPatient",
+        "x-opes-product": "clinical-records",
+        "description": "Flag api.care_plans (default OFF => 404). Role checked before any header, query or body. admin|clinician. Clinician enrolment: active at once; visits booked through outpatient scheduling.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdempotencyKeyRequired"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CarePlanEnrolRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Enrolled",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CarePlanObject"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "enrolCarePlanPatient"
+      }
+    },
+    "/api/v1/care-plans/enrolments/{id}": {
+      "get": {
+        "tags": [
+          "care_plans"
+        ],
+        "operationId": "getCarePlanEnrolment",
+        "x-opes-product": "clinical-records",
+        "description": "Flag api.care_plans (default OFF => 404). Role checked before any header, query or body. admin|clinician|triage_nurse. Care team or admin.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CarePlanObject"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "getCarePlanEnrolment"
+      }
+    },
+    "/api/v1/care-plans/enrolments/{id}/acceptance": {
+      "post": {
+        "tags": [
+          "care_plans"
+        ],
+        "operationId": "acceptCarePlanSubscription",
+        "x-opes-product": "clinical-records",
+        "description": "Flag api.care_plans (default OFF => 404). Role checked before any header, query or body. clinician. Accepts a patient self-subscription (D5) and sets the day; active once paid or not charged.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Current version (409 when it moved)"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CarePlanAcceptRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CarePlanObject"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "acceptCarePlanSubscription"
+      }
+    },
+    "/api/v1/care-plans/enrolments/{id}/transitions": {
+      "post": {
+        "tags": [
+          "care_plans"
+        ],
+        "operationId": "transitionCarePlanEnrolment",
+        "x-opes-product": "clinical-records",
+        "description": "Flag api.care_plans (default OFF => 404). Role checked before any header, query or body. admin|clinician. pause|resume|withdraw|discharge|complete|decline.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Current version (409 when it moved)"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CarePlanAction"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CarePlanObject"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "transitionCarePlanEnrolment"
+      }
+    },
+    "/api/v1/care-plans/enrolments/{id}/day": {
+      "put": {
+        "tags": [
+          "care_plans"
+        ],
+        "operationId": "changeCarePlanDay",
+        "x-opes-product": "clinical-records",
+        "description": "Flag api.care_plans (default OFF => 404). Role checked before any header, query or body. admin|clinician|triage_nurse (care team). Changes their day; future visits are cancelled and re-booked.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Current version (409 when it moved)"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CarePlanDayRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CarePlanObject"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "changeCarePlanDay"
+      }
+    },
+    "/api/v1/care-plans/enrolments/{id}/visits": {
+      "get": {
+        "tags": [
+          "care_plans"
+        ],
+        "operationId": "listCarePlanVisits",
+        "x-opes-product": "clinical-records",
+        "description": "Flag api.care_plans (default OFF => 404). Role checked before any header, query or body. admin|clinician|triage_nurse. All visits of the enrolment (bounded).",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Items",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CarePlanItems"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "listCarePlanVisits"
+      }
+    },
+    "/api/v1/care-plans/enrolments/{id}/visits/{visitId}/transitions": {
+      "post": {
+        "tags": [
+          "care_plans"
+        ],
+        "operationId": "transitionCarePlanVisit",
+        "x-opes-product": "clinical-records",
+        "description": "Flag api.care_plans (default OFF => 404). Role checked before any header, query or body. clinician|triage_nurse (care team). attended|missed|excused.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "visitId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Current version (409 when it moved)"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CarePlanAction"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CarePlanObject"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "transitionCarePlanVisit"
+      }
+    },
+    "/api/v1/care-plans/enrolments/{id}/checks": {
+      "post": {
+        "tags": [
+          "care_plans"
+        ],
+        "operationId": "recordCarePlanChecks",
+        "x-opes-product": "clinical-records",
+        "description": "Flag api.care_plans (default OFF => 404). Role checked before any header, query or body. clinician|triage_nurse (care team). Values of the configured checks only.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/IdempotencyKeyRequired"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CarePlanChecksRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Recorded",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CarePlanItems"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "recordCarePlanChecks"
+      }
+    },
+    "/api/v1/care-plans/enrolments/{id}/progress": {
+      "get": {
+        "tags": [
+          "care_plans"
+        ],
+        "operationId": "getCarePlanProgress",
+        "x-opes-product": "clinical-records",
+        "description": "Flag api.care_plans (default OFF => 404). Role checked before any header, query or body. admin|clinician|triage_nurse. Trends, attendance and refill adherence; targets only when verified.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CarePlanObject"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "getCarePlanProgress"
+      }
+    },
+    "/api/v1/care-plans/enrolments/{id}/reviews": {
+      "get": {
+        "tags": [
+          "care_plans"
+        ],
+        "operationId": "listCarePlanReviews",
+        "x-opes-product": "clinical-records",
+        "description": "Flag api.care_plans (default OFF => 404). Role checked before any header, query or body. admin|clinician|triage_nurse. Monthly reviews (bounded).",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Items",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CarePlanItems"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "listCarePlanReviews"
+      },
+      "post": {
+        "tags": [
+          "care_plans"
+        ],
+        "operationId": "openCarePlanReview",
+        "x-opes-product": "clinical-records",
+        "description": "Flag api.care_plans (default OFF => 404). Role checked before any header, query or body. clinician (care team). Opens (or returns) the period's review.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CarePlanReviewRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CarePlanObject"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "openCarePlanReview"
+      }
+    },
+    "/api/v1/care-plans/reviews/{reviewId}/sign": {
+      "post": {
+        "tags": [
+          "care_plans"
+        ],
+        "operationId": "signCarePlanReview",
+        "x-opes-product": "clinical-records",
+        "description": "Flag api.care_plans (default OFF => 404). Role checked before any header, query or body. clinician (care team). Signs; optional outpatient follow-up (origin care_plan).",
+        "parameters": [
+          {
+            "name": "reviewId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Current version (409 when it moved)"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CarePlanSignRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CarePlanObject"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "signCarePlanReview"
+      }
+    },
+    "/api/v1/care-plans/reviews/due": {
+      "get": {
+        "tags": [
+          "care_plans"
+        ],
+        "operationId": "listCarePlanReviewsDue",
+        "x-opes-product": "clinical-records",
+        "description": "Flag api.care_plans (default OFF => 404). Role checked before any header, query or body. admin|clinician|triage_nurse. Due reviews of the caller's caseload (bounded).",
+        "parameters": [
+          {
+            "name": "all",
+            "in": "query",
+            "schema": {
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Items",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CarePlanItems"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "listCarePlanReviewsDue"
+      }
+    },
+    "/api/v1/care-plans/caseload/due": {
+      "get": {
+        "tags": [
+          "care_plans"
+        ],
+        "operationId": "listCarePlanVisitsDue",
+        "x-opes-product": "clinical-records",
+        "description": "Flag api.care_plans (default OFF => 404). Role checked before any header, query or body. admin|clinician|triage_nurse. Visits in [from, to) (default today UTC, at most 31 days, bounded).",
+        "parameters": [
+          {
+            "name": "from",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "name": "all",
+            "in": "query",
+            "schema": {
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Items",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CarePlanItems"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "listCarePlanVisitsDue"
+      }
+    },
+    "/api/v1/care-plans/caseload/overdue": {
+      "get": {
+        "tags": [
+          "care_plans"
+        ],
+        "operationId": "listCarePlanVisitsOverdue",
+        "x-opes-product": "clinical-records",
+        "description": "Flag api.care_plans (default OFF => 404). Role checked before any header, query or body. admin|clinician|triage_nurse. Missed visits of the caseload (bounded).",
+        "parameters": [
+          {
+            "name": "all",
+            "in": "query",
+            "schema": {
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Items",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CarePlanItems"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "listCarePlanVisitsOverdue"
+      }
+    },
+    "/api/v1/care-plans/caseload/summary": {
+      "get": {
+        "tags": [
+          "care_plans"
+        ],
+        "operationId": "getCarePlanCaseloadSummary",
+        "x-opes-product": "clinical-records",
+        "description": "Flag api.care_plans (default OFF => 404). Role checked before any header, query or body. admin|clinician|triage_nurse. Counts for the home tiles.",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CarePlanObject"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "getCarePlanCaseloadSummary"
+      }
+    },
+    "/api/v1/care-plans/enrolments/{id}/refills": {
+      "get": {
+        "tags": [
+          "care_plans"
+        ],
+        "operationId": "listCarePlanRefills",
+        "x-opes-product": "clinical-records",
+        "description": "Flag api.care_plans (default OFF => 404). Role checked before any header, query or body. admin|clinician|triage_nurse|pharmacist (pharmacist read-only, D9). Refill events (bounded).",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Items",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CarePlanItems"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "listCarePlanRefills"
+      }
+    },
+    "/api/v1/care-plans/enrolments/{id}/refills/{refillId}/collection": {
+      "post": {
+        "tags": [
+          "care_plans"
+        ],
+        "operationId": "collectCarePlanRefill",
+        "x-opes-product": "clinical-records",
+        "description": "Flag api.care_plans (default OFF => 404). Role checked before any header, query or body. clinician|triage_nurse|pharmacist. Marks a refill collected.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "refillId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Current version (409 when it moved)"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CarePlanRefillRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CarePlanObject"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "collectCarePlanRefill"
+      }
+    },
+    "/api/v1/care-plans/enrolments/{id}/chat": {
+      "post": {
+        "tags": [
+          "care_plans"
+        ],
+        "operationId": "openCarePlanChat",
+        "x-opes-product": "clinical-records",
+        "description": "Flag api.care_plans (default OFF => 404). Role checked before any header, query or body. clinician (care team). Care-team clinician opens the Health Chat (active enrolment).",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CarePlanObject"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "openCarePlanChat"
+      }
+    },
+    "/api/v1/care-plans/enrolments/{id}/chat/messages": {
+      "get": {
+        "tags": [
+          "care_plans"
+        ],
+        "operationId": "getCarePlanChat",
+        "x-opes-product": "clinical-records",
+        "description": "Flag api.care_plans (default OFF => 404). Role checked before any header, query or body. clinician|triage_nurse (care team). Thread, banner, emergency number, reply time and the disclosure log of patient shares.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/Cursor"
+          },
+          {
+            "$ref": "#/components/parameters/Limit"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CarePlanObject"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "getCarePlanChat"
+      },
+      "post": {
+        "tags": [
+          "care_plans"
+        ],
+        "operationId": "postCarePlanChat",
+        "x-opes-product": "clinical-records",
+        "description": "Flag api.care_plans (default OFF => 404). Role checked before any header, query or body. clinician|triage_nurse (care team). Care-team message to the patient.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/IdempotencyKeyRequired"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CarePlanMessageRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Sent",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CarePlanObject"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "postCarePlanChat"
+      }
+    },
+    "/api/v1/care-plans/subscriptions": {
+      "get": {
+        "tags": [
+          "care_plans"
+        ],
+        "operationId": "listCarePlanSubscriptions",
+        "x-opes-product": "clinical-records",
+        "description": "Flag api.care_plans (default OFF => 404). Role checked before any header, query or body. admin|cashier (billing only). Billing view of subscriptions (no clinical content).",
+        "parameters": [
+          {
+            "name": "status",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/Cursor"
+          },
+          {
+            "$ref": "#/components/parameters/Limit"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Page",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CarePlanPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "listCarePlanSubscriptions"
+      }
+    },
+    "/api/v1/care-plans/portal/patients/{patientId}": {
+      "get": {
+        "tags": [
+          "care_plans"
+        ],
+        "operationId": "listMyCarePlans",
+        "x-opes-product": "clinical-records",
+        "description": "Role patient, own linked patient only (another id answers 404). Flags api.care_plans and api.patient_engagement. My plans: next visit (your day), tasks, subscription (bounded).",
+        "parameters": [
+          {
+            "name": "patientId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Items",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CarePlanItems"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "listMyCarePlans"
+      }
+    },
+    "/api/v1/care-plans/portal/patients/{patientId}/catalogue": {
+      "get": {
+        "tags": [
+          "care_plans"
+        ],
+        "operationId": "listCarePlanCatalogue",
+        "x-opes-product": "clinical-records",
+        "description": "Role patient, own linked patient only (another id answers 404). Flags api.care_plans and api.patient_engagement. Subscribable plans at the patient's facility (bounded).",
+        "parameters": [
+          {
+            "name": "patientId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Items",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CarePlanItems"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "listCarePlanCatalogue"
+      }
+    },
+    "/api/v1/care-plans/portal/patients/{patientId}/subscriptions": {
+      "post": {
+        "tags": [
+          "care_plans"
+        ],
+        "operationId": "subscribeCarePlan",
+        "x-opes-product": "clinical-records",
+        "description": "Role patient, own linked patient only (another id answers 404). Flags api.care_plans and api.patient_engagement. Self-subscription: pending until a clinician accepts (D5).",
+        "parameters": [
+          {
+            "name": "patientId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/IdempotencyKeyRequired"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CarePlanSubscribeRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Subscribed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CarePlanObject"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "subscribeCarePlan"
+      }
+    },
+    "/api/v1/care-plans/portal/patients/{patientId}/subscriptions/{subscriptionId}/payments": {
+      "post": {
+        "tags": [
+          "care_plans"
+        ],
+        "operationId": "payCarePlanSubscription",
+        "x-opes-product": "clinical-records",
+        "description": "Role patient, own linked patient only (another id answers 404). Flags api.care_plans and api.patient_engagement. Mobile money for the subscription invoice (own invoice, registered phone, pending until the provider confirms). Also needs api.provider_adapters.",
+        "parameters": [
+          {
+            "name": "patientId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "subscriptionId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/IdempotencyKeyRequired"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CarePlanPayRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "Pending",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CarePlanObject"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "payCarePlanSubscription"
+      }
+    },
+    "/api/v1/care-plans/portal/patients/{patientId}/subscriptions/{subscriptionId}/renewal": {
+      "post": {
+        "tags": [
+          "care_plans"
+        ],
+        "operationId": "renewCarePlanSubscription",
+        "x-opes-product": "clinical-records",
+        "description": "Role patient, own linked patient only (another id answers 404). Flags api.care_plans and api.patient_engagement. Manual renewal (D6): issues the next period's invoice.",
+        "parameters": [
+          {
+            "name": "patientId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "subscriptionId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/IdempotencyKeyRequired"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CarePlanObject"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "renewCarePlanSubscription"
+      }
+    },
+    "/api/v1/care-plans/portal/patients/{patientId}/enrolments/{enrolmentId}/unsubscribe": {
+      "post": {
+        "tags": [
+          "care_plans"
+        ],
+        "operationId": "unsubscribeCarePlan",
+        "x-opes-product": "clinical-records",
+        "description": "Role patient, own linked patient only (another id answers 404). Flags api.care_plans and api.patient_engagement. Withdraws the enrolment and cancels the subscription.",
+        "parameters": [
+          {
+            "name": "patientId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "enrolmentId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Current version (409 when it moved)"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CarePlanObject"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "unsubscribeCarePlan"
+      }
+    },
+    "/api/v1/care-plans/portal/patients/{patientId}/enrolments/{enrolmentId}/progress": {
+      "get": {
+        "tags": [
+          "care_plans"
+        ],
+        "operationId": "getMyCarePlanProgress",
+        "x-opes-product": "clinical-records",
+        "description": "Role patient, own linked patient only (another id answers 404). Flags api.care_plans and api.patient_engagement. My progress.",
+        "parameters": [
+          {
+            "name": "patientId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "enrolmentId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CarePlanObject"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "getMyCarePlanProgress"
+      }
+    },
+    "/api/v1/care-plans/portal/patients/{patientId}/enrolments/{enrolmentId}/education": {
+      "get": {
+        "tags": [
+          "care_plans"
+        ],
+        "operationId": "getMyCarePlanEducation",
+        "x-opes-product": "clinical-records",
+        "description": "Role patient, own linked patient only (another id answers 404). Flags api.care_plans and api.patient_engagement. Education items (bounded).",
+        "parameters": [
+          {
+            "name": "patientId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "enrolmentId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Items",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CarePlanItems"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "getMyCarePlanEducation"
+      }
+    },
+    "/api/v1/care-plans/portal/patients/{patientId}/enrolments/{enrolmentId}/visits": {
+      "get": {
+        "tags": [
+          "care_plans"
+        ],
+        "operationId": "listMyCarePlanVisits",
+        "x-opes-product": "clinical-records",
+        "description": "Role patient, own linked patient only (another id answers 404). Flags api.care_plans and api.patient_engagement. My visits (bounded).",
+        "parameters": [
+          {
+            "name": "patientId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "enrolmentId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Items",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CarePlanItems"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "listMyCarePlanVisits"
+      }
+    },
+    "/api/v1/care-plans/portal/patients/{patientId}/enrolments/{enrolmentId}/chat": {
+      "get": {
+        "tags": [
+          "care_plans"
+        ],
+        "operationId": "getMyCarePlanChat",
+        "x-opes-product": "clinical-records",
+        "description": "Role patient, own linked patient only (another id answers 404). Flags api.care_plans and api.patient_engagement. Health Chat with my care team, non-emergency banner, emergency number and reply time.",
+        "parameters": [
+          {
+            "name": "patientId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "enrolmentId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/Cursor"
+          },
+          {
+            "$ref": "#/components/parameters/Limit"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CarePlanObject"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "getMyCarePlanChat"
+      },
+      "post": {
+        "tags": [
+          "care_plans"
+        ],
+        "operationId": "openMyCarePlanChat",
+        "x-opes-product": "clinical-records",
+        "description": "Role patient, own linked patient only (another id answers 404). Flags api.care_plans and api.patient_engagement. Opens the chat when the plan allows patient-initiated chat (D7).",
+        "parameters": [
+          {
+            "name": "patientId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "enrolmentId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CarePlanObject"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "openMyCarePlanChat"
+      }
+    },
+    "/api/v1/care-plans/portal/patients/{patientId}/enrolments/{enrolmentId}/chat/messages": {
+      "post": {
+        "tags": [
+          "care_plans"
+        ],
+        "operationId": "postMyCarePlanChat",
+        "x-opes-product": "clinical-records",
+        "description": "Role patient, own linked patient only (another id answers 404). Flags api.care_plans and api.patient_engagement. Message to my care team, optionally sharing one of my released results (logged).",
+        "parameters": [
+          {
+            "name": "patientId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "enrolmentId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/IdempotencyKeyRequired"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CarePlanPatientMessageRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Sent",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CarePlanObject"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "postMyCarePlanChat"
+      }
+    },
     "/api/v1/sync/push": {
       "post": {
         "tags": [
@@ -97217,7 +99898,8 @@
             "type": "string",
             "enum": [
               "encounter",
-              "bulk"
+              "bulk",
+              "care_plan"
             ]
           },
           "dueDate": {
@@ -158719,6 +161401,718 @@
             "items": {
               "$ref": "#/components/schemas/EmergencyCodeBroadcast"
             }
+          }
+        }
+      },
+      "CarePlanObject": {
+        "type": "object",
+        "additionalProperties": true,
+        "description": "Care-plan resource (see the module documentation for fields)."
+      },
+      "CarePlanItems": {
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": true,
+              "description": "item"
+            }
+          }
+        }
+      },
+      "CarePlanPage": {
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": true,
+              "description": "item"
+            }
+          },
+          "nextCursor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "CarePlanDefinition": {
+        "type": "object",
+        "required": [
+          "cadence"
+        ],
+        "properties": {
+          "cadence": {
+            "type": "object",
+            "required": [
+              "kind"
+            ],
+            "properties": {
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "weekly",
+                  "every_n_days",
+                  "monthly_day"
+                ]
+              },
+              "value": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "description": "weeks or days"
+              }
+            }
+          },
+          "durationMonths": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "monthlyReview": {
+            "type": "boolean"
+          },
+          "refillEveryDays": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "allowPatientChat": {
+            "type": "boolean"
+          },
+          "education": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "titleEn",
+                "titleFr"
+              ],
+              "properties": {
+                "titleEn": {
+                  "type": "string"
+                },
+                "titleFr": {
+                  "type": "string"
+                },
+                "bodyEn": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "bodyFr": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      },
+      "CarePlanCheck": {
+        "type": "object",
+        "required": [
+          "code",
+          "labelEn",
+          "labelFr",
+          "kind",
+          "source"
+        ],
+        "description": "Targets optional, never seeded; shown only once the version is verified (verification required).",
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "labelEn": {
+            "type": "string"
+          },
+          "labelFr": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "numeric",
+              "coded",
+              "boolean",
+              "free_text"
+            ]
+          },
+          "unit": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "vitals",
+              "lab",
+              "manual"
+            ]
+          },
+          "targetLow": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "targetHigh": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "targetNote": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "CarePlanTemplateRequest": {
+        "type": "object",
+        "required": [
+          "code",
+          "nameEn",
+          "nameFr",
+          "conditionTag",
+          "visibility",
+          "definition"
+        ],
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "nameEn": {
+            "type": "string"
+          },
+          "nameFr": {
+            "type": "string"
+          },
+          "conditionTag": {
+            "type": "string",
+            "enum": [
+              "diabetes",
+              "hypertension",
+              "hiv",
+              "antenatal",
+              "asthma",
+              "ckd",
+              "tb",
+              "other"
+            ]
+          },
+          "visibility": {
+            "type": "string",
+            "enum": [
+              "staff_only",
+              "patient_subscribable"
+            ]
+          },
+          "definition": {
+            "$ref": "#/components/schemas/CarePlanDefinition"
+          },
+          "checks": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CarePlanCheck"
+            }
+          }
+        }
+      },
+      "CarePlanVersionRequest": {
+        "type": "object",
+        "required": [
+          "definition"
+        ],
+        "properties": {
+          "definition": {
+            "$ref": "#/components/schemas/CarePlanDefinition"
+          },
+          "checks": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CarePlanCheck"
+            }
+          }
+        }
+      },
+      "CarePlanNote": {
+        "type": "object",
+        "properties": {
+          "note": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 1000
+          }
+        }
+      },
+      "CarePlanAction": {
+        "type": "object",
+        "required": [
+          "action"
+        ],
+        "properties": {
+          "action": {
+            "type": "string"
+          },
+          "reason": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 500
+          }
+        }
+      },
+      "CarePlanOfferingRequest": {
+        "type": "object",
+        "required": [
+          "facilityId"
+        ],
+        "properties": {
+          "facilityId": {
+            "type": "string"
+          },
+          "priceXaf": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64",
+            "description": "null = not charged"
+          },
+          "billingPeriod": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "monthly",
+              "quarterly",
+              "programme",
+              null
+            ]
+          },
+          "visitTypeCode": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "slotMinutes": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "missedGraceDays": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "UNSET until the facility sets it"
+          },
+          "escalationSteps": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "type": "object",
+              "required": [
+                "afterDays",
+                "action"
+              ],
+              "properties": {
+                "afterDays": {
+                  "type": "integer"
+                },
+                "action": {
+                  "type": "string",
+                  "enum": [
+                    "notify_clinician",
+                    "create_follow_up",
+                    "notify_supervisor"
+                  ]
+                }
+              }
+            }
+          },
+          "capacity": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          }
+        }
+      },
+      "CarePlanSettingRequest": {
+        "type": "object",
+        "properties": {
+          "value": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 1000,
+            "description": "null clears the setting (UNSET)"
+          }
+        }
+      },
+      "CarePlanDayRule": {
+        "type": "object",
+        "required": [
+          "time",
+          "timeZone"
+        ],
+        "properties": {
+          "weekday": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "MONDAY",
+              "TUESDAY",
+              "WEDNESDAY",
+              "THURSDAY",
+              "FRIDAY",
+              "SATURDAY",
+              "SUNDAY",
+              null
+            ]
+          },
+          "monthDay": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "time": {
+            "type": "string",
+            "description": "HH:mm"
+          },
+          "timeZone": {
+            "type": "string",
+            "description": "IANA zone"
+          }
+        }
+      },
+      "CarePlanEnrolRequest": {
+        "type": "object",
+        "required": [
+          "patientId",
+          "templateId",
+          "facilityId",
+          "dayRule"
+        ],
+        "properties": {
+          "patientId": {
+            "type": "string"
+          },
+          "templateId": {
+            "type": "string"
+          },
+          "facilityId": {
+            "type": "string"
+          },
+          "primaryClinicianId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "careTeam": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "dayRule": {
+            "$ref": "#/components/schemas/CarePlanDayRule"
+          },
+          "startDate": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date"
+          },
+          "registryKind": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "ncd",
+              "hiv",
+              "pregnancy",
+              "tb",
+              null
+            ]
+          },
+          "registryRef": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Reference to an existing register record (not copied)"
+          }
+        }
+      },
+      "CarePlanAcceptRequest": {
+        "type": "object",
+        "required": [
+          "dayRule"
+        ],
+        "properties": {
+          "primaryClinicianId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "careTeam": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "dayRule": {
+            "$ref": "#/components/schemas/CarePlanDayRule"
+          },
+          "startDate": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date"
+          }
+        }
+      },
+      "CarePlanDayRequest": {
+        "type": "object",
+        "required": [
+          "dayRule"
+        ],
+        "properties": {
+          "dayRule": {
+            "$ref": "#/components/schemas/CarePlanDayRule"
+          },
+          "from": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date"
+          }
+        }
+      },
+      "CarePlanChecksRequest": {
+        "type": "object",
+        "required": [
+          "values"
+        ],
+        "properties": {
+          "visitId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "values": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "code"
+              ],
+              "properties": {
+                "code": {
+                  "type": "string"
+                },
+                "valueNum": {
+                  "type": [
+                    "number",
+                    "null"
+                  ]
+                },
+                "valueText": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "source": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "enum": [
+                    "manual",
+                    "vitals",
+                    "lab",
+                    null
+                  ]
+                },
+                "sourceRef": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      },
+      "CarePlanReviewRequest": {
+        "type": "object",
+        "properties": {
+          "period": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "yyyy-mm, default this month"
+          }
+        }
+      },
+      "CarePlanSignRequest": {
+        "type": "object",
+        "required": [
+          "summary"
+        ],
+        "properties": {
+          "summary": {
+            "type": "string"
+          },
+          "decisions": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "followUpDue": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date"
+          },
+          "followUpReason": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "CarePlanRefillRequest": {
+        "type": "object",
+        "properties": {
+          "dispenseRef": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "CarePlanMessageRequest": {
+        "type": "object",
+        "required": [
+          "body"
+        ],
+        "properties": {
+          "body": {
+            "type": "string",
+            "maxLength": 4000
+          }
+        }
+      },
+      "CarePlanSubscribeRequest": {
+        "type": "object",
+        "required": [
+          "offeringId"
+        ],
+        "properties": {
+          "offeringId": {
+            "type": "string"
+          }
+        }
+      },
+      "CarePlanPayRequest": {
+        "type": "object",
+        "required": [
+          "provider",
+          "payerPhone"
+        ],
+        "properties": {
+          "provider": {
+            "type": "string"
+          },
+          "payerPhone": {
+            "type": "string",
+            "description": "Must be the patient's registered phone"
+          }
+        }
+      },
+      "CarePlanPatientMessageRequest": {
+        "type": "object",
+        "required": [
+          "body"
+        ],
+        "properties": {
+          "body": {
+            "type": "string",
+            "maxLength": 4000
+          },
+          "share": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "required": [
+              "kind",
+              "id"
+            ],
+            "properties": {
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "lab_result",
+                  "imaging_result"
+                ]
+              },
+              "id": {
+                "type": "string"
+              }
+            },
+            "description": "One of the patient's own RELEASED results; logged in the disclosure log"
           }
         }
       },

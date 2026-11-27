@@ -27587,6 +27587,846 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/care-plans/templates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * listCarePlanTemplates
+         * @description Flag api.care_plans (default OFF => 404). Role checked before any header, query or body. admin|clinician|triage_nurse. Template library.
+         */
+        get: operations["listCarePlanTemplates"];
+        put?: never;
+        /**
+         * createCarePlanTemplate
+         * @description Flag api.care_plans (default OFF => 404). Role checked before any header, query or body. admin. Creates the template with version 1 (unverified).
+         */
+        post: operations["createCarePlanTemplate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/care-plans/templates/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * getCarePlanTemplate
+         * @description Flag api.care_plans (default OFF => 404). Role checked before any header, query or body. admin|clinician|triage_nurse. Template with all versions.
+         */
+        get: operations["getCarePlanTemplate"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/care-plans/templates/{id}/versions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * addCarePlanTemplateVersion
+         * @description Flag api.care_plans (default OFF => 404). Role checked before any header, query or body. admin. New immutable version (unverified). If-Match = template version.
+         */
+        post: operations["addCarePlanTemplateVersion"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/care-plans/templates/{id}/versions/{versionNo}/verification": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * verifyCarePlanTemplateVersion
+         * @description Flag api.care_plans (default OFF => 404). Role checked before any header, query or body. clinician (who also holds admin rights, D3). Clinical verification of the version's checks and targets (idempotent).
+         */
+        post: operations["verifyCarePlanTemplateVersion"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/care-plans/templates/{id}/transitions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * transitionCarePlanTemplate
+         * @description Flag api.care_plans (default OFF => 404). Role checked before any header, query or body. admin. action publish (current version must be verified, else 409 VERIFICATION_REQUIRED) or retire.
+         */
+        post: operations["transitionCarePlanTemplate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/care-plans/templates/{id}/offerings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * listCarePlanOfferings
+         * @description Flag api.care_plans (default OFF => 404). Role checked before any header, query or body. admin|clinician|triage_nurse. Facility offerings of the template (bounded).
+         */
+        get: operations["listCarePlanOfferings"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/care-plans/templates/{id}/offering": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * putCarePlanOffering
+         * @description Flag api.care_plans (default OFF => 404). Role checked before any header, query or body. admin. Upsert the facility's offering. If-Match 0 creates. Price null = not charged.
+         */
+        put: operations["putCarePlanOffering"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/care-plans/offerings/{id}/transitions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * transitionCarePlanOffering
+         * @description Flag api.care_plans (default OFF => 404). Role checked before any header, query or body. admin. activate (needs published template, visit type, grace days, escalation steps and the facility horizon; 409 NOT_CONFIGURED) or deactivate.
+         */
+        post: operations["transitionCarePlanOffering"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/care-plans/settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * listCarePlanSettings
+         * @description Flag api.care_plans (default OFF => 404). Role checked before any header, query or body. admin. Facility settings, UNSET until set (bounded).
+         */
+        get: operations["listCarePlanSettings"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/care-plans/settings/{key}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * putCarePlanSetting
+         * @description Flag api.care_plans (default OFF => 404). Role checked before any header, query or body. admin. generation_horizon_weeks, chat_banner_en/fr, emergency_number, reply_time_en/fr, renewal_reminder_days. If-Match 0 when never set.
+         */
+        put: operations["putCarePlanSetting"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/care-plans/enrolments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * listCarePlanEnrolments
+         * @description Flag api.care_plans (default OFF => 404). Role checked before any header, query or body. admin|clinician|triage_nurse. Caseload (the caller's care-team enrolments; admin may pass mine=false).
+         */
+        get: operations["listCarePlanEnrolments"];
+        put?: never;
+        /**
+         * enrolCarePlanPatient
+         * @description Flag api.care_plans (default OFF => 404). Role checked before any header, query or body. admin|clinician. Clinician enrolment: active at once; visits booked through outpatient scheduling.
+         */
+        post: operations["enrolCarePlanPatient"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/care-plans/enrolments/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * getCarePlanEnrolment
+         * @description Flag api.care_plans (default OFF => 404). Role checked before any header, query or body. admin|clinician|triage_nurse. Care team or admin.
+         */
+        get: operations["getCarePlanEnrolment"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/care-plans/enrolments/{id}/acceptance": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * acceptCarePlanSubscription
+         * @description Flag api.care_plans (default OFF => 404). Role checked before any header, query or body. clinician. Accepts a patient self-subscription (D5) and sets the day; active once paid or not charged.
+         */
+        post: operations["acceptCarePlanSubscription"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/care-plans/enrolments/{id}/transitions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * transitionCarePlanEnrolment
+         * @description Flag api.care_plans (default OFF => 404). Role checked before any header, query or body. admin|clinician. pause|resume|withdraw|discharge|complete|decline.
+         */
+        post: operations["transitionCarePlanEnrolment"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/care-plans/enrolments/{id}/day": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * changeCarePlanDay
+         * @description Flag api.care_plans (default OFF => 404). Role checked before any header, query or body. admin|clinician|triage_nurse (care team). Changes their day; future visits are cancelled and re-booked.
+         */
+        put: operations["changeCarePlanDay"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/care-plans/enrolments/{id}/visits": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * listCarePlanVisits
+         * @description Flag api.care_plans (default OFF => 404). Role checked before any header, query or body. admin|clinician|triage_nurse. All visits of the enrolment (bounded).
+         */
+        get: operations["listCarePlanVisits"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/care-plans/enrolments/{id}/visits/{visitId}/transitions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * transitionCarePlanVisit
+         * @description Flag api.care_plans (default OFF => 404). Role checked before any header, query or body. clinician|triage_nurse (care team). attended|missed|excused.
+         */
+        post: operations["transitionCarePlanVisit"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/care-plans/enrolments/{id}/checks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * recordCarePlanChecks
+         * @description Flag api.care_plans (default OFF => 404). Role checked before any header, query or body. clinician|triage_nurse (care team). Values of the configured checks only.
+         */
+        post: operations["recordCarePlanChecks"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/care-plans/enrolments/{id}/progress": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * getCarePlanProgress
+         * @description Flag api.care_plans (default OFF => 404). Role checked before any header, query or body. admin|clinician|triage_nurse. Trends, attendance and refill adherence; targets only when verified.
+         */
+        get: operations["getCarePlanProgress"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/care-plans/enrolments/{id}/reviews": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * listCarePlanReviews
+         * @description Flag api.care_plans (default OFF => 404). Role checked before any header, query or body. admin|clinician|triage_nurse. Monthly reviews (bounded).
+         */
+        get: operations["listCarePlanReviews"];
+        put?: never;
+        /**
+         * openCarePlanReview
+         * @description Flag api.care_plans (default OFF => 404). Role checked before any header, query or body. clinician (care team). Opens (or returns) the period's review.
+         */
+        post: operations["openCarePlanReview"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/care-plans/reviews/{reviewId}/sign": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * signCarePlanReview
+         * @description Flag api.care_plans (default OFF => 404). Role checked before any header, query or body. clinician (care team). Signs; optional outpatient follow-up (origin care_plan).
+         */
+        post: operations["signCarePlanReview"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/care-plans/reviews/due": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * listCarePlanReviewsDue
+         * @description Flag api.care_plans (default OFF => 404). Role checked before any header, query or body. admin|clinician|triage_nurse. Due reviews of the caller's caseload (bounded).
+         */
+        get: operations["listCarePlanReviewsDue"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/care-plans/caseload/due": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * listCarePlanVisitsDue
+         * @description Flag api.care_plans (default OFF => 404). Role checked before any header, query or body. admin|clinician|triage_nurse. Visits in [from, to) (default today UTC, at most 31 days, bounded).
+         */
+        get: operations["listCarePlanVisitsDue"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/care-plans/caseload/overdue": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * listCarePlanVisitsOverdue
+         * @description Flag api.care_plans (default OFF => 404). Role checked before any header, query or body. admin|clinician|triage_nurse. Missed visits of the caseload (bounded).
+         */
+        get: operations["listCarePlanVisitsOverdue"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/care-plans/caseload/summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * getCarePlanCaseloadSummary
+         * @description Flag api.care_plans (default OFF => 404). Role checked before any header, query or body. admin|clinician|triage_nurse. Counts for the home tiles.
+         */
+        get: operations["getCarePlanCaseloadSummary"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/care-plans/enrolments/{id}/refills": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * listCarePlanRefills
+         * @description Flag api.care_plans (default OFF => 404). Role checked before any header, query or body. admin|clinician|triage_nurse|pharmacist (pharmacist read-only, D9). Refill events (bounded).
+         */
+        get: operations["listCarePlanRefills"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/care-plans/enrolments/{id}/refills/{refillId}/collection": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * collectCarePlanRefill
+         * @description Flag api.care_plans (default OFF => 404). Role checked before any header, query or body. clinician|triage_nurse|pharmacist. Marks a refill collected.
+         */
+        post: operations["collectCarePlanRefill"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/care-plans/enrolments/{id}/chat": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * openCarePlanChat
+         * @description Flag api.care_plans (default OFF => 404). Role checked before any header, query or body. clinician (care team). Care-team clinician opens the Health Chat (active enrolment).
+         */
+        post: operations["openCarePlanChat"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/care-plans/enrolments/{id}/chat/messages": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * getCarePlanChat
+         * @description Flag api.care_plans (default OFF => 404). Role checked before any header, query or body. clinician|triage_nurse (care team). Thread, banner, emergency number, reply time and the disclosure log of patient shares.
+         */
+        get: operations["getCarePlanChat"];
+        put?: never;
+        /**
+         * postCarePlanChat
+         * @description Flag api.care_plans (default OFF => 404). Role checked before any header, query or body. clinician|triage_nurse (care team). Care-team message to the patient.
+         */
+        post: operations["postCarePlanChat"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/care-plans/subscriptions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * listCarePlanSubscriptions
+         * @description Flag api.care_plans (default OFF => 404). Role checked before any header, query or body. admin|cashier (billing only). Billing view of subscriptions (no clinical content).
+         */
+        get: operations["listCarePlanSubscriptions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/care-plans/portal/patients/{patientId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * listMyCarePlans
+         * @description Role patient, own linked patient only (another id answers 404). Flags api.care_plans and api.patient_engagement. My plans: next visit (your day), tasks, subscription (bounded).
+         */
+        get: operations["listMyCarePlans"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/care-plans/portal/patients/{patientId}/catalogue": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * listCarePlanCatalogue
+         * @description Role patient, own linked patient only (another id answers 404). Flags api.care_plans and api.patient_engagement. Subscribable plans at the patient's facility (bounded).
+         */
+        get: operations["listCarePlanCatalogue"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/care-plans/portal/patients/{patientId}/subscriptions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * subscribeCarePlan
+         * @description Role patient, own linked patient only (another id answers 404). Flags api.care_plans and api.patient_engagement. Self-subscription: pending until a clinician accepts (D5).
+         */
+        post: operations["subscribeCarePlan"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/care-plans/portal/patients/{patientId}/subscriptions/{subscriptionId}/payments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * payCarePlanSubscription
+         * @description Role patient, own linked patient only (another id answers 404). Flags api.care_plans and api.patient_engagement. Mobile money for the subscription invoice (own invoice, registered phone, pending until the provider confirms). Also needs api.provider_adapters.
+         */
+        post: operations["payCarePlanSubscription"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/care-plans/portal/patients/{patientId}/subscriptions/{subscriptionId}/renewal": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * renewCarePlanSubscription
+         * @description Role patient, own linked patient only (another id answers 404). Flags api.care_plans and api.patient_engagement. Manual renewal (D6): issues the next period's invoice.
+         */
+        post: operations["renewCarePlanSubscription"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/care-plans/portal/patients/{patientId}/enrolments/{enrolmentId}/unsubscribe": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * unsubscribeCarePlan
+         * @description Role patient, own linked patient only (another id answers 404). Flags api.care_plans and api.patient_engagement. Withdraws the enrolment and cancels the subscription.
+         */
+        post: operations["unsubscribeCarePlan"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/care-plans/portal/patients/{patientId}/enrolments/{enrolmentId}/progress": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * getMyCarePlanProgress
+         * @description Role patient, own linked patient only (another id answers 404). Flags api.care_plans and api.patient_engagement. My progress.
+         */
+        get: operations["getMyCarePlanProgress"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/care-plans/portal/patients/{patientId}/enrolments/{enrolmentId}/education": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * getMyCarePlanEducation
+         * @description Role patient, own linked patient only (another id answers 404). Flags api.care_plans and api.patient_engagement. Education items (bounded).
+         */
+        get: operations["getMyCarePlanEducation"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/care-plans/portal/patients/{patientId}/enrolments/{enrolmentId}/visits": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * listMyCarePlanVisits
+         * @description Role patient, own linked patient only (another id answers 404). Flags api.care_plans and api.patient_engagement. My visits (bounded).
+         */
+        get: operations["listMyCarePlanVisits"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/care-plans/portal/patients/{patientId}/enrolments/{enrolmentId}/chat": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * getMyCarePlanChat
+         * @description Role patient, own linked patient only (another id answers 404). Flags api.care_plans and api.patient_engagement. Health Chat with my care team, non-emergency banner, emergency number and reply time.
+         */
+        get: operations["getMyCarePlanChat"];
+        put?: never;
+        /**
+         * openMyCarePlanChat
+         * @description Role patient, own linked patient only (another id answers 404). Flags api.care_plans and api.patient_engagement. Opens the chat when the plan allows patient-initiated chat (D7).
+         */
+        post: operations["openMyCarePlanChat"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/care-plans/portal/patients/{patientId}/enrolments/{enrolmentId}/chat/messages": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * postMyCarePlanChat
+         * @description Role patient, own linked patient only (another id answers 404). Flags api.care_plans and api.patient_engagement. Message to my care team, optionally sharing one of my released results (logged).
+         */
+        post: operations["postMyCarePlanChat"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/sync/push": {
         parameters: {
             query?: never;
@@ -28469,7 +29309,7 @@ export interface components {
             /** @description null for bulk campaigns */
             encounterId?: string | null;
             /** @enum {string} */
-            origin: "encounter" | "bulk";
+            origin: "encounter" | "bulk" | "care_plan";
             /** Format: date */
             dueDate: string;
             reason: string;
@@ -44995,6 +45835,179 @@ export interface components {
         EmergencyCodeBroadcastList: {
             items: components["schemas"]["EmergencyCodeBroadcast"][];
         };
+        /** @description Care-plan resource (see the module documentation for fields). */
+        CarePlanObject: {
+            [key: string]: unknown;
+        };
+        CarePlanItems: {
+            items: {
+                [key: string]: unknown;
+            }[];
+        };
+        CarePlanPage: {
+            items: {
+                [key: string]: unknown;
+            }[];
+            nextCursor?: string | null;
+        };
+        CarePlanDefinition: {
+            cadence: {
+                /** @enum {string} */
+                kind: "weekly" | "every_n_days" | "monthly_day";
+                /** @description weeks or days */
+                value?: number | null;
+            };
+            durationMonths?: number | null;
+            monthlyReview?: boolean;
+            refillEveryDays?: number | null;
+            allowPatientChat?: boolean;
+            education?: {
+                titleEn: string;
+                titleFr: string;
+                bodyEn?: string | null;
+                bodyFr?: string | null;
+            }[];
+        };
+        /** @description Targets optional, never seeded; shown only once the version is verified (verification required). */
+        CarePlanCheck: {
+            code: string;
+            labelEn: string;
+            labelFr: string;
+            /** @enum {string} */
+            kind: "numeric" | "coded" | "boolean" | "free_text";
+            unit?: string | null;
+            /** @enum {string} */
+            source: "vitals" | "lab" | "manual";
+            targetLow?: number | null;
+            targetHigh?: number | null;
+            targetNote?: string | null;
+        };
+        CarePlanTemplateRequest: {
+            code: string;
+            nameEn: string;
+            nameFr: string;
+            /** @enum {string} */
+            conditionTag: "diabetes" | "hypertension" | "hiv" | "antenatal" | "asthma" | "ckd" | "tb" | "other";
+            /** @enum {string} */
+            visibility: "staff_only" | "patient_subscribable";
+            definition: components["schemas"]["CarePlanDefinition"];
+            checks?: components["schemas"]["CarePlanCheck"][];
+        };
+        CarePlanVersionRequest: {
+            definition: components["schemas"]["CarePlanDefinition"];
+            checks?: components["schemas"]["CarePlanCheck"][];
+        };
+        CarePlanNote: {
+            note?: string | null;
+        };
+        CarePlanAction: {
+            action: string;
+            reason?: string | null;
+        };
+        CarePlanOfferingRequest: {
+            facilityId: string;
+            /**
+             * Format: int64
+             * @description null = not charged
+             */
+            priceXaf?: number | null;
+            /** @enum {string|null} */
+            billingPeriod?: "monthly" | "quarterly" | "programme" | null;
+            visitTypeCode?: string | null;
+            slotMinutes?: number | null;
+            /** @description UNSET until the facility sets it */
+            missedGraceDays?: number | null;
+            escalationSteps?: {
+                afterDays: number;
+                /** @enum {string} */
+                action: "notify_clinician" | "create_follow_up" | "notify_supervisor";
+            }[] | null;
+            capacity?: number | null;
+        };
+        CarePlanSettingRequest: {
+            /** @description null clears the setting (UNSET) */
+            value?: string | null;
+        };
+        CarePlanDayRule: {
+            /** @enum {string|null} */
+            weekday?: "MONDAY" | "TUESDAY" | "WEDNESDAY" | "THURSDAY" | "FRIDAY" | "SATURDAY" | "SUNDAY" | null;
+            monthDay?: number | null;
+            /** @description HH:mm */
+            time: string;
+            /** @description IANA zone */
+            timeZone: string;
+        };
+        CarePlanEnrolRequest: {
+            patientId: string;
+            templateId: string;
+            facilityId: string;
+            primaryClinicianId?: string | null;
+            careTeam?: string[];
+            dayRule: components["schemas"]["CarePlanDayRule"];
+            /** Format: date */
+            startDate?: string | null;
+            /** @enum {string|null} */
+            registryKind?: "ncd" | "hiv" | "pregnancy" | "tb" | null;
+            /** @description Reference to an existing register record (not copied) */
+            registryRef?: string | null;
+        };
+        CarePlanAcceptRequest: {
+            primaryClinicianId?: string | null;
+            careTeam?: string[];
+            dayRule: components["schemas"]["CarePlanDayRule"];
+            /** Format: date */
+            startDate?: string | null;
+        };
+        CarePlanDayRequest: {
+            dayRule: components["schemas"]["CarePlanDayRule"];
+            /** Format: date */
+            from?: string | null;
+        };
+        CarePlanChecksRequest: {
+            visitId?: string | null;
+            values: {
+                code: string;
+                valueNum?: number | null;
+                valueText?: string | null;
+                /** @enum {string|null} */
+                source?: "manual" | "vitals" | "lab" | null;
+                sourceRef?: string | null;
+            }[];
+        };
+        CarePlanReviewRequest: {
+            /** @description yyyy-mm, default this month */
+            period?: string | null;
+        };
+        CarePlanSignRequest: {
+            summary: string;
+            decisions?: string | null;
+            /** Format: date */
+            followUpDue?: string | null;
+            followUpReason?: string | null;
+        };
+        CarePlanRefillRequest: {
+            dispenseRef?: string | null;
+        };
+        CarePlanMessageRequest: {
+            body: string;
+        };
+        CarePlanSubscribeRequest: {
+            offeringId: string;
+        };
+        CarePlanPayRequest: {
+            provider: string;
+            /** @description Must be the patient's registered phone */
+            payerPhone: string;
+        };
+        CarePlanPatientMessageRequest: {
+            body: string;
+            /** @description One of the patient's own RELEASED results; logged in the disclosure log */
+            share?: {
+                /** @enum {string} */
+                kind: "lab_result" | "imaging_result";
+                id: string;
+            } | null;
+        };
         SyncChange: {
             opId: string;
             entity: string;
@@ -46672,7 +47685,10 @@ export interface operations {
     updateFollowUpStatus: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description Follow-up version; 409 when it moved. Required for a care-plan follow-up (origin care_plan), optional for the older origins. */
+                "If-Match"?: string;
+            };
             path: {
                 id: string;
             };
@@ -46694,6 +47710,7 @@ export interface operations {
                 };
             };
             400: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
             default: components["responses"]["Problem"];
         };
     };
@@ -96390,6 +97407,1404 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["EmergencyCodeBroadcast"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    listCarePlanTemplates: {
+        parameters: {
+            query?: {
+                status?: "draft" | "published" | "retired";
+                cursor?: components["parameters"]["Cursor"];
+                limit?: components["parameters"]["Limit"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Page */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CarePlanPage"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    createCarePlanTemplate: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CarePlanTemplateRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CarePlanObject"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getCarePlanTemplate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CarePlanObject"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    addCarePlanTemplateVersion: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Current version (409 when it moved) */
+                "If-Match": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CarePlanVersionRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CarePlanObject"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    verifyCarePlanTemplateVersion: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                versionNo: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CarePlanNote"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CarePlanObject"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    transitionCarePlanTemplate: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Current version (409 when it moved) */
+                "If-Match": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CarePlanAction"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CarePlanObject"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    listCarePlanOfferings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Items */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CarePlanItems"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    putCarePlanOffering: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Current version (409 when it moved) */
+                "If-Match": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CarePlanOfferingRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CarePlanObject"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    transitionCarePlanOffering: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Current version (409 when it moved) */
+                "If-Match": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CarePlanAction"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CarePlanObject"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    listCarePlanSettings: {
+        parameters: {
+            query?: {
+                facilityId?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Items */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CarePlanItems"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    putCarePlanSetting: {
+        parameters: {
+            query?: {
+                facilityId?: string;
+            };
+            header: {
+                /** @description Current version (409 when it moved) */
+                "If-Match": string;
+            };
+            path: {
+                key: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CarePlanSettingRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CarePlanObject"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    listCarePlanEnrolments: {
+        parameters: {
+            query?: {
+                status?: string;
+                mine?: boolean;
+                patientId?: string;
+                cursor?: components["parameters"]["Cursor"];
+                limit?: components["parameters"]["Limit"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Page */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CarePlanPage"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    enrolCarePlanPatient: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CarePlanEnrolRequest"];
+            };
+        };
+        responses: {
+            /** @description Enrolled */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CarePlanObject"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getCarePlanEnrolment: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CarePlanObject"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    acceptCarePlanSubscription: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Current version (409 when it moved) */
+                "If-Match": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CarePlanAcceptRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CarePlanObject"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    transitionCarePlanEnrolment: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Current version (409 when it moved) */
+                "If-Match": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CarePlanAction"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CarePlanObject"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    changeCarePlanDay: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Current version (409 when it moved) */
+                "If-Match": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CarePlanDayRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CarePlanObject"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    listCarePlanVisits: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Items */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CarePlanItems"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    transitionCarePlanVisit: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Current version (409 when it moved) */
+                "If-Match": string;
+            };
+            path: {
+                id: string;
+                visitId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CarePlanAction"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CarePlanObject"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    recordCarePlanChecks: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CarePlanChecksRequest"];
+            };
+        };
+        responses: {
+            /** @description Recorded */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CarePlanItems"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getCarePlanProgress: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CarePlanObject"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    listCarePlanReviews: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Items */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CarePlanItems"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    openCarePlanReview: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CarePlanReviewRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CarePlanObject"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    signCarePlanReview: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Current version (409 when it moved) */
+                "If-Match": string;
+            };
+            path: {
+                reviewId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CarePlanSignRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CarePlanObject"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    listCarePlanReviewsDue: {
+        parameters: {
+            query?: {
+                all?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Items */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CarePlanItems"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    listCarePlanVisitsDue: {
+        parameters: {
+            query?: {
+                from?: string;
+                to?: string;
+                all?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Items */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CarePlanItems"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    listCarePlanVisitsOverdue: {
+        parameters: {
+            query?: {
+                all?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Items */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CarePlanItems"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getCarePlanCaseloadSummary: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CarePlanObject"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    listCarePlanRefills: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Items */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CarePlanItems"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    collectCarePlanRefill: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Current version (409 when it moved) */
+                "If-Match": string;
+            };
+            path: {
+                id: string;
+                refillId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CarePlanRefillRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CarePlanObject"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    openCarePlanChat: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CarePlanObject"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getCarePlanChat: {
+        parameters: {
+            query?: {
+                cursor?: components["parameters"]["Cursor"];
+                limit?: components["parameters"]["Limit"];
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CarePlanObject"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    postCarePlanChat: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CarePlanMessageRequest"];
+            };
+        };
+        responses: {
+            /** @description Sent */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CarePlanObject"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    listCarePlanSubscriptions: {
+        parameters: {
+            query?: {
+                status?: string;
+                cursor?: components["parameters"]["Cursor"];
+                limit?: components["parameters"]["Limit"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Page */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CarePlanPage"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    listMyCarePlans: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                patientId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Items */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CarePlanItems"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    listCarePlanCatalogue: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                patientId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Items */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CarePlanItems"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    subscribeCarePlan: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
+            };
+            path: {
+                patientId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CarePlanSubscribeRequest"];
+            };
+        };
+        responses: {
+            /** @description Subscribed */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CarePlanObject"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    payCarePlanSubscription: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
+            };
+            path: {
+                patientId: string;
+                subscriptionId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CarePlanPayRequest"];
+            };
+        };
+        responses: {
+            /** @description Pending */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CarePlanObject"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    renewCarePlanSubscription: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
+            };
+            path: {
+                patientId: string;
+                subscriptionId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CarePlanObject"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    unsubscribeCarePlan: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Current version (409 when it moved) */
+                "If-Match": string;
+            };
+            path: {
+                patientId: string;
+                enrolmentId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CarePlanObject"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getMyCarePlanProgress: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                patientId: string;
+                enrolmentId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CarePlanObject"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getMyCarePlanEducation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                patientId: string;
+                enrolmentId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Items */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CarePlanItems"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    listMyCarePlanVisits: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                patientId: string;
+                enrolmentId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Items */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CarePlanItems"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getMyCarePlanChat: {
+        parameters: {
+            query?: {
+                cursor?: components["parameters"]["Cursor"];
+                limit?: components["parameters"]["Limit"];
+            };
+            header?: never;
+            path: {
+                patientId: string;
+                enrolmentId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CarePlanObject"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    openMyCarePlanChat: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                patientId: string;
+                enrolmentId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CarePlanObject"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    postMyCarePlanChat: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
+            };
+            path: {
+                patientId: string;
+                enrolmentId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CarePlanPatientMessageRequest"];
+            };
+        };
+        responses: {
+            /** @description Sent */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CarePlanObject"];
                 };
             };
             400: components["responses"]["Problem"];
