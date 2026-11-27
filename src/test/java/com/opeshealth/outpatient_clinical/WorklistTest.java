@@ -106,7 +106,9 @@ class WorklistTest {
         // quotable lab results: the stand-in source reads the real lab_order row (clinician / triage_nurse may quote)
         QuotedItemSource lab = QuotedItemSource.of("lab_result", "Lab result", "api.diagnostics", (ctx, id) -> {
             if (ctx.roles().stream().noneMatch(Set.of("clinician", "triage_nurse")::contains)) throw new IllegalStateException("role");
-            return new QuotedItemSource.Item(id, String.valueOf(owner.queryForObject("select version from diagnostics.lab_order where tenant_id = ? and id = ?", Long.class, T, id)), PAT, F, "Synthetic FBC", Map.of());
+            Map<String, Object> row = owner.queryForMap("select version, patient_id, facility_id from diagnostics.lab_order where tenant_id = ? and id = ?", T, id);
+            if (!ctx.canAccessFacility((String) row.get("facility_id"))) throw new IllegalStateException("facility");   // as the real source (LabService.get)
+            return new QuotedItemSource.Item(id, String.valueOf(row.get("version")), (String) row.get("patient_id"), (String) row.get("facility_id"), "Synthetic FBC", Map.of());
         }, null);
         MessagingPorts.StaffLookup staff = new MessagingPorts.StaffLookup() {
             public List<MessagingPorts.StaffEntry> search(TenantContext c, String q, String d, String t, int l) { return List.of(); }
@@ -227,11 +229,13 @@ class WorklistTest {
     }
 
     /** A completed lab result ordered by {@code orderedBy}. */
-    private static String labOrder(String orderedBy) {
+    private static String labOrder(String orderedBy) { return labOrder(F, PAT, orderedBy); }
+
+    private static String labOrder(String facility, String patient, String orderedBy) {
         String id = "wl-lo-" + UUID.randomUUID().toString().substring(0, 8);
         owner.update("INSERT INTO diagnostics.lab_order (tenant_id,id,facility_id,accession_number,patient_id,patient_name,clinic_number,test_category,test_name,specimen_type,specimen_status,urgency,"
                 + "requested_by,requested_by_actor,requested_at,completed_at,status,verified_by_actor,has_critical) VALUES (?,?,?,?,?,'n','c','hematology','FBC','blood','completed','routine','d',?,now(),now(),'completed','v',false)",
-                T, id, F, "A-" + id, PAT, orderedBy);
+                T, id, facility, "A-" + id, patient, orderedBy);
         return id;
     }
 
@@ -371,6 +375,139 @@ class WorklistTest {
         // a new acknowledgement of the same source after DONE opens a fresh item (history kept)
         var after = worklist.mine(doc, new WorklistRepository.Filter(Set.of(Status.DONE), null, null, null, null, null), null, 50);
         assertThat(after.items()).extracting(WorklistItem::id).contains(itemId);
+    }
+
+    private static final WorklistRepository.Filter ANY = new WorklistRepository.Filter(Set.of(), null, null, null, null, null);
+
+    private static long rows(String assignee, String where, Object arg) {
+        return owner.queryForObject("select count(*) from outpatient_clinical.clinician_inbox_task where tenant_id = ? and assigned_clinician = ? and " + where, Long.class, T, assignee, arg);
+    }
+
+    /**
+     * Review P1 (security): a sender with access to facilities f1 and f2 quotes an f2 lab result in a NON-patient conversation at f1. A reader restricted to f1
+     * who acknowledges must get neither the f2 patient id nor the lab-order id (no item, no result ack); a reader who can access f2 gets the item, stamped f2.
+     */
+    @Test
+    void aQuotedResultOfAnotherFacilityIsNeverAttachedForAReaderWithoutAccessToThatFacility() {
+        setting(true);
+        String f2 = "f2", patB = "wl-pat-b";
+        var sender = new TenantContext(T, Set.of(F, f2), "rn-2", Set.of("triage_nurse"), false);
+        var restricted = ctx("dr-30", "clinician");                                                       // f1 only
+        var wide = new TenantContext(T, Set.of(F, f2), "dr-31", Set.of("clinician"), false);
+        String lo = labOrder(f2, patB, "dr-30");   // even the ORDERING clinician gets nothing once restricted away from the result's facility
+        var conv = chat.create(sender, new ConversationInput("group", "Synthetic cross-site", F, null, null, null, List.of(new MemberInput("dr-30", "dr-30"), new MemberInput("dr-31", "dr-31"))), key());
+        String msg = chat.send(sender, conv.conversation().id(), new SendInput("Synthetic: please review", "urgent", null, null, List.of(new RefInput("lab_result", lo)), "result_review", null), key()).message().id();
+
+        assertThat(practitioner.labResultContext(restricted, lo)).isEmpty();
+        AckResult r = chat.acknowledgeWithWorklist(restricted, msg);
+        assertThat(r.worklistItemIds()).isEmpty();
+        assertThat(rows("dr-30", "source_id = ?", lo)).isZero();
+        assertThat(rows("dr-30", "patient_id = ?", patB)).isZero();
+        assertThat(worklist.mine(restricted, ANY, null, 100).items()).noneMatch(i -> lo.equals(i.sourceId()) || patB.equals(i.patientId()) || f2.equals(i.facilityId()));
+        assertThat(practitioner.acknowledgements(wide, lo)).isEmpty();                                    // and no result acknowledgement
+        assertThat(chat.acknowledgeWithWorklist(restricted, msg).worklistItemIds()).isEmpty();             // replay: still nothing
+
+        // a reader who CAN access f2: the item carries the result's real facility (not the conversation's f1)
+        String lo2 = labOrder(f2, patB, "dr-31");
+        String msg2 = chat.send(sender, conv.conversation().id(), new SendInput("Synthetic: please review", "urgent", null, null, List.of(new RefInput("lab_result", lo2)), "result_review", null), key()).message().id();
+        AckResult w = chat.acknowledgeWithWorklist(wide, msg2);
+        var item = worklist.get(wide, w.worklistItemIds().get(0)).item();
+        assertThat(item.facilityId()).isEqualTo(f2);
+        assertThat(item.patientId()).isEqualTo(patB);
+        assertThat(item.sourceId()).isEqualTo(lo2);
+        assertThat(practitioner.acknowledgements(wide, lo2)).singleElement().satisfies(a -> assertThat(a.acknowledgedBy()).isEqualTo("dr-31"));
+        // the f2 item is outside an f1-only scope even for its assignee (were their scope later narrowed)
+        assertThat(fail(() -> worklist.get(ctx("dr-31", "clinician"), item.id()))).isEqualTo(Kind.NOT_FOUND);
+
+        // PATIENT conversation at f1 quoting the same patient's f2 result: the restricted reader gets a follow-up on the MESSAGE only (no result id, f1)
+        String lo3 = labOrder(f2, PAT, "dr-30");
+        var pc = chat.create(sender, new ConversationInput("group", "Synthetic ward", F, PAT, null, null, List.of(new MemberInput("dr-30", "dr-30"))), key());
+        String msg3 = chat.send(sender, pc.conversation().id(), new SendInput("Synthetic: please review", "urgent", null, null, List.of(new RefInput("lab_result", lo3)), "result_review", null), key()).message().id();
+        AckResult p = chat.acknowledgeWithWorklist(restricted, msg3);
+        var follow = worklist.get(restricted, p.worklistItemIds().get(0)).item();
+        assertThat(follow.sourceType()).isEqualTo(WorklistItem.SourceType.CHAT_MESSAGE);
+        assertThat(follow.sourceId()).isEqualTo(msg3);
+        assertThat(follow.facilityId()).isEqualTo(F);
+        assertThat(rows("dr-30", "source_id = ?", lo3)).isZero();
+        assertThat(practitioner.acknowledgements(wide, lo3)).isEmpty();
+    }
+
+    /** Review P2: a replayed chat acknowledgement never produces again: no new TODO after the original item was completed or handed over. */
+    @Test
+    void aReplayedChatAckReturnsTheLinkedItemAndNeverCreatesANewOne() {
+        var doc = ctx("dr-32", "clinician");
+        setting(true);
+        String lo = labOrder("dr-32");
+        String msg = urgentMessage(lo, "dr-32");
+        String itemId = chat.acknowledgeWithWorklist(doc, msg).worklistItemIds().get(0);
+        var cur = worklist.get(doc, itemId).item();
+        worklist.complete(doc, itemId, String.valueOf(cur.version()), key(), null);
+        long created = outbox(itemId, "outpatient_clinical.worklist_item.created");
+        assertThat(chat.acknowledgeWithWorklist(doc, msg).worklistItemIds()).containsExactly(itemId);     // the completed item, not a new one
+        assertThat(chat.acknowledge(doc, msg).message().id()).isEqualTo(msg);
+        assertThat(rows("dr-32", "source_id = ?", lo)).isEqualTo(1);
+        assertThat(worklist.get(doc, itemId).item().status()).isEqualTo(Status.DONE);
+        assertThat(outbox(itemId, "outpatient_clinical.worklist_item.created")).isEqualTo(created);
+        assertThat(practitioner.acknowledgements(doc, lo)).hasSize(1);
+
+        // handed over: the replay neither re-creates it for the old assignee nor returns the item that is no longer theirs
+        String lo2 = labOrder("dr-33");                       // dr-33 ordered it, so dr-33 may take it over
+        String msg2 = urgentMessage(lo2, "dr-32");
+        String item2 = chat.acknowledgeWithWorklist(doc, msg2).worklistItemIds().get(0);
+        worklist.reassign(doc, item2, "dr-33", String.valueOf(worklist.get(doc, item2).item().version()), key());
+        assertThat(chat.acknowledgeWithWorklist(doc, msg2).worklistItemIds()).isEmpty();
+        assertThat(rows("dr-32", "source_id = ?", lo2)).isZero();
+        assertThat(rows("dr-33", "source_id = ?", lo2)).isEqualTo(1);
+    }
+
+    /** Review P2: the open-work view is ordered in the database (most urgent first, then oldest first) with a keyset cursor; Done history stays newest first. */
+    @Test
+    void openWorkIsPagedByPriorityThenOldestFirstAndHistoryNewestFirst() {
+        var doc = ctx("dr-40", "clinician");
+        InboxTask.Priority[] prios = {InboxTask.Priority.ROUTINE, InboxTask.Priority.CRITICAL, InboxTask.Priority.HIGH, InboxTask.Priority.ROUTINE, InboxTask.Priority.CRITICAL,
+                InboxTask.Priority.ROUTINE, InboxTask.Priority.HIGH};
+        List<String> ids = new ArrayList<>();
+        for (int n = 0; n < prios.length; n++) {
+            var i = worklist.upsert(doc, new WorklistService.Upsert(F, PAT, WorklistItem.SourceType.TASK, "ord-" + UUID.randomUUID(), null, WorklistItem.Origin.CHAT, prios[n], null, null, null, null));
+            owner.update("update outpatient_clinical.clinician_inbox_task set created_at = timestamptz '2026-01-01T00:00:00Z' + make_interval(mins => ?) where tenant_id = ? and id = ?", n, T, i.id());
+            ids.add(i.id());
+        }
+        var it1 = worklist.get(doc, ids.get(1)).item();
+        worklist.start(doc, ids.get(1), String.valueOf(it1.version()));                 // an in-progress critical item keeps its place in the open view
+        for (int n : new int[] {5, 6}) worklist.complete(doc, ids.get(n), String.valueOf(worklist.get(doc, ids.get(n)).item().version()), key(), null);
+
+        var open = new WorklistRepository.Filter(Set.of(Status.TODO, Status.IN_PROGRESS), null, null, null, null, null);
+        List<String> seen = new ArrayList<>();
+        String cursor = null;
+        int pages = 0;
+        do {
+            var page = worklist.mine(doc, open, cursor, 2);
+            assertThat(page.items().size()).isLessThanOrEqualTo(2);
+            page.items().forEach(i -> seen.add(i.id()));
+            cursor = page.nextCursor();
+            pages++;
+        } while (cursor != null && pages < 10);
+        // critical (oldest, newest), high, routine (oldest, newest): the OLD critical item is on page one although five items are newer
+        assertThat(seen).containsExactly(ids.get(1), ids.get(4), ids.get(2), ids.get(0), ids.get(3));
+        assertThat(pages).isEqualTo(3);
+        assertThat(worklist.mine(doc, new WorklistRepository.Filter(Set.of(Status.TODO), null, null, null, null, null), null, 50).items()).extracting(WorklistItem::id)
+                .containsExactly(ids.get(4), ids.get(2), ids.get(0), ids.get(3));
+
+        // Done history: newest first, own cursor
+        var done = new WorklistRepository.Filter(Set.of(Status.DONE), null, null, null, null, null);
+        var d1 = worklist.mine(doc, done, null, 1);
+        assertThat(d1.items()).extracting(WorklistItem::id).containsExactly(ids.get(6));
+        var d2 = worklist.mine(doc, done, d1.nextCursor(), 1);
+        assertThat(d2.items()).extracting(WorklistItem::id).containsExactly(ids.get(5));
+        assertThat(d2.nextCursor()).isNull();
+        // a cursor is only valid for the view that issued it
+        String openCursor = worklist.mine(doc, open, null, 2).nextCursor();
+        assertThat(fail(() -> worklist.mine(doc, done, openCursor, 2))).isEqualTo(Kind.INVALID);
+        assertThat(fail(() -> worklist.mine(doc, open, d1.nextCursor(), 2))).isEqualTo(Kind.INVALID);
+        assertThat(fail(() -> worklist.mine(doc, open, "not-a-cursor", 2))).isEqualTo(Kind.INVALID);
+        // the query uses the open-work index expression (kept textually identical to the migration)
+        assertThat(owner.queryForObject("select indexdef from pg_indexes where indexname = 'clinician_inbox_task_open_work_idx'", String.class))
+                .contains("assigned_clinician").contains("created_at");
     }
 
     @Test

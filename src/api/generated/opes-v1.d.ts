@@ -26564,7 +26564,7 @@ export interface paths {
         };
         /**
          * listMyWorklist
-         * @description Flag api.outpatient_clinical (default OFF => 404). Roles admin|clinician|triage_nurse|pharmacist|lab_technician|radiographer (never cashier), checked before any header or body. Only items assigned to the caller, within their facilities. Newest first, cursor-paginated.
+         * @description Flag api.outpatient_clinical (default OFF => 404). Roles admin|clinician|triage_nurse|pharmacist|lab_technician|radiographer (never cashier), checked before any header or body. Only items assigned to the caller, within their facilities. Cursor-paginated (opaque cursor, valid only for the same filter). A status filter of open statuses only (TODO and/or IN_PROGRESS) is ordered most urgent first (critical, high, routine), then oldest first; anything else (DONE history, mixed, no status) is newest first.
          */
         get: operations["listMyWorklist"];
         put?: never;

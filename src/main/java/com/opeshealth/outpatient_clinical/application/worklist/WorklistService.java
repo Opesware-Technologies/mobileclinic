@@ -116,6 +116,16 @@ public class WorklistService {
         });
     }
 
+    /**
+     * Ids of the caller's own items (any status, within their facility scope) linked to {@code refId}: what a replayed acknowledgement returns instead of
+     * producing again. Read-only; joins the caller's transaction.
+     */
+    public List<String> linkedMine(TenantContext ctx, LinkType type, String refId) {
+        if (refId == null || refId.isBlank()) return List.of();
+        return tx.execute(ctx, () -> repo.linkedMine(ctx.tenantId(), ctx.actorId(), type, refId).stream().filter(i -> ctx.canAccessFacility(i.facilityId()))
+                .map(WorklistItem::id).toList());
+    }
+
     // ---- the caller's own worklist ----
 
     public WorklistRepository.Page mine(TenantContext ctx, WorklistRepository.Filter f, String cursor, int limit) {
