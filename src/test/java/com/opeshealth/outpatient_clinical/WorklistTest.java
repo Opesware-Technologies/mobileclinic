@@ -368,8 +368,8 @@ class WorklistTest {
         assertThat(outbox(itemId, "worklist.item.completed")).isEqualTo(1);
         String payload = owner.queryForObject("select payload::text from platform.outbox_events where aggregate_id = ? and event_type = 'worklist.item.completed'", String.class, itemId);
         assertThat(payload).contains("\"assignee\": \"dr-6\"").contains("\"status\": \"done\"").contains("chatMessageIds").contains(PAT);
-        assertThat(AUDIT).anyMatch(a -> a.contains(itemId) && a.contains("WORKLIST_COMPLETE"));
-        assertThat(AUDIT).anyMatch(a -> a.contains(itemId) && a.contains("WORKLIST_START"));
+        assertThat(AUDIT).anyMatch(a -> a.startsWith("WORKLIST_COMPLETE|" + itemId + "|"));
+        assertThat(AUDIT).anyMatch(a -> a.startsWith("WORKLIST_START|" + itemId + "|"));
         // the legacy inbox view of the same row reads as signed
         assertThat(inbox.get(doc, itemId).status()).isEqualTo(InboxTask.Status.SIGNED);
         // a new acknowledgement of the same source after DONE opens a fresh item (history kept)

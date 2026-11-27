@@ -235,7 +235,7 @@ class MobilePractitionerGapsTest {
         assertThatThrownBy(() -> practitioner.acknowledgements(ctx("ten_mp1", "admin", "*"), "mp-lo-crit"))   // feat/rbac-tightening: an admin only through break-glass
                 .isInstanceOf(com.opeshealth.platform.application.access.ClinicalAccessDeniedException.class);
         assertThat(fail(() -> practitioner.acknowledgements(nurse, "mp-lo-crit"))).isEqualTo(Kind.FORBIDDEN);
-        assertThat(AUDIT).anyMatch(x -> x.startsWith("UPDATE_LAB_ORDER|mp-lo-crit"));
+        assertThat(AUDIT).anyMatch(x -> x.startsWith("RESULT_ACK|mp-lo-crit"));
         assertThat(tx.execute(doc, () -> app.queryForObject("select count(*) from platform.outbox_events where aggregate_id = ? and event_type = 'outpatient_clinical.result_acknowledgement.recorded'",
                 Long.class, a.id()))).isEqualTo(1);
         assertThat(tx.execute(ctx("ten_mp2", "admin", "*"), () -> app.queryForObject("select count(*) from outpatient_clinical.result_acknowledgement", Long.class))).isZero();

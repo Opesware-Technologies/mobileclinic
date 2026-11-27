@@ -184,9 +184,9 @@ class HandoffTest {
         assertThat(polled.linkId()).isEqualTo(l.id());
         assertThat(svc.links(c)).extracting(Link::id).contains(l.id());
         assertThat(svc.activeLink(c, l.id())).get().extracting(x -> x.pcLabel()).isEqualTo("Chrome · Windows");
-        assertThat(AUDIT).anyMatch(a -> a.startsWith("UPDATE_SYSTEM_CONFIG|handoff-pairing:" + created.pairing().id()) && a.contains("HANDOFF_PAIR_REQUEST"))
-                .anyMatch(a -> a.contains("HANDOFF_PAIR_CLAIM: pairing code claimed"))
-                .anyMatch(a -> a.contains("device-link:" + l.id()) && a.contains("HANDOFF_PAIR_APPROVE"))
+        assertThat(AUDIT).anyMatch(a -> a.startsWith("HANDOFF_PAIR_REQUEST|handoff-pairing:" + created.pairing().id()))
+                .anyMatch(a -> a.startsWith("HANDOFF_PAIR_CLAIM|") && a.contains("pairing code claimed"))
+                .anyMatch(a -> a.startsWith("HANDOFF_PAIR_APPROVE|device-link:" + l.id()))
                 .noneMatch(a -> a.contains(created.code()));
         assertThat(owner.queryForObject("select count(*) from platform.outbox_events where tenant_id = 'ten_ho1' and event_type = 'platform.handoff.device_linked' and aggregate_id = ?",
                 Integer.class, l.id())).isEqualTo(1);
@@ -252,7 +252,7 @@ class HandoffTest {
         svc.claim(c, q.code(), "Phone", "203.0.113.6");
         AUDIT.clear();
         assertThat(svc.statusAt(svc.deny(c, q.pairing().id()))).isEqualTo("denied");
-        assertThat(AUDIT).anyMatch(a -> a.contains("HANDOFF_PAIR_DENY"));
+        assertThat(AUDIT).anyMatch(a -> a.startsWith("HANDOFF_PAIR_DENY|"));
         assertThat(fail(() -> svc.approve(c, q.pairing().id(), q.matchNumber()))).isEqualTo(Kind.STATE_CONFLICT);
     }
 
@@ -281,7 +281,7 @@ class HandoffTest {
         assertThat(accepted.step()).isEqualTo("history");
         assertThat(fail(() -> svc.accept(c, t.id()))).isEqualTo(Kind.STATE_CONFLICT);   // once
         assertThat(svc.pending(c, "pc", null)).extracting(x -> x.id()).doesNotContain(t.id());
-        assertThat(AUDIT).anyMatch(a -> a.contains("HANDOFF_TRANSFER_SEND")).anyMatch(a -> a.contains("HANDOFF_TRANSFER_ACCEPT"));
+        assertThat(AUDIT).anyMatch(a -> a.startsWith("HANDOFF_TRANSFER_SEND|")).anyMatch(a -> a.startsWith("HANDOFF_TRANSFER_ACCEPT|"));
 
         var t2 = svc.send(c, in, "xfer-2");
         CLOCK.advance(Duration.ofSeconds(301));
@@ -309,7 +309,7 @@ class HandoffTest {
         AUDIT.clear();
         assertThat(svc.revoke(c, l1.id()).revokedAt()).isNotNull();
         assertThat(svc.revoke(c, l1.id()).revokedAt()).isNotNull();   // idempotent
-        assertThat(AUDIT).anyMatch(a -> a.startsWith("LOGOUT|device-link:" + l1.id()) && a.contains("DEVICE_LINK_REVOKE"));
+        assertThat(AUDIT).anyMatch(a -> a.startsWith("DEVICE_LINK_REVOKE|device-link:" + l1.id()));
         assertThat(svc.activeLink(c, l1.id())).isEmpty();
         assertThat(svc.pending(c, "phone", null)).extracting(x -> x.id()).doesNotContain(t.id());
         assertThat(fail(() -> svc.accept(c, t.id()))).isEqualTo(Kind.STATE_CONFLICT);
@@ -362,7 +362,7 @@ class HandoffTest {
         AUDIT.clear();
         var pcLease = drafts.lease(c, "encounter", id, l.id(), "pc", true);
         assertThat(pcLease.label()).isEqualTo("Chrome · Windows");
-        assertThat(AUDIT).anyMatch(a -> a.contains("HANDOFF_LEASE_TAKEOVER") && a.contains("from Synthetic phone"));
+        assertThat(AUDIT).anyMatch(a -> a.startsWith("HANDOFF_LEASE_TAKEOVER|") && a.contains("from Synthetic phone"));
         assertThat(drafts.get(c, "encounter", id).lease().label()).isEqualTo("Chrome · Windows");
         CLOCK.advance(Duration.ofSeconds(61));
         assertThat(drafts.get(c, "encounter", id).lease()).isNull();

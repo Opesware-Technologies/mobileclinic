@@ -121,8 +121,12 @@ export function uploadFile(o: {
 // ---- offline outbox ----
 export interface OutboxJob {
   id: string; conversationId: string; createdAt: number;
-  /** The message to send once every file is uploaded (same shape as SendBody without attachments). */
-  message: { body: string | null; priority: 'routine' | 'urgent' | 'stat'; template: string | null; fields: Record<string, string> | null; items: { type: string; id: string }[] };
+  /**
+   * The message to send once every file is uploaded (same shape as SendBody without attachments). A patient chat's purpose travels with it, so a
+   * file-only message queued offline still states why patient data is shared (#356).
+   */
+  message: { body: string | null; priority: 'routine' | 'urgent' | 'stat'; template: string | null; fields: Record<string, string> | null; items: { type: string; id: string }[];
+    purposeCode?: string | null; purposeText?: string | null };
   messageKey: string;
   files: PendingFile[];
 }

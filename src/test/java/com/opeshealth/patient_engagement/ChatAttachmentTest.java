@@ -12,6 +12,7 @@ import com.opeshealth.patient_engagement.api.EngagementProblemAdvice;
 import com.opeshealth.patient_engagement.application.EngagementException;
 import com.opeshealth.patient_engagement.application.EngagementException.Kind;
 import com.opeshealth.patient_engagement.application.messaging.ChatAttachmentService;
+import com.opeshealth.patient_engagement.application.messaging.ChatFileDisclosureRecorder;
 import com.opeshealth.patient_engagement.application.messaging.ChatFileSanitizer;
 import com.opeshealth.patient_engagement.application.messaging.ClinicalMessagingService;
 import com.opeshealth.patient_engagement.application.messaging.ClinicalMessagingService.ConversationInput;
@@ -20,6 +21,7 @@ import com.opeshealth.patient_engagement.application.messaging.ClinicalMessaging
 import com.opeshealth.patient_engagement.application.messaging.MessagingPorts;
 import com.opeshealth.patient_engagement.application.messaging.QuotedItems;
 import com.opeshealth.patient_engagement.infrastructure.JdbcChatAttachmentRepository;
+import com.opeshealth.patient_engagement.infrastructure.JdbcChatDisclosures;
 import com.opeshealth.patient_engagement.infrastructure.JdbcClinicalMessagingRepository;
 import com.opeshealth.patient_engagement.infrastructure.JdbcSecureCommsRepository;
 import com.opeshealth.platform.application.AuditRecorder;
@@ -93,16 +95,19 @@ class ChatAttachmentTest {
             public Optional<MessagingPorts.StaffEntry> messageable(TenantContext c, String a) { return Optional.of(new MessagingPorts.StaffEntry(a, a + " (synthetic)", "staff", null, null, null)); }
         };
         com.opeshealth.patient_engagement.application.PatientDirectory patients = (ctx, id) -> Optional.ofNullable(
-                "pat1".equals(id) ? new PatientSummary("pat1", "f1", "DEMO-1", "Synthetic One", 40, "female", null, "fr") : null);
+                "pat1".equals(id) ? new PatientSummary("pat1", "f1", "DEMO-1", "Synthetic One", 40, "female", null, "fr")
+                        : "pat2".equals(id) ? new PatientSummary("pat2", "f1", "DEMO-2", "Synthetic Two", 52, "male", null, "fr") : null);
         Clock clock = new Clock() {
             public java.time.ZoneId getZone() { return ZoneOffset.UTC; }
             public Clock withZone(java.time.ZoneId z) { return this; }
             public Instant instant() { return NOW.get(); }
         };
         files = new ChatAttachmentService(tx, new JdbcClinicalMessagingRepository(app), new JdbcChatAttachmentRepository(app), new JdbcIdempotencyKeys(app), clock)
-                .withAudit(rec).withDisclosure((ctx, p, f, id, how, purpose) -> DISCLOSED.add(ctx.actorId() + "|" + p + "|" + id + "|" + how));
+                .withAudit(rec);
+        var recorder = new ChatFileDisclosureRecorder(new JdbcChatDisclosures(app), clock);   // the production wiring (#356 disclosure log)
+        files.withDisclosure((ctx, f, how, purpose) -> { DISCLOSED.add(ctx.actorId() + "|" + f.patientId() + "|" + f.id() + "|" + how); recorder.disclosed(ctx, f, how, purpose); });
         svc = new ClinicalMessagingService(tx, new JdbcClinicalMessagingRepository(app), new JdbcSecureCommsRepository(app), patients, new QuotedItems(List.of(), flags),
-                new JdbcIdempotencyKeys(app), clock).withAudit(rec).withStaff(staff).withAttachments(files);
+                new JdbcIdempotencyKeys(app), clock).withAudit(rec).withStaff(staff).withAttachments(files).withDisclosures(new JdbcChatDisclosures(app));
         mvc = MockMvcBuilders.standaloneSetup(new ClinicalMessagingController(svc, flags, files)).setControllerAdvice(new EngagementProblemAdvice()).build();
     }
 
@@ -250,6 +255,49 @@ class ChatAttachmentTest {
         assertThat(files.content(nurse, up.meta().id(), true).disposition()).isEqualTo("attachment");
         assertThat(DISCLOSED).contains("rn-5|pat1|" + up.meta().id() + "|downloaded");
         files.putPolicy(admin, p.version() + 1, null, null, null, null, false, null);
+    }
+
+    @Test
+    void patientChatFileViewWritesOneDisclosureRowAndRefusedCallersWriteNone() throws Exception {
+        var doc = ctx("dr-8", "clinician");
+        var nurse = ctx("rn-8", "triage_nurse");
+        String c = svc.create(doc, new ConversationInput("care_team", null, null, "pat2", null, null, members("rn-8")), key()).conversation().id();
+        var up = files.upload(doc, c, "application/pdf", "Synthetic scan.pdf", PDF, key());
+        var sent = svc.send(doc, c, new SendInput(null, "routine", null, null, null, "result_review", null, List.of(up.meta().id())), key());   // file-only, with purpose
+        String id = up.meta().id();
+        String rows = "select count(*) from patient_engagement.chat_disclosure where item_id = ?";
+        assertThat(owner.queryForObject(rows, Integer.class, id)).isZero();
+        // a role outside Health Chat: 403 before anything is read, no row
+        assertThat(fail(() -> files.content(ctx("pt-8", "patient"), id, false)).kind()).isEqualTo(Kind.FORBIDDEN);
+        assertThat(fail(() -> files.content(ctx("cs-8", "cashier"), id, true)).kind()).isEqualTo(Kind.FORBIDDEN);
+        // a staff member who is not in the conversation: refused (404, no existence leak), no row
+        assertThat(fail(() -> files.content(ctx("dr-out8", "clinician"), id, false)).kind()).isEqualTo(Kind.NOT_FOUND);
+        assertThat(owner.queryForObject(rows, Integer.class, id)).isZero();
+        // the uploader opening their own file is not a disclosure
+        files.content(doc, id, false);
+        assertThat(owner.queryForObject(rows, Integer.class, id)).isZero();
+        // a member's view: exactly one row (who, patient, conversation, message, file, purpose the file was shared under, time)
+        NOW.set(NOW.get().plusSeconds(30));
+        Instant viewedAt = NOW.get();
+        files.content(nurse, id, false);
+        var r = owner.queryForMap("select * from patient_engagement.chat_disclosure where item_id = ?", id);
+        assertThat(r.get("recipient_actor")).isEqualTo("rn-8");
+        assertThat(r.get("recipient_role")).isEqualTo("triage_nurse");
+        assertThat(r.get("discloser_actor")).isEqualTo("dr-8");
+        assertThat(r.get("patient_id")).isEqualTo("pat2");
+        assertThat(r.get("conversation_id")).isEqualTo(c);
+        assertThat(r.get("message_id")).isEqualTo(sent.message().id());
+        assertThat(r.get("facility_id")).isEqualTo("f1");
+        assertThat(r.get("item_type")).isEqualTo(ChatFileDisclosureRecorder.VIEWED);
+        assertThat(r.get("purpose_code")).isEqualTo("result_review");
+        assertThat(((java.sql.Timestamp) r.get("shared_at")).toInstant()).isEqualTo(viewedAt);
+        assertThat(((java.sql.Timestamp) r.get("first_viewed_at")).toInstant()).isEqualTo(viewedAt);
+        // a repeat view is audited again but the append-only log keeps one row per viewer per file per access kind
+        files.content(nurse, id, false);
+        assertThat(owner.queryForObject(rows, Integer.class, id)).isEqualTo(1);
+        // it sits next to the message's share row (the reporting API reads both)
+        assertThat(owner.queryForList("select item_type from patient_engagement.chat_disclosure where message_id = ? order by item_type", String.class, sent.message().id()))
+                .containsExactly(ChatFileDisclosureRecorder.VIEWED, "conversation_context");
     }
 
     @Test

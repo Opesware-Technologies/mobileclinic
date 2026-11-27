@@ -31,12 +31,8 @@ public class WorklistService {
     public static final Set<String> ROLES = Set.of("admin", "clinician", "triage_nurse", "pharmacist", "lab_technician", "radiographer");
     public static final int NOTE_MAX = 1000;
 
-    /**
-     * Audit actions. The governance vocabulary (CHECK constraint) has no worklist actions yet and is being extended on feat/audit-trail; until then the closest
-     * existing action is used and the intent is in the details. Preferred: WORKLIST_START, WORKLIST_COMPLETE, WORKLIST_REASSIGN (and RESULT_ACK for the result ack).
-     */
-    // TODO(feat/audit-trail): swap to WORKLIST_START / WORKLIST_COMPLETE / WORKLIST_REASSIGN (and RESULT_ACK) once those actions are on main; not there yet.
-    public static final String AUDIT_START = "STATUS_TOGGLED", AUDIT_COMPLETE = "STATUS_TOGGLED", AUDIT_REASSIGN = "STATUS_TOGGLED";
+    /** Audit actions (governance vocabulary V60770 / V60810; the result acknowledgement itself is RESULT_ACK, written by PractitionerService). */
+    public static final String AUDIT_START = "WORKLIST_START", AUDIT_COMPLETE = "WORKLIST_COMPLETE", AUDIT_REASSIGN = "WORKLIST_REASSIGN";
 
     /** What an acknowledgement contributes to the acknowledger's worklist. */
     public record Upsert(String facilityId, String patientId, SourceType sourceType, String sourceId, String sourceVersion, Origin origin, Priority priority,
@@ -150,7 +146,7 @@ public class WorklistService {
             if (cur.version() != v) throw new Failure(Kind.VERSION_CONFLICT, "If-Match does not match the current version " + cur.version());
             WorklistItem next = cur.start(ctx.actorId(), now());
             if (!repo.update(ctx.tenantId(), next, v)) throw new Failure(Kind.VERSION_CONFLICT, "item changed concurrently");
-            audit.record(ctx, next.facilityId(), AUDIT_START, next.id(), "Worklist item started (WORKLIST_START)");
+            audit.record(ctx, next.facilityId(), AUDIT_START, next.id(), "Worklist item started");
             publish(ctx, next, "started");
             return next;
         });
@@ -178,7 +174,7 @@ public class WorklistService {
             if (!repo.update(ctx.tenantId(), next, v)) throw new Failure(Kind.VERSION_CONFLICT, "item changed concurrently");
             if (n != null) repo.link(ctx.tenantId(), next.id(), LinkType.NOTE, "completion:" + next.version(), ctx.actorId(), next.completedAt());
             idempotency.remember(ctx.tenantId(), idempotencyKey, hash, next.id());
-            audit.record(ctx, next.facilityId(), AUDIT_COMPLETE, next.id(), "Worklist item completed (WORKLIST_COMPLETE)");
+            audit.record(ctx, next.facilityId(), AUDIT_COMPLETE, next.id(), "Worklist item completed");
             publish(ctx, next, "completed");
             publishClosed(ctx, next);
             return repo.find(ctx.tenantId(), next.id()).orElseThrow();
@@ -215,7 +211,7 @@ public class WorklistService {
                 throw new Failure(Kind.STATE_CONFLICT, "the assignee already has an open item for this source");
             }
             idempotency.remember(ctx.tenantId(), idempotencyKey, hash, next.id());
-            audit.record(ctx, next.facilityId(), AUDIT_REASSIGN, next.id(), "Worklist item reassigned (WORKLIST_REASSIGN) from " + ctx.actorId() + " to " + target);
+            audit.record(ctx, next.facilityId(), AUDIT_REASSIGN, next.id(), "Worklist item reassigned from " + ctx.actorId() + " to " + target);
             publish(ctx, next, "reassigned");
             return next;
         });
