@@ -3344,6 +3344,110 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/patient-engagement/clinical-messaging/conversations/{id}/attachments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * uploadMessagingAttachment
+         * @description Roles admin, clinician, triage_nurse, pharmacist, lab_technician, radiographer, cashier (checked before any header or body). Members only (404 otherwise). One file, raw body; 413 above the tenant limit, 415 for other types. Then send it with attachments: [id]. Audited.
+         */
+        post: operations["uploadMessagingAttachment"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/patient-engagement/clinical-messaging/attachment-policy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * getMessagingAttachmentPolicy
+         * @description Roles admin, clinician, triage_nurse, pharmacist, lab_technician, radiographer, cashier (checked before any header or body). Size and type limits and share policy for the app to show (defaults when never configured). ETag = version.
+         */
+        get: operations["getMessagingAttachmentPolicy"];
+        /**
+         * putMessagingAttachmentPolicy
+         * @description Admin only. Tenant attachment limits and share policy. If-Match. Audited.
+         */
+        put: operations["putMessagingAttachmentPolicy"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/patient-engagement/clinical-messaging/attachments/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * getMessagingAttachment
+         * @description Roles admin, clinician, triage_nurse, pharmacist, lab_technician, radiographer, cashier (checked before any header or body). Metadata, re-authorised now (current member, message inside visible history; own unsent upload). 404 otherwise.
+         */
+        get: operations["getMessagingAttachment"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/patient-engagement/clinical-messaging/attachments/{id}/content": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * getMessagingAttachmentContent
+         * @description Roles admin, clinician, triage_nurse, pharmacist, lab_technician, radiographer, cashier (checked before any header or body). The file, re-authorised now. download=true: Content-Disposition attachment, only when the tenant share policy allows (403). no-store, nosniff. Audited; patient chats also go to the disclosure log.
+         */
+        get: operations["getMessagingAttachmentContent"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/patient-engagement/clinical-messaging/attachments/{id}/thumbnail": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * getMessagingAttachmentThumbnail
+         * @description Roles admin, clinician, triage_nurse, pharmacist, lab_technician, radiographer, cashier (checked before any header or body). JPEG thumbnail of an image (404 for documents). Re-authorised and audited like the file.
+         */
+        get: operations["getMessagingAttachmentThumbnail"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/governance/generated-documents": {
         parameters: {
             query?: never;
@@ -13441,7 +13545,7 @@ export interface paths {
         };
         /**
          * listSensitiveReads
-         * @description Roles: admin, platform_admin, auditor. Who viewed which sensitive record and when, newest first (ids only, no clinical content). Append-only.
+         * @description Roles: admin, platform_admin. Who viewed which sensitive record and when, newest first (ids only, no clinical content). Append-only.
          */
         get: operations["listSensitiveReads"];
         put?: never;
@@ -13469,214 +13573,6 @@ export interface paths {
          * @description Roles: admin, platform_admin. Adds, changes or switches off one record kind. Audited. Idempotent on the key.
          */
         put: operations["setSensitiveCategory"];
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/governance/audit/entities/{type}/{id}/activity": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * getEntityActivity
-         * @description Roles: admin, auditor (checked first). Flag api.governance. One entity's timeline merging the hash-chained audit trail and the sensitive-read log, newest first. type patient also matches reads of the patient's records. Caller's facilities only.
-         */
-        get: operations["getEntityActivity"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/governance/audit/actors/{actorId}/activity": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * getActorActivity
-         * @description Roles: admin, auditor (checked first). Flag api.governance. Everything one actor did or viewed (audit trail + sensitive-read log), newest first, caller's facilities only.
-         */
-        get: operations["getActorActivity"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/governance/audit/settings": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * getAuditSettings
-         * @description Roles: admin, auditor (checked first). Flag api.governance. ETag = version.
-         */
-        get: operations["getAuditSettings"];
-        /**
-         * putAuditSettings
-         * @description Roles: admin. If-Match. Audited (before/after).
-         */
-        put: operations["putAuditSettings"];
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/governance/disclosures": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * listChatDisclosures
-         * @description Roles: admin, auditor (checked first). Flag api.governance. Health Chat disclosure log: whose data was shared with whom, when, why, and whether the purpose was resolved. Caller's facilities only.
-         */
-        get: operations["listChatDisclosures"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/governance/patients/{patientId}/disclosures": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * listPatientChatDisclosures
-         * @description Roles: admin, auditor (checked first). Flag api.governance. Health Chat disclosure log: whose data was shared with whom, when, why, and whether the purpose was resolved. Caller's facilities only.
-         */
-        get: operations["listPatientChatDisclosures"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/governance/actors/{actorId}/disclosures": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * listActorChatDisclosures
-         * @description Roles: admin, auditor (checked first). Flag api.governance. Health Chat disclosure log: whose data was shared with whom, when, why, and whether the purpose was resolved. Caller's facilities only. Actor = discloser or recipient.
-         */
-        get: operations["listActorChatDisclosures"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/patient-access/portal/patients/{id}/access-log": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * getMyPatientAccessLog
-         * @description Role patient, linked to the patient. Who viewed or recorded on my record and with whom it was shared in Health Chats: role, facility and time only, never staff names or ids. 404 unless the tenant setting patient_access_log_visible is on (default off). Flag api.patient_access.
-         */
-        get: operations["getMyPatientAccessLog"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/platform/my-telemetry": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * postMyTelemetry
-         * @description Any staff role or patient; the caller's OWN registered device only (404 otherwise). Flag api.mobile_practitioner. Strict per-type schema, no free text; rate-limited per actor (429). Stored as source=client, NOT in the audit hash chain; screenshot_detected is also audited as CHAT_SCREENSHOT_DETECTED. Idempotent on the key (replay 200).
-         */
-        post: operations["postMyTelemetry"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/patient-engagement/clinical-messaging/messages/{id}/disclosures/resolution": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * resolveMessagingDisclosure
-         * @description Roles admin, clinician, triage_nurse, pharmacist, lab_technician, radiographer, cashier (checked first). Flag api.secure_comms. The sender (every recipient row) or a recipient (own row) marks the purpose of a patient-data share resolved or not needed, optional note. Members only (404). 409 when already resolved. Audited CHAT_DISCLOSURE_RESOLVE.
-         */
-        post: operations["resolveMessagingDisclosure"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/patient-engagement/clinical-messaging/disclosure-purposes": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * getMessagingDisclosurePurposes
-         * @description Roles admin, clinician, triage_nurse, pharmacist, lab_technician, radiographer, cashier (checked first). Flag api.secure_comms. The purpose list senders choose from (tenant list, or the built-in one). ETag = version.
-         */
-        get: operations["getMessagingDisclosurePurposes"];
-        /**
-         * putMessagingDisclosurePurposes
-         * @description Admin only. Replaces the tenant purpose list. If-Match (0 = never configured). Audited.
-         */
-        put: operations["putMessagingDisclosurePurposes"];
         post?: never;
         delete?: never;
         options?: never;
@@ -27167,50 +27063,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/platform/workspace": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * getMyWorkspace
-         * @description Every staff login role (saas_admin, research_officer, admin, clinician, triage_nurse, pharmacist, pharmacy_assistant, cashier, lab_technician, radiographer, hr_payroll, accountant). The caller's workspace at a facility they may access: common services + the facility's enabled services, intersected with the caller's roles (screens, tabs, queues, home sections in order, quick actions). Hides only, never blocks: module flags and RBAC remain the enforcement of every endpoint. ETag; If-None-Match answers 304. No feature flag (kernel).
-         */
-        get: operations["getMyWorkspace"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/platform/facilities/{id}/services": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * getFacilityServices
-         * @description admin only. The facility's type, enabled services, the type's defaults and every available service. ETag = version.
-         */
-        get: operations["getFacilityServices"];
-        /**
-         * setFacilityServices
-         * @description admin only. Enables/disables optional services (and may set the type). Turning a service off HIDES it; nothing is deleted. If-Match (current version) and Idempotency-Key required. Audited (UPDATE_FACILITY); outbox platform.facility.services_changed (ids only).
-         */
-        put: operations["setFacilityServices"];
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/v1/outpatient-clinical/news2-alert-settings": {
         parameters: {
             query?: never;
@@ -30288,10 +30140,8 @@ export interface components {
             } | null;
             /** @description Quoted in-app items: the SENDER must be able to read each now; only the reference is stored */
             items?: components["schemas"]["CmItemRef"][];
-            /** @description Required (400 otherwise) when the message shares patient data: a quoted item of a patient, or any message in a patient conversation. A code of the tenant purpose list */
-            purposeCode?: string | null;
-            /** @description Optional free text (required for codes that say so, e.g. other); kept in the disclosure log only, the audit chain records its length and SHA-256 */
-            purposeText?: string | null;
+            /** @description Ids of the sender's own unsent uploads in this conversation */
+            attachments?: string[];
         };
         CmAck: {
             actorId: string;
@@ -30333,6 +30183,7 @@ export interface components {
                 position: number;
                 label: string;
             }[];
+            attachments?: components["schemas"]["CmAttachment"][];
         };
         CmMessagePage: {
             items: components["schemas"]["CmMessage"][];
@@ -30380,6 +30231,51 @@ export interface components {
         };
         CmReadResult: {
             marked: number;
+        };
+        CmAttachment: {
+            id: string;
+            conversationId: string;
+            /** @description null until sent */
+            messageId?: string | null;
+            /** @enum {string} */
+            kind: "image" | "document";
+            /** @enum {string} */
+            contentType: "image/jpeg" | "image/png" | "application/pdf";
+            fileName: string;
+            byteSize: number;
+            width?: number | null;
+            height?: number | null;
+            uploaderActor: string;
+            uploaderName?: string;
+            /** Format: date-time */
+            uploadedAt?: string;
+            hasThumbnail: boolean;
+            /** @description tenant policy allows a copy outside the app (download / share) for this chat */
+            canShare: boolean;
+        };
+        CmAttachmentPolicy: {
+            maxBytes: number;
+            imagesEnabled: boolean;
+            documentsEnabled: boolean;
+            imageTypes: string[];
+            documentTypes: string[];
+            maxPerMessage: number;
+            maxImageSide?: number;
+            sharePatientData?: boolean;
+            shareOther?: boolean;
+            updatedBy?: string | null;
+            /** Format: date-time */
+            updatedAt?: string | null;
+            /** @description 0 = defaults */
+            version: number;
+        };
+        CmAttachmentPolicyRequest: {
+            maxBytes?: number | null;
+            imagesEnabled?: boolean | null;
+            documentsEnabled?: boolean | null;
+            maxPerMessage?: number | null;
+            sharePatientData?: boolean | null;
+            shareOther?: boolean | null;
         };
         FormField: {
             id?: string | null;
@@ -31785,7 +31681,7 @@ export interface components {
              * @description Tenant chain: TypeScript AuditAction; platform chain: PlatformGlobalAuditEntry.actionType
              * @enum {string}
              */
-            action: "LOGIN" | "LOGOUT" | "CREATE_PATIENT" | "UPDATE_PATIENT" | "DELETE_PATIENT" | "GENERATE_DOCUMENT" | "CREATE_ENCOUNTER" | "CREATE_TRIAGE" | "EXPORT_DATA" | "IMPORT_DATA" | "UPDATE_SYSTEM_CONFIG" | "RESTOCK_INVENTORY" | "DISPENSE_INVENTORY" | "VERIFY_INSURANCE" | "ENROLL_INSURANCE" | "BOOK_RESOURCE" | "CREATE_SHIFT" | "CREATE_LAB_ORDER" | "UPDATE_LAB_ORDER" | "DELETE_LAB_ORDER" | "CREATE_INVOICE" | "RECORD_PAYMENT" | "UPDATE_FACILITY" | "CREATE_STAFF" | "UPDATE_STAFF" | "DELETE_STAFF" | "UPDATE_TARIFF" | "UPDATE_RBAC" | "CREATE_TENANT" | "UPDATE_TENANT" | "DELETE_TENANT" | "IMPERSONATE_TENANT" | "ISSUE_PRISE_EN_CHARGE" | "CREATE_PAYER_CONVENTION" | "OPEN_CASHIER_SHIFT" | "CLOSE_CASHIER_SHIFT" | "GENERATE_PAYSLIP" | "DECLARE_CNPS_DIPE" | "CREATE_FORM_VERSION" | "SUBMIT_VERSIONED_FORM" | "UPDATE_WORKFLOW_RULE" | "ADD_TERMINOLOGY_CONCEPT" | "DISPATCH_NOTIFICATION_TEMPLATE" | "CREATE_CHANGE_REQUEST" | "RETRY_SYNC_OPERATION" | "DISCARD_SYNC_OPERATION" | "SUBMIT_PAYSLIP" | "APPROVE_PAYSLIP" | "REJECT_PAYSLIP" | "PAY_PAYSLIP" | "FACILITY_PROVISIONED" | "CONFIG_UPDATED" | "ADMIN_LOGIN" | "SUBSCRIPTION_CHANGE" | "STATUS_TOGGLED" | "CLINICAL_ACCESS" | "SCHEMA_MIGRATION" | "DISPENSATION_AUDIT" | "CHAT_CREATE" | "CHAT_SEND" | "CHAT_ACK" | "CHAT_HIDE" | "CHAT_MEMBER_ADD" | "CHAT_ESCALATE" | "CHAT_SAVE_TO_CHART" | "CHAT_SHARE_PATIENT_DATA" | "CHAT_DISCLOSURE_RESOLVE" | "CHAT_SCREENSHOT_DETECTED" | "BREAK_GLASS_ACCESS" | "RESULT_ACK" | "WORKLIST_START" | "WORKLIST_COMPLETE" | "WORKLIST_REASSIGN" | "LOGIN_FAILED" | "ACCOUNT_LOCKED" | "TOKEN_REUSE_DETECTED" | "DEVICE_REGISTER" | "DEVICE_REMOVE" | "SESSION_SWITCH_USER" | "EMERGENCY_BROADCAST" | "EMERGENCY_ACK" | "HANDOFF_PAIR_REQUEST" | "HANDOFF_PAIR_CLAIM" | "HANDOFF_PAIR_APPROVE" | "HANDOFF_PAIR_DENY" | "HANDOFF_TRANSFER_SEND" | "HANDOFF_TRANSFER_ACCEPT" | "DEVICE_LINK_REVOKE" | "HANDOFF_LEASE_TAKEOVER" | "CLOCK_IN_SHIFT" | "CLOCK_OUT_SHIFT" | "REQUEST_SHIFT_SWAP" | "RESPOND_SHIFT_SWAP" | "APPROVE_SHIFT_SWAP" | "REJECT_SHIFT_SWAP" | "CANCEL_SHIFT_SWAP" | "REQUEST_TIME_OFF" | "DECIDE_TIME_OFF" | "CANCEL_TIME_OFF" | "RECORD_UNAVAILABILITY" | "WITHDRAW_UNAVAILABILITY" | "CREATE_PAYROLL_RUN" | "SUBMIT_PAYROLL_RUN" | "APPROVE_PAYROLL_RUN" | "REJECT_PAYROLL_RUN" | "PAY_PAYROLL_RUN" | "ADD_PAYROLL_ADJUSTMENT" | "REMOVE_PAYROLL_ADJUSTMENT";
+            action: "LOGIN" | "LOGOUT" | "CREATE_PATIENT" | "UPDATE_PATIENT" | "DELETE_PATIENT" | "GENERATE_DOCUMENT" | "CREATE_ENCOUNTER" | "CREATE_TRIAGE" | "EXPORT_DATA" | "IMPORT_DATA" | "UPDATE_SYSTEM_CONFIG" | "RESTOCK_INVENTORY" | "DISPENSE_INVENTORY" | "VERIFY_INSURANCE" | "ENROLL_INSURANCE" | "BOOK_RESOURCE" | "CREATE_SHIFT" | "CREATE_LAB_ORDER" | "UPDATE_LAB_ORDER" | "DELETE_LAB_ORDER" | "CREATE_INVOICE" | "RECORD_PAYMENT" | "UPDATE_FACILITY" | "CREATE_STAFF" | "UPDATE_STAFF" | "DELETE_STAFF" | "UPDATE_TARIFF" | "UPDATE_RBAC" | "CREATE_TENANT" | "UPDATE_TENANT" | "DELETE_TENANT" | "IMPERSONATE_TENANT" | "ISSUE_PRISE_EN_CHARGE" | "CREATE_PAYER_CONVENTION" | "OPEN_CASHIER_SHIFT" | "CLOSE_CASHIER_SHIFT" | "GENERATE_PAYSLIP" | "DECLARE_CNPS_DIPE" | "CREATE_FORM_VERSION" | "SUBMIT_VERSIONED_FORM" | "UPDATE_WORKFLOW_RULE" | "ADD_TERMINOLOGY_CONCEPT" | "DISPATCH_NOTIFICATION_TEMPLATE" | "CREATE_CHANGE_REQUEST" | "RETRY_SYNC_OPERATION" | "DISCARD_SYNC_OPERATION" | "SUBMIT_PAYSLIP" | "APPROVE_PAYSLIP" | "REJECT_PAYSLIP" | "PAY_PAYSLIP" | "FACILITY_PROVISIONED" | "CONFIG_UPDATED" | "ADMIN_LOGIN" | "SUBSCRIPTION_CHANGE" | "STATUS_TOGGLED" | "CLINICAL_ACCESS" | "SCHEMA_MIGRATION" | "DISPENSATION_AUDIT";
             entityId?: string | null;
             details: string;
             /** @enum {string} */
@@ -31798,21 +31694,6 @@ export interface components {
             legacyId?: string | null;
             /** @description Legacy entries only: the legacy actor display name verbatim (actorId is then legacy:<legacy user id or actor name>) */
             legacyActorName?: string | null;
-            /**
-             * @description 1 = original canonical form; 2 = also covers before/after/purpose/deviceId/appVersion/clientTime
-             * @enum {integer}
-             */
-            hashVersion?: 1 | 2;
-            /** @description JSON object: changed fields before (ids and codes only) */
-            before?: string | null;
-            /** @description JSON object: changed fields after (ids and codes only) */
-            after?: string | null;
-            /** @description Stated purpose (required for BREAK_GLASS_ACCESS) */
-            purpose?: string | null;
-            deviceId?: string | null;
-            appVersion?: string | null;
-            /** Format: date-time */
-            clientTime?: string | null;
         };
         AuditEntryPage: {
             items: components["schemas"]["AuditEntry"][];
@@ -34085,7 +33966,7 @@ export interface components {
             /** @description Unique (case-insensitive) */
             minsanteCode: string;
             /** @enum {string} */
-            category: "National Referral" | "Regional Hospital" | "District Hospital" | "Sub-Divisional (CMA)" | "Integrated Health Centre (CSI)" | "Mobile Outreach Fleet" | "Faith-Based Mission" | "Clinic" | "Pharmacy" | "Laboratory" | "Imaging Centre" | "Diagnostic Centre";
+            category: "National Referral" | "Regional Hospital" | "District Hospital" | "Sub-Divisional (CMA)" | "Integrated Health Centre (CSI)" | "Mobile Outreach Fleet" | "Faith-Based Mission";
             region: string;
             district: string;
             address: string;
@@ -34106,13 +33987,6 @@ export interface components {
             monthlyFeeXaf?: number | null;
             /** @enum {string|null} */
             billingCycle?: "monthly" | "quarterly" | "annual" | null;
-            /**
-             * @description Workspace type of the first facility; default: derived from the category
-             * @enum {string|null}
-             */
-            facilityType?: "hospital" | "health_centre" | "clinic" | "pharmacy" | "laboratory" | "imaging_centre" | "diagnostic_centre" | null;
-            /** @description Enabled optional services; default: the type's defaults. Common services are always on. Drives only what apps show. */
-            services?: string[] | null;
         };
         /** @description At least one field. 'deprovisioned' is final and needs a reason (soft: the tenant row is kept). */
         CpSubscriptionRequest: {
@@ -37746,171 +37620,6 @@ export interface components {
             category: string;
             /** @description HIV and pregnancy record kinds are always audited and cannot be switched off */
             enabled: boolean;
-        };
-        AuditActivityItem: {
-            /** @enum {string} */
-            source: "audit" | "read";
-            id: string;
-            /** Format: date-time */
-            at: string;
-            /** @description Audit action, or READ_RECORD for a sensitive read */
-            action: string;
-            actorId: string;
-            actorRoles?: string | null;
-            facilityId?: string | null;
-            entityId?: string | null;
-            patientId?: string | null;
-            recordKind?: string | null;
-            /** @enum {string|null} */
-            access?: "view" | "list" | null;
-            status?: string | null;
-            details?: string | null;
-            /** Format: int64 */
-            sequence?: number | null;
-            before?: string | null;
-            after?: string | null;
-            purpose?: string | null;
-            deviceId?: string | null;
-            appVersion?: string | null;
-            /** Format: date-time */
-            clientTime?: string | null;
-        };
-        AuditActivityPage: {
-            items: components["schemas"]["AuditActivityItem"][];
-            nextCursor?: string | null;
-        };
-        AuditSettings: {
-            patientAccessLogVisible: boolean;
-            updatedBy?: string | null;
-            /** Format: date-time */
-            updatedAt?: string | null;
-            version: number;
-        };
-        AuditSettingsRequest: {
-            /** @description Patients see who viewed their record (role, facility, time). Default false */
-            patientAccessLogVisible: boolean;
-        };
-        ChatDisclosure: {
-            /** Format: uuid */
-            id: string;
-            facilityId: string;
-            conversationId: string;
-            messageId: string;
-            discloserActor: string;
-            discloserRole?: string | null;
-            recipientActor: string;
-            recipientRole?: string | null;
-            patientId: string;
-            /** @description Quoted item type, or conversation_context */
-            itemType: string;
-            itemId?: string | null;
-            purposeCode: string;
-            purposeText?: string | null;
-            /** Format: date-time */
-            sharedAt: string;
-            /** Format: date-time */
-            deliveredAt?: string | null;
-            /** Format: date-time */
-            firstViewedAt?: string | null;
-            /** Format: date-time */
-            acknowledgedAt?: string | null;
-            /** @enum {string} */
-            resolutionStatus: "open" | "resolved" | "not_needed";
-            /** Format: date-time */
-            resolvedAt?: string | null;
-            resolvedBy?: string | null;
-            resolutionNote?: string | null;
-        };
-        ChatDisclosurePage: {
-            items: components["schemas"]["ChatDisclosure"][];
-            nextCursor?: string | null;
-        };
-        PatientAccessLogItem: {
-            /** Format: date-time */
-            at: string;
-            /** @enum {string} */
-            kind: "viewed" | "recorded" | "shared";
-            role?: string | null;
-            facilityId?: string | null;
-            purposeCode?: string | null;
-            resolution?: string | null;
-        };
-        PatientAccessLogPage: {
-            items: components["schemas"]["PatientAccessLogItem"][];
-            nextCursor?: string | null;
-        };
-        ClientTelemetryRequest: {
-            /** @enum {string} */
-            eventType: "push_opened" | "ota_applied" | "app_version" | "screenshot_detected";
-            deviceId: string;
-            appVersion: string;
-            /** @enum {string} */
-            platform?: "ios" | "android";
-            /** Format: date-time */
-            clientTime?: string;
-            /** @description push_opened only */
-            messageKey?: string;
-            /** @description ota_applied only (required) */
-            updateId?: string;
-            /** @description ota_applied only (required) */
-            runtimeVersion?: string;
-            /** @description ota_applied only (required) */
-            channel?: string;
-            /** @description screenshot_detected only (required) */
-            screen?: string;
-            /** @description screenshot_detected only */
-            conversationId?: string;
-        };
-        ClientTelemetryAccepted: {
-            /** Format: uuid */
-            id: string;
-            eventType: string;
-            /** Format: date-time */
-            receivedAt: string;
-        };
-        CmDisclosure: {
-            id: string;
-            recipientActor: string;
-            recipientRole?: string | null;
-            patientId: string;
-            itemType: string;
-            itemId?: string | null;
-            purposeCode: string;
-            /** Format: date-time */
-            sharedAt: string;
-            /** Format: date-time */
-            deliveredAt?: string | null;
-            /** Format: date-time */
-            firstViewedAt?: string | null;
-            /** Format: date-time */
-            acknowledgedAt?: string | null;
-            /** @enum {string} */
-            resolutionStatus: "open" | "resolved" | "not_needed";
-            /** Format: date-time */
-            resolvedAt?: string | null;
-            resolvedBy?: string | null;
-        };
-        CmDisclosureList: {
-            items: components["schemas"]["CmDisclosure"][];
-        };
-        CmResolutionRequest: {
-            /** @enum {string} */
-            status?: "resolved" | "not_needed";
-            note?: string | null;
-        };
-        CmPurpose: {
-            code: string;
-            label: string;
-            requiresText: boolean;
-            active: boolean;
-        };
-        CmPurposes: {
-            purposes: components["schemas"]["CmPurpose"][];
-            version: number;
-            configured: boolean;
-        };
-        CmPurposesRequest: {
-            purposes: components["schemas"]["CmPurpose"][];
         };
         RegisterField: {
             name: string;
@@ -44607,54 +44316,6 @@ export interface components {
         AchievementShareList: {
             items: components["schemas"]["AchievementShare"][];
         };
-        WorkspaceEntry: {
-            id: string;
-            route?: string | null;
-        };
-        Workspace: {
-            facilityId: string;
-            /** @enum {string} */
-            facilityType: "hospital" | "health_centre" | "clinic" | "pharmacy" | "laboratory" | "imaging_centre" | "diagnostic_centre";
-            services: string[];
-            commonServices: string[];
-            roles: string[];
-            modules: string[];
-            web: {
-                screens: string[];
-                landing?: string | null;
-            };
-            mobile: {
-                tabs: string[];
-                screens: string[];
-                queues: string[];
-            };
-            home: components["schemas"]["WorkspaceEntry"][];
-            quickActions: components["schemas"]["WorkspaceEntry"][];
-            catalogueVersion: number;
-        };
-        FacilityServiceOption: {
-            key: string;
-            common: boolean;
-            labelEn: string;
-            labelFr: string;
-        };
-        FacilityServices: {
-            facilityId: string;
-            /** @enum {string} */
-            facilityType: "hospital" | "health_centre" | "clinic" | "pharmacy" | "laboratory" | "imaging_centre" | "diagnostic_centre";
-            services: string[];
-            commonServices: string[];
-            typeDefaults: string[];
-            available: components["schemas"]["FacilityServiceOption"][];
-            /** Format: int64 */
-            version: number;
-        };
-        FacilityServicesRequest: {
-            services: string[];
-            /** @enum {string|null} */
-            facilityType?: "hospital" | "health_centre" | "clinic" | "pharmacy" | "laboratory" | "imaging_centre" | "diagnostic_centre" | null;
-            reason?: string | null;
-        };
         PractitionerAlert: {
             /** @enum {string} */
             kind: "emergency_code" | "critical_result_unacknowledged" | "news2_escalation";
@@ -51347,6 +51008,188 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CmSettings"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    uploadMessagingAttachment: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
+                /** @description Original file name, percent-encoded UTF-8 (sanitised server side) */
+                "X-File-Name"?: string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        /** @description Raw bytes. JPEG/PNG (re-encoded: EXIF/GPS dropped, max 8192 px per side / 40 MP, stored at most 4096 px) or PDF (magic bytes). HEIC refused. */
+        requestBody: {
+            content: {
+                "image/jpeg": string;
+                "image/png": string;
+                "application/pdf": string;
+            };
+        };
+        responses: {
+            /** @description Uploaded */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CmAttachment"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            413: components["responses"]["Problem"];
+            415: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getMessagingAttachmentPolicy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CmAttachmentPolicy"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    putMessagingAttachmentPolicy: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Version (optimistic concurrency) */
+                "If-Match": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CmAttachmentPolicyRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CmAttachmentPolicy"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getMessagingAttachment: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CmAttachment"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getMessagingAttachmentContent: {
+        parameters: {
+            query?: {
+                download?: boolean;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description File */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "image/jpeg": string;
+                    "image/png": string;
+                    "application/pdf": string;
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getMessagingAttachmentThumbnail: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Thumbnail */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "image/jpeg": string;
                 };
             };
             400: components["responses"]["Problem"];
@@ -69521,403 +69364,6 @@ export interface operations {
             };
             400: components["responses"]["Problem"];
             403: components["responses"]["Problem"];
-            409: components["responses"]["Problem"];
-            default: components["responses"]["Problem"];
-        };
-    };
-    getEntityActivity: {
-        parameters: {
-            query?: {
-                /** @description ISO instant, inclusive */
-                from?: string;
-                /** @description ISO instant, exclusive */
-                to?: string;
-                /** @description Comma-separated actions; READ_RECORD selects sensitive reads */
-                action?: string;
-                source?: "all" | "audit" | "read";
-                /** @description csv: up to 1000 rows as text/csv (next page in X-Next-Cursor), audited EXPORT_DATA */
-                format?: "json" | "csv";
-                cursor?: components["parameters"]["Cursor"];
-                limit?: components["parameters"]["Limit"];
-            };
-            header?: never;
-            path: {
-                type: string;
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Page (JSON) or CSV export */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["AuditActivityPage"];
-                    "text/csv": string;
-                };
-            };
-            400: components["responses"]["Problem"];
-            403: components["responses"]["Problem"];
-            404: components["responses"]["Problem"];
-            default: components["responses"]["Problem"];
-        };
-    };
-    getActorActivity: {
-        parameters: {
-            query?: {
-                /** @description ISO instant, inclusive */
-                from?: string;
-                /** @description ISO instant, exclusive */
-                to?: string;
-                /** @description Comma-separated actions; READ_RECORD selects sensitive reads */
-                action?: string;
-                source?: "all" | "audit" | "read";
-                /** @description csv: up to 1000 rows as text/csv (next page in X-Next-Cursor), audited EXPORT_DATA */
-                format?: "json" | "csv";
-                cursor?: components["parameters"]["Cursor"];
-                limit?: components["parameters"]["Limit"];
-            };
-            header?: never;
-            path: {
-                actorId: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Page (JSON) or CSV export */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["AuditActivityPage"];
-                    "text/csv": string;
-                };
-            };
-            400: components["responses"]["Problem"];
-            403: components["responses"]["Problem"];
-            404: components["responses"]["Problem"];
-            default: components["responses"]["Problem"];
-        };
-    };
-    getAuditSettings: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Settings */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["AuditSettings"];
-                };
-            };
-            403: components["responses"]["Problem"];
-            404: components["responses"]["Problem"];
-            default: components["responses"]["Problem"];
-        };
-    };
-    putAuditSettings: {
-        parameters: {
-            query?: never;
-            header: {
-                /** @description Current version (0 = never set) */
-                "If-Match": string;
-            };
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["AuditSettingsRequest"];
-            };
-        };
-        responses: {
-            /** @description Saved */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["AuditSettings"];
-                };
-            };
-            400: components["responses"]["Problem"];
-            403: components["responses"]["Problem"];
-            404: components["responses"]["Problem"];
-            409: components["responses"]["Problem"];
-            default: components["responses"]["Problem"];
-        };
-    };
-    listChatDisclosures: {
-        parameters: {
-            query?: {
-                /** @description Discloser or recipient */
-                practitionerId?: string;
-                patientId?: string;
-                from?: string;
-                to?: string;
-                purpose?: string;
-                status?: "open" | "resolved" | "not_needed";
-                format?: "json" | "csv";
-                cursor?: components["parameters"]["Cursor"];
-                limit?: components["parameters"]["Limit"];
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Page (JSON) or CSV export (audited EXPORT_DATA) */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ChatDisclosurePage"];
-                    "text/csv": string;
-                };
-            };
-            400: components["responses"]["Problem"];
-            403: components["responses"]["Problem"];
-            404: components["responses"]["Problem"];
-            default: components["responses"]["Problem"];
-        };
-    };
-    listPatientChatDisclosures: {
-        parameters: {
-            query?: {
-                practitionerId?: string;
-                from?: string;
-                to?: string;
-                purpose?: string;
-                status?: "open" | "resolved" | "not_needed";
-                format?: "json" | "csv";
-                cursor?: components["parameters"]["Cursor"];
-                limit?: components["parameters"]["Limit"];
-            };
-            header?: never;
-            path: {
-                patientId: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Page (JSON) or CSV export (audited EXPORT_DATA) */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ChatDisclosurePage"];
-                    "text/csv": string;
-                };
-            };
-            400: components["responses"]["Problem"];
-            403: components["responses"]["Problem"];
-            404: components["responses"]["Problem"];
-            default: components["responses"]["Problem"];
-        };
-    };
-    listActorChatDisclosures: {
-        parameters: {
-            query?: {
-                patientId?: string;
-                from?: string;
-                to?: string;
-                purpose?: string;
-                status?: "open" | "resolved" | "not_needed";
-                format?: "json" | "csv";
-                cursor?: components["parameters"]["Cursor"];
-                limit?: components["parameters"]["Limit"];
-            };
-            header?: never;
-            path: {
-                actorId: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Page (JSON) or CSV export (audited EXPORT_DATA) */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ChatDisclosurePage"];
-                    "text/csv": string;
-                };
-            };
-            400: components["responses"]["Problem"];
-            403: components["responses"]["Problem"];
-            404: components["responses"]["Problem"];
-            default: components["responses"]["Problem"];
-        };
-    };
-    getMyPatientAccessLog: {
-        parameters: {
-            query?: {
-                cursor?: components["parameters"]["Cursor"];
-                limit?: components["parameters"]["Limit"];
-            };
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Page */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["PatientAccessLogPage"];
-                };
-            };
-            400: components["responses"]["Problem"];
-            403: components["responses"]["Problem"];
-            404: components["responses"]["Problem"];
-            default: components["responses"]["Problem"];
-        };
-    };
-    postMyTelemetry: {
-        parameters: {
-            query?: never;
-            header: {
-                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
-            };
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["ClientTelemetryRequest"];
-            };
-        };
-        responses: {
-            /** @description Replay */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ClientTelemetryAccepted"];
-                };
-            };
-            /** @description Accepted */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ClientTelemetryAccepted"];
-                };
-            };
-            400: components["responses"]["Problem"];
-            403: components["responses"]["Problem"];
-            404: components["responses"]["Problem"];
-            409: components["responses"]["Problem"];
-            429: components["responses"]["Problem"];
-            default: components["responses"]["Problem"];
-        };
-    };
-    resolveMessagingDisclosure: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: {
-            content: {
-                "application/json": components["schemas"]["CmResolutionRequest"];
-            };
-        };
-        responses: {
-            /** @description Disclosures of the message */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["CmDisclosureList"];
-                };
-            };
-            400: components["responses"]["Problem"];
-            403: components["responses"]["Problem"];
-            404: components["responses"]["Problem"];
-            409: components["responses"]["Problem"];
-            default: components["responses"]["Problem"];
-        };
-    };
-    getMessagingDisclosurePurposes: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Purposes */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["CmPurposes"];
-                };
-            };
-            403: components["responses"]["Problem"];
-            404: components["responses"]["Problem"];
-            default: components["responses"]["Problem"];
-        };
-    };
-    putMessagingDisclosurePurposes: {
-        parameters: {
-            query?: never;
-            header: {
-                "If-Match": string;
-            };
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["CmPurposesRequest"];
-            };
-        };
-        responses: {
-            /** @description Saved */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["CmPurposes"];
-                };
-            };
-            400: components["responses"]["Problem"];
-            403: components["responses"]["Problem"];
-            404: components["responses"]["Problem"];
             409: components["responses"]["Problem"];
             default: components["responses"]["Problem"];
         };
@@ -95495,102 +94941,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AchievementShare"];
-                };
-            };
-            400: components["responses"]["Problem"];
-            403: components["responses"]["Problem"];
-            404: components["responses"]["Problem"];
-            409: components["responses"]["Problem"];
-            412: components["responses"]["Problem"];
-            default: components["responses"]["Problem"];
-        };
-    };
-    getMyWorkspace: {
-        parameters: {
-            query: {
-                facilityId: string;
-            };
-            header?: {
-                "If-None-Match"?: string;
-            };
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Workspace */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Workspace"];
-                };
-            };
-            /** @description Not modified */
-            304: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            400: components["responses"]["Problem"];
-            403: components["responses"]["Problem"];
-            404: components["responses"]["Problem"];
-            default: components["responses"]["Problem"];
-        };
-    };
-    getFacilityServices: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Services */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["FacilityServices"];
-                };
-            };
-            400: components["responses"]["Problem"];
-            403: components["responses"]["Problem"];
-            404: components["responses"]["Problem"];
-            default: components["responses"]["Problem"];
-        };
-    };
-    setFacilityServices: {
-        parameters: {
-            query?: never;
-            header: {
-                "If-Match": string;
-                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
-            };
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["FacilityServicesRequest"];
-            };
-        };
-        responses: {
-            /** @description Saved */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["FacilityServices"];
                 };
             };
             400: components["responses"]["Problem"];

@@ -18,6 +18,8 @@ public class EngagementProblemAdvice {
             case FORBIDDEN, FACILITY_FORBIDDEN -> HttpStatus.FORBIDDEN;
             case IDEMPOTENCY_CONFLICT, CONFLICT -> HttpStatus.CONFLICT;
             case INVALID -> HttpStatus.BAD_REQUEST;
+            case PAYLOAD_TOO_LARGE -> HttpStatus.CONTENT_TOO_LARGE;
+            case UNSUPPORTED_MEDIA_TYPE -> HttpStatus.UNSUPPORTED_MEDIA_TYPE;
         };
         ProblemDetail p = ProblemDetail.forStatusAndDetail(s, e.getMessage());
         p.setType(URI.create("https://opeshealth.example/problems/" + e.kind().name().toLowerCase().replace('_', '-')));

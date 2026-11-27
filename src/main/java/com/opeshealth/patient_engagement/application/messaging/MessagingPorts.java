@@ -45,4 +45,15 @@ public final class MessagingPorts {
         List<String> chatAcknowledged(TenantContext ctx, ChatAck ack);
         Worklist NONE = (ctx, ack) -> List.of();
     }
+
+    /**
+     * Disclosure log port: every view / download of a file in a chat that has a patient is reported here (who, which patient, which file, how).
+     * Main has no disclosure log yet (feat/audit-trail, PR #356, is not merged): the default is a no-op and the audit trail still records every access.
+     * When #356 lands, wire its disclosure recorder here in ClinicalMessagingConfig (one bean) - no change to the service. {@code purpose} is null until
+     * the purpose-of-use semantics of #358/#356 exist on main.
+     */
+    public interface Disclosure {
+        void disclosed(TenantContext ctx, String patientId, String facilityId, String attachmentId, String how, String purpose);
+        Disclosure NONE = (ctx, patientId, facilityId, attachmentId, how, purpose) -> { };
+    }
 }

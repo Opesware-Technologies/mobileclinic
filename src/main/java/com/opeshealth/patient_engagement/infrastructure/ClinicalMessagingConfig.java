@@ -2,6 +2,7 @@ package com.opeshealth.patient_engagement.infrastructure;
 
 import com.opeshealth.patient_engagement.application.PatientDirectory;
 import com.opeshealth.patient_engagement.application.SecureCommsRepository;
+import com.opeshealth.patient_engagement.application.messaging.ChatAttachmentService;
 import com.opeshealth.patient_engagement.application.messaging.ClinicalMessagingService;
 import com.opeshealth.patient_engagement.application.messaging.MessagingPorts;
 import com.opeshealth.patient_engagement.application.messaging.QuotedItemSource;
@@ -32,11 +33,19 @@ public class ClinicalMessagingConfig {
         return new QuotedItems(sources.orderedStream().toList(), flags).withAudit(audit.getIfAvailable(() -> AuditRecorder.NONE), reads.getIfAvailable(() -> PatientReadAudit.NONE));
     }
 
+    /** Health Chat files. Disclosure: no-op until the audit-trail disclosure log (PR #356) is on main; then provide a MessagingPorts.Disclosure bean. */
+    @Bean
+    ChatAttachmentService chatAttachmentService(TenantScopedTransactions tx, JdbcTemplate jdbc, IdempotencyKeys idem, Clock clock, ObjectProvider<AuditRecorder> audit,
+                                                ObjectProvider<MessagingPorts.Disclosure> disclosure) {
+        return new ChatAttachmentService(tx, new JdbcClinicalMessagingRepository(jdbc), new JdbcChatAttachmentRepository(jdbc), idem, clock)
+                .withAudit(audit.getIfAvailable(() -> AuditRecorder.NONE)).withDisclosure(disclosure.getIfAvailable(() -> MessagingPorts.Disclosure.NONE));
+    }
+
     @Bean
     ClinicalMessagingService clinicalMessagingService(TenantScopedTransactions tx, JdbcTemplate jdbc, SecureCommsRepository comms, @Qualifier("engagementPatientDirectory") PatientDirectory patients,
             QuotedItems quotes, IdempotencyKeys idem, Clock clock, ObjectProvider<AuditRecorder> audit, ObjectProvider<com.opeshealth.workforce.application.StaffDirectory> staff,
             ObjectProvider<MessagingPorts.ChartFiling> chart, ObjectProvider<com.opeshealth.platform.application.push.StaffNotificationService> notifications,
-            ObjectProvider<MessagingPorts.Worklist> worklist) {
+            ObjectProvider<MessagingPorts.Worklist> worklist, ChatAttachmentService attachments) {
         var svc = new ClinicalMessagingService(tx, new JdbcClinicalMessagingRepository(jdbc), comms, patients, quotes, idem, clock)
                 .withAudit(audit.getIfAvailable(() -> AuditRecorder.NONE)).withChart(chart.getIfAvailable()).withWorklist(worklist.getIfAvailable()).withDisclosures(new JdbcChatDisclosures(jdbc));
         var dir = staff.getIfAvailable();
@@ -53,6 +62,7 @@ public class ClinicalMessagingConfig {
                         .map(m -> new MessagingPorts.StaffEntry(m.subjectId(), m.displayName(), m.title(), m.department(), m.staffNumber(), m.facilityId()));
             }
         });
+        svc.withAttachments(attachments);
         var push = notifications.getIfAvailable();
         if (push != null) svc.withPush(push::push);
         return svc;

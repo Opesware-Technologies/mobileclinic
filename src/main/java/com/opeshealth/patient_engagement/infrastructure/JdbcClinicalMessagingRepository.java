@@ -130,10 +130,10 @@ public class JdbcClinicalMessagingRepository implements ClinicalMessagingReposit
 
     // ---- messages ----
     @Override
-    public void insertMessage(String t, Message m) {
-        jdbc.update("insert into patient_engagement.cm_message (tenant_id, id, conversation_id, facility_id, sender_actor, sender_name, kind, body, priority, template, structured, requires_ack, sent_at, escalate_at)"
-                + " values (?,?,?,?,?,?,?,?,?,?,cast(? as jsonb),?,?,?)", t, m.id(), m.conversationId(), m.facilityId(), m.senderActor(), m.senderName(), m.kind(), m.body(), m.priority(),
-                m.template(), m.structuredJson(), m.requiresAck(), ts(m.sentAt()), ts(m.escalateAt()));
+    public void insertMessage(String t, Message m, int attachmentCount) {
+        jdbc.update("insert into patient_engagement.cm_message (tenant_id, id, conversation_id, facility_id, sender_actor, sender_name, kind, body, priority, template, structured, requires_ack, sent_at, escalate_at,"
+                + " attachment_count, item_count) values (?,?,?,?,?,?,?,?,?,?,cast(? as jsonb),?,?,?,?,?)", t, m.id(), m.conversationId(), m.facilityId(), m.senderActor(), m.senderName(), m.kind(), m.body(), m.priority(),
+                m.template(), m.structuredJson(), m.requiresAck(), ts(m.sentAt()), ts(m.escalateAt()), attachmentCount, m.items().size());
         for (ItemRef r : m.items())
             jdbc.update("insert into patient_engagement.cm_message_ref (tenant_id, message_id, position, item_type, item_id, item_version, label) values (?,?,?,?,?,?,?)",
                     t, m.id(), r.position(), r.type(), r.id(), r.version(), r.label());

@@ -11,8 +11,10 @@ import { Badge, Button, Empty, Field, Row, Segmented, T } from '../ui/components
 import { formatDate } from '../ui/format';
 import { colors, MAX_FONT_SCALE, MIN_TOUCH, radius, space } from '../ui/theme';
 import { useComposerBottomPadding } from './chatLayout';
-import type { ChatMessage, DisclosurePurpose, ItemInput, OpenedItem, Priority, Template } from './api';
+import type { AttachmentPolicy, AttachmentView, ChatMessage, DisclosurePurpose, ItemInput, OpenedItem, Priority, Template } from './api';
 import { activePurposes, awaitingMyAck, canSend, needsPurpose, PRIORITIES, purposeOk, systemText, TEMPLATE_FIELDS, TEMPLATES, type PurposeListState } from './logic';
+import { allUploaded, type PendingFile } from './attachments';
+import { AttachMenu, MessageAttachments, PendingFileRow, type AttachSource } from './attachmentsUi';
 import { itemLabel, purposeLabel, useMt, type MsgKey } from './strings';
 
 type IconName = keyof typeof Ionicons.glyphMap;
@@ -88,10 +90,11 @@ function ContentView({ value, depth = 0 }: { value: unknown; depth?: number }): 
 const humanize = (k: string) => k.replace(/([A-Z])/g, ' $1').replace(/_/g, ' ').replace(/^./, (c) => c.toUpperCase());
 
 /** One message. Structured templates render as a card of labelled fields. */
-export function MessageBubble({ m, onOpenItem, onAck, onLongPress, onChart, canChart, onResolve, resolving }: {
+export function MessageBubble({ m, onOpenItem, onAck, onLongPress, onChart, canChart, onResolve, resolving, token = null, onOpenImage, onOpenDocument }: {
   m: ChatMessage; onOpenItem: (pos: number) => void; onAck: () => void; onLongPress: () => void; onChart: () => void; canChart: boolean;
   /** Shared patient data: "Mark purpose resolved" / "Not needed" (disclosure log). Omitted = no actions. */
   onResolve?: (status: 'resolved' | 'not_needed') => void; resolving?: boolean;
+  token?: string | null; onOpenImage?: (a: AttachmentView) => void; onOpenDocument?: (a: AttachmentView) => void;
 }) {
   const { lang, mt } = useMt();
   const sys = m.kind === 'system' ? systemText(m.body) : null;
@@ -117,6 +120,7 @@ export function MessageBubble({ m, onOpenItem, onAck, onLongPress, onChart, canC
         </View>
       ) : null}
       {m.body ? <T style={{ marginTop: space.xs }}>{m.body}</T> : null}
+      {m.attachments?.length ? <MessageAttachments files={m.attachments} token={token} onOpenImage={(a) => onOpenImage?.(a)} onOpenDocument={(a) => onOpenDocument?.(a)} /> : null}
       {m.items.map((it) => <QuotedItemCard key={it.position} label={it.label} onPress={() => onOpenItem(it.position)} />)}
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.s, marginTop: space.xs, alignItems: 'center' }}>
         {m.mine && m.readCount > 0 ? <T variant="small" muted>{mt('readBy', { n: m.readCount })}</T> : null}
@@ -165,11 +169,17 @@ export function composerMaxHeight(fontScale: number): number {
  * collapsible panel (scrolls if taller than a third of the screen). Bottom padding = max(safe-area inset, 8) with the keyboard hidden;
  * keyboard avoidance is done by the surrounding ChatFrame.
  */
-export interface ComposerOutput { text: string; priority: Priority; template: Template | null; fields: Record<string, string>; items: PickedItem[]; purposeCode: string | null; purposeText: string | null }
+/** File attachments of the composer (owned by the screen: upload, progress, outbox). Absent = files not offered (e.g. the patient portal). */
+export interface ComposerFiles {
+  policy: AttachmentPolicy; documentAvailable: boolean; pending: PendingFile[]; online: boolean;
+  add: (s: Exclude<AttachSource, 'record'>) => void; cancel: (id: string) => void; retry: (id: string) => void; remove: (id: string) => void;
+}
 
-export function Composer({ onSend, busy, picker, allowPriority = true, purposes, purposesState = 'ready', onRetryPurposes, patientId, configuredPurposes = false }: {
+export interface ComposerOutput { text: string; priority: Priority; template: Template | null; fields: Record<string, string>; items: PickedItem[]; files: PendingFile[]; purposeCode: string | null; purposeText: string | null }
+
+export function Composer({ onSend, busy, picker, allowPriority = true, files, purposes, purposesState = 'ready', onRetryPurposes, patientId, configuredPurposes = false }: {
   onSend: (x: ComposerOutput) => Promise<boolean>;
-  busy?: boolean; picker: (close: () => void, pick: (it: PickedItem) => void) => ReactNode; allowPriority?: boolean;
+  busy?: boolean; picker: (close: () => void, pick: (it: PickedItem) => void) => ReactNode; allowPriority?: boolean; files?: ComposerFiles;
   /** Disclosure purposes (staff chats). The picker shows when the chat has a patient or an item is quoted; omitted = never (patient portal). */
   purposes?: DisclosurePurpose[]; patientId?: string | null; configuredPurposes?: boolean;
   /** Tenant purpose list state: while loading or failed (network / 5xx), a required purpose shows that state and blocks sending. */
@@ -185,21 +195,29 @@ export function Composer({ onSend, busy, picker, allowPriority = true, purposes,
   const [items, setItems] = useState<PickedItem[]>([]);
   const [showPicker, setShowPicker] = useState(false);
   const [showOptions, setShowOptions] = useState(false);
+  const [showAttach, setShowAttach] = useState(false);
   const [purposeCode, setPurposeCode] = useState<string | null>(null);
   const [purposeText, setPurposeText] = useState('');
+  const pending = files?.pending ?? [];
+  // offline: files wait and go out with the message on reconnect; online: every file must be uploaded first
+  const filesReady = pending.length === 0 || (files?.online ? allUploaded(pending) : pending.every((f) => f.status !== 'uploading'));
   const plist = purposes && purposesState === 'ready' ? activePurposes(purposes) : [];
   const askPurpose = !!purposes && needsPurpose(patientId, items.length);
   const chosen = plist.find((p) => p.code === purposeCode);
   // a required purpose blocks sending until the tenant list is loaded and one is chosen (never a guessed built-in list on a network error / 5xx)
-  const ready = canSend(text, template, fields, items.length) && purposeOk(askPurpose, purposeCode, plist, purposeText) && !busy;
+  const ready = canSend(text, template, fields, items.length + pending.length) && purposeOk(askPurpose, purposeCode, plist, purposeText) && !busy && filesReady;
   const send = async () => {
     if (!ready) return;
-    const out: ComposerOutput = { text: text.trim(), priority, template, fields, items,
+    const out: ComposerOutput = { text: text.trim(), priority, template, fields, items, files: pending,
       purposeCode: askPurpose ? purposeCode : null, purposeText: askPurpose && chosen?.requiresText ? purposeText.trim() : null };
     if (await onSend(out)) { setText(''); setFields({}); setTemplate(null); setItems([]); setPriority('routine'); setShowOptions(false); setPurposeCode(null); setPurposeText(''); }
   };
+  const pickSource = (src: AttachSource) => {
+    setShowAttach(false);
+    if (src === 'record') setShowPicker(true); else files?.add(src);
+  };
   const round = { width: MIN_TOUCH, height: MIN_TOUCH, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center' } as const;
-  const flagged = priority !== 'routine' || template !== null || items.length > 0;
+  const flagged = priority !== 'routine' || template !== null || items.length > 0 || pending.length > 0;
   return (
     <View testID="composer" style={{ borderTopWidth: 1, borderTopColor: colors.hairline, backgroundColor: colors.white, paddingTop: space.s, paddingHorizontal: space.s, paddingBottom: bottom, gap: space.s }}>
       {showOptions ? (
@@ -208,7 +226,8 @@ export function Composer({ onSend, busy, picker, allowPriority = true, purposes,
             <Segmented label={mt('priority')} value={priority} onChange={setPriority} options={PRIORITIES.map((p) => ({ value: p, label: mt(`prio_${p}` as MsgKey) }))} />
           ) : null}
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.s }}>
-            <Button compact kind="secondary" icon="add" title={mt('attach')} onPress={() => setShowPicker(true)} disabled={items.length >= 5} />
+            <Button compact kind="secondary" icon="attach" title={files ? mt('attachMenu') : mt('attach')}
+              onPress={() => (files ? setShowAttach(true) : setShowPicker(true))} disabled={items.length >= 5 && (!files || pending.length >= files.policy.maxPerMessage)} />
             {[null, ...TEMPLATES].map((tp) => (
               <Button key={tp ?? 'none'} compact kind={tp === template ? 'primary' : 'secondary'} title={mt(tp ? (`tpl_${tp}` as MsgKey) : 'tpl_none')}
                 onPress={() => { setTemplate(tp); setFields(tp === 'consult_request' ? { urgency: 'routine' } : {}); }} />
@@ -230,6 +249,12 @@ export function Composer({ onSend, busy, picker, allowPriority = true, purposes,
           {priority !== 'routine' ? <PriorityBadge p={priority} /> : null}
           {template ? <Badge text={mt(`tpl_${template}` as MsgKey)} tone="neutral" /> : null}
           {items.length ? <Badge text={`${mt('attach')} · ${items.length}`} tone="neutral" /> : null}
+        </View>
+      ) : null}
+      {pending.length ? (
+        <View testID="composer-files" style={{ gap: space.xs }}>
+          {pending.map((f) => <PendingFileRow key={f.localId} f={f} onCancel={() => files?.cancel(f.localId)} onRetry={() => files?.retry(f.localId)} onRemove={() => files?.remove(f.localId)} />)}
+          {!files?.online ? <T variant="small" muted>{mt('filesQueued')}</T> : !filesReady ? <T variant="small" muted>{mt('filesPending')}</T> : null}
         </View>
       ) : null}
       {askPurpose ? (
@@ -271,6 +296,7 @@ export function Composer({ onSend, busy, picker, allowPriority = true, purposes,
           <Ionicons name={busy ? 'hourglass-outline' : 'send'} size={20} color={colors.white} />
         </Pressable>
       </View>
+      {showAttach && files ? <AttachMenu policy={files.policy} documentAvailable={files.documentAvailable} onPick={pickSource} onClose={() => setShowAttach(false)} /> : null}
       <Modal visible={showPicker} animationType="slide" onRequestClose={() => setShowPicker(false)} presentationStyle="pageSheet">
         <View style={{ flex: 1, backgroundColor: colors.bg }}>
           {picker(() => setShowPicker(false), (it) => { if (!items.some((x) => x.type === it.type && x.id === it.id)) setItems([...items, it].slice(0, 5)); setShowPicker(false); })}

@@ -1,24 +1,27 @@
 # Patient messaging
 
-Product slug: `patient-messaging`. 59 operations.
+Product slug: `patient-messaging`. 62 operations.
 
 | Method | Path | Operation |
 |---|---|---|
+| GET | `/api/v1/patient-engagement/clinical-messaging/attachment-policy` | getMessagingAttachmentPolicy |
+| PUT | `/api/v1/patient-engagement/clinical-messaging/attachment-policy` | putMessagingAttachmentPolicy |
+| GET | `/api/v1/patient-engagement/clinical-messaging/attachments/{id}` | getMessagingAttachment |
+| GET | `/api/v1/patient-engagement/clinical-messaging/attachments/{id}/content` | getMessagingAttachmentContent |
+| GET | `/api/v1/patient-engagement/clinical-messaging/attachments/{id}/thumbnail` | getMessagingAttachmentThumbnail |
 | GET | `/api/v1/patient-engagement/clinical-messaging/conversations` | listMessagingConversations |
 | POST | `/api/v1/patient-engagement/clinical-messaging/conversations` | createMessagingConversation |
 | GET | `/api/v1/patient-engagement/clinical-messaging/conversations/{id}` | getMessagingConversation |
+| POST | `/api/v1/patient-engagement/clinical-messaging/conversations/{id}/attachments` | uploadMessagingAttachment |
 | POST | `/api/v1/patient-engagement/clinical-messaging/conversations/{id}/members` | addMessagingMembers |
 | GET | `/api/v1/patient-engagement/clinical-messaging/conversations/{id}/messages` | listMessagingMessages |
 | POST | `/api/v1/patient-engagement/clinical-messaging/conversations/{id}/messages` | sendMessagingMessage |
 | PUT | `/api/v1/patient-engagement/clinical-messaging/conversations/{id}/mute` | muteMessagingConversation |
 | POST | `/api/v1/patient-engagement/clinical-messaging/conversations/{id}/read` | markMessagingConversationRead |
 | GET | `/api/v1/patient-engagement/clinical-messaging/directory` | searchMessagingDirectory |
-| GET | `/api/v1/patient-engagement/clinical-messaging/disclosure-purposes` | getMessagingDisclosurePurposes |
-| PUT | `/api/v1/patient-engagement/clinical-messaging/disclosure-purposes` | putMessagingDisclosurePurposes |
 | GET | `/api/v1/patient-engagement/clinical-messaging/item-types` | listQuotableItemTypes |
 | POST | `/api/v1/patient-engagement/clinical-messaging/messages/{id}/acknowledgements` | acknowledgeMessagingMessage |
 | POST | `/api/v1/patient-engagement/clinical-messaging/messages/{id}/chart-entries` | saveMessagingMessageToChart |
-| POST | `/api/v1/patient-engagement/clinical-messaging/messages/{id}/disclosures/resolution` | resolveMessagingDisclosure |
 | POST | `/api/v1/patient-engagement/clinical-messaging/messages/{id}/hide` | hideMessagingMessage |
 | GET | `/api/v1/patient-engagement/clinical-messaging/messages/{id}/items/{position}` | openMessagingQuotedItem |
 | GET | `/api/v1/patient-engagement/clinical-messaging/on-call` | lookupMessagingOnCall |
@@ -63,6 +66,114 @@ Product slug: `patient-messaging`. 59 operations.
 | POST | `/api/v1/patient-engagement/secure-comms/threads/{id}/closures` | closeSecureThread |
 | GET | `/api/v1/patient-engagement/secure-comms/threads/{id}/messages` | listSecureThreadMessages |
 | POST | `/api/v1/patient-engagement/secure-comms/threads/{id}/messages` | postSecureThreadMessage |
+
+### `GET /api/v1/patient-engagement/clinical-messaging/attachment-policy`
+
+Operation: `getMessagingAttachmentPolicy`  
+Tag: patient_engagement
+
+Roles admin, clinician, triage_nurse, pharmacist, lab_technician, radiographer, cashier (checked before any header or body). Size and type limits and share policy for the app to show (defaults when never configured). ETag = version.
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | CmAttachmentPolicy |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `PUT /api/v1/patient-engagement/clinical-messaging/attachment-policy`
+
+Operation: `putMessagingAttachmentPolicy`  
+Tag: patient_engagement
+
+Admin only. Tenant attachment limits and share policy. If-Match. Audited.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `If-Match` | header | yes | string |
+
+Request body: `CmAttachmentPolicyRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `documentsEnabled` | boolean or null | no |
+| `imagesEnabled` | boolean or null | no |
+| `maxBytes` | integer or null | no |
+| `maxPerMessage` | integer or null | no |
+| `shareOther` | boolean or null | no |
+| `sharePatientData` | boolean or null | no |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | CmAttachmentPolicy |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/patient-engagement/clinical-messaging/attachments/{id}`
+
+Operation: `getMessagingAttachment`  
+Tag: patient_engagement
+
+Roles admin, clinician, triage_nurse, pharmacist, lab_technician, radiographer, cashier (checked before any header or body). Metadata, re-authorised now (current member, message inside visible history; own unsent upload). 404 otherwise.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | CmAttachment |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/patient-engagement/clinical-messaging/attachments/{id}/content`
+
+Operation: `getMessagingAttachmentContent`  
+Tag: patient_engagement
+
+Roles admin, clinician, triage_nurse, pharmacist, lab_technician, radiographer, cashier (checked before any header or body). The file, re-authorised now. download=true: Content-Disposition attachment, only when the tenant share policy allows (403). no-store, nosniff. Audited; patient chats also go to the disclosure log.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+| `download` | query | no | boolean |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | File | string (binary) |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/patient-engagement/clinical-messaging/attachments/{id}/thumbnail`
+
+Operation: `getMessagingAttachmentThumbnail`  
+Tag: patient_engagement
+
+Roles admin, clinician, triage_nurse, pharmacist, lab_technician, radiographer, cashier (checked before any header or body). JPEG thumbnail of an image (404 for documents). Re-authorised and audited like the file.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Thumbnail | string (binary) |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
 
 ### `GET /api/v1/patient-engagement/clinical-messaging/conversations`
 
@@ -140,6 +251,32 @@ Roles admin, clinician, triage_nurse, pharmacist, lab_technician, radiographer, 
 | 409 | RFC 9457 problem details | ProblemDetail |
 | default | RFC 9457 problem details | ProblemDetail |
 
+### `POST /api/v1/patient-engagement/clinical-messaging/conversations/{id}/attachments`
+
+Operation: `uploadMessagingAttachment`  
+Tag: patient_engagement
+
+Roles admin, clinician, triage_nurse, pharmacist, lab_technician, radiographer, cashier (checked before any header or body). Members only (404 otherwise). One file, raw body; 413 above the tenant limit, 415 for other types. Then send it with attachments: [id]. Audited.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+| `Idempotency-Key` | header | yes | string |
+| `X-File-Name` | header | no | string |
+
+Request body: raw `image/jpeg` or `image/png` or `application/pdf`
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 201 | Uploaded | CmAttachment |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 413 | RFC 9457 problem details | ProblemDetail |
+| 415 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
 ### `POST /api/v1/patient-engagement/clinical-messaging/conversations/{id}/members`
 
 Operation: `addMessagingMembers`  
@@ -209,12 +346,11 @@ Request body: `CmSendRequest`
 
 | Field | Type | Required |
 |---|---|---|
+| `attachments` | array of string | no |
 | `body` | string or null | no |
 | `fields` | object or null | no |
 | `items` | array of CmItemRef | no |
 | `priority` | string (routine, urgent, stat) | no |
-| `purposeCode` | string or null | no |
-| `purposeText` | string or null | no |
 | `template` | string or null (sbar, consult_request, result_notification, handover_note, callback_request, None) | no |
 
 | Response | Meaning | Schema |
@@ -295,46 +431,6 @@ Roles admin, clinician, triage_nurse, pharmacist, lab_technician, radiographer, 
 | 409 | RFC 9457 problem details | ProblemDetail |
 | default | RFC 9457 problem details | ProblemDetail |
 
-### `GET /api/v1/patient-engagement/clinical-messaging/disclosure-purposes`
-
-Operation: `getMessagingDisclosurePurposes`  
-Tag: patient_engagement
-
-Roles admin, clinician, triage_nurse, pharmacist, lab_technician, radiographer, cashier (checked first). Flag api.secure_comms. The purpose list senders choose from (tenant list, or the built-in one). ETag = version.
-
-| Response | Meaning | Schema |
-|---|---|---|
-| 200 | Purposes | CmPurposes |
-| 403 | RFC 9457 problem details | ProblemDetail |
-| 404 | RFC 9457 problem details | ProblemDetail |
-| default | RFC 9457 problem details | ProblemDetail |
-
-### `PUT /api/v1/patient-engagement/clinical-messaging/disclosure-purposes`
-
-Operation: `putMessagingDisclosurePurposes`  
-Tag: patient_engagement
-
-Admin only. Replaces the tenant purpose list. If-Match (0 = never configured). Audited.
-
-| Parameter | In | Required | Type |
-|---|---|---|---|
-| `If-Match` | header | yes | string |
-
-Request body: `CmPurposesRequest`
-
-| Field | Type | Required |
-|---|---|---|
-| `purposes` | array of CmPurpose | yes |
-
-| Response | Meaning | Schema |
-|---|---|---|
-| 200 | Saved | CmPurposes |
-| 400 | RFC 9457 problem details | ProblemDetail |
-| 403 | RFC 9457 problem details | ProblemDetail |
-| 404 | RFC 9457 problem details | ProblemDetail |
-| 409 | RFC 9457 problem details | ProblemDetail |
-| default | RFC 9457 problem details | ProblemDetail |
-
 ### `GET /api/v1/patient-engagement/clinical-messaging/item-types`
 
 Operation: `listQuotableItemTypes`  
@@ -356,7 +452,7 @@ Roles admin, clinician, triage_nurse, pharmacist, lab_technician, radiographer, 
 Operation: `acknowledgeMessagingMessage`  
 Tag: patient_engagement
 
-Roles admin, clinician, triage_nurse, pharmacist, lab_technician, radiographer, cashier (checked before any header or body). A recipient (not the sender) acknowledges; stops escalation. A quoted actionable item (lab result, imaging, prescription, referral, task, or a handover note) upserts the acknowledger's worklist item (worklistItemId); a quoted lab result is also acknowledged as a result when the tenant setting chatAckCountsAsResultAck is on and the acknowledger is its ordering, covering or delegate clinician.
+Roles admin, clinician, triage_nurse, pharmacist, lab_technician, radiographer, cashier (checked before any header or body). A recipient (not the sender) acknowledges; stops escalation.
 
 | Parameter | In | Required | Type |
 |---|---|---|---|
@@ -386,33 +482,6 @@ Clinician only: files the message of a patient conversation into the patient's r
 | Response | Meaning | Schema |
 |---|---|---|
 | 201 | Saved | CmMessage |
-| 400 | RFC 9457 problem details | ProblemDetail |
-| 403 | RFC 9457 problem details | ProblemDetail |
-| 404 | RFC 9457 problem details | ProblemDetail |
-| 409 | RFC 9457 problem details | ProblemDetail |
-| default | RFC 9457 problem details | ProblemDetail |
-
-### `POST /api/v1/patient-engagement/clinical-messaging/messages/{id}/disclosures/resolution`
-
-Operation: `resolveMessagingDisclosure`  
-Tag: patient_engagement
-
-Roles admin, clinician, triage_nurse, pharmacist, lab_technician, radiographer, cashier (checked first). Flag api.secure_comms. The sender (every recipient row) or a recipient (own row) marks the purpose of a patient-data share resolved or not needed, optional note. Members only (404). 409 when already resolved. Audited CHAT_DISCLOSURE_RESOLVE.
-
-| Parameter | In | Required | Type |
-|---|---|---|---|
-| `id` | path | yes | string |
-
-Request body: `CmResolutionRequest`
-
-| Field | Type | Required |
-|---|---|---|
-| `note` | string or null | no |
-| `status` | string (resolved, not_needed) | no |
-
-| Response | Meaning | Schema |
-|---|---|---|
-| 200 | Disclosures of the message | CmDisclosureList |
 | 400 | RFC 9457 problem details | ProblemDetail |
 | 403 | RFC 9457 problem details | ProblemDetail |
 | 404 | RFC 9457 problem details | ProblemDetail |
@@ -511,7 +580,6 @@ Request body: `CmSettingsRequest`
 
 | Field | Type | Required |
 |---|---|---|
-| `chatAckCountsAsResultAck` | boolean or null | no |
 | `statEscalateMinutes` | integer or null | no |
 | `urgentEscalateMinutes` | integer or null | no |
 

@@ -1467,6 +1467,38 @@ def typed_patient_engagement(paths, schemas):
     paths[cm + "/settings"] = {
         "get": cmop("getMessagingSettings", "Escalation intervals (null = no escalation). ETag = version.", ok=("200", "OK", ref("CmSettings"))),
         "put": {**cmop("putMessagingSettings", "", [cm_ifm], "CmSettingsRequest", ("200", "OK", ref("CmSettings"))), "description": "Admin only. Escalation interval in minutes for unacknowledged urgent / STAT messages; null = no escalation. If-Match."}}
+    # Health Chat file attachments (images / PDF): upload-then-send; read, thumbnail and download re-authorised at read time (current member, visible history; 404 otherwise)
+    schemas["CmAttachment"] = {"type": "object", "required": ["id", "conversationId", "kind", "contentType", "fileName", "byteSize", "uploaderActor", "hasThumbnail", "canShare"], "properties": {
+        "id": s_("string"), "conversationId": s_("string"), "messageId": nul("string", description="null until sent"), "kind": s_("string", enum=["image", "document"]),
+        "contentType": s_("string", enum=["image/jpeg", "image/png", "application/pdf"]), "fileName": s_("string"), "byteSize": s_("integer"), "width": nul("integer"), "height": nul("integer"),
+        "uploaderActor": s_("string"), "uploaderName": s_("string"), "uploadedAt": s_("string", format="date-time"), "hasThumbnail": s_("boolean"),
+        "canShare": s_("boolean", description="tenant policy allows a copy outside the app (download / share) for this chat")}}
+    schemas["CmAttachmentPolicy"] = {"type": "object", "required": ["maxBytes", "imagesEnabled", "documentsEnabled", "imageTypes", "documentTypes", "maxPerMessage", "version"], "properties": {
+        "maxBytes": s_("integer"), "imagesEnabled": s_("boolean"), "documentsEnabled": s_("boolean"), "imageTypes": arr(s_("string")), "documentTypes": arr(s_("string")), "maxPerMessage": s_("integer"),
+        "maxImageSide": s_("integer"), "sharePatientData": s_("boolean"), "shareOther": s_("boolean"), "updatedBy": nul("string"), "updatedAt": nul("string", format="date-time"), "version": s_("integer", description="0 = defaults")}}
+    schemas["CmAttachmentPolicyRequest"] = {"type": "object", "properties": {"maxBytes": nul("integer", minimum=102400, maximum=26214400), "imagesEnabled": nul("boolean"), "documentsEnabled": nul("boolean"),
+        "maxPerMessage": nul("integer", minimum=1, maximum=10), "sharePatientData": nul("boolean"), "shareOther": nul("boolean")}}
+    schemas["CmSendRequest"]["properties"]["attachments"] = {"type": "array", "maxItems": 10, "items": s_("string"), "description": "Ids of the sender's own unsent uploads in this conversation"}
+    schemas["CmMessage"]["properties"]["attachments"] = arr(ref("CmAttachment"))
+    aid = {"name": "id", "in": "path", "required": True, "schema": s_("string")}
+    fname = {"name": "X-File-Name", "in": "header", "schema": s_("string"), "description": "Original file name, percent-encoded UTF-8 (sanitised server side)"}
+    filebody = {"required": True, "description": "Raw bytes. JPEG/PNG (re-encoded: EXIF/GPS dropped, max 8192 px per side / 40 MP, stored at most 4096 px) or PDF (magic bytes). HEIC refused.",
+        "content": {"image/jpeg": {"schema": s_("string", format="binary")}, "image/png": {"schema": s_("string", format="binary")}, "application/pdf": {"schema": s_("string", format="binary")}}}
+    binok = lambda d: {"200": {"description": d, "content": {"image/jpeg": {"schema": s_("string", format="binary")}, "image/png": {"schema": s_("string", format="binary")}, "application/pdf": {"schema": s_("string", format="binary")}}}}
+    up = cmop("uploadMessagingAttachment", "Members only (404 otherwise). One file, raw body; 413 above the tenant limit, 415 for other types. Then send it with attachments: [id]. Audited.", [pid, idp, fname], None, ("201", "Uploaded", ref("CmAttachment")),
+        extra={"413": {"$ref": "#/components/responses/Problem"}, "415": {"$ref": "#/components/responses/Problem"}})
+    up["requestBody"] = filebody
+    paths[cm + "/conversations/{id}/attachments"] = {"post": up}
+    paths[cm + "/attachment-policy"] = {
+        "get": cmop("getMessagingAttachmentPolicy", "Size and type limits and share policy for the app to show (defaults when never configured). ETag = version.", ok=("200", "OK", ref("CmAttachmentPolicy"))),
+        "put": {**cmop("putMessagingAttachmentPolicy", "", [cm_ifm], "CmAttachmentPolicyRequest", ("200", "OK", ref("CmAttachmentPolicy"))), "description": "Admin only. Tenant attachment limits and share policy. If-Match. Audited."}}
+    paths[cm + "/attachments/{id}"] = {"get": cmop("getMessagingAttachment", "Metadata, re-authorised now (current member, message inside visible history; own unsent upload). 404 otherwise.", [aid], ok=("200", "OK", ref("CmAttachment")))}
+    cont = cmop("getMessagingAttachmentContent", "The file, re-authorised now. download=true: Content-Disposition attachment, only when the tenant share policy allows (403). no-store, nosniff. Audited; patient chats also go to the disclosure log.", [aid, {"name": "download", "in": "query", "schema": s_("boolean")}])
+    cont["responses"] = {**binok("File"), **{k: v for k, v in cont["responses"].items() if k != "200"}}
+    paths[cm + "/attachments/{id}/content"] = {"get": cont}
+    th = cmop("getMessagingAttachmentThumbnail", "JPEG thumbnail of an image (404 for documents). Re-authorised and audited like the file.", [aid])
+    th["responses"] = {**{"200": {"description": "Thumbnail", "content": {"image/jpeg": {"schema": s_("string", format="binary")}}}}, **{k: v for k, v in th["responses"].items() if k != "200"}}
+    paths[cm + "/attachments/{id}/thumbnail"] = {"get": th}
 
 
 def typed_modules_pack(paths, schemas, tags):

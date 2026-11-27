@@ -91,9 +91,12 @@ public class ClinicalMessagingService {
      * {@code purposeCode}: required when the message shares patient data (a quoted item that belongs to a patient, or any message in a patient conversation):
      * a code of the tenant's purpose list ({@link #purposes}); {@code purposeText}: optional free text (required for codes that say so, e.g. "other"); kept in
      * the disclosure log only, the audit chain records its length and SHA-256.
+     * {@code attachments}: ids of the sender's own unsent uploads in this conversation ({@link ChatAttachmentService}).
      */
-    public record SendInput(String body, String priority, String template, Map<String, String> fields, List<RefInput> items, String purposeCode, String purposeText) {
-        public SendInput(String body, String priority, String template, Map<String, String> fields, List<RefInput> items) { this(body, priority, template, fields, items, null, null); }
+    public record SendInput(String body, String priority, String template, Map<String, String> fields, List<RefInput> items, String purposeCode, String purposeText, List<String> attachments) {
+        public SendInput(String body, String priority, String template, Map<String, String> fields, List<RefInput> items) { this(body, priority, template, fields, items, null, null, null); }
+        public SendInput(String body, String priority, String template, Map<String, String> fields, List<RefInput> items, String purposeCode, String purposeText) { this(body, priority, template, fields, items, purposeCode, purposeText, null); }
+        public SendInput(String body, String priority, String template, Map<String, String> fields, List<RefInput> items, List<String> attachments) { this(body, priority, template, fields, items, null, null, attachments); }
     }
     /** Built-in purpose list (used until the tenant configures its own). Codes are stable; labels are English (the app localises by code). */
     public static final List<ChatDisclosures.Purpose> DEFAULT_PURPOSES = List.of(
@@ -106,7 +109,8 @@ public class ClinicalMessagingService {
     public record PurposeList(List<ChatDisclosures.Purpose> purposes, int version, boolean configured) {}
     public record Detail(Conversation conversation, List<Member> members, boolean muted, List<OnCall> routedTo) {}
     public record ReceiptView(String actorId, String name, Instant readAt, Instant ackAt) {}
-    public record MessageView(Message message, Map<String, String> fields, boolean mine, int readCount, List<ReceiptView> acks, Instant myReadAt, Instant myAckAt) {}
+    public record MessageView(Message message, Map<String, String> fields, boolean mine, int readCount, List<ReceiptView> acks, Instant myReadAt, Instant myAckAt,
+                              List<ChatAttachmentService.View> attachments) {}
     /** An acknowledgement with the acknowledger's worklist items it created or joined (empty for an FYI / plain message). */
     public record AckResult(MessageView view, List<String> worklistItemIds) {}
     public record MessagePage(List<MessageView> items, Long oldestSeq, Long newestSeq) {}
@@ -128,6 +132,7 @@ public class ClinicalMessagingService {
     private MessagingPorts.Worklist worklist = MessagingPorts.Worklist.NONE;
     private AuditRecorder audit = AuditRecorder.NONE;
     private ChatDisclosures disclosures;
+    private ChatAttachmentService attachments;
 
     public ClinicalMessagingService(TenantScopedTransactions tx, ClinicalMessagingRepository repo, SecureCommsRepository comms, PatientDirectory patients, QuotedItems quotes,
                                     IdempotencyKeys idempotency, Clock clock) {
@@ -138,6 +143,8 @@ public class ClinicalMessagingService {
     public ClinicalMessagingService withStaff(StaffLookup s) { this.staff = java.util.Objects.requireNonNull(s); return this; }
     public ClinicalMessagingService withChart(ChartFiling c) { this.chart = c; return this; }
     public ClinicalMessagingService withWorklist(MessagingPorts.Worklist w) { this.worklist = w == null ? MessagingPorts.Worklist.NONE : w; return this; }
+    /** File attachments (images / PDF); without it a send carrying attachment ids is refused. */
+    public ClinicalMessagingService withAttachments(ChatAttachmentService a) { this.attachments = a; return this; }
     public ClinicalMessagingService withPush(Push p) { this.push = p == null ? Push.NONE : p; return this; }
     public ClinicalMessagingService withDisclosures(ChatDisclosures d) { this.disclosures = d; return this; }
 
@@ -331,7 +338,8 @@ public class ClinicalMessagingService {
             List<Message> ms = repo.messages(ctx.tenantId(), id, ctx.actorId(), beforeSeq, afterSeq, bound(limit, 100));
             Map<String, List<Receipt>> byMsg = new LinkedHashMap<>();
             for (Receipt r : repo.receipts(ctx.tenantId(), ms.stream().map(Message::id).toList())) byMsg.computeIfAbsent(r.messageId(), k -> new ArrayList<>()).add(r);
-            List<MessageView> views = ms.stream().map(m -> view(ctx, m, byMsg.getOrDefault(m.id(), List.of()))).toList();
+            Map<String, List<ChatAttachmentService.View>> files = attachments == null ? Map.of() : attachments.forMessages(ctx, ms.stream().map(Message::id).toList());
+            List<MessageView> views = ms.stream().map(m -> view(ctx, m, byMsg.getOrDefault(m.id(), List.of()), files.getOrDefault(m.id(), List.of()))).toList();
             if (disclosures != null) disclosures.markDelivered(ctx.tenantId(), ms.stream().map(Message::id).toList(), ctx.actorId(), now());
             Long oldest = ms.isEmpty() ? null : ms.get(ms.size() - 1).seq(), newest = ms.isEmpty() ? null : ms.get(0).seq();
             return new MessagePage(views, oldest, newest);
@@ -352,14 +360,16 @@ public class ClinicalMessagingService {
             if (!PRIORITIES.contains(u)) throw invalid("consult urgency must be routine, urgent or stat");
             if (rank(u) > rank(priority)) priority = u;
         }
-        if (body == null && fields == null && (in.items() == null || in.items().isEmpty())) throw invalid("a message needs text, a template or a quoted item");
+        boolean hasFiles = in.attachments() != null && !in.attachments().isEmpty();
+        if (hasFiles && attachments == null) throw invalid("file attachments are not available");
+        if (body == null && fields == null && (in.items() == null || in.items().isEmpty()) && !hasFiles) throw invalid("a message needs text, a template, a quoted item or a file");
         // quotes are checked AS THE SENDER through the source modules before anything is written (outside our transaction: a refused source read never poisons it)
         String purposeCode = blank(in.purposeCode()), purposeText = blank(in.purposeText());
         if (purposeCode != null && !purposeCode.matches("[a-z_]{2,40}")) throw invalid("purposeCode is not a known purpose");
         if (purposeText != null && purposeText.length() > PURPOSE_TEXT_MAX) throw invalid("purposeText is at most " + PURPOSE_TEXT_MAX + " characters");
         List<Accepted> accepted = quotes.acceptStaff(ctx, in.items());
         String fp = priority;
-        String hash = IdempotencyKeys.sha256("cm-msg|" + ctx.actorId() + "|" + id + "|" + body + "|" + fp + "|" + in.template() + "|" + fields + "|" + in.items() + "|" + purposeCode + "|" + purposeText);
+        String hash = IdempotencyKeys.sha256("cm-msg|" + ctx.actorId() + "|" + id + "|" + body + "|" + fp + "|" + in.template() + "|" + fields + "|" + in.items() + "|" + purposeCode + "|" + purposeText + "|" + in.attachments());
         Message saved = tx.execute(ctx, () -> {
             var prior = idempotency.find(ctx.tenantId(), key);
             if (prior.isPresent()) {
@@ -369,6 +379,7 @@ public class ClinicalMessagingService {
                 return m;
             }
             Conversation c = loadAsMember(ctx, id);
+            List<ChatAttachmentRepository.Attachment> files = hasFiles ? attachments.claimForSend(ctx, c, in.attachments()) : List.of();
             for (Accepted a : accepted) {
                 if (c.patientId() != null && a.patientId() != null && !c.patientId().equals(a.patientId())) throw invalid("a quoted item belongs to another patient than this conversation");
             }
@@ -389,11 +400,12 @@ public class ClinicalMessagingService {
             for (int i = 0; i < accepted.size(); i++) { var r = accepted.get(i).ref(); refs.add(new ItemRef(i, r.type(), r.id(), r.version(), r.label())); }
             Message m = new Message(UUID.randomUUID().toString(), c.id(), c.facilityId(), 0, ctx.actorId(), memberName(ctx, c.id()), "user", body, fp, blank(in.template()),
                     fields == null ? null : JSON.writeValueAsString(fields), ack, at, minutes == null ? null : at.plus(Duration.ofMinutes(minutes)), null, null, null, null, null, refs);
-            repo.insertMessage(ctx.tenantId(), m);
+            repo.insertMessage(ctx.tenantId(), m, files.size());
+            if (!files.isEmpty()) attachments.bind(ctx, files, m.id(), at);
             repo.markRead(ctx.tenantId(), c.id(), ctx.actorId(), at);
             idempotency.remember(ctx.tenantId(), key, hash, m.id());
             audit.record(ctx, c.facilityId(), "CHAT_SEND", m.id(), "Secure message " + m.id() + " (" + fp + (m.template() == null ? "" : ", " + m.template()) + ", "
-                    + refs.size() + " quoted) in conversation " + c.id(), AuditRecorder.Structured.after(json("conversationId", c.id(), "priority", fp, "template", m.template(), "quoted", refs.size())));
+                    + refs.size() + " quoted, " + files.size() + " files) in conversation " + c.id(), AuditRecorder.Structured.after(json("conversationId", c.id(), "priority", fp, "template", m.template(), "quoted", refs.size(), "files", files.size())));
             if (patientData) disclose(ctx, c, m, accepted, purpose.code(), purposeText, at);
             return repo.findMessage(ctx.tenantId(), m.id()).orElseThrow();
         });
@@ -401,7 +413,7 @@ public class ClinicalMessagingService {
         boolean urgent = !"routine".equals(saved.priority());
         List<String> to = ms.stream().filter(m -> !m.actorId().equals(ctx.actorId())).filter(m -> urgent || !m.muted()).map(Member::actorId).toList();
         if (!to.isEmpty()) push.push(ctx, to, "message." + ("stat".equals(saved.priority()) ? "stat" : urgent ? "urgent" : "new"));
-        return view(ctx, saved, List.of());
+        return withFiles(ctx, saved, List.of());
     }
 
     public int markRead(TenantContext ctx, String id) {
@@ -435,7 +447,7 @@ public class ClinicalMessagingService {
                     m.items().stream().map(r -> new MessagingPorts.QuotedRef(r.type(), r.id(), r.version())).toList(), counts));
             if (disclosures != null) disclosures.markAcknowledged(ctx.tenantId(), messageId, ctx.actorId(), at);
             Message fresh = repo.findMessage(ctx.tenantId(), messageId).orElseThrow();
-            return new AckResult(view(ctx, fresh, repo.receipts(ctx.tenantId(), List.of(messageId))), items);
+            return new AckResult(withFiles(ctx, fresh, repo.receipts(ctx.tenantId(), List.of(messageId))), items);
         });
     }
 
@@ -485,7 +497,7 @@ public class ClinicalMessagingService {
             audit.record(ctx, x.c().facilityId(), "CHAT_SAVE_TO_CHART", x.c().patientId(), "Secure message " + messageId + " saved to chart as progress note " + noteId,
                     AuditRecorder.Structured.after(json("messageId", messageId, "conversationId", x.c().id(), "progressNoteId", noteId)));
             Message fresh = repo.findMessage(ctx.tenantId(), messageId).orElseThrow();
-            return view(ctx, fresh, repo.receipts(ctx.tenantId(), List.of(messageId)));
+            return withFiles(ctx, fresh, repo.receipts(ctx.tenantId(), List.of(messageId)));
         });
     }
 
@@ -737,7 +749,13 @@ public class ClinicalMessagingService {
         return new Detail(c, ms, muted, routed);
     }
 
-    private MessageView view(TenantContext ctx, Message m, List<Receipt> rs) {
+    private MessageView withFiles(TenantContext ctx, Message m, List<Receipt> rs) {
+        List<ChatAttachmentService.View> files = attachments == null ? List.of()
+                : tx.execute(ctx, () -> attachments.forMessages(ctx, List.of(m.id())).getOrDefault(m.id(), List.of()));
+        return view(ctx, m, rs, files);
+    }
+
+    private MessageView view(TenantContext ctx, Message m, List<Receipt> rs, List<ChatAttachmentService.View> files) {
         Map<String, String> fields = null;
         if (m.structuredJson() != null) {
             fields = new LinkedHashMap<>();
@@ -747,7 +765,7 @@ public class ClinicalMessagingService {
         int reads = (int) rs.stream().filter(r -> !r.actorId().equals(m.senderActor())).count();
         List<ReceiptView> acks = rs.stream().filter(r -> r.ackAt() != null).map(r -> new ReceiptView(r.actorId(), r.ackName(), r.readAt(), r.ackAt())).toList();
         Receipt mine = rs.stream().filter(r -> r.actorId().equals(ctx.actorId())).findFirst().orElse(null);
-        return new MessageView(m, fields, m.senderActor().equals(ctx.actorId()), reads, acks, mine == null ? null : mine.readAt(), mine == null ? null : mine.ackAt());
+        return new MessageView(m, fields, m.senderActor().equals(ctx.actorId()), reads, acks, mine == null ? null : mine.readAt(), mine == null ? null : mine.ackAt(), files);
     }
 
     private String memberName(TenantContext ctx, String conversationId) {

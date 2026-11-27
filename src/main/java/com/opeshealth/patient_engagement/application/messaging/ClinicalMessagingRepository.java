@@ -38,7 +38,9 @@ public interface ClinicalMessagingRepository {
     boolean setMuted(String t, String conversationId, String actorId, boolean muted);
     Page<Summary> conversations(String t, String actorId, Set<String> facilityScope, String cursor, int limit);
 
-    void insertMessage(String t, Message m);
+    default void insertMessage(String t, Message m) { insertMessage(t, m, 0); }
+    /** {@code attachmentCount}: files bound to the message in the same transaction (a message may consist of files only). */
+    void insertMessage(String t, Message m, int attachmentCount);
     Optional<Message> findMessage(String t, String id);
     void insertBreakGlass(String t, BreakGlass b);
 

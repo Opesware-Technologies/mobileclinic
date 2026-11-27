@@ -218,6 +218,7 @@ Creating operations take the header `Idempotency-Key` (maximum 128 characters). 
 - `POST /api/v1/patient-access/patients/{id}/wristbands`
 - `POST /api/v1/patient-access/registrations`
 - `POST /api/v1/patient-engagement/clinical-messaging/conversations`
+- `POST /api/v1/patient-engagement/clinical-messaging/conversations/{id}/attachments`
 - `POST /api/v1/patient-engagement/clinical-messaging/conversations/{id}/messages`
 - `POST /api/v1/patient-engagement/clinical-messaging/messages/{id}/chart-entries`
 - `POST /api/v1/patient-engagement/contact-opt-outs`

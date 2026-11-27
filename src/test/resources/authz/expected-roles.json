@@ -2570,6 +2570,42 @@
   "pharmacist",
   "triage_nurse"
  ],
+ "GET /api/v1/patient-engagement/clinical-messaging/attachment-policy": [
+  "admin",
+  "cashier",
+  "clinician",
+  "lab_technician",
+  "pharmacist",
+  "radiographer",
+  "triage_nurse"
+ ],
+ "GET /api/v1/patient-engagement/clinical-messaging/attachments/{id}": [
+  "admin",
+  "cashier",
+  "clinician",
+  "lab_technician",
+  "pharmacist",
+  "radiographer",
+  "triage_nurse"
+ ],
+ "GET /api/v1/patient-engagement/clinical-messaging/attachments/{id}/content": [
+  "admin",
+  "cashier",
+  "clinician",
+  "lab_technician",
+  "pharmacist",
+  "radiographer",
+  "triage_nurse"
+ ],
+ "GET /api/v1/patient-engagement/clinical-messaging/attachments/{id}/thumbnail": [
+  "admin",
+  "cashier",
+  "clinician",
+  "lab_technician",
+  "pharmacist",
+  "radiographer",
+  "triage_nurse"
+ ],
  "GET /api/v1/patient-engagement/clinical-messaging/conversations": [
   "admin",
   "cashier",
@@ -6308,6 +6344,15 @@
   "radiographer",
   "triage_nurse"
  ],
+ "POST /api/v1/patient-engagement/clinical-messaging/conversations/{id}/attachments": [
+  "admin",
+  "cashier",
+  "clinician",
+  "lab_technician",
+  "pharmacist",
+  "radiographer",
+  "triage_nurse"
+ ],
  "POST /api/v1/patient-engagement/clinical-messaging/conversations/{id}/members": [
   "admin",
   "cashier",
@@ -7910,6 +7955,9 @@
  ],
  "PUT /api/v1/patient-access/portal/patients/{id}/contact": [
   "patient"
+ ],
+ "PUT /api/v1/patient-engagement/clinical-messaging/attachment-policy": [
+  "admin"
  ],
  "PUT /api/v1/patient-engagement/clinical-messaging/conversations/{id}/mute": [
   "admin",

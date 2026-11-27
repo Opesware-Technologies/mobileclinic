@@ -11238,6 +11238,355 @@
         "summary": "putMessagingSettings"
       }
     },
+    "/api/v1/patient-engagement/clinical-messaging/conversations/{id}/attachments": {
+      "post": {
+        "tags": [
+          "patient_engagement"
+        ],
+        "operationId": "uploadMessagingAttachment",
+        "x-opes-product": "patient-messaging",
+        "description": "Roles admin, clinician, triage_nurse, pharmacist, lab_technician, radiographer, cashier (checked before any header or body). Members only (404 otherwise). One file, raw body; 413 above the tenant limit, 415 for other types. Then send it with attachments: [id]. Audited.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/IdempotencyKeyRequired"
+          },
+          {
+            "name": "X-File-Name",
+            "in": "header",
+            "schema": {
+              "type": "string"
+            },
+            "description": "Original file name, percent-encoded UTF-8 (sanitised server side)"
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Uploaded",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CmAttachment"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "413": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "415": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "description": "Raw bytes. JPEG/PNG (re-encoded: EXIF/GPS dropped, max 8192 px per side / 40 MP, stored at most 4096 px) or PDF (magic bytes). HEIC refused.",
+          "content": {
+            "image/jpeg": {
+              "schema": {
+                "type": "string",
+                "format": "binary"
+              }
+            },
+            "image/png": {
+              "schema": {
+                "type": "string",
+                "format": "binary"
+              }
+            },
+            "application/pdf": {
+              "schema": {
+                "type": "string",
+                "format": "binary"
+              }
+            }
+          }
+        },
+        "summary": "uploadMessagingAttachment"
+      }
+    },
+    "/api/v1/patient-engagement/clinical-messaging/attachment-policy": {
+      "get": {
+        "tags": [
+          "patient_engagement"
+        ],
+        "operationId": "getMessagingAttachmentPolicy",
+        "x-opes-product": "patient-messaging",
+        "description": "Roles admin, clinician, triage_nurse, pharmacist, lab_technician, radiographer, cashier (checked before any header or body). Size and type limits and share policy for the app to show (defaults when never configured). ETag = version.",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CmAttachmentPolicy"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "getMessagingAttachmentPolicy"
+      },
+      "put": {
+        "tags": [
+          "patient_engagement"
+        ],
+        "operationId": "putMessagingAttachmentPolicy",
+        "x-opes-product": "patient-messaging",
+        "description": "Admin only. Tenant attachment limits and share policy. If-Match. Audited.",
+        "parameters": [
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Version (optimistic concurrency)"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CmAttachmentPolicyRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CmAttachmentPolicy"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "putMessagingAttachmentPolicy"
+      }
+    },
+    "/api/v1/patient-engagement/clinical-messaging/attachments/{id}": {
+      "get": {
+        "tags": [
+          "patient_engagement"
+        ],
+        "operationId": "getMessagingAttachment",
+        "x-opes-product": "patient-messaging",
+        "description": "Roles admin, clinician, triage_nurse, pharmacist, lab_technician, radiographer, cashier (checked before any header or body). Metadata, re-authorised now (current member, message inside visible history; own unsent upload). 404 otherwise.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CmAttachment"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "getMessagingAttachment"
+      }
+    },
+    "/api/v1/patient-engagement/clinical-messaging/attachments/{id}/content": {
+      "get": {
+        "tags": [
+          "patient_engagement"
+        ],
+        "operationId": "getMessagingAttachmentContent",
+        "x-opes-product": "patient-messaging",
+        "description": "Roles admin, clinician, triage_nurse, pharmacist, lab_technician, radiographer, cashier (checked before any header or body). The file, re-authorised now. download=true: Content-Disposition attachment, only when the tenant share policy allows (403). no-store, nosniff. Audited; patient chats also go to the disclosure log.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "download",
+            "in": "query",
+            "schema": {
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "File",
+            "content": {
+              "image/jpeg": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              },
+              "image/png": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              },
+              "application/pdf": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "getMessagingAttachmentContent"
+      }
+    },
+    "/api/v1/patient-engagement/clinical-messaging/attachments/{id}/thumbnail": {
+      "get": {
+        "tags": [
+          "patient_engagement"
+        ],
+        "operationId": "getMessagingAttachmentThumbnail",
+        "x-opes-product": "patient-messaging",
+        "description": "Roles admin, clinician, triage_nurse, pharmacist, lab_technician, radiographer, cashier (checked before any header or body). JPEG thumbnail of an image (404 for documents). Re-authorised and audited like the file.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Thumbnail",
+            "content": {
+              "image/jpeg": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "getMessagingAttachmentThumbnail"
+      }
+    },
     "/api/v1/governance/generated-documents": {
       "get": {
         "tags": [
@@ -44173,7 +44522,7 @@
         ],
         "operationId": "listSensitiveReads",
         "x-opes-product": "platform",
-        "description": "Roles: admin, platform_admin, auditor. Who viewed which sensitive record and when, newest first (ids only, no clinical content). Append-only.",
+        "description": "Roles: admin, platform_admin. Who viewed which sensitive record and when, newest first (ids only, no clinical content). Append-only.",
         "parameters": [
           {
             "name": "patientId",
@@ -44302,909 +44651,6 @@
           }
         },
         "summary": "setSensitiveCategory"
-      }
-    },
-    "/api/v1/governance/audit/entities/{type}/{id}/activity": {
-      "get": {
-        "tags": [
-          "governance"
-        ],
-        "operationId": "getEntityActivity",
-        "x-opes-product": "platform-governance",
-        "description": "Roles: admin, auditor (checked first). Flag api.governance. One entity's timeline merging the hash-chained audit trail and the sensitive-read log, newest first. type patient also matches reads of the patient's records. Caller's facilities only.",
-        "parameters": [
-          {
-            "name": "type",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "pattern": "^[a-z][a-z0-9_]{1,39}$"
-            }
-          },
-          {
-            "name": "id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "maxLength": 200
-            }
-          },
-          {
-            "name": "from",
-            "in": "query",
-            "schema": {
-              "type": "string",
-              "format": "date-time"
-            },
-            "description": "ISO instant, inclusive"
-          },
-          {
-            "name": "to",
-            "in": "query",
-            "schema": {
-              "type": "string",
-              "format": "date-time"
-            },
-            "description": "ISO instant, exclusive"
-          },
-          {
-            "name": "action",
-            "in": "query",
-            "schema": {
-              "type": "string"
-            },
-            "description": "Comma-separated actions; READ_RECORD selects sensitive reads"
-          },
-          {
-            "name": "source",
-            "in": "query",
-            "schema": {
-              "type": "string",
-              "enum": [
-                "all",
-                "audit",
-                "read"
-              ]
-            }
-          },
-          {
-            "name": "format",
-            "in": "query",
-            "schema": {
-              "type": "string",
-              "enum": [
-                "json",
-                "csv"
-              ]
-            },
-            "description": "csv: up to 1000 rows as text/csv (next page in X-Next-Cursor), audited EXPORT_DATA"
-          },
-          {
-            "$ref": "#/components/parameters/Cursor"
-          },
-          {
-            "$ref": "#/components/parameters/Limit"
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Page (JSON) or CSV export",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/AuditActivityPage"
-                }
-              },
-              "text/csv": {
-                "schema": {
-                  "type": "string"
-                }
-              }
-            }
-          },
-          "400": {
-            "$ref": "#/components/responses/Problem"
-          },
-          "403": {
-            "$ref": "#/components/responses/Problem"
-          },
-          "404": {
-            "$ref": "#/components/responses/Problem"
-          },
-          "default": {
-            "$ref": "#/components/responses/Problem"
-          }
-        },
-        "summary": "getEntityActivity"
-      }
-    },
-    "/api/v1/governance/audit/actors/{actorId}/activity": {
-      "get": {
-        "tags": [
-          "governance"
-        ],
-        "operationId": "getActorActivity",
-        "x-opes-product": "platform-governance",
-        "description": "Roles: admin, auditor (checked first). Flag api.governance. Everything one actor did or viewed (audit trail + sensitive-read log), newest first, caller's facilities only.",
-        "parameters": [
-          {
-            "name": "actorId",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "maxLength": 200
-            }
-          },
-          {
-            "name": "from",
-            "in": "query",
-            "schema": {
-              "type": "string",
-              "format": "date-time"
-            },
-            "description": "ISO instant, inclusive"
-          },
-          {
-            "name": "to",
-            "in": "query",
-            "schema": {
-              "type": "string",
-              "format": "date-time"
-            },
-            "description": "ISO instant, exclusive"
-          },
-          {
-            "name": "action",
-            "in": "query",
-            "schema": {
-              "type": "string"
-            },
-            "description": "Comma-separated actions; READ_RECORD selects sensitive reads"
-          },
-          {
-            "name": "source",
-            "in": "query",
-            "schema": {
-              "type": "string",
-              "enum": [
-                "all",
-                "audit",
-                "read"
-              ]
-            }
-          },
-          {
-            "name": "format",
-            "in": "query",
-            "schema": {
-              "type": "string",
-              "enum": [
-                "json",
-                "csv"
-              ]
-            },
-            "description": "csv: up to 1000 rows as text/csv (next page in X-Next-Cursor), audited EXPORT_DATA"
-          },
-          {
-            "$ref": "#/components/parameters/Cursor"
-          },
-          {
-            "$ref": "#/components/parameters/Limit"
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Page (JSON) or CSV export",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/AuditActivityPage"
-                }
-              },
-              "text/csv": {
-                "schema": {
-                  "type": "string"
-                }
-              }
-            }
-          },
-          "400": {
-            "$ref": "#/components/responses/Problem"
-          },
-          "403": {
-            "$ref": "#/components/responses/Problem"
-          },
-          "404": {
-            "$ref": "#/components/responses/Problem"
-          },
-          "default": {
-            "$ref": "#/components/responses/Problem"
-          }
-        },
-        "summary": "getActorActivity"
-      }
-    },
-    "/api/v1/governance/audit/settings": {
-      "get": {
-        "tags": [
-          "governance"
-        ],
-        "operationId": "getAuditSettings",
-        "x-opes-product": "platform-governance",
-        "description": "Roles: admin, auditor (checked first). Flag api.governance. ETag = version.",
-        "responses": {
-          "200": {
-            "description": "Settings",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/AuditSettings"
-                }
-              }
-            }
-          },
-          "403": {
-            "$ref": "#/components/responses/Problem"
-          },
-          "404": {
-            "$ref": "#/components/responses/Problem"
-          },
-          "default": {
-            "$ref": "#/components/responses/Problem"
-          }
-        },
-        "summary": "getAuditSettings"
-      },
-      "put": {
-        "tags": [
-          "governance"
-        ],
-        "operationId": "putAuditSettings",
-        "x-opes-product": "platform-governance",
-        "description": "Roles: admin. If-Match. Audited (before/after).",
-        "parameters": [
-          {
-            "name": "If-Match",
-            "in": "header",
-            "required": true,
-            "schema": {
-              "type": "string"
-            },
-            "description": "Current version (0 = never set)"
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/AuditSettingsRequest"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "Saved",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/AuditSettings"
-                }
-              }
-            }
-          },
-          "400": {
-            "$ref": "#/components/responses/Problem"
-          },
-          "403": {
-            "$ref": "#/components/responses/Problem"
-          },
-          "404": {
-            "$ref": "#/components/responses/Problem"
-          },
-          "409": {
-            "$ref": "#/components/responses/Problem"
-          },
-          "default": {
-            "$ref": "#/components/responses/Problem"
-          }
-        },
-        "summary": "putAuditSettings"
-      }
-    },
-    "/api/v1/governance/disclosures": {
-      "get": {
-        "tags": [
-          "governance"
-        ],
-        "operationId": "listChatDisclosures",
-        "x-opes-product": "platform-governance",
-        "description": "Roles: admin, auditor (checked first). Flag api.governance. Health Chat disclosure log: whose data was shared with whom, when, why, and whether the purpose was resolved. Caller's facilities only. ",
-        "parameters": [
-          {
-            "name": "practitionerId",
-            "in": "query",
-            "schema": {
-              "type": "string"
-            },
-            "description": "Discloser or recipient"
-          },
-          {
-            "name": "patientId",
-            "in": "query",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "from",
-            "in": "query",
-            "schema": {
-              "type": "string",
-              "format": "date-time"
-            }
-          },
-          {
-            "name": "to",
-            "in": "query",
-            "schema": {
-              "type": "string",
-              "format": "date-time"
-            }
-          },
-          {
-            "name": "purpose",
-            "in": "query",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "status",
-            "in": "query",
-            "schema": {
-              "type": "string",
-              "enum": [
-                "open",
-                "resolved",
-                "not_needed"
-              ]
-            }
-          },
-          {
-            "name": "format",
-            "in": "query",
-            "schema": {
-              "type": "string",
-              "enum": [
-                "json",
-                "csv"
-              ]
-            }
-          },
-          {
-            "$ref": "#/components/parameters/Cursor"
-          },
-          {
-            "$ref": "#/components/parameters/Limit"
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Page (JSON) or CSV export (audited EXPORT_DATA)",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ChatDisclosurePage"
-                }
-              },
-              "text/csv": {
-                "schema": {
-                  "type": "string"
-                }
-              }
-            }
-          },
-          "400": {
-            "$ref": "#/components/responses/Problem"
-          },
-          "403": {
-            "$ref": "#/components/responses/Problem"
-          },
-          "404": {
-            "$ref": "#/components/responses/Problem"
-          },
-          "default": {
-            "$ref": "#/components/responses/Problem"
-          }
-        },
-        "summary": "listChatDisclosures"
-      }
-    },
-    "/api/v1/governance/patients/{patientId}/disclosures": {
-      "get": {
-        "tags": [
-          "governance"
-        ],
-        "operationId": "listPatientChatDisclosures",
-        "x-opes-product": "platform-governance",
-        "description": "Roles: admin, auditor (checked first). Flag api.governance. Health Chat disclosure log: whose data was shared with whom, when, why, and whether the purpose was resolved. Caller's facilities only. ",
-        "parameters": [
-          {
-            "name": "patientId",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "maxLength": 200
-            }
-          },
-          {
-            "name": "practitionerId",
-            "in": "query",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "from",
-            "in": "query",
-            "schema": {
-              "type": "string",
-              "format": "date-time"
-            }
-          },
-          {
-            "name": "to",
-            "in": "query",
-            "schema": {
-              "type": "string",
-              "format": "date-time"
-            }
-          },
-          {
-            "name": "purpose",
-            "in": "query",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "status",
-            "in": "query",
-            "schema": {
-              "type": "string",
-              "enum": [
-                "open",
-                "resolved",
-                "not_needed"
-              ]
-            }
-          },
-          {
-            "name": "format",
-            "in": "query",
-            "schema": {
-              "type": "string",
-              "enum": [
-                "json",
-                "csv"
-              ]
-            }
-          },
-          {
-            "$ref": "#/components/parameters/Cursor"
-          },
-          {
-            "$ref": "#/components/parameters/Limit"
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Page (JSON) or CSV export (audited EXPORT_DATA)",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ChatDisclosurePage"
-                }
-              },
-              "text/csv": {
-                "schema": {
-                  "type": "string"
-                }
-              }
-            }
-          },
-          "400": {
-            "$ref": "#/components/responses/Problem"
-          },
-          "403": {
-            "$ref": "#/components/responses/Problem"
-          },
-          "404": {
-            "$ref": "#/components/responses/Problem"
-          },
-          "default": {
-            "$ref": "#/components/responses/Problem"
-          }
-        },
-        "summary": "listPatientChatDisclosures"
-      }
-    },
-    "/api/v1/governance/actors/{actorId}/disclosures": {
-      "get": {
-        "tags": [
-          "governance"
-        ],
-        "operationId": "listActorChatDisclosures",
-        "x-opes-product": "platform-governance",
-        "description": "Roles: admin, auditor (checked first). Flag api.governance. Health Chat disclosure log: whose data was shared with whom, when, why, and whether the purpose was resolved. Caller's facilities only. Actor = discloser or recipient.",
-        "parameters": [
-          {
-            "name": "actorId",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "maxLength": 200
-            }
-          },
-          {
-            "name": "patientId",
-            "in": "query",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "from",
-            "in": "query",
-            "schema": {
-              "type": "string",
-              "format": "date-time"
-            }
-          },
-          {
-            "name": "to",
-            "in": "query",
-            "schema": {
-              "type": "string",
-              "format": "date-time"
-            }
-          },
-          {
-            "name": "purpose",
-            "in": "query",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "status",
-            "in": "query",
-            "schema": {
-              "type": "string",
-              "enum": [
-                "open",
-                "resolved",
-                "not_needed"
-              ]
-            }
-          },
-          {
-            "name": "format",
-            "in": "query",
-            "schema": {
-              "type": "string",
-              "enum": [
-                "json",
-                "csv"
-              ]
-            }
-          },
-          {
-            "$ref": "#/components/parameters/Cursor"
-          },
-          {
-            "$ref": "#/components/parameters/Limit"
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Page (JSON) or CSV export (audited EXPORT_DATA)",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ChatDisclosurePage"
-                }
-              },
-              "text/csv": {
-                "schema": {
-                  "type": "string"
-                }
-              }
-            }
-          },
-          "400": {
-            "$ref": "#/components/responses/Problem"
-          },
-          "403": {
-            "$ref": "#/components/responses/Problem"
-          },
-          "404": {
-            "$ref": "#/components/responses/Problem"
-          },
-          "default": {
-            "$ref": "#/components/responses/Problem"
-          }
-        },
-        "summary": "listActorChatDisclosures"
-      }
-    },
-    "/api/v1/patient-access/portal/patients/{id}/access-log": {
-      "get": {
-        "tags": [
-          "patient_access"
-        ],
-        "operationId": "getMyPatientAccessLog",
-        "x-opes-product": "patient-health-id",
-        "description": "Role patient, linked to the patient. Who viewed or recorded on my record and with whom it was shared in Health Chats: role, facility and time only, never staff names or ids. 404 unless the tenant setting patient_access_log_visible is on (default off). Flag api.patient_access.",
-        "parameters": [
-          {
-            "name": "id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "$ref": "#/components/parameters/Cursor"
-          },
-          {
-            "$ref": "#/components/parameters/Limit"
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Page",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/PatientAccessLogPage"
-                }
-              }
-            }
-          },
-          "400": {
-            "$ref": "#/components/responses/Problem"
-          },
-          "403": {
-            "$ref": "#/components/responses/Problem"
-          },
-          "404": {
-            "$ref": "#/components/responses/Problem"
-          },
-          "default": {
-            "$ref": "#/components/responses/Problem"
-          }
-        },
-        "summary": "getMyPatientAccessLog"
-      }
-    },
-    "/api/v1/platform/my-telemetry": {
-      "post": {
-        "tags": [
-          "mobile_practitioner"
-        ],
-        "operationId": "postMyTelemetry",
-        "description": "Any staff role or patient; the caller's OWN registered device only (404 otherwise). Flag api.mobile_practitioner. Strict per-type schema, no free text; rate-limited per actor (429). Stored as source=client, NOT in the audit hash chain; screenshot_detected is also audited as CHAT_SCREENSHOT_DETECTED. Idempotent on the key (replay 200).",
-        "parameters": [
-          {
-            "$ref": "#/components/parameters/IdempotencyKeyRequired"
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/ClientTelemetryRequest"
-              }
-            }
-          }
-        },
-        "responses": {
-          "201": {
-            "description": "Accepted",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ClientTelemetryAccepted"
-                }
-              }
-            }
-          },
-          "200": {
-            "description": "Replay",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ClientTelemetryAccepted"
-                }
-              }
-            }
-          },
-          "400": {
-            "$ref": "#/components/responses/Problem"
-          },
-          "403": {
-            "$ref": "#/components/responses/Problem"
-          },
-          "404": {
-            "$ref": "#/components/responses/Problem"
-          },
-          "409": {
-            "$ref": "#/components/responses/Problem"
-          },
-          "429": {
-            "$ref": "#/components/responses/Problem"
-          },
-          "default": {
-            "$ref": "#/components/responses/Problem"
-          }
-        },
-        "summary": "postMyTelemetry"
-      }
-    },
-    "/api/v1/patient-engagement/clinical-messaging/messages/{id}/disclosures/resolution": {
-      "post": {
-        "tags": [
-          "patient_engagement"
-        ],
-        "x-opes-product": "patient-messaging",
-        "operationId": "resolveMessagingDisclosure",
-        "description": "Roles admin, clinician, triage_nurse, pharmacist, lab_technician, radiographer, cashier (checked first). Flag api.secure_comms. The sender (every recipient row) or a recipient (own row) marks the purpose of a patient-data share resolved or not needed, optional note. Members only (404). 409 when already resolved. Audited CHAT_DISCLOSURE_RESOLVE.",
-        "parameters": [
-          {
-            "name": "id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": false,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/CmResolutionRequest"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "Disclosures of the message",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/CmDisclosureList"
-                }
-              }
-            }
-          },
-          "400": {
-            "$ref": "#/components/responses/Problem"
-          },
-          "403": {
-            "$ref": "#/components/responses/Problem"
-          },
-          "404": {
-            "$ref": "#/components/responses/Problem"
-          },
-          "409": {
-            "$ref": "#/components/responses/Problem"
-          },
-          "default": {
-            "$ref": "#/components/responses/Problem"
-          }
-        },
-        "summary": "resolveMessagingDisclosure"
-      }
-    },
-    "/api/v1/patient-engagement/clinical-messaging/disclosure-purposes": {
-      "get": {
-        "tags": [
-          "patient_engagement"
-        ],
-        "x-opes-product": "patient-messaging",
-        "operationId": "getMessagingDisclosurePurposes",
-        "description": "Roles admin, clinician, triage_nurse, pharmacist, lab_technician, radiographer, cashier (checked first). Flag api.secure_comms. The purpose list senders choose from (tenant list, or the built-in one). ETag = version.",
-        "responses": {
-          "200": {
-            "description": "Purposes",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/CmPurposes"
-                }
-              }
-            }
-          },
-          "403": {
-            "$ref": "#/components/responses/Problem"
-          },
-          "404": {
-            "$ref": "#/components/responses/Problem"
-          },
-          "default": {
-            "$ref": "#/components/responses/Problem"
-          }
-        },
-        "summary": "getMessagingDisclosurePurposes"
-      },
-      "put": {
-        "tags": [
-          "patient_engagement"
-        ],
-        "x-opes-product": "patient-messaging",
-        "operationId": "putMessagingDisclosurePurposes",
-        "description": "Admin only. Replaces the tenant purpose list. If-Match (0 = never configured). Audited.",
-        "parameters": [
-          {
-            "name": "If-Match",
-            "in": "header",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/CmPurposesRequest"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "Saved",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/CmPurposes"
-                }
-              }
-            }
-          },
-          "400": {
-            "$ref": "#/components/responses/Problem"
-          },
-          "403": {
-            "$ref": "#/components/responses/Problem"
-          },
-          "404": {
-            "$ref": "#/components/responses/Problem"
-          },
-          "409": {
-            "$ref": "#/components/responses/Problem"
-          },
-          "default": {
-            "$ref": "#/components/responses/Problem"
-          }
-        },
-        "summary": "putMessagingDisclosurePurposes"
       }
     },
     "/api/v1/medical-waste/catalogue": {
@@ -93062,195 +92508,6 @@
         "summary": "revokeMyAchievementShare"
       }
     },
-    "/api/v1/platform/workspace": {
-      "get": {
-        "tags": [
-          "platform"
-        ],
-        "x-opes-product": "platform",
-        "security": [
-          {
-            "bearerAuth": []
-          }
-        ],
-        "operationId": "getMyWorkspace",
-        "description": "Every staff login role (saas_admin, research_officer, admin, clinician, triage_nurse, pharmacist, pharmacy_assistant, cashier, lab_technician, radiographer, hr_payroll, accountant). The caller's workspace at a facility they may access: common services + the facility's enabled services, intersected with the caller's roles (screens, tabs, queues, home sections in order, quick actions). Hides only, never blocks: module flags and RBAC remain the enforcement of every endpoint. ETag; If-None-Match answers 304. No feature flag (kernel).",
-        "parameters": [
-          {
-            "name": "facilityId",
-            "in": "query",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "maxLength": 64
-            }
-          },
-          {
-            "name": "If-None-Match",
-            "in": "header",
-            "required": false,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Workspace",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Workspace"
-                }
-              }
-            }
-          },
-          "304": {
-            "description": "Not modified"
-          },
-          "400": {
-            "$ref": "#/components/responses/Problem"
-          },
-          "403": {
-            "$ref": "#/components/responses/Problem"
-          },
-          "404": {
-            "$ref": "#/components/responses/Problem"
-          },
-          "default": {
-            "$ref": "#/components/responses/Problem"
-          }
-        },
-        "summary": "getMyWorkspace"
-      }
-    },
-    "/api/v1/platform/facilities/{id}/services": {
-      "get": {
-        "tags": [
-          "platform"
-        ],
-        "x-opes-product": "platform",
-        "security": [
-          {
-            "bearerAuth": []
-          }
-        ],
-        "operationId": "getFacilityServices",
-        "description": "admin only. The facility's type, enabled services, the type's defaults and every available service. ETag = version.",
-        "parameters": [
-          {
-            "name": "id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "maxLength": 64
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Services",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/FacilityServices"
-                }
-              }
-            }
-          },
-          "400": {
-            "$ref": "#/components/responses/Problem"
-          },
-          "403": {
-            "$ref": "#/components/responses/Problem"
-          },
-          "404": {
-            "$ref": "#/components/responses/Problem"
-          },
-          "default": {
-            "$ref": "#/components/responses/Problem"
-          }
-        },
-        "summary": "getFacilityServices"
-      },
-      "put": {
-        "tags": [
-          "platform"
-        ],
-        "x-opes-product": "platform",
-        "security": [
-          {
-            "bearerAuth": []
-          }
-        ],
-        "operationId": "setFacilityServices",
-        "description": "admin only. Enables/disables optional services (and may set the type). Turning a service off HIDES it; nothing is deleted. If-Match (current version) and Idempotency-Key required. Audited (UPDATE_FACILITY); outbox platform.facility.services_changed (ids only).",
-        "parameters": [
-          {
-            "name": "id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "maxLength": 64
-            }
-          },
-          {
-            "name": "If-Match",
-            "in": "header",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "$ref": "#/components/parameters/IdempotencyKeyRequired"
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/FacilityServicesRequest"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "Saved",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/FacilityServices"
-                }
-              }
-            }
-          },
-          "400": {
-            "$ref": "#/components/responses/Problem"
-          },
-          "403": {
-            "$ref": "#/components/responses/Problem"
-          },
-          "404": {
-            "$ref": "#/components/responses/Problem"
-          },
-          "409": {
-            "$ref": "#/components/responses/Problem"
-          },
-          "412": {
-            "$ref": "#/components/responses/Problem"
-          },
-          "default": {
-            "$ref": "#/components/responses/Problem"
-          }
-        },
-        "summary": "setFacilityServices"
-      }
-    },
     "/api/v1/outpatient-clinical/news2-alert-settings": {
       "get": {
         "tags": [
@@ -104507,21 +103764,13 @@
             },
             "description": "Quoted in-app items: the SENDER must be able to read each now; only the reference is stored"
           },
-          "purposeCode": {
-            "type": [
-              "string",
-              "null"
-            ],
-            "pattern": "^[a-z_]{2,40}$",
-            "description": "Required (400 otherwise) when the message shares patient data: a quoted item of a patient, or any message in a patient conversation. A code of the tenant purpose list"
-          },
-          "purposeText": {
-            "type": [
-              "string",
-              "null"
-            ],
-            "maxLength": 500,
-            "description": "Optional free text (required for codes that say so, e.g. other); kept in the disclosure log only, the audit chain records its length and SHA-256"
+          "attachments": {
+            "type": "array",
+            "maxItems": 10,
+            "items": {
+              "type": "string"
+            },
+            "description": "Ids of the sender's own unsent uploads in this conversation"
           }
         }
       },
@@ -104676,6 +103925,12 @@
                   "type": "string"
                 }
               }
+            }
+          },
+          "attachments": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CmAttachment"
             }
           }
         }
@@ -104885,6 +104140,194 @@
         "properties": {
           "marked": {
             "type": "integer"
+          }
+        }
+      },
+      "CmAttachment": {
+        "type": "object",
+        "required": [
+          "id",
+          "conversationId",
+          "kind",
+          "contentType",
+          "fileName",
+          "byteSize",
+          "uploaderActor",
+          "hasThumbnail",
+          "canShare"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "conversationId": {
+            "type": "string"
+          },
+          "messageId": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "null until sent"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "image",
+              "document"
+            ]
+          },
+          "contentType": {
+            "type": "string",
+            "enum": [
+              "image/jpeg",
+              "image/png",
+              "application/pdf"
+            ]
+          },
+          "fileName": {
+            "type": "string"
+          },
+          "byteSize": {
+            "type": "integer"
+          },
+          "width": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "height": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "uploaderActor": {
+            "type": "string"
+          },
+          "uploaderName": {
+            "type": "string"
+          },
+          "uploadedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "hasThumbnail": {
+            "type": "boolean"
+          },
+          "canShare": {
+            "type": "boolean",
+            "description": "tenant policy allows a copy outside the app (download / share) for this chat"
+          }
+        }
+      },
+      "CmAttachmentPolicy": {
+        "type": "object",
+        "required": [
+          "maxBytes",
+          "imagesEnabled",
+          "documentsEnabled",
+          "imageTypes",
+          "documentTypes",
+          "maxPerMessage",
+          "version"
+        ],
+        "properties": {
+          "maxBytes": {
+            "type": "integer"
+          },
+          "imagesEnabled": {
+            "type": "boolean"
+          },
+          "documentsEnabled": {
+            "type": "boolean"
+          },
+          "imageTypes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "documentTypes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "maxPerMessage": {
+            "type": "integer"
+          },
+          "maxImageSide": {
+            "type": "integer"
+          },
+          "sharePatientData": {
+            "type": "boolean"
+          },
+          "shareOther": {
+            "type": "boolean"
+          },
+          "updatedBy": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "updatedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "version": {
+            "type": "integer",
+            "description": "0 = defaults"
+          }
+        }
+      },
+      "CmAttachmentPolicyRequest": {
+        "type": "object",
+        "properties": {
+          "maxBytes": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 102400,
+            "maximum": 26214400
+          },
+          "imagesEnabled": {
+            "type": [
+              "boolean",
+              "null"
+            ]
+          },
+          "documentsEnabled": {
+            "type": [
+              "boolean",
+              "null"
+            ]
+          },
+          "maxPerMessage": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 1,
+            "maximum": 10
+          },
+          "sharePatientData": {
+            "type": [
+              "boolean",
+              "null"
+            ]
+          },
+          "shareOther": {
+            "type": [
+              "boolean",
+              "null"
+            ]
           }
         }
       },
@@ -110010,57 +109453,7 @@
               "STATUS_TOGGLED",
               "CLINICAL_ACCESS",
               "SCHEMA_MIGRATION",
-              "DISPENSATION_AUDIT",
-              "CHAT_CREATE",
-              "CHAT_SEND",
-              "CHAT_ACK",
-              "CHAT_HIDE",
-              "CHAT_MEMBER_ADD",
-              "CHAT_ESCALATE",
-              "CHAT_SAVE_TO_CHART",
-              "CHAT_SHARE_PATIENT_DATA",
-              "CHAT_DISCLOSURE_RESOLVE",
-              "CHAT_SCREENSHOT_DETECTED",
-              "BREAK_GLASS_ACCESS",
-              "RESULT_ACK",
-              "WORKLIST_START",
-              "WORKLIST_COMPLETE",
-              "WORKLIST_REASSIGN",
-              "LOGIN_FAILED",
-              "ACCOUNT_LOCKED",
-              "TOKEN_REUSE_DETECTED",
-              "DEVICE_REGISTER",
-              "DEVICE_REMOVE",
-              "SESSION_SWITCH_USER",
-              "EMERGENCY_BROADCAST",
-              "EMERGENCY_ACK",
-              "HANDOFF_PAIR_REQUEST",
-              "HANDOFF_PAIR_CLAIM",
-              "HANDOFF_PAIR_APPROVE",
-              "HANDOFF_PAIR_DENY",
-              "HANDOFF_TRANSFER_SEND",
-              "HANDOFF_TRANSFER_ACCEPT",
-              "DEVICE_LINK_REVOKE",
-              "HANDOFF_LEASE_TAKEOVER",
-              "CLOCK_IN_SHIFT",
-              "CLOCK_OUT_SHIFT",
-              "REQUEST_SHIFT_SWAP",
-              "RESPOND_SHIFT_SWAP",
-              "APPROVE_SHIFT_SWAP",
-              "REJECT_SHIFT_SWAP",
-              "CANCEL_SHIFT_SWAP",
-              "REQUEST_TIME_OFF",
-              "DECIDE_TIME_OFF",
-              "CANCEL_TIME_OFF",
-              "RECORD_UNAVAILABILITY",
-              "WITHDRAW_UNAVAILABILITY",
-              "CREATE_PAYROLL_RUN",
-              "SUBMIT_PAYROLL_RUN",
-              "APPROVE_PAYROLL_RUN",
-              "REJECT_PAYROLL_RUN",
-              "PAY_PAYROLL_RUN",
-              "ADD_PAYROLL_ADJUSTMENT",
-              "REMOVE_PAYROLL_ADJUSTMENT"
+              "DISPENSATION_AUDIT"
             ],
             "description": "Tenant chain: TypeScript AuditAction; platform chain: PlatformGlobalAuditEntry.actionType"
           },
@@ -110102,55 +109495,6 @@
               "null"
             ],
             "description": "Legacy entries only: the legacy actor display name verbatim (actorId is then legacy:<legacy user id or actor name>)"
-          },
-          "hashVersion": {
-            "type": "integer",
-            "enum": [
-              1,
-              2
-            ],
-            "description": "1 = original canonical form; 2 = also covers before/after/purpose/deviceId/appVersion/clientTime"
-          },
-          "before": {
-            "type": [
-              "string",
-              "null"
-            ],
-            "description": "JSON object: changed fields before (ids and codes only)"
-          },
-          "after": {
-            "type": [
-              "string",
-              "null"
-            ],
-            "description": "JSON object: changed fields after (ids and codes only)"
-          },
-          "purpose": {
-            "type": [
-              "string",
-              "null"
-            ],
-            "maxLength": 500,
-            "description": "Stated purpose (required for BREAK_GLASS_ACCESS)"
-          },
-          "deviceId": {
-            "type": [
-              "string",
-              "null"
-            ]
-          },
-          "appVersion": {
-            "type": [
-              "string",
-              "null"
-            ]
-          },
-          "clientTime": {
-            "type": [
-              "string",
-              "null"
-            ],
-            "format": "date-time"
           }
         }
       },
@@ -118363,12 +117707,7 @@
               "Sub-Divisional (CMA)",
               "Integrated Health Centre (CSI)",
               "Mobile Outreach Fleet",
-              "Faith-Based Mission",
-              "Clinic",
-              "Pharmacy",
-              "Laboratory",
-              "Imaging Centre",
-              "Diagnostic Centre"
+              "Faith-Based Mission"
             ]
           },
           "region": {
@@ -118449,33 +117788,6 @@
               "annual",
               null
             ]
-          },
-          "facilityType": {
-            "type": [
-              "string",
-              "null"
-            ],
-            "enum": [
-              "hospital",
-              "health_centre",
-              "clinic",
-              "pharmacy",
-              "laboratory",
-              "imaging_centre",
-              "diagnostic_centre",
-              null
-            ],
-            "description": "Workspace type of the first facility; default: derived from the category"
-          },
-          "services": {
-            "type": [
-              "array",
-              "null"
-            ],
-            "items": {
-              "type": "string"
-            },
-            "description": "Enabled optional services; default: the type's defaults. Common services are always on. Drives only what apps show."
           }
         }
       },
@@ -131610,677 +130922,6 @@
           "enabled": {
             "type": "boolean",
             "description": "HIV and pregnancy record kinds are always audited and cannot be switched off"
-          }
-        }
-      },
-      "AuditActivityItem": {
-        "type": "object",
-        "required": [
-          "source",
-          "id",
-          "at",
-          "action",
-          "actorId"
-        ],
-        "properties": {
-          "source": {
-            "type": "string",
-            "enum": [
-              "audit",
-              "read"
-            ]
-          },
-          "id": {
-            "type": "string"
-          },
-          "at": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "action": {
-            "type": "string",
-            "description": "Audit action, or READ_RECORD for a sensitive read"
-          },
-          "actorId": {
-            "type": "string"
-          },
-          "actorRoles": {
-            "type": [
-              "string",
-              "null"
-            ]
-          },
-          "facilityId": {
-            "type": [
-              "string",
-              "null"
-            ]
-          },
-          "entityId": {
-            "type": [
-              "string",
-              "null"
-            ]
-          },
-          "patientId": {
-            "type": [
-              "string",
-              "null"
-            ]
-          },
-          "recordKind": {
-            "type": [
-              "string",
-              "null"
-            ]
-          },
-          "access": {
-            "type": [
-              "string",
-              "null"
-            ],
-            "enum": [
-              "view",
-              "list",
-              null
-            ]
-          },
-          "status": {
-            "type": [
-              "string",
-              "null"
-            ]
-          },
-          "details": {
-            "type": [
-              "string",
-              "null"
-            ]
-          },
-          "sequence": {
-            "type": [
-              "integer",
-              "null"
-            ],
-            "format": "int64"
-          },
-          "before": {
-            "type": [
-              "string",
-              "null"
-            ]
-          },
-          "after": {
-            "type": [
-              "string",
-              "null"
-            ]
-          },
-          "purpose": {
-            "type": [
-              "string",
-              "null"
-            ]
-          },
-          "deviceId": {
-            "type": [
-              "string",
-              "null"
-            ]
-          },
-          "appVersion": {
-            "type": [
-              "string",
-              "null"
-            ]
-          },
-          "clientTime": {
-            "type": [
-              "string",
-              "null"
-            ],
-            "format": "date-time"
-          }
-        }
-      },
-      "AuditActivityPage": {
-        "type": "object",
-        "required": [
-          "items"
-        ],
-        "properties": {
-          "items": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/AuditActivityItem"
-            }
-          },
-          "nextCursor": {
-            "type": [
-              "string",
-              "null"
-            ]
-          }
-        }
-      },
-      "AuditSettings": {
-        "type": "object",
-        "required": [
-          "patientAccessLogVisible",
-          "version"
-        ],
-        "properties": {
-          "patientAccessLogVisible": {
-            "type": "boolean"
-          },
-          "updatedBy": {
-            "type": [
-              "string",
-              "null"
-            ]
-          },
-          "updatedAt": {
-            "type": [
-              "string",
-              "null"
-            ],
-            "format": "date-time"
-          },
-          "version": {
-            "type": "integer"
-          }
-        }
-      },
-      "AuditSettingsRequest": {
-        "type": "object",
-        "required": [
-          "patientAccessLogVisible"
-        ],
-        "properties": {
-          "patientAccessLogVisible": {
-            "type": "boolean",
-            "description": "Patients see who viewed their record (role, facility, time). Default false"
-          }
-        }
-      },
-      "ChatDisclosure": {
-        "type": "object",
-        "required": [
-          "id",
-          "facilityId",
-          "conversationId",
-          "messageId",
-          "discloserActor",
-          "recipientActor",
-          "patientId",
-          "itemType",
-          "purposeCode",
-          "sharedAt",
-          "resolutionStatus"
-        ],
-        "properties": {
-          "id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "facilityId": {
-            "type": "string"
-          },
-          "conversationId": {
-            "type": "string"
-          },
-          "messageId": {
-            "type": "string"
-          },
-          "discloserActor": {
-            "type": "string"
-          },
-          "discloserRole": {
-            "type": [
-              "string",
-              "null"
-            ]
-          },
-          "recipientActor": {
-            "type": "string"
-          },
-          "recipientRole": {
-            "type": [
-              "string",
-              "null"
-            ]
-          },
-          "patientId": {
-            "type": "string"
-          },
-          "itemType": {
-            "type": "string",
-            "description": "Quoted item type, or conversation_context"
-          },
-          "itemId": {
-            "type": [
-              "string",
-              "null"
-            ]
-          },
-          "purposeCode": {
-            "type": "string"
-          },
-          "purposeText": {
-            "type": [
-              "string",
-              "null"
-            ]
-          },
-          "sharedAt": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "deliveredAt": {
-            "type": [
-              "string",
-              "null"
-            ],
-            "format": "date-time"
-          },
-          "firstViewedAt": {
-            "type": [
-              "string",
-              "null"
-            ],
-            "format": "date-time"
-          },
-          "acknowledgedAt": {
-            "type": [
-              "string",
-              "null"
-            ],
-            "format": "date-time"
-          },
-          "resolutionStatus": {
-            "type": "string",
-            "enum": [
-              "open",
-              "resolved",
-              "not_needed"
-            ]
-          },
-          "resolvedAt": {
-            "type": [
-              "string",
-              "null"
-            ],
-            "format": "date-time"
-          },
-          "resolvedBy": {
-            "type": [
-              "string",
-              "null"
-            ]
-          },
-          "resolutionNote": {
-            "type": [
-              "string",
-              "null"
-            ]
-          }
-        }
-      },
-      "ChatDisclosurePage": {
-        "type": "object",
-        "required": [
-          "items"
-        ],
-        "properties": {
-          "items": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/ChatDisclosure"
-            }
-          },
-          "nextCursor": {
-            "type": [
-              "string",
-              "null"
-            ]
-          }
-        }
-      },
-      "PatientAccessLogItem": {
-        "type": "object",
-        "required": [
-          "at",
-          "kind"
-        ],
-        "properties": {
-          "at": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "kind": {
-            "type": "string",
-            "enum": [
-              "viewed",
-              "recorded",
-              "shared"
-            ]
-          },
-          "role": {
-            "type": [
-              "string",
-              "null"
-            ]
-          },
-          "facilityId": {
-            "type": [
-              "string",
-              "null"
-            ]
-          },
-          "purposeCode": {
-            "type": [
-              "string",
-              "null"
-            ]
-          },
-          "resolution": {
-            "type": [
-              "string",
-              "null"
-            ]
-          }
-        }
-      },
-      "PatientAccessLogPage": {
-        "type": "object",
-        "required": [
-          "items"
-        ],
-        "properties": {
-          "items": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/PatientAccessLogItem"
-            }
-          },
-          "nextCursor": {
-            "type": [
-              "string",
-              "null"
-            ]
-          }
-        }
-      },
-      "ClientTelemetryRequest": {
-        "type": "object",
-        "required": [
-          "eventType",
-          "deviceId",
-          "appVersion"
-        ],
-        "additionalProperties": false,
-        "properties": {
-          "eventType": {
-            "type": "string",
-            "enum": [
-              "push_opened",
-              "ota_applied",
-              "app_version",
-              "screenshot_detected"
-            ]
-          },
-          "deviceId": {
-            "type": "string",
-            "pattern": "^[A-Za-z0-9._:-]{1,128}$"
-          },
-          "appVersion": {
-            "type": "string",
-            "pattern": "^[A-Za-z0-9.+_-]{1,40}$"
-          },
-          "platform": {
-            "type": "string",
-            "enum": [
-              "ios",
-              "android"
-            ]
-          },
-          "clientTime": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "messageKey": {
-            "type": "string",
-            "pattern": "^[a-z][a-z0-9_.]{0,79}$",
-            "description": "push_opened only"
-          },
-          "updateId": {
-            "type": "string",
-            "pattern": "^[A-Za-z0-9-]{1,64}$",
-            "description": "ota_applied only (required)"
-          },
-          "runtimeVersion": {
-            "type": "string",
-            "pattern": "^[A-Za-z0-9.+_-]{1,40}$",
-            "description": "ota_applied only (required)"
-          },
-          "channel": {
-            "type": "string",
-            "pattern": "^[a-z0-9_.-]{1,40}$",
-            "description": "ota_applied only (required)"
-          },
-          "screen": {
-            "type": "string",
-            "pattern": "^[a-z0-9_./-]{1,80}$",
-            "description": "screenshot_detected only (required)"
-          },
-          "conversationId": {
-            "type": "string",
-            "pattern": "^[A-Za-z0-9_:-]{1,120}$",
-            "description": "screenshot_detected only"
-          }
-        }
-      },
-      "ClientTelemetryAccepted": {
-        "type": "object",
-        "required": [
-          "id",
-          "eventType",
-          "receivedAt"
-        ],
-        "properties": {
-          "id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "eventType": {
-            "type": "string"
-          },
-          "receivedAt": {
-            "type": "string",
-            "format": "date-time"
-          }
-        }
-      },
-      "CmDisclosure": {
-        "type": "object",
-        "required": [
-          "id",
-          "recipientActor",
-          "patientId",
-          "itemType",
-          "purposeCode",
-          "sharedAt",
-          "resolutionStatus"
-        ],
-        "properties": {
-          "id": {
-            "type": "string"
-          },
-          "recipientActor": {
-            "type": "string"
-          },
-          "recipientRole": {
-            "type": [
-              "string",
-              "null"
-            ]
-          },
-          "patientId": {
-            "type": "string"
-          },
-          "itemType": {
-            "type": "string"
-          },
-          "itemId": {
-            "type": [
-              "string",
-              "null"
-            ]
-          },
-          "purposeCode": {
-            "type": "string"
-          },
-          "sharedAt": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "deliveredAt": {
-            "type": [
-              "string",
-              "null"
-            ],
-            "format": "date-time"
-          },
-          "firstViewedAt": {
-            "type": [
-              "string",
-              "null"
-            ],
-            "format": "date-time"
-          },
-          "acknowledgedAt": {
-            "type": [
-              "string",
-              "null"
-            ],
-            "format": "date-time"
-          },
-          "resolutionStatus": {
-            "type": "string",
-            "enum": [
-              "open",
-              "resolved",
-              "not_needed"
-            ]
-          },
-          "resolvedAt": {
-            "type": [
-              "string",
-              "null"
-            ],
-            "format": "date-time"
-          },
-          "resolvedBy": {
-            "type": [
-              "string",
-              "null"
-            ]
-          }
-        }
-      },
-      "CmDisclosureList": {
-        "type": "object",
-        "required": [
-          "items"
-        ],
-        "properties": {
-          "items": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/CmDisclosure"
-            }
-          }
-        }
-      },
-      "CmResolutionRequest": {
-        "type": "object",
-        "properties": {
-          "status": {
-            "type": "string",
-            "enum": [
-              "resolved",
-              "not_needed"
-            ]
-          },
-          "note": {
-            "type": [
-              "string",
-              "null"
-            ],
-            "maxLength": 500
-          }
-        }
-      },
-      "CmPurpose": {
-        "type": "object",
-        "required": [
-          "code",
-          "label",
-          "requiresText",
-          "active"
-        ],
-        "properties": {
-          "code": {
-            "type": "string",
-            "pattern": "^[a-z_]{2,40}$"
-          },
-          "label": {
-            "type": "string",
-            "maxLength": 120
-          },
-          "requiresText": {
-            "type": "boolean"
-          },
-          "active": {
-            "type": "boolean"
-          }
-        }
-      },
-      "CmPurposes": {
-        "type": "object",
-        "required": [
-          "purposes",
-          "version",
-          "configured"
-        ],
-        "properties": {
-          "purposes": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/CmPurpose"
-            }
-          },
-          "version": {
-            "type": "integer"
-          },
-          "configured": {
-            "type": "boolean"
-          }
-        }
-      },
-      "CmPurposesRequest": {
-        "type": "object",
-        "required": [
-          "purposes"
-        ],
-        "properties": {
-          "purposes": {
-            "type": "array",
-            "minItems": 1,
-            "maxItems": 30,
-            "items": {
-              "$ref": "#/components/schemas/CmPurpose"
-            }
           }
         }
       },
@@ -157743,260 +156384,6 @@
             "items": {
               "$ref": "#/components/schemas/AchievementShare"
             }
-          }
-        }
-      },
-      "WorkspaceEntry": {
-        "type": "object",
-        "required": [
-          "id"
-        ],
-        "properties": {
-          "id": {
-            "type": "string"
-          },
-          "route": {
-            "type": [
-              "string",
-              "null"
-            ]
-          }
-        }
-      },
-      "Workspace": {
-        "type": "object",
-        "required": [
-          "facilityId",
-          "facilityType",
-          "services",
-          "commonServices",
-          "roles",
-          "modules",
-          "web",
-          "mobile",
-          "home",
-          "quickActions",
-          "catalogueVersion"
-        ],
-        "properties": {
-          "facilityId": {
-            "type": "string"
-          },
-          "facilityType": {
-            "type": "string",
-            "enum": [
-              "hospital",
-              "health_centre",
-              "clinic",
-              "pharmacy",
-              "laboratory",
-              "imaging_centre",
-              "diagnostic_centre"
-            ]
-          },
-          "services": {
-            "type": "array",
-            "items": {
-              "type": "string"
-            }
-          },
-          "commonServices": {
-            "type": "array",
-            "items": {
-              "type": "string"
-            }
-          },
-          "roles": {
-            "type": "array",
-            "items": {
-              "type": "string"
-            }
-          },
-          "modules": {
-            "type": "array",
-            "items": {
-              "type": "string"
-            }
-          },
-          "web": {
-            "type": "object",
-            "required": [
-              "screens"
-            ],
-            "properties": {
-              "screens": {
-                "type": "array",
-                "items": {
-                  "type": "string"
-                }
-              },
-              "landing": {
-                "type": [
-                  "string",
-                  "null"
-                ]
-              }
-            }
-          },
-          "mobile": {
-            "type": "object",
-            "required": [
-              "tabs",
-              "screens",
-              "queues"
-            ],
-            "properties": {
-              "tabs": {
-                "type": "array",
-                "items": {
-                  "type": "string"
-                }
-              },
-              "screens": {
-                "type": "array",
-                "items": {
-                  "type": "string"
-                }
-              },
-              "queues": {
-                "type": "array",
-                "items": {
-                  "type": "string"
-                }
-              }
-            }
-          },
-          "home": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/WorkspaceEntry"
-            }
-          },
-          "quickActions": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/WorkspaceEntry"
-            }
-          },
-          "catalogueVersion": {
-            "type": "integer"
-          }
-        }
-      },
-      "FacilityServiceOption": {
-        "type": "object",
-        "required": [
-          "key",
-          "common",
-          "labelEn",
-          "labelFr"
-        ],
-        "properties": {
-          "key": {
-            "type": "string"
-          },
-          "common": {
-            "type": "boolean"
-          },
-          "labelEn": {
-            "type": "string"
-          },
-          "labelFr": {
-            "type": "string"
-          }
-        }
-      },
-      "FacilityServices": {
-        "type": "object",
-        "required": [
-          "facilityId",
-          "facilityType",
-          "services",
-          "commonServices",
-          "typeDefaults",
-          "available",
-          "version"
-        ],
-        "properties": {
-          "facilityId": {
-            "type": "string"
-          },
-          "facilityType": {
-            "type": "string",
-            "enum": [
-              "hospital",
-              "health_centre",
-              "clinic",
-              "pharmacy",
-              "laboratory",
-              "imaging_centre",
-              "diagnostic_centre"
-            ]
-          },
-          "services": {
-            "type": "array",
-            "items": {
-              "type": "string"
-            }
-          },
-          "commonServices": {
-            "type": "array",
-            "items": {
-              "type": "string"
-            }
-          },
-          "typeDefaults": {
-            "type": "array",
-            "items": {
-              "type": "string"
-            }
-          },
-          "available": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/FacilityServiceOption"
-            }
-          },
-          "version": {
-            "type": "integer",
-            "format": "int64"
-          }
-        }
-      },
-      "FacilityServicesRequest": {
-        "type": "object",
-        "required": [
-          "services"
-        ],
-        "properties": {
-          "services": {
-            "type": "array",
-            "items": {
-              "type": "string"
-            }
-          },
-          "facilityType": {
-            "type": [
-              "string",
-              "null"
-            ],
-            "enum": [
-              "hospital",
-              "health_centre",
-              "clinic",
-              "pharmacy",
-              "laboratory",
-              "imaging_centre",
-              "diagnostic_centre",
-              null
-            ]
-          },
-          "reason": {
-            "type": [
-              "string",
-              "null"
-            ],
-            "maxLength": 300
           }
         }
       },
