@@ -19,6 +19,7 @@ export const LICENCES: Licence[] = [
   { name: 'expo-crypto', licence: 'MIT' },
   { name: 'expo-dev-client', licence: 'MIT' },
   { name: 'expo-device', licence: 'MIT' },
+  { name: 'expo-document-picker', licence: 'MIT' },
   { name: 'expo-font', licence: 'MIT' },
   { name: 'expo-haptics', licence: 'MIT' },
   { name: 'expo-image-picker', licence: 'MIT' },
