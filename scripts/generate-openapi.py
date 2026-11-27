@@ -4713,7 +4713,7 @@ def typed_mobile_practitioner(paths, schemas, tags):
     wid = {"name": "id", "in": "path", "required": True, "schema": s_("string", maxLength=120)}
     wifm = {"name": "If-Match", "in": "header", "required": True, "schema": s_("string"), "description": "The item version (ETag)"}
     q_ = lambda n, sc, d=None: {"name": n, "in": "query", "schema": sc, **({"description": d} if d else {})}
-    paths[wb] = {"get": {**wo, "operationId": "listMyWorklist", "description": wf + "Only items assigned to the caller, within their facilities. Newest first, cursor-paginated.",
+    paths[wb] = {"get": {**wo, "operationId": "listMyWorklist", "description": wf + "Only items assigned to the caller, within their facilities. Cursor-paginated (opaque cursor, valid only for the same filter). A status filter of open statuses only (TODO and/or IN_PROGRESS) is ordered most urgent first (critical, high, routine), then oldest first; anything else (DONE history, mixed, no status) is newest first.",
         "parameters": [q_("status", s_("string"), "Comma-separated TODO,IN_PROGRESS,DONE,CANCELLED"), q_("type", s_("string", enum=wsrc)), q_("priority", s_("string", enum=["critical", "high", "routine"])),
                        q_("patientId", s_("string")), q_("from", s_("string", format="date-time")), q_("to", s_("string", format="date-time")), {"$ref": "#/components/parameters/Cursor"}, {"$ref": "#/components/parameters/Limit"}],
         "responses": {**jok("200", "My worklist", ref("WorklistPage")), "400": pr, "403": pr, "404": pr, "default": pr}}}

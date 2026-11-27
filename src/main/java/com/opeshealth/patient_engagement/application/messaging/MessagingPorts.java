@@ -43,6 +43,11 @@ public final class MessagingPorts {
      */
     public interface Worklist {
         List<String> chatAcknowledged(TenantContext ctx, ChatAck ack);
+        /**
+         * The caller's own worklist items already linked to chat message {@code messageId} (open or closed), for a REPLAYED acknowledgement: nothing is
+         * created or changed. An item since reassigned to someone else is not returned.
+         */
+        default List<String> linked(TenantContext ctx, String messageId) { return List.of(); }
         Worklist NONE = (ctx, ack) -> List.of();
     }
 
