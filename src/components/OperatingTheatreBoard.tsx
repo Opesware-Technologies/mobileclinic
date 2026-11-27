@@ -9,23 +9,27 @@
  *    GET /inpatient-acute/theatre/form-records. The case status is the server's (booked, pre_op, safety_checklist, operation, pacu,
  *    transferred); room, procedure, team and start time come from the case answers; the checklist phases from the checklist answers.
  *  - otherwise (offline / sandbox): theatre-room bookings of the resource planner and, in the sandbox only, the sample theatre cases.
+ *  - Actions (clinician only, as the server allows; on server cases only): book a case, move it one step on the server's flow, record where
+ *    the patient goes (ward | home) and cancel a booking (src/api/theatreApi.ts, dialogs in ./theatre). Rows open the patient quick view
+ *    when the screen is given onQuickView; a case not started by its planned time is flagged "Late start".
  * Developed by Opes Health Systems
  */
-import React, { useMemo, useState } from 'react';
-import { CalendarDays, CheckCircle2, ClipboardCheck, DoorOpen, RefreshCw, Scissors } from 'lucide-react';
+import React, { useCallback, useMemo, useState } from 'react';
+import { ArrowRight, Ban, CalendarDays, CheckCircle2, ClipboardCheck, DoorOpen, LogOut, Plus, RefreshCw, Scissors } from 'lucide-react';
 import type { AppRole, HospitalResource, ResourceBooking } from '../types/index.ts';
 import { offlineDb } from '../db/offlineSqlEngine.ts';
 import { isDemoSeedEnabled } from '../db/demoMode.ts';
 import { INITIAL_SURGICAL_THEATRE_CASES, type SurgicalTheatreCaseRecord } from '../db/wave2SeedData.ts';
 import { collectAll } from '../api/apiCommon';
-import { createClinicalApi, getClinicalModule, type ClinicalRow } from '../api/clinicalApi';
+import type { ClinicalRow } from '../api/clinicalApi';
+import { THEATRE_CASES, cancellable, canStepTheatre, canWriteTheatre, createTheatreApi, nextTheatreStep, stepIsTransfer } from '../api/theatreApi';
 import { useApiLoad, useModuleApi } from '../api/dataSourceCommon';
 import { Badge, Button, EmptyState, PageHeader, Table, controlCls, type BadgeTone } from './ui/index.tsx';
 import { Page, Panel, Segmented, StatGrid, StatTile, Toolbar } from './ui/page.tsx';
 import { SearchInput, useDebouncedValue } from './ui/list.tsx';
-
-type Lang = 'en' | 'fr';
-const tr = (l: Lang, en: string, fr: string) => (l === 'fr' ? fr : en);
+import type { QuickViewPayload } from './ui/QuickViewDrawer.tsx';
+import { tr, useSignedInUser, type Lang, type SignedInUser } from './ed/boardShared';
+import { BookCaseDialog, CancelCaseDialog, CaseOutcomeDialog, CaseStepDialog, outcomeLabel, stepLabel } from './theatre/TheatreCaseDialogs';
 
 // ---------- model ----------
 
@@ -47,6 +51,10 @@ export interface TheatreCase {
   status: CaseStatus;
   scheduledAt: string | null;
   checklist: WhoChecklist;
+  /** The server's own step and outcome (server cases only). */
+  step?: string | null;
+  outcome?: string | null;
+  cancelReason?: string | null;
 }
 
 const STATUS_META: Record<CaseStatus, { en: string; fr: string; tone: BadgeTone }> = {
@@ -130,6 +138,9 @@ export function fromServer(cases: ClinicalRow[], forms: ClinicalRow[], names: Ma
       status: serverCaseStatus(row),
       scheduledAt,
       checklist,
+      step: row.status,
+      outcome: row.outcome ?? null,
+      cancelReason: str(a.cancelReason),
     };
   });
 }
@@ -181,6 +192,13 @@ export function groupByRoom(cases: TheatreCase[]): Array<{ room: string | null; 
     .map(([room, list]) => ({ room, cases: list.sort((x, y) => (x.scheduledAt ?? '9').localeCompare(y.scheduledAt ?? '9')) }));
 }
 
+/** Not started by its planned time: still booked or in pre-op after the planned start. */
+export const lateStart = (c: TheatreCase, now: number) => {
+  if (c.status !== 'scheduled' && c.status !== 'pre_op') return false;
+  const t = c.scheduledAt ? Date.parse(c.scheduledAt) : NaN;
+  return Number.isFinite(t) && now > t;
+};
+
 /** The checklist is complete once all three phases are recorded as done. */
 export const checklistComplete = (c: WhoChecklist) => c.signIn === true && c.timeOut === true && c.signOut === true;
 /** A case past sign in / time out without that phase recorded as done. */
@@ -197,10 +215,18 @@ export interface OperatingTheatreBoardProps {
   roles: readonly AppRole[];
   /** Fixed clock for tests. */
   now?: number;
+  /** Opens the patient quick view (App passes its drawer opener); patient names are not clickable without it. */
+  onQuickView?: (item: QuickViewPayload) => void;
+  /** The signed-in user (default surgeon when booking); default: the AuthProvider's user (none without a provider). */
+  currentUser?: SignedInUser | null;
 }
 
-const theatreDef = getClinicalModule('theatre');
-const CASES = theatreDef?.collections.find((c) => c.id === 'cases');
+const CASES = THEATRE_CASES;
+
+type OtDialog =
+  | { kind: 'book' }
+  | { kind: 'outcome' | 'cancel'; row: ClinicalRow; title: string }
+  | { kind: 'next'; row: ClinicalRow; title: string; to: string; checklist: WhoChecklist };
 
 const PhaseMark: React.FC<{ value: Phase; label: string; language: Lang }> = ({ value, label, language }) => {
   const state = value === true ? tr(language, 'done', 'fait') : value === false ? tr(language, 'not done', 'non fait') : tr(language, 'not recorded', 'non renseigné');
@@ -221,11 +247,11 @@ export const WhoChecklistMarks: React.FC<{ checklist: WhoChecklist; language: La
   </span>
 );
 
-export const OperatingTheatreBoard: React.FC<OperatingTheatreBoardProps> = ({ language, roles, now }) => {
+export const OperatingTheatreBoard: React.FC<OperatingTheatreBoardProps> = ({ language, roles, now, onQuickView, currentUser }) => {
   const L = (en: string, fr: string) => tr(language, en, fr);
   const [tick, setTick] = useState(0);
   const canRead = !!CASES && roles.some((r) => CASES.read.includes(r));
-  const api = useModuleApi('theatre', (c) => (theatreDef ? createClinicalApi(c, theatreDef) : null));
+  const api = useModuleApi('theatre', (c) => (CASES ? createTheatreApi(c) : null));
   const readApi = canRead ? api : null;
   const server = useApiLoad<{ cases: ClinicalRow[]; forms: ClinicalRow[] }>(readApi, readApi ? async () => {
     const [cases, forms] = await Promise.all([
@@ -236,6 +262,15 @@ export const OperatingTheatreBoard: React.FC<OperatingTheatreBoardProps> = ({ la
   } : null, tick);
   const apiMode = !!readApi;
   const loading = apiMode && !server.data && !server.loadError;
+  // Writes: clinician only (expected-roles.json), on server cases only (never on the device copy).
+  const writeApi = apiMode && canWriteTheatre(roles) ? readApi : null;
+  const mayStep = !!writeApi && canStepTheatre(roles);
+  const me = useSignedInUser(currentUser);
+  const [dialog, setDialog] = useState<OtDialog | null>(null);
+  const reload = useCallback(() => setTick((n) => n + 1), []);
+  const closeAndReload = useCallback(() => { setDialog(null); setTick((n) => n + 1); }, []);
+  const rowsById = useMemo(() => new Map((server.data?.cases ?? []).map((r) => [r.id, r] as [string, ClinicalRow])), [server.data]);
+  const clock = now ?? Date.now();
 
   const allCases = useMemo<TheatreCase[]>(() => {
     const names = new Map(offlineDb.getPatients().map((p) => [p.id, p.fullName] as [string, string]));
@@ -260,6 +295,8 @@ export const OperatingTheatreBoard: React.FC<OperatingTheatreBoardProps> = ({ la
   const completeLists = active.filter((c) => checklistComplete(c.checklist)).length;
   const gaps = dayCases.filter(checklistGap).length;
   const rooms = new Set(active.map((c) => c.room ?? '')).size;
+  const knownRooms = useMemo(() => [...new Set(allCases.map((c) => c.room).filter((r): r is string => !!r))].sort(), [allCases]);
+  const late = dayCases.filter((c) => lateStart(c, clock)).length;
 
   const shown = useMemo(() => dayCases
     .filter((c) => statusFilter === 'all' || c.status === statusFilter)
@@ -275,7 +312,12 @@ export const OperatingTheatreBoard: React.FC<OperatingTheatreBoardProps> = ({ la
         subtitle={apiMode
           ? L('Theatre cases and WHO surgical safety checklists from the server.', 'Interventions et check-lists de sécurité chirurgicale OMS depuis le serveur.')
           : L('Saved copy on this device: theatre-room bookings and recorded theatre cases.', 'Copie enregistrée sur cet appareil : réservations de salles d’opération et interventions enregistrées.')}
-        actions={<Button tone="plain" onClick={() => setTick((n) => n + 1)}><RefreshCw className="w-4 h-4" aria-hidden="true" />{L('Refresh', 'Actualiser')}</Button>}
+        actions={(
+          <div className="flex flex-wrap gap-2">
+            <Button tone="plain" onClick={reload}><RefreshCw className="w-4 h-4" aria-hidden="true" />{L('Refresh', 'Actualiser')}</Button>
+            {writeApi && <Button onClick={() => setDialog({ kind: 'book' })} data-testid="ot-book-open"><Plus className="w-4 h-4" aria-hidden="true" />{L('Book a case', 'Programmer')}</Button>}
+          </div>
+        )}
       />
 
       {server.loadError && (
@@ -286,7 +328,7 @@ export const OperatingTheatreBoard: React.FC<OperatingTheatreBoardProps> = ({ la
 
       <StatGrid columns={4} ariaLabel={L('Theatre list summary', 'Synthèse du programme opératoire')}>
         <StatTile testId="ot-cases" label={L('Cases on the list', 'Interventions au programme')} value={active.length} icon={Scissors}
-          hint={count('cancelled') ? L(`${count('cancelled')} cancelled`, `${count('cancelled')} annulée(s)`) : undefined} />
+          hint={[count('cancelled') ? L(`${count('cancelled')} cancelled`, `${count('cancelled')} annulée(s)`) : '', late ? L(`${late} late start`, `${late} en retard`) : ''].filter(Boolean).join(' · ') || undefined} />
         <StatTile testId="ot-in-theatre" label={L('In theatre now', 'Au bloc maintenant')} value={count('in_theatre')} icon={DoorOpen} tone={count('in_theatre') ? 'info' : 'neutral'} onClick={() => setStatusFilter('in_theatre')} />
         <StatTile testId="ot-checklists" label={L('WHO checklists complete', 'Check-lists OMS complètes')} value={`${completeLists}/${active.length}`} icon={ClipboardCheck}
           tone={gaps ? 'danger' : 'ok'} hint={gaps ? L(`${gaps} case(s) past a step without it recorded`, `${gaps} intervention(s) sans étape enregistrée`) : undefined} />
@@ -341,24 +383,84 @@ export const OperatingTheatreBoard: React.FC<OperatingTheatreBoardProps> = ({ la
                       <th scope="col">{L('Anaesthetist', 'Anesthésiste')}</th>
                       <th scope="col">{L('Status', 'Statut')}</th>
                       <th scope="col">{L('WHO checklist', 'Check-list OMS')}</th>
+                      {writeApi && <th scope="col">{L('Actions', 'Actions')}</th>}
                     </tr>
                   </thead>
                   <tbody>
-                    {g.cases.map((c) => (
+                    {g.cases.map((c) => {
+                      const row = apiMode ? rowsById.get(c.id) : undefined;
+                      const next = row && c.status !== 'cancelled' ? nextTheatreStep(row) : null;
+                      const isLate = lateStart(c, clock);
+                      const statusText = L(STATUS_META[c.status].en, STATUS_META[c.status].fr);
+                      return (
                       <tr key={c.id} data-testid="ot-row" className={c.status === 'cancelled' ? 'opacity-60' : undefined}>
-                        <td className="whitespace-nowrap tabular-nums">{timeOf(c.scheduledAt, language) ?? nr}</td>
+                        <td className="whitespace-nowrap tabular-nums">
+                          {timeOf(c.scheduledAt, language) ?? nr}
+                          {isLate && <div className="mt-1"><Badge tone="danger">{L('Late start', 'Retard')}</Badge></div>}
+                        </td>
                         <td className="whitespace-nowrap">{c.caseCode ?? nr}</td>
-                        <td className="font-medium text-slate-900">{c.patientName}</td>
+                        <td className="font-medium text-slate-900">
+                          {onQuickView && c.patientId ? (
+                            <button type="button" data-testid="ot-row-open" className="font-medium text-[#1d4f91] hover:underline text-left cursor-pointer"
+                              onClick={() => onQuickView({
+                                kind: 'patient', id: c.patientId!, title: c.patientName, subtitle: c.procedure ?? undefined,
+                                badge: { label: statusText, tone: STATUS_META[c.status].tone },
+                                meta: [
+                                  ...(c.scheduledAt ? [{ label: L('Planned start', 'Début prévu'), value: `${localDay(c.scheduledAt)} ${timeOf(c.scheduledAt, language) ?? ''}`.trim() }] : []),
+                                  ...(c.room ? [{ label: L('Room', 'Salle'), value: c.room }] : []),
+                                  ...(c.surgeon ? [{ label: L('Surgeon', 'Chirurgien'), value: c.surgeon }] : []),
+                                  ...(c.anaesthetist ? [{ label: L('Anaesthetist', 'Anesthésiste'), value: c.anaesthetist }] : []),
+                                  ...(c.outcome ? [{ label: L('Outcome', 'Issue'), value: outcomeLabel(c.outcome, language === 'fr') }] : []),
+                                ],
+                              })}>
+                              {c.patientName}
+                            </button>
+                          ) : c.patientName}
+                        </td>
                         <td className="min-w-48">{c.procedure ?? nr}</td>
                         <td>{c.surgeon ?? nr}</td>
                         <td>{c.anaesthetist ?? nr}</td>
-                        <td><Badge tone={STATUS_META[c.status].tone}>{L(STATUS_META[c.status].en, STATUS_META[c.status].fr)}</Badge></td>
+                        <td>
+                          <Badge tone={STATUS_META[c.status].tone}>{statusText}</Badge>
+                          {/* "In theatre" covers two server steps: say which. */}
+                          {c.status === 'in_theatre' && c.step && (
+                            <div className="text-xs text-slate-500 mt-0.5" data-testid="ot-step">{stepLabel(c.step, language === 'fr')}</div>
+                          )}
+                          {c.outcome && <div className="text-xs text-slate-600 mt-0.5" data-testid="ot-outcome">{outcomeLabel(c.outcome, language === 'fr')}</div>}
+                          {c.status === 'cancelled' && c.cancelReason && <div className="text-xs text-slate-600 mt-0.5">{c.cancelReason}</div>}
+                        </td>
                         <td>
                           <WhoChecklistMarks checklist={c.checklist} language={language} />
                           {checklistGap(c) && <div className="mt-1"><Badge tone="danger">{L('Step missing', 'Étape manquante')}</Badge></div>}
                         </td>
+                        {writeApi && (
+                          <td className="min-w-48">
+                            {row && c.status !== 'cancelled' ? (
+                              <div className="flex flex-wrap gap-1.5" data-testid="ot-actions">
+                                {mayStep && next && (stepIsTransfer(next) ? (
+                                  <Button size="sm" onClick={() => setDialog({ kind: 'outcome', row, title: `${c.patientName}${c.procedure ? ` · ${c.procedure}` : ''}` })}
+                                    aria-label={`${L('Record outcome', 'Enregistrer la sortie')}: ${c.patientName}`}>
+                                    <LogOut className="w-3.5 h-3.5" aria-hidden="true" />{L('Outcome', 'Sortie')}
+                                  </Button>
+                                ) : (
+                                  <Button size="sm" onClick={() => setDialog({ kind: 'next', row, title: `${c.patientName}${c.procedure ? ` · ${c.procedure}` : ''}`, to: next, checklist: c.checklist })}
+                                    aria-label={`${L('Next step', 'Étape suivante')}: ${c.patientName}`}>
+                                    <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />{stepLabel(next, language === 'fr')}
+                                  </Button>
+                                ))}
+                                {cancellable(row) && (
+                                  <Button size="sm" tone="danger" onClick={() => setDialog({ kind: 'cancel', row, title: `${c.patientName}${c.procedure ? ` · ${c.procedure}` : ''}` })}
+                                    aria-label={`${L('Cancel case', 'Annuler l’intervention')}: ${c.patientName}`}>
+                                    <Ban className="w-3.5 h-3.5" aria-hidden="true" />{L('Cancel', 'Annuler')}
+                                  </Button>
+                                )}
+                              </div>
+                            ) : null}
+                          </td>
+                        )}
                       </tr>
-                    ))}
+                      );
+                    })}
                   </tbody>
                 </Table>
               </section>
@@ -366,6 +468,21 @@ export const OperatingTheatreBoard: React.FC<OperatingTheatreBoardProps> = ({ la
           </div>
         )}
       </Panel>
+
+      {writeApi && dialog?.kind === 'book' && (
+        <BookCaseDialog language={language} api={writeApi} me={me} rooms={knownRooms} onClose={() => setDialog(null)} onSaved={closeAndReload} onStale={reload}
+          onBooked={(iso) => { const d = localDay(iso); if (d) setDay(d); }} />
+      )}
+      {writeApi && dialog?.kind === 'next' && (
+        <CaseStepDialog language={language} api={writeApi} row={rowsById.get(dialog.row.id) ?? dialog.row} to={dialog.to} title={dialog.title} checklist={dialog.checklist}
+          onClose={() => setDialog(null)} onSaved={closeAndReload} onStale={reload} />
+      )}
+      {writeApi && dialog?.kind === 'outcome' && (
+        <CaseOutcomeDialog language={language} api={writeApi} row={rowsById.get(dialog.row.id) ?? dialog.row} title={dialog.title} onClose={() => setDialog(null)} onSaved={closeAndReload} onStale={reload} />
+      )}
+      {writeApi && dialog?.kind === 'cancel' && (
+        <CancelCaseDialog language={language} api={writeApi} row={rowsById.get(dialog.row.id) ?? dialog.row} title={dialog.title} onClose={() => setDialog(null)} onSaved={closeAndReload} onStale={reload} />
+      )}
     </Page>
   );
 };

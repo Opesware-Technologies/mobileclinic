@@ -50,3 +50,18 @@ The facility selector (build flag `VITE_OPES_FACILITY_SELECTOR=on`) and the sync
 | # | Flags | Proves |
 |---|---|---|
 | 13 | theatre ON, emergency OFF, patient_access ON (clinician) | "Clinical modules" lists only the ON module; patient search with the typed patient client; create a theatre case (Idempotency-Key, patientId, answers); move to the next step with If-Match; no request to the OFF module |
+
+## Nurse shift (`e2e-browser/nurse.spec.mjs`, NURSE_ACCOUNT_AUDIT fixes)
+Signed in as `triage_nurse` (the harness opens the app root for role-only accounts, so the nurse lands on her own dashboard).
+| # | Flags | Proves |
+|---|---|---|
+| N1 | none (device only) | lands on My dashboard; menu has Triage and vitals and Wards but no Clinical intake / Admission desk / flag-gated screens (sidebar and top bar); `/intake` shows Not authorised; walk-in registered, triage with RR, SpO2, ACVPU, oxygen gives NEWS2 5 (medium); confirmation says where the patient went; Re-triage row in the queue; "Triaged today" tile +1; no request but api-flags |
+| N2 | outpatient_clinical + patient_access + hospital_operations | triage desk: nurse may act (check-in POST with Idempotency-Key, Mark done), "Start triage" opens triage with the patient selected; save POSTs `/nursing/preconsults` (never `/preconsults`) with Idempotency-Key, vitals and observations; server acuity and NEWS2 shown; walk-in registration POSTs `/patient-access/patients` |
+| N3 | inpatient_acute + patient_access | ward board from server beds/admissions; no Admit / Discharge / Mark clean / Consult for a nurse; round form starts empty; NEWS2 12 emergency banner, server evaluation, nursing-note POST with the signed-in author; transfer POST with If-Match and Idempotency-Key |
+| N4 | emar + inpatient_acute (French UI) | medication rounds show patient names and bed; safety-check GET before administer; high-alert dose blocked until witness POST, `witnessToken` sent, never `secondCheckerId`, PIN not stored; not given with the translated reason "Refus du patient" |
+| N5 | mobile_practitioner + patient_access | notifications bell unread badge, mark as read with If-Match; incoming SBAR handover acknowledged with If-Match; new handover POST with Idempotency-Key |
+| N6 | workforce | My shifts: today's shift, clock-in POST with If-Match and Idempotency-Key |
+| N7 | outpatient_clinical | dashboard "Waiting for triage" KPI equals the "Patients waiting triage" widget (one source) |
+| N8 | hospital_operations + emar + inpatient_acute, 390x844 | phone top bar controls fit and do not overlap; bottom bar Home / Queue / Vitals / Wards / Meds / Menu; no horizontal scroll |
+
+Smoke scenarios 7 and 8 were updated with these fixes: admit is clinician-only on the server, so scenario 7 signs in as a clinician and picks the patient and diagnosis (no defaults); triage duration is required (no invented default), so scenario 8 fills it.

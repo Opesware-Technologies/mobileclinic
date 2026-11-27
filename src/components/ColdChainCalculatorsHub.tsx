@@ -4,7 +4,8 @@
  * Cold chain and clinical calculators (tab 'cold-chain-calculators'): clinicians, pharmacists, triage nurses and administrators.
  *  - Cold chain: fridge / freezer temperature log for vaccines and refrigerated medicines; every reading outside +2 to +8 °C is flagged.
  *    Readings use the server register immunisation_cold_chain (form fridge_temperature_log) when the tenant flag is ON and the role is
- *    one the server admits (admin, clinician); otherwise they are kept on this device (src/lib/opsRecords.ts).
+ *    one the server admits (admin, clinician, triage_nurse); otherwise they are kept on this device (src/lib/opsRecords.ts).
+ *    Each reading stores who recorded it (the signed-in user) and the log shows it.
  *  - Calculators: paediatric weight-based dose, BMI, creatinine clearance (Cockcroft-Gault), IV drip rate and body surface area
  *    (pure functions in src/lib/clinicalCalculators.ts) with units and safe-range warnings. Nothing calculated here is saved.
  * Developed by Opes Health Systems
@@ -12,6 +13,7 @@
 import React, { useMemo, useState } from 'react';
 import { Thermometer, ThermometerSnowflake, AlertTriangle, Refrigerator } from 'lucide-react';
 import type { AppRole } from '../types/index.ts';
+import { useAuth } from '../context/AuthContext.tsx';
 import { Page, Panel, StatGrid, Segmented, Dialog, DialogActions, Field } from './ui/page';
 import { PageHeader, Button, Badge, Table, EmptyState, controlCls } from './ui/index';
 import { useOpsRecords, fridgeState, latestByFridge, dataText, FRIDGE_MIN_C, FRIDGE_MAX_C, type FridgeReading } from '../lib/opsRecords';
@@ -21,6 +23,8 @@ import {
 } from '../lib/clinicalCalculators';
 
 type Lang = 'en' | 'fr';
+/** Server roles of GET/POST /api/v1/immunisation-cold-chain/records. */
+export const COLD_CHAIN_SERVER_ROLES: readonly AppRole[] = ['admin', 'clinician', 'triage_nurse'];
 type View = 'cold-chain' | 'calculators';
 type Calc = 'dose' | 'bmi' | 'crcl' | 'drip' | 'bsa';
 
@@ -47,8 +51,14 @@ export const ColdChainCalculatorsHub: React.FC<{ roles: readonly AppRole[]; lang
   const fr = language === 'fr';
   const t = (en: string, frText: string) => (fr ? frText : en);
   const [view, setView] = useState<View>('cold-chain');
-  const serverAllowed = roles.includes('admin') || roles.includes('clinician');
+  // GET/POST /immunisation-cold-chain/records admit admin, clinician and triage_nurse (pharmacists keep readings on the device).
+  const serverAllowed = COLD_CHAIN_SERVER_ROLES.some((r) => roles.includes(r));
   const log = useOpsRecords('immunisation_cold_chain', serverAllowed);
+  let me: { name: string; id: string } | null = null;
+  try {
+    const u = useAuth().currentUser;
+    me = u ? { name: u.fullName || u.email || u.id, id: u.id } : null;
+  } catch { me = null; }
 
   const readings: (FridgeReading & { id: string; by: string; note: string })[] = useMemo(() => log.rows
     .filter((r) => r.kind === 'fridge_temperature_log')
@@ -76,6 +86,7 @@ export const ColdChainCalculatorsHub: React.FC<{ roles: readonly AppRole[]; lang
       const at = entry.at ? new Date(entry.at).toISOString() : new Date().toISOString();
       await log.create('fridge_temperature_log', entry.fridge.trim(), {
         fridge: entry.fridge.trim(), tempC: temp, readingAt: at, excursion: fridgeState(temp) !== 'ok', note: entry.note.trim(),
+        ...(me ? { recordedBy: me.name, recordedById: me.id } : {}),
       });
       setAdding(false);
       setEntry({ fridge: entry.fridge, tempC: '', at: nowLocal(), note: '' });
@@ -94,8 +105,8 @@ export const ColdChainCalculatorsHub: React.FC<{ roles: readonly AppRole[]; lang
     <div className="space-y-6">
       {log.mode === 'local' && (
         <p role="status" className="text-sm text-slate-600 border border-slate-200 rounded-xl bg-white/60 px-3 py-2">
-          {t('Readings are kept on this device for this facility. The server register is used when the cold-chain module is switched on for a clinician or administrator.',
-            'Les relevés sont conservés sur cet appareil pour cet établissement. Le registre du serveur est utilisé lorsque le module chaîne du froid est activé pour un clinicien ou un administrateur.')}
+          {t('Readings are kept on this device for this facility. The server register is used when the cold-chain module is switched on (for nurses, clinicians and administrators).',
+            'Les relevés sont conservés sur cet appareil pour cet établissement. Le registre du serveur est utilisé lorsque le module chaîne du froid est activé (pour les infirmiers, cliniciens et administrateurs).')}
         </p>
       )}
       {log.loadError && <p role="alert" className="text-sm text-red-700">{t('The server register could not be read:', 'Le registre du serveur n’a pas pu être lu :')} {log.loadError}</p>}
@@ -118,7 +129,7 @@ export const ColdChainCalculatorsHub: React.FC<{ roles: readonly AppRole[]; lang
           <EmptyState title={t('No reading recorded yet', 'Aucun relevé enregistré')} body={t('Record each fridge at least twice a day (morning and afternoon).', 'Relevez chaque réfrigérateur au moins deux fois par jour (matin et après-midi).')} />
         ) : (
           <Table label={t('Temperature log', 'Relevé des températures')} data-testid="fridge-log">
-            <thead><tr><th scope="col">{t('Time', 'Heure')}</th><th scope="col">{t('Fridge', 'Réfrigérateur')}</th><th scope="col">{t('Temperature', 'Température')}</th><th scope="col">{t('State', 'État')}</th><th scope="col">{t('Note', 'Note')}</th></tr></thead>
+            <thead><tr><th scope="col">{t('Time', 'Heure')}</th><th scope="col">{t('Fridge', 'Réfrigérateur')}</th><th scope="col">{t('Temperature', 'Température')}</th><th scope="col">{t('State', 'État')}</th><th scope="col">{t('Recorded by', 'Relevé par')}</th><th scope="col">{t('Note', 'Note')}</th></tr></thead>
             <tbody>
               {readings.slice(0, 100).map((r) => (
                 <tr key={r.id}>
@@ -126,6 +137,7 @@ export const ColdChainCalculatorsHub: React.FC<{ roles: readonly AppRole[]; lang
                   <td>{r.fridge}</td>
                   <td className="tabular-nums font-semibold">{r.tempC} °C</td>
                   <td>{tempBadge(r.tempC)}</td>
+                  <td data-testid="fridge-recorded-by">{r.by || '—'}</td>
                   <td>{r.note || '—'}</td>
                 </tr>
               ))}
