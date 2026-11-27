@@ -26,5 +26,5 @@ export const verifyUrl = (code: string) => `${API_BASE_URL}/verify/${encodeURICo
  * The browser returns to the app only once the server serves /.well-known/assetlinks.json (Android) / apple-app-site-association (iOS).
  */
 export const SHOW_WEBSITE_SIGNIN_LINK = process.env.EXPO_PUBLIC_BROWSER_SIGNIN === '1';
-/** "Try a demo" on the login screen (on-device, synthetic data). On by default; EXPO_PUBLIC_DEMO_PICKER=0 hides it. */
-export const SHOW_DEMO_PICKER = process.env.EXPO_PUBLIC_DEMO_PICKER !== '0';
+/** "Try a demo" on the login screen (on-device, synthetic data). Off in every build the owner ships; EXPO_PUBLIC_DEMO_PICKER=1 shows it (development only). */
+export const SHOW_DEMO_PICKER = process.env.EXPO_PUBLIC_DEMO_PICKER === '1';

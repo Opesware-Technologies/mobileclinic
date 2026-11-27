@@ -6,6 +6,26 @@ export interface ReleaseNote { version: string; date: string | null; en: Release
 
 export const RELEASE_NOTES: readonly ReleaseNote[] = [
   {
+    "version": "1.1.1",
+    "date": "2026-11-27",
+    "en": [
+      {
+        "title": "Removed",
+        "items": [
+          "The \"Try a demo\" section is no longer on the sign-in screen."
+        ]
+      }
+    ],
+    "fr": [
+      {
+        "title": "Retiré",
+        "items": [
+          "La section « Essayer une démo » ne figure plus sur l'écran de connexion."
+        ]
+      }
+    ]
+  },
+  {
     "version": "1.1.0",
     "date": "2026-11-27",
     "en": [

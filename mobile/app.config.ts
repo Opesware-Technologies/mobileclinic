@@ -12,7 +12,7 @@ const PROJECT_ID = process.env.EAS_PROJECT_ID ?? '4a2c1465-7ca7-4316-b589-3906da
  * minor/major bump and a store build. Build numbers (iOS buildNumber / Android versionCode) are NOT here: EAS keeps them remotely
  * (eas.json appVersionSource "remote", autoIncrement on store profiles).
  */
-const APP_VERSION = '1.1.0';
+const APP_VERSION = '1.1.1';
 
 // Latest CHANGELOG entry, embedded in the update manifest (extra.release) so the "Update ready" banner can show the notes of an update
 // before it runs. `extra` is excluded from the runtime fingerprint (fingerprint.config.js), so this never changes the runtime version.
