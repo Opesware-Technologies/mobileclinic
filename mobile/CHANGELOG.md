@@ -6,6 +6,14 @@ from this file (`npm run release:notes`) and feeds the "What's new" screen and t
 
 ## [Unreleased]
 
+## [1.1.1] - 2026-11-27
+### English
+#### Removed
+- The "Try a demo" section is no longer on the sign-in screen.
+### Français
+#### Retiré
+- La section « Essayer une démo » ne figure plus sur l'écran de connexion.
+
 ## [1.1.0] - 2026-11-27
 ### English
 #### Added
