@@ -27,6 +27,9 @@ import java.util.function.Supplier;
 public class SecureCommsService {
     public static final Set<String> STAFF_ROLES = Set.of("admin", "clinician");
     public static final Set<String> ADMIN_ROLES = Set.of("admin");
+    /** feat/rbac-tightening: thread and message CONTENT is clinical messaging: clinician only (an admin keeps on-call, escalation oversight and closing a thread).
+     *  Threads name no patient, so a break-glass session cannot open them. */
+    public static final Set<String> THREAD_ROLES = Set.of("clinician");
     private static final int TEXT_MAX = 4000;
 
     private AuditRecorder audit = AuditRecorder.NONE;
@@ -83,7 +86,7 @@ public class SecureCommsService {
 
     // ---- group threads on the staff chat ----
     public ThreadDetail createThread(TenantContext ctx, ThreadInput in, String key) {
-        requireRole(ctx, STAFF_ROLES);
+        requireRole(ctx, THREAD_ROLES);
         if (in == null) throw invalid("request body is required");
         req(in.title(), "title", 200);
         if (in.facilityId() != null && !ctx.canAccessFacility(in.facilityId())) throw new EngagementException(Kind.FACILITY_FORBIDDEN, "facility not allowed");
@@ -105,17 +108,17 @@ public class SecureCommsService {
     }
 
     public ThreadDetail getThread(TenantContext ctx, String id) {
-        requireRole(ctx, STAFF_ROLES);
+        requireRole(ctx, THREAD_ROLES);
         return tx.execute(ctx, () -> detail(ctx, loadThread(ctx, id)));
     }
 
     public Page<CommThread> threads(TenantContext ctx, String cursor, int limit) {
-        requireRole(ctx, STAFF_ROLES);
+        requireRole(ctx, THREAD_ROLES);
         return tx.execute(ctx, () -> repo.threads(ctx.tenantId(), ctx.actorId(), isAdmin(ctx), ctx.allowedFacilityIds(), cursor, Math.max(1, Math.min(limit, 200))));
     }
 
     public Message post(TenantContext ctx, String threadId, String text, String key) {
-        requireRole(ctx, STAFF_ROLES);
+        requireRole(ctx, THREAD_ROLES);
         if (text == null || text.isBlank() || text.length() > TEXT_MAX) throw invalid("text is required and at most " + TEXT_MAX + " characters");
         return tx.execute(ctx, () -> {
             CommThread th = loadThread(ctx, threadId);
@@ -132,7 +135,7 @@ public class SecureCommsService {
     }
 
     public Page<Message> messages(TenantContext ctx, String threadId, String cursor, int limit) {
-        requireRole(ctx, STAFF_ROLES);
+        requireRole(ctx, THREAD_ROLES);
         return tx.execute(ctx, () -> {
             CommThread th = loadThread(ctx, threadId);
             ThreadDetail d = detail(ctx, th);

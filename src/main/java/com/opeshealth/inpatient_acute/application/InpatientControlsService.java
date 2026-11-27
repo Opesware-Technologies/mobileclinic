@@ -26,9 +26,9 @@ import java.util.UUID;
  */
 public class InpatientControlsService {
     public static final Set<String> ADMIT_ROLES = Set.of("clinician");
-    public static final Set<String> BED_ROLES = Set.of("clinician", "triage_nurse");
-    public static final Set<String> CENSUS_ROLES = Set.of("admin", "clinician", "triage_nurse");
-    public static final Set<String> READ_ROLES = Set.of("admin", "clinician", "saas_admin", "triage_nurse");
+    public static final Set<String> BED_ROLES = Set.of("clinician", "triage_nurse", "ward_nurse");
+    public static final Set<String> CENSUS_ROLES = Set.of("admin", "clinician", "triage_nurse", "ward_nurse");
+    public static final Set<String> READ_ROLES = Set.of("admin", "clinician", "saas_admin", "triage_nurse", "ward_nurse");
 
     public record DischargeInput(String diagnosis, String course, String medicationReconciliation, String procedures, String condition, String followUp, String referrals, String alerts, Boolean signed) {}
     public record CensusStatus(String facilityId, boolean signed, boolean current, String reference, String signedBy, Instant signedAt, List<WardCount> wards, List<String> problems) {}
@@ -59,6 +59,11 @@ public class InpatientControlsService {
     }
 
     public void requireReader(TenantContext ctx) { requireWriter(ctx, READ_ROLES); }
+
+    /** feat/rbac-tightening: the structured discharge summary is clinical content: READ_ROLES without admin; an admin only via break-glass. */
+    public static final Set<String> CLINICAL_READ_ROLES = READ_ROLES.stream().filter(r -> !"admin".equals(r)).collect(java.util.stream.Collectors.toUnmodifiableSet());
+    private com.opeshealth.platform.application.access.ClinicalAccessPolicy access = com.opeshealth.platform.application.access.ClinicalAccessPolicy.ROUTINE_ONLY;
+    public InpatientControlsService withClinicalAccess(com.opeshealth.platform.application.access.ClinicalAccessPolicy p) { this.access = java.util.Objects.requireNonNull(p, "access"); return this; }
 
     // ---- hooks used by InpatientService while the gate is ON ----------------------------------------------------------------
     /** Checks everything an admission needs and returns the (available) bed to occupy. Runs inside the admission's transaction. */
@@ -219,7 +224,7 @@ public class InpatientControlsService {
 
     /** Expires every lapsed reservation of the caller's facilities; each one is audited. Also done lazily whenever a bed is touched. */
     public int expireLapsed(TenantContext ctx) {
-        requireWriter(ctx, Set.of("admin", "clinician", "triage_nurse"));
+        requireWriter(ctx, Set.of("admin", "clinician", "triage_nurse", "ward_nurse"));
         return tx.execute(ctx, () -> {
             int n = 0;
             for (Reservation r : w3.lapsedReservations(ctx.tenantId(), now(), ctx.allowedFacilityIds())) {
@@ -363,8 +368,9 @@ public class InpatientControlsService {
     }
 
     public Discharge dischargeSummary(TenantContext ctx, String admissionId) {
-        requireReader(ctx);
-        return tx.execute(ctx, () -> { loadAdmission(ctx, admissionId, false); return w3.findDischarge(ctx.tenantId(), admissionId).orElseThrow(() -> new InpatientException(Kind.NOT_FOUND, "no structured discharge summary")); });
+        var a = access.gate(ctx, CLINICAL_READ_ROLES, () -> new InpatientException(InpatientException.Kind.FORBIDDEN, "role not permitted"));
+        gates.require(ctx, W3Gate.INPATIENT_BED_CONTROLS);
+        return tx.execute(ctx, () -> { Admission adm = loadAdmission(ctx, admissionId, false); access.check(ctx, a, adm.patientId(), adm.facilityId(), "discharge_summary", adm.id()); return w3.findDischarge(ctx.tenantId(), admissionId).orElseThrow(() -> new InpatientException(Kind.NOT_FOUND, "no structured discharge summary")); });
     }
 
     // ---- helpers ------------------------------------------------------------------------------------------------------------

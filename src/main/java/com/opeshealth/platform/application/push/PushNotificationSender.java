@@ -101,6 +101,7 @@ public interface PushNotificationSender {
             Map.entry("message.stat", "You have a STAT secure message"),
             Map.entry("message.consult", "You have a new consult request"),
             Map.entry("message.break_glass", "Emergency access was used on a care-team conversation"),
+            Map.entry("access.break_glass_opened", "An admin opened break-glass access to a patient record"),
             // staff self-service on the roster (generic, no names or places)
             Map.entry("shift.reminder", "You have an upcoming shift"),
             Map.entry("shift.assigned", "A shift was added to your roster"),

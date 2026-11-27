@@ -97,6 +97,10 @@ public class ClinicalMessagingController extends EngagementApi {
         return ctx;
     }
     private TenantContext staff() { TenantContext ctx = gate(); service.authorize(ctx); return ctx; }
+    /** Non-content routes (directory, on-call, item types, settings): staff plus admin. */
+    private TenantContext directoryReader() { TenantContext ctx = gate(); service.authorizeDirectory(ctx); return ctx; }
+    /** Conversation reads: the service runs the clinical access policy (members; an admin only through break-glass) before anything is read. */
+    private TenantContext conversationReader() { return gate(); }
 
     static String s(java.time.Instant i) { return i == null ? null : i.toString(); }
     static int version(String ifMatch) {
@@ -142,18 +146,18 @@ public class ClinicalMessagingController extends EngagementApi {
     @GetMapping("/directory")
     public List<StaffEntry> directory(@RequestParam(required = false) String q, @RequestParam(required = false) String department, @RequestParam(required = false) String title,
                                       @RequestParam(defaultValue = "30") int limit) {
-        TenantContext ctx = staff();
+        TenantContext ctx = directoryReader();
         return service.directory(ctx, q, department, title, limit);
     }
 
     @GetMapping("/on-call")
     public List<OnCallView> onCall(@RequestParam(required = false) String department) {
-        TenantContext ctx = staff();
+        TenantContext ctx = directoryReader();
         return service.onCall(ctx, department).stream().map(ClinicalMessagingController::view).toList();
     }
 
     @GetMapping("/item-types")
-    public List<Map<String, Object>> itemTypes() { staff(); return service.quotes().types(false); }
+    public List<Map<String, Object>> itemTypes() { directoryReader(); return service.quotes().types(false); }
 
     // ---- conversations ----
     @GetMapping("/conversations")
@@ -176,7 +180,7 @@ public class ClinicalMessagingController extends EngagementApi {
 
     @GetMapping("/conversations/{id}")
     public ResponseEntity<ConversationView> conversation(@PathVariable String id) {
-        TenantContext ctx = staff();
+        TenantContext ctx = conversationReader();
         var d = service.conversation(ctx, id);
         return ResponseEntity.ok().eTag("\"" + d.conversation().version() + "\"").body(view(d));
     }
@@ -206,7 +210,7 @@ public class ClinicalMessagingController extends EngagementApi {
     @GetMapping("/conversations/{id}/messages")
     public ResponseEntity<MessagePageView> messages(@PathVariable String id, @RequestParam(required = false) Long beforeSeq, @RequestParam(required = false) Long afterSeq,
                                                     @RequestParam(defaultValue = "50") int limit, @RequestHeader(value = "If-None-Match", required = false) String ifNoneMatch) {
-        TenantContext ctx = staff();
+        TenantContext ctx = conversationReader();
         var p = service.messages(ctx, id, beforeSeq, afterSeq, limit);
         return etagged(new MessagePageView(p.items().stream().map(ClinicalMessagingController::view).toList(), p.oldestSeq(), p.newestSeq()), ifNoneMatch);
     }
@@ -356,7 +360,7 @@ public class ClinicalMessagingController extends EngagementApi {
     // ---- settings ----
     @GetMapping("/settings")
     public ResponseEntity<SettingsView> settings() {
-        TenantContext ctx = staff();
+        TenantContext ctx = directoryReader();
         var x = service.settings(ctx);
         return ResponseEntity.ok().eTag("\"" + x.version() + "\"").body(view(x));
     }

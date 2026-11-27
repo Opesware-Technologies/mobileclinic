@@ -252,8 +252,6 @@ class RoleCatalogueTest {
 
     @Test
     void placeholderRoleChecksGiveIdenticalAnswersThroughTheCatalogue() {
-        List<String> all = new ArrayList<>(RoleCatalogueDefaults.JWT_ROLES);
-        all.sort(String::compareTo);
         List<Set<String>> constants = new ArrayList<>(List.of(
                 com.opeshealth.governance.application.FormService.READ_ROLES, com.opeshealth.governance.application.FormService.DEFINE_ROLES,
                 com.opeshealth.governance.application.FormService.SUBMIT_ROLES, com.opeshealth.governance.application.GovernanceService.READ_ROLES,
@@ -263,6 +261,10 @@ class RoleCatalogueTest {
                 com.opeshealth.revenue_cycle.application.CashService.READ_ROLES, com.opeshealth.revenue_cycle.application.CashService.WRITE_ROLES,
                 com.opeshealth.specialties.application.ProgramsService.ENROL_ROLES, com.opeshealth.specialties.application.ProgramsService.PREGNANCY_READ_ROLES,
                 com.opeshealth.specialties.application.ProgramsService.HIV_READ_ROLES, Set.of("admin", "clinician"), Set.of("admin"), Set.of("clinician")));
+        // every role that appears in one of the constants, plus ONE role that appears in none (they all behave alike): exhaustive over the role sets that
+        // can change an answer without 2^|JWT_ROLES| catalogue lookups (feat/rbac-tightening: the login-role list grew to 15)
+        List<String> all = new ArrayList<>(RoleCatalogueDefaults.JWT_ROLES.stream().filter(r -> constants.stream().anyMatch(c -> c.contains(r))).sorted().toList());
+        RoleCatalogueDefaults.JWT_ROLES.stream().filter(r -> !all.contains(r)).sorted().findFirst().ifPresent(all::add);
         int checked = 0;
         for (int mask = 0; mask < (1 << all.size()); mask++) { // every possible token role set
             Set<String> roles = new LinkedHashSet<>();
@@ -275,7 +277,7 @@ class RoleCatalogueTest {
                 checked++;
             }
         }
-        assertThat(checked).isGreaterThan(1000);
+        assertThat(checked).isGreaterThan(200);
         TenantContext noRoles = ctx("ten_r2", "none", "patient");
         assertThatThrownBy(() -> LegacyRoleAdapter.requireRole(service, noRoles, Set.of("admin"))).hasMessage("role not permitted");
         assertThat(LegacyRoleAdapter.permitted(service, noRoles, Set.of())).isFalse(); // default deny

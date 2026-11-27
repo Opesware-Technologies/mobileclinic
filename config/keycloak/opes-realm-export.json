@@ -78,6 +78,10 @@
       {
         "name": "auditor",
         "description": "OPES application role 'auditor' (KeycloakJwtConverter.KNOWN_ROLES): read-only audit (activity history, disclosure reports, sensitive-read log)"
+      },
+      {
+        "name": "ward_nurse",
+        "description": "OPES application role 'ward_nurse' (KeycloakJwtConverter.KNOWN_ROLES, feat/rbac-tightening): ward nursing (eMAR, NEWS2, progress notes, handover, inpatient); not the triage queue"
       }
     ]
   },
@@ -239,7 +243,8 @@
         "hr_payroll",
         "accountant",
         "pharmacy_assistant",
-        "auditor"
+        "auditor",
+        "ward_nurse"
       ]
     },
     {

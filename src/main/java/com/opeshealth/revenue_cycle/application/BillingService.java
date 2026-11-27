@@ -33,11 +33,26 @@ public class BillingService {
 
     public static final Set<String> READ_ROLES = Set.of("admin", "clinician", "saas_admin");
     public static final Set<String> WRITE_ROLES = Set.of("admin");
-    /** Patient-chart invoice list (by-patient): staff only, no cashier. */
-    public static final Set<String> PATIENT_INVOICE_ROLES = Set.of("admin", "clinician", "saas_admin");
-    /** The cashier desk (D760): reads invoices and payments and records payments; does NOT create invoices (admin) or open/close shifts. */
-    public static final Set<String> BILLING_READ_ROLES = Set.of("admin", "clinician", "saas_admin", "cashier", "accountant");
-    public static final Set<String> PAYMENT_ROLES = Set.of("admin", "cashier");
+    /** Patient-chart invoice list (by-patient): staff only, no cashier. feat/rbac-tightening: clinician removed (no consultation estimate is served from invoices). */
+    public static final Set<String> PATIENT_INVOICE_ROLES = Set.of("admin", "saas_admin");
+    /** The cashier desk (D760): reads invoices and payments and records payments; does NOT create invoices (admin) or open/close shifts. feat/rbac-tightening: clinician removed. */
+    public static final Set<String> BILLING_READ_ROLES = Set.of("admin", "saas_admin", "cashier", "accountant");
+    /** feat/rbac-tightening (owner-approved): the pharmacy assistant takes payment for a PHARMACY SALE only: it reads and pays invoices whose every line is a pharmacy line. */
+    public static final String PHARMACY_DESK = "pharmacy_assistant";
+    public static final Set<String> INVOICE_READ_ROLES = Set.of("admin", "saas_admin", "cashier", "accountant", PHARMACY_DESK);
+    public static final Set<String> PAYMENT_ROLES = Set.of("admin", "cashier", PHARMACY_DESK);
+
+    /** True when the caller reaches billing ONLY as the pharmacy desk (no admin, cashier or finance role). */
+    public static boolean pharmacyDeskOnly(TenantContext ctx) {
+        return ctx.hasRole(PHARMACY_DESK) && ctx.roles().stream().noneMatch(r -> BILLING_READ_ROLES.contains(r));
+    }
+
+    /** The pharmacy desk sees and pays only a pharmacy sale: an invoice whose every line is a PHARMACY line. Any other caller passes. */
+    public static void requirePharmacySale(TenantContext ctx, Invoice inv) {
+        if (!pharmacyDeskOnly(ctx)) return;
+        if (inv.lines().isEmpty() || inv.lines().stream().anyMatch(l -> l.category() != Category.PHARMACY))
+            throw new RevenueException(Kind.FORBIDDEN, "the pharmacy desk handles a pharmacy sale only (every invoice line a pharmacy line)");
+    }
     /** Pricing an unpriced charge line (D764): admin or cashier. */
     public static final Set<String> PRICE_ROLES = Set.of("admin", "cashier");
 
@@ -101,13 +116,16 @@ public class BillingService {
     }
 
     public Invoice getInvoice(TenantContext ctx, String id) {
-        requireRole(ctx, BILLING_READ_ROLES);
-        return FinanceProjection.project(ctx, tx.execute(ctx, () -> loadInvoice(ctx, id, false)));
+        requireRole(ctx, INVOICE_READ_ROLES);
+        return FinanceProjection.project(ctx, tx.execute(ctx, () -> { Invoice inv = loadInvoice(ctx, id, false); requirePharmacySale(ctx, inv); return inv; }));
     }
 
     public Page<Invoice> invoices(TenantContext ctx, String patientId, Status status, String cursor, int limit) {
-        requireRole(ctx, BILLING_READ_ROLES);
-        var page = tx.execute(ctx, () -> repo.invoices(ctx.tenantId(), patientId, status, ctx.allowedFacilityIds(), cursor, bounded(limit)));
+        requireRole(ctx, INVOICE_READ_ROLES);
+        boolean desk = pharmacyDeskOnly(ctx);
+        if (desk && (patientId == null || patientId.isBlank())) throw new RevenueException(Kind.INVALID, "patientId is required for the pharmacy desk (it sees one patient's pharmacy sales)");
+        var raw = tx.execute(ctx, () -> repo.invoices(ctx.tenantId(), patientId, status, ctx.allowedFacilityIds(), cursor, bounded(limit)));
+        var page = desk ? new Page<>(raw.items().stream().filter(i -> !i.lines().isEmpty() && i.lines().stream().allMatch(l -> l.category() == Category.PHARMACY)).toList(), raw.nextCursor()) : raw;
         return FinanceProjection.financeOnly(ctx) ? new Page<>(page.items().stream().map(FinanceProjection::forFinance).toList(), page.nextCursor()) : page;
     }
 
@@ -125,6 +143,7 @@ public class BillingService {
                 }
             }
             Invoice before = loadInvoice(ctx, in.invoiceId(), true);
+            requirePharmacySale(ctx, before);
             Instant now = now();
             int year = now.atZone(ZoneOffset.UTC).getYear();
             Invoice after = valid(() -> before.withPayment(in.amount()));
@@ -172,6 +191,10 @@ public class BillingService {
     }
 
     public Page<Payment> payments(TenantContext ctx, String invoiceId, String cursor, int limit) {
+        if (pharmacyDeskOnly(ctx) && invoiceId != null) {   // the pharmacy desk: the payments of ONE pharmacy-sale invoice (GET /invoices/{id}/payments), never the payment list
+            tx.execute(ctx, () -> { requirePharmacySale(ctx, loadInvoice(ctx, invoiceId, false)); return null; });
+            return tx.execute(ctx, () -> repo.payments(ctx.tenantId(), invoiceId, ctx.allowedFacilityIds(), cursor, bounded(limit)));
+        }
         requireRole(ctx, BILLING_READ_ROLES);
         return tx.execute(ctx, () -> repo.payments(ctx.tenantId(), invoiceId, ctx.allowedFacilityIds(), cursor, bounded(limit)));
     }

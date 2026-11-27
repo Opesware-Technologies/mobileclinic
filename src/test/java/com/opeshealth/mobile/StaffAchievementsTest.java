@@ -255,7 +255,7 @@ class StaffAchievementsTest {
         assertThat(counts(service.summary(ctx("ten_ac1", "u-acct", "accountant"), "month"))).containsEntry("payments.reconciled", 2L).containsEntry("payslips.approved", 1L);
         assertThat(counts(service.summary(ctx("ten_ac1", "u-hr", "hr_payroll"), "month"))).containsEntry("payslips.prepared", 3L);
         Summary admin = service.summary(ctx("ten_ac1", "u-admin", "admin"), "week");
-        assertThat(admin.roles()).hasSize(8);
+        assertThat(admin.roles()).hasSize(9);   // feat/rbac-tightening: + ward_nurse
         assertThat(admin.metrics()).allMatch(m -> m.count() == 0 && m.source().matches("[a-z_]+\\.[a-z_]+\\.[a-z_]+"));
     }
 

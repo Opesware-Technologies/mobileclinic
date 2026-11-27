@@ -23,8 +23,9 @@ import org.springframework.jdbc.core.JdbcTemplate;
 public class PractitionerConfig {
     @Bean
     PractitionerService practitionerService(TenantScopedTransactions tx, JdbcTemplate jdbc, OutpatientEvents events, IdempotencyKeys idem, AuditRecorder audit, Clock clock,
-                                            org.springframework.beans.factory.ObjectProvider<com.opeshealth.outpatient_clinical.application.worklist.WorklistService> worklist) {
-        return new PractitionerService(tx, new JdbcPractitionerReadModel(jdbc), events, idem, audit, clock).withWorklist(worklist.getIfAvailable());
+                                            org.springframework.beans.factory.ObjectProvider<com.opeshealth.outpatient_clinical.application.worklist.WorklistService> worklist,
+                                            com.opeshealth.platform.application.access.ClinicalAccessPolicy access) {
+        return new PractitionerService(tx, new JdbcPractitionerReadModel(jdbc), events, idem, audit, clock).withWorklist(worklist.getIfAvailable()).withClinicalAccess(access);
     }
 
     @Bean

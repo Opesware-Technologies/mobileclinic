@@ -30,7 +30,7 @@ import tools.jackson.databind.json.JsonMapper;
 public class PaediatricsService {
     public static final Set<String> IMPORT_ROLES = Set.of("admin");
     public static final Set<String> READ_ROLES = Set.of("admin", "clinician");
-    public static final Set<String> CALC_ROLES = Set.of("admin", "clinician", "triage_nurse");
+    public static final Set<String> CALC_ROLES = Set.of("admin", "clinician", "triage_nurse", "ward_nurse");
     public static final Set<String> INDICATORS = Set.of("weight_for_age", "length_for_age", "height_for_age", "bmi_for_age", "head_circumference_for_age");
     /** Months are derived from days at the mean Gregorian month (365.25 / 12); only used when the imported table is in months. */
     static final double DAYS_PER_MONTH = 365.25 / 12;

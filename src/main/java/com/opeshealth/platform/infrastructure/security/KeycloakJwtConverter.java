@@ -10,11 +10,11 @@ import org.springframework.security.oauth2.jwt.Jwt;
 public final class KeycloakJwtConverter {
     public static final Set<String> KNOWN_ROLES =
             Set.of("saas_admin", "research_officer", "admin", "clinician", "patient", "fhir_partner", "platform_admin",
-                    "triage_nurse", "pharmacist", "cashier", "lab_technician", "radiographer", "hr_payroll", "accountant", "pharmacy_assistant", "auditor");
+                    "triage_nurse", "ward_nurse", "pharmacist", "cashier", "lab_technician", "radiographer", "hr_payroll", "accountant", "pharmacy_assistant", "auditor");
     // platform_admin (control plane, D200) is deliberately NOT in STAFF: it carries no MFA flag until the owner decides its MFA policy (I6), so the
     // MFA-gated control-plane step (impersonation) stays unreachable. It is a realm role issued by the platform operator's identity setup, never a tenant claim.
     private static final Set<String> STAFF = Set.of("saas_admin", "research_officer", "admin", "clinician",
-            "triage_nurse", "pharmacist", "cashier", "lab_technician", "radiographer", "hr_payroll", "accountant", "pharmacy_assistant", "auditor");
+            "triage_nurse", "ward_nurse", "pharmacist", "cashier", "lab_technician", "radiographer", "hr_payroll", "accountant", "pharmacy_assistant", "auditor");
 
     private KeycloakJwtConverter() {}
 

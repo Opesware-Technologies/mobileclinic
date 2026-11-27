@@ -213,7 +213,8 @@ class TriageNews2Test {
         assertThatThrownBy(() -> news2.putLevel(nurse, "HIGH", "Ward doctor", "Now (synthetic)", "SIGNED synthetic", false, 0)).isInstanceOf(RuntimeException.class);
         // encounters, follow-ups and the decision-support alerts (TriageService.READ_ROLES) are unchanged
         assertThat(TriageService.READ_ROLES).doesNotContain("triage_nurse");
-        assertThat(TriageService.QUEUE_READ_ROLES).containsAll(TriageService.READ_ROLES).contains("triage_nurse");
+        assertThat(TriageService.QUEUE_READ_ROLES).contains("clinician", "triage_nurse").doesNotContain("admin", "ward_nurse");   // feat/rbac-tightening: no admin; the queue is triage-only
+        assertThat(TriageService.VITALS_READ_ROLES).contains("clinician", "triage_nurse", "ward_nurse").doesNotContain("admin");
         assertThat(TriageService.CLINICAL_WRITE_ROLES).containsExactly("clinician");
         assertThatThrownBy(() -> triage.queue(ctx(T, "cashier"), null, null, 10)).isInstanceOf(OutpatientException.class);
     }

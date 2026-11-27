@@ -31,7 +31,7 @@ import java.util.UUID;
  * admin|clinician|triage_nurse; portal read = the linked patient only. Audited; outbox events carry ids only.
  */
 public class PatientDetailsService {
-    public static final Set<String> CONTACT_WRITE_ROLES = Set.of("admin", "clinician", "triage_nurse");
+    public static final Set<String> CONTACT_WRITE_ROLES = Set.of("admin", "clinician", "triage_nurse", "ward_nurse");
     public static final Set<String> RELATIONSHIPS = Set.of("parent", "spouse_partner", "child", "sibling", "other_relative", "guardian", "friend", "other");
     static final int MAX_CONTACTS = 5;
 

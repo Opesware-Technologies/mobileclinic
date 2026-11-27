@@ -34,8 +34,8 @@ import java.util.UUID;
  * emits an outbox event with ids only (no note text).
  */
 public class MobileNotesService {
-    public static final Set<String> HANDOVER_ROLES = Set.of("clinician", "triage_nurse");
-    public static final Set<String> NOTE_READ_ROLES = Set.of("clinician", "triage_nurse");
+    public static final Set<String> HANDOVER_ROLES = Set.of("clinician", "triage_nurse", "ward_nurse");
+    public static final Set<String> NOTE_READ_ROLES = Set.of("clinician", "triage_nurse", "ward_nurse");
     public static final Set<String> NOTE_WRITE_ROLES = Set.of("clinician");
     public static final Set<String> TEMPLATES = Set.of("soap", "ward_round", "procedure", "free");
     static final int SBAR_MAX = 2000;

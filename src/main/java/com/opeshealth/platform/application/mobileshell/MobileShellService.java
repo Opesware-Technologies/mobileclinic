@@ -29,7 +29,7 @@ import java.util.regex.Pattern;
  * The actor always comes from the verified token. Roles are placeholders (D37). Writes are audited and publish an outbox event (ids only).
  */
 public class MobileShellService {
-    public static final Set<String> STAFF_ROLES = Set.of("admin", "clinician", "triage_nurse", "pharmacist", "cashier", "lab_technician", "radiographer", "hr_payroll",
+    public static final Set<String> STAFF_ROLES = Set.of("admin", "clinician", "triage_nurse", "ward_nurse", "pharmacist", "cashier", "lab_technician", "radiographer", "hr_payroll",
             "accountant", "research_officer", "saas_admin", "platform_admin");
     public static final Set<String> PATIENT_ROLES = Set.of("patient");
     public static final Set<String> TYPES = Set.of("export", "deletion");

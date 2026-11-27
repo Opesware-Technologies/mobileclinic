@@ -17,7 +17,7 @@ import java.util.*;
  */
 public class WorkspaceService {
     /** Every staff login role (patients and integration partners have no staff workspace). */
-    public static final Set<String> STAFF_ROLES = Set.of("saas_admin", "research_officer", "admin", "clinician", "triage_nurse", "pharmacist", "pharmacy_assistant", "cashier",
+    public static final Set<String> STAFF_ROLES = Set.of("saas_admin", "research_officer", "admin", "clinician", "triage_nurse", "ward_nurse", "pharmacist", "pharmacy_assistant", "cashier",
             "lab_technician", "radiographer", "hr_payroll", "accountant");
     public static final Set<String> ADMIN_ROLES = Set.of("admin");
 

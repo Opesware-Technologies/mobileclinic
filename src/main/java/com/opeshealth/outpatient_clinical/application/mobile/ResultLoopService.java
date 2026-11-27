@@ -80,10 +80,11 @@ public class ResultLoopService {
 
     // ---- loop view ----------------------------------------------------------------------------------------------------------------
     public Loop loop(TenantContext ctx, String labOrderId) {
-        requireRole(ctx, READ_ROLES);
+        var acc = practitioner.clinicalAccess().gate(ctx, PractitionerService.RESULT_READ_ROLES, () -> new Failure(Kind.FORBIDDEN, "role not permitted"));   // feat/rbac-tightening: an admin only via break-glass
         Instant now = now();
         return tx.execute(ctx, () -> {
             var lo = practitioner.loadOrder(ctx, labOrderId);
+            practitioner.clinicalAccess().check(ctx, acc, lo.patientId(), lo.facilityId(), "lab_result_loop", lo.id());
             String t = ctx.tenantId();
             var acks = read.acknowledgements(t, lo.id());
             boolean ackedNow = acks.stream().anyMatch(a -> a.orderVersion() == lo.version());

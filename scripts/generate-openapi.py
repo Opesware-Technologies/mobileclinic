@@ -8316,6 +8316,36 @@ def typed_w4_sensitive_reads(paths, schemas):
                 "responses": {**jok("200", "Categories", ref("SensitiveCategoryList")), "403": P, "default": P}},
         "put": {"tags": tag, "operationId": "setSensitiveCategory", "x-opes-product": prod, "description": who + "Adds, changes or switches off one record kind. Audited. Idempotent on the key.",
                 "parameters": [idp], "requestBody": jbody("SensitiveCategoryRequest"), "responses": {**jok("200", "Saved", ref("SensitiveCategory")), "400": P, "403": P, "409": P, "default": P}}}
+    # feat/rbac-tightening: generic break-glass for admins (clinical endpoints accept an admin only while a session for that patient is active)
+    vr = "verification required - set per facility"
+    schemas["BreakGlassSession"] = {"type": "object", "required": ["id", "patientId", "actorId", "purposeCode", "purposeText", "startedAt", "expiresAt", "active", "verification"], "properties": {
+        "id": s_("string"), "patientId": s_("string"), "facilityId": nul("string"), "actorId": s_("string"), "purposeCode": s_("string"), "purposeText": s_("string"),
+        "startedAt": s_("string", format="date-time"), "expiresAt": s_("string", format="date-time"), "active": s_("boolean"), "verification": s_("string", description="Always '" + vr + "': the session length is a configurable placeholder")}}
+    schemas["BreakGlassSessionPage"] = {"type": "object", "required": ["items"], "properties": {"items": arr({"$ref": "#/components/schemas/BreakGlassSession"}), "nextCursor": nul("string")}}
+    schemas["BreakGlassSessionRequest"] = {"type": "object", "required": ["patientId", "purposeCode", "purposeText"], "properties": {
+        "patientId": s_("string", maxLength=64), "purposeCode": s_("string", maxLength=40, description="One of the tenant's enabled purpose codes (GET /platform/break-glass-settings)"),
+        "purposeText": s_("string", minLength=10, maxLength=1000, description="The admin's own justification, at least 10 characters")}}
+    schemas["BreakGlassPurpose"] = {"type": "object", "required": ["code", "labelEn", "labelFr", "enabled", "sortOrder"], "properties": {
+        "code": s_("string", pattern="^[a-z][a-z0-9_]{1,39}$"), "labelEn": s_("string", maxLength=120), "labelFr": s_("string", maxLength=120), "enabled": s_("boolean"), "sortOrder": s_("integer")}}
+    schemas["BreakGlassSettings"] = {"type": "object", "required": ["sessionMinutes", "purposes", "defaults", "verification", "version"], "properties": {
+        "sessionMinutes": s_("integer", minimum=5, maximum=480, description="Default 60 (" + vr + ")"), "purposes": arr({"$ref": "#/components/schemas/BreakGlassPurpose"}),
+        "defaults": s_("boolean", description="true: the tenant has saved no purpose codes yet and the built-in generic placeholders are shown"), "verification": s_("string"),
+        "updatedBy": nul("string"), "updatedAt": nul("string", format="date-time"), "version": s_("integer", format="int64", description="0 = never saved")}}
+    schemas["BreakGlassSettingsRequest"] = {"type": "object", "properties": {"sessionMinutes": s_("integer", minimum=5, maximum=480), "purposes": arr({"$ref": "#/components/schemas/BreakGlassPurpose"})}}
+    bgw = "Roles: admin. "
+    paths["/api/v1/platform/break-glass-sessions"] = {
+        "post": {"tags": tag, "operationId": "startBreakGlassSession", "x-opes-product": prod, "description": bgw + "Opens a short break-glass session for ONE patient (default 60 minutes, " + vr + "). "
+                 "While it is active the clinical endpoints (encounters and notes, eMAR, lab and imaging results, the patient's clinical record, clinical messaging content) accept this admin for that patient only; "
+                 "every such read is written to the sensitive-read log. Audited BREAK_GLASS_ACCESS; the facility's other admins are alerted (staff notification access.break_glass_opened). Idempotent on the key.",
+                 "parameters": [idp], "requestBody": jbody("BreakGlassSessionRequest"), "responses": {**jok("201", "Session opened", ref("BreakGlassSession")), "400": P, "403": P, "404": P, "409": P, "default": P}},
+        "get": {"tags": tag, "operationId": "listBreakGlassSessions", "x-opes-product": prod, "description": bgw + "Every break-glass session of the tenant, newest first (oversight). Append-only.",
+                "parameters": cl, "responses": {**jok("200", "Page", ref("BreakGlassSessionPage")), "400": P, "403": P, "default": P}}}
+    paths["/api/v1/platform/break-glass-settings"] = {
+        "get": {"tags": tag, "operationId": "getBreakGlassSettings", "x-opes-product": prod, "description": bgw + "Session length and purpose codes (built-in generic placeholders until the tenant saves its own; " + vr + ").",
+                "responses": {**jok("200", "Settings", ref("BreakGlassSettings")), "403": P, "default": P}},
+        "put": {"tags": tag, "operationId": "setBreakGlassSettings", "x-opes-product": prod, "description": bgw + "Changes the session length and/or replaces the purpose codes (codes left out are kept disabled). If-Match (0 = never saved), Idempotency-Key. Audited.",
+                "parameters": [{"name": "If-Match", "in": "header", "required": True, "schema": s_("string")}, idp], "requestBody": jbody("BreakGlassSettingsRequest"),
+                "responses": {**jok("200", "Saved", ref("BreakGlassSettings")), "400": P, "403": P, "409": P, "412": P, "default": P}}}
 
 
 def typed_audit_trail(paths, schemas):
@@ -9187,6 +9217,8 @@ def build():
     events["modules"]["platform"] = [{"eventType": "platform.sync.review_queued", "aggregateType": "sync_review", "schemaVersion": 1}]
     events["modules"]["platform"] += [{"eventType": e, "aggregateType": "push_device", "schemaVersion": 1} for e in ("platform.push_device.registered", "platform.push_device.removed")]
     events["modules"]["platform"] += [{"eventType": "platform.facility.services_changed", "aggregateType": "facility", "schemaVersion": 1}]
+    events["modules"]["platform"] += [{"eventType": "platform.break_glass.started", "aggregateType": "break_glass_session", "schemaVersion": 1},
+                                       {"eventType": "platform.break_glass.settings_changed", "aggregateType": "break_glass_session", "schemaVersion": 1}]   # feat/rbac-tightening
     events["modules"].setdefault("outpatient_clinical", []).append({"eventType": "outpatient_clinical.result_acknowledgement.recorded", "aggregateType": "result_acknowledgement", "schemaVersion": 1})
     events["modules"].setdefault("patient_access", []).extend({"eventType": e, "aggregateType": "patient", "schemaVersion": 1} for e in ("patient_access.wristband.issued", "patient_access.wristband.revoked", "patient_access.precaution.started", "patient_access.precaution.ended"))
     typed_c10_news2_triage(spec["components"]["schemas"])

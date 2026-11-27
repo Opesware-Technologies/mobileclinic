@@ -271,7 +271,7 @@ class ClinicalMessagingTest {
     @Test
     void quotedItemIsReauthorisedPerReader() {
         var doc = ctx("dr-q", "clinician", "f1");
-        var cashier = ctx("cash-q", "cashier", "f1");
+        var cashier = ctx("cash-q", "radiographer", "f1");   // feat/rbac-tightening: cashier has no clinical messaging any more; a radiographer is a member without lab-result read
         var otherFacilityDoc = ctx("dr-q2", "clinician", "f2");
         var d = svc.create(doc, new ConversationInput("group", "Synthetic team", null, null, null, null, members("cash-q", "dr-q2")), key());
         var sent = svc.send(doc, d.conversation().id(), new SendInput("see result", "routine", null, null, List.of(new RefInput("lab_result", "lab1")), "result_review", null), key());

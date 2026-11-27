@@ -23,12 +23,12 @@ import java.util.Set;
  * ({@code isolation = "not_recorded"}) instead of guessing.
  */
 public class PatientBannerService {
-    public static final Set<String> READ_ROLES = Set.of("admin", "clinician", "triage_nurse", "pharmacist", "lab_technician");
-    public static final Set<String> ISSUE_ROLES = Set.of("admin", "clinician", "triage_nurse");
+    public static final Set<String> READ_ROLES = Set.of("admin", "clinician", "triage_nurse", "ward_nurse", "pharmacist", "lab_technician");
+    public static final Set<String> ISSUE_ROLES = Set.of("admin", "clinician", "triage_nurse", "ward_nurse");
     /** Minimum-necessary patient lookup for the floor and desk roles that do not hold the full patient read (D760 desk roles included). */
-    public static final Set<String> LOOKUP_ROLES = Set.of("admin", "clinician", "triage_nurse", "pharmacist", "lab_technician", "radiographer");
+    public static final Set<String> LOOKUP_ROLES = Set.of("admin", "clinician", "triage_nurse", "ward_nurse", "pharmacist", "lab_technician", "radiographer");
     /** Precautions are set and ended by the clinical floor roles (placeholders, D37). */
-    public static final Set<String> PRECAUTION_WRITE_ROLES = Set.of("clinician", "triage_nurse");
+    public static final Set<String> PRECAUTION_WRITE_ROLES = Set.of("clinician", "triage_nurse", "ward_nurse");
     /** Standard transmission-based categories plus protective isolation. */
     public static final Set<String> PRECAUTION_TYPES = Set.of("contact", "droplet", "airborne", "protective");
 

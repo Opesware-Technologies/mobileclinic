@@ -29,7 +29,7 @@ const S: Item[] = [
   ['notifications', [], ['admin']], ['myNotifications', [], ['admin', 'clinician', 'triage_nurse', 'pharmacist', 'pharmacy_assistant', 'cashier', 'lab_technician', 'radiographer', 'ward_nurse']],
   ['pushDevices', [], ['admin', 'clinician', 'triage_nurse', 'pharmacist', 'pharmacy_assistant', 'lab_technician', 'cashier', 'radiographer', 'ward_nurse']],
   ['verifyDocument', [], ['admin', 'clinician', 'triage_nurse', 'pharmacist', 'pharmacy_assistant', 'cashier', 'lab_technician', 'radiographer', 'ward_nurse']],
-  ['billing', [], ['saas_admin', 'admin', 'cashier', 'accountant']],   // V60714: clinician removed
+  ['billing', [], ['saas_admin', 'admin', 'cashier', 'accountant']],   // V60804: clinician removed
   ['queue', ['consultation', 'triage', 'emergency'], ['admin', 'clinician', 'triage_nurse']], ['triage', ['triage', 'emergency'], ['clinician', 'triage_nurse']],
   ['encounter', ['consultation', 'emergency', 'inpatient'], ['saas_admin', 'admin', 'clinician']], ['inbox', ['consultation', 'inpatient', 'emergency'], ['admin', 'clinician']],
   ['resultAck', ['consultation', 'inpatient', 'emergency'], ['clinician']], ['progressNotes', ['consultation', 'inpatient', 'emergency'], ['clinician', 'triage_nurse', 'ward_nurse']],
@@ -53,7 +53,7 @@ const H: Item[] = [
   ['s_queueAcuity', ['triage', 'emergency', 'consultation'], ['triage_nurse']], ['s_breaches', ['triage', 'emergency'], ['triage_nurse']],
   ['s_redFlags', ['triage', 'emergency', 'inpatient'], ['triage_nurse']], ['s_vitalsDue', ['triage', 'inpatient'], ['triage_nurse']],
   ['s_dosesOverdue', ['inpatient'], ['triage_nurse']], ['s_dosesDue', ['inpatient'], ['triage_nurse']],
-  // V60714 (feat/rbac-tightening): the ward nurse's home
+  // V60804 (feat/rbac-tightening): the ward nurse's home
   ['s_wardPatients', ['inpatient'], ['ward_nurse']], ['s_news2Due', ['inpatient'], ['ward_nurse']], ['s_highAlertMeds', ['inpatient'], ['ward_nurse']], ['s_wardTasks', [], ['ward_nurse']],
   ['s_verifyStat', ['pharmacy_dispensing'], ['pharmacist']], ['s_dispense', ['pharmacy_dispensing'], ['pharmacist', 'pharmacy_assistant']],
   ['s_counterSales', ['pharmacy_dispensing'], ['pharmacy_assistant']],

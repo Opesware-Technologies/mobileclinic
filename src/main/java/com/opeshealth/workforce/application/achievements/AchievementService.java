@@ -50,8 +50,8 @@ import javax.crypto.spec.SecretKeySpec;
  * public code for the QR on the shared image; revocable by their owner. The public verification returns those snapshot fields only.
  */
 public class AchievementService {
-    public static final Set<String> STAFF_ROLES = Set.of("admin", "clinician", "triage_nurse", "pharmacist", "lab_technician", "radiographer", "cashier", "accountant", "hr_payroll");
-    static final List<String> GROUP_ORDER = List.of("triage_nurse", "clinician", "lab_technician", "pharmacist", "radiographer", "cashier", "accountant", "hr_payroll");
+    public static final Set<String> STAFF_ROLES = Set.of("admin", "clinician", "triage_nurse", "ward_nurse", "pharmacist", "lab_technician", "radiographer", "cashier", "accountant", "hr_payroll");
+    static final List<String> GROUP_ORDER = List.of("triage_nurse", "ward_nurse", "clinician", "lab_technician", "pharmacist", "radiographer", "cashier", "accountant", "hr_payroll");
     public static final List<String> PERIODS = List.of("week", "month", "quarter", "year");
     /** The aggregate distinct-patients count, selectable on a share like any metric. */
     public static final String DISTINCT_PATIENTS = "patients.distinct";

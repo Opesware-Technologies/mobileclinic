@@ -18,7 +18,7 @@ import java.util.regex.Pattern;
  */
 public class DocumentBrandingService {
     public static final String ORG = "*";
-    public static final Set<String> READ_ROLES = Set.of("admin", "clinician", "saas_admin", "triage_nurse", "pharmacist", "lab_technician", "radiographer", "cashier");
+    public static final Set<String> READ_ROLES = Set.of("admin", "clinician", "saas_admin", "triage_nurse", "ward_nurse", "pharmacist", "lab_technician", "radiographer", "cashier");
     public static final Set<String> WRITE_ROLES = Set.of("admin");
     private static final Pattern LOGO = Pattern.compile("^data:image/(png|jpeg);base64,[A-Za-z0-9+/=]+$");
     private static final Pattern FACILITY = Pattern.compile("\\*|[A-Za-z0-9_.:-]{1,64}");

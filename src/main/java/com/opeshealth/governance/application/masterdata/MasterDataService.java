@@ -29,7 +29,7 @@ import java.util.UUID;
 public class MasterDataService {
     /** Placeholder roles (docs/CLINICAL_REVIEW_TODO.md). */
     public static final Set<String> CREATE_ROLES = Set.of("admin");
-    public static final Set<String> READ_ROLES = Set.of("admin", "clinician", "triage_nurse", "pharmacist", "lab_technician", "radiographer", "cashier");
+    public static final Set<String> READ_ROLES = Set.of("admin", "clinician", "triage_nurse", "ward_nurse", "pharmacist", "lab_technician", "radiographer", "cashier");
 
     private final TenantScopedTransactions tx;
     private final MasterDataRepository repo;

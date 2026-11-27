@@ -66,8 +66,15 @@ public class TriageService {
 
     public static final Set<String> READ_ROLES = Set.of("admin", "clinician", "saas_admin");
     public static final Set<String> CLINICAL_WRITE_ROLES = Set.of("clinician");
-    /** Nurse audit (X1): the waiting queue and a patient's vitals history are read by the triage nurse too; READ_ROLES (encounters, follow-ups, alerts) is unchanged. */
-    public static final Set<String> QUEUE_READ_ROLES = Set.of("admin", "clinician", "saas_admin", "triage_nurse");
+    /** Nurse audit (X1): the waiting queue and a patient's vitals history are read by the triage nurse too; READ_ROLES (encounters, follow-ups, alerts) is unchanged.
+     *  feat/rbac-tightening: no admin (the queue is a cross-patient list, never opened by break-glass; vitals history: an admin only via break-glass); + ward_nurse on the
+     *  vitals history (same as triage_nurse outside the triage desk; the queue stays triage-only). */
+    public static final Set<String> QUEUE_READ_ROLES = Set.of("clinician", "saas_admin", "triage_nurse");
+    public static final Set<String> VITALS_READ_ROLES = Set.of("clinician", "saas_admin", "triage_nurse", "ward_nurse");
+    /** feat/rbac-tightening: who reads clinical content ROUTINELY (READ_ROLES without admin; an admin goes through the ClinicalAccessPolicy break-glass). */
+    public static final Set<String> CLINICAL_READ_ROLES = Set.of("clinician", "saas_admin");
+    private com.opeshealth.platform.application.access.ClinicalAccessPolicy access = com.opeshealth.platform.application.access.ClinicalAccessPolicy.ROUTINE_ONLY;
+    public TriageService withClinicalAccess(com.opeshealth.platform.application.access.ClinicalAccessPolicy p) { this.access = java.util.Objects.requireNonNull(p, "access"); return this; }
 
     public record TriageInput(String patientId, String reasonForVisit, List<String> symptoms, String symptomNotes, int durationValue, Preconsult.DurationUnit durationUnit,
                               boolean tookPriorMedication, String priorMedicationDetails, int painScore, VitalSigns vitals,
@@ -160,18 +167,19 @@ public class TriageService {
 
     /** The waiting queue, newest first, with each visit's latest vitals (TypeScript getPreconsultQueue / searchPreconsultQueue). */
     public Page<QueueEntry> queue(TenantContext ctx, String text, String cursor, int limit) {
-        requireRole(ctx, QUEUE_READ_ROLES);
+        access.routineOnly(ctx, QUEUE_READ_ROLES, () -> new OutpatientException(OutpatientException.Kind.FORBIDDEN, "role not permitted"));   // a cross-patient list of triage notes: never opened by break-glass
         int l = Math.max(1, Math.min(limit, 200));
         return tx.execute(ctx, () -> repo.waitingQueue(ctx.tenantId(), text == null ? "" : text.trim(), ctx.allowedFacilityIds(), cursor, l));
     }
 
     /** Vitals history of one patient (D1570-D1573): triage and encounter vitals as recorded, newest first, cursor-paged. Role first, then patient + facility; read-only. */
     public Page<com.opeshealth.outpatient_clinical.domain.VitalsHistoryPoint> vitalsHistory(TenantContext ctx, String patientId, String cursor, int limit) {
-        requireRole(ctx, QUEUE_READ_ROLES);
+        var a = access.gate(ctx, VITALS_READ_ROLES, () -> new OutpatientException(OutpatientException.Kind.FORBIDDEN, "role not permitted"));
         int l = Math.max(1, Math.min(limit, 200));
         return tx.execute(ctx, () -> {
             PatientSummary pt = patient(ctx, patientId);
             if (!ctx.canAccessFacility(pt.facilityId())) throw new OutpatientException(Kind.FACILITY_FORBIDDEN, "facility not allowed");
+            access.check(ctx, a, pt.id(), pt.facilityId(), "vitals_history", pt.id());
             return repo.vitalsHistory(ctx.tenantId(), patientId, ctx.allowedFacilityIds(), cursor, l);
         });
     }

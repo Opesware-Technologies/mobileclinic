@@ -37,8 +37,9 @@ public class DiagnosticsConfig {
     /** Accession/study numbering starts are configurable placeholders (TypeScript seeded at 81 / 41); see D34. */
     @Bean
     LabService labService(TenantScopedTransactions tx, DiagnosticsRepository repo, @org.springframework.beans.factory.annotation.Qualifier("diagnosticsPatientDirectory") PatientDirectory dir, DiagnosticsEvents events,
-                          IdempotencyKeys idem, Clock clock, @Value("${opes.diagnostics.accession-start:81}") long start, com.opeshealth.diagnostics.application.W3DiagnosticsRepository w3) {
-        return new LabService(tx, repo, dir, events, idem, clock, start).withAudit(auditRecorder).withControls(w3Gates, w3);
+                          IdempotencyKeys idem, Clock clock, @Value("${opes.diagnostics.accession-start:81}") long start, com.opeshealth.diagnostics.application.W3DiagnosticsRepository w3,
+                          com.opeshealth.platform.application.access.ClinicalAccessPolicy access) {
+        return new LabService(tx, repo, dir, events, idem, clock, start).withAudit(auditRecorder).withControls(w3Gates, w3).withClinicalAccess(access);
     }
 
     @Bean
@@ -54,8 +55,9 @@ public class DiagnosticsConfig {
 
     @Bean
     RadiologyService radiologyService(TenantScopedTransactions tx, DiagnosticsRepository repo, @org.springframework.beans.factory.annotation.Qualifier("diagnosticsPatientDirectory") PatientDirectory dir,
-                                      DiagnosticsEvents events, IdempotencyKeys idem, Clock clock, @Value("${opes.diagnostics.study-start:41}") long start, com.opeshealth.diagnostics.application.W3DiagnosticsRepository w3) {
-        return new RadiologyService(tx, repo, dir, events, idem, clock, start).withAudit(auditRecorder).withControls(w3Gates, w3);
+                                      DiagnosticsEvents events, IdempotencyKeys idem, Clock clock, @Value("${opes.diagnostics.study-start:41}") long start, com.opeshealth.diagnostics.application.W3DiagnosticsRepository w3,
+                                      com.opeshealth.platform.application.access.ClinicalAccessPolicy access) {
+        return new RadiologyService(tx, repo, dir, events, idem, clock, start).withAudit(auditRecorder).withControls(w3Gates, w3).withClinicalAccess(access);
     }
 
     @Bean @ConditionalOnMissingBean(com.opeshealth.platform.application.migration.MigrationRuns.class)
