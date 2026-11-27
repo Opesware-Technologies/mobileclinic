@@ -319,10 +319,15 @@ public class PractitionerService {
         });
     }
 
-    /** {patientId, facilityId} of a lab result, for attaching a worklist item to it (no clinical content). Joins the caller's transaction. */
+    /**
+     * {patientId, facilityId} of a lab result, for attaching a worklist item to it (no clinical content). Empty when the result does not exist OR the caller
+     * has no access to the result's own facility (the same facility rule the quoted-item open and {@link #acknowledgeFromChat} apply): a quote seen in a
+     * conversation is never a grant, so a reader restricted to another facility learns neither the patient nor the facility. Joins the caller's transaction.
+     */
     public java.util.Optional<String[]> labResultContext(TenantContext ctx, String labOrderId) {
         if (labOrderId == null || labOrderId.isBlank() || labOrderId.length() > 120) return java.util.Optional.empty();
-        return tx.execute(ctx, () -> read.labOrder(ctx.tenantId(), labOrderId).map(lo -> new String[] {lo.patientId(), lo.facilityId()}));
+        return tx.execute(ctx, () -> read.labOrder(ctx.tenantId(), labOrderId).filter(lo -> ctx.canAccessFacility(lo.facilityId()))
+                .map(lo -> new String[] {lo.patientId(), lo.facilityId()}));
     }
 
     /** Whether {@code actor} could acknowledge this lab result now (ordering / covering / delegate). Joins the caller's transaction. */

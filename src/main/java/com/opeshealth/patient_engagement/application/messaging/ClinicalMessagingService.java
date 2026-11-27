@@ -454,14 +454,19 @@ public class ClinicalMessagingService {
             if (m.senderActor().equals(ctx.actorId())) throw new EngagementException(Kind.CONFLICT, "the sender cannot acknowledge their own message");
             Instant at = now();
             repo.markRead(ctx.tenantId(), c.id(), ctx.actorId(), at);
+            List<String> items;
             if (repo.acknowledge(ctx.tenantId(), messageId, ctx.actorId(), memberName(ctx, c.id()), at)) {
                 repo.clearEscalation(ctx.tenantId(), messageId);
                 audit.record(ctx, c.facilityId(), "CHAT_ACK", messageId, "Acknowledged secure message " + messageId, AuditRecorder.Structured.after(json("conversationId", c.id())));
+                // same transaction, NEW receipt only: worklist upsert (deduplicated per source while open) and, when allowed, the result acknowledgement
+                boolean counts = repo.settings(ctx.tenantId()).map(Settings::chatAckCountsAsResultAck).orElse(true);
+                items = worklist.chatAcknowledged(ctx, new MessagingPorts.ChatAck(m.id(), c.id(), c.facilityId(), c.patientId(), m.priority(), m.template(),
+                        m.items().stream().map(r -> new MessagingPorts.QuotedRef(r.type(), r.id(), r.version())).toList(), counts));
+            } else {
+                // replay (retry, double tap, second device): the producer does NOT run again, so an item since completed or handed over is never re-created;
+                // the caller gets the item(s) this message was linked to the first time
+                items = worklist.linked(ctx, m.id());
             }
-            // same transaction: worklist upsert (deduplicated, so a repeated ack joins the same item) and, when allowed, the result acknowledgement
-            boolean counts = repo.settings(ctx.tenantId()).map(Settings::chatAckCountsAsResultAck).orElse(true);
-            List<String> items = worklist.chatAcknowledged(ctx, new MessagingPorts.ChatAck(m.id(), c.id(), c.facilityId(), c.patientId(), m.priority(), m.template(),
-                    m.items().stream().map(r -> new MessagingPorts.QuotedRef(r.type(), r.id(), r.version())).toList(), counts));
             if (disclosures != null) disclosures.markAcknowledged(ctx.tenantId(), messageId, ctx.actorId(), at);
             Message fresh = repo.findMessage(ctx.tenantId(), messageId).orElseThrow();
             return new AckResult(withFiles(ctx, fresh, repo.receipts(ctx.tenantId(), List.of(messageId))), items);
