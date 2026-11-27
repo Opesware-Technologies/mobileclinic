@@ -27,6 +27,10 @@ class RbacTighteningE2eTest extends RxE2eBase {
     @BeforeAll
     static void gates() { enableClinicalGates(A); enableW3Gates(A); }
 
+    /** Tenant A is shared by every e2e class: switch the W3 record gates back OFF (their default) so classes that run after this one (reverse order in CI) are not gated. */
+    @org.junit.jupiter.api.AfterAll
+    static void gatesOff() { OWNER.update("update platform.w3_gate set enabled = false where tenant_id = ?", A); }
+
     private String patient(String name, String phone, String key) throws Exception {
         return json(post("/api/v1/patient-access/patients", admin, "{\"facilityId\":\"fac_a\",\"fullName\":\"" + name + "\",\"age\":40,\"gender\":\"female\",\"phone\":\"" + phone + "\",\"village\":\"V\"}", key)
                 .andExpect(status().isCreated())).get("id").asString();
