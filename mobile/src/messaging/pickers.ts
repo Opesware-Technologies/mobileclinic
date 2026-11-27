@@ -1,9 +1,9 @@
 /**
  * Sources for Health Chat files: camera, photo library (expo-image-picker, already in the APK) and PDF documents.
  *
- * PDF picking needs the ExpoDocumentPicker native module (package expo-document-picker), which is NOT in the current APK. It is looked up at run time
- * with requireOptionalNativeModule: on today's APK the "Document" option is shown as unavailable ("needs an app update"); once a build includes
- * expo-document-picker the same JS works without another code change.
+ * PDF picking uses the ExpoDocumentPicker native module (package expo-document-picker), which is in builds from 1.1.0. It is looked up at run time
+ * with requireOptionalNativeModule so the same JS also runs on older APKs that receive it over the air: there the "Document" option is shown as
+ * unavailable ("needs an app update").
  */
 import { requireOptionalNativeModule } from 'expo';
 import * as ImagePicker from 'expo-image-picker';

@@ -2,8 +2,8 @@
  * Do Not Disturb access (Android). The "emergency" channel asks to bypass Do Not Disturb, which Android honours only when the user grants
  * the app DND access in system settings. We never prompt for it on our own: the user opens this explanation screen from Settings and
  * chooses to go to the system page. Without it, emergency codes still arrive at the highest importance, just not through DND.
- * Listing the app on that system page needs ACCESS_NOTIFICATION_POLICY in the Android manifest (native build); until then the page
- * opens but the app may not be listed, and nothing else changes.
+ * Listing the app on that system page needs ACCESS_NOTIFICATION_POLICY in the Android manifest (app.config.ts, in builds from 1.1.0); on
+ * older builds the page opens but the app may not be listed, and nothing else changes.
  */
 import type { Lang } from '../i18n';
 

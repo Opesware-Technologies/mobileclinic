@@ -12,7 +12,7 @@ const PROJECT_ID = process.env.EAS_PROJECT_ID ?? '4a2c1465-7ca7-4316-b589-3906da
  * minor/major bump and a store build. Build numbers (iOS buildNumber / Android versionCode) are NOT here: EAS keeps them remotely
  * (eas.json appVersionSource "remote", autoIncrement on store profiles).
  */
-const APP_VERSION = '1.0.0';
+const APP_VERSION = '1.1.0';
 
 // Latest CHANGELOG entry, embedded in the update manifest (extra.release) so the "Update ready" banner can show the notes of an update
 // before it runs. `extra` is excluded from the runtime fingerprint (fingerprint.config.js), so this never changes the runtime version.
@@ -62,7 +62,12 @@ const config: ExpoConfig = {
       backgroundColor: '#FFFFFF',
       monochromeImage: './assets/adaptive_monochrome_432.png',
     },
-    permissions: ['android.permission.USE_BIOMETRIC', 'android.permission.USE_FINGERPRINT', 'android.permission.NFC'],
+    // ACCESS_NOTIFICATION_POLICY: lists the app on Android's "Do Not Disturb access" page so the user can let the "emergency" channel
+    // (bypassDnd in src/push.ts) sound through Do Not Disturb; the app never asks for it by itself (app/dnd-access.tsx)
+    permissions: [
+      'android.permission.USE_BIOMETRIC', 'android.permission.USE_FINGERPRINT', 'android.permission.NFC',
+      'android.permission.ACCESS_NOTIFICATION_POLICY',
+    ],
     blockedPermissions: ['android.permission.RECORD_AUDIO'],
     allowBackup: false,
     intentFilters: [{
