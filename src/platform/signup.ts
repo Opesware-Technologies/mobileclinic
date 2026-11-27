@@ -5,7 +5,8 @@
  *  - Demo / offline: creates the tenant in the offline engine with status 'trial' and a 90-day trial, and returns a demo admin
  *    account for that facility so the person can open its dashboard at once (sample data, this browser only).
  *  - Live Spring Boot VPS (when VITE_OPES_API_BASE_URL is configured): POSTs to /api/v1/public/signup-requests or
- *    /api/v1/public/contact-inquiries (rate limited in PostgreSQL, honeypot-protected, never creates tenants or credentials).
+ *    /api/v1/public/contact-inquiries (stored for the platform team and e-mailed to the sales inbox; rate limited, honeypot-protected,
+ *    never creates tenants or credentials).
  * Developed by Opes Health Systems
  */
 import type { FacilityType, TenantHospital, UserAccount } from '../types/index.ts';
@@ -196,11 +197,19 @@ export function submitSignup(form: SignupForm, mode: 'offline' | 'server', now: 
  * returning the PostgreSQL-persisted tracking reference code. Falls back cleanly if the backend URL is unset.
  */
 /**
- * The backend has no public sign-up or contact endpoint yet, so these submissions stay local (no unauthenticated
- * network write) unless VITE_PUBLIC_INTAKE_ENDPOINTS is explicitly "true" once those endpoints ship.
+ * The server stores every public submission (platform.website_inquiry) and e-mails the sales inbox, so a live build posts to it by default.
+ * VITE_PUBLIC_INTAKE_ENDPOINTS="false" keeps the submissions in this browser only (offline demos); without VITE_OPES_API_BASE_URL nothing is sent.
  */
 function publicIntakeEnabled(): boolean {
-  return (import.meta as { env?: Record<string, string | undefined> }).env?.VITE_PUBLIC_INTAKE_ENDPOINTS === 'true';
+  return (import.meta as { env?: Record<string, string | undefined> }).env?.VITE_PUBLIC_INTAKE_ENDPOINTS !== 'false';
+}
+
+/** A server refusal as one readable sentence (problem+json detail, or the status). */
+async function intakeError(res: Response, fallback: string): Promise<string> {
+  if (res.status === 429) return 'Too many submissions from this connection. Please try again in a little while.';
+  const errBody = await res.json().catch(() => null);
+  const detail = errBody?.detail || errBody?.message;
+  return detail ? `${fallback} ${String(detail)}` : `${fallback} (HTTP ${res.status})`;
 }
 
 export async function submitSignupToSpringBoot(
@@ -232,9 +241,7 @@ export async function submitSignupToSpringBoot(
       }),
     });
     if (!res.ok) {
-      const errBody = await res.json().catch(() => null);
-      const detail = errBody?.detail || errBody?.message || `HTTP ${res.status}`;
-      return { ok: false, error: String(detail) };
+      return { ok: false, error: await intakeError(res, 'Your registration could not be sent.') };
     }
     const receipt = (await res.json()) as { referenceCode?: string; submittedAt?: string };
     const req = recordSignupRequest(form, receipt.submittedAt ? new Date(receipt.submittedAt) : new Date(), receipt.referenceCode, 'server');
@@ -298,8 +305,7 @@ export async function submitContactInquiry(payload: {
       }),
     });
     if (!res.ok) {
-      const errBody = await res.json().catch(() => null);
-      return { ok: false, error: String(errBody?.detail || errBody?.message || `HTTP ${res.status}`) };
+      return { ok: false, error: await intakeError(res, 'Your request could not be sent.') };
     }
     const receipt = (await res.json()) as { referenceCode?: string };
     return { ok: true, referenceCode: receipt.referenceCode || generateLocalReference(refPrefix, new Date()) };

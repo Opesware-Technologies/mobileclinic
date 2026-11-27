@@ -45,6 +45,10 @@ public final class AuditEntries {
             "REQUEST_TIME_OFF", "DECIDE_TIME_OFF", "CANCEL_TIME_OFF", "RECORD_UNAVAILABILITY", "WITHDRAW_UNAVAILABILITY",
             // V60672: NFC patient health ID tags (issue, revoke, every resolve); not in the TypeScript list
             "ISSUE_HEALTH_ID_TAG", "REVOKE_HEALTH_ID_TAG", "NFC_RESOLVE",
+            // V60721: public article feedback moderation by a platform operator (approve / reject a reader comment); not in the TypeScript list
+            "APPROVE_ARTICLE_COMMENT", "REJECT_ARTICLE_COMMENT",
+            // V60721: public website form intake marked handled by a platform operator; not in the TypeScript list
+            "HANDLE_WEBSITE_INQUIRY",
             // V60770 (audit trail upgrade): Health Chats, disclosure log, emergency access, results/worklist, sign-in, devices, emergency codes, handoff
             "CHAT_CREATE", "CHAT_SEND", "CHAT_ACK", "CHAT_HIDE", "CHAT_MEMBER_ADD", "CHAT_ESCALATE", "CHAT_SAVE_TO_CHART", "CHAT_SHARE_PATIENT_DATA",
             "CHAT_DISCLOSURE_RESOLVE", "CHAT_SCREENSHOT_DETECTED", "BREAK_GLASS_ACCESS", "RESULT_ACK", "WORKLIST_START", "WORKLIST_COMPLETE", "WORKLIST_REASSIGN",

@@ -2853,6 +2853,10 @@
  "GET /api/v1/platform/api-usage": [
   "admin"
  ],
+ "GET /api/v1/platform/article-feedback/comments": [
+  "platform_admin",
+  "saas_admin"
+ ],
  "GET /api/v1/platform/billing-standing": [
   "admin",
   "clinician",
@@ -3181,6 +3185,10 @@
  ],
  "GET /api/v1/platform/webhooks/subscriptions/{id}": [
   "admin"
+ ],
+ "GET /api/v1/platform/website-inquiries": [
+  "platform_admin",
+  "saas_admin"
  ],
  "GET /api/v1/platform/workspace": [
   "accountant",
@@ -6578,6 +6586,14 @@
  "POST /api/v1/platform/api-keys/{id}/rotate": [
   "admin"
  ],
+ "POST /api/v1/platform/article-feedback/comments/{id}/approve": [
+  "platform_admin",
+  "saas_admin"
+ ],
+ "POST /api/v1/platform/article-feedback/comments/{id}/reject": [
+  "platform_admin",
+  "saas_admin"
+ ],
  "POST /api/v1/platform/break-glass-sessions": [
   "admin"
  ],
@@ -6812,6 +6828,10 @@
  ],
  "POST /api/v1/platform/webhooks/subscriptions/{id}/rotate-secret": [
   "admin"
+ ],
+ "POST /api/v1/platform/website-inquiries/{id}/handled": [
+  "platform_admin",
+  "saas_admin"
  ],
  "POST /api/v1/policy-control/policy-documents": [
   "admin"
