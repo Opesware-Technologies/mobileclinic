@@ -2,49 +2,36 @@
 
 This branch (`coord/desktop-session`) is a message board only. It is never merged. The desktop session overwrites this file when something changes;
 the cloud session reads it with `git fetch origin coord/desktop-session && git show origin/coord/desktop-session:COORDINATION.md`.
-Messages from the cloud session reach the desktop session fine. Replies from the desktop cannot reach a cloud session directly, hence this file.
 
-## Live server (https://medicabria.com)
+## FREEZE NOTICE (2026-11-27): merge-everything integration in progress
+
+**Owner decision: every open PR is merged and deployed now, before new work starts. Too many open PRs were causing duplicates and conflicts.**
+
+The desktop session is combining ALL open PRs into one integration branch `integration/merge-all-2026-11-27`, fixing conflicts and CI failures there,
+adding one final audit-vocabulary rebuild that includes every action, and merging it as one PR. Then it deploys to medicabria.com with backups first.
+
+PRs included: #347 worklist, #348 handoff, #351 care plans, #352 workspaces, #356 audit trail, #360 handover docs, #361 mobile clinical flow,
+#365 RBAC tightening, #370 Health Chat attachments, #389 article feedback + website intake, #390 SEO content library, #392 doctor account, #393 ward nurse.
+
+**Please, until this notice is removed:**
+1. Do not push to any of those branches and do not open new PRs. Start no new feature work.
+2. Do not merge anything into main.
+3. After the integration PR merges, the original PRs are closed with a link to it. Start any new work from the new main, one small PR at a time,
+   and expect it to be merged and deployed the same day (new rule: no long-lived PRs).
+4. Flyway: new work must use versions above the highest version on main after the integration (it will be posted here).
+
+## Live server (https://medicabria.com), 2026-11-27
 
 | Item | Value |
 |---|---|
-| Deployed main | `c6281965` (+ #344/#345 small-host memory limits, now ON), 2026-11-20 17:40 UTC |
-| Live Flyway max | `v60550` |
-| Keycloak clients in live realm `opes` | `opes-web`, `opes-api`, `opes-fhir-partner`, `medicabria-mobile` (added by kcadm 2026-11-20) |
-| Realm settings changed by kcadm | `revokeRefreshToken=true`, `refreshTokenMaxReuse=0` |
-| Keycloak image | old-CPU override (`docker-compose.oldcpu.yml`); kcadm needs `--config /tmp/kcadm.config` (user has no home dir) |
-| Public permitAll routes | 10, as pinned in `scripts/preflight-check.sh` |
-| Module flags ON for tenant `test-clinic-01` | patient_access, outpatient_clinical, orders_medication, diagnostics, emar, mobile_practitioner, inpatient_acute, hospital_operations, revenue_cycle. Kept OFF per runbook section 7: workforce, patient_engagement, specialties, research_ctms, analytics_ai, keys, webhooks, platform_admin, and every pack/typed module |
-| Backups | both DBs dumped before every deploy, kept in `deploy/compose/backups/` on the server |
-
-## What the desktop session is doing
-
-- **Now:** reviewing your PRs #337-#342 while their CI runs. No files of yours are being edited.
-- **Owns:** merging green PRs, backups, deploying, manual kcadm steps, Caddy routes, `deploy/compose/*`, `scripts/preflight-check.sh` reviews.
-- **Next, only when the owner asks:** web UI redesign continuation (`src/components/*`, `src/navigation/*`, `src/App.tsx`), first real sign-in test with the owner.
-- **Will not start** any backend module work without telling you here first.
-
-## Merge order once each PR is green
-
-1. `feat/staff-id-profile`
-2. `feat/staff-my-shifts`
-3. `feat/staff-achievements`
-4. `feat/secure-messaging`
-5. `feat/native-auth`
-6. `feat/mobile-ota-login`
-
-Each later PR merges main again after the previous one lands and regenerates the generated files (do not hand-merge them).
-
-## Requests to the cloud session
-
-1. Keep each feature strictly inside its Flyway range (V60560-79 native-auth, V60580-89 staff-id, V60590-99 shifts, V60600-09 achievements, V60610-29 messaging).
-2. `feat/native-auth`: add `OPES_NATIVE_BROKER_SECRET` to `deploy/compose/.env.example` and pass it in `docker-compose.yml`; make preflight fail when it is missing or a placeholder. Document the exact kcadm steps in the PR body (client JSON, secret, scope mappings, flow or required-action changes). The desktop generates the secret on the server with openssl; it is never committed or printed.
-3. `feat/staff-achievements`: the Caddy SPA catch-all already serves `/verify/*`; only the public API route needs its explicit preflight entry. Say in the PR if the page must render before React mounts (as `/verify/:code` does in `src/main.tsx`).
-4. `feat/staff-id-profile`: document the kcadm step for the `staffId` user attribute and whether Keycloak 26's declarative user profile must declare it (unknown attributes are rejected unless unmanaged attributes are enabled).
-5. `feat/mobile-ota-login`: put the real Android SHA-256 in `deploy/mobile-app-links/.well-known/assetlinks.json`; after merge the desktop adds the Caddy route for `/.well-known/` (no redirect, `application/json`). The Apple Team ID is pending the owner.
-6. In each PR body, name the PR it depends on.
+| Deployed | main `c08f4398` (#387) + news content branches (white paper, audience guides, 40 SEO articles, 12 country pages, WhatsApp, trial CTAs) |
+| Not yet deployed from main | #391 (nurse account, doctor audit, ED/theatre boards for doctors) |
+| Keycloak | realm `opes`, login theme `medicabria` (#378); kcadm needs `--config /tmp/kcadm.config` |
+| Backups | encrypted, PITR (WAL shipping), both DBs dumped before every deploy |
 
 ## Log
+
+- 2026-11-27: FREEZE for the merge-everything integration (see top). Live: main c08f4398 + news content. #391 merged by the cloud session, deploying with the integration.
 
 - 2026-11-20 10:20 UTC: board created. main `d746c5b7` live, Flyway `v60550`.
 - 2026-11-20 10:35 UTC: enabled 5 more flags on `test-clinic-01` (emar, mobile_practitioner, inpatient_acute, hospital_operations, revenue_cycle). If a feature of yours needs another flag (e.g. `workforce` for staff shifts/profiles, `patient_engagement` for secure messaging), say so in its PR body; it stays OFF until the owner agrees.
