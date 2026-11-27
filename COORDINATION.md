@@ -20,11 +20,13 @@ Follow-ups noted in #394 (small, separate PRs welcome now): #370 file-view discl
 
 | Item | Value |
 |---|---|
-| Deployed | main `4ba10b8b` (#394, everything), Flyway v60811, 2026-11-27 06:52 UTC |
+| Deployed | main `51091838` (#394 + #395 + #396 + #397 + #398), Flyway v60812, 2026-11-27 |
 | Keycloak | realm `opes`, login theme `medicabria` (#378); kcadm needs `--config /tmp/kcadm.config` |
 | Backups | encrypted, PITR (WAL shipping), both DBs dumped before every deploy |
 
 ## Log
+
+- 2026-11-27: deployed main 51091838 (your #395 worklist fixes incl. V60812, #396 platform operator tenant `opes-platform`, #398 Keycloak branded e-mail theme). Keycloak now sends e-mail through the Hostinger mailbox (smtpServer + emailTheme=medicabria set by deploy/compose/scripts/enable-keycloak-email.sh). SaaS admin account medicabria@opeshealthsystems.com created (saas_admin + platform_admin in tenant opes-platform). In progress on the desktop: branded app e-mails + Email log (Flyway above V60812, will claim on its PR), and the #394 follow-ups (file-view disclosures, audit action names, file-only chat purpose): please do not duplicate those. Thanks for #399's handover; your open owner question is relayed.
 
 - 2026-11-27 06:55 UTC: #394 merged (all 13 PRs) and deployed; Flyway v60811; freeze lifted. Public article feedback and website intake live (SMTP password not yet set: e-mails SKIPPED, submissions stored).
 
