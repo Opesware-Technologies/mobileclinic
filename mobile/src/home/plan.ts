@@ -38,10 +38,12 @@ export const PLAN: Record<HomeRole, SectionDef[]> = {
     S('s_dosesDue', '/(staff)/emar', 'medkit-outline', { tile: 'emar_doses_due', legacy: 'dosesDue' }),
   ],
   // feat/rbac-tightening: ward work only (the triage queue stays with triage_nurse). Owner order: my patients with due/overdue doses, NEWS2 due,
-  // high-alert medication, handover, tasks. NEWS2 / high-alert / tasks have no server count yet: they collapse into "nothing pending" until one exists.
+  // high-alert medication, handover, tasks. Handover counts the open handovers of the facility (GET /outpatient-clinical/handovers?status=open).
+  // High-alert / tasks have no server count yet: they collapse into "nothing pending" until one exists.
   ward_nurse: [
     S('s_wardPatients', '/(staff)/emar', 'people-outline', { sumTiles: ['emar_doses_due', 'emar_doses_overdue'], legacy: 'dosesDue', severity: 'urgent' }),
-    S('s_news2Due', '/(staff)/(tabs)/patients', 'pulse-outline', { tile: 'early_warning_alerts', severity: 'urgent' }),
+    // observations due (PractitionerService.earlyWarning: early_warning_obs_due, severity "important"), not the escalation count (early_warning_alerts)
+    S('s_news2Due', '/(staff)/(tabs)/patients', 'pulse-outline', { tile: 'early_warning_obs_due' }),
     S('s_highAlertMeds', '/(staff)/emar', 'warning-outline', {}),
     S('s_handover', '/(staff)/handovers', 'swap-horizontal-outline', { legacy: 'handovers' }),
     S('s_wardTasks', '/(staff)/(tabs)/tasks', 'checkbox-outline', {}),
@@ -70,6 +72,22 @@ export const PLAN: Record<HomeRole, SectionDef[]> = {
     S('s_approvals', '/(staff)/shifts/swaps', 'checkmark-circle-outline', {}),
   ],
 };
+
+/** Roles whose home has a handover section fed by the open-handover count. */
+export const homeNeedsHandovers = (r: HomeRole | null): boolean => !!r && PLAN[r].some((d) => d.legacy === 'handovers');
+/** Pages of 50 followed for the count; beyond this the count is a floor (the section still shows, never collapses). */
+export const HANDOVER_COUNT_PAGES = 4;
+/** Open handovers of the facility, following nextCursor (bounded). A failing page rejects, so a partial count is never shown. */
+export async function countOpenHandovers(fetchPage: (cursor?: string) => Promise<{ items?: unknown[] | null; nextCursor?: string | null }>, maxPages: number = HANDOVER_COUNT_PAGES): Promise<number> {
+  let n = 0; let cursor: string | undefined;
+  for (let i = 0; i < maxPages; i++) {
+    const page = await fetchPage(cursor);
+    n += page?.items?.length ?? 0;
+    if (!page?.nextCursor || page.nextCursor === cursor) break;
+    cursor = page.nextCursor;
+  }
+  return n;
+}
 
 export function homeRole(roles: readonly AppRole[]): HomeRole | null {
   for (const r of ['clinician', 'triage_nurse', 'ward_nurse', 'pharmacist', 'pharmacy_assistant', 'lab_technician', 'radiographer', 'cashier', 'admin'] as const) if (roles.includes(r)) return r;

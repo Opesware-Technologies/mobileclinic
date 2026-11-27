@@ -101,13 +101,14 @@ const patients = [
 ];
 const TILES: Record<string, [string, number | null, string?, string?][]> = {
   triage_nurse: [['queue_waiting', 3], ['emar_doses_due', 2], ['emar_doses_overdue', 1], ['worklist_triage_open', 2], ['early_warning_alerts', null, 'not_available', 'NEWS2 is computed on request and no evaluation is stored, so there is no alert count']],
+  ward_nurse: [['emar_doses_due', 2], ['emar_doses_overdue', 1], ['early_warning_obs_due', 2], ['early_warning_alerts', 0]],
   clinician: [['queue_waiting', 3], ['critical_results_unacknowledged', 1], ['inbox_unsigned_mine', 3], ['worklist_doctor_open', 2]],
   pharmacist: [['worklist_pharmacy_open', 2], ['worklist_pharmacy_urgent', 1]],
   lab_technician: [['lab_orders_pending', 1], ['lab_orders_in_progress', 1], ['lab_orders_stat_open', 0], ['worklist_lab_open', 2]],
 };
 // tile order / severity (feat/alerting): clinical order, lower first
 const TILE_SEV: Record<string, [number, string]> = {
-  critical_results_unacknowledged: [10, 'urgent'], early_warning_alerts: [20, 'urgent'], emar_doses_overdue: [30, 'urgent'], worklist_pharmacy_urgent: [30, 'urgent'], lab_orders_stat_open: [30, 'urgent'],
+  critical_results_unacknowledged: [10, 'urgent'], early_warning_alerts: [20, 'urgent'], early_warning_obs_due: [40, 'important'], emar_doses_overdue: [30, 'urgent'], worklist_pharmacy_urgent: [30, 'urgent'], lab_orders_stat_open: [30, 'urgent'],
   queue_waiting: [50, 'important'], worklist_doctor_open: [55, 'important'], inbox_unsigned_mine: [60, 'routine'],
 };
 /** Emergency codes: SYNTHETIC catalogue, clearly labelled examples (meanings are set per facility, nothing is built in). */
