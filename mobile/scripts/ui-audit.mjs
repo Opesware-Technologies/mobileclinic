@@ -42,7 +42,7 @@ const SCREENS = [
   ['triage_nurse', '/'], ['triage_nurse', '/queue'], ['triage_nurse', '/triage?patientId=p1&label=A12%20Amina%20Test'], ['triage_nurse', '/emar'],
   ['triage_nurse', '/tasks'], ['triage_nurse', '/patients'], ['triage_nurse', '/patient/p2'], ['triage_nurse', '/scan'], ['triage_nurse', '/inbox'],
   ['clinician', '/'], ['clinician', '/patients'], ['clinician', '/patient/p1'], ['clinician', '/encounter/e1'], ['clinician', '/register'],
-  ['clinician', '/inbox'], ['clinician', '/lab'], ['clinician', '/more'], ['clinician', '/worklist/doctor'],
+  ['clinician', '/inbox'], ['clinician', '/lab'], ['clinician', '/more'], ['clinician', '/worklist/doctor'], ['clinician', '/ready'],
   ['lab_technician', '/'], ['lab_technician', '/lab'], ['pharmacist', '/'], ['pharmacist', '/pharmacy'], ['cashier', '/'], ['radiographer', '/worklist/imaging'],
   ['patient', '/'], ['patient', '/appointments'], ['patient', '/records'], ['patient', '/bills'], ['patient', '/profile'],
   ['patient', '/appointment/a1'], ['patient', '/appointment/request'], ['patient', '/bill/v1'], ['patient', '/document/d1'], ['patient', '/result/r1'],

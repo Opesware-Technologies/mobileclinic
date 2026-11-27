@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import * as Haptics from 'expo-haptics';
-import { router, useLocalSearchParams } from 'expo-router';
+import { useLocalSearchParams } from 'expo-router';
 import { useRef, useState } from 'react';
 import { Switch, View } from 'react-native';
 import { useApp } from '../../src/AppProvider';
@@ -16,6 +16,7 @@ import { bannerFrom, PatientBanner } from '../../src/ui/PatientBanner';
 import { News2Inputs, News2Result } from '../../src/news2/News2View';
 import { draftComplete, emptyDraft, n2t, toObservations, type News2, type ObservationsDraft } from '../../src/news2/news2';
 import { colors, space } from '../../src/ui/theme';
+import { NextStep } from '../../src/flow/ui';
 
 const KEYS: VitalKey[] = ['systolicBp', 'diastolicBp', 'heartRate', 'respiratoryRate', 'temperatureC', 'spO2Percent', 'bloodGlucoseMgDl', 'weightKg'];
 type Unit = 'hours' | 'days' | 'weeks' | 'months';
@@ -24,7 +25,7 @@ export default function Triage() {
   const { t, lang } = useI18n();
   const { api, ep, queue, online } = useApp();
   const wide = useWide();
-  const { patientId, label } = useLocalSearchParams<{ patientId: string; label?: string }>();
+  const { patientId, label, ticketId } = useLocalSearchParams<{ patientId: string; label?: string; ticketId?: string }>();
   const [reason, setReason] = useState('');
   const [durationValue, setDurationValue] = useState('');
   const [unit, setUnit] = useState<Unit>('days');
@@ -76,10 +77,12 @@ export default function Triage() {
 
   if (done) {
     return (
-      <Screen actionBar={<Button title={t('queueTitle')} onPress={() => router.back()} />}>
+      <Screen>
         <Toast text={done} tone="success" />
         <News2Result n={news2} />
         <T variant="secondary" muted>{t('acuityServer')}</T>
+        {/* P1-3: a clear next step instead of a dead end (send to doctor / another service point / keep in queue) */}
+        <NextStep patientId={String(patientId)} ticketId={ticketId ?? null} />
       </Screen>
     );
   }
