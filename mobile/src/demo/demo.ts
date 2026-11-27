@@ -20,6 +20,7 @@ export const DEMO = process.env.EXPO_PUBLIC_DEMO === '1';
 export const DEMO_ROLES: { role: AppRole; en: string; fr: string }[] = [
   { role: 'clinician', en: 'Doctor', fr: 'Médecin' },
   { role: 'triage_nurse', en: 'Nurse (triage)', fr: 'Infirmier(ère) (triage)' },
+  { role: 'ward_nurse', en: 'Ward nurse', fr: 'Infirmier(ère) de salle' },
   { role: 'pharmacist', en: 'Pharmacist', fr: 'Pharmacien(ne)' },
   { role: 'lab_technician', en: 'Lab technician', fr: 'Technicien(ne) de laboratoire' },
   { role: 'radiographer', en: 'Radiographer', fr: 'Manipulateur(trice) radio' },
@@ -86,7 +87,7 @@ function readDemoRole(): string {
 export function demoTokens(): TokenSet {
   const role = demoRole();
   const payload = {
-    sub: 'demo-user', name: ({ patient: 'Demo Patient', clinician: 'Dr Demo', triage_nurse: 'Demo Nurse', pharmacist: 'Demo Pharmacist', lab_technician: 'Demo Lab Tech', radiographer: 'Demo Radiographer', pharmacy_assistant: 'Demo Pharmacy Assistant', cashier: 'Demo Cashier', admin: 'Demo Administrator' } as Record<string, string>)[role] ?? 'Demo User', preferred_username: 'demo',
+    sub: 'demo-user', name: ({ patient: 'Demo Patient', clinician: 'Dr Demo', triage_nurse: 'Demo Nurse', ward_nurse: 'Demo Ward Nurse', pharmacist: 'Demo Pharmacist', lab_technician: 'Demo Lab Tech', radiographer: 'Demo Radiographer', pharmacy_assistant: 'Demo Pharmacy Assistant', cashier: 'Demo Cashier', admin: 'Demo Administrator' } as Record<string, string>)[role] ?? 'Demo User', preferred_username: 'demo',
     realm_access: { roles: role.split(',') }, tenant_id: 'demo-tenant', allowed_facility_ids: ['FAC-DEMO-1'], amr: ['pwd', 'otp'], demo: true, iss: 'demo://on-device',
   };
   return { accessToken: `demo.${b64url(JSON.stringify(payload))}.demo`, refreshToken: `${DEMO_REFRESH_PREFIX}-${role}`, idToken: null, expiresAt: Date.now() + 3600_000 };
@@ -100,13 +101,14 @@ const patients = [
 ];
 const TILES: Record<string, [string, number | null, string?, string?][]> = {
   triage_nurse: [['queue_waiting', 3], ['emar_doses_due', 2], ['emar_doses_overdue', 1], ['worklist_triage_open', 2], ['early_warning_alerts', null, 'not_available', 'NEWS2 is computed on request and no evaluation is stored, so there is no alert count']],
+  ward_nurse: [['emar_doses_due', 2], ['emar_doses_overdue', 1], ['early_warning_obs_due', 2], ['early_warning_alerts', 0]],
   clinician: [['queue_waiting', 3], ['critical_results_unacknowledged', 1], ['inbox_unsigned_mine', 3], ['worklist_doctor_open', 2]],
   pharmacist: [['worklist_pharmacy_open', 2], ['worklist_pharmacy_urgent', 1]],
   lab_technician: [['lab_orders_pending', 1], ['lab_orders_in_progress', 1], ['lab_orders_stat_open', 0], ['worklist_lab_open', 2]],
 };
 // tile order / severity (feat/alerting): clinical order, lower first
 const TILE_SEV: Record<string, [number, string]> = {
-  critical_results_unacknowledged: [10, 'urgent'], early_warning_alerts: [20, 'urgent'], emar_doses_overdue: [30, 'urgent'], worklist_pharmacy_urgent: [30, 'urgent'], lab_orders_stat_open: [30, 'urgent'],
+  critical_results_unacknowledged: [10, 'urgent'], early_warning_alerts: [20, 'urgent'], early_warning_obs_due: [40, 'important'], emar_doses_overdue: [30, 'urgent'], worklist_pharmacy_urgent: [30, 'urgent'], lab_orders_stat_open: [30, 'urgent'],
   queue_waiting: [50, 'important'], worklist_doctor_open: [55, 'important'], inbox_unsigned_mine: [60, 'routine'],
 };
 /** Emergency codes: SYNTHETIC catalogue, clearly labelled examples (meanings are set per facility, nothing is built in). */
