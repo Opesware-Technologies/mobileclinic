@@ -22,13 +22,19 @@ import org.springframework.web.bind.annotation.*;
 @ConditionalOnProperty(name = "opes.api.v1.enabled", havingValue = "true")
 public class EmarController {
     public record OrderRequest(String patientId, String drugCode, String drugName, String drugClass, BigDecimal doseValue, String doseUnit, String route, Boolean timeCritical, List<String> scheduledTimes, Boolean prn, Integer prnMinIntervalMinutes) {}
-    public record OrderView(String id, String facilityId, String patientId, String drugCode, String drugName, String drugClass, BigDecimal doseValue, String doseUnit, String route, boolean timeCritical, String orderedBy, String createdAt, boolean prn, Integer prnMinIntervalMinutes) {}
+    /** lastGivenAt / nextDoseAllowedAt: PRN dosing state (null on a non-PRN order; nextDoseAllowedAt null = nothing restricts the next dose). */
+    public record OrderView(String id, String facilityId, String patientId, String drugCode, String drugName, String drugClass, BigDecimal doseValue, String doseUnit, String route, boolean timeCritical, String orderedBy, String createdAt, boolean prn, Integer prnMinIntervalMinutes,
+                            String lastGivenAt, String nextDoseAllowedAt) {}
     public record TaskView(String id, String orderId, String facilityId, String patientId, String scheduledAt, String status, String reasonCode, String reasonNote, String administeredAt, String administeredBy, String secondChecker, Boolean withinWindow, String lateReason) {}
     public record OrderWithTasksView(OrderView order, List<TaskView> tasks) {}
     public record AdministerRequest(String identificationMethod, String wristbandCode, String patientId, String identificationOverrideReason, Boolean identityConfirmed,
                                     String productBarcode, String productOverrideReason, String drugCode, BigDecimal doseValue, String doseUnit, String route,
                                     String witnessToken, String lateReason, String allergyOverrideReason, String givenAt, String deviceSentAt, Boolean recordedOffline,
                                     OfflineWitness offlineWitness) {}
+    /** A PRN dose given now (online only): the bedside evidence of a scheduled dose without timing, late reason or offline witness. */
+    public record PrnAdministerRequest(String identificationMethod, String wristbandCode, String patientId, String identificationOverrideReason, Boolean identityConfirmed,
+                                       String productBarcode, String productOverrideReason, String drugCode, BigDecimal doseValue, String doseUnit, String route,
+                                       String witnessToken, String allergyOverrideReason) {}
     /** Offline high-alert double check (owner decision): the second checker typed their PIN on the giver's device at the bedside; verified by the server at sync. */
     public record OfflineWitness(String witnessUserId, String pin, String witnessedAt) {}
     public record WitnessRequest(String witnessUserId, String pin) {}
@@ -66,7 +72,19 @@ public class EmarController {
 
     private static String key(String k) { if (k == null || k.isBlank()) throw new StockException(Kind.INVALID, "Idempotency-Key header is required"); return k; }
 
-    static OrderView view(Order o) { return new OrderView(o.id(), o.facilityId(), o.patientId(), o.drugCode(), o.drugName(), o.drugClass(), o.doseValue(), o.doseUnit(), o.route(), o.timeCritical(), o.orderedBy(), o.createdAt().toString(), o.prn(), o.prnMinIntervalMinutes()); }
+    static OrderView view(Order o) { return view(EmarService.state(o, null)); }
+
+    static OrderView view(OrderState s) {
+        Order o = s.order();
+        return new OrderView(o.id(), o.facilityId(), o.patientId(), o.drugCode(), o.drugName(), o.drugClass(), o.doseValue(), o.doseUnit(), o.route(), o.timeCritical(), o.orderedBy(), o.createdAt().toString(), o.prn(), o.prnMinIntervalMinutes(),
+                s.lastGivenAt() == null ? null : s.lastGivenAt().toString(), s.nextDoseAllowedAt() == null ? null : s.nextDoseAllowedAt().toString());
+    }
+
+    /** The order view with its PRN state computed from its own tasks. */
+    private static OrderWithTasksView view(OrderWithTasks r) {
+        Instant last = r.tasks().stream().filter(a -> "given".equals(a.status()) && a.administeredAt() != null).map(Administration::administeredAt).max(Instant::compareTo).orElse(null);
+        return new OrderWithTasksView(view(EmarService.state(r.order(), last)), r.tasks().stream().map(EmarController::view).toList());
+    }
 
     static TaskView view(Administration a) {
         return new TaskView(a.id(), a.orderId(), a.facilityId(), a.patientId(), a.scheduledAt().toString(), a.status(), a.reasonCode(), a.reasonNote(), a.administeredAt() == null ? null : a.administeredAt().toString(), a.administeredBy(), a.secondChecker(), a.withinWindow(), a.lateReason());
@@ -81,15 +99,42 @@ public class EmarController {
         key(k);
         List<Instant> times;
         try { times = in.scheduledTimes() == null ? null : in.scheduledTimes().stream().map(Instant::parse).toList(); } catch (java.time.format.DateTimeParseException e) { throw new StockException(Kind.INVALID, "scheduledTimes must be ISO-8601 instants"); }
-        var r = service.createOrder(ctx, new OrderInput(in.patientId(), in.drugCode(), in.drugName(), in.drugClass(), in.doseValue(), in.doseUnit(), in.route(), Boolean.TRUE.equals(in.timeCritical()), times, Boolean.TRUE.equals(in.prn()), in.prnMinIntervalMinutes()), k);
-        return new OrderWithTasksView(view(r.order()), r.tasks().stream().map(EmarController::view).toList());
+        return view(service.createOrder(ctx, new OrderInput(in.patientId(), in.drugCode(), in.drugName(), in.drugClass(), in.doseValue(), in.doseUnit(), in.route(), Boolean.TRUE.equals(in.timeCritical()), times, Boolean.TRUE.equals(in.prn()), in.prnMinIntervalMinutes()), k));
     }
 
+    /** prn=true: PRN orders only (with last given / next allowed), prn=false: scheduled orders only, absent: all. */
     @GetMapping("/orders")
-    public List<OrderView> orders(@RequestParam(required = false) String patientId, @RequestParam(defaultValue = "50") int limit) { return service.orders(gate(), patientId, limit).stream().map(EmarController::view).toList(); }
+    public List<OrderView> orders(@RequestParam(required = false) String patientId, @RequestParam(required = false) Boolean prn, @RequestParam(defaultValue = "50") int limit) {
+        return service.orderStates(gate(), patientId, prn, limit).stream().map(EmarController::view).toList();
+    }
 
     @GetMapping("/orders/{id}")
-    public OrderWithTasksView order(@PathVariable String id) { var r = service.order(gate(), id); return new OrderWithTasksView(view(r.order()), r.tasks().stream().map(EmarController::view).toList()); }
+    public OrderWithTasksView order(@PathVariable String id) { return view(service.order(gate(), id)); }
+
+    /** PRN dose given now: same bedside checks as a scheduled dose; 409 on a non-PRN order, 422 inside the prescriber's minimum interval (names the next allowed time). */
+    @PostMapping("/orders/{id}/prn-administrations")
+    @ResponseStatus(HttpStatus.CREATED)
+    public TaskView administerPrn(@PathVariable String id, @RequestBody(required = false) PrnAdministerRequest in, @RequestHeader(value = "Idempotency-Key", required = false) String k) {
+        var ctx = gate();
+        service.authorize(ctx, EmarService.GIVE_ROLES);
+        key(k);
+        if (in == null) throw new StockException(Kind.INVALID, "body is required");
+        return view(service.administerPrn(ctx, id, new Presented(in.identificationMethod(), in.wristbandCode(), in.patientId(), in.identificationOverrideReason(), Boolean.TRUE.equals(in.identityConfirmed()),
+                in.productBarcode(), in.productOverrideReason(), in.drugCode(), in.doseValue(), in.doseUnit(), in.route(), in.witnessToken(), null, in.allergyOverrideReason()), k));
+    }
+
+    @GetMapping("/orders/{id}/safety-check")
+    public PrnSafetyCheck prnSafety(@PathVariable String id) { return service.prnSafety(gate(), id); }
+
+    @PostMapping("/orders/{id}/witness")
+    public WitnessView witnessPrn(@PathVariable String id, @RequestBody(required = false) WitnessRequest in, @RequestHeader(value = "Idempotency-Key", required = false) String k) {
+        var ctx = gate();
+        service.authorize(ctx, EmarService.GIVE_ROLES);
+        key(k);
+        if (in == null) throw new StockException(Kind.INVALID, "body is required");
+        var g = service.witnessPrn(ctx, id, in.witnessUserId(), in.pin());
+        return new WitnessView(g.witnessToken(), g.witnessUserId(), g.expiresAt().toString());
+    }
 
     @GetMapping("/administrations")
     public List<TaskView> tasks(@RequestParam(required = false) String patientId, @RequestParam(required = false) String status, @RequestParam(required = false) String dueBefore, @RequestParam(defaultValue = "50") int limit) {

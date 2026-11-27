@@ -21,9 +21,11 @@ import { CameraBarcodeScannerModal } from './CameraBarcodeScannerModal.tsx';
 import { PatientHistoryPdfModal } from './PatientHistoryPdfModal.tsx';
 import { PatientOverview } from './PatientOverview.tsx';
 import { usePatientDirectorySource } from '../api/patientDataSource';
-import { useOutpatientApi } from '../api/outpatientDataSource';
-import { toProblemInfo } from '../api/apiCommon';
-import { useUnsavedChanges, useSubmitGuard, savingLabel, useFieldErrors, requiredMsg } from '../hooks';
+import { useOutpatientApi, useFollowUpSource, toUiEncounter } from '../api/outpatientDataSource';
+import { collectAll, toProblemInfo } from '../api/apiCommon';
+import { useStaffDirectory, staffNames } from '../api/schedulingApi';
+import { useAuth } from '../context/AuthContext.tsx';
+import { useUnsavedChanges, useSubmitGuard, savingLabel, useFieldErrors, requiredMsg, todayIso } from '../hooks';
 import { ClinicNumberSettings } from './ClinicNumberSettings.tsx';
 import { PatientDuplicatesPanel } from './PatientDuplicatesPanel.tsx';
 import { useDebouncedValue, usePagination, Pagination, SearchInput } from './ui/list.tsx';
@@ -54,8 +56,30 @@ export const PatientDirectory: React.FC<PatientDirectoryProps> = ({
   const dataSource = usePatientDirectorySource();
   const outpatientApi = useOutpatientApi();
   const patients = dataSource.patients ?? offlineDb.getPatients();
-  const encounters = offlineDb.getEncounters();
-  const followups = offlineDb.getFollowUps();
+  // Server mode (api.outpatient_clinical ON): follow-ups and encounters come from the server only, never the device copy.
+  // Encounters are read per patient (GET /encounters?patientId=) when a patient's history is opened.
+  const followUpSource = useFollowUpSource();
+  const encounters = outpatientApi ? [] : offlineDb.getEncounters();
+  const followups: FollowUpRecord[] = outpatientApi ? followUpSource.followUps ?? [] : offlineDb.getFollowUps();
+  const [serverEncounters, setServerEncounters] = useState<{ patientId: string; items: ClinicalEncounter[] | null; error: string | null } | null>(null);
+  const loadServerEncounters = React.useCallback((patientId: string) => {
+    if (!outpatientApi) return;
+    setServerEncounters({ patientId, items: null, error: null });
+    collectAll((cursor) => outpatientApi.listPatientEncounters({ patientId, cursor, limit: 100 })).then(
+      (list) => setServerEncounters((cur) => (cur?.patientId === patientId ? { patientId, items: list.map(toUiEncounter), error: null } : cur)),
+      (e) => setServerEncounters((cur) => (cur?.patientId === patientId ? { patientId, items: [], error: toProblemInfo(e).message } : cur)),
+    );
+  }, [outpatientApi]);
+  /** Encounters of one patient: the server list in server mode (empty until loaded), else the device copy. */
+  const encountersOf = (patientId: string): ClinicalEncounter[] =>
+    outpatientApi ? (serverEncounters?.patientId === patientId ? serverEncounters.items ?? [] : []) : encounters.filter((e) => e.patientId === patientId);
+  // The signed-in user (never a fixed name) and the colleagues the server lists (api.workforce).
+  let auth: ReturnType<typeof useAuth> | null = null;
+  try { auth = useAuth(); } catch { auth = null; }
+  const signedInName = auth?.currentUser?.fullName ?? '';
+  const isAdmin = !!auth && (auth.roles ?? [auth.role]).includes('admin');
+  const staffDir = useStaffDirectory();
+  const assignableStaff = staffNames(signedInName, staffDir);
   const preconsultQueue = offlineDb.getPreconsultQueue();
 
   // Search & Filter state
@@ -97,8 +121,10 @@ export const PatientDirectory: React.FC<PatientDirectoryProps> = ({
     d.setDate(d.getDate() + 7);
     return d.toISOString().split('T')[0];
   });
-  const [followUpReason, setFollowUpReason] = useState('Routine outreach clinical check-up');
-  const [followUpStaff, setFollowUpStaff] = useState('Dr. Michael Chen');
+  const [followUpReason, setFollowUpReason] = useState('');
+  const [followUpStaff, setFollowUpStaff] = useState(signedInName);
+  const [followUpBusy, setFollowUpBusy] = useState(false);
+  const [followUpError, setFollowUpError] = useState<string | null>(null);
 
   // Notification state
   const [notification, setNotification] = useState<string | null>(null);
@@ -141,8 +167,8 @@ export const PatientDirectory: React.FC<PatientDirectoryProps> = ({
   const [bulkFollowUpReason, setBulkFollowUpReason] = useState(
     'Post-outreach clinical re-evaluation, medication adherence check, and vitals surveillance'
   );
-  const [bulkFollowUpStaff, setBulkFollowUpStaff] = useState('Dr. Michael Chen');
-  const [bulkFollowUpNote, setBulkFollowUpNote] = useState('Enrolled in field outreach follow-up cohort.');
+  const [bulkFollowUpStaff, setBulkFollowUpStaff] = useState(signedInName);
+  const [bulkFollowUpNote, setBulkFollowUpNote] = useState('');
 
   const selectedCount = selectedPatientIds.size;
   const selectedPatientsList = useMemo(() => {
@@ -186,6 +212,11 @@ export const PatientDirectory: React.FC<PatientDirectoryProps> = ({
 
   const handleExecuteBulkFollowUp = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!bulkFollowUpStaff.trim()) {
+      setShowBulkFollowUpModal(false);
+      setApiWriteError(L('Choose who the follow-up is assigned to.', 'Choisissez la personne responsable du suivi.'));
+      return;
+    }
     if (outpatientApi) {
       // api.outpatient_clinical ON: the campaign is created by the server; an error is shown and nothing is written offline.
       // (The bulk endpoint takes no Idempotency-Key: check the follow-up list before submitting again after an error.)
@@ -274,7 +305,7 @@ export const PatientDirectory: React.FC<PatientDirectoryProps> = ({
 
 
       }> = [];
-      const todayStr = '2026-11-10';
+      const todayStr = todayIso();
 
       // 1. Vitals check (from the active triage queue or the latest recorded vitals)
       const queuedPreconsult = preconsultQueue.find((q) => q.patientId === patient.id);
@@ -498,7 +529,7 @@ export const PatientDirectory: React.FC<PatientDirectoryProps> = ({
   const [historySearch, setHistorySearch] = useState('');
   const debouncedHistorySearch = useDebouncedValue(historySearch);
   const historyPatientId = historyModalPatient?.id ?? null;
-  const historyEncounters = historyPatientId ? encounters.filter((e) => e.patientId === historyPatientId) : [];
+  const historyEncounters = historyPatientId ? encountersOf(historyPatientId) : [];
   const historyQ = debouncedHistorySearch.toLowerCase().trim();
   const filteredHistoryEncounters = historyQ
     ? historyEncounters.filter((e) =>
@@ -510,6 +541,9 @@ export const PatientDirectory: React.FC<PatientDirectoryProps> = ({
     resetKey: `${historyPatientId}|${debouncedHistorySearch}`,
   });
   React.useEffect(() => { setHistorySearch(''); }, [historyPatientId]);
+  // Server mode: read the open patient's encounters (history or printable summary) from the server.
+  const chartPatientId = historyPatientId ?? pdfModalPatient?.id ?? null;
+  React.useEffect(() => { if (chartPatientId) loadServerEncounters(chartPatientId); }, [chartPatientId, loadServerEncounters]);
 
   // Bulk modals: the selected cohort, one page at a time (the action still applies to every selected patient).
   const selectedPg = usePagination(selectedPatientsList, {
@@ -605,37 +639,61 @@ export const PatientDirectory: React.FC<PatientDirectoryProps> = ({
     }, 3500);
   };
 
-  const handleCreateFollowUp = (e: React.FormEvent) => {
+  const handleCreateFollowUp = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!scheduleFollowUpPatient) return;
+    if (!scheduleFollowUpPatient || followUpBusy) return;
+    const patient = scheduleFollowUpPatient;
+    const reason = followUpReason.trim();
+    const staff = followUpStaff.trim();
+    setFollowUpError(null);
+    if (!reason || !followUpDate) { setFollowUpError(L('Due date and reason are required.', 'La date prévue et le motif sont requis.')); return; }
+    if (!staff) { setFollowUpError(L('Choose who the follow-up is assigned to.', 'Choisissez la personne responsable du suivi.')); return; }
 
-    const newFollowUp: FollowUpRecord = {
-      id: `fu-${Date.now()}`,
-      patientId: scheduleFollowUpPatient.id,
-      patientName: scheduleFollowUpPatient.fullName,
-      patientPhone: scheduleFollowUpPatient.phone,
-      encounterId: `enc-manual-${Date.now()}`,
-      dueDate: followUpDate,
-      reason: followUpReason.trim(),
-      assignedStaff: followUpStaff,
-      status: 'pending',
-      contactNotes: [`Scheduled from Patient Directory on ${new Date().toLocaleDateString()}`],
-    };
-
-    // Save directly to offline database state
-    offlineDb.getFollowUps().unshift(newFollowUp);
-    offlineDb.logChange(
-      'follow_up_records',
-      newFollowUp.id,
-      'INSERT',
-      `Follow-up booked for ${newFollowUp.patientName} (Due: ${newFollowUp.dueDate})`,
-      newFollowUp,
-      `INSERT INTO follow_up_records (id, patient_id, encounter_id, due_date, reason, assigned_staff, status, contact_notes)\nVALUES ('${newFollowUp.id}', '${newFollowUp.patientId}', '${newFollowUp.encounterId}', '${newFollowUp.dueDate}', '${newFollowUp.reason}', '${newFollowUp.assignedStaff}', 'pending', '["Scheduled from Patient Directory"]');`
-    );
+    if (outpatientApi) {
+      // Server mode: the server creates the follow-up (POST /follow-ups/bulk with one patient); no encounter id is invented.
+      setFollowUpBusy(true);
+      try {
+        const res = await outpatientApi.bulkAssignFollowUps({ patientIds: [patient.id], dueDate: followUpDate, reason, assignedStaff: staff, groupName: null, note: null });
+        if (res.items.length === 0) { setFollowUpError(L('The server did not create the follow-up (patient not found in your facility).', "Le serveur n'a pas créé le suivi (patient introuvable dans votre établissement).")); return; }
+      } catch (err) {
+        setFollowUpError(`${L('Follow-up was not saved', "Le suivi n'a pas été enregistré")}: ${toProblemInfo(err).message}`);
+        return;
+      } finally {
+        setFollowUpBusy(false);
+      }
+      followUpSource.reload();
+    } else if (dataSource.mode === 'api') {
+      setFollowUpError(L('Follow-ups are not enabled on the server for your clinic. Nothing was saved.', "Les suivis ne sont pas activés sur le serveur pour votre clinique. Rien n'a été enregistré."));
+      return;
+    } else {
+      // Device mode: a stand-alone follow-up (not linked to a visit, so encounterId stays empty).
+      const newFollowUp: FollowUpRecord = {
+        id: `fu-${Date.now()}`,
+        patientId: patient.id,
+        patientName: patient.fullName,
+        patientPhone: patient.phone,
+        encounterId: '',
+        dueDate: followUpDate,
+        reason,
+        assignedStaff: staff,
+        status: 'pending',
+        contactNotes: [`Scheduled from Patient Directory on ${todayIso()}`],
+      };
+      offlineDb.getFollowUps().unshift(newFollowUp);
+      offlineDb.logChange(
+        'follow_up_records',
+        newFollowUp.id,
+        'INSERT',
+        `Follow-up booked for ${newFollowUp.patientName} (Due: ${newFollowUp.dueDate})`,
+        newFollowUp,
+        `INSERT INTO follow_up_records (id, patient_id, encounter_id, due_date, reason, assigned_staff, status, contact_notes) VALUES (?, ?, NULL, ?, ?, ?, 'pending', ?);`
+      );
+    }
 
     onDataMutated();
     setScheduleFollowUpPatient(null);
-    setNotification(`Follow-up scheduled for ${scheduleFollowUpPatient.fullName} on ${followUpDate}`);
+    setFollowUpReason('');
+    setNotification(L(`Follow-up scheduled for ${patient.fullName} on ${followUpDate}`, `Suivi programmé pour ${patient.fullName} le ${followUpDate}`));
 
     setTimeout(() => {
       setNotification(null);
@@ -675,9 +733,8 @@ export const PatientDirectory: React.FC<PatientDirectoryProps> = ({
   const cancelLabel = L('Cancel', 'Annuler');
   const staffOptions = (
     <>
-      <option value="Dr. Michael Chen">Dr. Michael Chen</option>
-      <option value="Nurse Beatrice">Nurse Beatrice</option>
-      <option value="Community Health Officer">Community Health Officer</option>
+      <option value="">{L('Choose…', 'Choisir…')}</option>
+      {assignableStaff.map((n) => <option key={n} value={n}>{n}</option>)}
     </>
   );
   /** Runs one of the secondary row actions from the "More" dialog. */
@@ -728,13 +785,21 @@ export const PatientDirectory: React.FC<PatientDirectoryProps> = ({
           )}
         </div>
       )}
-      {dataSource.mode === 'api' && dataSource.api && offlineDb.getCurrentUser().role === 'admin' && (
+      {outpatientApi && followUpSource.loadError && (
+        <div role="alert" className="rounded-xl border border-amber-200 bg-amber-50 text-amber-800 px-4 py-3 text-sm">
+          {L(
+            `Could not load follow-ups from the server (${followUpSource.loadError}). Follow-up alerts are not shown.`,
+            `Impossible de charger les suivis depuis le serveur (${followUpSource.loadError}). Les alertes de suivi ne sont pas affichées.`,
+          )}
+        </div>
+      )}
+      {dataSource.mode === 'api' && dataSource.api && isAdmin && (
         <ClinicNumberSettings api={dataSource.api} />
       )}
 
       <StatGrid>
         <StatTile label={L('Registered patients', 'Patients enregistrés')} value={patients.length} icon={Users} />
-        <StatTile label={L('Visits recorded', 'Visites enregistrées')} value={encounters.length} icon={History} />
+        {!outpatientApi && <StatTile label={L('Visits recorded', 'Visites enregistrées')} value={encounters.length} icon={History} />}
         <StatTile
           label={L('Waiting in triage', 'En attente au triage')}
           value={preconsultQueue.length}
@@ -928,7 +993,7 @@ export const PatientDirectory: React.FC<PatientDirectoryProps> = ({
             </thead>
             <tbody>
               {patientsPg.pageItems.map((patient) => {
-                const patientEncounters = encounters.filter((e) => e.patientId === patient.id);
+                const patientEncounters = encountersOf(patient.id);
                 const patientFollowUps = followups.filter((f) => f.patientId === patient.id);
                 const queued = preconsultQueue.find((q) => q.patientId === patient.id);
                 const pendingFollowUp = patientFollowUps.find((f) => f.status === 'pending');
@@ -1099,7 +1164,14 @@ export const PatientDirectory: React.FC<PatientDirectoryProps> = ({
           closeLabel={closeLabel}
           size="lg"
         >
-          {historyEncounters.length === 0 ? (
+          {outpatientApi && serverEncounters?.patientId === historyModalPatient.id && serverEncounters.error && (
+            <div role="alert" className="mb-3 rounded-xl border border-red-200 bg-red-50 text-red-800 px-4 py-3 text-sm">
+              {L('Could not load visits from the server', 'Impossible de charger les visites depuis le serveur')}: {serverEncounters.error}
+            </div>
+          )}
+          {outpatientApi && (serverEncounters?.patientId !== historyModalPatient.id || serverEncounters.items === null) ? (
+            <p role="status" className="py-6 text-center text-sm text-slate-600">{L('Loading visits…', 'Chargement des visites…')}</p>
+          ) : historyEncounters.length === 0 ? (
             <p className="py-6 text-center text-sm text-slate-600">
               {L('No visits recorded for this patient yet.', 'Aucune visite enregistrée pour ce patient.')}
             </p>
@@ -1217,6 +1289,9 @@ export const PatientDirectory: React.FC<PatientDirectoryProps> = ({
           size="sm"
         >
           <form onSubmit={handleCreateFollowUp} className="space-y-4">
+            {followUpError && (
+              <div role="alert" className="rounded-xl border border-red-200 bg-red-50 text-red-800 px-4 py-3 text-sm">{followUpError}</div>
+            )}
             <Field label={`${L('Due date', 'Date prévue')} *`}>
               <input
                 type="date"
@@ -1236,14 +1311,15 @@ export const PatientDirectory: React.FC<PatientDirectoryProps> = ({
                 className={textareaCls}
               />
             </Field>
-            <Field label={L('Assigned to', 'Assigné à')}>
-              <select value={followUpStaff} onChange={(e) => setFollowUpStaff(e.target.value)} className={inputCls}>
+            <Field label={`${L('Assigned to', 'Assigné à')} *`}>
+              <select required value={followUpStaff} onChange={(e) => setFollowUpStaff(e.target.value)} className={inputCls}>
                 {staffOptions}
               </select>
             </Field>
+            {staffDir.loadError && <p className="text-xs text-amber-800">{L('The staff list could not be loaded', "La liste du personnel n'a pas pu être chargée")}: {staffDir.loadError}</p>}
             <DialogActions>
-              <Button tone="plain" onClick={() => setScheduleFollowUpPatient(null)}>{cancelLabel}</Button>
-              <Button type="submit">{L('Save follow-up', 'Enregistrer le suivi')}</Button>
+              <Button tone="plain" onClick={() => { setFollowUpError(null); setScheduleFollowUpPatient(null); }}>{cancelLabel}</Button>
+              <Button type="submit" busy={followUpBusy} disabled={followUpBusy}>{L('Save follow-up', 'Enregistrer le suivi')}</Button>
             </DialogActions>
           </form>
         </Dialog>
@@ -1507,7 +1583,7 @@ export const PatientDirectory: React.FC<PatientDirectoryProps> = ({
       {pdfModalPatient && (
         <PatientHistoryPdfModal
           patient={pdfModalPatient}
-          encounters={encounters}
+          encounters={encountersOf(pdfModalPatient.id)}
           followUps={followups}
           language={language}
           onClose={() => setPdfModalPatient(null)}

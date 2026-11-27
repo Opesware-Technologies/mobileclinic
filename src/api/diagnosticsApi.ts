@@ -5,7 +5,7 @@
  * NOT wired into any screen: components keep using the offline store until api.diagnostics is ON for the tenant (default OFF).
  */
 import type { components } from './generated/opes-v1';
-import { type Client, type ListOptions, enc, moduleCalls } from './apiCommon';
+import { type Client, type ListOptions, enc, moduleCalls, newIdempotencyKey } from './apiCommon';
 
 type S = components['schemas'];
 export type LabOrder = S['LabOrder'];
@@ -18,6 +18,7 @@ export type RadiologyStudy = S['RadiologyStudy'];
 export type RadiologyStudyPage = S['RadiologyStudyPage'];
 export type RadiologyRequest = S['RadiologyRequest'];
 export type RadiologyCompleteRequest = S['RadiologyCompleteRequest'];
+export type RadiologyFinalReportRequest = S['RadiologyFinalReportRequest'];
 
 export function createDiagnosticsApi(client: Client) {
   const m = moduleCalls(client, '/api/v1/diagnostics');
@@ -33,5 +34,14 @@ export function createDiagnosticsApi(client: Client) {
     orderRadiologyStudy: (input: RadiologyRequest, key?: string) => m.create<RadiologyStudy>('/radiology-studies', input, key),
     getRadiologyStudy: (id: string) => m.get<RadiologyStudy>(`/radiology-studies/${enc(id)}`),
     completeRadiologyStudy: (id: string, input: RadiologyCompleteRequest) => m.post<RadiologyStudy>(`/radiology-studies/${enc(id)}/complete`, input),
+    /**
+     * Signed final report (clinician who is an active authorised radiologist / responsible doctor; tenant gate radiology_signed_reports,
+     * else 403 FEATURE_NOT_ENABLED). `version` is the study version (If-Match); reuse `key` when retrying the same report.
+     */
+    signRadiologyFinalReport: (id: string, version: number, input: RadiologyFinalReportRequest, key: string = newIdempotencyKey()) =>
+      client.call<RadiologyStudy>('POST', `/api/v1/diagnostics/radiology-studies/${enc(id)}/final-report`, input, {
+        'If-Match': String(version),
+        'Idempotency-Key': key,
+      }),
   };
 }

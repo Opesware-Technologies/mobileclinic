@@ -212,6 +212,10 @@ test('outpatient_clinical ON: triage recorded on the server, then the encounter'
 
     await nav(page, 'Consultation');
     await page.getByText('Synthetic Triaged').first().click();
+    // Complaint (prefilled from triage when present) and exam notes are required: the consultation no longer saves canned text.
+    const complaint = page.getByPlaceholder('Reason for this visit, in the patient’s words');
+    if (!(await complaint.inputValue())) await complaint.fill('Synthetic fever');
+    await page.getByPlaceholder(/^Observations on general appearance/).fill('Synthetic examination findings');
     await page.getByPlaceholder('e.g. Malaria (Uncomplicated)').fill('Synthetic Diagnosis');
     const enc = page.waitForRequest((q) => q.method() === 'POST' && q.url().endsWith(`${OP}/encounters`));
     await page.getByRole('button', { name: /Save Encounter & Generate Discharge Slip/i }).click();

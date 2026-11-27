@@ -24,6 +24,7 @@ import { useOutpatientReads } from '../api/overviewReadSource';
 import { usePatientPickerSource, searchPatientList } from '../api/patientDataSource';
 import { usePharmacyStockSource } from '../api/pharmacyStockSource';
 import { offlineDb } from '../db/offlineSqlEngine.ts';
+import { useAuth } from '../context/AuthContext.tsx';
 import { FieldCoverageMap } from './FieldCoverageMap.tsx';
 import { MinistryExportHub } from './MinistryExportHub.tsx';
 
@@ -46,7 +47,10 @@ export const OutreachReports: React.FC<OutreachReportsProps> = ({ language }) =>
   const preconsults = remote.data?.queue ?? offlineDb.getPreconsultQueue();
   // TS defect (D152): the offline report seeds fabricated diagnosis counts and adds +75 dispensed units. API mode reports real data only.
   const dispensedPadding = apiMode ? 0 : 75;
-  const currentUser = offlineDb.getCurrentUser();
+  // The signer is the signed-in user only (no sample name or registration number).
+  let auth: ReturnType<typeof useAuth> | null = null;
+  try { auth = useAuth(); } catch { auth = null; }
+  const currentUser = auth?.currentUser ?? null;
 
   // Aggregate stats
   const totalPatientsSeen = encounters.length + preconsults.length;
@@ -313,10 +317,10 @@ export const OutreachReports: React.FC<OutreachReportsProps> = ({ language }) =>
               Lead Field Clinician:
             </span>
             <div className="mt-4 pt-2 border-t border-dashed border-slate-300 w-48 font-mono">
-              {currentUser?.fullName || 'Dr. Kwame Mensah, MD'}
+              {currentUser?.fullName || '\u00a0'}
             </div>
             <span className="text-xs text-slate-400">
-              Signature & MINSANTE ID ({currentUser?.minSanteId || 'CM-ONMC-4821'})
+              {language === 'fr' ? 'Signature et n° d’inscription' : 'Signature & registration no.'}{currentUser?.minSanteId ? ` (${currentUser.minSanteId})` : ''}
             </span>
           </div>
 
@@ -325,7 +329,7 @@ export const OutreachReports: React.FC<OutreachReportsProps> = ({ language }) =>
               Triage Coordinator:
             </span>
             <div className="mt-4 pt-2 border-t border-dashed border-slate-300 w-48 font-mono">
-              Nurse Beatrice Laurent, RN
+              {'\u00a0'}
             </div>
             <span className="text-xs text-slate-400">Signature & Date</span>
           </div>

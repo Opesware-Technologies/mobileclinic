@@ -43,7 +43,7 @@ export function administerBody(o: Pick<EmarOrder, 'drugCode' | 'doseValue' | 'do
 export type MissingStep = 'patient' | 'identifiers' | 'medication' | 'safety' | 'allergy_stop' | 'allergy' | 'witness' | 'late';
 
 /** Why the Give button is still disabled (null = ready). Mirrors the server rules so the nurse sees what is missing before submitting. */
-export function missingStep(b: Bedside, safety: EmarSafetyCheck | null | undefined, late: boolean): MissingStep | null {
+export function missingStep(b: Bedside, safety: Pick<EmarSafetyCheck, 'highAlert' | 'allergyLevel'> | null | undefined, late: boolean): MissingStep | null {
   if (!b.bandCode.trim() && !b.manualIdReason.trim()) return 'patient';
   if (!b.idsConfirmed) return 'identifiers';
   if (!b.productBarcode.trim() && !b.manualMedReason.trim()) return 'medication';

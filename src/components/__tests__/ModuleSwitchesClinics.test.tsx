@@ -7,6 +7,8 @@
 import React from 'react';
 import { describe, it, expect, afterEach, beforeEach, vi } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+// The device-mode chat signs messages with the signed-in user (never a fixed name), so a signed-in user is provided.
+vi.mock('../../context/AuthContext.tsx', () => ({ useAuth: () => ({ currentUser: { id: 'u-test', fullName: 'Synthetic Clinician', role: 'clinician' }, roles: ['clinician'] }) }));
 import { SpecializedClinics } from '../SpecializedClinics.tsx';
 import { ClinicianCommunication } from '../ClinicianCommunication.tsx';
 import { offlineDb } from '../../db/offlineSqlEngine.ts';
@@ -43,8 +45,19 @@ afterEach(() => { configureApiRuntime(null); vi.restoreAllMocks(); });
 
 describe('SpecializedClinics switch', () => {
   const preg = { id: 'pr-srv', patientId: 'p-101', expectedDeliveryDate: '2027-01-01', gravidity: 1, parity: 0, status: 'active', riskFactors: [], version: 1 };
+  // No pre-filled clinical values any more: the test fills the required enrolment fields.
   const enrol = (label: string) => {
     fireEvent.click(screen.getByText(label));
+    const sel = document.getElementById('enrol-patient') as HTMLSelectElement;
+    fireEvent.change(sel, { target: { value: sel.options[1].value } });
+    if (label.endsWith('ANC')) {
+      fireEvent.change(document.getElementById('enrol-edd')!, { target: { value: '2099-05-15' } });
+      fireEvent.change(document.getElementById('enrol-g')!, { target: { value: '2' } });
+      fireEvent.change(document.getElementById('enrol-p')!, { target: { value: '1' } });
+    } else if (label.endsWith('HIV')) {
+      const r = document.getElementById('enrol-regimen') as HTMLSelectElement;
+      fireEvent.change(r, { target: { value: r.options[1].value } });
+    }
     fireEvent.click(screen.getByText('Confirm Enrollment'));
   };
 
@@ -117,6 +130,7 @@ describe('ClinicianCommunication switch', () => {
     await waitFor(() => expect(reqs.length).toBeGreaterThan(0));
     sendMsg('hello offline');
     expect(spy).toHaveBeenCalledTimes(1);
+    expect(spy.mock.calls[0][0]).toMatchObject({ senderId: 'u-test', senderName: 'Synthetic Clinician' });
     expect(moduleReqs(reqs, '/api/v1/patient-engagement')).toHaveLength(0);
   });
 

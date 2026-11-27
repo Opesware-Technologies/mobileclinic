@@ -17,6 +17,23 @@ import { Badge, Button, EmptyState, FormField, PageHeader, Table, controlCls } f
 import { Page, Panel, Segmented, StatGrid, StatTile, Toolbar } from './ui/page.tsx';
 import { Pagination, SearchInput, useDebouncedValue, usePagination } from './ui/list.tsx';
 import { Dialog } from './ui/dialog.tsx';
+import { useAuth } from '../context/AuthContext.tsx';
+import { anyRole, effectiveRoles } from '../auth/effectiveRoles';
+import { ClinicalPatientPicker, type PickedPatient } from './ClinicalPatientPicker.tsx';
+import { pickerT } from './LabManagementDashboard.tsx';
+import { newIdempotencyKey } from '../api/apiCommon';
+import type { AppRole } from '../types/index.ts';
+
+/**
+ * Who may do what on the radiology worklist. Mirrors the server role lists (src/test/resources/authz/expected-roles.json): only a clinician
+ * orders; admin, clinician and radiographer record the report; only a clinician signs the final report (when the tenant gate
+ * radiology_signed_reports is ON the plain report is refused and the signed final report is the way to complete a study).
+ */
+export const RADIOLOGY_ROLES = {
+  order: ['clinician'],
+  report: ['admin', 'clinician', 'radiographer'],
+  finalReport: ['clinician'],
+} as const satisfies Record<string, readonly AppRole[]>;
 
 interface LabImagingWorkflowProps {
   language: Language;
@@ -38,6 +55,9 @@ const MODALITY: Record<RadiologyStudy['type'], { en: string; fr: string }> = {
 export const LabImagingWorkflow: React.FC<LabImagingWorkflowProps> = ({ language, onDataMutated }) => {
   const fr = language === 'fr';
   const tr = (en: string, french: string) => (fr ? french : en);
+  const { currentUser } = useAuth();
+  const myRoles = effectiveRoles(currentUser?.role, currentUser?.roles);
+  const may = (k: keyof typeof RADIOLOGY_ROLES) => anyRole(myRoles, RADIOLOGY_ROLES[k]);
   const source = useDiagnosticsSource();
   const apiMode = source.mode === 'api';
   const [actionError, setActionError] = useState<string | null>(null);
@@ -55,9 +75,12 @@ export const LabImagingWorkflow: React.FC<LabImagingWorkflowProps> = ({ language
 
   // Radiology modal states
   const [isRadiologyOrderOpen, setIsRadiologyOrderOpen] = useState(false);
-  const [radPatientId, setRadPatientId] = useState(patients[0]?.id || 'p-101');
+  // No default patient and no prefilled body region: nothing is ordered for a patient or region the user did not choose.
+  const [radPatientId, setRadPatientId] = useState(patients[0]?.id ?? '');
+  const [radPatient, setRadPatient] = useState<PickedPatient | null>(null);
   const [radType, setRadType] = useState<'xray' | 'ultrasound' | 'ct' | 'mri'>('xray');
-  const [radBodyPart, setRadBodyPart] = useState('Thorax Face (PA)');
+  const [radBodyPart, setRadBodyPart] = useState('');
+  const finalKey = React.useRef<{ id: string; key: string } | null>(null);
   const [radFindings, setRadFindings] = useState('');
   const [radInterpretation, setRadInterpretation] = useState('');
   const [editingRadStudy, setEditingRadStudy] = useState<RadiologyStudy | null>(null);
@@ -82,30 +105,51 @@ export const LabImagingWorkflow: React.FC<LabImagingWorkflowProps> = ({ language
 
   const handleCreateRadiologyOrder = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!radPatientId || !radBodyPart.trim()) return;
+    if (!radBodyPart.trim()) return;
     if (apiMode) {
-      if (radFindings.trim() || radInterpretation.trim()) {
-        setActionError(tr(
-          'The clinical indication cannot be sent with the order: place the order, then use "Record report".',
-          'L’indication clinique ne peut pas être envoyée avec la demande : passez la demande, puis utilisez « Saisir le compte rendu ».',
-        ));
+      if (!radPatient) {
+        setActionError(tr('Choose the patient first.', 'Choisissez d’abord le patient.'));
         return;
       }
-      void runApiWrite('Radiology order was not placed', () => source.orderRadiology({ patientId: radPatientId.trim(), studyType: radType, bodyPart: radBodyPart.trim() }))
-        .then((ok) => { if (ok) setIsRadiologyOrderOpen(false); });
+      void runApiWrite('Radiology order was not placed', () => source.orderRadiology({ patientId: radPatient.id, studyType: radType, bodyPart: radBodyPart.trim() }))
+        .then((ok) => { if (ok) { setIsRadiologyOrderOpen(false); setRadPatient(null); } });
       return;
     }
-    offlineDb.orderRadiology({
-      patientId: radPatientId,
-      type: radType,
-      bodyPart: radBodyPart.trim(),
-      findings: radFindings.trim() || 'Acquisition réalisée au service d’imagerie.',
-      interpretation: radInterpretation.trim() || undefined,
-    });
+    if (!radPatientId) return;
+    // An order carries no findings: they are written with the report, never prefilled.
+    offlineDb.orderRadiology({ patientId: radPatientId, type: radType, bodyPart: radBodyPart.trim() });
     setIsRadiologyOrderOpen(false);
-    setRadFindings('');
-    setRadInterpretation('');
     onDataMutated?.();
+  };
+
+  /** Signed final report (server mode, clinician): If-Match is the study version read just before; the key is reused on retry. */
+  const handleSignFinalReport = () => {
+    if (!editingRadStudy || !source.api) return;
+    if (!radFindings.trim() || !radInterpretation.trim()) {
+      setActionError(tr('Findings and impression are required.', 'Les constatations et la conclusion sont obligatoires.'));
+      return;
+    }
+    const api = source.api;
+    const study = editingRadStudy;
+    if (!finalKey.current || finalKey.current.id !== study.id) finalKey.current = { id: study.id, key: newIdempotencyKey() };
+    const key = finalKey.current.key;
+    void runApiWrite(tr('The final report was not signed', 'Le compte rendu final n’a pas été signé'), async () => {
+      try {
+        const current = await api.getRadiologyStudy(study.id);
+        await api.signRadiologyFinalReport(study.id, current.version, { findings: radFindings.trim(), interpretation: radInterpretation.trim() }, key);
+      } catch (err) {
+        const p = toProblemInfo(err);
+        if (p.kind === 'forbidden') {
+          throw new Error(tr(
+            'Refused (403): signed final reports are not switched on for this facility, or you are not an authorised radiologist or responsible doctor. Nothing was changed.',
+            'Refusé (403) : les comptes rendus finaux signés ne sont pas activés pour cet établissement, ou vous n’êtes pas radiologue ou médecin responsable autorisé. Rien n’a été modifié.',
+          ));
+        }
+        throw err;
+      }
+    }).then((ok) => {
+      if (ok) { finalKey.current = null; setEditingRadStudy(null); source.reload(); }
+    });
   };
 
   const handleSaveRadiologyReport = (e: React.FormEvent) => {
@@ -152,18 +196,19 @@ export const LabImagingWorkflow: React.FC<LabImagingWorkflowProps> = ({ language
 
       <PageHeader
         title={tr('Radiology worklist', 'Liste de travail radiologie')}
-        actions={
+        actions={may('order') ? (
           <Button
             onClick={() => {
-              if (apiMode) setRadPatientId('');
+              if (apiMode) setRadPatient(null);
               else if (patients.length > 0) setRadPatientId(patients[0].id);
+              setRadBodyPart('');
               setIsRadiologyOrderOpen(true);
             }}
           >
             <Plus className="h-4 w-4" aria-hidden="true" />
             {tr('Order imaging study', 'Demander un examen')}
           </Button>
-        }
+        ) : undefined}
       />
 
       <div data-testid="radiology-counts">
@@ -250,6 +295,7 @@ export const LabImagingWorkflow: React.FC<LabImagingWorkflowProps> = ({ language
                       </div>
                     </td>
                     <td className="text-right">
+                      {(may('report') || (apiMode && may('finalReport'))) && (
                       <Button
                         size="sm"
                         tone={study.interpretation ? 'plain' : 'primary'}
@@ -262,6 +308,7 @@ export const LabImagingWorkflow: React.FC<LabImagingWorkflowProps> = ({ language
                       >
                         {study.interpretation ? tr('Update report', 'Modifier le compte rendu') : tr('Record report', 'Saisir le compte rendu')}
                       </Button>
+                      )}
                     </td>
                   </tr>
                 );
@@ -275,18 +322,21 @@ export const LabImagingWorkflow: React.FC<LabImagingWorkflowProps> = ({ language
       {/* Order new imaging study */}
       {isRadiologyOrderOpen && (
         <Dialog title={tr('Order imaging study', 'Demander un examen d’imagerie')} closeLabel={closeLabel} onClose={() => setIsRadiologyOrderOpen(false)}>
+          {apiMode && (
+            <ClinicalPatientPicker idPrefix="rad-order-patient" label={tr('Patient', 'Patient')} value={radPatient} onChange={setRadPatient} t={pickerT(fr)} />
+          )}
           <form onSubmit={handleCreateRadiologyOrder} className="space-y-4">
-            <FormField label={apiMode ? tr('Patient ID', 'Identifiant du patient') : tr('Patient', 'Patient')} required>
-              {(p) => apiMode ? (
-                <input {...p} aria-label="Radiology patient ID" value={radPatientId} onChange={(e) => setRadPatientId(e.target.value)} className={fieldCls} />
-              ) : (
-                <select {...p} value={radPatientId} onChange={(e) => setRadPatientId(e.target.value)} className={fieldCls}>
-                  {patients.map((pt) => (
-                    <option key={pt.id} value={pt.id}>{pt.fullName} ({pt.clinicNumber})</option>
-                  ))}
-                </select>
-              )}
-            </FormField>
+            {!apiMode && (
+              <FormField label={tr('Patient', 'Patient')} required>
+                {(p) => (
+                  <select {...p} value={radPatientId} onChange={(e) => setRadPatientId(e.target.value)} required className={fieldCls}>
+                    {patients.map((pt) => (
+                      <option key={pt.id} value={pt.id}>{pt.fullName} ({pt.clinicNumber})</option>
+                    ))}
+                  </select>
+                )}
+              </FormField>
+            )}
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <FormField label={tr('Modality', 'Modalité')}>
                 {(p) => (
@@ -298,12 +348,9 @@ export const LabImagingWorkflow: React.FC<LabImagingWorkflowProps> = ({ language
                 )}
               </FormField>
               <FormField label={tr('Body region', 'Région anatomique')} required>
-                {(p) => <input {...p} type="text" value={radBodyPart} onChange={(e) => setRadBodyPart(e.target.value)} className={fieldCls} required />}
+                {(p) => <input {...p} type="text" value={radBodyPart} onChange={(e) => setRadBodyPart(e.target.value)} placeholder={tr('e.g. chest PA', 'ex. thorax de face')} className={fieldCls} required />}
               </FormField>
             </div>
-            <FormField label={tr('Clinical indication', 'Indication clinique')}>
-              {(p) => <textarea {...p} rows={2} value={radFindings} onChange={(e) => setRadFindings(e.target.value)} className={controlCls} />}
-            </FormField>
             {errorBox}
             <div className="flex flex-wrap justify-end gap-2 pt-2">
               <Button tone="plain" onClick={() => setIsRadiologyOrderOpen(false)}>{cancelLabel}</Button>
@@ -333,7 +380,12 @@ export const LabImagingWorkflow: React.FC<LabImagingWorkflowProps> = ({ language
             {errorBox}
             <div className="flex flex-wrap justify-end gap-2 pt-2">
               <Button tone="plain" onClick={() => setEditingRadStudy(null)}>{cancelLabel}</Button>
-              <Button type="submit" disabled={busy}>{busy ? workingLabel : tr('Save report', 'Enregistrer le compte rendu')}</Button>
+              {apiMode && may('finalReport') && (
+                <Button tone="plain" disabled={busy} onClick={handleSignFinalReport}>{busy ? workingLabel : tr('Sign final report', 'Signer le compte rendu final')}</Button>
+              )}
+              {may('report') && (
+                <Button type="submit" disabled={busy}>{busy ? workingLabel : tr('Save report', 'Enregistrer le compte rendu')}</Button>
+              )}
             </div>
           </form>
         </Dialog>

@@ -7,6 +7,9 @@
 import React from 'react';
 import { describe, it, expect, afterEach, beforeEach, vi } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+// Roster editing is admin/HR only on the server; the screen reads the signed-in roles.
+const authRoles = vi.hoisted(() => ({ roles: ['hr_payroll'] as string[] }));
+vi.mock('../../context/AuthContext.tsx', () => ({ useAuth: () => ({ currentUser: { id: 'u', fullName: 'Synthetic HR', role: authRoles.roles[0] }, roles: authRoles.roles }) }));
 import { ResourcePlanner } from '../ResourcePlanner.tsx';
 import { offlineDb } from '../../db/offlineSqlEngine.ts';
 import { configureApiRuntime } from '../../api/apiRuntime';
@@ -33,7 +36,7 @@ function installApi(flagOn: boolean, writeStatus = 201) {
   configureApiRuntime({ baseUrl: BASE, getToken: async () => 'tok', fetchImpl, flagTtlMs: 0 });
   return reqs;
 }
-beforeEach(() => { window.localStorage.clear(); offlineDb.resetToDefault(); });
+beforeEach(() => { window.localStorage.clear(); offlineDb.resetToDefault(); authRoles.roles = ['hr_payroll']; });
 afterEach(() => { configureApiRuntime(null); vi.restoreAllMocks(); });
 const open = async (reqs: Req[]) => {
   await waitFor(() => expect(reqs.some((r) => r.path.startsWith('/api/v1/platform'))).toBe(true));
@@ -46,6 +49,7 @@ describe('Staff shifts switch', () => {
     const spy = vi.spyOn(offlineDb, 'createShift');
     render(<ResourcePlanner />);
     await open(reqs);
+    fireEvent.change(screen.getByPlaceholderText('Full name'), { target: { value: 'Synthetic Staff' } });
     fireEvent.click(screen.getByRole('button', { name: /Publish Shift to Roster/i }));
     expect(spy).toHaveBeenCalledTimes(1);
     expect(reqs.some((r) => r.path.startsWith(W))).toBe(false);
@@ -77,5 +81,14 @@ describe('Staff shifts switch', () => {
     fireEvent.click(screen.getByRole('button', { name: /Publish Shift to Roster/i }));
     expect(await screen.findByText(/Garde non enregistrée/)).toBeInTheDocument();
     expect(spy).not.toHaveBeenCalled();
+  });
+
+  it('clinician: roster is read-only, no staff-employees request (the server refuses it)', async () => {
+    authRoles.roles = ['clinician'];
+    const reqs = installApi(true);
+    render(<ResourcePlanner />);
+    await new Promise((r) => setTimeout(r, 30));
+    expect(screen.queryByText('Schedule Staff Shift')).toBeNull();
+    expect(reqs.some((r) => r.path.startsWith(`${W}/staff-employees`))).toBe(false);
   });
 });

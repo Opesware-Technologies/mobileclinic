@@ -23,7 +23,16 @@ public interface EmarRepository {
 
     Optional<Order> order(String t, String id);
 
-    List<Order> orders(String t, String patientId, java.util.Set<String> facilities, int limit);
+    default List<Order> orders(String t, String patientId, java.util.Set<String> facilities, int limit) { return orders(t, patientId, null, facilities, limit); }
+
+    /** prn null = every order; true = PRN orders only; false = scheduled-only orders. */
+    List<Order> orders(String t, String patientId, Boolean prn, java.util.Set<String> facilities, int limit);
+
+    /** Latest administered_at of a 'given' dose per order id (orders never given are absent). */
+    java.util.Map<String, Instant> lastGiven(String t, java.util.Collection<String> orderIds);
+
+    /** Serialises PRN doses of one order (transaction-scoped lock) so the minimum interval cannot be raced. */
+    void lockOrder(String t, String orderId);
 
     void insertAdministration(String t, Administration a);
 
@@ -58,6 +67,9 @@ public interface EmarRepository {
     void insertWitnessToken(String t, String tokenHash, String taskId, String witnessId, String giverId, Instant createdAt, Instant expiresAt);
     /** Marks an unused, unexpired token for this task and giver as used; returns the witness id. */
     Optional<String> consumeWitnessToken(String t, String tokenHash, String taskId, String giverId, Instant now);
+    /** PRN: a one-time witness token bound to the ORDER (the dose's task does not exist until it is given). */
+    void insertPrnWitnessToken(String t, String tokenHash, String orderId, String witnessId, String giverId, Instant createdAt, Instant expiresAt);
+    Optional<String> consumePrnWitnessToken(String t, String tokenHash, String orderId, String giverId, Instant now);
     /** C-05: receipt facts of a write (event time vs received time, device clock skew). Set while the task is still scheduled, in the same transaction as decide. */
     record Receipt(Instant receivedAt, boolean recordedOffline, Long deviceClockSkewSeconds, boolean clockSkewFlagged) {}
     default boolean recordReceipt(String t, String id, Receipt r) { return true; }

@@ -174,7 +174,7 @@ const en = {
     // Prescriptions & Pharmacy
     rxTitle: 'Prescription',
     addPrescription: 'Add Medication to Dispense',
-    selectMedication: 'Select from Van Inventory',
+    selectMedication: 'Medicine (pharmacy stock)',
     stockAvailable: 'in stock',
     dosage: 'Dose',
     frequency: 'Frequency',
@@ -488,7 +488,7 @@ const fr = {
     // Prescriptions & Pharmacy
     rxTitle: 'Prescription & Délivrance Pharmacie',
     addPrescription: 'Ajouter un Médicament',
-    selectMedication: 'Sélectionner dans le Stock du Van',
+    selectMedication: 'Médicament (stock de la pharmacie)',
     stockAvailable: 'en stock',
     dosage: 'Posologie',
     frequency: 'Fréquence',
@@ -802,7 +802,7 @@ const es = {
     // Prescriptions & Pharmacy
     rxTitle: 'Prescripción y Entrega en Farmacia',
     addPrescription: 'Añadir Medicamento a Dispensar',
-    selectMedication: 'Seleccionar del Stock del Móvil',
+    selectMedication: 'Medicamento (stock de farmacia)',
     stockAvailable: 'en stock',
     dosage: 'Dosis',
     frequency: 'Frecuencia',

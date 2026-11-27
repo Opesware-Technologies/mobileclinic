@@ -44,6 +44,9 @@ describe('ResourcePlanner switch (hospital_operations)', () => {
   const room = { id: 'res-srv', name: 'Server Theatre', category: 'room', description: 'd', status: 'available', location: 'L1', version: 1 };
   const book = () => {
     fireEvent.click(screen.getByText('New Resource Booking'));
+    // The purpose is no longer pre-filled with a sample value.
+    const purpose = screen.getByText('Clinical Purpose / Procedure').parentElement!.querySelector('input')!;
+    fireEvent.change(purpose, { target: { value: 'Synthetic procedure' } });
     fireEvent.click(screen.getByText('Confirm Reservation'));
   };
   const handler = (bookingResult?: { status: number; body: unknown }) => (r: Req) => {

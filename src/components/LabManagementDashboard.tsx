@@ -6,7 +6,7 @@
  */
 
 import React, { useEffect, useId, useMemo, useRef, useState } from 'react';
-import { Plus, Printer, X, QrCode } from 'lucide-react';
+import { CheckCircle2, Plus, Printer, X, QrCode } from 'lucide-react';
 import {
   Language,
   LabOrderRequest,
@@ -17,7 +17,6 @@ import {
 import { offlineDb } from '../db/offlineSqlEngine.ts';
 import { useAuth } from '../context/AuthContext.tsx';
 import { useDiagnosticsSource, isCriticalOrder, toUiLabOrder } from '../api/diagnosticsSource';
-import { toProblemInfo } from '../api/apiCommon';
 import { emergencyBroadcastService } from '../services/emergencyBroadcastService.ts';
 import {
   buildCriticalLabEventFromOrder,
@@ -28,6 +27,25 @@ import { Pagination, SearchInput, useDebouncedValue, usePagination } from './ui/
 import { Badge, Button, EmptyState, FormField, PageHeader, Table, controlCls, type BadgeTone } from './ui/index.tsx';
 import { Page, Panel, Segmented, StatGrid, StatTile, Toolbar } from './ui/page.tsx';
 import { Dialog } from './ui/dialog.tsx';
+import { ClinicalPatientPicker, type PickedPatient } from './ClinicalPatientPicker.tsx';
+import { anyRole, effectiveRoles } from '../auth/effectiveRoles';
+import { useModuleApi } from '../api/moduleSource';
+import { newIdempotencyKey, toProblemInfo } from '../api/apiCommon';
+import { createResultAcknowledgementApi, RESULT_ACK_ROLES, type ResultLoop } from '../api/resultAcknowledgementApi';
+import type { AppRole } from '../types/index.ts';
+
+/**
+ * Who may do what on the lab bench. Mirrors the server role lists (src/test/resources/authz/expected-roles.json); an action the server
+ * would refuse is not offered. The doctor (clinician) may order, collect/receive/reject, enter results, release, cancel and acknowledge.
+ */
+export const LAB_ROLES = {
+  order: ['clinician'],
+  specimen: ['admin', 'clinician', 'lab_technician'],
+  results: ['clinician', 'lab_technician'],
+  release: ['clinician', 'lab_technician'],
+  cancel: ['admin', 'clinician'],
+  acknowledge: RESULT_ACK_ROLES,
+} as const satisfies Record<string, readonly AppRole[]>;
 
 const fieldCls = `${controlCls} h-10`;
 
@@ -174,6 +192,8 @@ export const LabManagementDashboard: React.FC<LabManagementDashboardProps> = ({
   onDataMutated,
 }) => {
   const { currentUser } = useAuth();
+  const myRoles = effectiveRoles(currentUser?.role, currentUser?.roles);
+  const may = (k: keyof typeof LAB_ROLES) => anyRole(myRoles, LAB_ROLES[k]);
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<string>('all');
   const [selectedStatusTab, setSelectedStatusTab] = useState<string>('all');
@@ -187,6 +207,7 @@ export const LabManagementDashboard: React.FC<LabManagementDashboardProps> = ({
 
   // Form states for New Order Modal
   const [orderPatientId, setOrderPatientId] = useState('');
+  const [orderPatient, setOrderPatient] = useState<PickedPatient | null>(null);
   const [orderCategory, setOrderCategory] = useState<LabTestCategory>('hematology');
   const [orderTestName, setOrderTestName] = useState('Complete Blood Count (NFS / Hémogramme)');
   const [orderSpecimenType, setOrderSpecimenType] = useState<'blood' | 'serum' | 'urine' | 'sputum' | 'swab' | 'stool' | 'csf'>('blood');
@@ -196,10 +217,10 @@ export const LabManagementDashboard: React.FC<LabManagementDashboardProps> = ({
   // Form states for Results Entry Modal
   const [resultItems, setResultItems] = useState<LabResultItem[]>([]);
   const [interpretationText, setInterpretationText] = useState('');
-  const [technicianName, setTechnicianName] = useState('Lab Tech. Roger Ndam');
+  const [technicianName, setTechnicianName] = useState(currentUser?.fullName ?? '');
 
   // Collection modal state
-  const [collectorName, setCollectorName] = useState(currentUser?.fullName || 'Phlebotomist / Nurse');
+  const [collectorName, setCollectorName] = useState(currentUser?.fullName ?? '');
   const [containerBarcode, setContainerBarcode] = useState('');
 
   // DataSource switch: flag api.diagnostics OFF => source rows are null and the old offline path below is untouched.
@@ -409,19 +430,24 @@ export const LabManagementDashboard: React.FC<LabManagementDashboardProps> = ({
   // Submit New Order
   const handleCreateOrder = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!orderPatientId) return;
     if (apiMode) {
+      // Server mode: the patient is picked from the server registry (or typed as a server ID when patient search is off).
+      if (!orderPatient) {
+        setActionError(language === 'fr' ? 'Choisissez d’abord le patient.' : 'Choose the patient first.');
+        return;
+      }
       void runApiWrite('Lab order was not placed', () => source.orderLab({
-        patientId: orderPatientId.trim(),
+        patientId: orderPatient.id,
         testCategory: orderCategory,
         testName: orderTestName,
         specimenType: orderSpecimenType,
         urgency: orderUrgency,
         clinicalIndication: orderIndication || null,
         requestedBy: currentUser?.fullName || null,
-      })).then((ok) => { if (ok) { setIsOrderModalOpen(false); setOrderIndication(''); } });
+      })).then((ok) => { if (ok) { setIsOrderModalOpen(false); setOrderIndication(''); setOrderPatient(null); } });
       return;
     }
+    if (!orderPatientId) return;
     const patient = patients.find((p) => p.id === orderPatientId);
     if (!patient) return;
 
@@ -447,7 +473,7 @@ export const LabManagementDashboard: React.FC<LabManagementDashboardProps> = ({
   // Open Collect Specimen Modal
   const handleOpenCollectModal = (order: LabOrderRequest) => {
     setCollectingOrder(order);
-    setCollectorName(currentUser?.fullName || 'Infirmière Fatima Zahra, IDE');
+    setCollectorName(currentUser?.fullName ?? '');
     setContainerBarcode(`TUBE-${order.accessionNumber.replace('ACC-', '')}-EDTA`);
   };
 
@@ -482,7 +508,7 @@ export const LabManagementDashboard: React.FC<LabManagementDashboardProps> = ({
   const handleOpenResultsModal = (order: LabOrderRequest) => {
     setRecordingOrder(order);
     setInterpretationText(order.interpretation || '');
-    setTechnicianName(order.performedBy || 'Lab Tech. Roger Ndam');
+    setTechnicianName(order.performedBy || currentUser?.fullName || '');
 
     // Prepopulate results if they exist, or fetch from presets
     if (order.results && order.results.length > 0) {
@@ -536,7 +562,8 @@ export const LabManagementDashboard: React.FC<LabManagementDashboardProps> = ({
     if (!recordingOrder) return;
 
     const targetOrder = recordingOrder;
-    const verifierName = currentUser?.fullName || 'Dr. Kwame Mensah, MD';
+    // The verifier is the signed-in user (never an invented name); the server records its own verified actor in server mode.
+    const verifierName = currentUser?.fullName ?? '';
 
     if (apiMode) {
       let savedOrder: (ReturnType<typeof offlineDb.getLabOrders>[number] & { hasCriticalResult?: boolean }) | null = null;
@@ -546,7 +573,7 @@ export const LabManagementDashboard: React.FC<LabManagementDashboardProps> = ({
         if (ok) {
           setRecordingOrder(null);
           if (savedOrder && savedOrder.status === 'completed' && isCriticalOrder(savedOrder)) {
-            const event = buildCriticalLabEventFromOrder(savedOrder, { finalizedBy: verifierName });
+            const event = buildCriticalLabEventFromOrder(savedOrder, verifierName ? { finalizedBy: verifierName } : undefined);
             if (event) {
               knownFinalizedCriticalRef.current?.add(`${savedOrder.id}:${savedOrder.completedAt ?? event.finalizedAt}`);
               labCriticalAlertService.publishCriticalLabResult(event);
@@ -610,10 +637,10 @@ export const LabManagementDashboard: React.FC<LabManagementDashboardProps> = ({
 
       <PageHeader
         title={tr('Laboratory', 'Laboratoire')}
-        actions={
+        actions={may('order') ? (
           <Button
             onClick={() => {
-              if (apiMode) setOrderPatientId(''); // no hard-coded patient in server mode
+              if (apiMode) setOrderPatient(null); // no hard-coded patient in server mode
               else if (patients.length > 0) setOrderPatientId(patients[0].id);
               setIsOrderModalOpen(true);
             }}
@@ -621,7 +648,7 @@ export const LabManagementDashboard: React.FC<LabManagementDashboardProps> = ({
             <Plus className="h-4 w-4" aria-hidden="true" />
             {tr('Walk-in lab order', 'Demande sans rendez-vous')}
           </Button>
-        }
+        ) : undefined}
       />
 
       <StatGrid className="xl:grid-cols-5">
@@ -699,7 +726,7 @@ export const LabManagementDashboard: React.FC<LabManagementDashboardProps> = ({
               {pg.pageItems.map((order) => {
                 const hasCritical = isCriticalOrder(order);
                 const badge = specimenBadge(order);
-                const canReject = (order.specimenStatus === 'pending_collection' || order.specimenStatus === 'collected' || order.specimenStatus === 'received') && order.status !== 'cancelled';
+                const canReject = may('specimen') && (order.specimenStatus === 'pending_collection' || order.specimenStatus === 'collected' || order.specimenStatus === 'received') && order.status !== 'cancelled';
                 return (
                   <tr key={order.id} className={`align-top ${hasCritical ? 'bg-red-50/50' : ''}`}>
                     <td className="whitespace-nowrap">
@@ -734,19 +761,21 @@ export const LabManagementDashboard: React.FC<LabManagementDashboardProps> = ({
                     </td>
                     <td className="min-w-44">
                       <div className="flex flex-wrap items-center justify-end gap-2">
-                        {order.specimenStatus === 'pending_collection' && (
+                        {may('specimen') && order.specimenStatus === 'pending_collection' && (
                           <Button size="sm" onClick={() => handleOpenCollectModal(order)}>{tr('Collect', 'Prélever')}</Button>
                         )}
-                        {order.specimenStatus === 'collected' && (
+                        {may('specimen') && order.specimenStatus === 'collected' && (
                           <Button size="sm" onClick={() => handleReceiveInLab(order)}>{tr('Receive', 'Réceptionner')}</Button>
                         )}
-                        {(order.specimenStatus === 'received' || order.specimenStatus === 'processing') && (
+                        {may('results') && (order.specimenStatus === 'received' || order.specimenStatus === 'processing') && (
                           <Button size="sm" className="whitespace-nowrap" onClick={() => handleOpenResultsModal(order)}>{tr('Enter results', 'Saisir les résultats')}</Button>
                         )}
                         {order.status === 'completed' && (
                           <>
                             <Button size="sm" tone="plain" onClick={() => setViewingReportOrder(order)}>{tr('Report', 'Compte rendu')}</Button>
-                            <Button size="sm" tone="plain" className="whitespace-nowrap" onClick={() => handleOpenResultsModal(order)}>{tr('Edit results', 'Modifier')}</Button>
+                            {may('results') && (
+                              <Button size="sm" tone="plain" className="whitespace-nowrap" onClick={() => handleOpenResultsModal(order)}>{tr('Edit results', 'Modifier')}</Button>
+                            )}
                           </>
                         )}
                         {canReject && (
@@ -759,7 +788,7 @@ export const LabManagementDashboard: React.FC<LabManagementDashboardProps> = ({
                             {tr('Reject', 'Refuser')}
                           </Button>
                         )}
-                        {apiMode && (order.status === 'pending' || order.status === 'in_progress') && (
+                        {apiMode && may('cancel') && (order.status === 'pending' || order.status === 'in_progress') && (
                           <Button
                             size="sm"
                             tone="ghost"
@@ -774,7 +803,15 @@ export const LabManagementDashboard: React.FC<LabManagementDashboardProps> = ({
                           </Button>
                         )}
                       </div>
-                      {apiMode && (order.status === 'in_progress' || order.status === 'completed') && (
+                      {apiMode && order.status === 'completed' && (
+                        <LabResultAcknowledgement
+                          orderId={order.id}
+                          critical={hasCritical}
+                          mayAcknowledge={may('acknowledge')}
+                          language={language}
+                        />
+                      )}
+                      {apiMode && may('release') && (order.status === 'in_progress' || order.status === 'completed') && (
                         <LabReleaseActions
                           orderId={order.id}
                           language={language}
@@ -783,7 +820,7 @@ export const LabManagementDashboard: React.FC<LabManagementDashboardProps> = ({
                             const uiOrder = toUiLabOrder(releasedOrder);
                             const releasedAt = new Date().toISOString();
                             const event = buildCriticalLabEventFromOrder(uiOrder, {
-                              finalizedBy: currentUser?.fullName || uiOrder.verifiedBy || 'Laboratory Verifier',
+                              finalizedBy: currentUser?.fullName || uiOrder.verifiedBy || undefined,
                               finalizedAt: releasedAt,
                             });
                             if (event) {
@@ -831,18 +868,21 @@ export const LabManagementDashboard: React.FC<LabManagementDashboardProps> = ({
       {/* New lab order */}
       {isOrderModalOpen && (
         <Dialog title={tr('New lab order', 'Nouvelle demande de laboratoire')} closeLabel={closeLabel} onClose={() => setIsOrderModalOpen(false)}>
+          {apiMode && (
+            <ClinicalPatientPicker idPrefix="lab-order-patient" label={tr('Patient', 'Patient')} value={orderPatient} onChange={setOrderPatient} t={pickerT(fr)} />
+          )}
           <form onSubmit={handleCreateOrder} className="space-y-4">
-            <FormField label={apiMode ? tr('Patient ID', 'Identifiant du patient') : tr('Patient', 'Patient')} required>
-              {(p) => apiMode ? (
-                <input {...p} aria-label="Patient ID" value={orderPatientId} onChange={(e) => setOrderPatientId(e.target.value)} required className={fieldCls} />
-              ) : (
-                <select {...p} value={orderPatientId} onChange={(e) => setOrderPatientId(e.target.value)} required className={fieldCls}>
-                  {patients.map((pt) => (
-                    <option key={pt.id} value={pt.id}>{pt.fullName} ({pt.clinicNumber}) · {pt.age} {tr('y', 'ans')} · {pt.gender}</option>
-                  ))}
-                </select>
-              )}
-            </FormField>
+            {!apiMode && (
+              <FormField label={tr('Patient', 'Patient')} required>
+                {(p) => (
+                  <select {...p} value={orderPatientId} onChange={(e) => setOrderPatientId(e.target.value)} required className={fieldCls}>
+                    {patients.map((pt) => (
+                      <option key={pt.id} value={pt.id}>{pt.fullName} ({pt.clinicNumber}) · {pt.age} {tr('y', 'ans')} · {pt.gender}</option>
+                    ))}
+                  </select>
+                )}
+              </FormField>
+            )}
 
             <FormField label={tr('Test', 'Analyse')}>
               {(p) => (
@@ -976,7 +1016,7 @@ export const LabManagementDashboard: React.FC<LabManagementDashboardProps> = ({
                 {(p) => <input {...p} type="text" value={technicianName} onChange={(e) => setTechnicianName(e.target.value)} className={fieldCls} />}
               </FormField>
               <FormField label={tr('Validated by', 'Validé par')}>
-                {(p) => <input {...p} type="text" disabled value={currentUser?.fullName || 'Dr. Kwame Mensah, MD'} className={`${fieldCls} bg-slate-50 text-slate-500`} />}
+                {(p) => <input {...p} type="text" disabled value={currentUser?.fullName ?? ''} placeholder={tr('Signed-in user', 'Utilisateur connecté')} className={`${fieldCls} bg-slate-50 text-slate-500`} />}
               </FormField>
             </div>
 
@@ -996,7 +1036,7 @@ export const LabManagementDashboard: React.FC<LabManagementDashboardProps> = ({
               <div className="text-xs text-slate-600">République du Cameroun · Republic of Cameroon</div>
               <div className="text-xs text-slate-600">Ministère de la Santé Publique</div>
               <div className="mt-1 text-base font-semibold">Laboratoire central de biologie clinique</div>
-              <div className="text-xs text-slate-600">District de Santé de Bonassama · Hôpital de District & Unité Mobile</div>
+              {currentUser?.facilityName && <div className="text-xs text-slate-600">{currentUser.facilityName}</div>}
             </div>
 
             <dl className="grid grid-cols-1 gap-x-6 gap-y-1 sm:grid-cols-2">
@@ -1046,9 +1086,14 @@ export const LabManagementDashboard: React.FC<LabManagementDashboardProps> = ({
                 <span>{tr('Verification code', 'Code de vérification')}<br />{viewingReportOrder.accessionNumber}</span>
               </div>
               <div className="text-right">
-                <div>{tr('Validated electronically by', 'Validé électroniquement par')}</div>
-                <div className="text-sm font-semibold text-slate-900">{viewingReportOrder.verifiedBy || 'Dr. Kwame Mensah, MD'}</div>
-                <div>Ordre National des Médecins: CM-ONMC-4821</div>
+                {viewingReportOrder.verifiedBy ? (
+                  <>
+                    <div>{tr('Validated electronically by', 'Validé électroniquement par')}</div>
+                    <div className="text-sm font-semibold text-slate-900" data-testid="lab-report-verifier">{viewingReportOrder.verifiedBy}</div>
+                  </>
+                ) : (
+                  <div className="text-sm font-semibold text-amber-800" data-testid="lab-report-verifier">{tr('Not yet validated', 'Pas encore validé')}</div>
+                )}
               </div>
             </div>
 
@@ -1063,5 +1108,123 @@ export const LabManagementDashboard: React.FC<LabManagementDashboardProps> = ({
         </Dialog>
       )}
     </Page>
+  );
+};
+
+/** Text for the shared patient picker (EN keys, FR translations). */
+const PICKER_FR: Record<string, string> = {
+  'Search by name or clinic number': 'Rechercher par nom ou numéro de dossier',
+  'Search patients': 'Rechercher',
+  'Patient ID': 'Identifiant du patient',
+  'Use this patient': 'Utiliser ce patient',
+  'Patient search is not enabled for your clinic: type the patient ID.': 'La recherche de patients n’est pas activée pour votre établissement : saisissez l’identifiant du patient.',
+  'No patient found.': 'Aucun patient trouvé.',
+  'Search results': 'Résultats',
+  'Clear patient': 'Retirer le patient',
+  Facility: 'Établissement',
+};
+export const pickerT = (fr: boolean) => (s: string) => (fr ? PICKER_FR[s] ?? s : s);
+
+/**
+ * Closed-loop acknowledgement of ONE completed lab result by a clinician (api.mobile_practitioner ON; else nothing is rendered).
+ * Reads the loop (GET .../lab-results/{id}/loop) for who acknowledged and whether this clinician may, and acknowledges with
+ * If-Match = the order version from that loop and an Idempotency-Key reused on retry. The server decides who may acknowledge.
+ */
+const ACK_FR: Record<string, string> = {
+  Acknowledge: 'Accuser réception',
+  'Acknowledge critical result': 'Accuser réception du résultat critique',
+  'Acknowledged by': 'Reçu par',
+  'Not yet acknowledged': 'Pas encore accusé',
+  'Awaiting acknowledgement by': 'En attente de l’accusé de',
+  'Working…': 'En cours…',
+  'Result acknowledged.': 'Réception du résultat accusée.',
+  'Already acknowledged at this version: nothing changed.': 'Déjà accusé pour cette version : rien n’a changé.',
+  'The result changed since it was loaded. It has been reloaded: review it and acknowledge again.':
+    'Le résultat a changé depuis son chargement. Il a été rechargé : relisez-le et accusez de nouveau réception.',
+  'Refused (403): only the ordering clinician or an active cover can acknowledge this result. Nothing was changed.':
+    'Refusé (403) : seul le prescripteur ou un remplaçant actif peut accuser réception de ce résultat. Rien n’a été modifié.',
+  'Could not load the acknowledgement status.': 'Impossible de charger l’état de l’accusé de réception.',
+  ordering: 'prescripteur',
+  covering: 'remplaçant',
+  delegate: 'délégué',
+};
+export const LAB_ACK_FR_KEYS = Object.keys(ACK_FR);
+
+export const LabResultAcknowledgement: React.FC<{
+  orderId: string;
+  critical: boolean;
+  /** The signed-in user holds a role the server lets acknowledge (clinician). */
+  mayAcknowledge: boolean;
+  language?: string;
+  onAcknowledged?: () => void;
+}> = ({ orderId, critical, mayAcknowledge, language = 'en', onAcknowledged }) => {
+  const t = (s: string) => (language === 'fr' ? ACK_FR[s] ?? s : s);
+  const locale = language === 'fr' ? 'fr-FR' : 'en-GB';
+  const api = useModuleApi('mobile_practitioner', createResultAcknowledgementApi);
+  const [loop, setLoop] = useState<ResultLoop | null>(null);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const [tick, setTick] = useState(0);
+  const key = useRef<{ version: number; key: string } | null>(null);
+
+  useEffect(() => {
+    if (!api) return;
+    let live = true;
+    api.loop(orderId).then(
+      (l) => { if (live) { setLoop(l); setLoadError(null); } },
+      (e) => {
+        if (!live) return;
+        const p = toProblemInfo(e);
+        // 404: the feature is not on for this facility; 403: the role cannot read the loop. Neither is an error to show on every row.
+        setLoop(null);
+        setLoadError(p.status === 404 || p.kind === 'forbidden' ? null : p.message);
+      },
+    );
+    return () => { live = false; };
+  }, [api, orderId, tick]);
+
+  if (!api) return null;
+  if (loadError) return <p className="mt-1 text-xs text-amber-800" role="alert">{t('Could not load the acknowledgement status.')} {loadError}</p>;
+  if (!loop) return null;
+
+  const acknowledge = async () => {
+    setBusy(true); setMsg(null);
+    if (!key.current || key.current.version !== loop.orderVersion) key.current = { version: loop.orderVersion, key: newIdempotencyKey() };
+    try {
+      await api.acknowledge(orderId, loop.orderVersion, {}, key.current.key);
+      key.current = null;
+      setMsg({ ok: true, text: t('Result acknowledged.') });
+      setTick((n) => n + 1);
+      onAcknowledged?.();
+    } catch (e) {
+      const p = toProblemInfo(e);
+      if (p.status === 409) { setMsg({ ok: true, text: t('Already acknowledged at this version: nothing changed.') }); setTick((n) => n + 1); }
+      else if (p.status === 412) { setMsg({ ok: false, text: t('The result changed since it was loaded. It has been reloaded: review it and acknowledge again.') }); setTick((n) => n + 1); }
+      else if (p.kind === 'forbidden') setMsg({ ok: false, text: t('Refused (403): only the ordering clinician or an active cover can acknowledge this result. Nothing was changed.') });
+      else setMsg({ ok: false, text: p.message });
+    } finally { setBusy(false); }
+  };
+
+  const latest = loop.acknowledgements[0];
+  return (
+    <div className="mt-2 space-y-1 text-left text-xs" data-testid="lab-ack">
+      {loop.acknowledged && latest ? (
+        <p className="inline-flex items-center gap-1 text-emerald-800" data-testid="lab-ack-by">
+          <CheckCircle2 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+          {t('Acknowledged by')} {latest.acknowledgedBy}{latest.actingAs ? ` (${t(latest.actingAs)})` : ''} · {new Date(latest.acknowledgedAt).toLocaleString(locale)}
+        </p>
+      ) : (
+        <p className={critical ? 'font-semibold text-red-700' : 'text-slate-600'}>
+          {loop.canAcknowledge && mayAcknowledge ? t('Not yet acknowledged') : `${t('Awaiting acknowledgement by')} ${loop.orderingClinician}`}
+        </p>
+      )}
+      {!loop.acknowledged && loop.canAcknowledge && mayAcknowledge && (
+        <Button size="sm" tone={critical ? 'danger' : 'primary'} disabled={busy} onClick={acknowledge} className="whitespace-nowrap">
+          {busy ? t('Working…') : critical ? t('Acknowledge critical result') : t('Acknowledge')}
+        </Button>
+      )}
+      {msg && <p role={msg.ok ? 'status' : 'alert'} className={msg.ok ? 'text-emerald-800' : 'text-red-800'}>{msg.text}</p>}
+    </div>
   );
 };

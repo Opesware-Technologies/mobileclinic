@@ -54,6 +54,18 @@ import {
   type IssuedDocument,
   type Letterhead,
 } from './documents';
+import { useAuth } from '../context/AuthContext.tsx';
+import { usePatientPickerSource } from '../api/patientDataSource';
+import { useOutpatientApi, toUiEncounter } from '../api/outpatientDataSource';
+import { useModuleApi } from '../api/moduleSource';
+import { createDiagnosticsApi } from '../api/diagnosticsApi';
+import { createInpatientApi, type Admission as ServerAdmission } from '../api/inpatientApi';
+import { useStaffDirectory } from '../api/schedulingApi';
+import { toProblemInfo } from '../api/apiCommon';
+import type { ClinicalEncounter } from '../types/index.ts';
+
+/** A lab line for the printed report: server or device lab orders, normalised. */
+interface LabLine { testName: string; resultValue?: string; interpretation?: string | null; status?: string }
 
 interface DocumentTemplatesProps {
   language: Language;
@@ -66,7 +78,17 @@ export const DocumentTemplates: React.FC<DocumentTemplatesProps> = ({
   onDataMutated,
   preselectedPatientId,
 }) => {
-  const patients = offlineDb.getPatients();
+  // Server mode (api.patient_access ON): the server registry only, never the device copy.
+  const patientSource = usePatientPickerSource();
+  const patientsServerMode = patientSource.mode === 'api';
+  const patients = patientsServerMode ? patientSource.patients ?? [] : offlineDb.getPatients();
+  const outpatientApi = useOutpatientApi();
+  const diagnosticsApi = useModuleApi('diagnostics', createDiagnosticsApi);
+  const inpatientApi = useModuleApi('inpatient_acute', createInpatientApi);
+  // Signer = the signed-in user. The licence number comes from the user's own staff profile (HR) or account; never a sample value.
+  let auth: ReturnType<typeof useAuth> | null = null;
+  try { auth = useAuth(); } catch { auth = null; }
+  const staffDir = useStaffDirectory();
   const [documents, setDocuments] = useState<GeneratedDocument[]>(() =>
     offlineDb.getGeneratedDocuments()
   );
@@ -104,87 +126,97 @@ export const DocumentTemplates: React.FC<DocumentTemplatesProps> = ({
   const [issuedDate, setIssuedDate] = useState<string>(
     () => new Date().toISOString().split('T')[0]
   );
-  const [clinicianName, setClinicianName] = useState<string>('Dr. Kwame Mensah, MD');
-  const [minSanteId, setMinSanteId] = useState<string>('CM-ONMC-4821');
+  const clinicianName = auth?.currentUser?.fullName ?? '';
+  const [minSanteId, setMinSanteId] = useState<string>(() => auth?.currentUser?.minSanteId ?? '');
+  React.useEffect(() => {
+    const fromProfile = staffDir.me?.licenseNumber?.trim();
+    if (fromProfile) setMinSanteId((cur) => cur || fromProfile);
+  }, [staffDir.me]);
   const [facilityName, setFacilityName] = useState<string>('');
 
   // Template 1: Medical Certificate Fields
-  const [certPurpose, setCertPurpose] = useState(
-    'Aptitude physique pour recrutement dans la fonction publique / Concours'
-  );
-  const [certClinicalConclusion, setCertClinicalConclusion] = useState(
-    'Le sujet ci-dessus désigné est indemne de toute affection cliniquement décelable pouvant constituer une contre-indication à l’exercice de son activité.'
-  );
+  const [certPurpose, setCertPurpose] = useState('');
+  const [certClinicalConclusion, setCertClinicalConclusion] = useState('');
   const [certFitnessStatus, setCertFitnessStatus] = useState<'fit' | 'unfit' | 'temporary_leave'>('fit');
-  const [certSickLeaveDays, setCertSickLeaveDays] = useState<number>(7);
-  const [certBp, setCertBp] = useState('122/80 mmHg');
-  const [certHr, setCertHr] = useState(74);
-  const [certWeight, setCertWeight] = useState(65);
-  const [certVision, setCertVision] = useState('10/10 OD, 10/10 OG');
+  const [certSickLeaveDays, setCertSickLeaveDays] = useState<number>(0);
+  const [certBp, setCertBp] = useState('');
+  const [certHr, setCertHr] = useState<number | ''>('');
+  const [certWeight, setCertWeight] = useState<number | ''>('');
+  const [certVision, setCertVision] = useState('');
 
   // Template 2: Lab Referral Fields
-  const [targetLab, setTargetLab] = useState('Laboratoire Central de Référence - Hôpital Laquintinie de Douala');
+  const [targetLab, setTargetLab] = useState('');
   const [labUrgency, setLabUrgency] = useState<'routine' | 'urgent' | 'stat'>('urgent');
-  const [labDiagnosis, setLabDiagnosis] = useState('Syndrome fébrile prolongé + Céphalées intenses');
-  const [labPanels, setLabPanels] = useState<string[]>([
-    'Goutte Épaisse & Frottis Sanguin (Paludisme - Densité parasitaire)',
-    'Numération Formule Sanguine (NFS / Hémogramme complet)',
-    'Test de Diagnostic Rapide (TDR Paludisme Pf/Pan)',
-    'Sérologie Widal & Felix (Fièvre Typhoïde)',
-  ]);
-  const [labNotes, setLabNotes] = useState('Prélèvement sanguin veineux à jeun. Patient sous moustiquaire.');
+  const [labDiagnosis, setLabDiagnosis] = useState('');
+  const [labPanels, setLabPanels] = useState<string[]>([]);
+  const [labNotes, setLabNotes] = useState('');
 
   // Template 3: Immunization Record Fields
-  const [motherName, setMotherName] = useState('Halimatou Bello');
-  const [fatherName, setFatherName] = useState('Oumarou Djibrilla');
-  const [birthWeightKg, setBirthWeightKg] = useState<number>(3.2);
-  const [currentWeightKg, setCurrentWeightKg] = useState<number>(11.5);
-  const [nextAppointment, setNextAppointment] = useState('2027-02-15 (Supplémentation Vitamine A)');
+  const [motherName, setMotherName] = useState('');
+  const [fatherName, setFatherName] = useState('');
+  const [birthWeightKg, setBirthWeightKg] = useState<number | ''>('');
+  const [currentWeightKg, setCurrentWeightKg] = useState<number | ''>('');
+  const [nextAppointment, setNextAppointment] = useState('');
 
   // Template 4: Counter-Referral Fields
   const [referringFacility, setReferringFacility] = useState('');
-  const [receivingFacility, setReceivingFacility] = useState('Hôpital Régional de Douala / Buea');
-  const [referralReason, setReferralReason] = useState('HTA Grade 2 non contrôlée + Céphalées occipitales avec anomalies de la vision');
-  const [treatmentInitiated, setTreatmentInitiated] = useState('Amlodipine 10mg PO OD + Repos strict');
-  const [requestedCare, setRequestedCare] = useState('Bilan cardiovasculaire complet, Échocardiographie Doppler, Fond d’œil');
+  const [receivingFacility, setReceivingFacility] = useState('');
+  const [referralReason, setReferralReason] = useState('');
+  const [treatmentInitiated, setTreatmentInitiated] = useState('');
+  const [requestedCare, setRequestedCare] = useState('');
 
   // Template 5: Epidemic Notification Fields
-  const [suspectedDisease, setSuspectedDisease] = useState('Fièvre Jaune / Syndrome Ictérique Fébrile Aigu');
-  const [epiWeek, setEpiWeek] = useState('Semaine Épi 45 (Année 2026)');
-  const [onsetDate, setOnsetDate] = useState('2026-11-06');
+  const [suspectedDisease, setSuspectedDisease] = useState('');
+  const [epiWeek, setEpiWeek] = useState('');
+  const [onsetDate, setOnsetDate] = useState('');
   const [gpsCoordinates, setGpsCoordinates] = useState('');
-  const [containmentMeasures, setContainmentMeasures] = useState('Isolement sous MILD, sensibilisation communautaire, 14 contacts identifiés.');
+  const [containmentMeasures, setContainmentMeasures] = useState('');
 
   // Additional Universal Clinical / Civil Dossier Fields (for the remaining 13 MINSANTE templates)
-  const [customDossierNote, setCustomDossierNote] = useState(
-    'Constatations cliniques et biologiques vérifiées conformément aux directives nationales MINSANTE Cameroun.'
-  );
-  const [secondaryReference, setSecondaryReference] = useState(
-    'Protocole National de Prise en Charge Intégrée (MINSANTE 2026)'
-  );
+  const [customDossierNote, setCustomDossierNote] = useState('');
+  const [secondaryReference, setSecondaryReference] = useState('');
 
   const selectedPatient = useMemo(() => {
     return patients.find((p) => p.id === selectedPatientId) || patients[0];
   }, [patients, selectedPatientId]);
+  const spid = selectedPatient?.id;
+
+  // Encounters, labs and admissions: from the server for each module that is ON; the device copy only in device mode.
+  const [serverEncounters, setServerEncounters] = useState<ClinicalEncounter[]>([]);
+  const [serverLabs, setServerLabs] = useState<LabLine[]>([]);
+  const [serverAdmissions, setServerAdmissions] = useState<ServerAdmission[]>([]);
+  const [serverReadError, setServerReadError] = useState<string | null>(null);
+  React.useEffect(() => {
+    setServerEncounters([]); setServerLabs([]); setServerAdmissions([]); setServerReadError(null);
+    if (!spid) return;
+    let live = true;
+    const fail = (e: unknown) => { if (live) setServerReadError(toProblemInfo(e).message); };
+    if (outpatientApi) outpatientApi.listPatientEncounters({ patientId: spid, limit: 50 }).then((r) => { if (live) setServerEncounters(r.items.map(toUiEncounter)); }, fail);
+    if (diagnosticsApi) diagnosticsApi.listLabOrders({ patientId: spid, limit: 50 }).then((r) => {
+      if (live) setServerLabs(r.items.map((l) => ({ testName: l.testName, interpretation: l.interpretation, status: l.status })));
+    }, fail);
+    if (inpatientApi) inpatientApi.listAdmissions({ patientId: spid, limit: 50 }).then((r) => { if (live) setServerAdmissions(r.items); }, fail);
+    return () => { live = false; };
+  }, [spid, outpatientApi, diagnosticsApi, inpatientApi]);
 
   const patientEncounters = useMemo(
-    () => offlineDb.getEncounters().filter((e) => e.patientId === selectedPatient?.id),
-    [selectedPatient]
+    () => (outpatientApi ? serverEncounters : patientsServerMode ? [] : offlineDb.getEncounters().filter((e) => e.patientId === spid)),
+    [spid, outpatientApi, serverEncounters, patientsServerMode]
   );
-  const patientLabs = useMemo(
-    () => offlineDb.getLabOrders().filter((l) => l.patientId === selectedPatient?.id),
-    [selectedPatient]
+  const patientLabs = useMemo<LabLine[]>(
+    () => (diagnosticsApi ? serverLabs : patientsServerMode ? [] : offlineDb.getLabOrders().filter((l) => l.patientId === spid)),
+    [spid, diagnosticsApi, serverLabs, patientsServerMode]
   );
   const patientImaging = useMemo(
-    () => offlineDb.getRadiologyStudies().filter((i) => i.patientId === selectedPatient?.id),
-    [selectedPatient]
+    () => (patientsServerMode ? [] : offlineDb.getRadiologyStudies().filter((i) => i.patientId === spid)),
+    [spid, patientsServerMode]
   );
-  const patientAdmissions = useMemo(
-    () => offlineDb.getAdmissions().filter((a) => a.patientId === selectedPatient?.id),
-    [selectedPatient]
+  const patientAdmissions = useMemo<Array<{ id: string; wardId: string; bedId: string; provisionalDiagnosis: string; admittedAt?: string; status?: string }>>(
+    () => (inpatientApi ? serverAdmissions : patientsServerMode ? [] : offlineDb.getAdmissions().filter((a) => a.patientId === spid)),
+    [spid, inpatientApi, serverAdmissions, patientsServerMode]
   );
-  const pharmacyStock = useMemo(() => offlineDb.getInventory().slice(0, 5), []);
-  const facilityShifts = useMemo(() => offlineDb.getStaffShifts().slice(0, 6), []);
+  const pharmacyStock = useMemo(() => (patientsServerMode ? [] : offlineDb.getInventory().slice(0, 5)), [patientsServerMode]);
+  const facilityShifts = useMemo(() => (patientsServerMode ? [] : offlineDb.getStaffShifts().slice(0, 6)), [patientsServerMode]);
 
   // Synchronize patient vitals when patient selection changes
   const handleSelectPatient = (patientId: string) => {
@@ -192,7 +224,7 @@ export const DocumentTemplates: React.FC<DocumentTemplatesProps> = ({
     const p = patients.find((item) => item.id === patientId);
     if (!p) return;
 
-    const histVitals = offlineDb.getPatientHistoricalVitals(patientId);
+    const histVitals = patientsServerMode ? [] : offlineDb.getPatientHistoricalVitals(patientId);
     if (histVitals && histVitals.length > 0) {
       const v = histVitals[histVitals.length - 1];
       if (v.systolicBp && v.diastolicBp) {
@@ -228,6 +260,16 @@ export const DocumentTemplates: React.FC<DocumentTemplatesProps> = ({
 
   const handleSaveDocument = async (): Promise<boolean> => {
     if (!selectedPatient) return false;
+    if (!clinicianName) {
+      setNotification('No signed-in clinician: the document cannot be signed.');
+      setTimeout(() => setNotification(null), 4000);
+      return false;
+    }
+    if (serverOn && !minSanteId.trim()) {
+      setNotification('Enter your professional registration (licence) number before issuing a verifiable document.');
+      setTimeout(() => setNotification(null), 4000);
+      return false;
+    }
 
     let title = '';
     let contentData: Record<string, any> = {};
@@ -338,7 +380,7 @@ export const DocumentTemplates: React.FC<DocumentTemplatesProps> = ({
     try {
       const doc = await documentsApi.issue({
         templateType: selectedTemplateType, title, patientId: selectedPatient.id, nationalHealthId: selectedPatient.nationalHealthId ?? null,
-        facilityName: facilityName || letterhead?.facilityName || letterhead?.organisationName || 'Facility', clinicianName, minSanteId: minSanteId || null, issuedDate, contentData,
+        facilityName: facilityName || letterhead?.facilityName || letterhead?.organisationName || auth?.currentUser?.facilityName || '', clinicianName, minSanteId: minSanteId.trim(), issuedDate, contentData,
       });
       const local: GeneratedDocument = { ...newDoc, id: doc.id, verificationCode: doc.verificationCode, patientName: doc.patientName ?? newDoc.patientName };
       offlineDb.saveGeneratedDocument(local);
@@ -466,9 +508,14 @@ export const DocumentTemplates: React.FC<DocumentTemplatesProps> = ({
           <div className="no-print lg:col-span-5 space-y-5">
             {selectedTemplateType === 'discharge_summary' && serverOn ? (
               <div className="bg-white rounded-2xl border border-slate-200 p-4 space-y-2">
-                <label className="block text-sm font-semibold text-slate-800" htmlFor="dt-admission">Admission ID (loads the signed discharge summary)</label>
+                <label className="block text-sm font-semibold text-slate-800" htmlFor="dt-admission">{language === 'fr' ? 'Hospitalisation (charge le compte rendu de sortie signé)' : 'Admission (loads the signed discharge summary)'}</label>
                 <div className="flex gap-2">
-                  <input id="dt-admission" value={admissionId} onChange={(e) => setAdmissionId(e.target.value)} className="flex-1 min-w-0 rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+                  <select id="dt-admission" value={admissionId} onChange={(e) => setAdmissionId(e.target.value)} className="flex-1 min-w-0 rounded-lg border border-slate-300 px-3 py-2 text-sm bg-white">
+                    <option value="">{patientAdmissions.length === 0 ? (language === 'fr' ? 'Aucune hospitalisation pour ce patient' : 'No admission for this patient') : (language === 'fr' ? 'Choisir une hospitalisation' : 'Choose an admission')}</option>
+                    {patientAdmissions.map((a) => (
+                      <option key={a.id} value={a.id}>{(a.admittedAt ?? '').slice(0, 10)} · {a.wardId}/{a.bedId} · {a.provisionalDiagnosis}{a.status ? ` (${a.status})` : ''}</option>
+                    ))}
+                  </select>
                   <button type="button" disabled={busy || !admissionId.trim()} aria-busy={busy} onClick={() => void handleLoadDischargeSummary()} className="px-3 py-2 rounded-lg border border-slate-300 text-sm font-semibold disabled:opacity-60">
                     {busy ? 'Loading…' : 'Load'}
                   </button>
@@ -640,8 +687,18 @@ export const DocumentTemplates: React.FC<DocumentTemplatesProps> = ({
             <div className="bg-white rounded-2xl border border-slate-200 p-5 space-y-4 shadow-xs">
               <h2 className="text-xs font-bold uppercase tracking-wider text-slate-500 flex items-center gap-1.5">
                 <User className="w-4 h-4 text-teal-600" />
-                <span>2. Patient Auto-Fill from Local SQLite Store</span>
+                <span>{language === 'fr' ? '2. Patient' : '2. Patient'}{patientsServerMode ? (language === 'fr' ? ' (serveur)' : ' (server)') : (language === 'fr' ? ' (cet appareil)' : ' (this device)')}</span>
               </h2>
+              {patientSource.loadError && (
+                <div role="alert" className="p-2 rounded-lg border border-red-200 bg-red-50 text-xs text-red-900">
+                  {language === 'fr' ? 'Impossible de charger les patients depuis le serveur' : 'Could not load patients from the server'}: {patientSource.loadError}
+                </div>
+              )}
+              {serverReadError && (
+                <div role="alert" className="p-2 rounded-lg border border-amber-200 bg-amber-50 text-xs text-amber-900">
+                  {language === 'fr' ? 'Une partie du dossier n’a pas pu être chargée depuis le serveur' : 'Part of the record could not be loaded from the server'}: {serverReadError}
+                </div>
+              )}
 
               <div className="space-y-2">
                 <label className="block text-xs font-semibold text-slate-700">
@@ -664,7 +721,7 @@ export const DocumentTemplates: React.FC<DocumentTemplatesProps> = ({
                     <div className="flex justify-between">
                       <span className="text-slate-500">National Health ID (INS):</span>
                       <span className="font-mono font-bold text-teal-700">
-                        {selectedPatient.nationalHealthId || 'CM-INS-PENDING'}
+                        {selectedPatient.nationalHealthId || '—'}
                       </span>
                     </div>
                     <div className="flex justify-between">
@@ -706,15 +763,20 @@ export const DocumentTemplates: React.FC<DocumentTemplatesProps> = ({
                     />
                   </div>
                   <div>
-                    <label className="block text-xs font-semibold text-slate-600 mb-1">
-                      Doctor MINSANTE ID
+                    <label htmlFor="dt-licence" className="block text-xs font-semibold text-slate-600 mb-1">
+                      {language === 'fr' ? 'N° d’inscription professionnelle (licence)' : 'Professional registration (licence) no.'}{serverOn ? ' *' : ''}
                     </label>
                     <input
+                      id="dt-licence"
                       type="text"
                       value={minSanteId}
+                      required={serverOn}
                       onChange={(e) => setMinSanteId(e.target.value)}
                       className="w-full text-xs px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-slate-900 font-mono"
                     />
+                    <p className="text-xs text-slate-500 mt-1">
+                      {language === 'fr' ? 'Signataire' : 'Signer'}: {clinicianName || (language === 'fr' ? 'aucun utilisateur connecté' : 'no signed-in user')}
+                    </p>
                   </div>
                 </div>
 
@@ -752,7 +814,7 @@ export const DocumentTemplates: React.FC<DocumentTemplatesProps> = ({
                         <input
                           type="number"
                           value={certHr}
-                          onChange={(e) => setCertHr(Number(e.target.value))}
+                          onChange={(e) => setCertHr(e.target.value === '' ? '' : Number(e.target.value))}
                           className="w-full text-xs px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-slate-900 font-mono"
                         />
                       </div>
@@ -763,7 +825,7 @@ export const DocumentTemplates: React.FC<DocumentTemplatesProps> = ({
                         <input
                           type="number"
                           value={certWeight}
-                          onChange={(e) => setCertWeight(Number(e.target.value))}
+                          onChange={(e) => setCertWeight(e.target.value === '' ? '' : Number(e.target.value))}
                           className="w-full text-xs px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-slate-900 font-mono"
                         />
                       </div>
@@ -1267,11 +1329,7 @@ export const DocumentTemplates: React.FC<DocumentTemplatesProps> = ({
                             ? patientEncounters[0].prescriptions.map(
                                 (p) => `${p.medicationName} ${p.dosage} — ${p.frequency} pendant ${p.durationDays} jours`
                               )
-                            : [
-                                'Artéméther 20mg + Luméfantrine 120mg (Coartem) — 4 cp x 2/j pendant 3 jours',
-                                'Paracétamol 1000 mg cp — 1 cp toutes les 8 heures si fièvre > 38.5°C',
-                                'Sels de Réhydratation Orale (SRO) — 1 sachet dans 1L d’eau potable après chaque selle',
-                              ]
+                            : ['Aucune prescription enregistrée / No prescription recorded']
                           ).map((rx, i) => (
                             <div key={i} className="flex items-start gap-2 border-b border-slate-100 pb-1">
                               <span className="font-mono font-bold">R/{i + 1}</span>
@@ -1290,18 +1348,7 @@ export const DocumentTemplates: React.FC<DocumentTemplatesProps> = ({
                         <div className="p-3 space-y-1.5 text-xs">
                           {(patientLabs.length > 0
                             ? patientLabs
-                            : [
-                                {
-                                  testName: 'Goutte Épaisse & TDR Paludisme Pf',
-                                  status: 'completed',
-                                  resultValue: 'Négatif (Absence de trophozoïtes)',
-                                },
-                                {
-                                  testName: 'Hémoglobine & Hématocrite (NFS)',
-                                  status: 'completed',
-                                  resultValue: 'Hb: 13.4 g/dL · GB: 6,800/mm³ · Plaquettes: 245,000/mm³',
-                                },
-                              ]
+                            : [{ testName: 'Aucun résultat enregistré / No result recorded' } as LabLine]
                           ).map((lab: any, idx: number) => (
                             <div key={idx} className="flex justify-between border-b border-slate-100 pb-1">
                               <span className="font-semibold">{lab.testName}</span>
@@ -1321,13 +1368,12 @@ export const DocumentTemplates: React.FC<DocumentTemplatesProps> = ({
                         </div>
                         <p>
                           <strong>Modalité: </strong>
-                          {patientImaging[0]?.type?.toUpperCase() || 'RADIOGRAPHIE THORACIQUE DE FACE (DR)'} —{' '}
-                          {patientImaging[0]?.bodyPart || 'Thorax / Parenchyme Pulmonaire'}
+                          {patientImaging[0]?.type?.toUpperCase() || '—'} —{' '}
+                          {patientImaging[0]?.bodyPart || '—'}
                         </p>
                         <p>
                           <strong>Conclusion Radiologique: </strong>
-                          {patientImaging[0]?.findings ||
-                            'Silhouette cardiomédiastinale d’aspect normal. Transparence parenchymateuse bilatérale conservée sans foyer de condensation alvéolaire ni épanchement pleural.'}
+                          {patientImaging[0]?.findings || '—'}
                         </p>
                       </div>
                     )}
@@ -1341,14 +1387,14 @@ export const DocumentTemplates: React.FC<DocumentTemplatesProps> = ({
                         </div>
                         <p>
                           <strong>Pavillon / Lit: </strong>
-                          Pavillon {patientAdmissions[0]?.wardId || 'Médecine Interne'} · Lit{' '}
-                          {patientAdmissions[0]?.bedId || 'MI-02'}
+                          Pavillon {patientAdmissions[0]?.wardId || '—'} · Lit{' '}
+                          {patientAdmissions[0]?.bedId || '—'}
                         </p>
                         <p>
                           <strong>Diagnostic Principal: </strong>
                           {patientAdmissions[0]?.provisionalDiagnosis ||
                             patientEncounters[0]?.primaryDiagnosis ||
-                            'Syndrome infectieux aigu sous surveillance hospitalière'}
+                            '—'}
                         </p>
                       </div>
                     )}
