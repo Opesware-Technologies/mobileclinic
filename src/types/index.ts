@@ -179,7 +179,8 @@ export interface InventoryItem {
   id: string;
   name: string;
   genericName: string;
-  category: 'antibiotic' | 'analgesic' | 'antimalarial' | 'antidiabetic' | 'antihypertensive' | 'respiratory' | 'supplies';
+  category: 'antibiotic' | 'analgesic' | 'antimalarial' | 'antidiabetic' | 'antihypertensive' | 'respiratory' | 'supplies'
+    | 'parapharmacy' | 'vitamins' | 'hygiene' | 'baby_care' | 'medical_device' | 'other';
   form: 'tablet' | 'syrup' | 'injection' | 'cream' | 'solution' | 'kit';
   unit: string;
   stockQuantity: number;
