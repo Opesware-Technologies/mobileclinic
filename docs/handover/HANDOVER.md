@@ -136,3 +136,26 @@ Earlier decisions:
   - Worklists sorted STAT, then urgent, then routine.
   - The draft PR includes a coverage table against #353/#355/#347/#350/#354.
 - If either branch has no PR when you pick this up, restart that work from this description.
+
+## 10. State on 2026-11-27 (supersedes §2–§4 where they differ)
+**Merged into main:** #337, #338, #339, #340, #341, #342 (off on live), #350, #353, #354, #355, #358, #359, #362. Desktop also merged #371 (clinical fixes), #374 (RBAC audit with clinical-only break-glass) and the sign-in fixes (#357, #377, #380, #382).
+
+**Ready to merge (all checks green on main b79131b44):**
+- #347 worklist (V60630-31). Review findings fixed.
+- #361 mobile clinical flow. Mobile only.
+- #393 mobile ward_nurse home. Mobile only; additive role gating.
+
+**Draft, backend check being fixed** (stale generated files after merging main: authorization matrix, expected-roles, openapi, SDK):
+- #348 handoff, #351 care plans, #352 workspaces, #356 audit trail, #370 Health Chat attachments.
+- #352 also gains workspace catalogue entries for achievements, nfcTap and nfcWrite.
+- #356's audit vocabulary must be the union with main's (V60672 and #374).
+
+**#365 RBAC tightening** (base #352): being reconciled with #374. Main's clinical break-glass wins; the branch keeps pharmacy_assistant grants, ward_nurse, cashier out of Health Chats and clinician out of invoices. The reconciliation merge in the old worktree was never pushed; if the branch on GitHub does not contain a merge of main after #374, redo it.
+
+**Phone app:** build 5 (v1.0.2) is current. OTAs published to it: 1.0.3 (chat composer), 1.0.4 (hide switched-off modules), 1.0.5 (expired session and sign-in errors). The "routes broken" report was a failed sign-in (Keycloak scopes, fixed live and in #357), not missing modules. Next OTA: after desktop deploys the PRs above.
+
+**Flyway blocks now also used:** 60670-73 (main, #363/#364), 60710-14 RBAC, 60730 attachments. 60740-49 is reserved for clinical flow and unused.
+
+**Known issue on main (desktop's):** mobile `shell.test.ts` fails since #363 (react-native-nfc-manager licence entry).
+
+**Open owner questions:** (a) close the remaining admin clinical access (specialty records, form records, clinician inbox, sync pull)? (b) may ward nurses write inpatient nursing notes? (c) confirm untriaged patients sort above triaged-routine in the triage queue. Apple Team ID still pending.
