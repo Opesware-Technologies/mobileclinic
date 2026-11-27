@@ -6,7 +6,7 @@ Creating operations take the header `Idempotency-Key` (maximum 128 characters). 
 - Where the header is required and missing, the server answers `400`.
 - Webhook subscription creation follows the same rule; a replayed creation does not show the signing secret again (it is shown once).
 
-## Operations that require the header (360)
+## Operations that require the header (376)
 
 - `POST /api/v1/adr-reporting/adr-reports`
 - `POST /api/v1/ambulance-fleet/catalogue`
@@ -17,6 +17,14 @@ Creating operations take the header `Idempotency-Key` (maximum 128 characters). 
 - `POST /api/v1/biomedical-equipment/records`
 - `POST /api/v1/budgeting-treasury-assets/catalogue-entries`
 - `POST /api/v1/budgeting-treasury-assets/records`
+- `POST /api/v1/care-plans/enrolments`
+- `POST /api/v1/care-plans/enrolments/{id}/chat/messages`
+- `POST /api/v1/care-plans/enrolments/{id}/checks`
+- `POST /api/v1/care-plans/portal/patients/{patientId}/enrolments/{enrolmentId}/chat/messages`
+- `POST /api/v1/care-plans/portal/patients/{patientId}/subscriptions`
+- `POST /api/v1/care-plans/portal/patients/{patientId}/subscriptions/{subscriptionId}/payments`
+- `POST /api/v1/care-plans/portal/patients/{patientId}/subscriptions/{subscriptionId}/renewal`
+- `POST /api/v1/care-plans/templates`
 - `POST /api/v1/charity-donor-grants/catalogue-entries`
 - `POST /api/v1/charity-donor-grants/records`
 - `POST /api/v1/chart-tracking/charts`
@@ -94,6 +102,8 @@ Creating operations take the header `Idempotency-Key` (maximum 128 characters). 
 - `POST /api/v1/hospital-operations/check-ins`
 - `POST /api/v1/hospital-operations/emergency-broadcasts`
 - `POST /api/v1/hospital-operations/emergency-broadcasts/{id}/checklist/{itemId}/toggle`
+- `POST /api/v1/hospital-operations/emergency-codes`
+- `POST /api/v1/hospital-operations/emergency-codes/{id}/broadcasts`
 - `POST /api/v1/hospital-operations/resources`
 - `POST /api/v1/hospital-operations/worklist-items/{id}/bed-assignment`
 - `POST /api/v1/housekeeping/catalogue-entries`
@@ -204,11 +214,14 @@ Creating operations take the header `Idempotency-Key` (maximum 128 characters). 
 - `POST /api/v1/outpatient-clinical/scheduling/appointments/series`
 - `POST /api/v1/outpatient-clinical/scheduling/visit-types`
 - `POST /api/v1/outpatient-clinical/scheduling/waitlist`
+- `POST /api/v1/outpatient-clinical/worklist/mine/{id}/complete`
+- `POST /api/v1/outpatient-clinical/worklist/mine/{id}/reassign`
 - `POST /api/v1/partner-ecosystem/catalogue`
 - `POST /api/v1/partner-ecosystem/records`
 - `POST /api/v1/patient-access/consent-records`
 - `POST /api/v1/patient-access/gateway/nodes`
 - `POST /api/v1/patient-access/gateway/nodes/{id}/test-runs`
+- `POST /api/v1/patient-access/health-id-tags`
 - `POST /api/v1/patient-access/insurance-policies`
 - `POST /api/v1/patient-access/merge-requests`
 - `POST /api/v1/patient-access/patients`
@@ -217,6 +230,7 @@ Creating operations take the header `Idempotency-Key` (maximum 128 characters). 
 - `POST /api/v1/patient-access/patients/{id}/wristbands`
 - `POST /api/v1/patient-access/registrations`
 - `POST /api/v1/patient-engagement/clinical-messaging/conversations`
+- `POST /api/v1/patient-engagement/clinical-messaging/conversations/{id}/attachments`
 - `POST /api/v1/patient-engagement/clinical-messaging/conversations/{id}/messages`
 - `POST /api/v1/patient-engagement/clinical-messaging/messages/{id}/chart-entries`
 - `POST /api/v1/patient-engagement/contact-opt-outs`
@@ -239,7 +253,9 @@ Creating operations take the header `Idempotency-Key` (maximum 128 characters). 
 - `PUT /api/v1/platform/control-plane/tenants/{id}/api-flags/{module}`
 - `DELETE /api/v1/platform/control-plane/tenants/{id}/api-flags/{module}`
 - `PUT /api/v1/platform/facilities/{id}/services`
+- `POST /api/v1/platform/handoff/transfers`
 - `POST /api/v1/platform/my-privacy-requests`
+- `POST /api/v1/platform/my-telemetry`
 - `POST /api/v1/platform/rule-policies/{family}/versions`
 - `POST /api/v1/platform/rule-policies/{family}/versions/{id}/approve`
 - `POST /api/v1/platform/rule-policies/{family}/versions/{id}/reject`
