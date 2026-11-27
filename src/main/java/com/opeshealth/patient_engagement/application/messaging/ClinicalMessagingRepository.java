@@ -22,7 +22,11 @@ public interface ClinicalMessagingRepository {
     record Receipt(String messageId, String actorId, Instant readAt, Instant ackAt, String ackName) {}
     /** A conversation row for the list, with the caller's unread count and mute state. */
     record Summary(Conversation conversation, int unread, int unreadUrgent, boolean muted, String lastSenderName, String lastPriority) {}
-    record Settings(Integer urgentEscalateMinutes, Integer statEscalateMinutes, String updatedBy, Instant updatedAt, int version) {}
+    record Settings(Integer urgentEscalateMinutes, Integer statEscalateMinutes, String updatedBy, Instant updatedAt, int version, boolean chatAckCountsAsResultAck) {
+        public Settings(Integer urgentEscalateMinutes, Integer statEscalateMinutes, String updatedBy, Instant updatedAt, int version) {
+            this(urgentEscalateMinutes, statEscalateMinutes, updatedBy, updatedAt, version, true);   // default: a chat ack counts as the result ack (wave 6 decision)
+        }
+    }
     record Page<T>(List<T> items, String nextCursor) {}
 
     void insertConversation(String t, Conversation c, List<Member> members);

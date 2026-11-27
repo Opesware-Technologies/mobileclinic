@@ -235,15 +235,16 @@ public class JdbcClinicalMessagingRepository implements ClinicalMessagingReposit
 
     @Override
     public Optional<Settings> settings(String t) {
-        return jdbc.query("select urgent_escalate_minutes, stat_escalate_minutes, updated_by, updated_at, version from patient_engagement.cm_settings where tenant_id = ?",
+        return jdbc.query("select urgent_escalate_minutes, stat_escalate_minutes, updated_by, updated_at, version, chat_ack_counts_as_result_ack from patient_engagement.cm_settings where tenant_id = ?",
                 (rs, i) -> new Settings((Integer) rs.getObject("urgent_escalate_minutes"), (Integer) rs.getObject("stat_escalate_minutes"), rs.getString("updated_by"),
-                        ts(rs.getTimestamp("updated_at")), rs.getInt("version")), t).stream().findFirst();
+                        ts(rs.getTimestamp("updated_at")), rs.getInt("version"), rs.getBoolean("chat_ack_counts_as_result_ack")), t).stream().findFirst();
     }
 
     @Override
     public void upsertSettings(String t, Settings s) {
-        jdbc.update("insert into patient_engagement.cm_settings (tenant_id, urgent_escalate_minutes, stat_escalate_minutes, updated_by, updated_at, version) values (?,?,?,?,?,?)"
+        jdbc.update("insert into patient_engagement.cm_settings (tenant_id, urgent_escalate_minutes, stat_escalate_minutes, updated_by, updated_at, version, chat_ack_counts_as_result_ack) values (?,?,?,?,?,?,?)"
                 + " on conflict (tenant_id) do update set urgent_escalate_minutes = excluded.urgent_escalate_minutes, stat_escalate_minutes = excluded.stat_escalate_minutes,"
-                + " updated_by = excluded.updated_by, updated_at = excluded.updated_at, version = excluded.version", t, s.urgentEscalateMinutes(), s.statEscalateMinutes(), s.updatedBy(), ts(s.updatedAt()), s.version());
+                + " updated_by = excluded.updated_by, updated_at = excluded.updated_at, version = excluded.version, chat_ack_counts_as_result_ack = excluded.chat_ack_counts_as_result_ack",
+                t, s.urgentEscalateMinutes(), s.statEscalateMinutes(), s.updatedBy(), ts(s.updatedAt()), s.version(), s.chatAckCountsAsResultAck());
     }
 }

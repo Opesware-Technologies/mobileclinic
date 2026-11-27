@@ -13,6 +13,7 @@ import type { FacilityType } from '../workspace/types';
 import type { TokenEndpoint, TokenSet } from '../auth/session';
 import { messagingDemoRoutes } from '../messaging/demo';
 import { demoShare, demoSummary } from '../achievements/fixtures';
+import { worklistDemoRoutes } from '../worklist/demo';
 
 export const DEMO = process.env.EXPO_PUBLIC_DEMO === '1';
 
@@ -170,6 +171,7 @@ const routes: [RegExp, () => unknown][] = [
   // my achievements (synthetic counts)
   [/workforce\/my-achievements\/shares$/, () => ({ items: [demoShare] })],
   [/workforce\/my-achievements$/, () => demoSummary('month')],
+  ...worklistDemoRoutes,
   // patient portal: own emergency contacts (synthetic)
   [/portal\/patients\/[^/]+\/emergency-contacts$/, () => ({ items: [{ id: 'ec1', patientId: 'p1', fullName: 'Marie Exemple (demo)', phone: '+237 600 000 001', relationship: 'sibling', primary: true, createdAt: iso(9000), version: 1 }] })],
   // shift handover (SBAR) and progress notes (synthetic)

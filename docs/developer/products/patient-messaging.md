@@ -311,7 +311,7 @@ Roles admin, clinician, triage_nurse, pharmacist, lab_technician, radiographer, 
 Operation: `acknowledgeMessagingMessage`  
 Tag: patient_engagement
 
-Roles admin, clinician, triage_nurse, pharmacist, lab_technician, radiographer, cashier (checked before any header or body). A recipient (not the sender) acknowledges; stops escalation.
+Roles admin, clinician, triage_nurse, pharmacist, lab_technician, radiographer, cashier (checked before any header or body). A recipient (not the sender) acknowledges; stops escalation. A quoted actionable item (lab result, imaging, prescription, referral, task, or a handover note) upserts the acknowledger's worklist item (worklistItemId); a quoted lab result is also acknowledged as a result when the tenant setting chatAckCountsAsResultAck is on and the acknowledger is its ordering, covering or delegate clinician.
 
 | Parameter | In | Required | Type |
 |---|---|---|---|
@@ -439,6 +439,7 @@ Request body: `CmSettingsRequest`
 
 | Field | Type | Required |
 |---|---|---|
+| `chatAckCountsAsResultAck` | boolean or null | no |
 | `statEscalateMinutes` | integer or null | no |
 | `urgentEscalateMinutes` | integer or null | no |
 

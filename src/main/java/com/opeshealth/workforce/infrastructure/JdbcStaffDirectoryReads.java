@@ -18,15 +18,21 @@ public class JdbcStaffDirectoryReads implements StaffDirectory.Reads {
 
     @Override
     public java.util.List<StaffDirectory.Messageable> searchMessageable(String t, String text, String department, String title, java.util.Set<String> scope, boolean all, int limit) {
-        return messageable(t, null, text, department, title, scope, all, limit);
+        return messageable(t, null, text, department, title, scope, all, limit, null);
     }
 
     @Override
     public Optional<StaffDirectory.Messageable> findMessageable(String t, String subject, java.util.Set<String> scope, boolean all) {
-        return messageable(t, subject, null, null, null, scope, all, 1).stream().findFirst();
+        return messageable(t, subject, null, null, null, scope, all, 1, null).stream().findFirst();
     }
 
-    private java.util.List<StaffDirectory.Messageable> messageable(String t, String subject, String text, String department, String title, java.util.Set<String> scope, boolean all, int limit) {
+    @Override
+    public Optional<StaffDirectory.Messageable> findMessageableInRoles(String t, String subject, java.util.Set<String> scope, boolean all, java.util.Set<String> roleCodes) {
+        if (roleCodes == null || roleCodes.isEmpty()) return Optional.empty();
+        return messageable(t, subject, null, null, null, scope, all, 1, roleCodes).stream().findFirst();
+    }
+
+    private java.util.List<StaffDirectory.Messageable> messageable(String t, String subject, String text, String department, String title, java.util.Set<String> scope, boolean all, int limit, java.util.Set<String> roleCodes) {
         StringBuilder sql = new StringBuilder("select l.subject_id, e.full_name, e.role, e.department, e.employee_number, e.facility_id from workforce.staff_employee e"
                 + " join workforce.employee_login_link l on l.tenant_id = e.tenant_id and l.employee_id = e.id where e.tenant_id = ? and e.status in ('active', 'onboarding', 'appraisal')");
         java.util.List<Object> args = new java.util.ArrayList<>(java.util.List.of(t));
@@ -37,6 +43,7 @@ public class JdbcStaffDirectoryReads implements StaffDirectory.Reads {
         }
         if (department != null) { sql.append(" and e.department = ?"); args.add(department); }
         if (title != null) { sql.append(" and e.role = ?"); args.add(title); }
+        if (roleCodes != null) { sql.append(" and e.staff_role_code in (").append(String.join(",", java.util.Collections.nCopies(roleCodes.size(), "?"))).append(")"); args.addAll(roleCodes); }
         if (!all) {
             if (scope.isEmpty()) sql.append(" and e.facility_id is null");
             else { sql.append(" and (e.facility_id is null or e.facility_id in (").append(String.join(",", java.util.Collections.nCopies(scope.size(), "?"))).append("))"); args.addAll(scope); }

@@ -1,6 +1,6 @@
 # Clinical records
 
-Product slug: `clinical-records`. 396 operations.
+Product slug: `clinical-records`. 401 operations.
 
 | Method | Path | Operation |
 |---|---|---|
@@ -255,6 +255,11 @@ Product slug: `clinical-records`. 396 operations.
 | GET | `/api/v1/outpatient-clinical/scheduling/waitlist` | listAppointmentWaitlist |
 | POST | `/api/v1/outpatient-clinical/scheduling/waitlist` | addToAppointmentWaitlist |
 | POST | `/api/v1/outpatient-clinical/scheduling/waitlist/{id}/resolutions` | resolveAppointmentWaitlistEntry |
+| GET | `/api/v1/outpatient-clinical/worklist/mine` | listMyWorklist |
+| GET | `/api/v1/outpatient-clinical/worklist/mine/{id}` | getMyWorklistItem |
+| POST | `/api/v1/outpatient-clinical/worklist/mine/{id}/complete` | completeMyWorklistItem |
+| POST | `/api/v1/outpatient-clinical/worklist/mine/{id}/reassign` | reassignMyWorklistItem |
+| POST | `/api/v1/outpatient-clinical/worklist/mine/{id}/start` | startMyWorklistItem |
 | GET | `/api/v1/patient-relations/catalogue-entries` | listPatientRelationsCatalogueEntries |
 | POST | `/api/v1/patient-relations/catalogue-entries` | createPatientRelationsCatalogueEntry |
 | GET | `/api/v1/patient-relations/records` | listPatientRelationsRecords |
@@ -6147,6 +6152,131 @@ Request body: `G1FlowRequest`
 | Response | Meaning | Schema |
 |---|---|---|
 | 200 | OK | G1WaitlistEntry |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/outpatient-clinical/worklist/mine`
+
+Operation: `listMyWorklist`  
+Tag: mobile_practitioner
+
+Flag api.outpatient_clinical (default OFF => 404). Roles admin|clinician|triage_nurse|pharmacist|lab_technician|radiographer (never cashier), checked before any header or body. Only items assigned to the caller, within their facilities. Newest first, cursor-paginated.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `status` | query | no | string |
+| `type` | query | no | string (lab_result, imaging_result, prescription, referral, handover_item, task, chat_message) |
+| `priority` | query | no | string (critical, high, routine) |
+| `patientId` | query | no | string |
+| `from` | query | no | string (date-time) |
+| `to` | query | no | string (date-time) |
+| `cursor` | query | no | string |
+| `limit` | query | no | integer |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | My worklist | WorklistPage |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/outpatient-clinical/worklist/mine/{id}`
+
+Operation: `getMyWorklistItem`  
+Tag: mobile_practitioner
+
+Flag api.outpatient_clinical (default OFF => 404). Roles admin|clinician|triage_nurse|pharmacist|lab_technician|radiographer (never cashier), checked before any header or body. Another user's item is 404 (no existence leak). ETag = version. Links to the chat message and the source.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Item | WorklistDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/outpatient-clinical/worklist/mine/{id}/complete`
+
+Operation: `completeMyWorklistItem`  
+Tag: mobile_practitioner
+
+Flag api.outpatient_clinical (default OFF => 404). Roles admin|clinician|triage_nurse|pharmacist|lab_technician|radiographer (never cashier), checked before any header or body. -> DONE with an optional note. If-Match and Idempotency-Key required; an item already DONE is returned unchanged. Items from a Health Chat publish worklist.item.completed. Audited.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+| `If-Match` | header | yes | string |
+| `Idempotency-Key` | header | yes | string |
+
+Request body: `WorklistCompleteRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `note` | string or null | no |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Done | WorklistItem |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/outpatient-clinical/worklist/mine/{id}/reassign`
+
+Operation: `reassignMyWorklistItem`  
+Tag: mobile_practitioner
+
+Flag api.outpatient_clinical (default OFF => 404). Roles admin|clinician|triage_nurse|pharmacist|lab_technician|radiographer (never cashier), checked before any header or body. Hands an open item to another clinical staff member at the item's facility (lab results: only to a clinician entitled to acknowledge it, else 422). If-Match and Idempotency-Key required. Audited.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+| `If-Match` | header | yes | string |
+| `Idempotency-Key` | header | yes | string |
+
+Request body: `WorklistReassignRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `assignee` | string | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Reassigned | WorklistItem |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| 422 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/outpatient-clinical/worklist/mine/{id}/start`
+
+Operation: `startMyWorklistItem`  
+Tag: mobile_practitioner
+
+Flag api.outpatient_clinical (default OFF => 404). Roles admin|clinician|triage_nurse|pharmacist|lab_technician|radiographer (never cashier), checked before any header or body. TODO -> IN_PROGRESS (already in progress: returned unchanged). If-Match required. Audited.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+| `If-Match` | header | yes | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Started | WorklistItem |
 | 400 | RFC 9457 problem details | ProblemDetail |
 | 403 | RFC 9457 problem details | ProblemDetail |
 | 404 | RFC 9457 problem details | ProblemDetail |

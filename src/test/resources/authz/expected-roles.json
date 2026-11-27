@@ -2254,6 +2254,22 @@
   "clinician",
   "triage_nurse"
  ],
+ "GET /api/v1/outpatient-clinical/worklist/mine": [
+  "admin",
+  "clinician",
+  "lab_technician",
+  "pharmacist",
+  "radiographer",
+  "triage_nurse"
+ ],
+ "GET /api/v1/outpatient-clinical/worklist/mine/{id}": [
+  "admin",
+  "clinician",
+  "lab_technician",
+  "pharmacist",
+  "radiographer",
+  "triage_nurse"
+ ],
  "GET /api/v1/partner-ecosystem/catalogue": [
   "saas_admin",
   "admin",
@@ -5871,6 +5887,30 @@
  "POST /api/v1/outpatient-clinical/scheduling/waitlist/{id}/resolutions": [
   "admin",
   "clinician",
+  "triage_nurse"
+ ],
+ "POST /api/v1/outpatient-clinical/worklist/mine/{id}/complete": [
+  "admin",
+  "clinician",
+  "lab_technician",
+  "pharmacist",
+  "radiographer",
+  "triage_nurse"
+ ],
+ "POST /api/v1/outpatient-clinical/worklist/mine/{id}/reassign": [
+  "admin",
+  "clinician",
+  "lab_technician",
+  "pharmacist",
+  "radiographer",
+  "triage_nurse"
+ ],
+ "POST /api/v1/outpatient-clinical/worklist/mine/{id}/start": [
+  "admin",
+  "clinician",
+  "lab_technician",
+  "pharmacist",
+  "radiographer",
   "triage_nurse"
  ],
  "POST /api/v1/partner-ecosystem/catalogue": [

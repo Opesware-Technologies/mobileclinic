@@ -5,9 +5,11 @@ import { useWorkspace } from '../../../src/workspace/hooks';
 import { useI18n } from '../../../src/i18n';
 import { Avatar, Row, Screen, Section } from '../../../src/ui/components';
 import { SyncBanner } from '../../../src/ui/SyncBanner';
+import { WORKLIST_ROLES } from '../../../src/api/worklist';
+import { wlText } from '../../../src/worklist/strings';
 
 export default function Tasks() {
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
   const { user } = useApp();
   const roles = user?.roles ?? [];
   const { ws } = useWorkspace();
@@ -16,6 +18,9 @@ export default function Tasks() {
   return (
     <Screen title={t('tasks')}>
       <SyncBanner />
+      {roles.some((r) => WORKLIST_ROLES.includes(r)) ? (
+        <Section><Row last leading={<Avatar icon="checkbox-outline" tone="teal" />} title={wlText(lang, 'entry')} subtitle={wlText(lang, 'entryHint')} onPress={() => router.push('/(staff)/worklist/mine')} /></Section>
+      ) : null}
       <Section title={t('dashboard')}>
         {canOpen(roles, 'queue') ? <Row leading={<Avatar icon="people-outline" tone="teal" />} title={t('queueTitle')} subtitle={t('triage')} onPress={() => router.push('/(staff)/queue')} /> : null}
         {canOpen(roles, 'emar') ? <Row leading={<Avatar icon="medkit-outline" tone="teal" />} title={t('emar')} subtitle={t('emarDue')} onPress={() => router.push('/(staff)/emar')} /> : null}

@@ -91,6 +91,8 @@ public class ClinicalMessagingService {
     public record Detail(Conversation conversation, List<Member> members, boolean muted, List<OnCall> routedTo) {}
     public record ReceiptView(String actorId, String name, Instant readAt, Instant ackAt) {}
     public record MessageView(Message message, Map<String, String> fields, boolean mine, int readCount, List<ReceiptView> acks, Instant myReadAt, Instant myAckAt) {}
+    /** An acknowledgement with the acknowledger's worklist items it created or joined (empty for an FYI / plain message). */
+    public record AckResult(MessageView view, List<String> worklistItemIds) {}
     public record MessagePage(List<MessageView> items, Long oldestSeq, Long newestSeq) {}
 
     private final TenantScopedTransactions tx;
@@ -107,6 +109,7 @@ public class ClinicalMessagingService {
     };
     private ChartFiling chart;
     private Push push = Push.NONE;
+    private MessagingPorts.Worklist worklist = MessagingPorts.Worklist.NONE;
     private AuditRecorder audit = AuditRecorder.NONE;
 
     public ClinicalMessagingService(TenantScopedTransactions tx, ClinicalMessagingRepository repo, SecureCommsRepository comms, PatientDirectory patients, QuotedItems quotes,
@@ -117,6 +120,7 @@ public class ClinicalMessagingService {
     public ClinicalMessagingService withAudit(AuditRecorder a) { this.audit = java.util.Objects.requireNonNull(a); return this; }
     public ClinicalMessagingService withStaff(StaffLookup s) { this.staff = java.util.Objects.requireNonNull(s); return this; }
     public ClinicalMessagingService withChart(ChartFiling c) { this.chart = c; return this; }
+    public ClinicalMessagingService withWorklist(MessagingPorts.Worklist w) { this.worklist = w == null ? MessagingPorts.Worklist.NONE : w; return this; }
     public ClinicalMessagingService withPush(Push p) { this.push = p == null ? Push.NONE : p; return this; }
 
     public void authorize(TenantContext ctx) { role(ctx, STAFF_ROLES); }
@@ -365,7 +369,9 @@ public class ClinicalMessagingService {
         return tx.execute(ctx, () -> { loadAsMember(ctx, id); return repo.markRead(ctx.tenantId(), id, ctx.actorId(), now()); });
     }
 
-    public MessageView acknowledge(TenantContext ctx, String messageId) {
+    public MessageView acknowledge(TenantContext ctx, String messageId) { return acknowledgeWithWorklist(ctx, messageId).view(); }
+
+    public AckResult acknowledgeWithWorklist(TenantContext ctx, String messageId) {
         authorize(ctx);
         return tx.execute(ctx, () -> {
             Message m = repo.findMessage(ctx.tenantId(), messageId).orElseThrow(() -> new EngagementException(Kind.NOT_FOUND, "message not found"));
@@ -378,8 +384,12 @@ public class ClinicalMessagingService {
                 repo.clearEscalation(ctx.tenantId(), messageId);
                 audit.record(ctx, c.facilityId(), "UPDATE_SYSTEM_CONFIG", messageId, "Acknowledged secure message " + messageId);
             }
+            // same transaction: worklist upsert (deduplicated, so a repeated ack joins the same item) and, when allowed, the result acknowledgement
+            boolean counts = repo.settings(ctx.tenantId()).map(Settings::chatAckCountsAsResultAck).orElse(true);
+            List<String> items = worklist.chatAcknowledged(ctx, new MessagingPorts.ChatAck(m.id(), c.id(), c.facilityId(), c.patientId(), m.priority(), m.template(),
+                    m.items().stream().map(r -> new MessagingPorts.QuotedRef(r.type(), r.id(), r.version())).toList(), counts));
             Message fresh = repo.findMessage(ctx.tenantId(), messageId).orElseThrow();
-            return view(ctx, fresh, repo.receipts(ctx.tenantId(), List.of(messageId)));
+            return new AckResult(view(ctx, fresh, repo.receipts(ctx.tenantId(), List.of(messageId))), items);
         });
     }
 
@@ -436,15 +446,19 @@ public class ClinicalMessagingService {
         return tx.execute(ctx, () -> repo.settings(ctx.tenantId()).orElse(new Settings(null, null, null, null, 0)));
     }
 
-    public Settings putSettings(TenantContext ctx, int version, Integer urgentMinutes, Integer statMinutes) {
+    public Settings putSettings(TenantContext ctx, int version, Integer urgentMinutes, Integer statMinutes) { return putSettings(ctx, version, urgentMinutes, statMinutes, null); }
+
+    /** {@code chatAckCountsAsResultAck} null keeps the current value (default true). */
+    public Settings putSettings(TenantContext ctx, int version, Integer urgentMinutes, Integer statMinutes, Boolean chatAckCountsAsResultAck) {
         authorizeAdmin(ctx);
         for (Integer v : new Integer[] {urgentMinutes, statMinutes}) if (v != null && (v < 1 || v > 1440)) throw invalid("escalation minutes must be 1-1440 or null (no escalation)");
         return tx.execute(ctx, () -> {
             Settings cur = repo.settings(ctx.tenantId()).orElse(new Settings(null, null, null, null, 0));
             if (cur.version() != version) throw new EngagementException(Kind.IDEMPOTENCY_CONFLICT, "If-Match version is stale");
-            Settings s = new Settings(urgentMinutes, statMinutes, ctx.actorId(), now(), version + 1);
+            boolean counts = chatAckCountsAsResultAck == null ? cur.chatAckCountsAsResultAck() : chatAckCountsAsResultAck;
+            Settings s = new Settings(urgentMinutes, statMinutes, ctx.actorId(), now(), version + 1, counts);
             repo.upsertSettings(ctx.tenantId(), s);
-            audit.record(ctx, null, "UPDATE_SYSTEM_CONFIG", "clinical-messaging-settings", "Secure messaging escalation: urgent=" + urgentMinutes + " stat=" + statMinutes + " minutes");
+            audit.record(ctx, null, "UPDATE_SYSTEM_CONFIG", "clinical-messaging-settings", "Secure messaging escalation: urgent=" + urgentMinutes + " stat=" + statMinutes + " minutes; chat ack counts as result ack=" + counts);
             return s;
         });
     }
