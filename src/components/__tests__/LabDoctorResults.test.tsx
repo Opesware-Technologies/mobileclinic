@@ -138,12 +138,12 @@ describe('lab bench actions follow the server roles', () => {
     for (const name of ['Collect', 'Enter results', 'Reject', 'Cancel order', 'Edit results']) expect(screen.queryByRole('button', { name })).not.toBeInTheDocument();
   });
 
-  it('admin: specimen steps and cancel, but never results entry', async () => {
+  it('admin: no specimen steps, no cancel and never results entry (feat/rbac-tightening: lab orders are clinical content)', async () => {
     asRole('admin');
     install(['diagnostics']);
     render(<LabManagementDashboard language="en" />);
     await screen.findByText('Synthetic CBC');
-    expect(screen.getByRole('button', { name: 'Collect' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Collect' })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Enter results' })).not.toBeInTheDocument();
     expect(screen.queryByText('Walk-in lab order')).not.toBeInTheDocument();
   });

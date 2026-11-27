@@ -40,10 +40,10 @@ import type { AppRole } from '../types/index.ts';
  */
 export const LAB_ROLES = {
   order: ['clinician'],
-  specimen: ['admin', 'clinician', 'lab_technician'],
+  specimen: ['clinician', 'lab_technician'],   // feat/rbac-tightening: admin removed (clinical content; break-glass reads only)
   results: ['clinician', 'lab_technician'],
   release: ['clinician', 'lab_technician'],
-  cancel: ['admin', 'clinician'],
+  cancel: ['clinician'],   // feat/rbac-tightening: admin removed
   acknowledge: RESULT_ACK_ROLES,
 } as const satisfies Record<string, readonly AppRole[]>;
 

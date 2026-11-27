@@ -26,12 +26,12 @@ import type { AppRole } from '../types/index.ts';
 
 /**
  * Who may do what on the radiology worklist. Mirrors the server role lists (src/test/resources/authz/expected-roles.json): only a clinician
- * orders; admin, clinician and radiographer record the report; only a clinician signs the final report (when the tenant gate
+ * orders; clinician and radiographer record the report (admin removed by feat/rbac-tightening); only a clinician signs the final report (when the tenant gate
  * radiology_signed_reports is ON the plain report is refused and the signed final report is the way to complete a study).
  */
 export const RADIOLOGY_ROLES = {
   order: ['clinician'],
-  report: ['admin', 'clinician', 'radiographer'],
+  report: ['clinician', 'radiographer'],   // feat/rbac-tightening: admin removed
   finalReport: ['clinician'],
 } as const satisfies Record<string, readonly AppRole[]>;
 

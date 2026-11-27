@@ -97,7 +97,7 @@ export const ROLE_MENUS: Record<AppRole, MenuSection[]> = {
   ],
   admin: [
     { section: 'today', tabs: ['dash-admin', 'facility', 'approvals', 'reports', 'alerts'] },
-    { section: 'clinical', tabs: ['ed-board', 'operating-theatre', 'directory', 'ipd', 'lab', 'pharmacy', 'scheduling', 'scheduling-desk', 'templates', 'rule-policies', 'procurement-biomed', 'cold-chain-calculators'] },
+    { section: 'clinical', tabs: ['ed-board', 'operating-theatre', 'directory', 'ipd', 'pharmacy', 'scheduling', 'scheduling-desk', 'templates', 'rule-policies', 'procurement-biomed', 'cold-chain-calculators'] },
     { section: 'finance', tabs: ['billing', 'revenue-analytics', 'insurance', 'money-controls', 'prices-setup', 'facility-offer', 'catalogue', 'pricing-ledger', 'desk-cashier'] },
     { section: 'people', tabs: ['hr-management', 'payroll', 'payroll-approval', 'salaries-setup', 'user-memberships', 'rbac', 'access-audit-log'] },
     { section: 'platform', tabs: ['admin-hub', 'facility-settings', 'system', 'go-live', 'api-access', 'gateway', 'data-import', 'sync', 'sync-review', 'deid-exports', 'pharmacy-data-engine'] },
