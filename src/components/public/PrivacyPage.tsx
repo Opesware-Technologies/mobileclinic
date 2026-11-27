@@ -92,9 +92,9 @@ export const PrivacyPage: React.FC<PrivacyPageProps> = ({ language, onNavigate }
       enTitle: '8. Data Subject Requests & Data Protection Officer (DPO)',
       frTitle: '8. Droits des personnes et Délégué à la Protection des Données (DPO)',
       enBody:
-        'Patients seeking access to, portability of, or correction of their clinical records should contact the healthcare facility where care was delivered. Facility administrators and compliance officers with security, Data Processing Agreement (DPA), or privacy questions can reach our Data Protection Officer directly via our Contact page or at dpo@opeshealth.org.',
+        'Patients seeking access to, portability of, or correction of their clinical records should contact the healthcare facility where care was delivered. Facility administrators and compliance officers with security, Data Processing Agreement (DPA), or privacy questions can reach our Data Protection Officer directly via our Contact page or at medicabria@opeshealthsystems.com.',
       frBody:
-        'Les patients souhaitant accéder à leur dossier médical, l’exporter ou le rectifier doivent s’adresser à leur établissement de soins. Les administrateurs et responsables conformité peuvent joindre notre Délégué à la Protection des Données via la page Contact ou à dpo@opeshealth.org.',
+        'Les patients souhaitant accéder à leur dossier médical, l’exporter ou le rectifier doivent s’adresser à leur établissement de soins. Les administrateurs et responsables conformité peuvent joindre notre Délégué à la Protection des Données via la page Contact ou à medicabria@opeshealthsystems.com.',
     },
   ];
 
@@ -147,7 +147,7 @@ export const PrivacyPage: React.FC<PrivacyPageProps> = ({ language, onNavigate }
               <span aria-hidden="true">·</span>
               <span>{tr('Effective November 2026', 'En vigueur en novembre 2026')}</span>
               <span aria-hidden="true">·</span>
-              <span>DPO: dpo@opeshealth.org</span>
+              <span>DPO: medicabria@opeshealthsystems.com</span>
             </div>
           </div>
 

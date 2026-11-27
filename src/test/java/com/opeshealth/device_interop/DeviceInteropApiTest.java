@@ -195,10 +195,11 @@ class DeviceInteropApiTest {
         mvc.perform(post(B + "/lab-interface/order-results/" + prelimId + "/release").header("If-Match", "1")).andExpect(status().isForbidden());
         as("ten_di", "clinician", "*");
         mvc.perform(post(B + "/lab-interface/order-results/" + prelimId + "/release").header("If-Match", "1")).andExpect(status().isForbidden());
-        as("ten_di", "admin", "*");
+        // feat/rbac-tightening: an admin no longer reads the lab order (clinical content) outside break-glass, so ANOTHER lab technician releases
+        TenantContextHolder.set(new TenantContext("ten_di", Set.of("*"), "u-lab-second", Set.of("lab_technician"), false));
         JsonNode rel = body(mvc.perform(post(B + "/lab-interface/order-results/" + prelimId + "/release").header("If-Match", "1")).andExpect(status().isOk()));
         assertThat(rel.get("state").asString()).isEqualTo("released");
-        assertThat(rel.get("releasedBy").asString()).isEqualTo("u-admin");
+        assertThat(rel.get("releasedBy").asString()).isEqualTo("u-lab-second");
         as("ten_di", "clinician", "*");
         assertThat(labs.get(TenantContextHolder.require(), o.id()).status()).isEqualTo(LabOrder.Status.COMPLETED);
         assertThat(labs.get(TenantContextHolder.require(), o.id()).results().get(0).value()).isEqualTo("95");
@@ -272,7 +273,7 @@ class DeviceInteropApiTest {
         assertThat(u.get("version").asLong()).isEqualTo(2);
         mvc.perform(put(B + "/imaging/study-references/" + id).header("If-Match", "1").contentType(MediaType.APPLICATION_JSON).content("{\"status\":\"cancelled\"}")).andExpect(status().isConflict());
         // tenant isolation: another tenant (flag ON) neither sees nor addresses it
-        as("ten_other", "admin", "*");
+        as("ten_other", "clinician", "*");   // feat/rbac-tightening: admin no longer reads study references
         mvc.perform(get(B + "/imaging/study-references/" + id)).andExpect(status().isNotFound());
         assertThat(body(mvc.perform(get(B + "/imaging/study-references"))).get("items")).isEmpty();
     }

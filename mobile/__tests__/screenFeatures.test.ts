@@ -18,6 +18,7 @@ describe('SCREEN_FEATURE matches the server flag checks', () => {
       resultAck: 'practitioner', roleDashboard: 'practitioner',              // PractitionerController
       myNotifications: 'practitioner', pushDevices: 'practitioner',          // MyNotificationsController, PushDevicesController
       precautionWrite: 'practitioner', handover: 'practitioner', progressNotes: 'practitioner', progressNoteWrite: 'practitioner', // MobilePatient/MobileNotes
+      handoff: 'practitioner', // HandoffController (api.mobile_practitioner)
       achievements: 'practitioner',                                          // MyAchievementsController
       nfcTap: 'practitioner', nfcWrite: 'practitioner',                      // HealthIdTagsController.gate
     });

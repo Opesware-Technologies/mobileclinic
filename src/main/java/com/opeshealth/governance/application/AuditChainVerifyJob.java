@@ -34,10 +34,24 @@ public class AuditChainVerifyJob implements TenantJob {
     private final OpesMetrics metrics;
     private final Clock clock;
     private final Duration interval;
+    private byte[] anchorKey;
+    private String anchorKeyId;
 
     public AuditChainVerifyJob(AuditService audit, AuditVerificationLog log, OpesMetrics metrics, Clock clock, Duration interval) {
         if (interval == null || interval.isNegative()) throw new IllegalArgumentException("interval must be >= 0");
         this.audit = audit; this.log = log; this.metrics = metrics == null ? OpesMetrics.NOOP : metrics; this.clock = clock; this.interval = interval;
+    }
+
+    /**
+     * Daily chain-head anchor: after each verification the job signs the chain head (HMAC-SHA256, key from OPES_AUDIT_ANCHOR_KEY, never in the database) and
+     * stores it in governance.audit_chain_anchor, one per tenant, chain and UTC day. Without a key (default) no anchor is written.
+     */
+    public AuditChainVerifyJob withAnchorKey(byte[] key, String keyId) {
+        if (key != null && key.length < 32) throw new IllegalArgumentException("the audit anchor key must be at least 32 bytes");
+        if (key != null && (keyId == null || !keyId.matches("[A-Za-z0-9._-]{1,40}"))) throw new IllegalArgumentException("the audit anchor key id must be 1-40 of A-Z a-z 0-9 . _ -");
+        this.anchorKey = key == null ? null : key.clone();
+        this.anchorKeyId = keyId;
+        return this;
     }
 
     @Override public String name() { return NAME; }
@@ -62,7 +76,14 @@ public class AuditChainVerifyJob implements TenantJob {
                 LOG.warn("audit chain verification error job={} tenant={} chain={} error={}", NAME, ctx.tenantId(), chain.db(), e.getClass().getSimpleName());
                 r = new Result(chain.db(), Outcome.ERROR, null, null, null, null, now);
             }
-            log.append(ctx, r);
+            log.append(ctx, r);   // a BROKEN or ERROR row alerts the tenant's admins through the staff notification producer (source audit_chain)
+            if (anchorKey != null) {
+                try {
+                    audit.anchor(verifier, chain, now.atZone(java.time.ZoneOffset.UTC).toLocalDate(), anchorKey, anchorKeyId);
+                } catch (RuntimeException e) {
+                    LOG.warn("audit chain anchor error job={} tenant={} chain={} error={}", NAME, ctx.tenantId(), chain.db(), e.getClass().getSimpleName());
+                }
+            }
             n++;
         }
         return n;

@@ -25,8 +25,8 @@ import java.util.UUID;
  */
 public class DermatologyWoundCareService {
     /** Placeholder roles (docs/CLINICAL_REVIEW_TODO.md): to be confirmed by the clinic owner. */
-    public static final Set<String> WRITE_ROLES = Set.of("clinician", "triage_nurse");
-    public static final Set<String> READ_ROLES = Set.of("admin", "clinician", "triage_nurse");
+    public static final Set<String> WRITE_ROLES = Set.of("clinician", "triage_nurse", "ward_nurse");
+    public static final Set<String> READ_ROLES = Set.of("admin", "clinician", "triage_nurse", "ward_nurse");
     public static final Set<String> REVIEW_ROLES = Set.of("clinician");
 
     /** Resolves a patient through patient_access's public application API. */

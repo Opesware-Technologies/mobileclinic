@@ -131,7 +131,7 @@ class TbDotsTest {
         assertThat(TbDots.Phase.values()).hasSize(2);
         assertThat(TbDots.GeneXpert.values()).hasSize(2);
         assertThat(TbDots.Status.values()).hasSize(2);
-        assertThat(ts).contains("adherencePct: 100,");   // the enrol default ported as DEFAULT_ADHERENCE_PCT
+        assertThat(ts).contains("adherencePct: server default");   // the web enrol no longer sends a value: the server default DEFAULT_ADHERENCE_PCT applies
         assertThat(TbDotsService.DEFAULT_ADHERENCE_PCT).isEqualTo(100);
         assertThatThrownBy(() -> TbDots.Phase.fromWire("intensive")).isInstanceOf(IllegalArgumentException.class);
     }

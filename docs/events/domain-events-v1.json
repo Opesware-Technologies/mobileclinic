@@ -2001,6 +2001,213 @@
         "eventType": "platform.push_device.removed",
         "aggregateType": "push_device",
         "schemaVersion": 1
+      },
+      {
+        "eventType": "platform.facility.services_changed",
+        "aggregateType": "facility",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "platform.break_glass.started",
+        "aggregateType": "break_glass_session",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "platform.break_glass.settings_changed",
+        "aggregateType": "break_glass_session",
+        "schemaVersion": 1
+      }
+    ],
+    "care_plans": [
+      {
+        "eventType": "care_plans.template.created",
+        "aggregateType": "care_plan_template",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "care_plans.template.version_added",
+        "aggregateType": "care_plan_template",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "care_plans.template.verified",
+        "aggregateType": "care_plan_template",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "care_plans.template.published",
+        "aggregateType": "care_plan_template",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "care_plans.template.retired",
+        "aggregateType": "care_plan_template",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "care_plans.offering.saved",
+        "aggregateType": "care_plan_offering",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "care_plans.offering.active",
+        "aggregateType": "care_plan_offering",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "care_plans.offering.inactive",
+        "aggregateType": "care_plan_offering",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "care_plans.enrolment.enrolled",
+        "aggregateType": "care_plan_enrolment",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "care_plans.enrolment.subscribed",
+        "aggregateType": "care_plan_enrolment",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "care_plans.enrolment.accepted",
+        "aggregateType": "care_plan_enrolment",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "care_plans.enrolment.paused",
+        "aggregateType": "care_plan_enrolment",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "care_plans.enrolment.active",
+        "aggregateType": "care_plan_enrolment",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "care_plans.enrolment.withdrawn",
+        "aggregateType": "care_plan_enrolment",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "care_plans.enrolment.discharged",
+        "aggregateType": "care_plan_enrolment",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "care_plans.enrolment.completed",
+        "aggregateType": "care_plan_enrolment",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "care_plans.enrolment.declined",
+        "aggregateType": "care_plan_enrolment",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "care_plans.enrolment.day_changed",
+        "aggregateType": "care_plan_enrolment",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "care_plans.checks.recorded",
+        "aggregateType": "care_plan_enrolment",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "care_plans.chat.opened",
+        "aggregateType": "care_plan_enrolment",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "care_plans.chat.record_shared",
+        "aggregateType": "care_plan_enrolment",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "care_plans.visit.booked",
+        "aggregateType": "care_plan_visit",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "care_plans.visit.attended",
+        "aggregateType": "care_plan_visit",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "care_plans.visit.missed",
+        "aggregateType": "care_plan_visit",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "care_plans.visit.excused",
+        "aggregateType": "care_plan_visit",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "care_plans.visit.cancelled",
+        "aggregateType": "care_plan_visit",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "care_plans.visit.escalated",
+        "aggregateType": "care_plan_visit",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "care_plans.review.due",
+        "aggregateType": "care_plan_review",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "care_plans.review.signed",
+        "aggregateType": "care_plan_review",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "care_plans.refill.due",
+        "aggregateType": "care_plan_refill",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "care_plans.refill.collected",
+        "aggregateType": "care_plan_refill",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "care_plans.refill.missed",
+        "aggregateType": "care_plan_refill",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "care_plans.subscription.active",
+        "aggregateType": "care_plan_subscription",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "care_plans.subscription.cancelled",
+        "aggregateType": "care_plan_subscription",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "care_plans.subscription.past_due",
+        "aggregateType": "care_plan_subscription",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "care_plans.subscription.renewal_due",
+        "aggregateType": "care_plan_subscription",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "care_plans.subscription.renewal_requested",
+        "aggregateType": "care_plan_subscription",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "care_plans.subscription.payment_started",
+        "aggregateType": "care_plan_subscription",
+        "schemaVersion": 1
       }
     ]
   }

@@ -1,6 +1,6 @@
 # Platform
 
-Product slug: `platform`. 182 operations.
+Product slug: `platform`. 194 operations.
 
 | Method | Path | Operation |
 |---|---|---|
@@ -68,7 +68,14 @@ Product slug: `platform`. 182 operations.
 | POST | `/api/v1/platform/api-keys/{id}/revoke` | revokeApiKey |
 | POST | `/api/v1/platform/api-keys/{id}/rotate` | rotateApiKey |
 | GET | `/api/v1/platform/api-usage` | getApiUsage |
+| GET | `/api/v1/platform/article-feedback/comments` | listArticleComments |
+| POST | `/api/v1/platform/article-feedback/comments/{id}/approve` | approveArticleComment |
+| POST | `/api/v1/platform/article-feedback/comments/{id}/reject` | rejectArticleComment |
 | GET | `/api/v1/platform/billing-standing` | getBillingStanding |
+| GET | `/api/v1/platform/break-glass-sessions` | listBreakGlassSessions |
+| POST | `/api/v1/platform/break-glass-sessions` | startBreakGlassSession |
+| GET | `/api/v1/platform/break-glass-settings` | getBreakGlassSettings |
+| PUT | `/api/v1/platform/break-glass-settings` | setBreakGlassSettings |
 | GET | `/api/v1/platform/clinical-gates` | listClinicalGates |
 | PUT | `/api/v1/platform/clinical-gates` | setClinicalGate |
 | GET | `/api/v1/platform/clinical-gates/history` | listClinicalGateHistory |
@@ -126,6 +133,8 @@ Product slug: `platform`. 182 operations.
 | GET | `/api/v1/platform/control-plane/tenants/{id}/usage` | getCpTenantUsage |
 | GET | `/api/v1/platform/control-plane/trial-campaigns` | listCpTrialCampaigns |
 | POST | `/api/v1/platform/control-plane/trial-campaigns` | proposeCpTrialCampaign |
+| GET | `/api/v1/platform/facilities/{id}/services` | getFacilityServices |
+| PUT | `/api/v1/platform/facilities/{id}/services` | setFacilityServices |
 | GET | `/api/v1/platform/identity/me` | getIdentityMe |
 | POST | `/api/v1/platform/identity/token-exchange` | exchangeIdentityToken |
 | GET | `/api/v1/platform/my-subscription` | getMySubscription |
@@ -178,6 +187,9 @@ Product slug: `platform`. 182 operations.
 | GET | `/api/v1/platform/webhooks/subscriptions/{id}` | getWebhookSubscription |
 | PUT | `/api/v1/platform/webhooks/subscriptions/{id}` | updateWebhookSubscription |
 | POST | `/api/v1/platform/webhooks/subscriptions/{id}/rotate-secret` | rotateWebhookSecret |
+| GET | `/api/v1/platform/website-inquiries` | listWebsiteInquiries |
+| POST | `/api/v1/platform/website-inquiries/{id}/handled` | markWebsiteInquiryHandled |
+| GET | `/api/v1/platform/workspace` | getMyWorkspace |
 | GET | `/api/v1/research-ctms/export-jobs` | listCategoryExportJobs |
 | POST | `/api/v1/research-ctms/export-jobs` | submitCategoryExportJob |
 | GET | `/api/v1/research-ctms/export-jobs/privacy-config` | getExportPrivacyConfig |
@@ -1670,6 +1682,65 @@ The caller's own tenant, aggregated per day, key and product (UTC days, at most 
 | 409 | RFC 9457 problem details | ProblemDetail |
 | default | RFC 9457 problem details | ProblemDetail |
 
+### `GET /api/v1/platform/article-feedback/comments`
+
+Operation: `listArticleComments`  
+Tag: platform
+
+saas_admin or platform_admin only; role checked first. Reader comments of the public articles, newest first; status defaults to PENDING (the moderation queue).
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `status` | query | no | string (PENDING, APPROVED, REJECTED) |
+| `slug` | query | no | string |
+| `cursor` | query | no | string |
+| `limit` | query | no | integer |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Comments | ArticleCommentPage |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/platform/article-feedback/comments/{id}/approve`
+
+Operation: `approveArticleComment`  
+Tag: platform
+
+saas_admin or platform_admin only; role checked first. Publishes a PENDING (or previously rejected) comment on its article page. 409 when already approved. Audited APPROVE_ARTICLE_COMMENT.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Approved | ArticleComment |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/platform/article-feedback/comments/{id}/reject`
+
+Operation: `rejectArticleComment`  
+Tag: platform
+
+saas_admin or platform_admin only; role checked first. Keeps a comment off the page (also takes an approved one down); never deleted. 409 when already rejected. Audited REJECT_ARTICLE_COMMENT.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Rejected | ArticleComment |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
 ### `GET /api/v1/platform/billing-standing`
 
 Operation: `getBillingStanding`  
@@ -1681,6 +1752,94 @@ Roles: admin, saas_admin, clinician. The caller's own organisation's platform bi
 |---|---|---|
 | 200 | Standing | BillingStanding |
 | 403 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/platform/break-glass-sessions`
+
+Operation: `listBreakGlassSessions`  
+Tag: platform
+
+Roles: admin. Every break-glass session of the tenant, newest first (oversight). Append-only.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `cursor` | query | no | string |
+| `limit` | query | no | integer |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Page | BreakGlassSessionPage |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/platform/break-glass-sessions`
+
+Operation: `startBreakGlassSession`  
+Tag: platform
+
+Roles: admin. Opens a short break-glass session for ONE patient (default 60 minutes, verification required - set per facility). While it is active the clinical endpoints (encounters and notes, eMAR, lab and imaging results, the patient's clinical record, clinical messaging content) accept this admin for that patient only; every such read is written to the sensitive-read log. Audited BREAK_GLASS_ACCESS; the facility's other admins are alerted (staff notification access.break_glass_opened). Idempotent on the key.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `Idempotency-Key` | header | yes | string |
+
+Request body: `BreakGlassSessionRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `patientId` | string | yes |
+| `purposeCode` | string | yes |
+| `purposeText` | string | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 201 | Session opened | BreakGlassSession |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/platform/break-glass-settings`
+
+Operation: `getBreakGlassSettings`  
+Tag: platform
+
+Roles: admin. Session length and purpose codes (built-in generic placeholders until the tenant saves its own; verification required - set per facility).
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Settings | BreakGlassSettings |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `PUT /api/v1/platform/break-glass-settings`
+
+Operation: `setBreakGlassSettings`  
+Tag: platform
+
+Roles: admin. Changes the session length and/or replaces the purpose codes (codes left out are kept disabled). If-Match (0 = never saved), Idempotency-Key. Audited.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `If-Match` | header | yes | string |
+| `Idempotency-Key` | header | yes | string |
+
+Request body: `BreakGlassSettingsRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `purposes` | array of BreakGlassPurpose | no |
+| `sessionMinutes` | integer | no |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Saved | BreakGlassSettings |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
 | default | RFC 9457 problem details | ProblemDetail |
 
 ### `GET /api/v1/platform/clinical-gates`
@@ -2419,7 +2578,7 @@ Request body: `CpProvisionRequest`
 | `adminName` | string | yes |
 | `bedCapacity` | integer | yes |
 | `billingCycle` | string or null (monthly, quarterly, annual, None) | no |
-| `category` | string (National Referral, Regional Hospital, District Hospital, Sub-Divisional (CMA), Integrated Health Centre (CSI), Mobile Outreach Fleet, Faith-Based Mission) | yes |
+| `category` | string (National Referral, Regional Hospital, District Hospital, Sub-Divisional (CMA), Integrated Health Centre (CSI), Mobile Outreach Fleet, Faith-Based Mission, Clinic, Pharmacy, Laboratory, Imaging Centre, Diagnostic Centre) | yes |
 | `demo` | boolean | no |
 | `directorEmail` | string or null | no |
 | `directorName` | string or null | no |
@@ -2429,11 +2588,13 @@ Request body: `CpProvisionRequest`
 | `facilityId` | string | no |
 | `facilityLevel` | string or null | no |
 | `facilityName` | string or null | no |
+| `facilityType` | string or null (hospital, health_centre, clinic, pharmacy, laboratory, imaging_centre, diagnostic_centre, None) | no |
 | `legalEntity` | string or null | no |
 | `minsanteCode` | string | yes |
 | `monthlyFeeXaf` | integer or null (int64) | no |
 | `planId` | string | yes |
 | `region` | string | yes |
+| `services` | array or null | no |
 | `status` | string or null (active, trial, pending, None) | no |
 | `tenantId` | string | yes |
 
@@ -2996,6 +3157,56 @@ Request body: `CpTrialCampaignRequest`
 | 404 | RFC 9457 problem details | ProblemDetail |
 | default | RFC 9457 problem details | ProblemDetail |
 
+### `GET /api/v1/platform/facilities/{id}/services`
+
+Operation: `getFacilityServices`  
+Tag: platform
+
+admin only. The facility's type, enabled services, the type's defaults and every available service. ETag = version.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Services | FacilityServices |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `PUT /api/v1/platform/facilities/{id}/services`
+
+Operation: `setFacilityServices`  
+Tag: platform
+
+admin only. Enables/disables optional services (and may set the type). Turning a service off HIDES it; nothing is deleted. If-Match (current version) and Idempotency-Key required. Audited (UPDATE_FACILITY); outbox platform.facility.services_changed (ids only).
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+| `If-Match` | header | yes | string |
+| `Idempotency-Key` | header | yes | string |
+
+Request body: `FacilityServicesRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `facilityType` | string or null (hospital, health_centre, clinic, pharmacy, laboratory, imaging_centre, diagnostic_centre, None) | no |
+| `reason` | string or null | no |
+| `services` | array of string | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Saved | FacilityServices |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
 ### `GET /api/v1/platform/identity/me`
 
 Operation: `getIdentityMe`  
@@ -3375,7 +3586,7 @@ Request body: `SensitiveCategoryRequest`
 Operation: `listSensitiveReads`  
 Tag: platform
 
-Roles: admin, platform_admin. Who viewed which sensitive record and when, newest first (ids only, no clinical content). Append-only.
+Roles: admin, platform_admin, auditor. Who viewed which sensitive record and when, newest first (ids only, no clinical content). Append-only.
 
 | Parameter | In | Required | Type |
 |---|---|---|---|
@@ -4107,6 +4318,67 @@ The old secret stops signing immediately; the new one is returned once.
 | 403 | RFC 9457 problem details | ProblemDetail |
 | 404 | RFC 9457 problem details | ProblemDetail |
 | 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/platform/website-inquiries`
+
+Operation: `listWebsiteInquiries`  
+Tag: platform
+
+saas_admin or platform_admin only; role checked first. Submissions of the public website forms (contact, cloud SaaS, on-premise proposal, custom-build scoping, facility sign-up), newest first; status defaults to NEW.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `status` | query | no | string (NEW, HANDLED) |
+| `kind` | query | no | string (general_contact, cloud_saas, on_premise_perpetual, custom_enterprise, signup_request) |
+| `cursor` | query | no | string |
+| `limit` | query | no | integer |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Submissions | WebsiteInquiryPage |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/platform/website-inquiries/{id}/handled`
+
+Operation: `markWebsiteInquiryHandled`  
+Tag: platform
+
+saas_admin or platform_admin only; role checked first. Marks a submission handled (never deleted). 409 when already handled. Audited HANDLE_WEBSITE_INQUIRY.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Handled | WebsiteInquiry |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/platform/workspace`
+
+Operation: `getMyWorkspace`  
+Tag: platform
+
+Every staff login role (saas_admin, research_officer, admin, clinician, triage_nurse, pharmacist, pharmacy_assistant, cashier, lab_technician, radiographer, hr_payroll, accountant). The caller's workspace at a facility they may access: common services + the facility's enabled services, intersected with the caller's roles (screens, tabs, queues, home sections in order, quick actions). Hides only, never blocks: module flags and RBAC remain the enforcement of every endpoint. ETag; If-None-Match answers 304. No feature flag (kernel).
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `facilityId` | query | yes | string |
+| `If-None-Match` | header | no | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Workspace | Workspace |
+| 304 | Not modified |  |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
 | default | RFC 9457 problem details | ProblemDetail |
 
 ### `GET /api/v1/research-ctms/export-jobs`

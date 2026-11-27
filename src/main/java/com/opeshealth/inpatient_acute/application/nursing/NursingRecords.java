@@ -17,5 +17,5 @@ public final class NursingRecords {
             Set.of("inpatient_admission_assessment", "nursing_care_plan", "sbar_handover", "intake_output_chart", "blood_glucose_insulin_chart", "iv_infusion_cannula_chart", "patient_education_record", "discharge_planning_checklist", "inpatient_discharge_summary", "braden_scale", "morse_fall_risk", "neuro_observation_gcs", "pain_assessment", "vte_risk_assessment", "pressure_injury_wound", "medication_administration_record", "controlled_substance_count_log", "high_alert_double_check", "blood_transfusion_monitoring"),
             true, false, false,
             List.of(), Set.of(),
-            Set.of("admin", "clinician", "triage_nurse"), Set.of("clinician", "triage_nurse"), null);   // nurse audit: fluid balance, care plans, Braden, Morse etc. are nursing documentation, so the triage nurse reads and writes them
+            Set.of("admin", "clinician", "triage_nurse", "ward_nurse"), Set.of("clinician", "triage_nurse", "ward_nurse"), null);   // feat/rbac-tightening: + ward_nurse;   // nurse audit: fluid balance, care plans, Braden, Morse etc. are nursing documentation, so the triage nurse reads and writes them
 }

@@ -13,6 +13,7 @@ import type { FacilityType } from '../workspace/types';
 import type { TokenEndpoint, TokenSet } from '../auth/session';
 import { messagingDemoRoutes } from '../messaging/demo';
 import { demoShare, demoSummary } from '../achievements/fixtures';
+import { worklistDemoRoutes } from '../worklist/demo';
 
 export const DEMO = process.env.EXPO_PUBLIC_DEMO === '1';
 
@@ -20,6 +21,7 @@ export const DEMO = process.env.EXPO_PUBLIC_DEMO === '1';
 export const DEMO_ROLES: { role: AppRole; en: string; fr: string }[] = [
   { role: 'clinician', en: 'Doctor', fr: 'Médecin' },
   { role: 'triage_nurse', en: 'Nurse (triage)', fr: 'Infirmier(ère) (triage)' },
+  { role: 'ward_nurse', en: 'Ward nurse', fr: 'Infirmier(ère) de salle' },
   { role: 'pharmacist', en: 'Pharmacist', fr: 'Pharmacien(ne)' },
   { role: 'lab_technician', en: 'Lab technician', fr: 'Technicien(ne) de laboratoire' },
   { role: 'radiographer', en: 'Radiographer', fr: 'Manipulateur(trice) radio' },
@@ -86,7 +88,7 @@ function readDemoRole(): string {
 export function demoTokens(): TokenSet {
   const role = demoRole();
   const payload = {
-    sub: 'demo-user', name: ({ patient: 'Demo Patient', clinician: 'Dr Demo', triage_nurse: 'Demo Nurse', pharmacist: 'Demo Pharmacist', lab_technician: 'Demo Lab Tech', radiographer: 'Demo Radiographer', pharmacy_assistant: 'Demo Pharmacy Assistant', cashier: 'Demo Cashier', admin: 'Demo Administrator' } as Record<string, string>)[role] ?? 'Demo User', preferred_username: 'demo',
+    sub: 'demo-user', name: ({ patient: 'Demo Patient', clinician: 'Dr Demo', triage_nurse: 'Demo Nurse', ward_nurse: 'Demo Ward Nurse', pharmacist: 'Demo Pharmacist', lab_technician: 'Demo Lab Tech', radiographer: 'Demo Radiographer', pharmacy_assistant: 'Demo Pharmacy Assistant', cashier: 'Demo Cashier', admin: 'Demo Administrator' } as Record<string, string>)[role] ?? 'Demo User', preferred_username: 'demo',
     realm_access: { roles: role.split(',') }, tenant_id: 'demo-tenant', allowed_facility_ids: ['FAC-DEMO-1'], amr: ['pwd', 'otp'], demo: true, iss: 'demo://on-device',
   };
   return { accessToken: `demo.${b64url(JSON.stringify(payload))}.demo`, refreshToken: `${DEMO_REFRESH_PREFIX}-${role}`, idToken: null, expiresAt: Date.now() + 3600_000 };
@@ -100,13 +102,14 @@ const patients = [
 ];
 const TILES: Record<string, [string, number | null, string?, string?][]> = {
   triage_nurse: [['queue_waiting', 3], ['emar_doses_due', 2], ['emar_doses_overdue', 1], ['worklist_triage_open', 2], ['early_warning_alerts', null, 'not_available', 'NEWS2 is computed on request and no evaluation is stored, so there is no alert count']],
+  ward_nurse: [['emar_doses_due', 2], ['emar_doses_overdue', 1], ['early_warning_obs_due', 2], ['early_warning_alerts', 0]],
   clinician: [['queue_waiting', 3], ['critical_results_unacknowledged', 1], ['inbox_unsigned_mine', 3], ['worklist_doctor_open', 2]],
   pharmacist: [['worklist_pharmacy_open', 2], ['worklist_pharmacy_urgent', 1]],
   lab_technician: [['lab_orders_pending', 1], ['lab_orders_in_progress', 1], ['lab_orders_stat_open', 0], ['worklist_lab_open', 2]],
 };
 // tile order / severity (feat/alerting): clinical order, lower first
 const TILE_SEV: Record<string, [number, string]> = {
-  critical_results_unacknowledged: [10, 'urgent'], early_warning_alerts: [20, 'urgent'], emar_doses_overdue: [30, 'urgent'], worklist_pharmacy_urgent: [30, 'urgent'], lab_orders_stat_open: [30, 'urgent'],
+  critical_results_unacknowledged: [10, 'urgent'], early_warning_alerts: [20, 'urgent'], early_warning_obs_due: [40, 'important'], emar_doses_overdue: [30, 'urgent'], worklist_pharmacy_urgent: [30, 'urgent'], lab_orders_stat_open: [30, 'urgent'],
   queue_waiting: [50, 'important'], worklist_doctor_open: [55, 'important'], inbox_unsigned_mine: [60, 'routine'],
 };
 /** Emergency codes: SYNTHETIC catalogue, clearly labelled examples (meanings are set per facility, nothing is built in). */
@@ -136,6 +139,14 @@ const banner = (id: string) => {
 };
 const DEMO_RX = { id: 'rx1', facilityId: 'FAC-DEMO-1', patientId: 'p2', encounterId: 'e2', state: 'pharmacist_verified', verifiedBy: 'demo-pharmacist', verifiedAt: iso(30), version: 2,
   lines: [{ lineNo: 1, medicationId: 'med1', medicationName: 'Amoxicillin (demo)', dosage: '500 mg', frequency: '3× daily', durationDays: 7, quantityOrdered: 21, quantityDispensed: 0, quantityReturned: 0, instructions: 'Synthetic demo instructions' }] };
+// "Continue on another device" (synthetic): one linked PC; the demo note is being edited on it, so the banner and "Take over here" show
+const DEMO_LINK = { linkId: '0b6f1c1e-0000-4000-8000-00000000d001', pcLabel: 'Chrome · Windows', pcBrowser: 'Chrome', pcOs: 'Windows', phoneLabel: 'Demo phone',
+  createdAt: iso(30), expiresAt: iso(-600), revokedAt: null, currentSession: false, version: 1 };
+const DEMO_LEASE = { deviceLinkId: DEMO_LINK.linkId, device: 'pc', deviceLabel: 'Chrome · Windows', expiresAt: iso(-1) };
+const demoDraft = (kind: string) => ({ kind, id: 'pn1', patientId: 'p1', facilityId: 'FAC-DEMO-1', step: null, status: 'open', updatedAt: iso(2), version: 3, lease: DEMO_LEASE,
+  form: { template: 'soap', subjective: 'Synthetic: feels better today.', objective: 'Synthetic: afebrile.', assessment: null, plan: null } });
+const DEMO_TRANSFER = { transferId: '0b6f1c1e-0000-4000-8000-00000000d002', linkId: DEMO_LINK.linkId, target: 'pc', resource: { type: 'progress_note', id: 'pn1', version: 3 }, step: null,
+  facilityId: 'FAC-DEMO-1', createdAt: iso(0), expiresAt: iso(-5), acceptedAt: null, version: 1 };
 const day = (d: number, h: number, m = 0) => { const x = new Date(); x.setDate(x.getDate() + d); x.setHours(h, m, 0, 0); return x.toISOString(); };
 const DEMO_PROFILE = () => ({ employeeId: 'emp-demo-1', staffId: 'MB-000214', fullName: ({ patient: 'Demo Patient', clinician: 'Dr Demo Example', triage_nurse: 'Demo Nurse Example', pharmacist: 'Demo Pharmacist Example', lab_technician: 'Demo Lab Tech Example', radiographer: 'Demo Radiographer Example', cashier: 'Demo Cashier Example', admin: 'Demo Administrator Example' } as Record<string, string>)[demoRole()] ?? 'Demo Staff (synthetic)',
   title: null, department: 'Outpatients (demo)', staffRoleCode: demoRole(), facilityId: 'FAC-DEMO-1', specialty: null, hasPhoto: false, full: true, dateOfBirth: null,
@@ -150,6 +161,10 @@ const DEMO_SHIFTS = () => [
 const shiftDetail = (id: string) => ({ shift: DEMO_SHIFTS().find((x) => x.id === id) ?? DEMO_SHIFTS()[0]!, attendance: null,
   flags: { late: null, lateMinutes: null, earlyLeave: null, earlyLeaveMinutes: null }, colleagues: ['Colleague Example A (demo)', 'Colleague Example B (demo)'], clockEnabled: true, canClockIn: true, canClockOut: false });
 const routes: [RegExp, () => unknown][] = [
+  [/handoff\/links$/, () => ({ items: [DEMO_LINK] })],
+  [/handoff\/transfers\/pending$/, () => ({ items: [] })],
+  [/progress-notes\/[^/]+\/draft$/, () => demoDraft('progress_note')],
+  [/(encounters|treatments)\/[^/]+\/draft$/, () => ({ ...demoDraft('encounter'), form: {}, lease: null })],
   // secure messaging (synthetic)
   ...messagingDemoRoutes,
   // staff profile / staff ID (synthetic)
@@ -168,6 +183,7 @@ const routes: [RegExp, () => unknown][] = [
   // my achievements (synthetic counts)
   [/workforce\/my-achievements\/shares$/, () => ({ items: [demoShare] })],
   [/workforce\/my-achievements$/, () => demoSummary('month')],
+  ...worklistDemoRoutes,
   // patient portal: own emergency contacts (synthetic)
   [/portal\/patients\/[^/]+\/emergency-contacts$/, () => ({ items: [{ id: 'ec1', patientId: 'p1', fullName: 'Marie Exemple (demo)', phone: '+237 600 000 001', relationship: 'sibling', primary: true, createdAt: iso(9000), version: 1 }] })],
   // shift handover (SBAR) and progress notes (synthetic)
@@ -214,6 +230,20 @@ const routes: [RegExp, () => unknown][] = [
     { id: 't1', token: 'A12', patientId: 'p1', patientName: 'Amina Test', servicePointCode: 'TRIAGE', status: 'waiting', waitMinutes: 14, targetState: 'WITHIN', version: 1 },
     { id: 't2', token: 'A13', patientId: 'p2', patientName: 'Jean Exemple', servicePointCode: 'TRIAGE', status: 'waiting', waitMinutes: 41, targetState: 'EXCEEDED', version: 2 },
     { id: 't3', token: 'A10', patientId: 'p3', patientName: 'Grace Placeholder', servicePointCode: 'TRIAGE', status: 'called', waitMinutes: 3, version: 4 },
+    // server shape (TicketView): flattened by normTicket; triaged STAT in the doctor queue below, so it sorts first
+    { ticket: { id: 't4', tokenLabel: 'A09', patientId: 'p4', servicePointCode: 'CONSULT-1', status: 'WAITING', checkedInAt: iso(55), version: 3 }, currentWaitMinutes: 9, targetMinutes: 30, targetState: 'WITHIN' },
+  ], nextCursor: null })],
+  [/patient-queue\/service-points$/, () => [
+    { code: 'TRIAGE', nameEn: 'Triage (demo)', nameFr: 'Tri (démo)', active: true, version: 1, kind: 'triage' },
+    { code: 'CONSULT-1', nameEn: 'Consultation room 1 (demo)', nameFr: 'Salle de consultation 1 (démo)', active: true, version: 1, kind: 'consultation' },
+    { code: 'CONSULT-2', nameEn: 'Consultation room 2 (demo)', nameFr: 'Salle de consultation 2 (démo)', active: true, version: 1, kind: 'consultation' },
+    { code: 'LAB', nameEn: 'Laboratory (demo)', nameFr: 'Laboratoire (démo)', active: true, version: 1, kind: 'laboratory' },
+  ]],
+  // doctor queue: created by the server when a pre-consult is saved (priority from the stored acuity); synthetic
+  [/queues\/doctor$/, () => ({ items: [
+    { id: 'wd1', queue: 'doctor', patientId: 'p2', patientName: 'Jean Exemple', refType: 'preconsult', refId: 'pc2', title: 'Consultation: triage completed', priority: 'urgent', status: 'open', createdAt: iso(20), version: 1, detail: { acuity: 'urgent' } },
+    { id: 'wd2', queue: 'doctor', patientId: 'p4', patientName: 'Esther Fictive', refType: 'preconsult', refId: 'pc4', title: 'Consultation: triage completed', priority: 'stat', status: 'open', createdAt: iso(9), version: 1, detail: { acuity: 'emergency' } },
+    { id: 'wd3', queue: 'doctor', patientId: 'p5', patientName: 'Paul Modèle', refType: 'preconsult', refId: 'pc5', title: 'Consultation: triage completed', priority: 'routine', status: 'open', createdAt: iso(45), version: 1 },
   ], nextCursor: null })],
   [/emar\/orders\//, () => ({ order: { id: 'o1', patientId: 'p2', drugCode: 'DEMO-AMOX', drugName: 'Amoxicillin (demo)', drugClass: 'antibiotic', doseValue: 500, doseUnit: 'mg', route: 'oral', timeCritical: false }, tasks: [] })],
   [/emar\/administrations/, () => [
@@ -297,6 +327,15 @@ export const demoFetch: typeof fetch = async (input, init) => {
     const body = ackEm ? DEMO_BROADCASTS().find((b) => b.id === ackEm[1]) ?? DEMO_BROADCASTS()[0]
       : raiseEm ? { ...demoBroadcast('eb-demo-new', Math.max(0, DEMO_CODES.findIndex((c) => c.id === raiseEm[1])), 0, String((JSON.parse(String(init.body ?? '{}')) as { locationText?: string }).locationText ?? '')), raisedBy: 'demo-user', acknowledgements: 1, acknowledgedByMe: true }
       : /health-id-tags$/.test(path) ? { tag: { ...DEMO_TAG, issuedAt: iso(0) }, ndef: { uri: null, externalType: 'opeshealth.net:hid', token: DEMO_NFC_TOKEN } }
+      : /\/pairings\/claim$/.test(path) ? { pairingId: '0b6f1c1e-0000-4000-8000-00000000d003', expiresAt: iso(-2), choices: [27, 64, 81],
+        pc: { browser: 'Chrome', os: 'Windows', label: 'Chrome · Windows', ip: '192.0.2.10', requestedAt: iso(0) } }
+      : /\/approve$/.test(path) ? DEMO_LINK
+      : /\/deny$/.test(path) ? { pairingId: '0b6f1c1e-0000-4000-8000-00000000d003', status: 'denied', expiresAt: iso(-2), phoneLabel: 'Demo phone', linkId: null, version: 3 }
+      : /\/revocation-all$/.test(path) ? { revoked: 1 }
+      : /\/revocation$/.test(path) ? { ...DEMO_LINK, revokedAt: iso(0), version: 2 }
+      : /\/draft\/lease$/.test(path) ? { ...DEMO_LEASE, device: 'phone', deviceLabel: 'Demo phone' }
+      : /\/draft$/.test(path) ? { ...demoDraft('progress_note'), lease: null, version: 4 }
+      : /handoff\/transfers$/.test(path) || /\/acceptance$/.test(path) ? DEMO_TRANSFER
       : /\/wristbands$/.test(path) ? { code: 'WB-DEMO-2', patientId: 'p1', facilityId: 'FAC-DEMO-1', issuedBy: 'demo', issuedAt: iso(0), active: true, revokedAt: null }
       : /\/precautions$/.test(path) ? { id: 'pr2', patientId: 'p1', facilityId: 'FAC-DEMO-1', type: 'droplet', note: null, startedAt: iso(0), startedBy: 'demo', endedAt: null, endedBy: null, active: true, version: 1 }
       : /my-achievements\/shares$/.test(path) ? demoShare

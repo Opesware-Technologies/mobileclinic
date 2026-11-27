@@ -43,6 +43,10 @@ import { SyncStatusIndicator } from './ui/SyncStatusIndicator';
 import { BRAND_ICON_SVG, BRAND_LOGO_HORIZONTAL, BRAND_NAME } from '../brand';
 import { NotificationsBell } from './NotificationsBell';
 import { useNavModuleState } from '../api/apiFlags';
+import { useModuleApi } from '../api/moduleSource';
+import { createPatientAccessApi } from '../api/patientAccessApi';
+import { toProblemInfo } from '../api/apiCommon';
+import { useDebouncedValue } from './ui/list';
 
 const LANGUAGE_CODES: Partial<Record<Language, string>> = { en: 'EN', fr: 'FR', es: 'ES', pidgin: 'PCM', fulfulde: 'FF' };
 
@@ -186,7 +190,23 @@ export const TopBar: React.FC<TopBarProps> = ({
     return candidates.filter((a) => canSeeTab(myRoles, a.tab));
   }, [myRoles, fr]);
 
+  // Server mode (api.patient_access ON): the search asks the server registry (GET /patient-access/patients?q=), never the device copy.
+  const patientsApi = useModuleApi('patient_access', createPatientAccessApi);
+  const serverQuery = useDebouncedValue(cmdSearch).trim();
+  const [serverPatients, setServerPatients] = useState<{ q: string; items: Array<{ id: string; fullName: string; clinicNumber: string; age: number; village: string }>; error: string | null } | null>(null);
+  useEffect(() => {
+    if (!patientsApi || !canSearchPatients || !showCommandModal || !serverQuery) { setServerPatients(null); return; }
+    let live = true;
+    patientsApi.listPatients({ q: serverQuery, limit: 5 }).then(
+      (pg) => { if (live) setServerPatients({ q: serverQuery, items: pg.items.map((p) => ({ id: p.id, fullName: p.fullName, clinicNumber: p.clinicNumber, age: p.age, village: p.village })), error: null }); },
+      (e) => { if (live) setServerPatients({ q: serverQuery, items: [], error: toProblemInfo(e).message }); },
+    );
+    return () => { live = false; };
+  }, [patientsApi, canSearchPatients, showCommandModal, serverQuery]);
+  const serverSearching = !!patientsApi && !!cmdSearch.trim() && (serverPatients?.q !== cmdSearch.trim());
+
   const matchedPatients = useMemo(() => {
+    if (patientsApi) return serverPatients && serverPatients.q === cmdSearch.trim() ? serverPatients.items : [];
     const all = offlineDb.getPatients();
     if (!cmdSearch.trim()) return [];
     const q = cmdSearch.toLowerCase();
@@ -199,7 +219,7 @@ export const TopBar: React.FC<TopBarProps> = ({
           p.village.toLowerCase().includes(q),
       )
       .slice(0, 5);
-  }, [cmdSearch, showCommandModal]);
+  }, [cmdSearch, showCommandModal, patientsApi, serverPatients]);
 
   const matchedScreens = useMemo(() => {
     const all = menuFor(role, myRoles).flatMap((sec) => sec.items);
@@ -326,7 +346,7 @@ export const TopBar: React.FC<TopBarProps> = ({
                   alt={`${BRAND_NAME} Integrated Healthcare Information System`}
                   data-testid="topbar-brand-logo"
                   referrerPolicy="no-referrer"
-                  className="hidden sm:block h-9 w-auto max-w-[175px] xl:max-w-[150px] 2xl:max-w-[195px] object-contain shrink-0"
+                  className="hidden sm:block h-10 sm:h-11 w-auto max-w-[220px] xl:max-w-[190px] 2xl:max-w-[250px] object-contain shrink-0"
                 />
                 <span className="sr-only">{t.brandTitle}</span>
                 {facilityLabel && (
@@ -698,7 +718,13 @@ export const TopBar: React.FC<TopBarProps> = ({
                   <h2 className="text-xs font-semibold text-slate-500">
                     {tr('Patients (Opens Quick View)', 'Patients (Aperçu rapide)')}
                   </h2>
-                  {matchedPatients.length === 0 ? (
+                  {serverPatients?.error ? (
+                    <p role="alert" className="text-sm text-amber-800" data-testid="topbar-patient-search-error">
+                      {tr('Patient search failed.', 'La recherche de patient a échoué.')} {serverPatients.error}
+                    </p>
+                  ) : serverSearching ? (
+                    <p role="status" className="text-sm text-slate-500">{tr('Searching…', 'Recherche…')}</p>
+                  ) : matchedPatients.length === 0 ? (
                     <p className="text-sm text-slate-500">{tr('No patient matches.', 'Aucun patient ne correspond.')}</p>
                   ) : (
                     <ul className="divide-y divide-slate-100 border border-slate-200/80 rounded-xl overflow-hidden">

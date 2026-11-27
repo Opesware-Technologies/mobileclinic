@@ -57,6 +57,49 @@ Envelope fields: `eventId`, `tenantId`, `facilityId`, `eventType`, `schemaVersio
 | `cardiology.assessment.recorded` | specialty_pack_assessment | 1 |
 | `cardiology.assessment.reviewed` | specialty_pack_assessment | 1 |
 
+## care_plans
+
+| Event type | Aggregate | Schema version |
+|---|---|---|
+| `care_plans.chat.opened` | care_plan_enrolment | 1 |
+| `care_plans.chat.record_shared` | care_plan_enrolment | 1 |
+| `care_plans.checks.recorded` | care_plan_enrolment | 1 |
+| `care_plans.enrolment.accepted` | care_plan_enrolment | 1 |
+| `care_plans.enrolment.active` | care_plan_enrolment | 1 |
+| `care_plans.enrolment.completed` | care_plan_enrolment | 1 |
+| `care_plans.enrolment.day_changed` | care_plan_enrolment | 1 |
+| `care_plans.enrolment.declined` | care_plan_enrolment | 1 |
+| `care_plans.enrolment.discharged` | care_plan_enrolment | 1 |
+| `care_plans.enrolment.enrolled` | care_plan_enrolment | 1 |
+| `care_plans.enrolment.paused` | care_plan_enrolment | 1 |
+| `care_plans.enrolment.subscribed` | care_plan_enrolment | 1 |
+| `care_plans.enrolment.withdrawn` | care_plan_enrolment | 1 |
+| `care_plans.offering.active` | care_plan_offering | 1 |
+| `care_plans.offering.inactive` | care_plan_offering | 1 |
+| `care_plans.offering.saved` | care_plan_offering | 1 |
+| `care_plans.refill.collected` | care_plan_refill | 1 |
+| `care_plans.refill.due` | care_plan_refill | 1 |
+| `care_plans.refill.missed` | care_plan_refill | 1 |
+| `care_plans.review.due` | care_plan_review | 1 |
+| `care_plans.review.signed` | care_plan_review | 1 |
+| `care_plans.subscription.active` | care_plan_subscription | 1 |
+| `care_plans.subscription.cancelled` | care_plan_subscription | 1 |
+| `care_plans.subscription.past_due` | care_plan_subscription | 1 |
+| `care_plans.subscription.payment_started` | care_plan_subscription | 1 |
+| `care_plans.subscription.renewal_due` | care_plan_subscription | 1 |
+| `care_plans.subscription.renewal_requested` | care_plan_subscription | 1 |
+| `care_plans.template.created` | care_plan_template | 1 |
+| `care_plans.template.published` | care_plan_template | 1 |
+| `care_plans.template.retired` | care_plan_template | 1 |
+| `care_plans.template.verified` | care_plan_template | 1 |
+| `care_plans.template.version_added` | care_plan_template | 1 |
+| `care_plans.visit.attended` | care_plan_visit | 1 |
+| `care_plans.visit.booked` | care_plan_visit | 1 |
+| `care_plans.visit.cancelled` | care_plan_visit | 1 |
+| `care_plans.visit.escalated` | care_plan_visit | 1 |
+| `care_plans.visit.excused` | care_plan_visit | 1 |
+| `care_plans.visit.missed` | care_plan_visit | 1 |
+
 ## charity_donor_grants
 
 | Event type | Aggregate | Schema version |
@@ -549,6 +592,9 @@ Envelope fields: `eventId`, `tenantId`, `facilityId`, `eventType`, `schemaVersio
 
 | Event type | Aggregate | Schema version |
 |---|---|---|
+| `platform.break_glass.settings_changed` | break_glass_session | 1 |
+| `platform.break_glass.started` | break_glass_session | 1 |
+| `platform.facility.services_changed` | facility | 1 |
 | `platform.push_device.registered` | push_device | 1 |
 | `platform.push_device.removed` | push_device | 1 |
 | `platform.sync.review_queued` | sync_review | 1 |

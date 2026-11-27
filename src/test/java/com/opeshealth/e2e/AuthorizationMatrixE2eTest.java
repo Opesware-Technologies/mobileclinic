@@ -47,7 +47,7 @@ class AuthorizationMatrixE2eTest extends E2eBase {
     static final String Y = "ten_y";   // the attacker tenant, every module flag ON too (so the flag gate is NOT what keeps X's data away)
     static final String MARK = "AZMX";
     static final List<String> ROLES = List.of("saas_admin", "research_officer", "admin", "clinician", "patient", "fhir_partner", "platform_admin",
-            "triage_nurse", "pharmacist", "cashier", "lab_technician", "radiographer", "hr_payroll", "accountant");   // + accountant (finance read-only); D831: + hr_payroll; D760: + the five DESK login roles; each is refused on every route its desk does not own (step 3)
+            "triage_nurse", "pharmacist", "cashier", "lab_technician", "radiographer", "hr_payroll", "accountant", "pharmacy_assistant", "auditor", "ward_nurse");   // feat/rbac-tightening: + ward_nurse; feat/workspaces D6: + pharmacy_assistant; + accountant (finance read-only); D831: + hr_payroll; D760: + the five DESK login roles; each is refused on every route its desk does not own (step 3)
     /** The ONLY routes reachable without credentials. Spec operations: none. Outside the spec: the actuator health probe. */
     static final Set<String> PUBLIC_ROUTES = Set.of("GET /actuator/health");
     /** Operations whose body is validated BEFORE the role is checked (known, no write, recorded in docs/BLOCKERS.md AUTHZ-2): a refused role may see 400 instead of 403 there. */
@@ -65,9 +65,17 @@ class AuthorizationMatrixE2eTest extends E2eBase {
             Map.entry("POST /api/v1/revenue-cycle/refunds/{id}/decision", "dual control"),   // the probe's admin also requested the refund (W4 dual control), not a role refusal
             Map.entry("POST /api/v1/diagnostics/radiology-studies/{id}/final-report", "authorised radiologist or responsible doctor"),   // W3 D1058: a clinician must also be in the clinic's signer list (empty by default)
             Map.entry("POST /api/v1/telehealth/join", "join token is invalid"),
+            Map.entry("POST /api/v1/care-plans/templates/{id}/versions/{versionNo}/verification", "clinician who also holds admin rights"),   // D3: a clinician-only token is refused for that reason, not the role
             Map.entry("POST /api/v1/telehealth/sessions/{id}/signals", "has not joined"),
             Map.entry("GET /api/v1/telehealth/sessions/{id}/signals", "has not joined"),
-            Map.entry("POST /api/v1/analytics-ai/ai-services/suggestions", "AI is disabled for this tenant"));
+            Map.entry("POST /api/v1/analytics-ai/ai-services/suggestions", "AI is disabled for this tenant"),
+            // feat/rbac-tightening: the pharmacy assistant takes payment for a PHARMACY SALE only; the seeded invoice is a consultation, so the desk is refused on it (not a role refusal)
+            Map.entry("GET /api/v1/revenue-cycle/invoices/{id}", "pharmacy sale only"),
+            Map.entry("GET /api/v1/revenue-cycle/invoices/{id}/payments", "pharmacy sale only"),
+            Map.entry("POST /api/v1/revenue-cycle/invoices/{id}/payments", "pharmacy sale only"),
+            Map.entry("POST /api/v1/revenue-cycle/payment-collections", "pharmacy sale only"),
+            Map.entry("GET /api/v1/revenue-cycle/payment-collections/{id}", "pharmacy sale only"),
+            Map.entry("POST /api/v1/revenue-cycle/payment-collections/{id}/refresh", "pharmacy sale only"));
     /** DESK roles (D760) pass the route gate but may meet a 403 on an item of ANOTHER desk's queue: the text such a refusal must carry (the same table row still asserts the role gate for everyone else). */
     static final Map<String, String> OWN_QUEUE_ONLY = Map.of(
             "GET /api/v1/hospital-operations/worklist-items/{id}", "role not permitted for this queue",
@@ -81,7 +89,7 @@ class AuthorizationMatrixE2eTest extends E2eBase {
             "GET /api/v1/patient-engagement/secure-comms/threads/{id}/messages", "not a member of this thread",
             "POST /api/v1/patient-engagement/secure-comms/threads/{id}/messages", "not a member of this thread",
             "POST /api/v1/patient-engagement/secure-comms/threads/{id}/closures", "only the creator or an admin may close a thread");
-    static final Set<String> DESK_ROLES = Set.of("triage_nurse", "pharmacist", "cashier", "lab_technician", "radiographer");
+    static final Set<String> DESK_ROLES = Set.of("triage_nurse", "pharmacist", "cashier", "lab_technician", "radiographer", "pharmacy_assistant");   // feat/rbac-tightening: + pharmacy_assistant (pharmacy queue)
     /** Routes that are open to every authenticated role on purpose, with the reason (shown in the matrix document). */
     static final Map<String, String> OPEN_BY_DESIGN = Map.of(
             "GET /api/v1/platform/api-flags", "the caller's own tenant's module switches, so any client knows which modules to call",
@@ -90,7 +98,9 @@ class AuthorizationMatrixE2eTest extends E2eBase {
             "GET /api/v1/platform/webhooks/event-types", "static catalogue of event names (no tenant data); the subscription routes themselves are admin only");
     /** GET-by-id routes whose id is not a record of the other tenant (a facility, a subject, a parent with a list) and that answer 200 with the CALLER's own (empty) data. */
     static final Set<String> OWN_SCOPE_GET = Set.of("GET /api/v1/patient-access/numbering/{id}", "GET /api/v1/governance/forms/{id}/submissions", "GET /api/v1/platform/user-memberships/{subjectId}/history",
-            "GET /api/v1/platform/user-memberships/{subjectId}/claims", "GET /api/v1/orders-medication/stock-summaries/{id}");
+            "GET /api/v1/platform/user-memberships/{subjectId}/claims", "GET /api/v1/orders-medication/stock-summaries/{id}",
+            // audit trail: filters by actor/patient id inside the caller's own tenant (RLS); another tenant's id simply matches nothing
+            "GET /api/v1/governance/audit/actors/{actorId}/activity", "GET /api/v1/governance/patients/{patientId}/disclosures", "GET /api/v1/governance/actors/{actorId}/disclosures");
     static final Path TABLE = Path.of("src/test/resources/authz/expected-roles.json");
     static final Path DOC = Path.of("docs/AUTHORIZATION_MATRIX.md");
     static final boolean REGEN = Boolean.getBoolean("authz.regen");

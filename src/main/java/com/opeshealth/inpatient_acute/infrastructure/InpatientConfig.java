@@ -48,14 +48,14 @@ public class InpatientConfig {
 
     @Bean
     com.opeshealth.inpatient_acute.application.InpatientControlsService inpatientControlsService(TenantScopedTransactions tx, InpatientRepository repo, com.opeshealth.inpatient_acute.application.W3InpatientRepository w3,
-            @Qualifier("inpatientPatientDirectory") PatientDirectory dir, InpatientEvents events, IdempotencyKeys idem, Clock clock) {
-        return new com.opeshealth.inpatient_acute.application.InpatientControlsService(tx, repo, w3, dir, events, idem, w3Gates, clock).withAudit(auditRecorder);
+            @Qualifier("inpatientPatientDirectory") PatientDirectory dir, InpatientEvents events, IdempotencyKeys idem, Clock clock, com.opeshealth.platform.application.access.ClinicalAccessPolicy access) {
+        return new com.opeshealth.inpatient_acute.application.InpatientControlsService(tx, repo, w3, dir, events, idem, w3Gates, clock).withAudit(auditRecorder).withClinicalAccess(access);
     }
 
     @Bean
     InpatientService inpatientService(TenantScopedTransactions tx, InpatientRepository repo, @Qualifier("inpatientPatientDirectory") PatientDirectory dir, InpatientEvents events, IdempotencyKeys idem, Clock clock,
-                                      com.opeshealth.inpatient_acute.application.InpatientControlsService controls) {
-        return new InpatientService(tx, repo, dir, events, idem, clock).withAudit(auditRecorder).withEntitlements(entitlementLimits).withControls(controls);
+                                      com.opeshealth.inpatient_acute.application.InpatientControlsService controls, com.opeshealth.platform.application.access.ClinicalAccessPolicy access) {
+        return new InpatientService(tx, repo, dir, events, idem, clock).withAudit(auditRecorder).withEntitlements(entitlementLimits).withControls(controls).withClinicalAccess(access);
     }
 
     @Bean @ConditionalOnMissingBean(com.opeshealth.platform.application.migration.MigrationRuns.class)

@@ -192,7 +192,9 @@ class InpatientServiceTest {
         assertThat(svc.markBedClean(clin, s.bed().id()).status()).isEqualTo(BedStatus.AVAILABLE);
         // the role lists themselves: widened for the nurse only where the audit asked
         assertThat(InpatientService.WARD_READ_ROLES).containsAll(InpatientService.READ_ROLES).contains("triage_nurse");
-        assertThat(InpatientService.NOTE_ROLES).containsAll(InpatientService.WORK_ROLES).contains("triage_nurse");
+        // feat/rbac-tightening: nursing notes are clinical content, an admin reads them only via break-glass and never writes them
+        assertThat(InpatientService.NOTE_WRITE_ROLES).contains("clinician", "triage_nurse", "ward_nurse").doesNotContain("admin");
+        assertThat(InpatientService.NOTE_READ_ROLES).contains("clinician", "triage_nurse", "ward_nurse").doesNotContain("admin");
         assertThat(InpatientService.WORK_ROLES).doesNotContain("triage_nurse");
         assertThat(InpatientService.READ_ROLES).doesNotContain("triage_nurse");
     }

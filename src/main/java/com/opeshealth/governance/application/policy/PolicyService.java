@@ -25,7 +25,7 @@ import java.util.UUID;
 public class PolicyService {
     /** Placeholder roles (docs/CLINICAL_REVIEW_TODO.md): admin controls documents; every staff desk acknowledges. */
     public static final Set<String> MANAGE_ROLES = Set.of("admin");
-    public static final Set<String> READ_ROLES = Set.of("admin", "clinician", "triage_nurse", "pharmacist", "lab_technician", "radiographer", "cashier");
+    public static final Set<String> READ_ROLES = Set.of("admin", "clinician", "triage_nurse", "ward_nurse", "pharmacist", "lab_technician", "radiographer", "cashier");
 
     public record CreateInput(String title, String body, String ownerId, Integer reviewIntervalDays) {}
     public record ReviseInput(String title, String body, String ownerId, Integer reviewIntervalDays) {}

@@ -298,3 +298,6 @@ export const useAuth = (): AuthContextType => {
   }
   return context;
 };
+
+/** The signed-in account when an AuthProvider is present, otherwise undefined (screens that also render standalone). */
+export const useOptionalAuth = (): AuthContextType | undefined => useContext(AuthContext);

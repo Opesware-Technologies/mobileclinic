@@ -6,7 +6,7 @@
  * remove), subscriptions, activity, audit log and features. Built on the UI kit (docs/UI_STYLE_GUIDE.md).
  */
 
-import React, { useState, useMemo, useId } from 'react';
+import React, { useState, useMemo, useId, useEffect, useCallback } from 'react';
 import { Building2, CreditCard, Plus, CheckCircle2, AlertTriangle, RefreshCw, Calendar, TrendingUp } from 'lucide-react';
 import { Badge, Button, EmptyState, FormField, PageHeader, Table, controlCls, type BadgeTone } from './ui';
 import { Page, Panel, StatGrid, StatTile, Toolbar } from './ui/page';
@@ -25,17 +25,40 @@ import { useModuleApi, useApiRead, useIdempotentWrite, problemMessage } from '..
 import { TenantFlagsPanel } from './TenantFlagsPanel.tsx';
 import { BillingTermsPanel, SubscriptionPaymentsPanel } from './BillingAdminPanel.tsx';
 import { facilityTypeLabel, facilityTypeOfTenant } from '../platform/facilityTypes';
-import { trialLabel, fcfa } from '../platform/pricing';
+import { trialLabel, fcfa, planForFacilityType } from '../platform/pricing';
 import { listSignupRequests, removeSignupRequest, stageOnboardingPrefill, type SignupRequest } from '../platform/signup';
 import { createControlPlaneApi, type CpTenant, type CpImpersonationGrant, type CpProvisionRequest } from '../api/controlPlaneApi';
+import { getApiRuntime, getApiRuntimeVersion, subscribeApiRuntime } from '../api/apiRuntime';
+import { createWebsiteInquiriesApi, type WebsiteInquiry, type WebsiteInquiryKind } from '../api/websiteInquiriesApi';
 
-/** Server-side sign-up request row. The control plane has no sign-up-requests endpoint yet, so only the local queue is read for now. */
+/** Server-side sign-up request row (a signup_request of /api/v1/platform/website-inquiries). */
 type CpSignupRequestRow = {
   id: string; referenceCode?: string; facilityType: string; facilityName: string; licenceNumber: string; region: string; town: string;
   adminName: string; adminEmail: string; adminPhone: string; planId: string; planName: string; monthlyFeeXaf: number; createdAt: string;
 };
 import { useAuth } from '../context/AuthContext';
 import { PlatformExecutiveAnalytics } from './dashboards/specialized';
+
+const KIND_LABEL: Record<WebsiteInquiryKind, [string, string]> = {
+  general_contact: ['Contact', 'Contact'],
+  cloud_saas: ['Cloud SaaS', 'SaaS cloud'],
+  on_premise_perpetual: ['On-premise proposal', 'Proposition sur site'],
+  custom_enterprise: ['Custom build scoping', 'Cadrage sur mesure'],
+  signup_request: ['Facility sign-up', 'Inscription'],
+};
+
+/** A signup_request website submission -> the sign-up panel row (plan price from the public price list for that facility type). */
+function toSignupRow(i: WebsiteInquiry): CpSignupRequestRow {
+  const d = i.details ?? {};
+  const str = (k: string) => (d[k] === undefined || d[k] === null ? '' : String(d[k]));
+  const facilityType = (i.facilityType ?? 'health_centre') as SignupRequest['form']['facilityType'];
+  const plan = planForFacilityType(facilityType);
+  return {
+    id: i.id, referenceCode: i.referenceCode, facilityType, facilityName: i.organization, licenceNumber: str('licenceNumber'), region: str('region'),
+    town: str('town'), adminName: i.fullName, adminEmail: i.email, adminPhone: str('adminPhone'), planId: str('planId') || plan.id, planName: plan.name,
+    monthlyFeeXaf: plan.monthlyFeeXaf, createdAt: i.createdAt,
+  };
+}
 
 /** Server tenant -> registry row. Fields the control plane does not report stay empty/zero and are listed in D191 (never estimated). */
 function fromCpTenant(t: CpTenant): TenantHospital {
@@ -1071,9 +1094,29 @@ const SignupRequestsPanel: React.FC<{
   const L = (en: string, fr: string) => (language === 'fr' ? fr : en);
   const [localReqs, setLocalReqs] = useState<SignupRequest[]>(() => listSignupRequests());
   const [serverReqs, setServerReqs] = useState<CpSignupRequestRow[]>([]);
-
-  // No control-plane sign-up-requests endpoint exists yet (backend untouched); serverReqs stays empty until one ships.
+  const [inquiries, setInquiries] = useState<WebsiteInquiry[]>([]);
+  const [serverLoaded, setServerLoaded] = useState(false);
+  const [serverError, setServerError] = useState<string | null>(null);
+  const [rtVersion, setRtVersion] = useState(getApiRuntimeVersion());
+  useEffect(() => subscribeApiRuntime(() => setRtVersion(getApiRuntimeVersion())), []);
+  // Website submissions live on the server (platform.website_inquiry), readable by saas_admin / platform_admin; not behind a module flag.
+  const wi = useMemo(() => {
+    const rt = getApiRuntime();
+    return rt ? createWebsiteInquiriesApi(rt.client) : null;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [rtVersion]);
   void cp;
+
+  const load = useCallback(() => {
+    if (!wi) return;
+    wi.list({ status: 'NEW', limit: 200 }).then((page) => {
+      setServerReqs(page.items.filter((i) => i.kind === 'signup_request').map(toSignupRow));
+      setInquiries(page.items.filter((i) => i.kind !== 'signup_request'));
+      setServerLoaded(true);
+      setServerError(null);
+    }, (e: unknown) => setServerError(`${L('Website submissions could not be loaded', 'Les demandes du site n’ont pas pu être chargées')}: ${problemMessage(e)}`));
+  }, [wi]);
+  useEffect(() => { load(); }, [load]);
 
   const combined: Array<{
     id: string;
@@ -1109,7 +1152,8 @@ const SignupRequestsPanel: React.FC<{
       monthlyFeeXaf: r.monthlyFeeXaf,
       createdAt: r.createdAt,
     })),
-    ...localReqs.map((r) => ({
+    // once the server list is available it replaces this browser's local-only queue
+    ...(serverLoaded ? [] : localReqs).map((r) => ({
       id: r.id,
       referenceCode: r.referenceCode,
       source: 'local' as const,
@@ -1128,7 +1172,7 @@ const SignupRequestsPanel: React.FC<{
     })),
   ];
 
-  if (combined.length === 0) return null;
+  if (combined.length === 0 && inquiries.length === 0 && !serverError) return null;
 
   const openInWizard = (r: (typeof combined)[number]) => {
     stageOnboardingPrefill({
@@ -1148,8 +1192,9 @@ const SignupRequestsPanel: React.FC<{
   };
 
   const dismiss = (r: (typeof combined)[number]) => {
-    if (r.source === 'server' && cp) {
-      setServerReqs((prev) => prev.filter((x) => x.id !== r.id));
+    if (r.source === 'server' && wi) {
+      wi.markHandled(r.id).then(() => setServerReqs((prev) => prev.filter((x) => x.id !== r.id)),
+        (e: unknown) => setServerError(`${L('Not marked as handled', 'Non marquée comme traitée')}: ${problemMessage(e)}`));
     } else {
       removeSignupRequest(r.id);
       setLocalReqs(listSignupRequests());
@@ -1164,6 +1209,9 @@ const SignupRequestsPanel: React.FC<{
           'Établissements inscrits en ligne. Vérifiez l’autorisation et lancez l’assistant d’intégration en un clic.',
         )}
       </p>
+      {serverError && (
+        <p role="alert" className="text-sm text-red-700 mb-3" data-testid="website-inquiries-error">{serverError}</p>
+      )}
       <Table label={L('Sign-up requests', 'Demandes d’inscription')}>
         <thead>
           <tr>
@@ -1207,6 +1255,44 @@ const SignupRequestsPanel: React.FC<{
           ))}
         </tbody>
       </Table>
+      {inquiries.length > 0 && (
+        <div className="mt-6" data-testid="website-inquiries">
+          <h3 className="text-sm font-semibold text-slate-800 mb-2">{L('Website inquiries', 'Demandes reçues par le site')}</h3>
+          <Table label={L('Website inquiries', 'Demandes reçues par le site')}>
+            <thead>
+              <tr>
+                <th scope="col">{L('From', 'De')}</th>
+                <th scope="col">{L('Request', 'Demande')}</th>
+                <th scope="col">{L('Received', 'Reçue')}</th>
+                <th scope="col" className="text-right"><span className="sr-only">{L('Actions', 'Actions')}</span></th>
+              </tr>
+            </thead>
+            <tbody>
+              {inquiries.map((i) => (
+                <tr key={i.id} data-testid="website-inquiry-row">
+                  <td><Two a={`${i.fullName} · ${i.organization}`} b={[i.email, i.referenceCode].join(' · ')} /></td>
+                  <td>
+                    <Two
+                      a={L(KIND_LABEL[i.kind]?.[0] ?? i.kind, KIND_LABEL[i.kind]?.[1] ?? i.kind)}
+                      b={(i.message ?? '').slice(0, 160) + (i.notifyStatus === 'SENT' ? '' : ` · ${L('e-mail', 'e-mail')}: ${i.notifyStatus.toLowerCase()}`)}
+                    />
+                  </td>
+                  <td className="tabular-nums whitespace-nowrap">{String(i.createdAt).slice(0, 10)}</td>
+                  <td className="text-right">
+                    <Button size="sm" tone="plain" onClick={() => {
+                      if (!wi) return;
+                      wi.markHandled(i.id).then(() => setInquiries((prev) => prev.filter((x) => x.id !== i.id)),
+                        (e: unknown) => setServerError(`${L('Not marked as handled', 'Non marquée comme traitée')}: ${problemMessage(e)}`));
+                    }}>
+                      {L('Mark handled', 'Marquer traitée')}
+                    </Button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </Table>
+        </div>
+      )}
     </Panel>
   );
 };

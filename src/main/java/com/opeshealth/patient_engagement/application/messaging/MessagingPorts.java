@@ -29,4 +29,31 @@ public final class MessagingPorts {
         void push(TenantContext ctx, List<String> actors, String messageKey);
         Push NONE = (ctx, actors, key) -> { };
     }
+
+    /** A quoted reference on an acknowledged message (type, id, version-at-quote). */
+    public record QuotedRef(String type, String id, String version) {}
+
+    /** What a Health Chat acknowledgement tells the worklist (outpatient_clinical). {@code countsAsResultAck}: tenant setting chat_ack_counts_as_result_ack. */
+    public record ChatAck(String messageId, String conversationId, String facilityId, String patientId, String priority, String template, List<QuotedRef> items,
+                          boolean countsAsResultAck) {}
+
+    /**
+     * Per-person worklist: upserts the acknowledger's items for the actionable items the message quotes (and, for a lab result when the setting allows and the
+     * acknowledger is entitled, records the result acknowledgement) inside the caller's transaction. Returns the worklist item ids (empty: FYI / plain message).
+     */
+    public interface Worklist {
+        List<String> chatAcknowledged(TenantContext ctx, ChatAck ack);
+        Worklist NONE = (ctx, ack) -> List.of();
+    }
+
+    /**
+     * Disclosure log port: every view / download of a file in a chat that has a patient is reported here (who, which patient, which file, how).
+     * Main has no disclosure log yet (feat/audit-trail, PR #356, is not merged): the default is a no-op and the audit trail still records every access.
+     * When #356 lands, wire its disclosure recorder here in ClinicalMessagingConfig (one bean) - no change to the service. {@code purpose} is null until
+     * the purpose-of-use semantics of #358/#356 exist on main.
+     */
+    public interface Disclosure {
+        void disclosed(TenantContext ctx, String patientId, String facilityId, String attachmentId, String how, String purpose);
+        Disclosure NONE = (ctx, patientId, facilityId, attachmentId, how, purpose) -> { };
+    }
 }

@@ -162,6 +162,16 @@ services:
       OPES_NFC_RETIRED_KEYS: ${OPES_NFC_RETIRED_KEYS:-}
       OPES_NFC_URI_BASE: ${OPES_NFC_URI_BASE:-https://${OPES_DOMAIN}/h/}
       OPES_CORS_ALLOWED_ORIGINS: ${OPES_CORS_ALLOWED_ORIGINS}
+      # Public website forms + article feedback: salts for the stored submitter/reader hashes, and the sales-inbox e-mail (Hostinger SMTP, 465 SSL).
+      # Empty SMTP_HOST / SMTP_USER = submissions are stored but no e-mail is sent.
+      OPES_ARTICLE_FEEDBACK_HASH_SALT: ${OPES_ARTICLE_FEEDBACK_HASH_SALT:-}
+      OPES_WEBSITE_INTAKE_HASH_SALT: ${OPES_WEBSITE_INTAKE_HASH_SALT:-}
+      SMTP_HOST: ${SMTP_HOST:-}
+      SMTP_PORT: ${SMTP_PORT:-465}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+      OPES_INTAKE_NOTIFY_TO: ${OPES_INTAKE_NOTIFY_TO:-medicabria@opeshealthsystems.com}
+      OPES_INTAKE_MAIL_FROM: ${OPES_INTAKE_MAIL_FROM:-}
       OPES_TRUSTED_PROXY_HOPS: "1"
       OPES_JOBS_ENABLED: "false"
     networks: [internal]

@@ -46,10 +46,19 @@ public class PortalInboxService {
         Optional<Message> find(String tenantId, String id);
         void insert(String tenantId, Message m, String senderActor);
         void markRead(String tenantId, String id, Instant at);
+        /** Care-plan Health Chat thread (thread_scope care_plan), newest first. */
+        Page<ThreadMessage> thread(String tenantId, String enrolmentId, String cursor, int limit);
+        void insertThread(String tenantId, ThreadMessage m);
+        /** Marks unread messages of the given direction in the thread read; returns how many. */
+        int markThreadRead(String tenantId, String enrolmentId, String direction, Instant at);
         default void insertRefs(String tenantId, String messageId, List<QuotedItems.Ref> refs) { if (!refs.isEmpty()) throw new UnsupportedOperationException(); }
         default Optional<QuotedItems.Ref> ref(String tenantId, String messageId, int position) { return Optional.empty(); }
         default boolean upsertTriage(String tenantId, String messageId, Triage triage, int expectedVersion) { throw new UnsupportedOperationException(); }
     }
+
+    /** A Health Chat message: a portal message scoped to one care-plan enrolment, routed to that plan's care team (never the shared clinic inbox). */
+    public record ThreadMessage(String id, String facilityId, String patientId, String enrolmentId, String direction, String body, String senderActor, String shareKind, String shareRef,
+                                Instant sentAt, Instant readAt) {}
 
     private final TenantScopedTransactions tx;
     private final Repository repo;
@@ -157,6 +166,29 @@ public class PortalInboxService {
             audit.record(ctx, orig.facilityId(), "UPDATE_PATIENT", orig.patientId(), "Portal: clinic replied " + m.id() + " to message " + orig.id());
             return m;
         });
+    }
+
+    // ---- care-plan Health Chat (module care_plans authorizes: patient link + enrolment, or care-team membership; these calls join its transaction) ----
+    public Page<ThreadMessage> carePlanThread(TenantContext ctx, String enrolmentId, String cursor, int limit) {
+        return tx.execute(ctx, () -> repo.thread(ctx.tenantId(), enrolmentId, cursor, bound(limit)));
+    }
+
+    public ThreadMessage postCarePlan(TenantContext ctx, String facilityId, String patientId, String enrolmentId, boolean fromPatient, String body, String shareKind, String shareRef) {
+        String b = body == null ? "" : body.trim();
+        if (b.isEmpty() || b.length() > 4000) throw new EngagementException(Kind.INVALID, "body is required (max 4000)");
+        return tx.execute(ctx, () -> {
+            ThreadMessage m = new ThreadMessage(UUID.randomUUID().toString(), facilityId, patientId, enrolmentId, fromPatient ? "patient_to_clinic" : "clinic_to_patient", b, ctx.actorId(),
+                    shareKind, shareRef, now(), null);
+            repo.insertThread(ctx.tenantId(), m);
+            events.publish(ctx, facilityId, m.id(), "portal_message", fromPatient ? "patient_engagement.portal_message.received" : "patient_engagement.portal_message.replied",
+                    "{\"messageId\":\"" + m.id() + "\",\"patientId\":\"" + patientId + "\",\"scope\":\"care_plan\"}");
+            audit.record(ctx, facilityId, "UPDATE_PATIENT", patientId, "Health Chat: " + (fromPatient ? "patient" : "care team") + " sent message " + m.id() + " (care plan " + enrolmentId + ")");
+            return m;
+        });
+    }
+
+    public int markCarePlanRead(TenantContext ctx, String enrolmentId, boolean readByPatient) {
+        return tx.execute(ctx, () -> repo.markThreadRead(ctx.tenantId(), enrolmentId, readByPatient ? "clinic_to_patient" : "patient_to_clinic", now()));
     }
 
     /** Patient opens a quoted item on one of their own messages: re-authorised as the patient (own linked patient, released only). */

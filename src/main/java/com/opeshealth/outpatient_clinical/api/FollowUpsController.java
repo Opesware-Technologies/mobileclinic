@@ -40,8 +40,17 @@ public class FollowUpsController extends OutpatientApi {
 
     /** Any status can follow any other (as in the TypeScript app); every update stamps last contact. */
     @PostMapping("/{id}/status")
-    public FollowUpView updateStatus(@PathVariable String id, @RequestBody StatusRequest in) {
-        return OutpatientDtos.view(service.updateStatus(gate(), id, status(in.status()), in.note()));
+    public FollowUpView updateStatus(@PathVariable String id, @RequestHeader(value = "If-Match", required = false) String ifMatch, @RequestBody StatusRequest in) {
+        var ctx = gate();
+        return OutpatientDtos.view(service.updateStatus(ctx, id, status(in.status()), in.note(), version(ifMatch)));
+    }
+
+    /** If-Match: the follow-up version, optionally quoted or weak; absent = null (legacy clients), garbage = 400. */
+    private static Long version(String h) {
+        if (h == null || h.isBlank()) return null;
+        String v = h.strip();
+        if (v.startsWith("W/")) v = v.substring(2);
+        try { return Long.parseLong(v.replace("\"", "")); } catch (NumberFormatException e) { throw new OutpatientException(Kind.INVALID, "invalid If-Match"); }
     }
 
     @PostMapping("/bulk")

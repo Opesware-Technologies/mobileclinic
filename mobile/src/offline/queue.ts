@@ -5,7 +5,7 @@
  */
 import { isTransient, toProblemInfo } from '../api/problem';
 
-export type QueuedKind = 'triage' | 'emar_administer' | 'emar_not_given' | 'emar_offline_review' | 'message_send';
+export type QueuedKind = 'triage' | 'emar_administer' | 'emar_not_given' | 'emar_offline_review' | 'message_send' | 'worklist_complete';
 /** pending -> sent (removed) | failed (refused; needs the user) -> pending (retry) | resolved (confirmed + reason; kept in "needs review"). */
 export type QueuedStatus = 'pending' | 'failed' | 'resolved';
 export type Resolution = 'documented_elsewhere' | 'not_given' | 'entered_in_error' | 'other';
@@ -25,6 +25,8 @@ export interface QueuedWrite {
   createdAt: number;
   /** Clinical event time captured on the device (givenAt / recordedAt), epoch ms. Never replaced by the sync time. */
   eventAt?: number;
+  /** Optimistic version sent as If-Match on replay (worklist_complete). The server answers an already-done item idempotently. */
+  ifMatch?: number;
   /** The record the write is about (eMAR task id): used to hide a queued dose from "due" so it cannot be given twice. */
   refId?: string;
   attempts: number;
@@ -71,7 +73,7 @@ export interface KeyValueStorage {
   removeItem(key: string): Promise<void>;
 }
 
-export type Sender = (path: string, body: unknown, idempotencyKey: string) => Promise<unknown>;
+export type Sender = (path: string, body: unknown, idempotencyKey: string, extra?: { ifMatch?: number }) => Promise<unknown>;
 
 export interface ReplayResult { sent: number; failed: number; remaining: number; stoppedBy?: 'offline' | 'auth' | 'server' }
 
@@ -178,7 +180,8 @@ export function createWriteQueue(storage: KeyValueStorage, now: () => number = D
         for (const item of [...items]) {
           if (item.status !== 'pending') continue;
           try {
-            await send(item.path, stampBody(item.kind, item.body, now(), true), item.idempotencyKey);
+            const replayBody = stampBody(item.kind, item.body, now(), true);
+            await (item.ifMatch === undefined ? send(item.path, replayBody, item.idempotencyKey) : send(item.path, replayBody, item.idempotencyKey, { ifMatch: item.ifMatch }));
             items = items.filter((i) => i.id !== item.id);
             sent++;
           } catch (e) {

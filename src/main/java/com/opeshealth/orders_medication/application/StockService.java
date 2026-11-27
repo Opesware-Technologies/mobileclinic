@@ -36,9 +36,9 @@ public class StockService {
         return this;
     }
 
-    public static final Set<String> READ_ROLES = Set.of("admin", "clinician", "saas_admin");
+    public static final Set<String> READ_ROLES = Set.of("admin", "clinician", "saas_admin", "pharmacy_assistant");   // feat/rbac-tightening: + pharmacy_assistant (views stock and lots, never adjusts)
     /** Roles that may ask for the FEFO recommendation: the read roles plus the pharmacist, who acts on it (a NEW route; the existing read routes are not widened). */
-    public static final Set<String> RECOMMEND_ROLES = Set.of("admin", "clinician", "saas_admin", "pharmacist");
+    public static final Set<String> RECOMMEND_ROLES = Set.of("admin", "clinician", "saas_admin", "pharmacist", "pharmacy_assistant");
     public static final Set<String> WRITE_ROLES = Set.of("admin", "clinician");
     /** The only role that may authorise a non-FEFO lot choice and change a lot's status (W2, Q-C8). A stock_manager login role is future work. */
     public static final String PHARMACIST = "pharmacist";
@@ -157,7 +157,7 @@ public class StockService {
     }
 
     /** Roles that may dispense (pharmacy dispensing from the worklist); {@code system} is the workflow consumer identity. */
-    public static final Set<String> DISPENSE_ROLES = Set.of("admin", "clinician", "system", "pharmacist");   // pharmacist (D760): dispensing from the pharmacy worklist only; stock routes stay admin|clinician
+    public static final Set<String> DISPENSE_ROLES = Set.of("admin", "clinician", "system", "pharmacist", "pharmacy_assistant");   // feat/rbac-tightening: + pharmacy_assistant, reached only through a verified-order dispense (no stock route opens)   // pharmacist (D760): dispensing from the pharmacy worklist only; stock routes stay admin|clinician
 
     /**
      * Result of dispensing one prescribed item. {@code lotId} is the first lot deducted from (or the referenced lot when nothing was deducted); FEFO may spill over several lots, each its own ledger movement.

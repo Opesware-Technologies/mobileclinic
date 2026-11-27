@@ -30,7 +30,9 @@ public class ChargePostingService {
     private AuditRecorder audit = AuditRecorder.NONE;
     public ChargePostingService withAudit(AuditRecorder audit) { this.audit = java.util.Objects.requireNonNull(audit, "audit"); return this; }
 
-    public static final Set<String> POST_ROLES = Set.of("admin", "clinician", "system", "pharmacist");   // pharmacist (D760): only reachable through the dispense hand-off, there is no route to post a charge
+    public static final Set<String> POST_ROLES = Set.of("admin", "clinician", "system", "pharmacist", "pharmacy_assistant");   // feat/rbac-tightening: + pharmacy_assistant, through the dispense hand-off only
+    /** Reversals/adjustments of posted charges (no route; undo of a dispensing): the roles before feat/rbac-tightening, NOT the pharmacy assistant (it never voids). */
+    public static final Set<String> ADJUST_ROLES = Set.of("admin", "clinician", "system", "pharmacist");   // pharmacist (D760): only reachable through the dispense hand-off, there is no route to post a charge
 
     /** The kinds of service a charge can be for (public API of this module; maps 1:1 to the catalogue kinds). */
     public enum ChargeKind { MEDICATION, LAB_TEST, IMAGING, SERVICE, BED }

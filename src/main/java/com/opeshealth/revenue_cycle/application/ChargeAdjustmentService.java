@@ -26,7 +26,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
  * Roles: the dispensing hand-off roles of {@link ChargePostingService#POST_ROLES}; there is no HTTP route of its own.
  */
 public class ChargeAdjustmentService {
-    public static final Set<String> ROLES = ChargePostingService.POST_ROLES;
+    public static final Set<String> ROLES = ChargePostingService.ADJUST_ROLES;
 
     public record Reversed(String invoiceId, long amount, boolean replay) {}
 

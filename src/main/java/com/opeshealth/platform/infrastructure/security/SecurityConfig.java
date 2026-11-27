@@ -35,6 +35,13 @@ public class SecurityConfig {
     static final String[] PUBLIC_NATIVE_AUTH = com.opeshealth.platform.api.NativeAuthController.PUBLIC_PATHS;
     /** Public verification of a staff achievement share card (GET only; snapshot counts and labels, no patient data, rate limited in the controller). */
     static final String PUBLIC_ACHIEVEMENT_VERIFY = "/api/v1/public/achievements/verify/*";
+    /** Public reader feedback of the static articles (https://medicabria.com/news/<slug>): GET the summary + approved comments; POST a rating or a comment only.
+     *  Platform-global data, no PHI; validated, honeypot, rate limited and moderated in PublicArticleFeedbackController / ArticleFeedbackService. */
+    static final String PUBLIC_ARTICLE_FEEDBACK = "/api/v1/public/articles/*/feedback";
+    static final String[] PUBLIC_ARTICLE_FEEDBACK_WRITES = {"/api/v1/public/articles/*/ratings", "/api/v1/public/articles/*/comments"};
+    /** Public website forms (contact / proposals / scoping, facility sign-up request): POST only, exact paths; stored as NEW for operators, validated,
+     *  honeypot, rate limited; never creates a tenant or an account (PublicWebsiteIntakeController / WebsiteIntakeService). */
+    static final String[] PUBLIC_WEBSITE_INTAKE = {"/api/v1/public/contact-inquiries", "/api/v1/public/signup-requests"};
 
 
     @Bean
@@ -86,6 +93,9 @@ public class SecurityConfig {
                         a.requestMatchers(org.springframework.http.HttpMethod.GET, PUBLIC_DOCUMENT_VERIFY).permitAll();   // QR verification of printed documents, no PHI
                         a.requestMatchers(org.springframework.http.HttpMethod.GET, PUBLIC_MOBILE_APP_CONFIG).permitAll();   // mobile min/latest version + maintenance notice, configuration only, no PHI
                         a.requestMatchers(org.springframework.http.HttpMethod.GET, PUBLIC_ACHIEVEMENT_VERIFY).permitAll();   // QR verification of staff achievement cards, snapshot counts only, no PHI
+                        a.requestMatchers(org.springframework.http.HttpMethod.GET, PUBLIC_ARTICLE_FEEDBACK).permitAll();   // article ratings summary + approved comments, platform-global, no PHI
+                        a.requestMatchers(org.springframework.http.HttpMethod.POST, PUBLIC_ARTICLE_FEEDBACK_WRITES).permitAll();   // article rating / comment (pending moderation), validated + rate limited
+                        a.requestMatchers(org.springframework.http.HttpMethod.POST, PUBLIC_WEBSITE_INTAKE).permitAll();   // website contact / sign-up forms, stored for operators, validated + rate limited
                         // Option B: the exchange route authenticates by the upstream token in its body.
                         if (exchange) a.requestMatchers(org.springframework.http.HttpMethod.POST, com.opeshealth.platform.api.TokenExchangeController.PATH).permitAll();
                         a.anyRequest().authenticated();
@@ -129,6 +139,9 @@ public class SecurityConfig {
                         .requestMatchers(org.springframework.http.HttpMethod.GET, PUBLIC_MOBILE_APP_CONFIG).permitAll()   // mobile min/latest version + maintenance notice, configuration only, no PHI
                         .requestMatchers(org.springframework.http.HttpMethod.POST, PUBLIC_NATIVE_AUTH).permitAll()   // native in-app sign-in broker: each route authenticates by what it carries, rate limited
                         .requestMatchers(org.springframework.http.HttpMethod.GET, PUBLIC_ACHIEVEMENT_VERIFY).permitAll()   // QR verification of staff achievement cards, snapshot counts only, no PHI
+                        .requestMatchers(org.springframework.http.HttpMethod.GET, PUBLIC_ARTICLE_FEEDBACK).permitAll()   // article ratings summary + approved comments, platform-global, no PHI
+                        .requestMatchers(org.springframework.http.HttpMethod.POST, PUBLIC_ARTICLE_FEEDBACK_WRITES).permitAll()   // article rating / comment (pending moderation), validated + rate limited
+                        .requestMatchers(org.springframework.http.HttpMethod.POST, PUBLIC_WEBSITE_INTAKE).permitAll()   // website contact / sign-up forms, stored for operators, validated + rate limited
                         .anyRequest().authenticated())
                 .oauth2ResourceServer(o -> o.jwt(j -> j.jwtAuthenticationConverter(conv)))
                 .addFilterAfter(new TenantContextFilter(mapper), BearerTokenAuthenticationFilter.class);

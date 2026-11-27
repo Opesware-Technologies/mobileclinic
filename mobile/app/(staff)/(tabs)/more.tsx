@@ -13,6 +13,9 @@ import { useST } from '../../../src/shell/strings';
 import { achText } from '../../../src/achievements/strings';
 import { shiftText } from '../../../src/shifts/strings';
 import { staffText } from '../../../src/staff/strings';
+import { hoText } from '../../../src/handoff/strings';
+import { cpText } from '../../../src/careplans/strings';
+import { CARE_PLAN_STAFF_ROLES } from '../../../src/careplans/ui';
 import { featureOn } from '../../../src/api/capabilities';
 
 type Item = { key: string; icon: Parameters<typeof Avatar>[0]['icon']; title: string; subtitle?: string; to: string; show?: boolean };
@@ -43,6 +46,7 @@ export default function More() {
       <Group title={n('grpMyWork')} items={[
         { key: 'shifts', icon: 'calendar-outline', title: shiftText(lang, 'myShifts'), to: '/(staff)/shifts', show: featureOn('shifts') },
         { key: 'handovers', icon: 'swap-horizontal-outline', title: flowText(lang, 'handovers'), to: '/(staff)/handovers', show: canOpen(roles, 'handover') && quickActionInWorkspace(ws, 'qa_handovers') },
+        { key: 'care-plans', icon: 'heart-outline', title: cpText(lang, 'myCarePlanPatients'), to: '/(staff)/care-plans', show: roles.some((r) => CARE_PLAN_STAFF_ROLES.includes(r)) },
         { key: 'achievements', icon: 'ribbon-outline', title: achText(lang, 'title'), to: '/(staff)/achievements', show: canOpen(roles, 'achievements') },
         { key: 'sync', icon: 'sync-outline', title: t('sync'), to: '/sync' },
       ]} />
@@ -55,6 +59,7 @@ export default function More() {
       <Group title={n('grpAccount')} items={[
         { key: 'profile', icon: 'id-card-outline', title: staffText(lang, 'sp_myProfile'), to: '/(staff)/profile', show: featureOn('staffProfile') },
         { key: 'facility', icon: 'business-outline', title: st('facilityTitle'), subtitle: fac ?? st('allFacilities'), to: '/facility' },
+        { key: 'linked-devices', icon: 'desktop-outline', title: hoText(lang, 'linkedDevices'), to: '/(staff)/linked-devices', show: canOpen(roles, 'handoff') },
         { key: 'settings', icon: 'settings-outline', title: t('settings'), to: '/settings' },
         { key: 'help', icon: 'help-circle-outline', title: st('help'), to: '/help' },
         { key: 'about', icon: 'information-circle-outline', title: t('about'), to: '/about' },

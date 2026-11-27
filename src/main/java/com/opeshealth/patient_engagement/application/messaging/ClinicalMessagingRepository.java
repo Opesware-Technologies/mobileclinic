@@ -22,7 +22,11 @@ public interface ClinicalMessagingRepository {
     record Receipt(String messageId, String actorId, Instant readAt, Instant ackAt, String ackName) {}
     /** A conversation row for the list, with the caller's unread count and mute state. */
     record Summary(Conversation conversation, int unread, int unreadUrgent, boolean muted, String lastSenderName, String lastPriority) {}
-    record Settings(Integer urgentEscalateMinutes, Integer statEscalateMinutes, String updatedBy, Instant updatedAt, int version) {}
+    record Settings(Integer urgentEscalateMinutes, Integer statEscalateMinutes, String updatedBy, Instant updatedAt, int version, boolean chatAckCountsAsResultAck) {
+        public Settings(Integer urgentEscalateMinutes, Integer statEscalateMinutes, String updatedBy, Instant updatedAt, int version) {
+            this(urgentEscalateMinutes, statEscalateMinutes, updatedBy, updatedAt, version, true);   // default: a chat ack counts as the result ack (wave 6 decision)
+        }
+    }
     record Page<T>(List<T> items, String nextCursor) {}
 
     void insertConversation(String t, Conversation c, List<Member> members);
@@ -34,7 +38,9 @@ public interface ClinicalMessagingRepository {
     boolean setMuted(String t, String conversationId, String actorId, boolean muted);
     Page<Summary> conversations(String t, String actorId, Set<String> facilityScope, String cursor, int limit);
 
-    void insertMessage(String t, Message m);
+    default void insertMessage(String t, Message m) { insertMessage(t, m, 0); }
+    /** {@code attachmentCount}: files bound to the message in the same transaction (a message may consist of files only). */
+    void insertMessage(String t, Message m, int attachmentCount);
     Optional<Message> findMessage(String t, String id);
     void insertBreakGlass(String t, BreakGlass b);
 

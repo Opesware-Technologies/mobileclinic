@@ -3,6 +3,8 @@
  * SPDX-License-Identifier: Apache-2.0
  * Wards and admissions: bed board, admissions, nursing rounds (vitals + NEWS2 + escalation), observation chart, fluid balance,
  * care plan, bed transfer and discharges. Actions are shown only to the roles the server accepts (ward/wardRoles.ts).
+ * Doctors: searchable admission, admission requests -> bed, doctor's review (signed progress note), lab/imaging orders from the bed, ICU flowsheet, and the
+ * discharge that matches the clinic's bed controls (structured signed summary when ON, plain summary when OFF).
  * CLINICAL-RISK: no vital sign, author or clinical text is invented; required observations are validated; the author is the signed-in user.
  */
 
@@ -25,7 +27,7 @@ import { useInpatientSource } from '../api/inpatientDataSource';
 import { usePatientDirectorySource } from '../api/patientDataSource';
 import { useApiFlag } from '../api/apiFlags';
 import { errorMessage } from '../api/dataSourceCommon';
-import type { News2Result } from '../api/inpatientApi';
+import { isStructuredDischargeRequired, type News2Result } from '../api/inpatientApi';
 import { PaediatricsPanel } from './PaediatricsPanel.tsx';
 import { useUnsavedChanges, useFieldErrors, requiredMsg, savingLabel, vitalProblem, vitalInputAttrs, VITAL_PLAUSIBILITY, type VitalKey } from '../hooks';
 import { Badge, Button, EmptyState, FormField, PageHeader, Table, controlCls } from './ui/index.tsx';
@@ -38,7 +40,16 @@ import { AVPU_VALUES, computeNews2, news2InputsFrom, news2Label, news2OfVitals, 
 import { ObservationChart, news2Tone } from './ward/ObservationChart';
 import { CarePlanPanel, FluidBalancePanel } from './ward/NursingFormsPanels';
 import { TransferBedDialog } from './ward/TransferBedDialog';
-import { ADMIT_ROLES, CLEAN_ROLES, DISCHARGE_ROLES, NURSING_WRITE_ROLES, TRANSFER_ROLES, hasAnyRole, rolesOf } from './ward/wardRoles';
+import {
+  ADMIT_ROLES, ADMISSION_REQUEST_ROLES, CENSUS_SIGN_ROLES, CLEAN_ROLES, DIAGNOSTIC_ORDER_ROLES, DISCHARGE_ROLES, ICU_FLOWSHEET_ROLES, NURSING_WRITE_ROLES,
+  PROGRESS_NOTE_READ_ROLES, PROGRESS_NOTE_WRITE_ROLES, STRUCTURED_DISCHARGE_ROLES, TRANSFER_ROLES, hasAnyRole, rolesOf,
+} from './ward/wardRoles';
+import { StructuredDischargeDialog, DischargeSummaryDialog } from './ward/StructuredDischargeDialog';
+import { DoctorReviewPanel } from './ward/DoctorReviewPanel';
+import { AdmissionRequestsPanel, CensusNotice } from './ward/AdmissionRequestsPanel';
+import { BedOrdersPanel } from './ward/BedOrdersPanel';
+import { IcuFlowsheetPanel } from './ward/IcuFlowsheetPanel';
+import { PatientSearchSelect } from './ward/PatientSearchSelect';
 import { bedDayItem, commonIpdDiagnoses, dischargeTemplate } from './ward/wardText';
 
 interface InpatientWardManagerProps {
@@ -47,9 +58,11 @@ interface InpatientWardManagerProps {
   onDataMutated?: () => void;
   /** Opens the patient's medication record (App: the 'emar' tab). Without it the record opens in a dialog on this page. */
   onOpenMar?: (patientId: string) => void;
+  /** Opens the paediatrics screen for a child (App: the 'paediatrics' tab). Without it the round only says PEWS is not available yet. */
+  onOpenPaediatrics?: (patientId: string) => void;
 }
 
-type RoundTab = 'round' | 'chart' | 'fluids' | 'careplan';
+type RoundTab = 'round' | 'chart' | 'fluids' | 'careplan' | 'review' | 'orders' | 'icu';
 
 /** Escalation banner: urgent for NEWS2 5-6 or any single parameter at 3; emergency for 7 or more. */
 const EscalationBanner: React.FC<{ language: string; score: number; escalation: News2Escalation; source: 'device' | 'server'; server?: News2Result | null }> = ({ language, score, escalation, source, server }) => {
@@ -77,6 +90,7 @@ export const InpatientWardManager: React.FC<InpatientWardManagerProps> = ({
   onSelectPatientForConsult,
   onDataMutated,
   onOpenMar,
+  onOpenPaediatrics,
   language,
 }) => {
   const auth = useAuth();
@@ -87,6 +101,13 @@ export const InpatientWardManager: React.FC<InpatientWardManagerProps> = ({
   const canClean = hasAnyRole(roles, CLEAN_ROLES);
   const canTransfer = hasAnyRole(roles, TRANSFER_ROLES);
   const canNurse = hasAnyRole(roles, NURSING_WRITE_ROLES);
+  const canStructuredDischarge = hasAnyRole(roles, STRUCTURED_DISCHARGE_ROLES);
+  const canWriteReview = hasAnyRole(roles, PROGRESS_NOTE_WRITE_ROLES);
+  const canReadReview = hasAnyRole(roles, PROGRESS_NOTE_READ_ROLES);
+  const canAssignBed = hasAnyRole(roles, ADMISSION_REQUEST_ROLES);
+  const canOrderDiagnostics = hasAnyRole(roles, DIAGNOSTIC_ORDER_ROLES);
+  const canIcuFlowsheet = hasAnyRole(roles, ICU_FLOWSHEET_ROLES);
+  const canSignCensus = hasAnyRole(roles, CENSUS_SIGN_ROLES);
   const signedInName = currentUser?.fullName ?? '';
   const tr = (en: string, fr: string) => (language === 'fr' ? fr : en);
   const [refreshTick, setRefreshTick] = useState(0);
@@ -123,7 +144,8 @@ export const InpatientWardManager: React.FC<InpatientWardManagerProps> = ({
   const [admitWardId, setAdmitWardId] = useState(wards[0]?.id || '');
   const [admitBedId, setAdmitBedId] = useState('');
   const [admitDiagnosis, setAdmitDiagnosis] = useState('');
-  const [admitClinician, setAdmitClinician] = useState(signedInName);
+  // "Admitted by" is the signed-in clinician (never typed); the server records the actor when it is blank.
+  const admitClinician = signedInName;
 
   // Nursing round: every field starts empty (nothing is pre-filled or substituted).
   const [activeRoundsAdmission, setActiveRoundsAdmission] = useState<InpatientAdmission | null>(null);
@@ -150,6 +172,10 @@ export const InpatientWardManager: React.FC<InpatientWardManagerProps> = ({
 
   // Discharge Modal
   const [dischargingAdmission, setDischargingAdmission] = useState<InpatientAdmission | null>(null);
+  // Bed controls ON: signed structured discharge instead of the plain summary; the summary of a past discharge can be read.
+  const [structuredAdmission, setStructuredAdmission] = useState<{ adm: InpatientAdmission; notice: string | null } | null>(null);
+  const [summaryAdmission, setSummaryAdmission] = useState<InpatientAdmission | null>(null);
+  const [reviewDirty, setReviewDirty] = useState(false);
   const [dischargeSummary, setDischargeSummary] = useState('');
   const [autoBillDischarge, setAutoBillDischarge] = useState(true);
   const [dischargeBedDays, setDischargeBedDays] = useState(3);
@@ -163,7 +189,7 @@ export const InpatientWardManager: React.FC<InpatientWardManagerProps> = ({
   const [admitBaseline, setAdmitBaseline] = useState('');
   const admitDirty = isAdmitModalOpen && admitSnapshot() !== admitBaseline;
   const roundValues = [roundSystolic, roundDiastolic, roundHr, roundRr, roundTemp, roundSpo2, roundO2, roundO2Flow, roundAvpu, roundPain, roundObservation, roundInterventions];
-  const roundDirty = !!activeRoundsAdmission && roundValues.some((v) => v.trim() !== '');
+  const roundDirty = !!activeRoundsAdmission && (roundValues.some((v) => v.trim() !== '') || reviewDirty);
   const dischargeDirty = !!dischargingAdmission && dischargeSummary.trim() !== '';
   const draftGuard = useUnsavedChanges(admitDirty || roundDirty || dischargeDirty, { language });
   const admitFe = useFieldErrors();
@@ -175,7 +201,7 @@ export const InpatientWardManager: React.FC<InpatientWardManagerProps> = ({
   };
   const openRounds = (adm: InpatientAdmission, tab: RoundTab = 'round') => { setServerNews2(null); setNews2Notice(null); setRoundTab(tab); setActiveRoundsAdmission(adm); };
   const closeAdmit = () => { if (draftGuard.confirmDiscard()) { admitFe.clearAll(); setIsAdmitModalOpen(false); } };
-  const closeRounds = () => { if (!roundDirty || draftGuard.confirmDiscard()) { roundFe.clearAll(); resetRound(); setServerNews2(null); setNews2Notice(null); setActiveRoundsAdmission(null); return true; } return false; };
+  const closeRounds = () => { if (!roundDirty || draftGuard.confirmDiscard()) { roundFe.clearAll(); resetRound(); setReviewDirty(false); setServerNews2(null); setNews2Notice(null); setActiveRoundsAdmission(null); return true; } return false; };
   const closeDischarge = () => { if (!dischargeDirty || draftGuard.confirmDiscard()) { dischargeFe.clearAll(); setDischargeSummary(''); setDischargingAdmission(null); } };
 
   const required = (v: string) => (v.trim() ? null : requiredMsg(language));
@@ -237,9 +263,7 @@ export const InpatientWardManager: React.FC<InpatientWardManagerProps> = ({
     const wardAvailable = beds.filter((b) => b.wardId === targetWardId && b.status === 'available');
     const bed = presetBedId || wardAvailable[0]?.id || '';
     setAdmitBedId(bed);
-    const clinician = admitClinician || signedInName;
-    setAdmitClinician(clinician);
-    setAdmitBaseline(JSON.stringify([admitPatientId, targetWardId, bed, admitDiagnosis, clinician]));
+    setAdmitBaseline(JSON.stringify([admitPatientId, targetWardId, bed, admitDiagnosis, admitClinician]));
     admitFe.clearAll();
     setIsAdmitModalOpen(true);
   };
@@ -252,7 +276,6 @@ export const InpatientWardManager: React.FC<InpatientWardManagerProps> = ({
       admitPatientId: pat ? null : requiredMsg(language),
       admitBedId: admitBedId ? null : tr('Choose an available bed.', 'Aucun lit disponible choisi.'),
       admitDiagnosis: admitDiagnosis.trim() ? null : requiredMsg(language),
-      admitClinician: admitClinician.trim() ? null : requiredMsg(language),
     }) || !pat) return;
 
     const targetBed = beds.find((b) => b.id === admitBedId);
@@ -364,7 +387,15 @@ export const InpatientWardManager: React.FC<InpatientWardManagerProps> = ({
         setDischargingAdmission(null); setDischargeSummary('');
         triggerRefresh(tr(`Discharged ${name}. The bed is now marked for cleaning. No invoice was generated: create it in Billing.`, `Sortie de ${name} enregistrée. Le lit est à nettoyer. Aucune facture n'a été créée : créez-la dans Facturation.`));
       } catch (err) {
-        setWriteError(`${tr('Discharge failed', 'Échec de la sortie')}: ${errorMessage(err)}`);
+        if (isStructuredDischargeRequired(err) && canStructuredDischarge) {
+          // The clinic's bed controls are ON: the server wants the signed structured summary. Move to it (the plain summary is not reused as clinical text).
+          const adm = dischargingAdmission;
+          dischargeFe.clearAll(); setDischargeSummary(''); setDischargingAdmission(null);
+          setStructuredAdmission({ adm, notice: tr('The server refused the plain discharge: this clinic uses bed controls, so the patient leaves with a signed structured summary. Every section is required; write "none" when there is nothing to record.',
+            'Le serveur a refusé la sortie simple : cette clinique utilise le contrôle des lits, le patient sort donc avec un résumé structuré et signé. Chaque rubrique est obligatoire ; écrivez « aucun » quand il n’y a rien à noter.') });
+        } else {
+          setWriteError(`${tr('Discharge failed', 'Échec de la sortie')}: ${errorMessage(err)}`);
+        }
       } finally { setBusy(false); }
       return;
     }
@@ -454,6 +485,10 @@ export const InpatientWardManager: React.FC<InpatientWardManagerProps> = ({
   };
 
   const openMar = (patientId: string) => (onOpenMar ? onOpenMar(patientId) : setMarPatientId(patientId));
+  const structuredMode = apiMode && src.bedControls === 'on';
+  const canDischargeHere = structuredMode ? canStructuredDischarge : canDischarge;
+  const startDischarge = (adm: InpatientAdmission) => (structuredMode ? setStructuredAdmission({ adm, notice: null }) : setDischargingAdmission(adm));
+  const wardCategoryOf = (wardId: string) => wards.find((w) => w.id === wardId)?.category;
 
   const activeAdmissionNotes: NursingNote[] = useMemo(() => {
     if (!activeRoundsAdmission) return [];
@@ -561,6 +596,9 @@ export const InpatientWardManager: React.FC<InpatientWardManagerProps> = ({
         <StatTile label={tr('Intensive care', 'Soins intensifs')} value={icuOccupiedCount} hint={tr('beds occupied', 'lits occupés')} />
         <StatTile label={tr('Beds to clean', 'Lits à nettoyer')} value={cleaningBedCount} tone={cleaningBedCount > 0 ? 'warn' : 'neutral'} />
       </StatGrid>
+
+      <CensusNotice src={src} language={language} canSign={canSignCensus} onSigned={(m) => triggerRefresh(m)} />
+      <AdmissionRequestsPanel src={src} wards={wards} beds={beds} language={language} canAssign={canAssignBed} onAdmitted={(m) => triggerRefresh(m)} />
 
       <Toolbar className="mb-0">
         <SearchInput
@@ -683,8 +721,10 @@ export const InpatientWardManager: React.FC<InpatientWardManagerProps> = ({
                           {onSelectPatientForConsult && (
                             <Button size="sm" tone="plain" onClick={() => onSelectPatientForConsult(admission.patientId)}>{tr('Consult', 'Consulter')}</Button>
                           )}
+                          {canWriteReview && <Button size="sm" tone="plain" onClick={() => openRounds(admission, 'review')}>{tr('Doctor’s review', 'Visite médicale')}</Button>}
+                          {canOrderDiagnostics && <Button size="sm" tone="plain" onClick={() => openRounds(admission, 'orders')}>{tr('Order lab/imaging', 'Demander analyse/imagerie')}</Button>}
                           {canTransfer && <Button size="sm" tone="plain" onClick={() => setTransferAdmission(admission)}>{tr('Transfer bed', 'Changer de lit')}</Button>}
-                          {canDischarge && <Button size="sm" tone="plain" onClick={() => setDischargingAdmission(admission)}>{tr('Discharge', 'Sortie')}</Button>}
+                          {canDischargeHere && <Button size="sm" tone="plain" onClick={() => startDischarge(admission)}>{tr('Discharge', 'Sortie')}</Button>}
                         </>
                       ) : isFree && canAdmit ? (
                         <Button size="sm" tone="plain" onClick={() => openAdmitModal(ward.id, bed.id)}>{tr('Admit', 'Admettre')}</Button>
@@ -709,6 +749,7 @@ export const InpatientWardManager: React.FC<InpatientWardManagerProps> = ({
                 <th>{tr('Diagnosis', 'Diagnostic')}</th>
                 <th>{tr('Summary', 'Résumé')}</th>
                 <th>{tr('Date', 'Date')}</th>
+                {structuredMode && <th><span className="sr-only">{tr('Discharge summary', 'Résumé de sortie')}</span></th>}
               </tr>
             </thead>
             <tbody>
@@ -721,6 +762,11 @@ export const InpatientWardManager: React.FC<InpatientWardManagerProps> = ({
                     {tr('Discharged', 'Sorti le')}{' '}
                     {adm.dischargeDate ? new Date(adm.dischargeDate).toLocaleDateString() : tr('today', "aujourd'hui")}
                   </td>
+                  {structuredMode && (
+                    <td className="text-right">
+                      <Button size="sm" tone="plain" onClick={() => setSummaryAdmission(adm)}>{tr('Discharge summary', 'Résumé de sortie')}<span className="sr-only"> {adm.patientName}</span></Button>
+                    </td>
+                  )}
                 </tr>
               ))}
             </tbody>
@@ -750,21 +796,13 @@ export const InpatientWardManager: React.FC<InpatientWardManagerProps> = ({
             <FormField label={tr('Patient', 'Patient')} required>
               {(p) => (
                 <>
-                  <select
-                    {...p}
-                    {...admitFe.fieldProps('admitPatientId')}
+                  <PatientSearchSelect
+                    patients={patients}
                     value={admitPatientId}
-                    onChange={(e) => { setAdmitPatientId(e.target.value); admitFe.clearField('admitPatientId'); }}
-                    className={fieldCls}
-                    required
-                  >
-                    <option value="">{tr('Choose a patient', 'Choisir un patient')}</option>
-                    {patients.map((pt) => (
-                      <option key={pt.id} value={pt.id}>
-                        {pt.fullName} ({pt.clinicNumber} · {pt.age} {tr('y', 'ans')} · {pt.gender})
-                      </option>
-                    ))}
-                  </select>
+                    onChange={(id) => { setAdmitPatientId(id); admitFe.clearField('admitPatientId'); }}
+                    language={language}
+                    selectProps={{ ...p, ...admitFe.fieldProps('admitPatientId'), required: true }}
+                  />
                   <admitFe.ErrorFor name="admitPatientId" />
                 </>
               )}
@@ -845,14 +883,9 @@ export const InpatientWardManager: React.FC<InpatientWardManagerProps> = ({
               )}
             </FormField>
 
-            <FormField label={tr('Admitting clinician', 'Clinicien admettant')} required>
-              {(p) => (
-                <>
-                  <input type="text" {...p} {...admitFe.fieldProps('admitClinician')} value={admitClinician} onChange={(e) => { setAdmitClinician(e.target.value); admitFe.clearField('admitClinician'); }} className={fieldCls} required />
-                  <admitFe.ErrorFor name="admitClinician" />
-                </>
-              )}
-            </FormField>
+            <p className="text-sm text-slate-700" data-testid="admitted-by">
+              {tr('Admitting clinician', 'Clinicien admettant')}: <span className="font-medium text-slate-900">{admitClinician || tr('the signed-in user', 'l’utilisateur connecté')}</span>
+            </p>
 
             <div className="flex flex-wrap justify-end gap-2 pt-2">
               <Button tone="plain" onClick={closeAdmit}>{tr('Cancel', 'Annuler')}</Button>
@@ -881,6 +914,7 @@ export const InpatientWardManager: React.FC<InpatientWardManagerProps> = ({
             <div className="flex flex-wrap gap-2">
               {emarOn && <Button size="sm" tone="plain" onClick={() => { const pid = activeRoundsAdmission.patientId; if (!onOpenMar || closeRounds()) openMar(pid); }}>{tr('Medication record', 'Médicaments')}</Button>}
               {canTransfer && <Button size="sm" tone="plain" onClick={() => setTransferAdmission(activeRoundsAdmission)}>{tr('Transfer bed', 'Changer de lit')}</Button>}
+              {canDischargeHere && <Button size="sm" tone="plain" onClick={() => { const adm = activeRoundsAdmission; if (closeRounds()) startDischarge(adm); }}>{tr('Discharge', 'Sortie')}</Button>}
               {onSelectPatientForConsult && (
                 <Button size="sm" tone="plain" onClick={() => { const patId = activeRoundsAdmission.patientId; if (!closeRounds()) return; onSelectPatientForConsult(patId); }}>
                   {tr('Open consultation', 'Ouvrir la consultation')}
@@ -898,6 +932,9 @@ export const InpatientWardManager: React.FC<InpatientWardManagerProps> = ({
               { value: 'chart', label: tr('Observation chart', 'Surveillance'), count: activeAdmissionNotes.length },
               { value: 'fluids', label: tr('Fluid balance', 'Bilan hydrique') },
               { value: 'careplan', label: tr('Care plan', 'Plan de soins') },
+              ...(canReadReview ? [{ value: 'review' as const, label: tr('Doctor’s review', 'Visite médicale') }] : []),
+              ...(canOrderDiagnostics ? [{ value: 'orders' as const, label: tr('Order lab/imaging', 'Demander analyse/imagerie') }] : []),
+              ...(canIcuFlowsheet && wardCategoryOf(activeRoundsAdmission.wardId) === 'icu' ? [{ value: 'icu' as const, label: tr('ICU flowsheet', 'Feuille de réanimation') }] : []),
             ]}
           />
 
@@ -970,7 +1007,13 @@ export const InpatientWardManager: React.FC<InpatientWardManagerProps> = ({
                 </div>
 
                 {!news2Applies ? (
-                  <p className="text-sm text-slate-600">{tr('NEWS2 applies to adults (18 and over). Use the paediatric early-warning chart for this child.', 'Le NEWS2 s’applique aux adultes (18 ans et plus). Utilisez la grille d’alerte pédiatrique pour cet enfant.')}</p>
+                  <div className="text-sm text-slate-600 space-y-2">
+                    <p>{tr('NEWS2 applies to adults (18 and over). A paediatric early-warning score (PEWS) is not available yet: assess this child against your paediatric escalation policy.',
+                      'Le NEWS2 s’applique aux adultes (18 ans et plus). Le score d’alerte pédiatrique (PEWS) n’est pas encore disponible : évaluez cet enfant selon votre procédure d’escalade pédiatrique.')}</p>
+                    {onOpenPaediatrics && (
+                      <Button size="sm" tone="plain" onClick={() => { const pid = activeRoundsAdmission.patientId; if (closeRounds()) onOpenPaediatrics(pid); }}>{tr('Open paediatrics', 'Ouvrir la pédiatrie')}</Button>
+                    )}
+                  </div>
                 ) : serverNews2 ? (
                   <EscalationBanner language={language} score={serverNews2.score} escalation={serverNews2.triggerCode === 'HIGH' ? 'emergency' : serverNews2.triggerCode === 'LOW' ? 'none' : 'urgent'} source="server" server={serverNews2} />
                 ) : liveNews2 ? (
@@ -1066,6 +1109,11 @@ export const InpatientWardManager: React.FC<InpatientWardManagerProps> = ({
           {roundTab === 'chart' && <ObservationChart notes={activeAdmissionNotes} language={language} loading={notesLoading && activeAdmissionNotes.length === 0} />}
           {roundTab === 'fluids' && <FluidBalancePanel src={src} admission={activeRoundsAdmission} language={language} canWrite={canNurse} />}
           {roundTab === 'careplan' && <CarePlanPanel src={src} admission={activeRoundsAdmission} language={language} canWrite={canNurse} />}
+          {roundTab === 'review' && canReadReview && <DoctorReviewPanel admission={activeRoundsAdmission} language={language} canWrite={canWriteReview} onDirtyChange={setReviewDirty} />}
+          {roundTab === 'orders' && canOrderDiagnostics && (
+            <BedOrdersPanel admission={activeRoundsAdmission} clinicNumber={patients.find((p) => p.id === activeRoundsAdmission.patientId)?.clinicNumber} language={language} requestedBy={signedInName} />
+          )}
+          {roundTab === 'icu' && canIcuFlowsheet && <IcuFlowsheetPanel src={src} admission={activeRoundsAdmission} bedLabel={bedLabelOf(activeRoundsAdmission.bedId)} language={language} canWrite={canIcuFlowsheet} />}
         </Dialog>
       )}
 
@@ -1097,6 +1145,20 @@ export const InpatientWardManager: React.FC<InpatientWardManagerProps> = ({
           <MedicationRounds embedded language={language === 'fr' ? 'fr' : 'en'} roles={roles} patientId={marPatientId} />
         </Dialog>
       )}
+
+      {structuredAdmission && canStructuredDischarge && (
+        <StructuredDischargeDialog
+          src={src}
+          admission={structuredAdmission.adm}
+          bedLabel={bedLabelOf(structuredAdmission.adm.bedId)}
+          language={language}
+          signerName={signedInName}
+          notice={structuredAdmission.notice}
+          onClose={() => setStructuredAdmission(null)}
+          onDone={(msg) => { const id = structuredAdmission.adm.id; setStructuredAdmission(null); if (activeRoundsAdmission?.id === id) setActiveRoundsAdmission(null); triggerRefresh(msg); }}
+        />
+      )}
+      {summaryAdmission && <DischargeSummaryDialog src={src} admission={summaryAdmission} language={language} onClose={() => setSummaryAdmission(null)} />}
 
       {/* Dialog: discharge (admin, clinician) */}
       {dischargingAdmission && canDischarge && (

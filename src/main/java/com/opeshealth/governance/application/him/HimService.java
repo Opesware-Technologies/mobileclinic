@@ -26,7 +26,7 @@ import java.util.UUID;
 public class HimService {
     /** Placeholder roles (docs/CLINICAL_REVIEW_TODO.md): admin configures and destroys; admin, clinician and triage_nurse register and move charts. */
     public static final Set<String> MANAGE_ROLES = Set.of("admin");
-    public static final Set<String> TRACK_ROLES = Set.of("admin", "clinician", "triage_nurse");
+    public static final Set<String> TRACK_ROLES = Set.of("admin", "clinician", "triage_nurse", "ward_nurse");
 
     public record RuleInput(String labelEn, String labelFr, Integer retentionYears, String authorityRef, Boolean active) {}
     public record RegisterInput(String facilityId, String patientId, String recordClass, LocalDate closedOn, String location) {}

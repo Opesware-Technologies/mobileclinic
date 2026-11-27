@@ -1,6 +1,6 @@
 # Unassigned operations (generic resources)
 
-Product slug: `unassigned`. 41 operations.
+Product slug: `unassigned`. 53 operations.
 
 These operations are generic module resources that are not assigned to an API product yet.
 
@@ -33,6 +33,17 @@ These operations are generic module resources that are not assigned to an API pr
 | PUT | `/api/v1/patient-access/consent-records/{id}` | updateConsentRecord |
 | POST | `/api/v1/patient-access/consent-records/{id}/advance` | advanceConsentRecord |
 | POST | `/api/v1/patient-access/consent-records/{id}/withdraw` | withdrawConsentRecord |
+| GET | `/api/v1/platform/handoff/links` | listMyDeviceLinks |
+| POST | `/api/v1/platform/handoff/links/revocation-all` | revokeAllDeviceLinks |
+| POST | `/api/v1/platform/handoff/links/{id}/revocation` | revokeDeviceLink |
+| POST | `/api/v1/platform/handoff/pairings` | createHandoffPairing |
+| POST | `/api/v1/platform/handoff/pairings/claim` | claimHandoffPairing |
+| GET | `/api/v1/platform/handoff/pairings/{id}` | getHandoffPairing |
+| POST | `/api/v1/platform/handoff/pairings/{id}/approve` | approveHandoffPairing |
+| POST | `/api/v1/platform/handoff/pairings/{id}/deny` | denyHandoffPairing |
+| POST | `/api/v1/platform/handoff/transfers` | sendHandoffTransfer |
+| GET | `/api/v1/platform/handoff/transfers/pending` | listPendingHandoffTransfers |
+| POST | `/api/v1/platform/handoff/transfers/{id}/acceptance` | acceptHandoffTransfer |
 | GET | `/api/v1/platform/my-facilities` | listMyFacilities |
 | GET | `/api/v1/platform/my-notifications` | listMyNotifications |
 | POST | `/api/v1/platform/my-notifications/{id}/read` | markMyNotificationRead |
@@ -40,6 +51,7 @@ These operations are generic module resources that are not assigned to an API pr
 | POST | `/api/v1/platform/my-policy-acceptance` | acceptMyPolicy |
 | GET | `/api/v1/platform/my-privacy-requests` | listMyPrivacyRequests |
 | POST | `/api/v1/platform/my-privacy-requests` | createMyPrivacyRequest |
+| POST | `/api/v1/platform/my-telemetry` | postMyTelemetry |
 | GET | `/api/v1/platform/push-alert-settings` | getPushAlertSetting |
 | PUT | `/api/v1/platform/push-alert-settings` | putPushAlertSetting |
 | GET | `/api/v1/platform/push-devices` | listMyPushDevices |
@@ -648,6 +660,222 @@ Request body: `ConsentRecordWithdrawRequest`
 | 412 | RFC 9457 problem details | ProblemDetail |
 | default | RFC 9457 problem details | ProblemDetail |
 
+### `GET /api/v1/platform/handoff/links`
+
+Operation: `listMyDeviceLinks`  
+Tag: mobile_practitioner
+
+Flag api.mobile_practitioner (default OFF => 404). The role check runs before any header, path or body validation. admin|clinician|triage_nurse|pharmacist|lab_technician|radiographer; only the caller's OWN pairings, links and transfers (actor, tenant from the token). Active links only (max 50), newest first.
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Links | DeviceLinkList |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/platform/handoff/links/revocation-all`
+
+Operation: `revokeAllDeviceLinks`  
+Tag: mobile_practitioner
+
+Flag api.mobile_practitioner (default OFF => 404). The role check runs before any header, path or body validation. admin|clinician|triage_nurse|pharmacist|lab_technician|radiographer; only the caller's OWN pairings, links and transfers (actor, tenant from the token). Every active link of the caller ends (called on sign-out from any device). Audited.
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Revoked | DeviceLinksRevoked |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/platform/handoff/links/{id}/revocation`
+
+Operation: `revokeDeviceLink`  
+Tag: mobile_practitioner
+
+Flag api.mobile_practitioner (default OFF => 404). The role check runs before any header, path or body validation. admin|clinician|triage_nurse|pharmacist|lab_technician|radiographer; only the caller's OWN pairings, links and transfers (actor, tenant from the token). Signs the linked device out of handoff (idempotent). Audited.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string (uuid) |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Revoked | DeviceLink |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/platform/handoff/pairings`
+
+Operation: `createHandoffPairing`  
+Tag: mobile_practitioner
+
+Flag api.mobile_practitioner (default OFF => 404). The role check runs before any header, path or body validation. admin|clinician|triage_nurse|pharmacist|lab_technician|radiographer; only the caller's OWN pairings, links and transfers (actor, tenant from the token). Called by the signed-in PC. Pairing NEVER signs anyone in. Returns an 8-character Crockford base32 code (120 s), the QR payload and a 2-digit match number; only hashes are stored. Records the browser/OS (User-Agent), IP and the token's sid. 5 per 10 minutes per user (429). Not idempotent by design (a replay could not re-disclose a hashed code); Cache-Control: no-store. Audited.
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 201 | Pairing started | HandoffPairingCreated |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 429 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/platform/handoff/pairings/claim`
+
+Operation: `claimHandoffPairing`  
+Tag: mobile_practitioner
+
+Flag api.mobile_practitioner (default OFF => 404). The role check runs before any header, path or body validation. admin|clinician|triage_nurse|pharmacist|lab_technician|radiographer; only the caller's OWN pairings, links and transfers (actor, tenant from the token). Called by the phone, signed in as the SAME user. Single use; 404 for an unknown code or another user's code, 409 for the caller's expired/used code. A failed claim counts against the pairings involved; the third burns them. 10 per minute per IP (429). Returns the PC details and 3 number choices. Audited.
+
+Request body: `HandoffClaimRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `code` | string | yes |
+| `deviceLabel` | string or null | no |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Claimed | HandoffClaim |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 429 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/platform/handoff/pairings/{id}`
+
+Operation: `getHandoffPairing`  
+Tag: mobile_practitioner
+
+Flag api.mobile_practitioner (default OFF => 404). The role check runs before any header, path or body validation. admin|clinician|triage_nurse|pharmacist|lab_technician|radiographer; only the caller's OWN pairings, links and transfers (actor, tenant from the token). The PC polls its pairing (bound to the creating browser session when the token has a sid). status expired is derived.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string (uuid) |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Pairing | HandoffPairing |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/platform/handoff/pairings/{id}/approve`
+
+Operation: `approveHandoffPairing`  
+Tag: mobile_practitioner
+
+Flag api.mobile_practitioner (default OFF => 404). The role check runs before any header, path or body validation. admin|clinician|triage_nurse|pharmacist|lab_technician|radiographer; only the caller's OWN pairings, links and transfers (actor, tenant from the token). The phone confirms with the number the PC shows. A wrong number burns the pairing (422). Success creates a device link valid up to 12 h (configurable). Audited.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string (uuid) |
+
+Request body: `HandoffApproveRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `number` | integer | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Linked | DeviceLink |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 422 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/platform/handoff/pairings/{id}/deny`
+
+Operation: `denyHandoffPairing`  
+Tag: mobile_practitioner
+
+Flag api.mobile_practitioner (default OFF => 404). The role check runs before any header, path or body validation. admin|clinician|triage_nurse|pharmacist|lab_technician|radiographer; only the caller's OWN pairings, links and transfers (actor, tenant from the token). The phone refuses the pairing. Audited.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string (uuid) |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Denied | HandoffPairing |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/platform/handoff/transfers`
+
+Operation: `sendHandoffTransfer`  
+Tag: mobile_practitioner
+
+Flag api.mobile_practitioner (default OFF => 404). The role check runs before any header, path or body validation. admin|clinician|triage_nurse|pharmacist|lab_technician|radiographer; only the caller's OWN pairings, links and transfers (actor, tenant from the token). Sends "continue here" for an encounter / treatment draft, a recorded encounter or a progress note to the other end of an active link. Facility-checked; expires after 5 min; accepted once. Idempotency-Key required. Audited.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `Idempotency-Key` | header | yes | string |
+
+Request body: `HandoffTransferRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `linkId` | string (uuid) | yes |
+| `resource` | HandoffResource | yes |
+| `step` | string or null | no |
+| `target` | string (pc, phone) | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 201 | Sent | HandoffTransfer |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/platform/handoff/transfers/pending`
+
+Operation: `listPendingHandoffTransfers`  
+Tag: mobile_practitioner
+
+Flag api.mobile_practitioner (default OFF => 404). The role check runs before any header, path or body validation. admin|clinician|triage_nurse|pharmacist|lab_technician|radiographer; only the caller's OWN pairings, links and transfers (actor, tenant from the token). The target device polls (max 20, newest first). target=pc narrows to links made from this browser session when the token has a sid.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `target` | query | yes | string (pc, phone) |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Pending | HandoffTransferList |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/platform/handoff/transfers/{id}/acceptance`
+
+Operation: `acceptHandoffTransfer`  
+Tag: mobile_practitioner
+
+Flag api.mobile_practitioner (default OFF => 404). The role check runs before any header, path or body validation. admin|clinician|triage_nurse|pharmacist|lab_technician|radiographer; only the caller's OWN pairings, links and transfers (actor, tenant from the token). Once, before expiry, over an active link; access to the resource's facility is checked AGAIN (403). Audited.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string (uuid) |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Accepted | HandoffTransfer |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
 ### `GET /api/v1/platform/my-facilities`
 
 Operation: `listMyFacilities`  
@@ -782,6 +1010,44 @@ Request body: `PrivacyRequestInput`
 | 403 | RFC 9457 problem details | ProblemDetail |
 | 404 | RFC 9457 problem details | ProblemDetail |
 | 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/platform/my-telemetry`
+
+Operation: `postMyTelemetry`  
+Tag: mobile_practitioner
+
+Any staff role or patient; the caller's OWN registered device only (404 otherwise). Flag api.mobile_practitioner. Strict per-type schema, no free text; rate-limited per actor (429). Stored as source=client, NOT in the audit hash chain; screenshot_detected is also audited as CHAT_SCREENSHOT_DETECTED. Idempotent on the key (replay 200).
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `Idempotency-Key` | header | yes | string |
+
+Request body: `ClientTelemetryRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `appVersion` | string | yes |
+| `channel` | string | no |
+| `clientTime` | string (date-time) | no |
+| `conversationId` | string | no |
+| `deviceId` | string | yes |
+| `eventType` | string (push_opened, ota_applied, app_version, screenshot_detected) | yes |
+| `messageKey` | string | no |
+| `platform` | string (ios, android) | no |
+| `runtimeVersion` | string | no |
+| `screen` | string | no |
+| `updateId` | string | no |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Replay | ClientTelemetryAccepted |
+| 201 | Accepted | ClientTelemetryAccepted |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 429 | RFC 9457 problem details | ProblemDetail |
 | default | RFC 9457 problem details | ProblemDetail |
 
 ### `GET /api/v1/platform/push-alert-settings`

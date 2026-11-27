@@ -31,3 +31,17 @@ export function rolesOf(auth: { roles?: AppRole[] | null; currentUser?: { role?:
   if (auth.currentUser?.roles && auth.currentUser.roles.length) return auth.currentUser.roles;
   return auth.currentUser?.role ? [auth.currentUser.role] : [];
 }
+/** POST /inpatient-acute/admissions/{id}/structured-discharge (bed controls ON). */
+export const STRUCTURED_DISCHARGE_ROLES: readonly AppRole[] = ['clinician'];
+/** POST /inpatient-acute/census-signoffs (bed controls ON). */
+export const CENSUS_SIGN_ROLES: readonly AppRole[] = ['admin', 'clinician', 'triage_nurse'];
+/** POST /outpatient-clinical/progress-notes and /progress-notes/{id}/sign. */
+export const PROGRESS_NOTE_WRITE_ROLES: readonly AppRole[] = ['clinician'];
+/** GET /outpatient-clinical/patients/{patientId}/progress-notes. */
+export const PROGRESS_NOTE_READ_ROLES: readonly AppRole[] = ['clinician', 'triage_nurse'];
+/** POST /hospital-operations/admission-requests and /worklist-items/{id}/bed-assignment. */
+export const ADMISSION_REQUEST_ROLES: readonly AppRole[] = ['admin', 'clinician'];
+/** POST /diagnostics/lab-orders and /diagnostics/radiology-studies. */
+export const DIAGNOSTIC_ORDER_ROLES: readonly AppRole[] = ['clinician'];
+/** POST /inpatient-acute/icu-flowsheets (GET also saas_admin). */
+export const ICU_FLOWSHEET_ROLES: readonly AppRole[] = ['admin', 'clinician'];

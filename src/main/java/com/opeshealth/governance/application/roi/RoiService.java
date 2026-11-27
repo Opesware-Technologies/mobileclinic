@@ -23,7 +23,7 @@ import java.util.UUID;
  */
 public class RoiService {
     /** Placeholder roles (docs/CLINICAL_REVIEW_TODO.md): any staff desk logs a request; only the clinic admin checks authority, redacts, decides and releases. */
-    public static final Set<String> REQUEST_ROLES = Set.of("admin", "clinician", "triage_nurse", "pharmacist", "lab_technician", "radiographer", "cashier");
+    public static final Set<String> REQUEST_ROLES = Set.of("admin", "clinician", "triage_nurse", "ward_nurse", "pharmacist", "lab_technician", "radiographer", "cashier");
     public static final Set<String> MANAGE_ROLES = Set.of("admin");
 
     public record CreateInput(String facilityId, String patientId, String requesterName, RequesterKind requesterKind, String purpose) {}

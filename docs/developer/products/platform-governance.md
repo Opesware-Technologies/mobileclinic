@@ -1,6 +1,6 @@
 # Platform governance
 
-Product slug: `platform-governance`. 166 operations.
+Product slug: `platform-governance`. 173 operations.
 
 | Method | Path | Operation |
 |---|---|---|
@@ -64,13 +64,19 @@ Product slug: `platform-governance`. 166 operations.
 | GET | `/api/v1/governance/access-reviews/attestations` | listAccessReviewAttestations |
 | POST | `/api/v1/governance/access-reviews/attestations` | attestAccessReview |
 | GET | `/api/v1/governance/access-reviews/report` | getAccessReviewReport |
+| GET | `/api/v1/governance/actors/{actorId}/disclosures` | listActorChatDisclosures |
 | GET | `/api/v1/governance/audit-log-entries` | listAuditLogEntries |
 | POST | `/api/v1/governance/audit-log-entries/verifications` | verifyAuditLogChain |
 | GET | `/api/v1/governance/audit-log-entries/{id}` | getAuditLogEntry |
+| GET | `/api/v1/governance/audit/actors/{actorId}/activity` | getActorActivity |
+| GET | `/api/v1/governance/audit/entities/{type}/{id}/activity` | getEntityActivity |
+| GET | `/api/v1/governance/audit/settings` | getAuditSettings |
+| PUT | `/api/v1/governance/audit/settings` | putAuditSettings |
 | GET | `/api/v1/governance/change-requests` | listChangeRequests |
 | POST | `/api/v1/governance/change-requests` | logChangeRequest |
 | GET | `/api/v1/governance/change-requests/{id}` | getChangeRequest |
 | POST | `/api/v1/governance/change-requests/{id}/transitions` | transitionChangeRequest |
+| GET | `/api/v1/governance/disclosures` | listChatDisclosures |
 | GET | `/api/v1/governance/document-branding` | getDocumentBranding |
 | PUT | `/api/v1/governance/document-branding/{facilityId}` | putDocumentBranding |
 | GET | `/api/v1/governance/document-templates` | listDocumentTemplates |
@@ -98,6 +104,7 @@ Product slug: `platform-governance`. 166 operations.
 | POST | `/api/v1/governance/migrations` | runGovernanceMigration |
 | POST | `/api/v1/governance/migrations/audit-entries` | runAuditTrailMigration |
 | POST | `/api/v1/governance/migrations/form-submissions` | runFormSubmissionMigration |
+| GET | `/api/v1/governance/patients/{patientId}/disclosures` | listPatientChatDisclosures |
 | GET | `/api/v1/governance/platform-audit-entries` | listPlatformAuditEntries |
 | POST | `/api/v1/governance/platform-audit-entries/verifications` | verifyPlatformAuditChain |
 | GET | `/api/v1/governance/platform-audit-entries/{id}` | getPlatformAuditEntry |
@@ -1530,6 +1537,33 @@ Standard: ISO/IEC 27001:2022 Annex A control 5.18 (access rights) and ISO/IEC 27
 | 409 | RFC 9457 problem details | ProblemDetail |
 | default | RFC 9457 problem details | ProblemDetail |
 
+### `GET /api/v1/governance/actors/{actorId}/disclosures`
+
+Operation: `listActorChatDisclosures`  
+Tag: governance
+
+Roles: admin, auditor (checked first). Flag api.governance. Health Chat disclosure log: whose data was shared with whom, when, why, and whether the purpose was resolved. Caller's facilities only. Actor = discloser or recipient.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `actorId` | path | yes | string |
+| `patientId` | query | no | string |
+| `from` | query | no | string (date-time) |
+| `to` | query | no | string (date-time) |
+| `purpose` | query | no | string |
+| `status` | query | no | string (open, resolved, not_needed) |
+| `format` | query | no | string (json, csv) |
+| `cursor` | query | no | string |
+| `limit` | query | no | integer |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Page (JSON) or CSV export (audited EXPORT_DATA) | string |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
 ### `GET /api/v1/governance/audit-log-entries`
 
 Operation: `listAuditLogEntries`  
@@ -1580,6 +1614,99 @@ Tag: governance
 | 200 | OK | AuditEntry |
 | 403 | RFC 9457 problem details | ProblemDetail |
 | 404 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/governance/audit/actors/{actorId}/activity`
+
+Operation: `getActorActivity`  
+Tag: governance
+
+Roles: admin, auditor (checked first). Flag api.governance. Everything one actor did or viewed (audit trail + sensitive-read log), newest first, caller's facilities only.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `actorId` | path | yes | string |
+| `from` | query | no | string (date-time) |
+| `to` | query | no | string (date-time) |
+| `action` | query | no | string |
+| `source` | query | no | string (all, audit, read) |
+| `format` | query | no | string (json, csv) |
+| `cursor` | query | no | string |
+| `limit` | query | no | integer |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Page (JSON) or CSV export | string |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/governance/audit/entities/{type}/{id}/activity`
+
+Operation: `getEntityActivity`  
+Tag: governance
+
+Roles: admin, auditor (checked first). Flag api.governance. One entity's timeline merging the hash-chained audit trail and the sensitive-read log, newest first. type patient also matches reads of the patient's records. Caller's facilities only.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `type` | path | yes | string |
+| `id` | path | yes | string |
+| `from` | query | no | string (date-time) |
+| `to` | query | no | string (date-time) |
+| `action` | query | no | string |
+| `source` | query | no | string (all, audit, read) |
+| `format` | query | no | string (json, csv) |
+| `cursor` | query | no | string |
+| `limit` | query | no | integer |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Page (JSON) or CSV export | string |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/governance/audit/settings`
+
+Operation: `getAuditSettings`  
+Tag: governance
+
+Roles: admin, auditor (checked first). Flag api.governance. ETag = version.
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Settings | AuditSettings |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `PUT /api/v1/governance/audit/settings`
+
+Operation: `putAuditSettings`  
+Tag: governance
+
+Roles: admin. If-Match. Audited (before/after).
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `If-Match` | header | yes | string |
+
+Request body: `AuditSettingsRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `patientAccessLogVisible` | boolean | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Saved | AuditSettings |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
 | default | RFC 9457 problem details | ProblemDetail |
 
 ### `GET /api/v1/governance/change-requests`
@@ -1673,6 +1800,33 @@ Request body: `ChangeRequestTransition`
 | 403 | RFC 9457 problem details | ProblemDetail |
 | 404 | RFC 9457 problem details | ProblemDetail |
 | 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/governance/disclosures`
+
+Operation: `listChatDisclosures`  
+Tag: governance
+
+Roles: admin, auditor (checked first). Flag api.governance. Health Chat disclosure log: whose data was shared with whom, when, why, and whether the purpose was resolved. Caller's facilities only. 
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `practitionerId` | query | no | string |
+| `patientId` | query | no | string |
+| `from` | query | no | string (date-time) |
+| `to` | query | no | string (date-time) |
+| `purpose` | query | no | string |
+| `status` | query | no | string (open, resolved, not_needed) |
+| `format` | query | no | string (json, csv) |
+| `cursor` | query | no | string |
+| `limit` | query | no | integer |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Page (JSON) or CSV export (audited EXPORT_DATA) | string |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
 | default | RFC 9457 problem details | ProblemDetail |
 
 ### `GET /api/v1/governance/document-branding`
@@ -2276,6 +2430,33 @@ Request body: `FormSubmissionMigrationRequest`
 |---|---|---|
 | 200 | Reconciliation report | ReconciliationReport |
 | 403 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/governance/patients/{patientId}/disclosures`
+
+Operation: `listPatientChatDisclosures`  
+Tag: governance
+
+Roles: admin, auditor (checked first). Flag api.governance. Health Chat disclosure log: whose data was shared with whom, when, why, and whether the purpose was resolved. Caller's facilities only. 
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `patientId` | path | yes | string |
+| `practitionerId` | query | no | string |
+| `from` | query | no | string (date-time) |
+| `to` | query | no | string (date-time) |
+| `purpose` | query | no | string |
+| `status` | query | no | string (open, resolved, not_needed) |
+| `format` | query | no | string (json, csv) |
+| `cursor` | query | no | string |
+| `limit` | query | no | integer |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Page (JSON) or CSV export (audited EXPORT_DATA) | string |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
 | default | RFC 9457 problem details | ProblemDetail |
 
 ### `GET /api/v1/governance/platform-audit-entries`

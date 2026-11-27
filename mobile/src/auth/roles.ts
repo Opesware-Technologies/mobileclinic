@@ -9,10 +9,10 @@ import { featureOn, type Feature } from '../api/capabilities';
 
 export type AppRole =
   | 'platform_admin' | 'saas_admin' | 'admin' | 'clinician' | 'triage_nurse' | 'pharmacist' | 'lab_technician'
-  | 'radiographer' | 'cashier' | 'accountant' | 'hr_payroll' | 'research_officer' | 'fhir_partner' | 'patient' | 'pharmacy_assistant';
+  | 'radiographer' | 'cashier' | 'accountant' | 'hr_payroll' | 'research_officer' | 'fhir_partner' | 'patient' | 'pharmacy_assistant' | 'ward_nurse';
 
 export const ALL_ROLES: AppRole[] = [
-  'platform_admin', 'saas_admin', 'admin', 'clinician', 'triage_nurse', 'pharmacist', 'lab_technician',
+  'platform_admin', 'saas_admin', 'admin', 'clinician', 'triage_nurse', 'ward_nurse', 'pharmacist', 'lab_technician',
   'radiographer', 'cashier', 'accountant', 'hr_payroll', 'research_officer', 'fhir_partner', 'patient', 'pharmacy_assistant',
 ];
 
@@ -22,6 +22,7 @@ export const ROLE_LABELS: Record<AppRole, { en: string; fr: string }> = {
   admin: { en: 'Facility administrator', fr: 'Administrateur de l’établissement' },
   clinician: { en: 'Doctor', fr: 'Médecin' },
   triage_nurse: { en: 'Nurse', fr: 'Infirmier(ère)' },
+  ward_nurse: { en: 'Ward nurse', fr: 'Infirmier(ère) de salle' },
   pharmacist: { en: 'Pharmacist', fr: 'Pharmacien(ne)' },
   lab_technician: { en: 'Laboratory technician', fr: 'Technicien(ne) de laboratoire' },
   radiographer: { en: 'Radiographer', fr: 'Manipulateur(trice) radio' },
@@ -51,7 +52,7 @@ export type Experience = 'practitioner' | 'patient' | 'unsupported';
 
 /** Roles that get the practitioner experience on mobile. Back-office-only roles (accountant, hr, research, partner) use the web. */
 export const PRACTITIONER_ROLES: AppRole[] = [
-  'platform_admin', 'saas_admin', 'admin', 'clinician', 'triage_nurse', 'pharmacist', 'lab_technician', 'radiographer', 'cashier', 'pharmacy_assistant',
+  'platform_admin', 'saas_admin', 'admin', 'clinician', 'triage_nurse', 'ward_nurse', 'pharmacist', 'lab_technician', 'radiographer', 'cashier', 'pharmacy_assistant',
 ];
 
 /** Staff roles win over patient: a staff member who is also a patient sees the practitioner app. */
@@ -69,7 +70,7 @@ export type ScreenId =
   | 'dashboard' | 'patients' | 'patientRegister' | 'patientDetail' | 'queue' | 'triage' | 'encounter' | 'emar'
   | 'labWorklist' | 'pharmacyQueue' | 'worklist' | 'inbox' | 'notifications' | 'verifyDocument'
   | 'patientLookup' | 'patientBanner' | 'wristbandIssue' | 'wristbandScan' | 'resultAck' | 'roleDashboard' | 'myNotifications' | 'pushDevices' | 'billing' | 'precautionWrite'
-  | 'handover' | 'progressNotes' | 'progressNoteWrite' | 'emergencyCodes' | 'achievements' | 'nfcTap' | 'nfcWrite';
+  | 'handover' | 'progressNotes' | 'progressNoteWrite' | 'handoff' | 'emergencyCodes' | 'achievements' | 'nfcTap' | 'nfcWrite';
 
 /** Roles allowed per practitioner screen (server role sets of the endpoints each screen calls). */
 export const SCREEN_ROLES: Record<ScreenId, AppRole[]> = {
@@ -87,7 +88,7 @@ export const SCREEN_ROLES: Record<ScreenId, AppRole[]> = {
   // GET /outpatient-clinical/encounters/{id}
   encounter: ['saas_admin', 'admin', 'clinician'],
   // GET /orders-medication/emar/administrations
-  emar: ['admin', 'clinician', 'triage_nurse'],
+  emar: ['admin', 'clinician', 'triage_nurse', 'ward_nurse'],
   // GET /diagnostics/lab-orders
   labWorklist: ['saas_admin', 'admin', 'clinician', 'lab_technician'],
   // GET /hospital-operations/queues/pharmacy (dispense: pharmacist only)
@@ -99,15 +100,15 @@ export const SCREEN_ROLES: Record<ScreenId, AppRole[]> = {
   // GET /patient-engagement/notifications
   notifications: ['admin'],
   // POST /document-verification/verifications
-  verifyDocument: ['admin', 'clinician', 'triage_nurse', 'pharmacist', 'pharmacy_assistant', 'cashier', 'lab_technician', 'radiographer'],
+  verifyDocument: ['admin', 'clinician', 'triage_nurse', 'ward_nurse', 'pharmacist', 'pharmacy_assistant', 'cashier', 'lab_technician', 'radiographer'],
   // mobile practitioner backend (api.mobile_practitioner)
   // GET /patient-access/patient-lookup
-  patientLookup: ['admin', 'clinician', 'triage_nurse', 'pharmacist', 'lab_technician', 'radiographer'],
+  patientLookup: ['admin', 'clinician', 'triage_nurse', 'ward_nurse', 'pharmacist', 'lab_technician', 'radiographer'],
   // GET /patient-access/patients/{id}/banner and GET /wristbands/{code}
-  patientBanner: ['admin', 'clinician', 'triage_nurse', 'pharmacist', 'lab_technician'],
-  wristbandScan: ['admin', 'clinician', 'triage_nurse', 'pharmacist', 'lab_technician'],
+  patientBanner: ['admin', 'clinician', 'triage_nurse', 'ward_nurse', 'pharmacist', 'lab_technician'],
+  wristbandScan: ['admin', 'clinician', 'triage_nurse', 'ward_nurse', 'pharmacist', 'lab_technician'],
   // POST /patient-access/patients/{id}/wristbands
-  wristbandIssue: ['admin', 'clinician', 'triage_nurse'],
+  wristbandIssue: ['admin', 'clinician', 'triage_nurse', 'ward_nurse'],
   // POST /patient-access/health-id-tags/resolve (NFC card tap)
   nfcTap: ['admin', 'clinician', 'triage_nurse', 'pharmacist', 'lab_technician'],
   // POST /patient-access/health-id-tags (write an NFC card)
@@ -115,25 +116,28 @@ export const SCREEN_ROLES: Record<ScreenId, AppRole[]> = {
   // POST /outpatient-clinical/lab-results/{id}/acknowledgements
   resultAck: ['clinician'],
   // GET /outpatient-clinical/practitioner-dashboard
-  roleDashboard: ['admin', 'clinician', 'triage_nurse', 'pharmacist', 'lab_technician'],
+  roleDashboard: ['admin', 'clinician', 'triage_nurse', 'ward_nurse', 'pharmacist', 'lab_technician'],
   // GET /platform/my-notifications
-  myNotifications: ['admin', 'clinician', 'triage_nurse', 'pharmacist', 'pharmacy_assistant', 'cashier', 'lab_technician', 'radiographer'],
+  myNotifications: ['admin', 'clinician', 'triage_nurse', 'ward_nurse', 'pharmacist', 'pharmacy_assistant', 'cashier', 'lab_technician', 'radiographer'],
   // PUT /platform/push-devices/{id}
-  pushDevices: ['admin', 'clinician', 'triage_nurse', 'pharmacist', 'pharmacy_assistant', 'lab_technician', 'cashier', 'radiographer'],
+  pushDevices: ['admin', 'clinician', 'triage_nurse', 'ward_nurse', 'pharmacist', 'pharmacy_assistant', 'lab_technician', 'cashier', 'radiographer'],
   // GET /hospital-operations/emergency-codes (+ broadcasts/active, acknowledgements); raising is limited per code to its triggerRoles
-  emergencyCodes: ['admin', 'clinician', 'triage_nurse', 'pharmacist', 'lab_technician', 'radiographer', 'cashier'],
+  emergencyCodes: ['admin', 'clinician', 'triage_nurse', 'ward_nurse', 'pharmacist', 'lab_technician', 'radiographer', 'cashier'],
   // POST /patient-access/patients/{id}/precautions and /end
-  precautionWrite: ['clinician', 'triage_nurse'],
+  precautionWrite: ['clinician', 'triage_nurse', 'ward_nurse'],
   // GET /revenue-cycle/invoices
-  billing: ['saas_admin', 'admin', 'clinician', 'cashier', 'accountant'],
+  // feat/rbac-tightening: clinician no longer reads invoices/payments
+  billing: ['saas_admin', 'admin', 'cashier', 'accountant'],
   // GET|POST /outpatient-clinical/handovers, POST /handovers/{id}/acknowledge (shift handover, SBAR)
-  handover: ['clinician', 'triage_nurse'],
+  handover: ['clinician', 'triage_nurse', 'ward_nurse'],
   // GET /outpatient-clinical/patients/{id}/progress-notes
-  progressNotes: ['clinician', 'triage_nurse'],
+  progressNotes: ['clinician', 'triage_nurse', 'ward_nurse'],
   // POST /outpatient-clinical/progress-notes and /{id}/sign
   progressNoteWrite: ['clinician'],
+  // /platform/handoff/* (pair with a PC, linked devices, transfers); drafts + lease are clinician only (progressNoteWrite)
+  handoff: ['admin', 'clinician', 'triage_nurse', 'pharmacist', 'lab_technician', 'radiographer'],
   // GET /workforce/my-achievements (self only, every staff role)
-  achievements: ['admin', 'clinician', 'triage_nurse', 'pharmacist', 'lab_technician', 'radiographer', 'cashier', 'accountant', 'hr_payroll'],
+  achievements: ['admin', 'clinician', 'triage_nurse', 'ward_nurse', 'pharmacist', 'lab_technician', 'radiographer', 'cashier', 'accountant', 'hr_payroll'],
 };
 
 /**
@@ -152,6 +156,8 @@ export const SCREEN_FEATURE: Record<ScreenId, Feature | null> = {
   achievements: 'practitioner',
   // NFC health ID cards: HealthIdTagsController is gated by api.mobile_practitioner
   nfcTap: 'practitioner', nfcWrite: 'practitioner',
+  // handoff (pair with a PC, linked devices, transfers): HandoffController is gated by api.mobile_practitioner
+  handoff: 'practitioner',
   // emergency codes (#354): the screens detect a missing module themselves (useActiveBroadcasts().off)
   emergencyCodes: null,
 };

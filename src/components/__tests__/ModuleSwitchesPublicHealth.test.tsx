@@ -8,6 +8,9 @@
 import React from 'react';
 import { describe, it, expect, afterEach, beforeEach, vi } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+// Publishing is admin-only on the server (POST public-health-alerts), so the screen reads the signed-in roles.
+const authRoles = vi.hoisted(() => ({ roles: ['admin'] as string[] }));
+vi.mock('../../context/AuthContext.tsx', () => ({ useAuth: () => ({ currentUser: { id: 'u', fullName: 'Synthetic User', role: authRoles.roles[0] }, roles: authRoles.roles }) }));
 import { PublicHealthAlerts } from '../PublicHealthAlerts.tsx';
 import { offlineDb } from '../../db/offlineSqlEngine.ts';
 import { configureApiRuntime } from '../../api/apiRuntime';
@@ -35,16 +38,16 @@ const posts = (reqs: Req[]) => reqs.filter((r) => r.method === 'POST' || r.metho
 const err = (status: number, detail: string) => ({ status, body: { title: 'ERR', status, detail } });
 const readFail = { status: 500, body: { title: 'x', detail: 'list failed' } };
 
-beforeEach(() => { window.localStorage.clear(); offlineDb.resetToDefault(); });
+beforeEach(() => { window.localStorage.clear(); offlineDb.resetToDefault(); authRoles.roles = ['admin']; });
 afterEach(() => { configureApiRuntime(null); vi.restoreAllMocks(); });
 
 describe('PublicHealthAlerts switch', () => {
   const alert = { id: 'a-srv', title: 'Server Cholera Alert', category: 'epidemic', severity: 'high', publishedDate: '2026-11-01', description: 'd', version: 1 };
   const publish = async (title: string) => {
-    fireEvent.click(screen.getByText('Publish COUSP Advisory'));
-    fireEvent.change(screen.getByPlaceholderText(/Cholera Cluster Alert/), { target: { value: title } });
+    fireEvent.click(screen.getByRole('button', { name: /Publish an alert/ }));
+    fireEvent.change(screen.getByPlaceholderText(/Cholera cluster alert/), { target: { value: title } });
     fireEvent.change(screen.getByPlaceholderText(/Describe clinical presentation/), { target: { value: 'desc' } });
-    fireEvent.click(screen.getByText('Broadcast to SQLite & Sync Queue'));
+    fireEvent.click(screen.getByRole('button', { name: /Publish to the server|Save on this device/ }));
   };
 
   it('(a) flag OFF: offline publish, no public-health request', async () => {
@@ -79,9 +82,18 @@ describe('PublicHealthAlerts switch', () => {
     expect(await screen.findByText(/Could not load alerts from the server/)).toBeInTheDocument();
     await publish('Will Fail');
     expect(await screen.findByText('advisory refused')).toBeInTheDocument();
-    fireEvent.click(screen.getByText('Broadcast to SQLite & Sync Queue'));
+    fireEvent.click(screen.getByRole('button', { name: 'Publish to the server' }));
     await waitFor(() => expect(posts(reqs)).toHaveLength(2));
     expect(posts(reqs)[0].headers['Idempotency-Key']).toBe(posts(reqs)[1].headers['Idempotency-Key']);
     expect(spy).not.toHaveBeenCalled();
+  });
+
+  it('(d) clinician: no publish action (the server refuses it); alerts still listed', async () => {
+    authRoles.roles = ['clinician'];
+    installApi(['public_health'], (r) => (r.method === 'GET' ? { status: 200, body: { items: [alert], nextCursor: null } } : undefined));
+    render(<PublicHealthAlerts language="fr" />);
+    expect((await screen.findAllByText('Server Cholera Alert')).length).toBeGreaterThan(0);
+    expect(screen.queryByRole('button', { name: /Publier une alerte|Publish an alert/ })).toBeNull();
+    expect(screen.getByText('Alertes de santé publique')).toBeInTheDocument();
   });
 });

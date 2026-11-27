@@ -22,7 +22,7 @@ import tools.jackson.databind.json.JsonMapper;
  * Wards have no staff assignment in the platform yet, so "ward nurses" are the nurses of the patient's facility.
  */
 public class JdbcNotificationSources implements NotificationSources, StaffNotificationProducer.Cursors {
-    static final Set<String> NURSE = Set.of("triage_nurse");
+    static final Set<String> NURSE = Set.of("triage_nurse", "ward_nurse");   // feat/rbac-tightening: + ward_nurse (eMAR doses and critical results on the ward)
     static final Set<String> CLINICIAN = Set.of("clinician");
     static final Set<String> SUPERVISOR = Set.of("admin");
     static final Set<String> APPROVERS = Set.of("admin", "accountant");
@@ -74,6 +74,7 @@ public class JdbcNotificationSources implements NotificationSources, StaffNotifi
             case "emar_overdue" -> emarOverdue(t, afterAt, afterId, limit, now);
             case "emar_offline_review" -> emarOfflineReview(t, afterAt, afterId, limit);
             case "license_expiry" -> licenseExpiry(t, afterAt, afterId, limit, now);
+            case "audit_chain" -> auditChain(t, afterAt, afterId, limit);
             case "early_warning" -> outbox(t, List.of("outpatient_clinical.news2.escalation_required"), afterAt, afterId, limit, this::news2Escalation);
             case "shift_roster" -> outbox(t, List.of("workforce.shift.scheduled", "workforce.shift.absent"), afterAt, afterId, limit, this::shiftRoster);
             case "shift_swap" -> outbox(t, List.of("workforce.shift_swap.requested", "workforce.shift_swap.accepted", "workforce.shift_swap.declined", "workforce.shift_swap.approved",
@@ -81,8 +82,24 @@ public class JdbcNotificationSources implements NotificationSources, StaffNotifi
             case "time_off" -> outbox(t, List.of("workforce.time_off.requested", "workforce.time_off.approved", "workforce.time_off.rejected"), afterAt, afterId, limit, this::timeOff);
             case "shift_reminder" -> shiftReminder(t, afterAt, afterId, limit, now);
             case "clock_in_reminder" -> clockInReminder(t, afterAt, afterId, limit, now);
+            case "break_glass" -> outbox(t, List.of("platform.break_glass.started"), afterAt, afterId, limit, this::breakGlass);
             default -> List.of();
         };
+    }
+
+    /** A scheduled audit-chain verification that found the chain BROKEN (or could not run) alerts the tenant's admins (ids only). */
+    private List<Item> auditChain(String t, Instant afterAt, String afterId, int limit) {
+        StringBuilder sql = new StringBuilder("select verification_id::text, verified_at, chain, outcome from platform.audit_chain_verifications where tenant_id = ? and outcome in ('broken', 'error')");
+        List<Object> args = new ArrayList<>(List.of(t));
+        if (afterAt != null) { sql.append(" and (verified_at, verification_id::text) > (?, ?)"); args.add(Timestamp.from(afterAt)); args.add(afterId); }
+        sql.append(" order by verified_at, verification_id::text limit ?");
+        args.add(limit);
+        record Row(String id, Instant at, String chain, String outcome) {}
+        List<Row> rows = jdbc.query(sql.toString(), (rs, n) -> new Row(rs.getString(1), rs.getTimestamp(2).toInstant(), rs.getString(3), rs.getString(4)), args.toArray());
+        List<Item> out = new ArrayList<>();
+        for (Row r : rows)
+            out.add(new Item(r.at(), r.id(), List.of(new Signal("audit_chain:" + r.id(), "system", "audit.chain_broken", "audit_chain_verification", r.id(), null, staff(t, SUPERVISOR, null)))));
+        return out;
     }
 
     record Ev(String eventId, String facilityId, String aggregateId, String payload, Instant at) {}
@@ -137,6 +154,15 @@ public class JdbcNotificationSources implements NotificationSources, StaffNotifi
     private List<NotificationSources.Signal> inboxTask(String t, Ev e) {
         return jdbc.query("select id, facility_id, assigned_clinician from outpatient_clinical.clinician_inbox_task where tenant_id = ? and id = ?",
                 (rs, n) -> new Signal("evt:" + e.eventId(), "task", "task.assigned", "clinician_inbox_task", rs.getString(1), rs.getString(2), List.of(rs.getString(3))), t, e.aggregateId());
+    }
+
+    /** feat/rbac-tightening: an admin opened break-glass -> the facility's OTHER admins (never the actor). Generic key; who, which patient and why stay in the audit trail. */
+    private List<NotificationSources.Signal> breakGlass(String t, Ev e) {
+        String actor = null;
+        try { Object a = JSON.readValue(e.payload(), Map.class).get("actor"); actor = a == null ? null : a.toString(); } catch (RuntimeException ignored) { }
+        String self = actor;
+        List<String> to = staff(t, SUPERVISOR, e.facilityId()).stream().filter(r -> !r.equals(self)).toList();
+        return to.isEmpty() ? List.of() : List.of(new Signal("evt:" + e.eventId(), "system", "access.break_glass_opened", "break_glass_session", e.aggregateId(), e.facilityId(), to));
     }
 
     private List<NotificationSources.Signal> payroll(String t, Ev e) {

@@ -77,6 +77,8 @@ import { MoneyControlsPanel } from './components/MoneyControlsPanel.tsx';
 import { SchedulingDeskPanel } from './components/SchedulingDeskPanel.tsx';
 import { ShiftHandover } from './components/ShiftHandover.tsx';
 import { MedicationRounds } from './components/MedicationRounds.tsx';
+import { PaediatricsScreen } from './components/PaediatricsScreen.tsx';
+import { AdmissionRequestDialog } from './components/AdmissionRequestDialog.tsx';
 import { MyShifts } from './components/MyShifts.tsx';
 import { OrderingDeskPanel } from './components/OrderingDeskPanel.tsx';
 import { RulePoliciesPanel } from './components/RulePoliciesPanel.tsx';
@@ -126,7 +128,19 @@ export default function App() {
   const { currentUser, isAuthenticated, role, roles, logout, switchRole } = useAuth();
   // The account's facility type limits its screens (pharmacy, imaging centre, laboratory); set before anything reads canSeeTab.
   setActiveFacilityType(isAuthenticated ? currentUser?.facilityType : undefined);
-  const [language, setLanguage] = useState<Language>('en');
+  // The chosen language survives a reload (a French-speaking hospital should not re-pick French after each refresh).
+  const [language, setLanguageState] = useState<Language>(() => {
+    try {
+      const saved = localStorage.getItem('mobileemr_language');
+      return saved && saved in translations ? (saved as Language) : 'en';
+    } catch {
+      return 'en';
+    }
+  });
+  const setLanguage = (l: Language) => {
+    setLanguageState(l);
+    try { localStorage.setItem('mobileemr_language', l); } catch { /* storage blocked: keep it for this session only */ }
+  };
   // The screen lives in the URL path (/<screen>): deep links, back/forward and refresh keep it. Every navigation,
   // including onSelectTab / onNavigateTab calls from inside screens, goes through the same canSeeTab guard at render time.
   const { tab: hashTab, navigate: setCurrentTab, replace: replaceTab } = usePathTab();
@@ -153,6 +167,10 @@ export default function App() {
   const [triagePatientId, setTriagePatientId] = useState<string | undefined>(undefined);
   // Patient whose medication record opens when a nurse clicks "Medication record" on a bed.
   const [marPatientId, setMarPatientId] = useState<string | undefined>(undefined);
+  // Child opened on the paediatrics screen from a ward bed.
+  const [paedsPatientId, setPaedsPatientId] = useState<string | undefined>(undefined);
+  // Admission request opened from the consultation or the ED board.
+  const [admissionFor, setAdmissionFor] = useState<string | null>(null);
   const [rbacToast, setRbacToast] = useState<string | null>(null);
   const lastNonConsultTab = useRef<string>(home);
 
@@ -433,7 +451,7 @@ export default function App() {
 
             {currentTab === 'ed-board' && (
               <RoleGuard roles={roles} currentTab={currentTab} requiredTab="ed-board" onRedirect={handleRoleGuardRedirect} language={language === 'fr' ? 'fr' : 'en'}>
-                <EmergencyDepartmentBoard key={`ed-board-${dataVersion}-${language}`} language={language === 'fr' ? 'fr' : 'en'} roles={roles} onQuickView={setQuickViewItem} />
+                <EmergencyDepartmentBoard key={`ed-board-${dataVersion}-${language}`} language={language === 'fr' ? 'fr' : 'en'} roles={roles} onQuickView={setQuickViewItem} onRequestAdmission={setAdmissionFor} />
               </RoleGuard>
             )}
             {currentTab === 'operating-theatre' && (
@@ -478,6 +496,7 @@ export default function App() {
                       onSelectPatient={setSelectedPatientId}
                       onOpenEncounterSlip={setActiveSlipEncounter}
                       onDataMutated={handleDataMutated}
+                      onRequestAdmission={setAdmissionFor}
                     />
                   </div>
                 </div>
@@ -510,6 +529,7 @@ export default function App() {
               <InpatientWardManager
                 // Not keyed on dataVersion: a saved nursing round must not remount the screen (it closed the rounds dialog and dropped the NEWS2 escalation).
                 key={`ipd-${language}`}
+                onOpenPaediatrics={canSeeTab(roles, 'paediatrics') ? (id) => { setPaedsPatientId(id); setCurrentTab('paediatrics'); } : undefined}
                 onOpenMar={canSeeTab(roles, 'emar') ? (id) => { setMarPatientId(id); setCurrentTab('emar'); } : undefined}
                 language={language}
                 // A nurse cannot open the consultation: no dead "Consult" button on the bed card.
@@ -675,7 +695,7 @@ export default function App() {
               />
             )}
 
-            {DESKS.map((d) => currentTab === `desk-${d}` && <DeskQueue key={`desk-${d}`} desk={d} role={role} roles={roles} language={language === 'fr' ? 'fr' : 'en'} onStartTriage={(id) => { setTriagePatientId(id); setCurrentTab('triage'); }} />)}
+            {DESKS.map((d) => currentTab === `desk-${d}` && <DeskQueue key={`desk-${d}`} desk={d} role={role} roles={roles} language={language === 'fr' ? 'fr' : 'en'} onStartTriage={(id) => { setTriagePatientId(id); setCurrentTab('triage'); }} onOpenConsult={handleSelectPatientForConsult} />)}
             {currentTab === 'standards' && <StandardsAssessmentScreen role={role} roles={roles} language={language === 'fr' ? 'fr' : 'en'} />}
             {currentTab.startsWith('reg-') && getRegisterModule(currentTab.slice(4)) && (
               <RegisterModuleScreen key={currentTab} def={getRegisterModule(currentTab.slice(4))!} role={role} roles={roles} language={language === 'fr' ? 'fr' : 'en'} />
@@ -689,6 +709,7 @@ export default function App() {
             {currentTab === 'approvals' && (roles.includes('admin') || roles.includes('saas_admin')) && <Approvals key="approvals" language={language === 'fr' ? 'fr' : 'en'} />}
             {currentTab === 'salaries-setup' && <SalarySetup key="salaries-setup" role={role} roles={roles} language={language === 'fr' ? 'fr' : 'en'} />}
             {currentTab === 'money-controls' && <MoneyControlsPanel key="money-controls" role={role} roles={roles} language={language === 'fr' ? 'fr' : 'en'} />}
+            {currentTab === 'paediatrics' && <PaediatricsScreen key={`paeds-${paedsPatientId ?? 'none'}`} language={language === 'fr' ? 'fr' : 'en'} roles={roles} patientId={paedsPatientId} />}
             {currentTab === 'emar' && <MedicationRounds key={`emar-${marPatientId ?? 'all'}`} language={language === 'fr' ? 'fr' : 'en'} roles={roles} patientId={marPatientId} />}
             {currentTab === 'handover' && <ShiftHandover key="handover" language={language === 'fr' ? 'fr' : 'en'} roles={roles} />}
             {currentTab === 'my-shifts' && <MyShifts key="my-shifts" language={language === 'fr' ? 'fr' : 'en'} roles={roles} />}
@@ -773,6 +794,16 @@ export default function App() {
             <span className="text-xs tracking-tight mt-1 truncate">{language === 'fr' ? 'Menu' : 'Menu'}</span>
           </button>
         </nav>
+      )}
+
+      {/* Admission request (from the consultation or the ED board): rendered after the consultation modal so it opens on top of it. */}
+      {admissionFor && (
+        <AdmissionRequestDialog
+          patientId={admissionFor}
+          patientName={offlineDb.getPatients().find((p) => p.id === admissionFor)?.fullName}
+          language={language === 'fr' ? 'fr' : 'en'}
+          onClose={() => setAdmissionFor(null)}
+        />
       )}
 
       {/* Clinical Encounter Slip Modal */}

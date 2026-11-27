@@ -32,7 +32,10 @@ import java.util.UUID;
 public class RxService {
     public static final Set<String> PRESCRIBER_ROLES = Set.of("clinician");
     public static final Set<String> PHARMACIST_ROLES = Set.of("pharmacist");
-    public static final Set<String> READ_ROLES = Set.of("admin", "clinician", "pharmacist", "saas_admin");
+    /** feat/rbac-tightening (owner-approved): who dispenses against an EXISTING, pharmacist-verified order: the pharmacist and the pharmacy assistant. Verification, rejection,
+     *  returns and voids stay pharmacist only; choosing a non-FEFO lot still needs the pharmacist (StockService). */
+    public static final Set<String> DISPENSE_ROLES = Set.of("pharmacist", "pharmacy_assistant");
+    public static final Set<String> READ_ROLES = Set.of("admin", "clinician", "pharmacist", "pharmacy_assistant", "saas_admin");   // feat/rbac-tightening: + pharmacy_assistant (reads the order it dispenses)
 
     public record LineInput(String medicationId, String medicationName, String dosage, String frequency, Integer durationDays, Integer quantity, String instructions) {}
     public record CreateInput(String encounterId, List<LineInput> lines, String prescriberLicenceNumber, String signatureRef) {}
@@ -200,7 +203,7 @@ public class RxService {
      * stock ran short) and ONE dispensing record plus ONE invoice line per item carry exactly that quantity. A replay of the same Idempotency-Key supplies and bills nothing again.
      */
     public DispenseResult dispense(TenantContext ctx, String id, long ifMatch, List<DispenseItem> items, String idempotencyKey) {
-        requireRole(ctx, PHARMACIST_ROLES);
+        requireRole(ctx, DISPENSE_ROLES);
         requireKey(idempotencyKey);
         List<ConfirmedItem> confirmed = items == null ? null : items.stream().map(i -> i == null ? null : new ConfirmedItem(i.lineNo(), i.quantity(), null, null, null, null)).toList();
         return dispenseImpl(ctx, id, ifMatch, confirmed, idempotencyKey, "rxdispense|" + id + "|" + items, false);
@@ -213,7 +216,7 @@ public class RxService {
     public record ConfirmedItem(Integer lineNo, Integer quantity, String barcode, String scanSkippedReason, String lotId, String lotOverrideReason) {}
 
     public DispenseResult dispenseConfirmed(TenantContext ctx, String id, long ifMatch, List<ConfirmedItem> items, String idempotencyKey) {
-        requireRole(ctx, PHARMACIST_ROLES);
+        requireRole(ctx, DISPENSE_ROLES);
         requireKey(idempotencyKey);
         return dispenseImpl(ctx, id, ifMatch, items, idempotencyKey, "rxdispense-confirmed|" + id + "|" + items, true);
     }
@@ -314,7 +317,7 @@ public class RxService {
      * The invoice line is posted by the worklist with its own key {@code billingRef}, which is recorded here so the same quantity can never be billed twice.
      */
     public WorklistDispensed dispenseForConsultation(TenantContext ctx, String facilityId, String encounterId, String medicationId, int quantity, String sourceKey, String billingRef) {
-        requireRole(ctx, PHARMACIST_ROLES);
+        requireRole(ctx, DISPENSE_ROLES);
         if (quantity <= 0) throw new StockException(Kind.INVALID, "quantity must be greater than 0");
         if (sourceKey == null || sourceKey.isBlank() || encounterId == null || encounterId.isBlank()) throw new StockException(Kind.INVALID, "a dispense needs a consultation and a source key");
         return tx.execute(ctx, () -> {

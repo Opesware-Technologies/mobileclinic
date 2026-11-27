@@ -52,11 +52,21 @@ export type EmarWitnessGrant = S['EmarWitnessGrant'];
 export type EmarWitnessRequest = S['EmarWitnessRequest'];
 export type EmarWitnessPinRequest = S['EmarWitnessPinRequest'];
 export type EmarNotGivenReason = EmarNotGivenRequest['reasonCode'];
+export type EmarPrnSafetyCheck = S['EmarPrnSafetyCheck'];
+export type EmarPrnAdministerRequest = S['EmarPrnAdministerRequest'];
 
 export function createEmarApi(client: Client) {
   const m = moduleCalls(client, '/api/v1/orders-medication/emar');
   return {
     listOrders: (patientId?: string, limit = 100) => m.get<EmarOrder[]>('/orders', { patientId, limit }),
+    /** PRN (as-needed) orders only, each with lastGivenAt and nextDoseAllowedAt (server-computed from the prescriber's minimum interval). */
+    listPrnOrders: (patientId?: string, limit = 200) => m.get<EmarOrder[]>('/orders', { patientId, prn: true, limit }),
+    /** PRN dose given now (no scheduled task): 409 not a PRN order, 422 inside the minimum interval or a failed bedside check. */
+    givePrn: (orderId: string, input: EmarPrnAdministerRequest, key?: string) => m.create<EmarTask>(`/orders/${enc(orderId)}/prn-administrations`, input, key),
+    /** Safety check of a PRN order before a dose is given on demand. */
+    prnSafetyCheck: (orderId: string) => m.get<EmarPrnSafetyCheck>(`/orders/${enc(orderId)}/safety-check`),
+    /** High-alert PRN: the second checker's PIN; the one-time token is bound to the order and the giver. */
+    prnWitness: (orderId: string, input: EmarWitnessRequest, key?: string) => m.create<EmarWitnessGrant>(`/orders/${enc(orderId)}/witness`, input, key),
     createOrder: (input: EmarOrderCreateRequest, key?: string) => m.create<{ order: EmarOrder; tasks: EmarTask[] }>('/orders', input, key),
     listAdministrations: (o: { patientId?: string; status?: string; dueBefore?: string; limit?: number } = {}) => m.get<EmarTask[]>('/administrations', o),
     /** The server refuses these without an Idempotency-Key; pass the action's retry-stable key. */

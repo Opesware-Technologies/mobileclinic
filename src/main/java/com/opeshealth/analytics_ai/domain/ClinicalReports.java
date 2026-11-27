@@ -54,7 +54,7 @@ public final class ClinicalReports {
         new Report("radiology-turnaround", "Radiology turnaround times", "Délais de rendu de l'imagerie", Set.of("admin", "clinician", "radiographer"), STD,
             List.of(c("studyType", "Study type", "Type d'examen"), c("ordered", "Ordered", "Demandés"), c("completed", "Completed", "Terminés"),
                 c("medianOrderToCompleteMin", "Median order to report (min)", "Médiane demande-compte rendu (min)"), c("p90OrderToCompleteMin", "90th pct order to report (min)", "90e centile demande-compte rendu (min)")), true, null),
-        new Report("inpatient-census", "Inpatient census, occupancy and length of stay", "Recensement hospitalier, occupation et durée de séjour", Set.of("admin", "clinician", "triage_nurse"), STD,
+        new Report("inpatient-census", "Inpatient census, occupancy and length of stay", "Recensement hospitalier, occupation et durée de séjour", Set.of("admin", "clinician", "triage_nurse", "ward_nurse"), STD,
             List.of(c("ward", "Ward", "Service"), c("capacity", "Capacity (beds)", "Capacité (lits)"), c("occupiedNow", "Occupied now", "Occupés maintenant"), c("occupancyPctNow", "Occupancy now (%)", "Occupation actuelle (%)"),
                 n("admissions", "Admissions", "Admissions"), n("discharges", "Discharges", "Sorties"), c("alosDays", "Average length of stay (days)", "Durée moyenne de séjour (jours)"),
                 c("deaths", "Deaths", "Décès")), true, null),

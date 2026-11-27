@@ -8,7 +8,7 @@ Nothing is deployed by this repo. Items below are what YOU must supply and the o
 3. Database: name, owner role + password, runtime role + password (strong, unique).
 4. Identity (owner decision 2026-11-15, baseline item 38: Keycloak OIDC is the primary broker, D1510): `OPES_SECURITY_MODE=keycloak`, `OPES_JWT_ISSUER_URI=https://<domain>/auth/realms/opes`, `OPES_KEYCLOAK_AUDIENCE=opes-api`, `OPES_IDENTITY_CLAIM_SOURCE=membership`, plus a Keycloak DB user/password and a bootstrap admin user/password (all placeholders in `deploy/compose/.env.example`; values only on the server). Firebase (`OPES_SECURITY_MODE=firebase`) is no longer the preferred option and stays only as a fallback (docs/IDENTITY_BRIDGE_DECISION.md part 3).
 5. Two random secrets: `OPES_SECURITY_STEP_UP_SECRET`, `EXPORT_HMAC_MASTER_SECRET`.
-6. SMTP host/port/user/password: only if email is wanted; the backend has no mail integration wired today, so this is a placeholder in `.env.example`.
+6. SMTP host/port/user/password (Hostinger: `smtp.hostinger.com`, port 465, implicit SSL): the public website forms (contact, proposals, sign-up requests) are e-mailed to `OPES_INTAKE_NOTIFY_TO` (default medicabria@opeshealthsystems.com) from `OPES_INTAKE_MAIL_FROM` (default `SMTP_USER`). Without them the submissions are still stored and listed in Platform admin; set `OPES_WEBSITE_INTAKE_HASH_SALT` and `OPES_ARTICLE_FEEDBACK_HASH_SALT` too.
 7. Off-server backup destination (storage bucket or second host).
 8. A named person who runs the monthly restore test.
 

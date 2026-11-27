@@ -30,7 +30,7 @@ public class OutpatientStaffWorkConfig {
                 detail("vitals.spo2", Set.of("triage_nurse"), "outpatient_clinical.triage_vitals", "recorded_by", "recorded_at", "spo2_percent is not null", "patient_id"),
                 detail("vitals.pulse", Set.of("triage_nurse"), "outpatient_clinical.triage_vitals", "recorded_by", "recorded_at", "heart_rate is not null", "patient_id"),
                 detail("vitals.news2", Set.of("triage_nurse"), "outpatient_clinical.triage_vitals", "recorded_by", "recorded_at", "news2_status = 'computed'", "patient_id"),
-                rows("handover.written", Set.of("triage_nurse", "clinician"), "outpatient_clinical.shift_handover", "written_by", "written_at", null, "patient_id"),
+                rows("handover.written", Set.of("triage_nurse", "ward_nurse", "clinician"), "outpatient_clinical.shift_handover", "written_by", "written_at", null, "patient_id"),
                 distinctPatients("consult.patients_seen", Set.of("clinician"), "outpatient_clinical.encounter", "clinician_actor_id", "created_at", null, "patient_id"),
                 rows("consult.encounters", Set.of("clinician"), "outpatient_clinical.encounter", "clinician_actor_id", "created_at", null, "patient_id"),
                 rows("results.acknowledged", Set.of("clinician"), "outpatient_clinical.result_acknowledgement", "acknowledged_by", "acknowledged_at", null, "patient_id"),

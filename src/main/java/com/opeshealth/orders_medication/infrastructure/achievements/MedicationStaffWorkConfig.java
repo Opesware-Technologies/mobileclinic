@@ -21,7 +21,7 @@ public class MedicationStaffWorkConfig {
     /** The metric specs, also used directly by tests. */
     public static List<JdbcStaffWorkSource.Spec> specs() {
         return List.of(
-                rows("emar.doses_given", Set.of("triage_nurse", "clinician"), "orders_medication.emar_administration", "administered_by", "administered_at", "status = 'given'", "patient_id"),
+                rows("emar.doses_given", Set.of("triage_nurse", "ward_nurse", "clinician"), "orders_medication.emar_administration", "administered_by", "administered_at", "status = 'given'", "patient_id"),
                 rows("rx.prescriptions_written", Set.of("clinician"), "orders_medication.rx_order", "created_by", "created_at", "origin = 'native'", "patient_id"),
                 rows("rx.verified", Set.of("pharmacist"), "orders_medication.rx_order", "verified_by", "verified_at", null, "patient_id"),
                 rows("rx.dispensed", Set.of("pharmacist"), "orders_medication.rx_dispensing", "actor", "occurred_at", "kind = 'dispense'", null),

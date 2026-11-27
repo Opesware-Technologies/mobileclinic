@@ -717,6 +717,9 @@ export const OnPremisePage: React.FC<OnPremisePageProps> = ({ language, onNaviga
                 <p className="text-xs font-mono text-[#10345F]">
                   {tr('Reference', 'Référence')}: <strong>{submittedRef}</strong>
                 </p>
+                <p className="text-sm font-medium text-[#008A6E]" data-testid="intake-thanks">
+                  {tr(`Thank you, our team will contact you at ${email.trim()}.`, `Merci, notre équipe vous contactera à l’adresse ${email.trim()}.`)}
+                </p>
                 <p className="text-sm text-slate-600 max-w-md mx-auto leading-relaxed">
                   {tr(
                     `Our hospital deployment engineers received your inquiry for ${organization} and will send your HPE ProLiant Gen11 BOM & perpetual licence proposal to ${email}.`,

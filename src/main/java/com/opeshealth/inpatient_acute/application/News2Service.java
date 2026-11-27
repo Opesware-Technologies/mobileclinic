@@ -20,7 +20,7 @@ import java.util.Set;
  * trigger is clinic data (UNSET until the clinical and nursing leads fill it): the result carries it only when configured, otherwise {@code responseConfigured=false}.
  */
 public class News2Service {
-    public static final Set<String> USE_ROLES = Set.of("admin", "clinician", "triage_nurse");   // nurse audit: the ward nurse scores NEWS2 and reads the escalation levels; PUT escalation-levels stays CONFIG_ROLES
+    public static final Set<String> USE_ROLES = Set.of("admin", "clinician", "triage_nurse", "ward_nurse");   // feat/rbac-tightening: + ward_nurse (same as triage_nurse outside the triage desk);   // nurse audit: the ward nurse scores NEWS2 and reads the escalation levels; PUT escalation-levels stays CONFIG_ROLES
     public static final Set<String> CONFIG_ROLES = Set.of("admin");
     public static final int ADULT_AGE_YEARS = 16;
     public static final Set<String> PREGNANCY_STATUSES = Set.of("PREGNANT", "NOT_PREGNANT");

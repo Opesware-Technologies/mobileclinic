@@ -19,7 +19,7 @@ import java.util.UUID;
  * to patients) are unchanged. Roles: every staff login role (placeholders, D37); patient and fhir_partner are refused.
  */
 public class StaffNotificationService {
-    public static final Set<String> ROLES = Set.of("admin", "clinician", "triage_nurse", "pharmacist", "cashier", "lab_technician", "radiographer", "hr_payroll", "accountant",
+    public static final Set<String> ROLES = Set.of("admin", "clinician", "triage_nurse", "ward_nurse", "pharmacist", "cashier", "lab_technician", "radiographer", "hr_payroll", "accountant",
             "research_officer", "saas_admin", "platform_admin");
     public static final Set<String> CATEGORIES = Set.of("result", "medication", "task", "queue", "system");
 

@@ -10,7 +10,8 @@ import java.util.Arrays;
 public record InboxTask(String id, String facilityId, String taskCode, TaskType taskType, Priority priority, String patientId, String assignedClinician,
                         String summaryEn, String summaryFr, Status status, String signedBy, Instant signedAt, String createdBy, Instant createdAt, Instant updatedAt, long version) {
 
-    public enum TaskType { RESULT_SIGN_OFF, RESIDENT_COSIGN, VERBAL_ORDER, SHIFT_HANDOFF; public String db() { return name().toLowerCase(); } public static TaskType fromDb(String v) { return parse(values(), v); } }
+    /** {@code follow_up}: worklist items created by a chat or result acknowledgement (wave 6). */
+    public enum TaskType { RESULT_SIGN_OFF, RESIDENT_COSIGN, VERBAL_ORDER, SHIFT_HANDOFF, FOLLOW_UP; public String db() { return name().toLowerCase(); } public static TaskType fromDb(String v) { return parse(values(), v); } }
     public enum Priority { CRITICAL, HIGH, ROUTINE; public String db() { return name().toLowerCase(); } public static Priority fromDb(String v) { return parse(values(), v); } }
     /** {@code escalated} exists in the TypeScript type, but no TypeScript code sets it; nothing here sets it either (owner question). */
     public enum Status { PENDING, SIGNED, ESCALATED; public String db() { return name().toLowerCase(); } public static Status fromDb(String v) { return parse(values(), v); } }

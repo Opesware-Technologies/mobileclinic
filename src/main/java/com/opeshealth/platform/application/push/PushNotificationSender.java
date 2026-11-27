@@ -101,6 +101,7 @@ public interface PushNotificationSender {
             Map.entry("message.stat", "You have a STAT secure message"),
             Map.entry("message.consult", "You have a new consult request"),
             Map.entry("message.break_glass", "Emergency access was used on a care-team conversation"),
+            Map.entry("access.break_glass_opened", "An admin opened break-glass access to a patient record"),
             // staff self-service on the roster (generic, no names or places)
             Map.entry("shift.reminder", "You have an upcoming shift"),
             Map.entry("shift.assigned", "A shift was added to your roster"),
@@ -116,6 +117,7 @@ public interface PushNotificationSender {
             Map.entry("time_off.approved", "Your time-off request was approved"),
             Map.entry("time_off.rejected", "Your time-off request was not approved"),
             Map.entry("staff.license_expiring", "A staff licence is due to expire"),
+            Map.entry("audit.chain_broken", "Audit trail verification needs attention"),
             // alerting standard (generic: never the code meaning, location, patient or result)
             Map.entry("result.critical_unacknowledged", "A critical result is waiting for acknowledgement"),
             Map.entry("result.critical_realert", "A critical result is still waiting for your acknowledgement"),

@@ -36,10 +36,10 @@ import java.util.UUID;
  * time of acknowledgement ({@link ResultLoopService}) may acknowledge; anyone else gets 403. The capacity is stored with the acknowledgement.
  */
 public class PractitionerService {
-    public static final Set<String> DASHBOARD_ROLES = Set.of("admin", "clinician", "triage_nurse", "pharmacist", "lab_technician", "radiographer", "cashier");
+    public static final Set<String> DASHBOARD_ROLES = Set.of("admin", "clinician", "triage_nurse", "ward_nurse", "pharmacist", "lab_technician", "radiographer", "cashier");   // feat/rbac-tightening: + ward_nurse
     /** Roles that see clinical tiles and clinical alerts (cashier is deliberately absent: counts of payments only, no clinical field). */
-    static final Set<String> CLINICAL_ROLES = Set.of("admin", "clinician", "triage_nurse", "pharmacist", "lab_technician", "radiographer");
-    public static final Set<String> NEWS2_SETTING_READ_ROLES = Set.of("admin", "clinician", "triage_nurse");
+    static final Set<String> CLINICAL_ROLES = Set.of("admin", "clinician", "triage_nurse", "ward_nurse", "pharmacist", "lab_technician", "radiographer");
+    public static final Set<String> NEWS2_SETTING_READ_ROLES = Set.of("admin", "clinician", "triage_nurse", "ward_nurse");
     public static final Set<String> NEWS2_SETTING_WRITE_ROLES = Set.of("admin");
     static final int ALERT_LIMIT = 20;
 
@@ -71,6 +71,11 @@ public class PractitionerService {
             Map.entry("payments_today_amount", new Object[] {61, "routine"}));
     public static final Set<String> ACK_ROLES = Set.of("clinician");
     public static final Set<String> ACK_READ_ROLES = Set.of("admin", "clinician");
+    /** feat/rbac-tightening: reading a result's acknowledgements / closed loop is clinical content: clinician routinely, an admin only via break-glass. */
+    public static final Set<String> RESULT_READ_ROLES = Set.of("clinician");
+    private com.opeshealth.platform.application.access.ClinicalAccessPolicy access = com.opeshealth.platform.application.access.ClinicalAccessPolicy.ROUTINE_ONLY;
+    public PractitionerService withClinicalAccess(com.opeshealth.platform.application.access.ClinicalAccessPolicy p) { this.access = java.util.Objects.requireNonNull(p, "access"); return this; }
+    public com.opeshealth.platform.application.access.ClinicalAccessPolicy clinicalAccess() { return access; }
 
     public enum TileStatus { OK, NOT_CONFIGURED, NOT_AVAILABLE;
         public String db() { return name().toLowerCase(); } }
@@ -97,6 +102,11 @@ public class PractitionerService {
         this.tx = tx; this.read = read; this.events = events; this.idempotency = idempotency; this.audit = audit == null ? AuditRecorder.NONE : audit; this.clock = clock;
     }
 
+    private com.opeshealth.outpatient_clinical.application.worklist.WorklistService worklist;
+
+    /** Wave 6: a result acknowledgement also upserts the acknowledger's worklist item (dedupe by source) with a result_ack link. */
+    public PractitionerService withWorklist(com.opeshealth.outpatient_clinical.application.worklist.WorklistService w) { this.worklist = w; return this; }
+
     public void authorizeDashboard(TenantContext ctx) { requireRole(ctx, DASHBOARD_ROLES); }
     public void authorizeAcknowledge(TenantContext ctx) { requireRole(ctx, ACK_ROLES); }
 
@@ -107,7 +117,7 @@ public class PractitionerService {
         Scope scope = facilityId != null ? new Scope(Set.of(facilityId), true) : new Scope(ctx.allowedFacilityIds(), false);
         boolean admin = ctx.hasRole("admin");
         List<String> roles = new ArrayList<>();
-        for (String r : List.of("triage_nurse", "clinician", "pharmacist", "lab_technician", "radiographer", "cashier")) if (admin || ctx.hasRole(r)) roles.add(r);
+        for (String r : List.of("triage_nurse", "ward_nurse", "clinician", "pharmacist", "lab_technician", "radiographer", "cashier")) if (admin || ctx.hasRole(r)) roles.add(r);
         boolean clinical = ctx.roles().stream().anyMatch(CLINICAL_ROLES::contains);
         Instant now = now();
         Instant today = now.truncatedTo(ChronoUnit.DAYS);   // "today" = since 00:00 UTC
@@ -122,6 +132,17 @@ public class PractitionerService {
                     case "triage_nurse" -> {
                         put(tiles, ok("queue_waiting", role, read.queueTickets(t, scope, "waiting")));
                         put(tiles, ok("worklist_triage_open", role, read.openWorklist(t, scope, "triage", Set.of())));
+                        if (window == null) {
+                            put(tiles, new Tile("emar_doses_due", role, null, TileStatus.NOT_CONFIGURED, "The clinic has not configured its eMAR administration window"));
+                            put(tiles, new Tile("emar_doses_overdue", role, null, TileStatus.NOT_CONFIGURED, "The clinic has not configured its eMAR administration window"));
+                        } else {
+                            Instant edge = now.minus(window, ChronoUnit.MINUTES);
+                            put(tiles, ok("emar_doses_due", role, read.scheduledDoses(t, scope, edge, now.plus(window, ChronoUnit.MINUTES))));
+                            put(tiles, ok("emar_doses_overdue", role, read.scheduledDoses(t, scope, null, edge)));
+                        }
+                        earlyWarning(tiles, role, t, scope, now, news2, triggers);
+                    }
+                    case "ward_nurse" -> {   // feat/rbac-tightening: the ward tiles of the nurse (eMAR due/overdue, NEWS2), never the triage queue
                         if (window == null) {
                             put(tiles, new Tile("emar_doses_due", role, null, TileStatus.NOT_CONFIGURED, "The clinic has not configured its eMAR administration window"));
                             put(tiles, new Tile("emar_doses_overdue", role, null, TileStatus.NOT_CONFIGURED, "The clinic has not configured its eMAR administration window"));
@@ -256,18 +277,63 @@ public class PractitionerService {
             if (read.acknowledged(ctx.tenantId(), lo.id(), lo.version(), ctx.actorId())) throw new Failure(Kind.STATE_CONFLICT, "you already acknowledged this version of the result");
             var a = new Acknowledgement(UUID.randomUUID().toString(), lo.id(), lo.version(), lo.facilityId(), lo.patientId(), ctx.actorId(), now(), n, actingAs);
             read.insertAcknowledgement(ctx.tenantId(), a);
-            events.publish(ctx, a.facilityId(), a.id(), "result_acknowledgement", "outpatient_clinical.result_acknowledgement.recorded",
-                    "{\"acknowledgementId\":\"" + a.id() + "\",\"labOrderId\":\"" + a.labOrderId() + "\",\"orderVersion\":" + a.orderVersion() + ",\"patientId\":\"" + a.patientId()
-                            + "\",\"critical\":" + lo.hasCritical() + "}");
-            audit.record(ctx, a.facilityId(), "UPDATE_LAB_ORDER", a.labOrderId(), "Lab result acknowledged (order version " + a.orderVersion() + ")");
+            record(ctx, lo, a, "Lab result acknowledged (order version " + a.orderVersion() + ")");
             idempotency.remember(ctx.tenantId(), idempotencyKey, hash, a.id());
             return a;
         });
     }
 
+    /** Event, audit (RESULT_ACK intent; existing action UPDATE_LAB_ORDER until the vocabulary has RESULT_ACK) and the worklist upsert, inside the acknowledging transaction. */
+    private void record(TenantContext ctx, PractitionerReadModel.LabResultRef lo, Acknowledgement a, String details) {
+        events.publish(ctx, a.facilityId(), a.id(), "result_acknowledgement", "outpatient_clinical.result_acknowledgement.recorded",
+                "{\"acknowledgementId\":\"" + a.id() + "\",\"labOrderId\":\"" + a.labOrderId() + "\",\"orderVersion\":" + a.orderVersion() + ",\"patientId\":\"" + a.patientId()
+                        + "\",\"critical\":" + lo.hasCritical() + "}");
+        audit.record(ctx, a.facilityId(), "UPDATE_LAB_ORDER", a.labOrderId(), details);
+        if (worklist != null) worklist.upsert(ctx, new com.opeshealth.outpatient_clinical.application.worklist.WorklistService.Upsert(a.facilityId(), a.patientId(),
+                com.opeshealth.outpatient_clinical.domain.worklist.WorklistItem.SourceType.LAB_RESULT, a.labOrderId(), String.valueOf(a.orderVersion()),
+                com.opeshealth.outpatient_clinical.domain.worklist.WorklistItem.Origin.RESULT_LOOP,
+                lo.hasCritical() ? com.opeshealth.outpatient_clinical.domain.inbox.InboxTask.Priority.CRITICAL : com.opeshealth.outpatient_clinical.domain.inbox.InboxTask.Priority.ROUTINE,
+                null, null, com.opeshealth.outpatient_clinical.domain.worklist.WorklistItem.LinkType.RESULT_ACK, a.id()));
+    }
+
+    /**
+     * A Health Chat acknowledgement of a message quoting this lab result counts as the result acknowledgement (tenant setting chat_ack_counts_as_result_ack, checked
+     * by the caller) when, and only when, the acknowledger could acknowledge it here: clinician role, completed result, ordering / covering / delegate, not already
+     * acknowledged at the current version, AND the message quoted the result at its CURRENT order version ({@code quotedVersion}, the version-at-quote stored
+     * on the message). A quote of an older version (the result was amended since) or one without a version is never a result acknowledgement: the clinician has
+     * not seen the current result, so the escalation of the current version must continue. Otherwise nothing happens (empty) and the chat acknowledgement still stands. Joins the caller's transaction, so the
+     * escalation timer stops atomically with the chat ack.
+     */
+    public java.util.Optional<Acknowledgement> acknowledgeFromChat(TenantContext ctx, String labOrderId, String chatMessageId, String quotedVersion) {
+        if (ctx.roles().stream().noneMatch(ACK_ROLES::contains) || labOrderId == null || labOrderId.isBlank() || labOrderId.length() > 120) return java.util.Optional.empty();
+        return tx.execute(ctx, () -> {
+            var lo = read.labOrder(ctx.tenantId(), labOrderId).orElse(null);
+            if (lo == null || !ctx.canAccessFacility(lo.facilityId()) || !"completed".equals(lo.status())) return java.util.Optional.<Acknowledgement>empty();
+            if (quotedVersion == null || !String.valueOf(lo.version()).equals(quotedVersion.strip())) return java.util.Optional.<Acknowledgement>empty();   // stale or unknown quote
+            String actingAs = actingAs(ctx.tenantId(), lo, ctx.actorId(), now());
+            if (actingAs == null || read.acknowledged(ctx.tenantId(), lo.id(), lo.version(), ctx.actorId())) return java.util.Optional.<Acknowledgement>empty();
+            var a = new Acknowledgement(UUID.randomUUID().toString(), lo.id(), lo.version(), lo.facilityId(), lo.patientId(), ctx.actorId(), now(), null, actingAs);
+            read.insertAcknowledgement(ctx.tenantId(), a);
+            record(ctx, lo, a, "Lab result acknowledged via Health Chat message " + chatMessageId + " (order version " + a.orderVersion() + ")");
+            return java.util.Optional.of(a);
+        });
+    }
+
+    /** {patientId, facilityId} of a lab result, for attaching a worklist item to it (no clinical content). Joins the caller's transaction. */
+    public java.util.Optional<String[]> labResultContext(TenantContext ctx, String labOrderId) {
+        if (labOrderId == null || labOrderId.isBlank() || labOrderId.length() > 120) return java.util.Optional.empty();
+        return tx.execute(ctx, () -> read.labOrder(ctx.tenantId(), labOrderId).map(lo -> new String[] {lo.patientId(), lo.facilityId()}));
+    }
+
+    /** Whether {@code actor} could acknowledge this lab result now (ordering / covering / delegate). Joins the caller's transaction. */
+    public boolean entitled(TenantContext ctx, String labOrderId, String actor) {
+        return tx.execute(ctx, () -> read.labOrder(ctx.tenantId(), labOrderId).filter(lo -> ctx.canAccessFacility(lo.facilityId()))
+                .map(lo -> actingAs(ctx.tenantId(), lo, actor, now()) != null).orElse(false));
+    }
+
     public List<Acknowledgement> acknowledgements(TenantContext ctx, String labOrderId) {
-        requireRole(ctx, ACK_READ_ROLES);
-        return tx.execute(ctx, () -> read.acknowledgements(ctx.tenantId(), loadOrder(ctx, labOrderId).id()));
+        var a = access.gate(ctx, RESULT_READ_ROLES, () -> new Failure(Kind.FORBIDDEN, "role not permitted"));
+        return tx.execute(ctx, () -> { var lo = loadOrder(ctx, labOrderId); access.check(ctx, a, lo.patientId(), lo.facilityId(), "lab_result_acknowledgements", lo.id()); return read.acknowledgements(ctx.tenantId(), lo.id()); });
     }
 
     /** "ordering", "covering", "delegate" or null when the actor may not acknowledge. Runs inside the tenant transaction. */

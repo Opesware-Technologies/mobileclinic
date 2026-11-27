@@ -539,6 +539,9 @@ export const CustomEnterprisePage: React.FC<CustomEnterprisePageProps> = ({ lang
                 <p className="text-xs font-mono text-[#10345F]">
                   {tr('Reference', 'Référence')}: <strong>{submittedRef}</strong>
                 </p>
+                <p className="text-sm font-medium text-[#008A6E]" data-testid="intake-thanks">
+                  {tr(`Thank you, our team will contact you at ${email.trim()}.`, `Merci, notre équipe vous contactera à l’adresse ${email.trim()}.`)}
+                </p>
                 <p className="text-sm text-slate-600 max-w-md mx-auto leading-relaxed">
                   {tr(
                     `Our principal engineering team received your custom software ownership request for ${organization} (${budgetRange}) and will contact ${email} within 1 business day.`,

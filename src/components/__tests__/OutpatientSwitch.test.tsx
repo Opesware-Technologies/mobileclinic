@@ -139,6 +139,9 @@ describe('DoctorConsultation (encounter) switch', () => {
     return { patient, onSlip };
   };
   const save = () => {
+    // Chief complaint and examination findings are required (no canned text is saved).
+    fireEvent.change(screen.getByPlaceholderText('Reason for this visit, in the patient’s words'), { target: { value: 'Fever' } });
+    fireEvent.change(screen.getByPlaceholderText(t.examNotesPlaceholder), { target: { value: 'Febrile' } });
     fireEvent.change(screen.getByPlaceholderText('e.g. Malaria (Uncomplicated)'), { target: { value: 'Uncomplicated Malaria' } });
     fireEvent.click(screen.getByRole('button', { name: new RegExp(t.completeEncounter, 'i') }));
   };
@@ -178,7 +181,7 @@ describe('DoctorConsultation (encounter) switch', () => {
     const { onSlip } = renderIt();
     await waitFor(() => expect(reqs.some((r) => r.url.includes('/preconsults'))).toBe(true));
     save();
-    expect(await screen.findByRole('alert')).toHaveTextContent('server refused the write');
+    expect(await screen.findByText(/server refused the write/)).toBeInTheDocument();
     expect(spy).not.toHaveBeenCalled();
     expect(onSlip).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole('button', { name: new RegExp(t.completeEncounter, 'i') }));
@@ -193,7 +196,7 @@ describe('DoctorConsultation (encounter) switch', () => {
     renderIt();
     await waitFor(() => expect(reqs.some((r) => r.url.includes('/preconsults'))).toBe(true));
     fireEvent.click(screen.getByRole('button', { name: /Send to laboratory/i }));
-    expect(await screen.findByRole('alert')).toHaveTextContent(/Lab orders are refused/);
+    expect((await screen.findAllByText(/Lab orders are refused/)).length).toBeGreaterThan(1);
     expect(spy).not.toHaveBeenCalled();
   });
 });

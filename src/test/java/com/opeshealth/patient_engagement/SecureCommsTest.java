@@ -126,7 +126,7 @@ class SecureCommsTest {
         assertThat(fail(() -> svc.close(b, d.thread().id(), 1)).kind()).isEqualTo(Kind.FORBIDDEN);              // not creator
         assertThat(svc.close(a, d.thread().id(), 1).open()).isFalse();
         assertThat(fail(() -> svc.post(a, d.thread().id(), "late", "m3")).kind()).isEqualTo(Kind.INVALID);
-        assertThat(svc.getThread(ctx("ten_s2", "adm", "admin", "f1"), d.thread().id()).thread().version()).isEqualTo(2);
+        assertThat(fail(() -> svc.getThread(ctx("ten_s2", "adm", "admin", "f1"), d.thread().id())).kind()).isEqualTo(Kind.FORBIDDEN);   // feat/rbac-tightening: thread content is clinician only
         assertThat(fail(() -> svc.getThread(ctx("ten_s3", "dr1", "clinician", "f1"), d.thread().id())).kind()).isEqualTo(Kind.NOT_FOUND);
     }
 

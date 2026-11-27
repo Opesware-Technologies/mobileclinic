@@ -251,16 +251,16 @@ export const ContactPage: React.FC<ContactPageProps> = ({ language, onNavigate }
               </div>
               <dl className="divide-y divide-slate-200/70 text-sm">
                 <div className="py-3 flex flex-wrap items-center justify-between gap-2">
-                  <dt className="text-slate-600">{tr('Hospital & Clinic Rollouts', 'Déploiements hôpitaux')}</dt>
-                  <dd className="font-semibold text-[#10345F] tabular-nums">deployments@opeshealth.org</dd>
+                  <dt className="text-slate-600">{tr('Email', 'E-mail')}</dt>
+                  <dd className="font-semibold text-[#10345F]"><a href="mailto:medicabria@opeshealthsystems.com" className="hover:underline">medicabria@opeshealthsystems.com</a></dd>
                 </div>
                 <div className="py-3 flex flex-wrap items-center justify-between gap-2">
-                  <dt className="text-slate-600">{tr('90-Day Trial Onboarding', 'Accompagnement essai 90 j')}</dt>
-                  <dd className="font-semibold text-[#10345F] tabular-nums">onboarding@opeshealth.org</dd>
+                  <dt className="text-slate-600">{tr('Phone and WhatsApp', 'Téléphone et WhatsApp')}</dt>
+                  <dd className="font-semibold text-[#10345F] tabular-nums"><a href="https://wa.me/237670416238" target="_blank" rel="noopener noreferrer" className="hover:underline">+237 670 416 238</a></dd>
                 </div>
                 <div className="py-3 flex flex-wrap items-center justify-between gap-2">
-                  <dt className="text-slate-600">{tr('Security & Data Protection (DPO)', 'Sécurité & DPO')}</dt>
-                  <dd className="font-semibold text-[#10345F] tabular-nums">dpo@opeshealth.org</dd>
+                  <dt className="text-slate-600">{tr('Rollouts, trials, security and data protection', 'Déploiements, essais, sécurité et protection des données')}</dt>
+                  <dd className="font-semibold text-[#10345F]">{tr('Same email and phone', 'Même e-mail et téléphone')}</dd>
                 </div>
               </dl>
             </article>
@@ -339,6 +339,9 @@ export const ContactPage: React.FC<ContactPageProps> = ({ language, onNavigate }
                 </h2>
                 <p className="text-xs font-mono text-[#10345F]">
                   {tr('Reference', 'Référence')}: <strong>{submittedRef}</strong>
+                </p>
+                <p className="text-sm font-medium text-[#008A6E]" data-testid="intake-thanks">
+                  {tr(`Thank you, our team will contact you at ${email.trim()}.`, `Merci, notre équipe vous contactera à l’adresse ${email.trim()}.`)}
                 </p>
                 <p className="text-sm text-slate-600 max-w-md mx-auto leading-relaxed">
                   {tr(

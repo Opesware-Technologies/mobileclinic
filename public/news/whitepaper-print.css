@@ -1,0 +1,93 @@
+/* Medicabria white paper: print / save-as-PDF layout (A4). Linked with media="print". */
+.print-watermark, .print-running { display: none; }
+.contact-card { background: #F4F7FB; border: 1px solid #E2E8F0; border-left: 4px solid #008A6E; border-radius: 12px; padding: 16px 20px; margin: 22px 0; }
+.contact-card h3 { margin-top: 0; }
+.cover-contact { margin: 18px 0 0; color: #E2F0F6; font-size: 1rem; }
+.cover-contact a { color: #fff; font-weight: 600; }
+
+@media print {
+  @page {
+    size: A4;
+    margin: 20mm 16mm 18mm;
+    @top-left { content: "Medicabria IHIS White Paper · v1.0 · November 2026"; font: 8pt Inter, "Segoe UI", Arial, sans-serif; color: #64748B; border-bottom: .6pt solid #CBD5E1; }
+    @top-right { content: "medicabria.com"; font: 600 8pt Inter, "Segoe UI", Arial, sans-serif; color: #10345F; border-bottom: .6pt solid #CBD5E1; }
+    @bottom-left { content: "medicabria@opeshealthsystems.com · +237 670 416 238"; font: 8pt Inter, "Segoe UI", Arial, sans-serif; color: #64748B; }
+    @bottom-right { content: "Page " counter(page) " of " counter(pages); font: 8pt Inter, "Segoe UI", Arial, sans-serif; color: #64748B; }
+  }
+  @page :first { margin: 12mm 14mm; @top-left { content: none; } @top-right { content: none; } @bottom-left { content: none; } @bottom-right { content: none; } }
+
+  html, body { background: #fff !important; }
+  body { font: 10.5pt/1.55 Inter, "Segoe UI", Arial, sans-serif; color: #111827; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+
+  /* Hide the interactive and site chrome */
+  .no-print, .top, .share, #feedback, .cover-actions, .site-foot .no-print, .toc a.no-print { display: none !important; }
+
+  /* Watermark: the Medicabria seal, faint, centred on every printed page (fixed elements repeat per page) */
+  .print-watermark { display: block !important; position: fixed; inset: 0; z-index: 0; pointer-events: none; }
+  .print-watermark img { position: absolute; top: 50%; left: 50%; width: 120mm; height: 120mm; transform: translate(-50%, -50%); opacity: .06; }
+
+  .cover, .wp-body, .site-foot { position: relative; z-index: 1; }
+
+  /* Cover page */
+  .cover { background: #fff !important; color: #0B2545 !important; page-break-after: always; break-after: page; min-height: 265mm; display: flex; }
+  .cover-in { padding: 6mm 0 0; display: flex; flex-direction: column; }
+  .cover-brand { background: #fff; border: 0; border-bottom: 2.5pt solid #10345F; border-radius: 0; padding: 0 0 6mm; margin-bottom: 18mm; }
+  .cover-logo { height: 26mm; }
+  .cover-seal { height: 34mm; width: 34mm; }
+  .aud-badge { background: #fff !important; color: #0B2545 !important; border: 1.5pt solid #10345F; }
+  .ic.aud { stroke: #008A6E !important; color: #008A6E !important; }
+  #contact { break-inside: avoid; }
+  .cover .kicker { color: #008A6E !important; font-size: 10pt; }
+  .cover h1 { color: #0B2545 !important; font-size: 25pt; line-height: 1.2; margin: 4mm 0 6mm; }
+  .cover .dek { color: #1E293B !important; font-size: 12pt; line-height: 1.6; }
+  .cover-contact { color: #0B2545 !important; font-size: 11pt; border: 1pt solid #CBD5E1; border-left: 3pt solid #008A6E; padding: 3mm 4mm; margin-top: 10mm; }
+  .cover-contact a { color: #10345F !important; }
+  .docmeta { margin-top: auto; padding-top: 14mm; grid-template-columns: repeat(2, 1fr); }
+  .docmeta div { border-left: 2pt solid #008A6E; }
+  .docmeta dt { color: #475569 !important; }
+  .docmeta dd { color: #0B2545 !important; }
+
+  /* Contents page */
+  .wp-body { display: block; padding: 0; max-width: none; }
+  .toc { position: static; border: 0; background: transparent; padding: 0; margin: 0; page-break-after: always; break-after: page; }
+  .toc h2 { font-size: 18pt; color: #0B2545; border-bottom: 2pt solid #10345F; padding-bottom: 3mm; margin-bottom: 5mm; }
+  .toc ol { font-size: 11.5pt; line-height: 2.1; }
+  .toc a { color: #111827; }
+
+  /* Body */
+  .paper { padding: 0; }
+  .paper section { background: transparent; border: 0; border-radius: 0; padding: 0; margin: 0 0 7mm; }
+  .paper h2 { font-size: 16pt; color: #0B2545; border-bottom: 1pt solid #CBD5E1; padding-bottom: 2mm; margin-top: 2mm; break-after: avoid; page-break-after: avoid; }
+  .paper h3 { font-size: 12pt; color: #10345F; break-after: avoid; page-break-after: avoid; }
+  #mobile, #models, #interop, #security, #implementation, #cash, #operations { break-before: page; page-break-before: always; }
+  p, li { orphans: 3; widows: 3; }
+  .lead { font-size: 12pt; }
+  .num { width: 8mm; height: 8mm; font-size: 10pt; }
+
+  .callouts, .grid3, .grid2, .roles { display: grid; gap: 3mm; }
+  .callouts { grid-template-columns: repeat(2, 1fr); }
+  .grid3 { grid-template-columns: repeat(3, 1fr); }
+  .grid2 { grid-template-columns: repeat(2, 1fr); }
+  .roles { grid-template-columns: repeat(2, 1fr); }
+  .card, .callout, .roles div { background: rgba(244, 247, 251, .85) !important; border: .6pt solid #CBD5E1; break-inside: avoid; page-break-inside: avoid; padding: 3mm 4mm; font-size: 9.5pt; }
+  .card .ic { width: 5mm; height: 5mm; margin-bottom: 1.5mm; }
+
+  .tbl { font-size: 9.5pt; break-inside: auto; }
+  .tbl thead { display: table-header-group; }
+  .tbl tr { break-inside: avoid; page-break-inside: avoid; }
+  .tbl th { background: #10345F !important; color: #fff !important; }
+  .tbl tr:nth-child(even) td { background: rgba(248, 250, 252, .9) !important; }
+  ol.steps li { break-inside: avoid; }
+  .cta-box { background: #fff !important; color: #0B2545 !important; border: 1pt solid #10345F; }
+  .cta-box h2 { color: #0B2545 !important; }
+  .cta-box a { background: transparent !important; color: #10345F !important; padding: 0; margin-right: 6mm; text-decoration: underline; }
+  .cta-box a::after { content: " (medicabria.com" attr(href) ")"; font-size: 8.5pt; color: #475569; text-decoration: none; }
+  .contact-card { break-inside: avoid; background: rgba(244, 247, 251, .9) !important; }
+  a { color: #10345F; text-decoration: none; }
+
+  /* Back cover footer */
+  .site-foot { border-top: 1pt solid #CBD5E1; margin-top: 8mm; background: transparent; }
+  .site-foot .in { padding: 4mm 0 0; }
+  .site-foot img.brand { height: 12mm; }
+  .site-foot .foot-seal { height: 14mm; width: 14mm; }
+}

@@ -149,17 +149,28 @@ public class RadiologyService {
 
     /** Source, original legacy source and signature of a study (D1059). */
     public W3DiagnosticsRepository.SignedInfo signature(TenantContext ctx, String id) {
-        requireRole(ctx, LabService.IMAGING_READ_ROLES);
-        return tx.execute(ctx, () -> { load(ctx, id, false); return w3 == null ? new W3DiagnosticsRepository.SignedInfo("native", null, null, null, null) : w3.signedInfo(ctx.tenantId(), id).orElseThrow(); });
+        var a = access.gate(ctx, LabService.IMAGING_READ_ROLES, () -> new DiagnosticsException(DiagnosticsException.Kind.FORBIDDEN, "role not permitted"));
+        return tx.execute(ctx, () -> { RadiologyStudy st = load(ctx, id, false); access.check(ctx, a, st.patientId(), st.facilityId(), "radiology_provenance", st.id()); return w3 == null ? new W3DiagnosticsRepository.SignedInfo("native", null, null, null, null) : w3.signedInfo(ctx.tenantId(), id).orElseThrow(); });
     }
 
     public RadiologyStudy get(TenantContext ctx, String id) {
-        requireRole(ctx, LabService.IMAGING_READ_ROLES);
-        return tx.execute(ctx, () -> load(ctx, id, false));
+        var a = access.gate(ctx, LabService.IMAGING_READ_ROLES, () -> new DiagnosticsException(DiagnosticsException.Kind.FORBIDDEN, "role not permitted"));
+        return tx.execute(ctx, () -> { RadiologyStudy st = load(ctx, id, false); access.check(ctx, a, st.patientId(), st.facilityId(), "radiology_study", st.id()); return st; });
     }
 
+    private com.opeshealth.platform.application.access.ClinicalAccessPolicy access = com.opeshealth.platform.application.access.ClinicalAccessPolicy.ROUTINE_ONLY;
+    public RadiologyService withClinicalAccess(com.opeshealth.platform.application.access.ClinicalAccessPolicy p) { this.access = java.util.Objects.requireNonNull(p, "access"); return this; }
+
     public Page<RadiologyStudy> list(TenantContext ctx, String patientId, RadiologyStudy.Status status, String cursor, int limit) {
-        requireRole(ctx, LabService.IMAGING_READ_ROLES);
+        if (patientId == null || patientId.isBlank()) access.routineOnly(ctx, LabService.IMAGING_READ_ROLES, () -> new DiagnosticsException(DiagnosticsException.Kind.FORBIDDEN, "role not permitted"));
+        else {
+            var a = access.gate(ctx, LabService.IMAGING_READ_ROLES, () -> new DiagnosticsException(DiagnosticsException.Kind.FORBIDDEN, "role not permitted"));
+            if (a != com.opeshealth.platform.application.access.ClinicalAccessPolicy.Access.ROUTINE) {
+                var pt = patients.find(ctx, patientId).orElseThrow(() -> new DiagnosticsException(Kind.NOT_FOUND, "patient not found"));
+                if (!ctx.canAccessFacility(pt.facilityId())) throw new DiagnosticsException(Kind.FACILITY_FORBIDDEN, "facility not allowed");
+                access.check(ctx, a, patientId, pt.facilityId(), "radiology_study_list", patientId);
+            }
+        }
         int l = Math.max(1, Math.min(limit, 200));
         return tx.execute(ctx, () -> repo.studies(ctx.tenantId(), patientId, status, ctx.allowedFacilityIds(), cursor, l));
     }

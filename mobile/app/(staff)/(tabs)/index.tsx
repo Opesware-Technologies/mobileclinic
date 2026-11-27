@@ -5,17 +5,22 @@ import { useApp } from '../../../src/AppProvider';
 import { canOpen, canSee, ROLE_LABELS, primaryRole, workQueuesFor, type ScreenId } from '../../../src/auth/roles';
 import { useI18n } from '../../../src/i18n';
 import { AlertStrip } from '../../../src/home/AlertStrip';
-import { alertStrip, homeEmptyState, homeRole, PLAN, resolveSections, type SourceState, type Tile } from '../../../src/home/plan';
+import { alertStrip, countOpenHandovers, HOME_LIST_ROWS, homeEmptyState, homeList, homeNeedsHandovers, homeRole, PLAN, resolveSections, type SourceState, type Tile } from '../../../src/home/plan';
 import { ActiveEmergencies, useActiveBroadcasts } from '../../../src/emergency/ui';
 import { useHt } from '../../../src/home/strings';
 import { Avatar, Badge, Empty, Hero, HeroPill, Row, Screen, Section, Skeleton } from '../../../src/ui/components';
 import { SyncBanner } from '../../../src/ui/SyncBanner';
 import { TodayShiftTile } from '../../../src/shifts/ui';
+import { CarePlanStaffTile } from '../../../src/careplans/ui';
 import { headerFacility } from '../../../src/shell/api';
 import { useFacilityNames } from '../../../src/shell/hooks';
+import { flowEndpoints } from '../../../src/flows/api';
 import { flowText } from '../../../src/flows/strings';
 import { useWorkspace } from '../../../src/workspace/hooks';
 import { orderHome } from '../../../src/workspace/logic';
+import { useFt } from '../../../src/flow/strings';
+import { QueuePreview, ReadyList } from '../../../src/flow/ui';
+import { Worklist } from '../../../src/ui/Worklist';
 
 /**
  * Role home: pinned Emergency / Urgent alert strip, then the role's ordered sections (empty ones collapsed), today's shift and quick actions.
@@ -25,7 +30,7 @@ import { orderHome } from '../../../src/workspace/logic';
 export default function Dashboard() {
   const { t, lang } = useI18n();
   const { h } = useHt();
-  const { user, ep, online, queue: wq, facilityId } = useApp();
+  const { user, ep, api, online, queue: wq, facilityId } = useApp();
   const names = useFacilityNames();
   const facilityName = headerFacility(facilityId, user?.facilityIds ?? [], names.data);
   const waiting = wq.pendingCount();
@@ -48,18 +53,23 @@ export default function Dashboard() {
   const inv = useQuery({ queryKey: ['invoices', 'issued'], queryFn: () => ep.invoices('issued'), enabled: roles.includes('cashier') });
   // dashboard missing (404 on older servers) or failed: "to sign" falls back to the clinician inbox summary
   const inbox = useQuery({ queryKey: ['inbox', 'summary'], queryFn: ep.inboxSummary, enabled: canOpen(roles, 'inbox') && legacy && sourceState(dash) !== 'pending', retry: false });
-  const refetchAll = () => { [dash, feed, queue, emar, lab, work, inv, inbox, em.q].forEach((q) => q.refetch()); };
+  // handover section (ward nurse, clinician): open handovers of the facility; only asked when the role may open handovers and its home has the section
+  const handoversOn = can('handover') && homeNeedsHandovers(hr);
+  const handovers = useQuery({ queryKey: ['handovers', facilityId, 'open', 'count'], queryFn: () => countOpenHandovers((cursor) => flowEndpoints(api).handovers({ facilityId, status: 'open', cursor })), enabled: handoversOn, retry: false });
+  const refetchAll = () => { [dash, feed, queue, emar, lab, work, inv, inbox, em.q].forEach((q) => q.refetch()); if (handoversOn) handovers.refetch(); };
   const toSign = inbox.data?.counts.filter((c) => c.status === 'pending').reduce((a, c) => a + c.count, 0);
 
+  const list = homeList(hr, can('queue'), workQueuesFor(roles, ws));
+  const { f: fl } = useFt();
   const labOpen = lab.data?.items.filter((o) => o.status !== 'completed' && o.status !== 'cancelled').length;
   const { shown } = resolveSections(hr ? orderHome(PLAN[hr], ws) : [], dash.data?.tiles as Tile[] | undefined, {
     queue: queue.data?.items.length, breaches: queue.data?.items.filter((x) => x.targetState === 'EXCEEDED').length,
     dosesDue: emar.data?.length, dosesOverdue: emar.data?.filter((d) => d.withinWindow === false).length,
-    labOpen, labCritical: lab.data?.items.filter((o) => o.hasCriticalResult).length, work: work.data?.items.length, invoices: inv.data?.items.length, toSign,
+    labOpen, labCritical: lab.data?.items.filter((o) => o.hasCriticalResult).length, work: work.data?.items.length, invoices: inv.data?.items.length, toSign, handovers: handovers.data,
   });
   // active broadcasts are pinned above as full cards, so the strip does not repeat them
   const alerts = alertStrip(dash.data?.alerts, feed.data?.items, { hideEmergencyCodes: !em.off && !!em.q.data });
-  const empty = homeEmptyState(sourceState(dash), [queue, emar, lab, work, inv, inbox].map(sourceState));
+  const empty = homeEmptyState(sourceState(dash), [queue, emar, lab, work, inv, inbox, handovers].map(sourceState));
 
   return (
     <Screen
@@ -69,6 +79,10 @@ export default function Dashboard() {
       <ActiveEmergencies />
       <AlertStrip alerts={alerts} />
       <SyncBanner />
+      {/* P1-1: the role's actual work first (top rows with patient, priority chip and age), count sections below */}
+      {list === 'triageQueue' ? <QueuePreview limit={HOME_LIST_ROWS} />
+        : list === 'ready' ? <ReadyList limit={HOME_LIST_ROWS} />
+        : list ? <Worklist queue={list} title={`${fl('myWork')} · ${fl(`q_${list}`)}`} limit={HOME_LIST_ROWS} onOpen={list === 'pharmacy' && can('pharmacyQueue') ? () => router.push('/(staff)/pharmacy') : undefined} /> : null}
       {shown.length ? (
         <Section>
           {shown.map((s, i) => (
@@ -82,6 +96,7 @@ export default function Dashboard() {
         : empty === 'unavailable' ? <Empty text={h('countsUnavailable')} icon="cloud-offline-outline" />
         : <Empty text={h('allClear')} icon="checkmark-done-outline" />}
       <TodayShiftTile />
+      <CarePlanStaffTile roles={roles} />
       <Section title={t('quickActions')}>
         {can('queue') ? <Row leading={<Avatar icon="pulse-outline" />} title={t('triage')} subtitle={t('queueTitle')} onPress={() => router.push('/(staff)/queue')} /> : null}
         {can('emar') ? <Row leading={<Avatar icon="medkit-outline" />} title={t('emarDue')} onPress={() => router.push('/(staff)/emar')} /> : null}

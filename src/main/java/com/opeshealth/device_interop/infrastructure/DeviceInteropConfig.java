@@ -42,8 +42,9 @@ public class DeviceInteropConfig {
 
     @Bean
     ImagingRegistryService imagingRegistryService(TenantScopedTransactions tx, DeviceInteropRepository repo, @org.springframework.beans.factory.annotation.Qualifier("deviceInteropPatients") Ports.PatientDirectory pd,
-                                                  @org.springframework.beans.factory.annotation.Qualifier("deviceInteropEvents") Ports.Events ev, IdempotencyKeys idem, Clock clock, PartnerBindingService bindings) {
-        return new ImagingRegistryService(tx, repo, pd, ev, idem, clock, bindings).withAudit(auditRecorder);
+                                                  @org.springframework.beans.factory.annotation.Qualifier("deviceInteropEvents") Ports.Events ev, IdempotencyKeys idem, Clock clock, PartnerBindingService bindings,
+                                                  com.opeshealth.platform.application.access.ClinicalAccessPolicy access) {
+        return new ImagingRegistryService(tx, repo, pd, ev, idem, clock, bindings).withAudit(auditRecorder).withClinicalAccess(access);
     }
 
     /** Bounded storage: observations kept per patient (rolling window); configurable, default 10 000. */

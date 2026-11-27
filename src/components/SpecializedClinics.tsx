@@ -1,33 +1,24 @@
 /**
  * @license
  * SPDX-License-Identifier: Apache-2.0
- * Medicabria Specialized Clinics Hub (ANC / CPN, HIV/ART CNLS, TB DOTS PNLT)
- * Developed by Opes Health Systems
+ * Specialised clinics: antenatal care (ANC / CPN), HIV/ART and TB DOTS programme registers.
+ * - Server mode (api.specialties ON): records are read and written through the typed client; a failed write is shown and never falls back
+ *   to the device. Patients come from the server registry when api.patient_access is ON (usePatientPickerSource).
+ * - Device mode: ANC and HIV enrolments are stored in the device store (offlineDb), like before. The device has no TB DOTS store, so TB DOTS
+ *   needs server mode (said on screen; nothing is kept in browser storage).
+ * No pre-filled clinical values: every enrolment field starts empty and is validated. No invented statistics or milestones are shown.
  */
 
 import React, { useState, useMemo } from 'react';
-import {
-  Baby,
-  Activity,
-  History,
-  Search,
-  Filter,
-  Plus,
-  Stethoscope,
-  ChevronRight,
-  X,
-  CheckCircle2,
-  Printer,
-  Calendar,
-  FileText,
-  Dna,
-} from 'lucide-react';
+import { Baby, Activity, Search, Filter, Plus, Stethoscope, ChevronRight, X, CheckCircle2, Printer, FileText, Dna } from 'lucide-react';
 import { Language } from '../types/index.ts';
 import { offlineDb } from '../db/offlineSqlEngine.ts';
 import { useModuleApi, useApiRead, useIdempotentWrite, problemMessage } from '../api/moduleSource';
 import { createSpecialtiesApi } from '../api/specialtiesApi';
 import { collectAll } from '../api/apiCommon';
+import { usePatientPickerSource } from '../api/patientDataSource';
 import { Dialog, DialogActions } from './ui/dialog.tsx';
+import { todayIso } from '../hooks';
 
 interface SpecializedClinicsProps {
   language: Language;
@@ -47,436 +38,290 @@ interface TbDotsRecord {
   status: 'active' | 'completed';
 }
 
-const INITIAL_TB_RECORDS: TbDotsRecord[] = [
-  {
-    id: 'tb-1',
-    patientId: 'p-104',
-    enrollmentDate: '2026-09-15',
-    phase: 'Intensive (2HRZE)',
-    geneXpertStatus: 'MTB Detected / RIF Sensitive',
-    adherencePct: 96,
-    status: 'active',
-  },
-  {
-    id: 'tb-2',
-    patientId: 'p-107',
-    enrollmentDate: '2026-07-02',
-    phase: 'Continuation (4HR)',
-    geneXpertStatus: 'MTB Detected / RIF Sensitive',
-    adherencePct: 100,
-    status: 'active',
-  },
-];
-
-const PROTOCOL_GUIDELINES: Record<
-  string,
-  { title: string; authority: string; summary: string; checkpoints: string[] }
-> = {
+type Bi = [string, string];
+const PROTOCOL_GUIDELINES: Record<ProgramType, { title: Bi; authority: string; summary: Bi; checkpoints: Bi[] }> = {
   anc: {
-    title: 'MINSANTE CPN / ANC Focused Antenatal Care v2.4',
+    title: ['MINSANTE focused antenatal care (CPN / ANC)', 'Consultations prénatales recentrées MINSANTE (CPN)'],
     authority: 'Direction de la Santé Familiale (DSF) · Cameroun',
-    summary:
-      'Minimum 8 WHO/MINSANTE antenatal contacts with mandatory intermittent preventive treatment for malaria in pregnancy (IPTp-SP) starting at 13 weeks.',
+    summary: ['At least 8 WHO/MINSANTE antenatal contacts, with intermittent preventive treatment of malaria in pregnancy (IPTp-SP) from 13 weeks.',
+      'Au moins 8 contacts prénatals OMS/MINSANTE, avec traitement préventif intermittent du paludisme (TPI-SP) dès 13 semaines.'],
     checkpoints: [
-      'Screen BP & proteinuria at every contact for pre-eclampsia detection',
-      'Administer Sulfadoxine-Pyrimethamine (TPI-SP) monthly from 2nd trimester',
-      'Iron + Folic Acid supplementation (60mg Fe + 400µg Folic Acid daily)',
-      'HIV & Syphilis dual rapid screening at Contact 1 (PTME protocol)',
+      ['Screen blood pressure and proteinuria at every contact (pre-eclampsia)', 'Dépister tension artérielle et protéinurie à chaque contact (pré-éclampsie)'],
+      ['Sulfadoxine-pyrimethamine (IPTp-SP) monthly from the 2nd trimester', 'Sulfadoxine-pyriméthamine (TPI-SP) mensuelle dès le 2e trimestre'],
+      ['Iron + folic acid supplementation (60 mg Fe + 400 µg folic acid daily)', 'Supplémentation fer + acide folique (60 mg Fe + 400 µg d’acide folique par jour)'],
+      ['HIV and syphilis dual rapid test at contact 1 (PMTCT)', 'Test rapide double VIH et syphilis au contact 1 (PTME)'],
     ],
   },
   hiv: {
-    title: 'CNLS Cameroon National ART Guidelines (Test & Treat)',
+    title: ['CNLS national ART guidelines (Test & Treat)', 'Directives nationales TARV du CNLS (Tester et traiter)'],
     authority: 'Comité National de Lutte contre le SIDA (CNLS)',
-    summary:
-      'Universal Test & Treat regardless of CD4 count or WHO clinical stage. First-line preferred adult regimen: Tenofovir + Lamivudine + Dolutegravir (TLD).',
+    summary: ['Treat everyone diagnosed, whatever the CD4 count or WHO stage. Preferred adult first line: tenofovir + lamivudine + dolutegravir (TLD).',
+      'Traiter toute personne diagnostiquée, quel que soit le taux de CD4 ou le stade OMS. Première ligne adulte préférée : ténofovir + lamivudine + dolutégravir (TLD).'],
     checkpoints: [
-      'Initiate TDF/3TC/DTG (300/300/50mg) fixed-dose combination on day of diagnosis',
-      'Screen for active Tuberculosis before initiating Isoniazid Preventive Therapy (IPT)',
-      'Viral load monitoring at Month 6, Month 12, and annually thereafter (< 50 copies/mL target)',
-      'Cotrimoxazole prophylaxis when CD4 < 350 cells/mm³ or WHO Stage 3/4',
+      ['Start TDF/3TC/DTG (300/300/50 mg) as early as possible after diagnosis', 'Débuter TDF/3TC/DTG (300/300/50 mg) le plus tôt possible après le diagnostic'],
+      ['Screen for active tuberculosis before isoniazid preventive therapy', 'Dépister une tuberculose active avant le traitement préventif à l’isoniazide'],
+      ['Viral load at month 6, month 12, then yearly (target < 50 copies/mL)', 'Charge virale à 6 mois, 12 mois puis chaque année (cible < 50 copies/mL)'],
+      ['Cotrimoxazole prophylaxis when CD4 < 350 cells/mm³ or WHO stage 3/4', 'Prophylaxie au cotrimoxazole si CD4 < 350 cellules/mm³ ou stade OMS 3/4'],
     ],
   },
   tb: {
-    title: 'PNLT National Tuberculosis DOTS Protocol',
+    title: ['PNLT national tuberculosis DOTS protocol', 'Protocole national DOTS de la tuberculose (PNLT)'],
     authority: 'Programme National de Lutte contre la Tuberculose (PNLT)',
-    summary:
-      'Standard 6-month rifampicin-based regimen for drug-susceptible pulmonary TB with daily directly observed therapy (DOTS).',
+    summary: ['Standard 6-month rifampicin-based regimen for drug-susceptible pulmonary TB with directly observed therapy (DOTS).',
+      'Schéma standard de 6 mois à base de rifampicine pour la tuberculose pulmonaire sensible, sous traitement directement observé (DOTS).'],
     checkpoints: [
-      'GeneXpert MTB/RIF molecular assay as primary diagnostic test',
-      'Intensive Phase: 2 months of Isoniazid, Rifampicin, Pyrazinamide, Ethambutol (2HRZE)',
-      'Continuation Phase: 4 months of Isoniazid and Rifampicin (4HR)',
-      'Sputum smear microscopy conversion check at end of Month 2, Month 5, and Month 6',
+      ['GeneXpert MTB/RIF as the first diagnostic test', 'GeneXpert MTB/RIF comme premier test diagnostique'],
+      ['Intensive phase: 2 months of isoniazid, rifampicin, pyrazinamide, ethambutol (2HRZE)', 'Phase intensive : 2 mois d’isoniazide, rifampicine, pyrazinamide, éthambutol (2HRZE)'],
+      ['Continuation phase: 4 months of isoniazid and rifampicin (4HR)', 'Phase de continuation : 4 mois d’isoniazide et rifampicine (4HR)'],
+      ['Sputum smear conversion check at the end of months 2, 5 and 6', 'Contrôle de la conversion des frottis à la fin des mois 2, 5 et 6'],
     ],
   },
 };
 
-export const SpecializedClinics: React.FC<SpecializedClinicsProps> = ({
-  language,
-  onSelectPatientForConsult,
-  onDataMutated,
-}) => {
+const HIV_REGIMENS = ['TDF / 3TC / DTG (TLD 1ère Ligne)', 'ABC / 3TC / DTG (Pédiatrie / Insuffisance Rénale)', 'AZT / 3TC / LPV-r (2ème Ligne)'];
+
+/** Enrolment field errors (EN/FR); empty when the enrolment can be sent. */
+export function enrolmentErrors(
+  program: ProgramType,
+  v: { patientId: string; edd: string; gravidity: string; parity: string; regimen: string; viralLoad: string; cd4: string; tbPhase: string; tbGeneXpert: string },
+  language?: string,
+): Record<string, string> {
+  const fr = language === 'fr';
+  const req = fr ? 'Obligatoire.' : 'Required.';
+  const e: Record<string, string> = {};
+  if (!v.patientId) e.patientId = fr ? 'Choisissez un patient.' : 'Choose a patient.';
+  const isInt = (s: string) => /^\d+$/.test(s.trim());
+  if (program === 'anc') {
+    if (!v.edd) e.edd = req;
+    else if (v.edd < todayIso()) e.edd = fr ? 'La date prévue d’accouchement est passée.' : 'The expected delivery date is in the past.';
+    if (!v.gravidity.trim()) e.gravidity = req; else if (!isInt(v.gravidity) || Number(v.gravidity) < 1) e.gravidity = fr ? 'Nombre entier, 1 ou plus.' : 'Whole number, 1 or more.';
+    if (!v.parity.trim()) e.parity = req; else if (!isInt(v.parity)) e.parity = fr ? 'Nombre entier, 0 ou plus.' : 'Whole number, 0 or more.';
+    else if (!e.gravidity && Number(v.parity) >= Number(v.gravidity)) e.parity = fr ? 'La parité doit être inférieure à la gestité (grossesse en cours).' : 'Parity must be lower than gravidity (current pregnancy).';
+  } else if (program === 'hiv') {
+    if (!v.regimen) e.regimen = req;
+    if (v.viralLoad.trim() && !isInt(v.viralLoad)) e.viralLoad = fr ? 'Nombre entier (copies/mL).' : 'Whole number (copies/mL).';
+    if (v.cd4.trim() && !isInt(v.cd4)) e.cd4 = fr ? 'Nombre entier (cellules/mm³).' : 'Whole number (cells/mm³).';
+  } else {
+    if (!v.tbPhase) e.tbPhase = req;
+    if (!v.tbGeneXpert) e.tbGeneXpert = req;
+  }
+  return e;
+}
+
+const emptyEnrol = { patientId: '', edd: '', gravidity: '', parity: '', riskFactor: '', regimen: '', viralLoad: '', cd4: '', tbPhase: '', tbGeneXpert: '' };
+
+export const SpecializedClinics: React.FC<SpecializedClinicsProps> = ({ language, onSelectPatientForConsult, onDataMutated }) => {
+  const fr = language === 'fr';
+  const L = (en: string, frText: string) => (fr ? frText : en);
   const [activeProgram, setActiveProgram] = useState<ProgramType>('anc');
   const [searchQuery, setSearchQuery] = useState('');
   const [filterHighRiskOnly, setFilterHighRiskOnly] = useState(false);
   const [refreshTick, setRefreshTick] = useState(0);
   const [bannerMessage, setBannerMessage] = useState<string | null>(null);
-  const [activeProtocolKey, setActiveProtocolKey] = useState<string | null>(null);
-  const [viewingCohortCard, setViewingCohortCard] = useState<{
-    program: ProgramType;
-    record: any;
-    patient: any;
-  } | null>(null);
-
-  // Local TB DOTS records persisted in localStorage
-  const [tbRecords, setTbRecords] = useState<TbDotsRecord[]>(() => {
-    try {
-      const saved = localStorage.getItem('mobileemr_tb_dots_v1');
-      return saved ? JSON.parse(saved) : INITIAL_TB_RECORDS;
-    } catch {
-      return INITIAL_TB_RECORDS;
-    }
-  });
-
-  // Enrollment modal state
+  const [activeProtocolKey, setActiveProtocolKey] = useState<ProgramType | null>(null);
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const [viewingCohortCard, setViewingCohortCard] = useState<{ program: ProgramType; record: any; patient: any } | null>(null);
   const [isEnrollOpen, setIsEnrollOpen] = useState(false);
-  const patients = useMemo(() => offlineDb.getPatients(), [refreshTick]);
-  // api.specialties ON => typed client (reads: error banner + offline copy; writes: errors shown, never offline fallback).
+
+  // Patients: the server registry when api.patient_access is ON, else the device store.
+  const pickerSource = usePatientPickerSource();
+  const patients = useMemo(
+    () => (pickerSource.mode === 'api' ? (pickerSource.patients ?? []) : offlineDb.getPatients()),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [refreshTick, pickerSource.mode, pickerSource.patients],
+  );
   const api = useModuleApi('specialties', createSpecialtiesApi);
   const pregRead = useApiRead(api, async (a) =>
     (await collectAll((cursor) => a.listPregnancyRecords({ cursor, limit: 200 }))).map((r) => ({
       id: r.id, patientId: r.patientId, expectedDeliveryDate: r.expectedDeliveryDate,
       gravidity: r.gravidity, parity: r.parity, status: r.status, riskFactors: r.riskFactors ?? [],
     })));
-  // HIV programme data is sensitive: only fetched while the HIV tab is open (the server restricts by role and audits), values are never logged,
-  // and on a failed read NO offline HIV copy is shown in API mode.
+  // HIV programme data is sensitive: only fetched while the HIV tab is open; on a failed read NO offline HIV copy is shown in API mode.
   const hivRead = useApiRead(api && activeProgram === 'hiv' ? api : null, async (a) =>
     (await collectAll((cursor) => a.listHivProgramRecords({ cursor, limit: 200 }))).map((r) => ({
       id: r.id, patientId: r.patientId, enrollmentDate: r.enrollmentDate, artStartDate: r.artStartDate ?? undefined,
       regimen: r.regimen, latestViralLoad: r.latestViralLoad ?? undefined, latestCD4: r.latestCd4 ?? undefined, status: r.status,
     })));
-  // TB DOTS is only fetched while its tab is open. API mode: no offline copy is shown on a failed read.
   const tbRead = useApiRead(api && activeProgram === 'tb' ? api : null, async (a) =>
     (await collectAll((cursor) => a.listTbDotsRecords({ cursor, limit: 200 }))).map((r): TbDotsRecord => ({
       id: r.id, patientId: r.patientId, enrollmentDate: r.enrollmentDate, phase: r.phase, geneXpertStatus: r.geneXpertStatus,
       adherencePct: r.adherencePct, status: r.status,
     })));
-  // API mode: no invented defaults, the clinician must choose both values.
-  const [tbPhaseApi, setTbPhaseApi] = useState<TbDotsRecord['phase'] | ''>('');
-  const [tbGeneXpertApi, setTbGeneXpertApi] = useState<TbDotsRecord['geneXpertStatus'] | ''>('');
   const idemWrite = useIdempotentWrite();
   const [writeError, setWriteError] = useState<string | null>(null);
+  const [v, setV] = useState(emptyEnrol);
+  const [errors, setErrors] = useState<Record<string, string>>({});
+  const set = (k: keyof typeof emptyEnrol) => (val: string) => { setV((o) => ({ ...o, [k]: val })); setErrors((e) => { const n = { ...e }; delete n[k]; return n; }); };
+
   const offlinePregnancies = useMemo(() => (api ? [] : offlineDb.getPregnancyRecords()), [refreshTick, api]);
   const offlineHiv = useMemo(() => (api ? [] : offlineDb.getHivRecords()), [refreshTick, api]);
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const pregnancies: any[] = api ? (pregRead.items ?? offlineDb.getPregnancyRecords()) : offlinePregnancies;
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const hivRecords: any[] = api ? (hivRead.items ?? []) : offlineHiv;
-  const readError = pregRead.loadError ?? hivRead.loadError;
-
-  const [enrollPatientId, setEnrollPatientId] = useState(patients[0]?.id || 'p-101');
-  // ANC fields
-  const [ancEdd, setAncEdd] = useState('2027-05-15');
-  const [ancGravidity, setAncGravidity] = useState('2');
-  const [ancParity, setAncParity] = useState('1');
-  const [ancRiskFactor, setAncRiskFactor] = useState('Grossesse suivie sous TPI-SP');
-  // HIV fields
-  const [hivRegimen, setHivRegimen] = useState('TDF / 3TC / DTG (TLD 1ère Ligne)');
-  const [hivViralLoad, setHivViralLoad] = useState('20');
-  const [hivCd4, setHivCd4] = useState('520');
-  // TB fields
-  const [tbPhase, setTbPhase] = useState<'Intensive (2HRZE)' | 'Continuation (4HR)'>(
-    'Intensive (2HRZE)'
-  );
-  const [tbGeneXpert, setTbGeneXpert] = useState<
-    'MTB Detected / RIF Sensitive' | 'Smear Negative / Clinical TB'
-  >('MTB Detected / RIF Sensitive');
+  const tbRecords: TbDotsRecord[] = api ? (tbRead.items ?? []) : [];
+  const readError = pregRead.loadError ?? hivRead.loadError ?? tbRead.loadError;
+  const tbNeedsServer = !api && activeProgram === 'tb';
 
   const currentProgramData = useMemo(() => {
-    let raw: any[] = [];
-    if (activeProgram === 'anc') raw = pregnancies;
-    else if (activeProgram === 'hiv') raw = hivRecords;
-    else raw = api ? (tbRead.items ?? []) : tbRecords;
-
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const raw: any[] = activeProgram === 'anc' ? pregnancies : activeProgram === 'hiv' ? hivRecords : tbRecords;
     return raw.filter((rec) => {
       const pat = patients.find((p) => p.id === rec.patientId);
       const q = searchQuery.trim().toLowerCase();
-      const matchesSearch =
-        !q ||
-        (pat && pat.fullName.toLowerCase().includes(q)) ||
-        (pat && pat.clinicNumber.toLowerCase().includes(q));
-
-      if (!matchesSearch) return false;
-
+      if (q && !(pat && (pat.fullName.toLowerCase().includes(q) || pat.clinicNumber.toLowerCase().includes(q)))) return false;
       if (filterHighRiskOnly) {
-        if (activeProgram === 'anc') {
-          return (rec.riskFactors || []).some((r: string) =>
-            r.toLowerCase().includes('éclampsie') || r.toLowerCase().includes('hta')
-          );
-        }
-        if (activeProgram === 'hiv') {
-          return (rec.latestViralLoad || 0) > 50;
-        }
-        if (activeProgram === 'tb') {
-          return rec.phase.includes('Intensive');
-        }
+        if (activeProgram === 'anc') return (rec.riskFactors || []).length > 0;
+        if (activeProgram === 'hiv') return typeof rec.latestViralLoad === 'number' && rec.latestViralLoad >= 50;
+        return String(rec.phase).includes('Intensive');
       }
       return true;
     });
-  }, [
-    activeProgram,
-    pregnancies,
-    hivRecords,
-    tbRecords,
-    api,
-    tbRead.items,
-    patients,
-    searchQuery,
-    filterHighRiskOnly,
-  ]);
+  }, [activeProgram, pregnancies, hivRecords, tbRecords, patients, searchQuery, filterHighRiskOnly]);
+
+  const programName = (p: ProgramType) => (p === 'anc' ? L('ANC', 'CPN') : p === 'hiv' ? L('HIV', 'VIH') : L('TB', 'TB'));
+  const announce = (name: string) => {
+    setBannerMessage(L(`Enrolled ${name} in the ${programName(activeProgram)} programme.`, `${name} inscrit(e) au programme ${programName(activeProgram)}.`));
+    setTimeout(() => setBannerMessage(null), 4000);
+  };
+  const openEnrol = () => { setV(emptyEnrol); setErrors({}); setWriteError(null); setIsEnrollOpen(true); };
 
   const handleEnrollSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    const pat = patients.find((p) => p.id === enrollPatientId);
-    if (!pat) return;
+    if (tbNeedsServer) return;
+    const errs = enrolmentErrors(activeProgram, v, language);
+    setErrors(errs);
+    if (Object.keys(errs).length) return;
+    const pat = patients.find((p) => p.id === v.patientId);
+    if (!pat) { setErrors({ patientId: L('Choose a patient.', 'Choisissez un patient.') }); return; }
+    const today = todayIso();
+    const ancInput = {
+      patientId: pat.id, expectedDeliveryDate: v.edd, gravidity: Number(v.gravidity), parity: Number(v.parity), status: 'active' as const,
+      riskFactors: v.riskFactor.trim() ? [v.riskFactor.trim()] : [],
+    };
+    const vl = v.viralLoad.trim() ? Number(v.viralLoad) : undefined;
+    const cd4 = v.cd4.trim() ? Number(v.cd4) : undefined;
 
-    if (api && activeProgram === 'tb') {
-      if (!tbPhaseApi || !tbGeneXpertApi) { setWriteError(language === 'fr' ? 'Choisissez la phase DOTS et le résultat GeneXpert.' : 'Choose the DOTS phase and the GeneXpert result.'); return; }
+    if (api) {
       try {
         setWriteError(null);
-        const input = { patientId: pat.id, phase: tbPhaseApi, geneXpertStatus: tbGeneXpertApi, status: 'active' as const }; // adherencePct is NOT sent: the server applies its own configured default
-        await idemWrite(input, (key) => api.createTbDotsRecord(input, key));
-        tbRead.reload();
-      } catch (err) {
-        setWriteError(problemMessage(err));
-        return;
-      }
-      setTbPhaseApi(''); setTbGeneXpertApi('');
-      setIsEnrollOpen(false);
-      onDataMutated?.();
-      setBannerMessage(`Enrolled ${pat.fullName} into TB National Registry.`);
-      setTimeout(() => setBannerMessage(null), 4000);
-      return;
-    }
-
-    if (api && activeProgram !== 'tb') {
-      try {
-        setWriteError(null);
-        const today = new Date().toISOString().split('T')[0];
-        if (activeProgram === 'anc') {
-          const input = {
-            patientId: pat.id, expectedDeliveryDate: ancEdd, gravidity: Number(ancGravidity) || 1,
-            parity: Number(ancParity) || 0, status: 'active' as const,
-            riskFactors: ancRiskFactor.trim() ? [ancRiskFactor.trim()] : [],
-          };
-          await idemWrite(input, (key) => api.createPregnancyRecord(input, key));
+        if (activeProgram === 'tb') {
+          const input = { patientId: pat.id, phase: v.tbPhase as TbDotsRecord['phase'], geneXpertStatus: v.tbGeneXpert as TbDotsRecord['geneXpertStatus'], status: 'active' as const }; // adherencePct: server default
+          await idemWrite(input, (key) => api.createTbDotsRecord(input, key));
+          tbRead.reload();
+        } else if (activeProgram === 'anc') {
+          await idemWrite(ancInput, (key) => api.createPregnancyRecord(ancInput, key));
           pregRead.reload();
         } else {
-          const input = {
-            patientId: pat.id, enrollmentDate: today, artStartDate: today, regimen: hivRegimen,
-            latestViralLoad: Number(hivViralLoad) || 20, latestCd4: Number(hivCd4) || 500, status: 'active' as const,
-          };
+          const input = { patientId: pat.id, enrollmentDate: today, regimen: v.regimen, status: 'active' as const,
+            ...(vl !== undefined ? { latestViralLoad: vl } : {}), ...(cd4 !== undefined ? { latestCd4: cd4 } : {}) };
           await idemWrite(input, (key) => api.createHivProgramRecord(input, key));
           hivRead.reload();
         }
       } catch (err) {
-        setWriteError(problemMessage(err)); // visible, modal stays open for a same-key retry
+        setWriteError(problemMessage(err)); // visible; the dialog stays open for a same-key retry
         return;
       }
-      setIsEnrollOpen(false);
-      onDataMutated?.();
-      setBannerMessage(`Enrolled ${pat.fullName} into ${activeProgram.toUpperCase()} National Registry.`);
-      setTimeout(() => setBannerMessage(null), 4000);
-      return;
-    }
-
-    if (activeProgram === 'anc') {
-      offlineDb.enrollPregnancy({
-        patientId: pat.id,
-        expectedDeliveryDate: ancEdd,
-        gravidity: Number(ancGravidity) || 1,
-        parity: Number(ancParity) || 0,
-        status: 'active',
-        riskFactors: ancRiskFactor.trim() ? [ancRiskFactor.trim()] : [],
-      });
+    } else if (activeProgram === 'anc') {
+      offlineDb.enrollPregnancy(ancInput);
     } else if (activeProgram === 'hiv') {
-      offlineDb.enrollHivProgram({
-        patientId: pat.id,
-        enrollmentDate: new Date().toISOString().split('T')[0],
-        artStartDate: new Date().toISOString().split('T')[0],
-        regimen: hivRegimen,
-        latestViralLoad: Number(hivViralLoad) || 20,
-        latestCD4: Number(hivCd4) || 500,
-        status: 'active',
-      });
-    } else {
-      const newTb: TbDotsRecord = {
-        id: `tb-${Date.now()}`,
-        patientId: pat.id,
-        enrollmentDate: new Date().toISOString().split('T')[0],
-        phase: tbPhase,
-        geneXpertStatus: tbGeneXpert,
-        adherencePct: 100,
-        status: 'active',
-      };
-      const next = [newTb, ...tbRecords];
-      setTbRecords(next);
-      localStorage.setItem('mobileemr_tb_dots_v1', JSON.stringify(next));
+      offlineDb.enrollHivProgram({ patientId: pat.id, enrollmentDate: today, regimen: v.regimen, latestViralLoad: vl, latestCD4: cd4, status: 'active' });
     }
-
     setIsEnrollOpen(false);
     setRefreshTick((t) => t + 1);
     onDataMutated?.();
-    setBannerMessage(
-      `Enrolled ${pat.fullName} into ${activeProgram.toUpperCase()} National Registry.`
-    );
-    setTimeout(() => setBannerMessage(null), 4000);
+    announce(pat.fullName);
   };
+
+  const fieldErr = (k: string) => errors[k] ? <span id={`enrol-${k}-err`} className="text-xs text-red-700">{errors[k]}</span> : null;
+  const ctl = 'w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs text-slate-900';
+  const aria = (k: string) => ({ 'aria-invalid': errors[k] ? true : undefined, 'aria-describedby': errors[k] ? `enrol-${k}-err` : undefined });
+  const guide = activeProtocolKey ? PROTOCOL_GUIDELINES[activeProtocolKey] : null;
+  const pick = (b: Bi) => (fr ? b[1] : b[0]);
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 py-6 space-y-6">
-      {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-200 pb-5">
         <div>
           <div className="flex items-center gap-2 text-xs font-semibold text-teal-700">
-            <span>MINSANTE Priority Public Health Programs</span>
+            <span>{L('MINSANTE priority public health programmes', 'Programmes prioritaires de santé publique MINSANTE')}</span>
             <span>·</span>
             <span className="font-mono">DSF · CNLS · PNLT</span>
           </div>
-          <h1 className="text-2xl font-bold text-slate-900 tracking-tight mt-0.5">
-            Specialized Clinics & Longitudinal Registries
-          </h1>
+          <h1 className="text-2xl font-bold text-slate-900 tracking-tight mt-0.5">{L('Specialised clinics and programme registers', 'Cliniques spécialisées et registres des programmes')}</h1>
           <p className="text-xs sm:text-sm text-slate-600 mt-1">
-            Antenatal care (ANC / CPN), HIV/ART viral load cohort tracking, and Tuberculosis DOTS management.
+            {L('Antenatal care (ANC / CPN), HIV/ART follow-up and tuberculosis DOTS.', 'Consultations prénatales (CPN), suivi VIH/TARV et tuberculose DOTS.')}
+            {' '}{api ? L('Records from the server.', 'Dossiers du serveur.') : L('Records stored on this device.', 'Dossiers enregistrés sur cet appareil.')}
           </p>
         </div>
-
-        <button
-          onClick={() => setIsEnrollOpen(true)}
-          className="px-4 py-2.5 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-xs font-bold transition-colors flex items-center gap-2 self-start sm:self-auto cursor-pointer"
-        >
+        <button onClick={openEnrol} disabled={tbNeedsServer}
+          className="px-4 py-2.5 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-xs font-bold transition-colors flex items-center gap-2 self-start sm:self-auto cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed">
           <Plus className="w-4 h-4" />
-          <span>Enroll Patient in {activeProgram.toUpperCase()}</span>
+          <span>{L(`Enroll Patient in ${activeProgram.toUpperCase()}`, `Inscrire un patient (${programName(activeProgram)})`)}</span>
         </button>
       </div>
 
       {readError && (
         <div role="alert" className="p-3 rounded-xl border border-amber-300 bg-amber-50 text-amber-900 text-xs font-bold">
-          Could not load programme records from the server: {readError}
+          {L('Could not load programme records from the server', 'Impossible de charger les dossiers des programmes depuis le serveur')}: {readError}
         </div>
       )}
-
+      {pickerSource.loadError && (
+        <div role="alert" className="p-3 rounded-xl border border-amber-300 bg-amber-50 text-amber-900 text-xs">
+          {L('The patient list could not be loaded from the server; showing the patients on this device.', 'La liste des patients n’a pas pu être chargée depuis le serveur ; affichage des patients de cet appareil.')} ({pickerSource.loadError})
+        </div>
+      )}
       {bannerMessage && (
-        <div className="p-3.5 rounded-xl bg-emerald-50 border border-emerald-200 flex items-center justify-between text-xs font-semibold text-emerald-800">
-          <div className="flex items-center gap-2">
-            <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
-            <span>{bannerMessage}</span>
-          </div>
-          <button
-            onClick={() => setBannerMessage(null)}
-            className="text-emerald-600 hover:text-emerald-800 cursor-pointer"
-          >
-            <X className="w-3.5 h-3.5" />
-          </button>
+        <div role="status" className="p-3.5 rounded-xl bg-emerald-50 border border-emerald-200 flex items-center justify-between text-xs font-semibold text-emerald-800">
+          <div className="flex items-center gap-2"><CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" /><span>{bannerMessage}</span></div>
+          <button onClick={() => setBannerMessage(null)} aria-label={L('Close', 'Fermer')} className="text-emerald-600 hover:text-emerald-800 cursor-pointer"><X className="w-3.5 h-3.5" /></button>
         </div>
       )}
 
-      {/* Program Navigation Tabs */}
-      <div className="flex flex-wrap items-center gap-2 border-b border-slate-200 pb-px">
+      <div className="flex flex-wrap items-center gap-2 border-b border-slate-200 pb-px" role="tablist" aria-label={L('Programmes', 'Programmes')}>
         {[
-          {
-            id: 'anc',
-            label: `Antenatal Care (ANC · ${pregnancies.length})`,
-            icon: Baby,
-          },
-          {
-            id: 'hiv',
-            label: `HIV / ART Program (${hivRecords.length})`,
-            icon: Dna,
-          },
-          {
-            id: 'tb',
-            label: `Tuberculosis DOTS (${api ? (tbRead.items?.length ?? 0) : tbRecords.length})`,
-            icon: Activity,
-          },
+          { id: 'anc' as const, label: L(`Antenatal Care (ANC · ${pregnancies.length})`, `Consultations prénatales (CPN · ${pregnancies.length})`), icon: Baby },
+          { id: 'hiv' as const, label: L(`HIV / ART Program (${hivRecords.length})`, `Programme VIH / TARV (${hivRecords.length})`), icon: Dna },
+          { id: 'tb' as const, label: L(`Tuberculosis DOTS (${tbRecords.length})`, `Tuberculose DOTS (${tbRecords.length})`), icon: Activity },
         ].map((prog) => {
           const Icon = prog.icon;
           const isActive = activeProgram === prog.id;
           return (
-            <button
-              key={prog.id}
-              onClick={() => setActiveProgram(prog.id as ProgramType)}
-              className={`px-4 py-2.5 border-b-2 font-bold text-xs flex items-center gap-2 transition-colors cursor-pointer ${
-                isActive
-                  ? 'border-teal-600 text-teal-700'
-                  : 'border-transparent text-slate-500 hover:text-slate-800'
-              }`}
-            >
-              <Icon className="w-4 h-4" />
-              <span>{prog.label}</span>
+            <button key={prog.id} role="tab" aria-selected={isActive} onClick={() => setActiveProgram(prog.id)}
+              className={`px-4 py-2.5 border-b-2 font-bold text-xs flex items-center gap-2 transition-colors cursor-pointer ${isActive ? 'border-teal-600 text-teal-700' : 'border-transparent text-slate-500 hover:text-slate-800'}`}>
+              <Icon className="w-4 h-4" /><span>{prog.label}</span>
             </button>
           );
         })}
       </div>
 
+      {tbNeedsServer && (
+        <div role="status" data-testid="tb-needs-server" className="p-3 rounded-xl border border-slate-200 bg-slate-50 text-sm text-slate-700">
+          {L('TB DOTS needs server mode: this device has no TB register, so TB enrolments are recorded on the server only (specialties module).',
+            'La TB DOTS nécessite le mode serveur : cet appareil n’a pas de registre TB, les inscriptions TB sont enregistrées uniquement sur le serveur (module spécialités).')}
+        </div>
+      )}
+
       <div className="flex flex-col lg:flex-row gap-6">
-        {/* Left Sidebar: Program Metrics & Protocol Reference */}
         <div className="w-full lg:w-72 space-y-4 shrink-0">
-          <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-xs space-y-4">
-            <h3 className="text-xs font-bold text-slate-500 uppercase tracking-wider">
-              Cohort Telemetry
-            </h3>
-            <div className="space-y-3 text-xs">
-              <div className="flex items-center justify-between">
-                <span className="text-slate-500">
-                  Enrolled Cohort
-                </span>
-                <span className="font-mono font-bold text-slate-900 tabular-nums">
-                  {currentProgramData.length} Patients
-                </span>
-              </div>
-              <div className="flex items-center justify-between">
-                <span className="text-slate-500">
-                  Retention Rate (12m)
-                </span>
-                <span className="font-mono font-bold text-emerald-600 tabular-nums">
-                  96.4%
-                </span>
-              </div>
-              <div className="flex items-center justify-between">
-                <span className="text-slate-500">
-                  Protocol Compliance
-                </span>
-                <span className="font-mono font-bold text-teal-700">
-                  100% Certified
-                </span>
-              </div>
+          <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-xs space-y-3">
+            <h3 className="text-xs font-bold text-slate-500 uppercase tracking-wider">{L('Cohort', 'Cohorte')}</h3>
+            <div className="flex items-center justify-between text-xs">
+              <span className="text-slate-500">{L('Enrolled (current filter)', 'Inscrits (filtre actuel)')}</span>
+              <span className="font-mono font-bold text-slate-900 tabular-nums">{currentProgramData.length}</span>
             </div>
-            <button
-              onClick={() => setIsEnrollOpen(true)}
-              className="w-full py-2.5 bg-teal-700 hover:bg-teal-800 text-white rounded-xl text-xs font-bold transition-colors flex items-center justify-center gap-2 cursor-pointer"
-            >
-              <Plus className="w-3.5 h-3.5" />
-              <span>Enroll New Patient</span>
+            <button onClick={openEnrol} disabled={tbNeedsServer}
+              className="w-full py-2.5 bg-teal-700 hover:bg-teal-800 text-white rounded-xl text-xs font-bold transition-colors flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed">
+              <Plus className="w-3.5 h-3.5" /><span>{L('Enrol a patient', 'Inscrire un patient')}</span>
             </button>
           </div>
-
           <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-xs space-y-3">
-            <h3 className="text-xs font-bold text-slate-500 uppercase tracking-wider">
-              MINSANTE Clinical Protocols
-            </h3>
+            <h3 className="text-xs font-bold text-slate-500 uppercase tracking-wider">{L('National protocols', 'Protocoles nationaux')}</h3>
             <div className="space-y-2">
-              {[
-                { key: 'anc', label: 'MINSANTE ANC / CPN v2.4' },
-                { key: 'hiv', label: 'CNLS ART Test & Treat Rules' },
-                { key: 'tb', label: 'PNLT TB DOTS 2HRZE/4HR' },
-              ].map((item) => (
-                <button
-                  key={item.key}
-                  onClick={() => setActiveProtocolKey(item.key)}
-                  className="w-full p-2.5 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between text-left hover:border-teal-600 transition-colors cursor-pointer"
-                >
-                  <span className="flex items-center gap-2 text-xs font-semibold text-slate-800">
-                    <FileText className="w-3.5 h-3.5 text-teal-600 shrink-0" />
-                    <span>{item.label}</span>
-                  </span>
+              {(['anc', 'hiv', 'tb'] as const).map((key) => (
+                <button key={key} onClick={() => setActiveProtocolKey(key)}
+                  className="w-full p-2.5 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between text-left hover:border-teal-600 transition-colors cursor-pointer">
+                  <span className="flex items-center gap-2 text-xs font-semibold text-slate-800"><FileText className="w-3.5 h-3.5 text-teal-600 shrink-0" /><span>{pick(PROTOCOL_GUIDELINES[key].title)}</span></span>
                   <ChevronRight className="w-3.5 h-3.5 text-slate-400" />
                 </button>
               ))}
@@ -484,527 +329,230 @@ export const SpecializedClinics: React.FC<SpecializedClinicsProps> = ({
           </div>
         </div>
 
-        {/* Right Area: Enrolled Cohort List & Timeline */}
         <div className="flex-1 space-y-4">
           <div className="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-xs">
             <div className="px-6 py-4 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div className="relative flex-1 max-w-xs">
                 <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
-                <input
-                  type="text"
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder="Search enrolled patient or clinic ID..."
-                  className="w-full pl-9 pr-4 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs text-slate-900 focus:outline-none focus:border-teal-600"
-                />
+                <input type="text" value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} aria-label={L('Search enrolled patients', 'Rechercher un patient inscrit')}
+                  placeholder={L('Search by name or clinic number…', 'Rechercher par nom ou numéro de dossier…')}
+                  className="w-full pl-9 pr-4 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs text-slate-900 focus:outline-none focus:border-teal-600" />
               </div>
-
-              <button
-                onClick={() => setFilterHighRiskOnly((prev) => !prev)}
-                className={`px-3 py-1.5 rounded-xl border text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer ${
-                  filterHighRiskOnly
-                    ? 'bg-amber-50 border-amber-400 text-amber-800'
-                    : 'border-slate-200 text-slate-600 hover:bg-slate-50'
-                }`}
-              >
+              <button onClick={() => setFilterHighRiskOnly((prev) => !prev)} aria-pressed={filterHighRiskOnly}
+                className={`px-3 py-1.5 rounded-xl border text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer ${filterHighRiskOnly ? 'bg-amber-50 border-amber-400 text-amber-800' : 'border-slate-200 text-slate-600 hover:bg-slate-50'}`}>
                 <Filter className="w-3.5 h-3.5" />
-                <span>
-                  {filterHighRiskOnly ? 'Showing Priority/Risk Only' : 'Filter Priority Cases'}
-                </span>
+                <span>{activeProgram === 'anc' ? L('With risk factors only', 'Avec facteurs de risque seulement') : activeProgram === 'hiv' ? L('Viral load ≥ 50 only', 'Charge virale ≥ 50 seulement') : L('Intensive phase only', 'Phase intensive seulement')}</span>
               </button>
             </div>
 
             <div className="divide-y divide-slate-200/70">
               {currentProgramData.length === 0 ? (
-                <div className="p-8 text-center text-xs text-slate-500">
-                  No enrolled patients match the current filter.
-                </div>
-              ) : (
-                currentProgramData.map((record: any) => {
-                  const pat = patients.find((p) => p.id === record.patientId);
-                  return (
-                    <div
-                      key={record.id}
-                      className="p-5 hover:bg-slate-50/70 transition-colors flex flex-col md:flex-row md:items-center justify-between gap-4"
-                    >
-                      <div className="flex items-center gap-3.5">
-                        <div className="w-10 h-10 rounded-xl bg-white border border-slate-200 border border-teal-200 flex items-center justify-center text-slate-700 font-bold text-sm shrink-0">
-                          {pat?.fullName.charAt(0) || 'P'}
-                        </div>
-                        <div>
-                          <h4 className="text-sm font-bold text-slate-900">
-                            {pat?.fullName || 'Patient Record'}
-                          </h4>
-                          <div className="flex flex-wrap items-center gap-2 mt-0.5 text-xs">
-                            <span className="font-mono text-slate-500">
-                              {pat?.clinicNumber}
-                            </span>
-                            <span className="text-slate-300">·</span>
-                            <span className="font-semibold text-teal-700">
-                              {activeProgram === 'anc'
-                                ? `G${record.gravidity} P${record.parity}`
-                                : activeProgram === 'hiv'
-                                ? record.regimen
-                                : record.phase}
-                            </span>
-                          </div>
+                <div className="p-8 text-center text-xs text-slate-500">{L('No enrolled patients match the current filter.', 'Aucun patient inscrit ne correspond au filtre.')}</div>
+              ) : currentProgramData.map((record) => {
+                const pat = patients.find((p) => p.id === record.patientId);
+                return (
+                  <div key={record.id} className="p-5 hover:bg-slate-50/70 transition-colors flex flex-col md:flex-row md:items-center justify-between gap-4">
+                    <div className="flex items-center gap-3.5">
+                      <div className="w-10 h-10 rounded-xl bg-white border border-teal-200 flex items-center justify-center text-slate-700 font-bold text-sm shrink-0">{pat?.fullName.charAt(0) || '?'}</div>
+                      <div>
+                        <h4 className="text-sm font-bold text-slate-900">{pat?.fullName || L(`Patient ${record.patientId}`, `Patient ${record.patientId}`)}</h4>
+                        <div className="flex flex-wrap items-center gap-2 mt-0.5 text-xs">
+                          {pat?.clinicNumber && <span className="font-mono text-slate-500">{pat.clinicNumber}</span>}
+                          <span className="font-semibold text-teal-700">{activeProgram === 'anc' ? `G${record.gravidity} P${record.parity}` : activeProgram === 'hiv' ? record.regimen : record.phase}</span>
                         </div>
                       </div>
-
-                      <div className="grid grid-cols-2 sm:grid-cols-3 gap-6 items-center">
-                        {activeProgram === 'anc' ? (
-                          <>
-                            <div>
-                              <span className="text-xs font-semibold text-slate-400 uppercase block">
-                                Est. Delivery (EDD)
-                              </span>
-                              <span className="text-xs font-mono font-bold text-slate-800">
-                                {record.expectedDeliveryDate}
-                              </span>
-                            </div>
-                            <div>
-                              <span className="text-xs font-semibold text-slate-400 uppercase block">
-                                Risk Observations
-                              </span>
-                              <span className="text-xs font-semibold text-emerald-700">
-                                {(record.riskFactors || [])[0] || 'Low Risk'}
-                              </span>
-                            </div>
-                          </>
-                        ) : activeProgram === 'hiv' ? (
-                          <>
-                            <div>
-                              <span className="text-xs font-semibold text-slate-400 uppercase block">
-                                Viral Load / CD4
-                              </span>
-                              <span className="text-xs font-mono font-bold text-slate-800 tabular-nums">
-                                {record.latestViralLoad} c/mL · CD4 {record.latestCD4}
-                              </span>
-                            </div>
-                            <div>
-                              <span className="text-xs font-semibold text-slate-400 uppercase block">
-                                Virologic Status
-                              </span>
-                              <span className="text-xs font-bold text-emerald-600">
-                                {record.latestViralLoad < 50
-                                  ? 'Suppressed (<50)'
-                                  : 'Monitoring'}
-                              </span>
-                            </div>
-                          </>
-                        ) : (
-                          <>
-                            <div>
-                              <span className="text-xs font-semibold text-slate-400 uppercase block">
-                                Bacteriology / GeneXpert
-                              </span>
-                              <span className="text-xs font-semibold text-slate-800">
-                                {record.geneXpertStatus}
-                              </span>
-                            </div>
-                            <div>
-                              <span className="text-xs font-semibold text-slate-400 uppercase block">
-                                DOTS Adherence
-                              </span>
-                              <span className="text-xs font-mono font-bold text-emerald-600 tabular-nums">
-                                {record.adherencePct}% Verified
-                              </span>
-                            </div>
-                          </>
+                    </div>
+                    <div className="grid grid-cols-2 sm:grid-cols-3 gap-6 items-center">
+                      {activeProgram === 'anc' ? (
+                        <>
+                          <div><span className="text-xs font-semibold text-slate-400 uppercase block">{L('Expected delivery', 'Accouchement prévu')}</span><span className="text-xs font-mono font-bold text-slate-800">{record.expectedDeliveryDate}</span></div>
+                          <div><span className="text-xs font-semibold text-slate-400 uppercase block">{L('Risk factors', 'Facteurs de risque')}</span><span className="text-xs font-semibold text-slate-800">{(record.riskFactors || []).join(', ') || L('None recorded', 'Aucun renseigné')}</span></div>
+                        </>
+                      ) : activeProgram === 'hiv' ? (
+                        <>
+                          <div><span className="text-xs font-semibold text-slate-400 uppercase block">{L('Viral load / CD4', 'Charge virale / CD4')}</span>
+                            <span className="text-xs font-mono font-bold text-slate-800 tabular-nums">{typeof record.latestViralLoad === 'number' ? `${record.latestViralLoad} c/mL` : L('VL not recorded', 'CV non renseignée')} · {typeof record.latestCD4 === 'number' ? `CD4 ${record.latestCD4}` : L('CD4 not recorded', 'CD4 non renseigné')}</span></div>
+                          <div><span className="text-xs font-semibold text-slate-400 uppercase block">{L('Virological status', 'Statut virologique')}</span>
+                            <span className="text-xs font-bold text-slate-800">{typeof record.latestViralLoad !== 'number' ? L('No result', 'Pas de résultat') : record.latestViralLoad < 50 ? L('Suppressed (<50)', 'Supprimée (<50)') : L('Not suppressed', 'Non supprimée')}</span></div>
+                        </>
+                      ) : (
+                        <>
+                          <div><span className="text-xs font-semibold text-slate-400 uppercase block">GeneXpert</span><span className="text-xs font-semibold text-slate-800">{record.geneXpertStatus}</span></div>
+                          <div><span className="text-xs font-semibold text-slate-400 uppercase block">{L('DOTS adherence', 'Observance DOTS')}</span><span className="text-xs font-mono font-bold text-slate-800 tabular-nums">{typeof record.adherencePct === 'number' ? `${record.adherencePct}%` : '—'}</span></div>
+                        </>
+                      )}
+                      <div className="flex items-center justify-end gap-1.5 col-span-2 sm:col-span-1">
+                        <button type="button" onClick={() => setViewingCohortCard({ program: activeProgram, record, patient: pat })}
+                          className="flex items-center gap-1 px-2.5 py-1.5 rounded-xl border border-slate-200 hover:bg-slate-100 text-xs font-semibold text-slate-700 cursor-pointer">
+                          <FileText className="w-3.5 h-3.5 text-teal-600" /><span>{L('Card', 'Fiche')}</span>
+                        </button>
+                        {onSelectPatientForConsult && (
+                          <button onClick={() => onSelectPatientForConsult(record.patientId)}
+                            className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-teal-700 hover:bg-teal-800 text-xs font-semibold text-white transition-colors cursor-pointer">
+                            <Stethoscope className="w-3.5 h-3.5" /><span>{L('Consult', 'Consulter')}</span>
+                          </button>
                         )}
-
-                        <div className="flex items-center justify-end gap-1.5 col-span-2 sm:col-span-1">
-                          <button
-                            type="button"
-                            onClick={() =>
-                              setViewingCohortCard({
-                                program: activeProgram,
-                                record,
-                                patient: pat,
-                              })
-                            }
-                            title="View Official MINSANTE Longitudinal Program Dossier"
-                            className="flex items-center gap-1 px-2.5 py-1.5 rounded-xl border border-slate-200 hover:bg-slate-100 text-xs font-semibold text-slate-700 cursor-pointer"
-                          >
-                            <FileText className="w-3.5 h-3.5 text-teal-600" />
-                            <span>Dossier</span>
-                          </button>
-                          <button
-                            onClick={() =>
-                              onSelectPatientForConsult?.(record.patientId)
-                            }
-                            className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-teal-700 hover:bg-teal-800 text-xs font-semibold text-white transition-colors cursor-pointer"
-                          >
-                            <Stethoscope className="w-3.5 h-3.5" />
-                            <span>Consult</span>
-                          </button>
-                        </div>
                       </div>
-                    </div>
-                  );
-                })
-              )}
-            </div>
-          </div>
-
-          {/* Program Activity Log */}
-          <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-xs space-y-4">
-            <h3 className="text-sm font-bold text-slate-900 flex items-center gap-2">
-              <History className="w-4 h-4 text-teal-600" />
-              <span>Recent National Program Milestones</span>
-            </h3>
-            <div className="divide-y divide-slate-200/70 text-xs">
-              {[
-                {
-                  date: '2026-11-11',
-                  title: 'Viral Load Suppression Confirmed (< 20 copies/mL)',
-                  sub: 'Jean-Luc Dubois (CMR-CE-2026-082) · TDF/3TC/DTG Regimen',
-                },
-                {
-                  date: '2026-11-10',
-                  title: 'Obstetric Doppler & ANC Contact #4 Logged',
-                  sub: 'Maria Elena Santos (CMR-LT-2026-081) · IPTp-SP Dose 2 Administered',
-                },
-                {
-                  date: '2026-11-09',
-                  title: 'TB DOTS Sputum Conversion Verified',
-                  sub: 'Samuel Osei (CMR-SW-2026-084) · Intensive 2HRZE Phase',
-                },
-              ].map((act, i) => (
-                <div
-                  key={i}
-                  className="py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2"
-                >
-                  <div>
-                    <div className="font-bold text-slate-900">
-                      {act.title}
-                    </div>
-                    <div className="text-slate-500 mt-0.5">
-                      {act.sub}
                     </div>
                   </div>
-                  <span className="font-mono text-xs text-slate-400 shrink-0">
-                    {act.date}
-                  </span>
-                </div>
-              ))}
+                );
+              })}
             </div>
           </div>
         </div>
       </div>
 
-      {/* MODAL 1: ENROLL PATIENT IN SPECIALIZED PROGRAM */}
       {isEnrollOpen && (
-        <Dialog
-          title={`Enroll Patient in ${activeProgram.toUpperCase()} Program`}
-          onClose={() => setIsEnrollOpen(false)}
-          size="md"
-        >
-          {writeError && (
-            <div role="alert" className="mb-4 p-3 rounded-xl border border-rose-300 bg-rose-50 text-rose-900 text-xs font-bold">{writeError}</div>
-          )}
-          <form onSubmit={handleEnrollSubmit} className="space-y-4">
-              <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1">
-                  Select Patient *
-                </label>
-                <select
-                  value={enrollPatientId}
-                  onChange={(e) => setEnrollPatientId(e.target.value)}
-                  className="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-xs text-slate-900 focus:outline-none"
-                >
-                  {patients.map((p) => (
-                    <option key={p.id} value={p.id}>
-                      {p.fullName} ({p.clinicNumber})
-                    </option>
-                  ))}
-                </select>
-              </div>
+        <Dialog title={L(`Enrol a patient in the ${programName(activeProgram)} programme`, `Inscrire un patient au programme ${programName(activeProgram)}`)} onClose={() => setIsEnrollOpen(false)} size="md">
+          {writeError && <div role="alert" className="mb-4 p-3 rounded-xl border border-rose-300 bg-rose-50 text-rose-900 text-xs font-bold">{writeError}</div>}
+          <form onSubmit={handleEnrollSubmit} noValidate className="space-y-4">
+            <div>
+              <label htmlFor="enrol-patient" className="block text-xs font-bold text-slate-700 mb-1">{L('Patient *', 'Patient *')}</label>
+              <select id="enrol-patient" value={v.patientId} onChange={(e) => set('patientId')(e.target.value)} className={ctl} {...aria('patientId')}>
+                <option value="">{pickerSource.loading ? L('Loading…', 'Chargement…') : '—'}</option>
+                {patients.map((p) => <option key={p.id} value={p.id}>{p.fullName} ({p.clinicNumber})</option>)}
+              </select>
+              {fieldErr('patientId')}
+            </div>
 
-              {activeProgram === 'anc' && (
-                <>
+            {activeProgram === 'anc' && (
+              <>
+                <div>
+                  <label htmlFor="enrol-edd" className="block text-xs font-bold text-slate-700 mb-1">{L('Expected delivery date (EDD) *', 'Date prévue d’accouchement (DPA) *')}</label>
+                  <input id="enrol-edd" type="date" min={todayIso()} value={v.edd} onChange={(e) => set('edd')(e.target.value)} className={ctl} {...aria('edd')} />
+                  {fieldErr('edd')}
+                </div>
+                <div className="grid grid-cols-2 gap-3">
                   <div>
-                    <label className="block text-xs font-bold text-slate-700 mb-1">
-                      Expected Delivery Date (EDD) *
-                    </label>
-                    <input
-                      type="date"
-                      value={ancEdd}
-                      onChange={(e) => setAncEdd(e.target.value)}
-                      className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs text-slate-900"
-                      required
-                    />
-                  </div>
-                  <div className="grid grid-cols-2 gap-3">
-                    <div>
-                      <label className="block text-xs font-bold text-slate-700 mb-1">
-                        Gravidity (G)
-                      </label>
-                      <input
-                        type="number"
-                        min={1}
-                        value={ancGravidity}
-                        onChange={(e) => setAncGravidity(e.target.value)}
-                        className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs font-mono text-slate-900"
-                      />
-                    </div>
-                    <div>
-                      <label className="block text-xs font-bold text-slate-700 mb-1">
-                        Parity (P)
-                      </label>
-                      <input
-                        type="number"
-                        min={0}
-                        value={ancParity}
-                        onChange={(e) => setAncParity(e.target.value)}
-                        className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs font-mono text-slate-900"
-                      />
-                    </div>
+                    <label htmlFor="enrol-g" className="block text-xs font-bold text-slate-700 mb-1">{L('Gravidity (G) *', 'Gestité (G) *')}</label>
+                    <input id="enrol-g" type="number" min={1} step={1} value={v.gravidity} onChange={(e) => set('gravidity')(e.target.value)} className={ctl} {...aria('gravidity')} />
+                    {fieldErr('gravidity')}
                   </div>
                   <div>
-                    <label className="block text-xs font-bold text-slate-700 mb-1">
-                      Clinical Notes / Risk Factors
-                    </label>
-                    <input
-                      type="text"
-                      value={ancRiskFactor}
-                      onChange={(e) => setAncRiskFactor(e.target.value)}
-                      className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs text-slate-900"
-                    />
+                    <label htmlFor="enrol-p" className="block text-xs font-bold text-slate-700 mb-1">{L('Parity (P) *', 'Parité (P) *')}</label>
+                    <input id="enrol-p" type="number" min={0} step={1} value={v.parity} onChange={(e) => set('parity')(e.target.value)} className={ctl} {...aria('parity')} />
+                    {fieldErr('parity')}
                   </div>
-                </>
-              )}
+                </div>
+                <div>
+                  <label htmlFor="enrol-risk" className="block text-xs font-bold text-slate-700 mb-1">{L('Risk factor (optional)', 'Facteur de risque (facultatif)')}</label>
+                  <input id="enrol-risk" type="text" maxLength={200} value={v.riskFactor} onChange={(e) => set('riskFactor')(e.target.value)} className={ctl} />
+                </div>
+              </>
+            )}
 
-              {activeProgram === 'hiv' && (
-                <>
+            {activeProgram === 'hiv' && (
+              <>
+                <div>
+                  <label htmlFor="enrol-regimen" className="block text-xs font-bold text-slate-700 mb-1">{L('ART regimen (CNLS) *', 'Schéma TARV (CNLS) *')}</label>
+                  <select id="enrol-regimen" value={v.regimen} onChange={(e) => set('regimen')(e.target.value)} className={ctl} {...aria('regimen')}>
+                    <option value="">—</option>
+                    {HIV_REGIMENS.map((r) => <option key={r} value={r}>{r}</option>)}
+                  </select>
+                  {fieldErr('regimen')}
+                </div>
+                <div className="grid grid-cols-2 gap-3">
                   <div>
-                    <label className="block text-xs font-bold text-slate-700 mb-1">
-                      ART Regimen (CNLS Protocol)
-                    </label>
-                    <select
-                      value={hivRegimen}
-                      onChange={(e) => setHivRegimen(e.target.value)}
-                      className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs text-slate-900"
-                    >
-                      <option value="TDF / 3TC / DTG (TLD 1ère Ligne)">
-                        TDF / 3TC / DTG (TLD 1ère Ligne)
-                      </option>
-                      <option value="ABC / 3TC / DTG (Pédiatrie / Insuffisance Rénale)">
-                        ABC / 3TC / DTG (Pédiatrie / Insuffisance Rénale)
-                      </option>
-                      <option value="AZT / 3TC / LPV-r (2ème Ligne)">
-                        AZT / 3TC / LPV-r (2ème Ligne)
-                      </option>
-                    </select>
+                    <label htmlFor="enrol-vl" className="block text-xs font-bold text-slate-700 mb-1">{L('Latest viral load (c/mL, if known)', 'Dernière charge virale (c/mL, si connue)')}</label>
+                    <input id="enrol-vl" type="number" min={0} step={1} value={v.viralLoad} onChange={(e) => set('viralLoad')(e.target.value)} className={ctl} {...aria('viralLoad')} />
+                    {fieldErr('viralLoad')}
                   </div>
-                  <div className="grid grid-cols-2 gap-3">
-                    <div>
-                      <label className="block text-xs font-bold text-slate-700 mb-1">
-                        Baseline Viral Load (c/mL)
-                      </label>
-                      <input
-                        type="number"
-                        value={hivViralLoad}
-                        onChange={(e) => setHivViralLoad(e.target.value)}
-                        className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs font-mono text-slate-900"
-                      />
-                    </div>
-                    <div>
-                      <label className="block text-xs font-bold text-slate-700 mb-1">
-                        Baseline CD4 (cells/mm³)
-                      </label>
-                      <input
-                        type="number"
-                        value={hivCd4}
-                        onChange={(e) => setHivCd4(e.target.value)}
-                        className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs font-mono text-slate-900"
-                      />
-                    </div>
+                  <div>
+                    <label htmlFor="enrol-cd4" className="block text-xs font-bold text-slate-700 mb-1">{L('Latest CD4 (cells/mm³, if known)', 'Dernier CD4 (cellules/mm³, si connu)')}</label>
+                    <input id="enrol-cd4" type="number" min={0} step={1} value={v.cd4} onChange={(e) => set('cd4')(e.target.value)} className={ctl} {...aria('cd4')} />
+                    {fieldErr('cd4')}
                   </div>
-                </>
-              )}
+                </div>
+              </>
+            )}
 
-              {activeProgram === 'tb' && (
-                <>
-                  <div>
-                    <label className="block text-xs font-bold text-slate-700 mb-1">
-                      DOTS Treatment Phase
-                    </label>
-                    <select
-                      value={api ? tbPhaseApi : tbPhase}
-                      required={!!api}
-                      aria-label="DOTS phase"
-                      onChange={(e) => (api ? setTbPhaseApi(e.target.value as any) : setTbPhase(e.target.value as any))}
-                      className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs text-slate-900"
-                    >
-                      {api && <option value="">—</option>}
-                      <option value="Intensive (2HRZE)">Intensive (2HRZE)</option>
-                      <option value="Continuation (4HR)">Continuation (4HR)</option>
-                    </select>
-                  </div>
-                  <div>
-                    <label className="block text-xs font-bold text-slate-700 mb-1">
-                      GeneXpert MTB/RIF Result
-                    </label>
-                    <select
-                      value={api ? tbGeneXpertApi : tbGeneXpert}
-                      required={!!api}
-                      aria-label="GeneXpert result"
-                      onChange={(e) => (api ? setTbGeneXpertApi(e.target.value as any) : setTbGeneXpert(e.target.value as any))}
-                      className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs text-slate-900"
-                    >
-                      {api && <option value="">—</option>}
-                      <option value="MTB Detected / RIF Sensitive">
-                        MTB Detected / RIF Sensitive
-                      </option>
-                      <option value="Smear Negative / Clinical TB">
-                        Smear Negative / Clinical TB
-                      </option>
-                    </select>
-                  </div>
-                </>
-              )}
+            {activeProgram === 'tb' && (
+              <>
+                <div>
+                  <label htmlFor="enrol-phase" className="block text-xs font-bold text-slate-700 mb-1">{L('DOTS treatment phase *', 'Phase du traitement DOTS *')}</label>
+                  <select id="enrol-phase" value={v.tbPhase} aria-label="DOTS phase" onChange={(e) => set('tbPhase')(e.target.value)} className={ctl} {...aria('tbPhase')}>
+                    <option value="">—</option>
+                    <option value="Intensive (2HRZE)">{L('Intensive (2HRZE)', 'Intensive (2HRZE)')}</option>
+                    <option value="Continuation (4HR)">{L('Continuation (4HR)', 'Continuation (4HR)')}</option>
+                  </select>
+                  {fieldErr('tbPhase')}
+                </div>
+                <div>
+                  <label htmlFor="enrol-gx" className="block text-xs font-bold text-slate-700 mb-1">{L('GeneXpert MTB/RIF result *', 'Résultat GeneXpert MTB/RIF *')}</label>
+                  <select id="enrol-gx" value={v.tbGeneXpert} aria-label="GeneXpert result" onChange={(e) => set('tbGeneXpert')(e.target.value)} className={ctl} {...aria('tbGeneXpert')}>
+                    <option value="">—</option>
+                    <option value="MTB Detected / RIF Sensitive">{L('MTB detected / RIF sensitive', 'MTB détecté / RIF sensible')}</option>
+                    <option value="Smear Negative / Clinical TB">{L('Smear negative / clinical TB', 'Frottis négatif / TB clinique')}</option>
+                  </select>
+                  {fieldErr('tbGeneXpert')}
+                </div>
+              </>
+            )}
 
-              <DialogActions>
-                <button
-                  type="button"
-                  onClick={() => setIsEnrollOpen(false)}
-                  className="px-4 py-2 rounded-xl border border-slate-200 text-xs font-semibold text-slate-600 hover:bg-slate-50 transition-colors cursor-pointer"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  className="px-4 py-2 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-xs font-bold transition-colors cursor-pointer"
-                >
-                  Confirm Enrollment
-                </button>
-              </DialogActions>
-            </form>
+            <DialogActions>
+              <button type="button" onClick={() => setIsEnrollOpen(false)} className="px-4 py-2 rounded-xl border border-slate-200 text-xs font-semibold text-slate-600 hover:bg-slate-50 transition-colors cursor-pointer">{L('Cancel', 'Annuler')}</button>
+              <button type="submit" className="px-4 py-2 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-xs font-bold transition-colors cursor-pointer">{L('Confirm Enrollment', 'Confirmer l’inscription')}</button>
+            </DialogActions>
+          </form>
         </Dialog>
       )}
 
-      {/* MODAL 2: NATIONAL PROTOCOL CLINICAL REFERENCE */}
-      {activeProtocolKey && PROTOCOL_GUIDELINES[activeProtocolKey] && (
-        <Dialog
-          title={PROTOCOL_GUIDELINES[activeProtocolKey].title}
-          subtitle={PROTOCOL_GUIDELINES[activeProtocolKey].authority}
-          onClose={() => setActiveProtocolKey(null)}
-          size="lg"
-        >
+      {guide && (
+        <Dialog title={pick(guide.title)} subtitle={guide.authority} onClose={() => setActiveProtocolKey(null)} size="lg">
           <div className="space-y-4 text-xs">
-            <p className="text-slate-600 leading-relaxed">
-              {PROTOCOL_GUIDELINES[activeProtocolKey].summary}
-            </p>
-
+            <p className="text-slate-600 leading-relaxed">{pick(guide.summary)}</p>
             <div className="space-y-2">
-              <div className="font-bold text-slate-900 uppercase tracking-wider text-xs">
-                Mandatory Clinical Checkpoints:
-              </div>
-              {PROTOCOL_GUIDELINES[activeProtocolKey].checkpoints.map(
-                (pt, idx) => (
-                  <div
-                    key={idx}
-                    className="flex items-start gap-2 text-slate-700"
-                  >
-                    <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
-                    <span>{pt}</span>
-                  </div>
-                )
-              )}
+              <div className="font-bold text-slate-900 uppercase tracking-wider text-xs">{L('Key checkpoints', 'Points de contrôle clés')}</div>
+              {guide.checkpoints.map((pt, idx) => (
+                <div key={idx} className="flex items-start gap-2 text-slate-700"><CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" /><span>{pick(pt)}</span></div>
+              ))}
             </div>
-
             <DialogActions>
-              <button
-                type="button"
-                onClick={() => setActiveProtocolKey(null)}
-                className="px-4 py-2 rounded-xl bg-teal-700 hover:bg-teal-800 text-white font-bold cursor-pointer transition-colors"
-              >
-                Close Guideline
-              </button>
+              <button type="button" onClick={() => setActiveProtocolKey(null)} className="px-4 py-2 rounded-xl bg-teal-700 hover:bg-teal-800 text-white font-bold cursor-pointer transition-colors">{L('Close', 'Fermer')}</button>
             </DialogActions>
           </div>
         </Dialog>
       )}
 
-      {/* Official MINSANTE Longitudinal Program Dossier Modal */}
       {viewingCohortCard && (
         <Dialog
-          title={
-            viewingCohortCard.program === 'anc'
-              ? 'Antenatal Care (CPN/ANC) Longitudinal Health Pass'
-              : viewingCohortCard.program === 'hiv'
-              ? 'CNLS HIV/ART Cohort Treatment Passport'
-              : 'PNLT Tuberculosis DOTS Treatment Card'
-          }
-          subtitle={`Republic of Cameroon · MINSANTE National Registry — Beneficiary: ${viewingCohortCard.patient?.fullName || 'Patient'} (${viewingCohortCard.patient?.clinicNumber || 'MC-000'})`}
+          title={viewingCohortCard.program === 'anc' ? L('Antenatal care card', 'Fiche de consultation prénatale') : viewingCohortCard.program === 'hiv' ? L('HIV/ART treatment card', 'Fiche de traitement VIH/TARV') : L('TB DOTS treatment card', 'Fiche de traitement TB DOTS')}
+          subtitle={`${viewingCohortCard.patient?.fullName ?? viewingCohortCard.record.patientId}${viewingCohortCard.patient?.clinicNumber ? ` (${viewingCohortCard.patient.clinicNumber})` : ''}`}
           onClose={() => setViewingCohortCard(null)}
           size="xl"
           printable
           footer={
             <div className="flex items-center justify-between w-full">
-              <span className="text-xs font-mono text-slate-500">
-                Registry ID: {viewingCohortCard.record.id.toUpperCase()}
-              </span>
-              <button
-                type="button"
-                onClick={() => window.print()}
-                className="px-4 py-2 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-xs font-bold flex items-center gap-1.5 cursor-pointer transition-colors"
-              >
-                <Printer className="w-3.5 h-3.5" />
-                <span>Print Dossier Card</span>
+              <span className="text-xs font-mono text-slate-500">{L('Record', 'Dossier')}: {viewingCohortCard.record.id}</span>
+              <button type="button" onClick={() => window.print()} className="px-4 py-2 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-xs font-bold flex items-center gap-1.5 cursor-pointer transition-colors">
+                <Printer className="w-3.5 h-3.5" /><span>{L('Print card', 'Imprimer la fiche')}</span>
               </button>
             </div>
           }
         >
-          <div className="space-y-4">
-            <div className="grid grid-cols-2 gap-3 bg-slate-50/60 p-3.5 rounded-xl border border-slate-200/80 text-xs">
-              <div>
-                <span className="text-xs text-slate-400 uppercase font-semibold block">Regimen / Status:</span>
-                <span className="font-bold text-slate-900 text-xs">
-                  {viewingCohortCard.program === 'anc'
-                    ? `Gravidity ${viewingCohortCard.record.gravidity} · Parity ${viewingCohortCard.record.parity}`
-                    : viewingCohortCard.program === 'hiv'
-                    ? viewingCohortCard.record.regimen
-                    : viewingCohortCard.record.phase}
-                </span>
-              </div>
-              <div className="text-right">
-                <span className="text-xs text-slate-400 uppercase font-semibold block">
-                  {viewingCohortCard.program === 'anc' ? 'Expected Delivery (EDD)' : 'Biomarker Status'}
-                </span>
-                <span className="font-mono font-bold text-teal-700">
-                  {viewingCohortCard.program === 'anc'
-                    ? viewingCohortCard.record.expectedDeliveryDate
-                    : viewingCohortCard.program === 'hiv'
-                    ? `VL: ${viewingCohortCard.record.latestViralLoad} c/mL · CD4: ${viewingCohortCard.record.latestCD4}`
-                    : `${viewingCohortCard.record.geneXpertStatus}`}
-                </span>
-              </div>
-            </div>
-
-            <div className="space-y-2 text-xs">
-              <span className="text-xs font-bold text-slate-700 uppercase tracking-wider block">
-                Standard MINSANTE Clinical Milestones:
-              </span>
-              <div className="space-y-1.5">
-                {[
-                  viewingCohortCard.program === 'anc'
-                    ? 'TPI-SP (Sulfadoxine-Pyrimethamine) Monthly Intermittent Preventive Dose administered'
-                    : viewingCohortCard.program === 'hiv'
-                    ? '30-Day TLD Fixed-Dose Dispensation & Viral Load Suppression Verified (<50 c/mL)'
-                    : 'Daily Directly Observed Therapy (DOTS) verified with 100% adherence score',
-                  'Syphilis & Routine Serology Screen: Non-Reactive / Negative',
-                  'Nutritional assessment & maternal/adherence counseling completed',
-                ].map((m, i) => (
-                  <div key={i} className="flex items-center gap-2 p-2 rounded-lg bg-emerald-50/60 border border-emerald-200/60 text-emerald-900">
-                    <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
-                    <span>{m}</span>
-                  </div>
-                ))}
-              </div>
-            </div>
-          </div>
+          <dl className="grid grid-cols-2 gap-3 bg-slate-50/60 p-3.5 rounded-xl border border-slate-200/80 text-xs">
+            {viewingCohortCard.program === 'anc' ? (
+              <>
+                <div><dt className="text-slate-500 font-semibold">{L('Gravidity / parity', 'Gestité / parité')}</dt><dd className="font-bold">G{viewingCohortCard.record.gravidity} P{viewingCohortCard.record.parity}</dd></div>
+                <div><dt className="text-slate-500 font-semibold">{L('Expected delivery', 'Accouchement prévu')}</dt><dd className="font-mono font-bold">{viewingCohortCard.record.expectedDeliveryDate}</dd></div>
+                <div className="col-span-2"><dt className="text-slate-500 font-semibold">{L('Risk factors', 'Facteurs de risque')}</dt><dd>{(viewingCohortCard.record.riskFactors || []).join(', ') || L('None recorded', 'Aucun renseigné')}</dd></div>
+              </>
+            ) : viewingCohortCard.program === 'hiv' ? (
+              <>
+                <div><dt className="text-slate-500 font-semibold">{L('Regimen', 'Schéma')}</dt><dd className="font-bold">{viewingCohortCard.record.regimen}</dd></div>
+                <div><dt className="text-slate-500 font-semibold">{L('Enrolled on', 'Inscrit le')}</dt><dd className="font-mono">{viewingCohortCard.record.enrollmentDate}</dd></div>
+                <div><dt className="text-slate-500 font-semibold">{L('Viral load', 'Charge virale')}</dt><dd>{typeof viewingCohortCard.record.latestViralLoad === 'number' ? `${viewingCohortCard.record.latestViralLoad} c/mL` : L('Not recorded', 'Non renseignée')}</dd></div>
+                <div><dt className="text-slate-500 font-semibold">CD4</dt><dd>{typeof viewingCohortCard.record.latestCD4 === 'number' ? viewingCohortCard.record.latestCD4 : L('Not recorded', 'Non renseigné')}</dd></div>
+              </>
+            ) : (
+              <>
+                <div><dt className="text-slate-500 font-semibold">{L('Phase', 'Phase')}</dt><dd className="font-bold">{viewingCohortCard.record.phase}</dd></div>
+                <div><dt className="text-slate-500 font-semibold">{L('Enrolled on', 'Inscrit le')}</dt><dd className="font-mono">{viewingCohortCard.record.enrollmentDate}</dd></div>
+                <div><dt className="text-slate-500 font-semibold">GeneXpert</dt><dd>{viewingCohortCard.record.geneXpertStatus}</dd></div>
+                <div><dt className="text-slate-500 font-semibold">{L('DOTS adherence', 'Observance DOTS')}</dt><dd>{typeof viewingCohortCard.record.adherencePct === 'number' ? `${viewingCohortCard.record.adherencePct}%` : '—'}</dd></div>
+              </>
+            )}
+          </dl>
         </Dialog>
       )}
     </div>

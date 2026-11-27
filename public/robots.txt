@@ -1,0 +1,31 @@
+# Medicabria IHIS - https://medicabria.com
+# Public website pages may be indexed. The application, its API and the sign-in service are not public content.
+
+User-agent: *
+Allow: /
+Disallow: /api/
+Disallow: /auth/
+Disallow: /actuator/
+Disallow: /login
+Disallow: /platform
+Disallow: /h/
+
+# AI assistants and answer engines may read the public website (see /llms.txt).
+User-agent: GPTBot
+User-agent: OAI-SearchBot
+User-agent: ChatGPT-User
+User-agent: ClaudeBot
+User-agent: Claude-User
+User-agent: Claude-SearchBot
+User-agent: PerplexityBot
+User-agent: Google-Extended
+User-agent: Applebot-Extended
+Allow: /
+Disallow: /api/
+Disallow: /auth/
+Disallow: /actuator/
+Disallow: /login
+Disallow: /platform
+Disallow: /h/
+
+Sitemap: https://medicabria.com/sitemap.xml

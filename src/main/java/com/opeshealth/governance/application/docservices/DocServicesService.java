@@ -23,7 +23,7 @@ import java.util.UUID;
 public class DocServicesService {
     /** Placeholder roles (docs/CLINICAL_REVIEW_TODO.md): admin and clinicians issue; every staff desk verifies; admin revokes. */
     public static final Set<String> ISSUE_ROLES = Set.of("admin", "clinician");
-    public static final Set<String> VERIFY_ROLES = Set.of("admin", "clinician", "triage_nurse", "pharmacist", "lab_technician", "radiographer", "cashier");
+    public static final Set<String> VERIFY_ROLES = Set.of("admin", "clinician", "triage_nurse", "ward_nurse", "pharmacist", "lab_technician", "radiographer", "cashier");
     public static final Set<String> REVOKE_ROLES = Set.of("admin");
 
     public record IssueInput(String facilityId, String kind, String templateRef, String templateText, Map<String, String> values) {}

@@ -356,10 +356,11 @@ test('nurse, emar + inpatient_acute (French): doses with patient names, safety c
     assert.equal(b1.productBarcode, 'BC-SYN-PARA');
     assert.equal(b1.witnessToken, null);
     assert.ok(!('secondCheckerId' in b1));
+    await screen.getByRole('status').getByText(/Dose enregistrée comme administrée : Synthetic paracetamol pour Synthetic Inpatient Amina/).waitFor();
+    // Read the mock's log only once the response is shown: the request event fires before the route handler records the request.
     const s1 = api.requests.findIndex((r) => r.path.endsWith('/t-1/safety-check'));
     const a1 = api.requests.findIndex((r) => r.path.endsWith('/t-1/administer'));
     assert.ok(s1 >= 0 && s1 < a1, 'safety check before administer');
-    await screen.getByRole('status').getByText(/Dose enregistrée comme administrée : Synthetic paracetamol pour Synthetic Inpatient Amina/).waitFor();
 
     // High-alert dose: the witness step is required and its token goes in the administer body.
     await screen.getByTestId('dose-t-2').getByRole('button', { name: /Administrer ou consigner/ }).click();

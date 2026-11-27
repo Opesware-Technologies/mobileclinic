@@ -25,7 +25,10 @@ import tools.jackson.databind.node.ObjectNode;
  */
 public class ImagingRegistryService {
     public static final Set<String> WRITE_ROLES = Set.of("admin", "clinician");
-    public static final Set<String> READ_ROLES = Set.of("admin", "clinician", "radiographer", "saas_admin");
+    /** feat/rbac-tightening: imaging study references are imaging results; no admin (an admin reads one patient's studies only through break-glass). */
+    public static final Set<String> READ_ROLES = Set.of("clinician", "radiographer", "saas_admin");
+    private com.opeshealth.platform.application.access.ClinicalAccessPolicy access = com.opeshealth.platform.application.access.ClinicalAccessPolicy.ROUTINE_ONLY;
+    public ImagingRegistryService withClinicalAccess(com.opeshealth.platform.application.access.ClinicalAccessPolicy p) { this.access = java.util.Objects.requireNonNull(p, "access"); return this; }
     public static final Set<String> STATUSES = Set.of("registered", "available", "cancelled", "entered-in-error");
 
     public record Input(String patientId, String radiologyStudyId, String studyInstanceUid, String accessionNumber, List<String> modalities, Instant startedAt, String description,
@@ -114,12 +117,20 @@ public class ImagingRegistryService {
     }
 
     public ImagingRef get(TenantContext ctx, String id) {
-        Support.requireRole(ctx, READ_ROLES);
-        return tx.execute(ctx, () -> load(ctx, id, false));
+        var a = access.gate(ctx, READ_ROLES, () -> new DeviceInteropException(DeviceInteropException.Kind.FORBIDDEN, "role not permitted"));
+        return tx.execute(ctx, () -> { ImagingRef r = load(ctx, id, false); access.check(ctx, a, r.patientId(), r.facilityId(), "imaging_study_ref", r.id()); return r; });
     }
 
     public Page<ImagingRef> list(TenantContext ctx, String patientId, String status, String cursor, int limit) {
-        Support.requireRole(ctx, READ_ROLES);
+        if (patientId == null || patientId.isBlank()) access.routineOnly(ctx, READ_ROLES, () -> new DeviceInteropException(DeviceInteropException.Kind.FORBIDDEN, "role not permitted"));
+        else {
+            var a = access.gate(ctx, READ_ROLES, () -> new DeviceInteropException(DeviceInteropException.Kind.FORBIDDEN, "role not permitted"));
+            if (a != com.opeshealth.platform.application.access.ClinicalAccessPolicy.Access.ROUTINE) {
+                var pt = patients.find(ctx, patientId).orElseThrow(() -> new DeviceInteropException(Kind.NOT_FOUND, "patient not found"));
+                if (!ctx.canAccessFacility(pt.facilityId())) throw new DeviceInteropException(Kind.FACILITY_FORBIDDEN, "facility not allowed");
+                access.check(ctx, a, patientId, pt.facilityId(), "imaging_study_ref_list", patientId);
+            }
+        }
         if (status != null && !STATUSES.contains(status)) throw new DeviceInteropException(Kind.INVALID, "invalid status");
         return tx.execute(ctx, () -> repo.imaging(ctx.tenantId(), patientId, status, ctx.allowedFacilityIds(), cursor, Support.bounded(limit)));
     }

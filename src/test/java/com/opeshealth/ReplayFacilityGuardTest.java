@@ -36,6 +36,7 @@ class ReplayFacilityGuardTest {
             Map.entry("MobileShellService:?", "policy acceptance is the caller's own organisation-wide record (actor-filtered), no facility"),
             Map.entry("MyShiftsService:?", "My shifts replays reload the caller's own records (shift via the actor-filtered loader, own time-off and unavailable days, tenant-wide settings); swap replays go through visibleSwap (party or approver of the facility); the key hash includes the actor"),
             Map.entry("EmergencyCodeService:find", "emergency codes are a tenant-wide catalogue (no facility column); broadcast replays re-check facility access on the stored broadcast"),
+            Map.entry("BreakGlassService:current", "break-glass settings and purpose codes are tenant-wide configuration, no facility"),
             Map.entry("W3GateService:find", "W3 record gates are tenant-wide settings (D1050), no facility"),
             Map.entry("AccessReviewService:attestation", "access-review attestations are tenant-wide governance records, no facility"),
             Map.entry("ESignatureService:find", "e-signature hash-chain records are tenant-wide, no facility"),
@@ -82,7 +83,8 @@ class ReplayFacilityGuardTest {
             Map.entry("TerminologyCatalogService:?", "terminology catalogs (code systems, concept maps) are tenant-wide master data, no facility"),
             Map.entry("TenantFlagAdminService:?", "platform flag administration, no facility"),
             Map.entry("WebhookService:findSubscription", "webhook subscriptions are tenant-scoped, no facility"),
-            Map.entry("WorkflowService:?", "the administer replay echoes the request and returns no stored data")));
+            Map.entry("WorkflowService:?", "the administer replay echoes the request and returns no stored data"),
+            Map.entry("WorkspaceService:view", "setServices checks facilityAccess (canAccessFacility) before the replay; the facility id is part of the request hash")));
 
     record Branch(String key, boolean checked) {}
 

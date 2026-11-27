@@ -25,7 +25,13 @@ import { offlineDb } from '../../db/offlineSqlEngine';
 import { useAuth } from '../../context/AuthContext';
 import { canSeeTab, hasPermission } from '../../navigation/permissions';
 import { TAB_BY_ID, canonicalTab } from '../../navigation/tabs';
-import type { AppRole } from '../../types/index';
+import type { AppRole, Patient as UiPatient } from '../../types/index';
+import { useModuleApi } from '../../api/moduleSource';
+import { createPatientAccessApi } from '../../api/patientAccessApi';
+import { toUiPatient } from '../../api/patientDataSource';
+import { createDiagnosticsApi } from '../../api/diagnosticsApi';
+import { toUiLabOrder, type DiagLabOrder } from '../../api/diagnosticsSource';
+import { toProblemInfo } from '../../api/apiCommon';
 import { Badge, Button, type BadgeTone } from './index';
 import { PatientHealthSummary } from '../clinical/PatientHealthSummary';
 import { PatientHistoryPdfModal } from '../PatientHistoryPdfModal';
@@ -95,6 +101,36 @@ export const QuickViewDrawer: React.FC<QuickViewDrawerProps> = ({
     setShowEncounterSummary(false);
   }, [item?.id, item?.kind]);
 
+  // Server mode (api.patient_access / api.diagnostics ON): the patient and the lab order are read from the server, never only from the
+  // device copy, so a row from a server widget, the ED board or the top-bar search opens the right record. Device mode is unchanged.
+  const patientsApi = useModuleApi('patient_access', createPatientAccessApi);
+  const diagApi = useModuleApi('diagnostics', createDiagnosticsApi);
+  const [serverLab, setServerLab] = useState<{ id: string; order: DiagLabOrder | null; error: string | null } | null>(null);
+  const [serverPatient, setServerPatient] = useState<{ id: string; patient: UiPatient | null; error: string | null } | null>(null);
+  const itemKind = item?.kind;
+  const itemId = item?.id;
+  useEffect(() => {
+    if (itemKind !== 'lab' || !itemId || !diagApi) { setServerLab(null); return; }
+    let live = true;
+    setServerLab({ id: itemId, order: null, error: null });
+    diagApi.getLabOrder(itemId).then(
+      (o) => { if (live) setServerLab({ id: itemId, order: toUiLabOrder(o), error: null }); },
+      (e) => { if (live) setServerLab({ id: itemId, order: null, error: toProblemInfo(e).message }); },
+    );
+    return () => { live = false; };
+  }, [itemKind, itemId, diagApi]);
+  const serverPatientId = itemKind === 'patient' ? itemId : itemKind === 'lab' ? serverLab?.order?.patientId : undefined;
+  useEffect(() => {
+    if (!serverPatientId || !patientsApi) { setServerPatient(null); return; }
+    let live = true;
+    setServerPatient({ id: serverPatientId, patient: null, error: null });
+    patientsApi.getPatient(serverPatientId).then(
+      (p) => { if (live) setServerPatient({ id: serverPatientId, patient: toUiPatient(p), error: null }); },
+      (e) => { if (live) setServerPatient({ id: serverPatientId, patient: null, error: toProblemInfo(e).message }); },
+    );
+    return () => { live = false; };
+  }, [serverPatientId, patientsApi]);
+
   useEffect(() => {
     if (!printToast) return;
     const timerId = window.setTimeout(() => setPrintToast(null), 4000);
@@ -138,10 +174,15 @@ export const QuickViewDrawer: React.FC<QuickViewDrawerProps> = ({
     item.targetTab && hasVerifiedRoles && canSeeTab(roles, item.targetTab) ? item.targetTab : undefined;
   const Icon = KIND_ICON[item.kind];
 
-  // Hydrate rich live context from local clinical records when matching IDs exist
+  const serverPatients = !!patientsApi;
+  const serverPatientRecord = serverPatient && serverPatient.id === serverPatientId ? serverPatient : null;
+  const serverPatientLoading = serverPatients && !!serverPatientId && !serverPatientRecord?.patient && !serverPatientRecord?.error;
+  // Device mode: hydrate rich context from local clinical records. Server mode: the record read from the server only.
   const patient =
     item.kind === 'patient'
-      ? offlineDb.getPatients().find((p) => p.id === item.id || p.fullName === item.title)
+      ? serverPatients
+        ? serverPatientRecord?.patient ?? undefined
+        : offlineDb.getPatients().find((p) => p.id === item.id || p.fullName === item.title)
       : undefined;
 
   // The dedicated Triage / Open Consultation buttons already go there: no second button to the same screen.
@@ -157,11 +198,12 @@ export const QuickViewDrawer: React.FC<QuickViewDrawerProps> = ({
     ? tr(`Open ${targetDef.en.charAt(0).toLowerCase()}${targetDef.en.slice(1)}`, `Ouvrir : ${targetDef.fr.charAt(0).toLowerCase()}${targetDef.fr.slice(1)}`)
     : item.targetLabel || tr('Open Full Workspace', 'Ouvrir l’espace complet');
 
-  const patientEncounters = patient
+  // The device keeps encounters and invoices; in server mode they are not read here (the chart and billing screens have them).
+  const patientEncounters = patient && !serverPatients
     ? offlineDb.getEncounters().filter((e) => e.patientId === patient.id).slice(0, 4)
     : [];
 
-  const patientInvoices = patient
+  const patientInvoices = patient && !serverPatients
     ? offlineDb.getInvoices().filter((inv) => inv.patientId === patient.id)
     : [];
   const unpaidBalance = patientInvoices.reduce((sum, inv) => sum + (inv.balanceDue ?? 0), 0);
@@ -171,17 +213,24 @@ export const QuickViewDrawer: React.FC<QuickViewDrawerProps> = ({
       ? offlineDb.getInvoices().find((inv) => inv.id === item.id)
       : undefined;
 
+  const serverLabRecord = serverLab && serverLab.id === item.id ? serverLab : null;
   const labOrder =
     item.kind === 'lab'
-      ? offlineDb.getLabOrders().find((o) => o.id === item.id)
+      ? diagApi
+        ? serverLabRecord?.order ?? undefined
+        : offlineDb.getLabOrders().find((o) => o.id === item.id)
       : undefined;
+  const serverLoadError = (item.kind === 'lab' && diagApi ? serverLabRecord?.error : null) ?? (serverPatients ? serverPatientRecord?.error : null) ?? null;
+  const serverLoading = (item.kind === 'lab' && !!diagApi && !serverLabRecord?.order && !serverLabRecord?.error) || (item.kind === 'patient' && serverPatientLoading);
 
   // Never hydrate linked clinical patient records when viewing an invoice quick-view
   const linkedPatient = isInvoiceView
     ? undefined
     : patient ??
       (labOrder
-        ? offlineDb.getPatients().find((p) => p.id === labOrder.patientId || p.clinicNumber === labOrder.clinicNumber)
+        ? serverPatients
+          ? serverPatientRecord?.patient ?? undefined
+          : offlineDb.getPatients().find((p) => p.id === labOrder.patientId || p.clinicNumber === labOrder.clinicNumber)
         : undefined);
 
   const stockLot =
@@ -309,6 +358,16 @@ export const QuickViewDrawer: React.FC<QuickViewDrawerProps> = ({
 
         {/* Drawer Body */}
         <div className="flex-1 overflow-y-auto p-5 space-y-5 text-sm">
+          {serverLoading && (
+            <p role="status" className="text-xs text-slate-500" data-testid="quick-view-loading">
+              {tr('Loading the record from the server…', 'Chargement du dossier depuis le serveur…')}
+            </p>
+          )}
+          {serverLoadError && (
+            <p role="alert" className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900" data-testid="quick-view-load-error">
+              {tr('Could not load this record from the server.', 'Impossible de charger ce dossier depuis le serveur.')} {serverLoadError}
+            </p>
+          )}
           {/* Patient Rich Context */}
           {patient && (
             <>
@@ -330,7 +389,7 @@ export const QuickViewDrawer: React.FC<QuickViewDrawerProps> = ({
                     <span className="font-medium text-slate-800 truncate block">{patient.village || '—'}</span>
                   </div>
                 </div>
-                {canOpenBilling && (
+                {canOpenBilling && !serverPatients && (
                   <div className="rounded-xl border border-slate-200/80 bg-slate-50/70 p-3">
                     <span className="text-xs text-slate-500 block">{tr('Open Balance', 'Solde ouvert')}</span>
                     <span
@@ -345,7 +404,7 @@ export const QuickViewDrawer: React.FC<QuickViewDrawerProps> = ({
               {/* Full Patient Health Summary: restricted to clinical roles and explicitly returns null on invoice quick-views */}
               {renderPatientHealthSummary(patient)}
 
-              {canViewClinicalPhi && (
+              {canViewClinicalPhi && !serverPatients && (
                 <div className="space-y-2">
                   <h3 className="text-xs font-semibold uppercase tracking-wide text-slate-500">
                     {tr('Recent Clinical Encounters', 'Consultations récentes')}
@@ -506,7 +565,7 @@ export const QuickViewDrawer: React.FC<QuickViewDrawerProps> = ({
             </div>
           )}
 
-          {!patient && !invoice && !labOrder && !stockLot && !alertRecord && (!item.meta || item.meta.length === 0) && (
+          {!serverLoading && !serverLoadError && !patient && !invoice && !labOrder && !stockLot && !alertRecord && (!item.meta || item.meta.length === 0) && (
             <div className="rounded-xl border border-slate-200/80 bg-slate-50/70 p-4 flex items-center gap-3 text-xs text-slate-600">
               <Clock className="w-4 h-4 text-[#1d4f91] shrink-0" strokeWidth={1.75} />
               <span>

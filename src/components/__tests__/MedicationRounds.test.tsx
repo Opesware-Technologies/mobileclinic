@@ -3,6 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  * Medication rounds (web eMAR): patient names instead of ids, overdue highlighting, per-dose bedside dialog with the safety check,
  * the high-alert witness token (never secondCheckerId), allergy override, translated not-given reasons, witness PIN, and no ordering for nurses.
+ * PRN: as-needed orders are listed per patient (never as due doses) with the last dose and the next allowed time; "Give now" uses the PRN routes.
  */
 import React from 'react';
 import { describe, it, expect, afterEach, vi } from 'vitest';
@@ -163,5 +164,164 @@ describe('MedicationRounds', () => {
     expect(await screen.findByText(/not switched on for this clinic/)).toBeInTheDocument();
     await waitFor(() => expect(reqs.length).toBeGreaterThan(0));
     expect(apiCalls(reqs).filter((r) => r.path.includes('/emar'))).toHaveLength(0);
+  });
+
+  it('prescriber order: frequency + first dose + duration => the whole schedule; the safety check runs first and its findings are shown before saving', async () => {
+    const reqs = installApi(['emar', 'inpatient_acute', 'orders_medication'], server((r) => {
+      if (r.path.endsWith('/medication-safety/checks')) return { status: 200, body: { dataset: {}, findings: [{ type: 'interaction', severity: 'moderate', message: 'QT prolongation', codes: [] }], notChecked: [], review: '' } };
+      if (r.method === 'POST' && r.path.endsWith('/emar/orders')) return { status: 201, body: { order: { ...order, id: 'o9' }, tasks: [] } };
+      return undefined;
+    }));
+    render(<MedicationRounds language="en" roles={['clinician']} />);
+    const form = await screen.findByTestId('emar-order-form');
+    const set = (l: RegExp, v: string) => fireEvent.change(within(form).getByLabelText(l), { target: { value: v } });
+    await within(form).findByRole('option', { name: 'Marie Ngono' });
+    set(/^Patient/, 'p1');
+    set(/^Drug name/, 'Artesunate');
+    set(/^Drug code/, 'P01BE03');
+    set(/^Dose/, '120'); set(/^Unit/, 'mg'); set(/^Route/, 'IV');
+    set(/^Frequency/, 'BD');
+    set(/^First dose time/, '2026-12-01T08:00');
+    fireEvent.click(within(form).getByText('Check and save order'));
+    expect(await within(form).findByRole('alert')).toHaveTextContent('duration');
+    set(/^Duration/, '3');
+    expect(within(form).getByTestId('emar-order-schedule')).toHaveTextContent('6 doses');
+    fireEvent.click(within(form).getByText('Check and save order'));
+    const safety = await within(form).findByTestId('emar-order-safety');
+    expect(safety).toHaveTextContent('QT prolongation');
+    expect(apiCalls(reqs).some((r) => r.method === 'POST' && r.path.endsWith('/emar/orders'))).toBe(false);
+    fireEvent.click(within(form).getByText('Save order'));
+    await waitFor(() => expect(apiCalls(reqs).some((r) => r.method === 'POST' && r.path.endsWith('/emar/orders'))).toBe(true));
+    const post = apiCalls(reqs).find((r) => r.method === 'POST' && r.path.endsWith('/emar/orders'))!;
+    expect(post.body.scheduledTimes).toHaveLength(6);
+    expect(new Date(post.body.scheduledTimes[1]).getTime() - new Date(post.body.scheduledTimes[0]).getTime()).toBe(12 * 3600_000);
+    expect(post.body).toMatchObject({ patientId: 'p1', drugName: 'Artesunate', doseValue: 120, route: 'IV', drugClass: null });
+    expect(post.body.prn).toBeUndefined();
+    const check = apiCalls(reqs).findIndex((r) => r.path.endsWith('/medication-safety/checks'));
+    const ord = apiCalls(reqs).findIndex((r) => r.method === 'POST' && r.path.endsWith('/emar/orders'));
+    expect(check).toBeGreaterThanOrEqual(0);
+    expect(check).toBeLessThan(ord);
+  });
+
+  // Changed: PRN used to send one generated time (the "first available dose"), which made an as-needed drug show as due. It now sends no time,
+  // and only fixed times the prescriber adds explicitly.
+  it('prescriber order: an allergy finding blocks until acknowledged; PRN sends prn, the minimum interval and no generated time', async () => {
+    const reqs = installApi(['emar', 'inpatient_acute'], server((r) => (r.method === 'POST' && r.path.endsWith('/emar/orders') ? { status: 201, body: { order, tasks: [] } } : undefined)));
+    const { offlineDb } = await import('../../db/offlineSqlEngine');
+    vi.spyOn(offlineDb, 'getPatients').mockReturnValue([{ id: 'p1', fullName: 'Marie Ngono', age: 40, knownAllergies: ['Penicillin'] } as never]);
+    render(<MedicationRounds language="en" roles={['clinician']} />);
+    const form = await screen.findByTestId('emar-order-form');
+    const set = (l: RegExp, v: string) => fireEvent.change(within(form).getByLabelText(l), { target: { value: v } });
+    await within(form).findByRole('option', { name: 'Marie Ngono' });
+    set(/^Patient/, 'p1'); set(/^Drug name/, 'Amoxicillin'); set(/^Drug code/, 'J01CA04'); set(/^Dose/, '500'); set(/^Unit/, 'mg'); set(/^Route/, 'PO');
+    set(/^Frequency/, 'PRN'); set(/^Minimum interval/, '360');
+    expect(within(form).queryByLabelText(/^First dose time/)).toBeNull();
+    expect(within(form).getByTestId('emar-order-schedule')).toHaveTextContent('no dose is scheduled');
+    fireEvent.click(within(form).getByText('Check and save order'));
+    const safety = await within(form).findByTestId('emar-order-safety');
+    expect(safety).toHaveTextContent('Allergy: Penicillin');
+    fireEvent.click(within(form).getByText('Save order'));
+    expect(apiCalls(reqs).some((r) => r.method === 'POST' && r.path.endsWith('/emar/orders'))).toBe(false);
+    fireEvent.click(within(safety).getByRole('checkbox'));
+    fireEvent.click(within(form).getByText('Save order'));
+    await waitFor(() => expect(apiCalls(reqs).some((r) => r.method === 'POST' && r.path.endsWith('/emar/orders'))).toBe(true));
+    const post = apiCalls(reqs).find((r) => r.method === 'POST' && r.path.endsWith('/emar/orders'))!;
+    expect(post.body).toMatchObject({ prn: true, prnMinIntervalMinutes: 360 });
+    expect(post.body.scheduledTimes).toEqual([]);
+  });
+
+  it('prescriber order: PRN with a fixed time the prescriber added sends only that time', async () => {
+    const reqs = installApi(['emar', 'inpatient_acute'], server((r) => (r.method === 'POST' && r.path.endsWith('/emar/orders') ? { status: 201, body: { order, tasks: [] } } : undefined)));
+    const { offlineDb } = await import('../../db/offlineSqlEngine');
+    vi.spyOn(offlineDb, 'getPatients').mockReturnValue([{ id: 'p1', fullName: 'Marie Ngono', age: 40, knownAllergies: [] } as never]);
+    render(<MedicationRounds language="en" roles={['clinician']} />);
+    const form = await screen.findByTestId('emar-order-form');
+    const set = (l: RegExp, v: string) => fireEvent.change(within(form).getByLabelText(l), { target: { value: v } });
+    await within(form).findByRole('option', { name: 'Marie Ngono' });
+    set(/^Patient/, 'p1'); set(/^Drug name/, 'Paracetamol'); set(/^Drug code/, 'N02BE01'); set(/^Dose/, '1'); set(/^Unit/, 'g'); set(/^Route/, 'PO');
+    set(/^Frequency/, 'PRN'); set(/^Minimum interval/, '240');
+    set(/^Fixed dose time/, '2026-12-01T22:00');
+    fireEvent.click(within(form).getByText('Add time'));
+    expect(within(form).getByTestId('emar-order-schedule')).toHaveTextContent('plus 1 fixed dose');
+    fireEvent.click(within(form).getByText('Check and save order'));
+    await within(form).findByTestId('emar-order-safety');
+    fireEvent.click(within(form).getByText('Save order'));
+    await waitFor(() => expect(apiCalls(reqs).some((r) => r.method === 'POST' && r.path.endsWith('/emar/orders'))).toBe(true));
+    const post = apiCalls(reqs).find((r) => r.method === 'POST' && r.path.endsWith('/emar/orders'))!;
+    expect(post.body.scheduledTimes).toEqual([new Date('2026-12-01T22:00').toISOString()]);
+    expect(post.body).toMatchObject({ prn: true, prnMinIntervalMinutes: 240 });
+  });
+
+  const prnReady = { id: 'o5', patientId: 'p1', drugCode: 'MORPH', drugName: 'Morphine', doseValue: 5, doseUnit: 'mg', route: 'sc', prn: true, prnMinIntervalMinutes: 240, lastGivenAt: iso(-300), nextDoseAllowedAt: iso(-60) };
+  const prnWait = { id: 'o6', patientId: 'p1', drugCode: 'PARA', drugName: 'Paracetamol', doseValue: 1, doseUnit: 'g', route: 'oral', prn: true, prnMinIntervalMinutes: 360, lastGivenAt: iso(-60), nextDoseAllowedAt: iso(300) };
+  const prnServer = (over: (r: Req) => Reply | undefined = () => undefined, safety?: Record<string, unknown>) => server((r) => {
+    const o = over(r); if (o) return o;
+    if (r.path.split('?')[0].endsWith('/emar/orders') && r.path.includes('prn=true')) return { status: 200, body: [prnReady, prnWait] };
+    if (r.path.split('?')[0].endsWith('/orders/o5/safety-check')) return { status: 200, body: { orderId: 'o5', patientId: 'p1', ...(safety ?? { highAlert: false, allergyLevel: 'none', allergyMatches: [], allergiesRecorded: true }) } };
+    return undefined;
+  });
+
+  it('PRN orders are listed per patient (never as due doses) with interval, last given and next allowed; inside the interval Give now is disabled with the time', async () => {
+    const reqs = installApi(['emar', 'inpatient_acute'], prnServer());
+    render(<MedicationRounds language="en" roles={['triage_nurse']} />);
+    const section = await screen.findByTestId('prn-section');
+    expect(within(section).getByText('As needed (PRN)')).toBeInTheDocument();
+    await waitFor(() => expect(within(section).getByTestId('prn-patient-p1')).toHaveTextContent('Marie Ngono'));
+    const ready = within(section).getByTestId('prn-o5');
+    expect(ready).toHaveTextContent('Morphine');
+    expect(ready).toHaveTextContent('4 h');
+    expect(within(ready).getByText('Now')).toBeInTheDocument();
+    expect(within(ready).getByRole('button', { name: /Give now/ })).not.toBeDisabled();
+    const wait = within(section).getByTestId('prn-o6');
+    expect(wait).toHaveTextContent('6 h');
+    const waitBtn = within(wait).getByRole('button', { name: /Allowed from/ });
+    expect(waitBtn).toBeDisabled();
+    expect(waitBtn).toHaveTextContent(new Date(prnWait.nextDoseAllowedAt).toLocaleString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }));
+    expect(screen.queryByTestId('dose-o5')).toBeNull();
+    expect(apiCalls(reqs).some((r) => r.path.includes('/emar/orders?') && r.path.includes('prn=true'))).toBe(true);
+  });
+
+  it('Give now on a high-alert PRN: PRN safety check, witness bound to the order, then POST .../prn-administrations without event time or late reason', async () => {
+    const reqs = installApi(['emar', 'inpatient_acute'], prnServer((r) => {
+      if (r.path.endsWith('/orders/o5/witness')) return { status: 200, body: { witnessToken: 'wt-prn', witnessUserId: 'nurse-2', expiresAt: iso(5) } };
+      if (r.path.endsWith('/orders/o5/prn-administrations')) return { status: 201, body: { id: 'tp', orderId: 'o5', patientId: 'p1', scheduledAt: iso(0), status: 'given', administeredAt: iso(0) } };
+      return undefined;
+    }, { highAlert: true, highAlertLabel: 'Opioid', allergyLevel: 'none', allergyMatches: [], allergiesRecorded: true }));
+    render(<MedicationRounds language="en" roles={['triage_nurse']} />);
+    const ready = await screen.findByTestId('prn-o5');
+    fireEvent.click(within(ready).getByRole('button', { name: /Give now/ }));
+    const dlg = await screen.findByTestId('dose-dialog');
+    expect(await within(dlg).findByText(/High-alert medicine/)).toBeInTheDocument();
+    expect(within(dlg).queryByRole('tab', { name: 'Not given' })).toBeNull();
+    expect(within(dlg).queryByLabelText(/^Reason for the late dose/)).toBeNull();
+    fireEvent.change(within(dlg).getByLabelText(/^Wristband code/), { target: { value: 'WB-1' } });
+    fireEvent.click(within(dlg).getByLabelText(/Two identifiers confirmed/));
+    fireEvent.change(within(dlg).getByLabelText(/^Medicine barcode/), { target: { value: '0456' } });
+    const give = within(dlg).getByRole('button', { name: 'Record as given' });
+    expect(give).toBeDisabled();
+    fireEvent.change(within(dlg).getByLabelText(/^Witness user ID/), { target: { value: 'nurse-2' } });
+    fireEvent.change(within(dlg).getByLabelText(/^Witness PIN/), { target: { value: '123456' } });
+    fireEvent.click(within(dlg).getByText('Confirm witness'));
+    expect(await within(dlg).findByText(/Witnessed by/)).toBeInTheDocument();
+    fireEvent.click(give);
+    await waitFor(() => expect(apiCalls(reqs).some((r) => r.path.endsWith('/orders/o5/prn-administrations'))).toBe(true));
+    const post = apiCalls(reqs).find((r) => r.path.endsWith('/orders/o5/prn-administrations'))!;
+    expect(post.headers['Idempotency-Key']).toBeTruthy();
+    expect(post.body).toMatchObject({ identificationMethod: 'wristband_scan', wristbandCode: 'WB-1', identityConfirmed: true, productBarcode: '0456', doseValue: 5, doseUnit: 'mg', route: 'sc', witnessToken: 'wt-prn' });
+    expect(post.body).not.toHaveProperty('givenAt');
+    expect(post.body).not.toHaveProperty('lateReason');
+    expect(apiCalls(reqs).some((r) => r.path.endsWith('/orders/o5/safety-check'))).toBe(true);
+    expect(apiCalls(reqs).some((r) => r.path.includes('/administrations/') && (r.path.endsWith('/witness') || r.path.endsWith('/administer')))).toBe(false);
+    expect(await screen.findByText(/PRN dose recorded as given: Morphine/)).toBeInTheDocument();
+  });
+
+  it('PRN section in French', async () => {
+    installApi(['emar'], prnServer());
+    render(<MedicationRounds language="fr" roles={['triage_nurse']} />);
+    const section = await screen.findByTestId('prn-section');
+    expect(within(section).getByText('Si besoin (PRN)')).toBeInTheDocument();
+    expect(within(within(section).getByTestId('prn-o5')).getByRole('button', { name: /Donner maintenant/ })).toBeInTheDocument();
+    expect(within(within(section).getByTestId('prn-o6')).getByRole('button', { name: /Possible à partir de/ })).toBeDisabled();
+    expect(within(section).getByText('Prochaine dose possible à')).toBeInTheDocument();
   });
 });

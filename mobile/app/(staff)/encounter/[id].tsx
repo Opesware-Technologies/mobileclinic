@@ -1,9 +1,13 @@
 import { useQuery } from '@tanstack/react-query';
 import { useLocalSearchParams } from 'expo-router';
+import { useState } from 'react';
 import { View } from 'react-native';
+import { canOpen } from '../../../src/auth/roles';
+import { ContinueOnPcSheet } from '../../../src/handoff/ui';
+import { useHo } from '../../../src/handoff/strings';
 import { useApp } from '../../../src/AppProvider';
 import { useI18n } from '../../../src/i18n';
-import { Card, KeyValue, QueryView, Screen, Section, T, useWide } from '../../../src/ui/components';
+import { Button, Card, KeyValue, QueryView, Screen, Section, T, useWide } from '../../../src/ui/components';
 import { RequireScreen } from '../../../src/ui/nav';
 import { space } from '../../../src/ui/theme';
 
@@ -14,7 +18,10 @@ function Field({ label, value }: { label: string; value?: string | null }) {
 
 export default function EncounterScreen() {
   const { t } = useI18n();
-  const { ep } = useApp();
+  const { ep, user } = useApp();
+  const { h } = useHo();
+  const [handoff, setHandoff] = useState(false);
+  const canHandoff = !!user && canOpen(user.roles, 'handoff');
   const wide = useWide();
   const { id } = useLocalSearchParams<{ id: string }>();
   const q = useQuery({ queryKey: ['encounter', id], queryFn: () => ep.getEncounter(String(id)) });
@@ -40,6 +47,9 @@ export default function EncounterScreen() {
             </View>
           </View>
         )}</QueryView>
+        {/* a recorded encounter is final and already on the server: "Continue on PC" opens it there (nothing to save first) */}
+        {canHandoff && q.data ? <Button kind="secondary" icon="desktop-outline" title={h('continueOnPc')} onPress={() => setHandoff(true)} /> : null}
+        <ContinueOnPcSheet visible={handoff} onClose={() => setHandoff(false)} type="encounter" step="review" beforeSend={async () => ({ id: String(id), version: 1 })} />
       </Screen>
     </RequireScreen>
   );

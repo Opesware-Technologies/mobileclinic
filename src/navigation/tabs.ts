@@ -60,7 +60,7 @@ export const TABS: TabDef[] = [
   { id: 'facility', en: 'Facility overview', fr: 'Vue d’ensemble de l’établissement', icon: LayoutGrid, roles: ['admin', 'clinician', 'saas_admin', 'triage_nurse'], endpoints: ['hospital-operations/queues'] },
   { id: 'triage', en: 'Triage and vitals', fr: 'Triage et constantes', icon: ClipboardList, short: { en: 'Vitals', fr: 'Constantes' }, roles: ['admin', 'clinician', 'triage_nurse'], endpoints: ['outpatient-clinical/patient-queue'] },
   { id: 'intake', en: 'Clinical intake', fr: 'Accueil clinique', icon: HeartPulse, roles: ['admin', 'clinician'], endpoints: ['outpatient-clinical/patient-queue'] },
-  { id: 'consult', en: 'Consultation', fr: 'Consultation', icon: Stethoscope, roles: STAFF, endpoints: ['outpatient-clinical/encounters'] },
+  { id: 'consult', en: 'Consultation', fr: 'Consultation', icon: Stethoscope, roles: ['clinician'], endpoints: ['outpatient-clinical/encounters'] },   // feat/rbac-tightening: admin reads encounters only via break-glass
   { id: 'directory', en: 'Patient directory', fr: 'Répertoire des patients', icon: Users, roles: ['admin', 'clinician', 'saas_admin'], endpoints: ['patient-access/patients'] },
   { id: 'followups', en: 'Follow-up care', fr: 'Suivi des patients', icon: CalendarCheck, roles: STAFF, endpoints: ['outpatient-clinical/referrals'] },
   { id: 'telehealth', en: 'Remote consultation', fr: 'Téléconsultation', icon: Video, roles: STAFF, endpoints: ['telehealth/sessions'] },
@@ -70,7 +70,7 @@ export const TABS: TabDef[] = [
   // Paediatrics: measured-weight dosing, growth chart, vaccination history (clinician; vaccination records are the cold-chain register).
   { id: 'paediatrics', en: 'Paediatrics', fr: 'Pédiatrie', icon: Baby, roles: ['admin', 'clinician'], endpoints: ['immunisation-cold-chain/records'] },
   // Nursing: medication rounds (eMAR), shift handover (SBAR) and the staff member's own rota.
-  { id: 'emar', en: 'Medication rounds', fr: 'Tournée des médicaments', icon: Syringe, short: { en: 'Meds', fr: 'Médicaments' }, roles: ['admin', 'clinician', 'triage_nurse'], endpoints: ['orders-medication/emar/administrations'], flag: 'emar' },
+  { id: 'emar', en: 'Medication rounds', fr: 'Tournée des médicaments', icon: Syringe, short: { en: 'Meds', fr: 'Médicaments' }, roles: ['clinician', 'triage_nurse'], endpoints: ['orders-medication/emar/administrations'], flag: 'emar' },   // feat/rbac-tightening: no admin on eMAR, lab and radiology worklists (clinical content)
   { id: 'handover', en: 'Shift handover', fr: 'Relève de service', icon: ArrowRightLeft, roles: ['clinician', 'triage_nurse'], endpoints: ['outpatient-clinical/handovers'], flag: 'mobile_practitioner' },
   { id: 'my-shifts', en: 'My shifts and leave', fr: 'Mes gardes et congés', icon: CalendarDays, roles: ['admin', 'clinician', 'triage_nurse', 'pharmacist', 'cashier', 'lab_technician', 'radiographer', 'hr_payroll'], endpoints: ['workforce/my-shifts'], flag: 'workforce' },
   { id: 'operating-theatre', en: 'Operating theatre', fr: 'Bloc opératoire', icon: Scissors, roles: ['admin', 'clinician'], endpoints: ['inpatient-acute/theatre'] },
@@ -93,8 +93,8 @@ export const TABS: TabDef[] = [
   { id: 'ordering-desk', en: 'Orders and medication reconciliation', fr: 'Prescriptions et conciliation médicamenteuse', icon: ScrollText, roles: ['admin', 'clinician', 'pharmacist'], endpoints: ['orders-medication/prescription-orders'], flag: 'orders_medication' },
 
   // Diagnostics and pharmacy.
-  { id: 'radiology', en: 'Radiology worklist', fr: 'Liste de travail de radiologie', icon: ScanSearch, roles: ['admin', 'clinician', 'saas_admin', 'radiographer'], endpoints: ['diagnostics/radiology-studies'] },
-  { id: 'lab', en: 'Laboratory and imaging', fr: 'Laboratoire et imagerie', icon: TestTube2, roles: ['admin', 'clinician', 'saas_admin', 'lab_technician', 'radiographer'], endpoints: ['diagnostics/lab-orders', 'diagnostics/radiology-studies'] },
+  { id: 'radiology', en: 'Radiology worklist', fr: 'Liste de travail de radiologie', icon: ScanSearch, roles: ['clinician', 'saas_admin', 'radiographer'], endpoints: ['diagnostics/radiology-studies'] },
+  { id: 'lab', en: 'Laboratory and imaging', fr: 'Laboratoire et imagerie', icon: TestTube2, roles: ['clinician', 'saas_admin', 'lab_technician', 'radiographer'], endpoints: ['diagnostics/lab-orders', 'diagnostics/radiology-studies'] },
   { id: 'pharmacy', en: 'Pharmacy stock', fr: 'Stock de la pharmacie', icon: Package, roles: ['admin', 'clinician', 'saas_admin', 'pharmacist'], endpoints: ['orders-medication/stock-lots'] },
   // Procurement (admin, pharmacist) and biomedical equipment (admin): server registers for admin, stock lots for reorder levels.
   { id: 'procurement-biomed', en: 'Procurement and equipment', fr: 'Achats et équipements', icon: Wrench, roles: ['admin', 'pharmacist'], endpoints: ['inventory-procurement/records', 'biomedical-equipment/records', 'orders-medication/stock-lots'] },

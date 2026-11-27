@@ -11,6 +11,7 @@ import { useAppointments, useInvoices, useMessages, usePrescriptions, useResults
 import { usePT, type PKey } from '../strings';
 import { AmountDue, ApptBadge, DateLeaf, EqualRows, LeadIcon } from '../ui';
 import { totalDue } from './Bills';
+import { CarePlansHomeCard } from '../../careplans/ui';
 
 function greeting(): PKey {
   const h = new Date().getHours();
@@ -76,6 +77,8 @@ export function HomeScreen() {
           </Pressable>
         ) : <T muted>{t('noUpcoming')}</T>}
       </Card> : null}
+
+      <CarePlansHomeCard patientId={p.id} />
 
       {/* order: next visit, new results, medicines, Health Chats, bills */}
       <EqualRows per={wide ? 3 : 2}>{[

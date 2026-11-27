@@ -38,7 +38,16 @@ public class ControlPlaneService {
     public record ProvisionInput(String tenantId, String displayName, boolean demo, String facilityId, String facilityName, String facilityLevel, String legalEntity,
                                  String minsanteCode, String category, String region, String district, String address, String directorName, String directorEmail,
                                  String directorPhone, String adminEmail, String adminName, Integer bedCapacity, List<String> activeModules, String planId, String status,
-                                 Long monthlyFeeXaf, String billingCycle) {}
+                                 Long monthlyFeeXaf, String billingCycle, String facilityType, List<String> services) {
+        /** Without a facility type / services: the type comes from the category, the services from the type's defaults. */
+        public ProvisionInput(String tenantId, String displayName, boolean demo, String facilityId, String facilityName, String facilityLevel, String legalEntity,
+                              String minsanteCode, String category, String region, String district, String address, String directorName, String directorEmail,
+                              String directorPhone, String adminEmail, String adminName, Integer bedCapacity, List<String> activeModules, String planId, String status,
+                              Long monthlyFeeXaf, String billingCycle) {
+            this(tenantId, displayName, demo, facilityId, facilityName, facilityLevel, legalEntity, minsanteCode, category, region, district, address, directorName, directorEmail,
+                    directorPhone, adminEmail, adminName, bedCapacity, activeModules, planId, status, monthlyFeeXaf, billingCycle, null, null);
+        }
+    }
 
     public record SubscriptionChange(String planId, String status, Long monthlyFeeXaf, String billingCycle, String reason) {}
 
@@ -465,14 +474,40 @@ public class ControlPlaneService {
             } catch (UnknownReferenceException e) {
                 throw new ControlPlaneException(Kind.INVALID, "unknown subscription plan");
             }
+            // workspace (onboarding): type explicit or from the category; services explicit or the type's defaults. Only drives what is shown.
+            String facilityType = valid(() -> facilityTypeOf(in));
+            List<String> services = valid(() -> servicesOf(in));
+            List<String> stored = repo.setFacilityProfile(p.tenantId(), p.facilityId(), facilityType, services, p.now());
             repo.enableFlags(p.tenantId(), plan.apiModules());   // the plan's included api.<module> switches (empty until the owner configures the plan)
             if (SubscriptionStatus.TRIAL.db().equals(p.status()) && pricing.trialMonths() != null) repo.setTrial(p.tenantId(), p.now(), Pricing.trialEnd(p.now(), pricing.trialMonths()));   // trial length UNCONFIGURED: no end date is invented
             audit.recordPlatform(auditContext(ctx), "FACILITY_PROVISIONED", p.facilityId(), p.facilityName(),
                     "Tenant " + p.tenantId() + " provisioned with first facility " + p.facilityId() + ", plan " + p.planId() + ", status " + p.status() + ", fee " + fee + " XAF "
-                            + p.billingCycle() + "; plan modules enabled: " + (plan.apiModules().isEmpty() ? "none" : String.join(",", plan.apiModules()))
+                            + p.billingCycle() + "; facility type " + facilityType + ", services " + stored + "; plan modules enabled: " + (plan.apiModules().isEmpty() ? "none" : String.join(",", plan.apiModules()))
                             + "; facility administrator identity to be created in the identity provider");
             return view(repo.tenants(p.tenantId(), null, 1).get(0));
         });
+    }
+
+    static String facilityTypeOf(ProvisionInput in) {
+        if (in.facilityType() == null || in.facilityType().isBlank()) return com.opeshealth.platform.domain.Workspaces.typeOfCategory(in.category(), in.displayName());
+        if (!com.opeshealth.platform.domain.Workspaces.FACILITY_TYPES.contains(in.facilityType())) throw new ControlPlaneValidationException("unknown facilityType");
+        return in.facilityType();
+    }
+
+    static final java.util.Set<String> OPTIONAL_SERVICES = java.util.Set.of("consultation", "triage", "emergency", "pharmacy_dispensing", "laboratory", "imaging", "inpatient",
+            "theatre", "maternity", "immunisation", "care_plans", "telehealth", "community_outreach");   // = platform.facilities services CHECK (V60760)
+    static final java.util.Set<String> COMMON_SERVICES = java.util.Set.of("patient_directory", "staff_hr", "billing", "health_chats", "settings", "reports", "notifications", "profile");
+
+    /** null = the type's defaults (platform.workspace_profile); common services are always on and never stored. */
+    static List<String> servicesOf(ProvisionInput in) {
+        if (in.services() == null) return null;
+        List<String> out = new java.util.ArrayList<>();
+        for (String s : in.services()) {
+            if (s == null || COMMON_SERVICES.contains(s)) continue;
+            if (!OPTIONAL_SERVICES.contains(s)) throw new ControlPlaneValidationException("unknown service: " + s);
+            if (!out.contains(s)) out.add(s);
+        }
+        return out;
     }
 
     private Provision toProvision(TenantContext ctx, ProvisionInput in, long fee) {

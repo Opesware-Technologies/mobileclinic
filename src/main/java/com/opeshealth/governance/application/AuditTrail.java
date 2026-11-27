@@ -14,6 +14,14 @@ public interface AuditTrail {
     /** Tenant chain. {@code action} must be a TypeScript {@code AuditAction}. */
     Entry record(TenantContext ctx, String facilityId, String action, String entityId, String details, Status status);
 
+    /**
+     * Tenant chain with structured, hashed context (hash version 2): changed fields before/after (ids and codes only), stated purpose, device, app version,
+     * client time. Implementations validate the JSON (objects of short token values, no free text).
+     */
+    default Entry record(TenantContext ctx, String facilityId, String action, String entityId, String details, Status status, com.opeshealth.governance.domain.AuditEntries.Extra extra) {
+        throw new UnsupportedOperationException("this audit trail cannot record structured fields");
+    }
+
     /** Platform chain (SaaS administration, TypeScript {@code PlatformGlobalAuditEntry}); the actor must hold {@code saas_admin}. */
     Entry recordPlatform(TenantContext ctx, String action, String facilityId, String facilityName, String details);
 

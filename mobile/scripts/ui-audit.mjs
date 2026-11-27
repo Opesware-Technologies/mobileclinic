@@ -42,7 +42,7 @@ const SCREENS = [
   ['triage_nurse', '/'], ['triage_nurse', '/queue'], ['triage_nurse', '/triage?patientId=p1&label=A12%20Amina%20Test'], ['triage_nurse', '/emar'],
   ['triage_nurse', '/tasks'], ['triage_nurse', '/patients'], ['triage_nurse', '/patient/p2'], ['triage_nurse', '/scan'], ['triage_nurse', '/inbox'],
   ['clinician', '/'], ['clinician', '/patients'], ['clinician', '/patient/p1'], ['clinician', '/encounter/e1'], ['clinician', '/register'],
-  ['clinician', '/inbox'], ['clinician', '/lab'], ['clinician', '/more'], ['clinician', '/worklist/doctor'],
+  ['clinician', '/inbox'], ['clinician', '/lab'], ['clinician', '/more'], ['clinician', '/worklist/doctor'], ['clinician', '/ready'], ['clinician', '/worklist/mine'], ['pharmacist', '/worklist/mine'],
   ['lab_technician', '/'], ['lab_technician', '/lab'], ['pharmacist', '/'], ['pharmacist', '/pharmacy'], ['cashier', '/'], ['radiographer', '/worklist/imaging'],
   ['patient', '/'], ['patient', '/appointments'], ['patient', '/records'], ['patient', '/bills'], ['patient', '/profile'],
   ['patient', '/appointment/a1'], ['patient', '/appointment/request'], ['patient', '/bill/v1'], ['patient', '/document/d1'], ['patient', '/result/r1'],
@@ -56,6 +56,8 @@ const SCREENS = [
   ['clinician', '/messages'], ['triage_nurse', '/conversation/cv1'], ['clinician', '/conversation/new'], ['cashier', '/quoted-item?message=cm1&position=0'],
   ['triage_nurse', '/achievements'], ['clinician', '/achievements'],
   ['clinician', '/notification/n1'], ['clinician', '/inbox-task/i1'], ['admin', '/notifications'], ['triage_nurse', '/sync-item/q1'],
+  // continue on another device
+  ['clinician', '/pair'], ['clinician', '/linked-devices'], ['clinician', '/progress-note?noteId=pn1'], ['clinician', '/encounter/e1'],
   // OTA + native sign-in: signed-out login (form, OTP, 2FA enrolment), What's new, update banner
   ['signedout', '/login'], ['signedout', '/login?demoLogin=otp'], ['signedout', '/login?demoLogin=enroll'],
   ['triage_nurse', '/whats-new'], ['triage_nurse', '/whats-new?all=1'], ['triage_nurse', '/?demoUpdate=ready'], ['patient', '/?demoUpdate=ready'],

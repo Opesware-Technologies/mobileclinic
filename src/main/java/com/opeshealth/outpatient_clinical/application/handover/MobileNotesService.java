@@ -34,8 +34,8 @@ import java.util.UUID;
  * emits an outbox event with ids only (no note text).
  */
 public class MobileNotesService {
-    public static final Set<String> HANDOVER_ROLES = Set.of("clinician", "triage_nurse");
-    public static final Set<String> NOTE_READ_ROLES = Set.of("clinician", "triage_nurse");
+    public static final Set<String> HANDOVER_ROLES = Set.of("clinician", "triage_nurse", "ward_nurse");
+    public static final Set<String> NOTE_READ_ROLES = Set.of("clinician", "triage_nurse", "ward_nurse");
     public static final Set<String> NOTE_WRITE_ROLES = Set.of("clinician");
     public static final Set<String> TEMPLATES = Set.of("soap", "ward_round", "procedure", "free");
     static final int SBAR_MAX = 2000;
@@ -161,6 +161,37 @@ public class MobileNotesService {
             idempotency.remember(ctx.tenantId(), idempotencyKey, hash, n.id());
             return n;
         });
+    }
+
+    /**
+     * Server autosave of a DRAFT note ("Continue on another device"): only its author, only while it is a draft; If-Match = note version (412 otherwise). The
+     * patient cannot change. Audited; outbox event with ids only.
+     */
+    public ProgressNote updateDraft(TenantContext ctx, String id, NoteInput in, String ifMatch) {
+        requireRole(ctx, NOTE_WRITE_ROLES);
+        long v = version(ifMatch);
+        if (in == null) throw new Failure(Kind.INVALID, "body is required");
+        if (in.template() == null || !TEMPLATES.contains(in.template())) throw new Failure(Kind.INVALID, "template must be one of soap, ward_round, procedure, free");
+        String s = text("subjective", in.subjective(), NOTE_MAX, false), o = text("objective", in.objective(), NOTE_MAX, false);
+        String a = text("assessment", in.assessment(), NOTE_MAX, false), pl = text("plan", in.plan(), NOTE_MAX, false);
+        if (s == null && o == null && a == null && pl == null) throw new Failure(Kind.INVALID, "a progress note needs at least one section");
+        return tx.execute(ctx, () -> {
+            ProgressNote n = loadNote(ctx, id);
+            if (!"draft".equals(n.status())) throw new Failure(Kind.STATE_CONFLICT, "progress note already signed");
+            if (!n.author().equals(ctx.actorId())) throw new Failure(Kind.UNPROCESSABLE, "only the author edits a draft progress note");
+            if (in.patientId() != null && !in.patientId().equals(n.patientId())) throw new Failure(Kind.INVALID, "the patient of a progress note cannot change");
+            if (n.version() != v) throw new Failure(Kind.VERSION_CONFLICT, "If-Match does not match the current version " + n.version());
+            if (!repo.updateDraftNote(ctx.tenantId(), n.id(), in.template(), s, o, a, pl, v)) throw new Failure(Kind.VERSION_CONFLICT, "progress note changed concurrently");
+            events.publish(ctx, n.facilityId(), n.id(), "progress_note", "outpatient_clinical.progress_note.draft_updated", "{\"noteId\":\"" + n.id() + "\",\"patientId\":\"" + n.patientId() + "\"}");
+            audit.record(ctx, n.facilityId(), "UPDATE_PATIENT", n.patientId(), "Progress note draft updated (" + in.template() + ")");
+            return new ProgressNote(n.id(), n.facilityId(), n.patientId(), n.patientName(), n.clinicNumber(), in.template(), s, o, a, pl, "draft", n.author(), n.createdAt(), null, v + 1);
+        });
+    }
+
+    /** The note as its author sees it for editing (facility-scoped). */
+    public ProgressNote note(TenantContext ctx, String id) {
+        requireRole(ctx, NOTE_READ_ROLES);
+        return tx.execute(ctx, () -> loadNote(ctx, id));
     }
 
     /** Only the author signs; a signed note is final (database trigger). */

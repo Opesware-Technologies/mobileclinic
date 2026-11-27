@@ -2,6 +2,9 @@ package com.opeshealth.patient_engagement.api;
 
 import com.opeshealth.patient_engagement.application.EngagementException;
 import com.opeshealth.patient_engagement.application.EngagementException.Kind;
+import com.opeshealth.patient_engagement.application.messaging.ChatAttachmentRepository;
+import com.opeshealth.patient_engagement.application.messaging.ChatAttachmentService;
+import com.opeshealth.patient_engagement.application.messaging.ChatFileSanitizer;
 import com.opeshealth.patient_engagement.application.messaging.ClinicalMessagingRepository;
 import com.opeshealth.patient_engagement.application.messaging.ClinicalMessagingService;
 import com.opeshealth.patient_engagement.application.messaging.ClinicalMessagingService.*;
@@ -37,8 +40,22 @@ public class ClinicalMessagingController extends EngagementApi {
     public record MembersRequest(List<MemberDto> members, Boolean includeHistory) {}
     public record MuteRequest(boolean muted) {}
     public record ItemDto(String type, String id) {}
-    public record SendRequest(String body, String priority, String template, Map<String, String> fields, List<ItemDto> items) {}
-    public record SettingsRequest(Integer urgentEscalateMinutes, Integer statEscalateMinutes) {}
+    /** {@code attachments}: ids of the caller's own unsent uploads in this conversation (POST .../attachments first). */
+    public record SendRequest(String body, String priority, String template, Map<String, String> fields, List<ItemDto> items, String purposeCode, String purposeText, List<String> attachments) {}
+    public record ResolutionRequest(String status, String note) {}
+    public record DisclosureView(String id, String recipientActor, String recipientRole, String patientId, String itemType, String itemId, String purposeCode, String sharedAt,
+                                 String deliveredAt, String firstViewedAt, String acknowledgedAt, String resolutionStatus, String resolvedAt, String resolvedBy) {}
+    public record DisclosureList(List<DisclosureView> items) {}
+    public record PurposeDto(String code, String label, boolean requiresText, boolean active) {}
+    public record PurposesView(List<PurposeDto> purposes, int version, boolean configured) {}
+    public record PurposesRequest(List<PurposeDto> purposes) {}
+    public record SettingsRequest(Integer urgentEscalateMinutes, Integer statEscalateMinutes, Boolean chatAckCountsAsResultAck) {}
+    /** A file in a Health Chat. {@code canShare}: the tenant policy allows a copy outside the app (download / share) for this chat. */
+    public record AttachmentView(String id, String conversationId, String messageId, String kind, String contentType, String fileName, int byteSize, Integer width, Integer height,
+                                 String uploaderActor, String uploaderName, String uploadedAt, boolean hasThumbnail, boolean canShare) {}
+    public record AttachmentPolicyView(int maxBytes, boolean imagesEnabled, boolean documentsEnabled, List<String> imageTypes, List<String> documentTypes, int maxPerMessage,
+                                       int maxImageSide, boolean sharePatientData, boolean shareOther, String updatedBy, String updatedAt, int version) {}
+    public record AttachmentPolicyRequest(Integer maxBytes, Boolean imagesEnabled, Boolean documentsEnabled, Integer maxPerMessage, Boolean sharePatientData, Boolean shareOther) {}
     /** {@code historyFrom}: null = sees the whole history; otherwise only messages sent from then on. */
     public record MemberView(String actorId, String displayName, String joinedAt, String joinedReason, boolean muted, String historyFrom) {}
     public record OnCallView(String id, String facilityId, String roleLabel, String staffActor, String staffName, String startsAt, String endsAt) {}
@@ -51,14 +68,27 @@ public class ClinicalMessagingController extends EngagementApi {
     public record AckView(String actorId, String name, String ackAt) {}
     public record MessageView(String id, String conversationId, long seq, String senderActor, String senderName, String kind, String body, String priority, String template,
                               Map<String, String> fields, boolean requiresAck, String sentAt, boolean mine, int readCount, List<AckView> acks, String myReadAt, String myAckAt,
-                              boolean escalated, String chartedNoteId, String chartedAt, List<ItemRefView> items) {}
+                              boolean escalated, String chartedNoteId, String chartedAt, List<ItemRefView> items, List<AttachmentView> attachments,
+                              /* acknowledgement response only: the acknowledger's worklist item(s); null for an FYI / plain message and on every other response */
+                              String worklistItemId, List<String> worklistItemIds) {
+        MessageView withWorklist(List<String> ids) {
+            return new MessageView(id, conversationId, seq, senderActor, senderName, kind, body, priority, template, fields, requiresAck, sentAt, mine, readCount, acks, myReadAt, myAckAt,
+                    escalated, chartedNoteId, chartedAt, items, attachments, ids.isEmpty() ? null : ids.get(0), ids.isEmpty() ? null : ids);
+        }
+    }
     public record MessagePageView(List<MessageView> items, Long oldestSeq, Long newestSeq) {}
-    public record SettingsView(Integer urgentEscalateMinutes, Integer statEscalateMinutes, String updatedBy, String updatedAt, int version) {}
+    public record SettingsView(Integer urgentEscalateMinutes, Integer statEscalateMinutes, String updatedBy, String updatedAt, int version, boolean chatAckCountsAsResultAck) {}
 
     private final ClinicalMessagingService service;
     private final TenantFeatureFlags flagService;
+    private final ChatAttachmentService files;
 
-    public ClinicalMessagingController(ClinicalMessagingService service, TenantFeatureFlags flags) { super(flags); this.service = service; this.flagService = flags; }
+    public ClinicalMessagingController(ClinicalMessagingService service, TenantFeatureFlags flags) { this(service, flags, null); }
+
+    @org.springframework.beans.factory.annotation.Autowired
+    public ClinicalMessagingController(ClinicalMessagingService service, TenantFeatureFlags flags, ChatAttachmentService files) {
+        super(flags); this.service = service; this.flagService = flags; this.files = files;
+    }
 
     @Override
     TenantContext gate() {
@@ -67,6 +97,10 @@ public class ClinicalMessagingController extends EngagementApi {
         return ctx;
     }
     private TenantContext staff() { TenantContext ctx = gate(); service.authorize(ctx); return ctx; }
+    /** Non-content routes (directory, on-call, item types, settings): staff plus admin. */
+    private TenantContext directoryReader() { TenantContext ctx = gate(); service.authorizeDirectory(ctx); return ctx; }
+    /** Conversation reads: the service runs the clinical access policy (members; an admin only through break-glass) before anything is read. */
+    private TenantContext conversationReader() { return gate(); }
 
     static String s(java.time.Instant i) { return i == null ? null : i.toString(); }
     static int version(String ifMatch) {
@@ -94,26 +128,36 @@ public class ClinicalMessagingController extends EngagementApi {
         var m = v.message();
         return new MessageView(m.id(), m.conversationId(), m.seq(), m.senderActor(), m.senderName(), m.kind(), m.body(), m.priority(), m.template(), v.fields(), m.requiresAck(), s(m.sentAt()),
                 v.mine(), v.readCount(), v.acks().stream().map(a -> new AckView(a.actorId(), a.name(), s(a.ackAt()))).toList(), s(v.myReadAt()), s(v.myAckAt()), m.escalatedAt() != null,
-                m.chartedNoteId(), s(m.chartedAt()), m.items().stream().map(r -> new ItemRefView(r.position(), r.label())).toList());
+                m.chartedNoteId(), s(m.chartedAt()), m.items().stream().map(r -> new ItemRefView(r.position(), r.label())).toList(),
+                v.attachments() == null ? List.of() : v.attachments().stream().map(ClinicalMessagingController::view).toList(), null, null);
     }
-    static SettingsView view(ClinicalMessagingRepository.Settings x) { return new SettingsView(x.urgentEscalateMinutes(), x.statEscalateMinutes(), x.updatedBy(), s(x.updatedAt()), x.version()); }
+    static AttachmentView view(ChatAttachmentService.View v) {
+        var a = v.meta();
+        return new AttachmentView(a.id(), a.conversationId(), a.messageId(), a.kind(), a.contentType(), a.fileName(), a.byteSize(), a.width(), a.height(), a.uploaderActor(),
+                a.uploaderName(), s(a.uploadedAt()), "image".equals(a.kind()), v.canShare());
+    }
+    static AttachmentPolicyView view(ChatAttachmentRepository.Policy p) {
+        return new AttachmentPolicyView(p.maxBytes(), p.imagesEnabled(), p.documentsEnabled(), ChatAttachmentService.IMAGE_TYPES, ChatAttachmentService.DOCUMENT_TYPES, p.maxPerMessage(),
+                ChatFileSanitizer.STORE_SIDE, p.sharePatientData(), p.shareOther(), p.updatedBy(), s(p.updatedAt()), p.version());
+    }
+    static SettingsView view(ClinicalMessagingRepository.Settings x) { return new SettingsView(x.urgentEscalateMinutes(), x.statEscalateMinutes(), x.updatedBy(), s(x.updatedAt()), x.version(), x.chatAckCountsAsResultAck()); }
 
     // ---- directory / on-call / item types ----
     @GetMapping("/directory")
     public List<StaffEntry> directory(@RequestParam(required = false) String q, @RequestParam(required = false) String department, @RequestParam(required = false) String title,
                                       @RequestParam(defaultValue = "30") int limit) {
-        TenantContext ctx = staff();
+        TenantContext ctx = directoryReader();
         return service.directory(ctx, q, department, title, limit);
     }
 
     @GetMapping("/on-call")
     public List<OnCallView> onCall(@RequestParam(required = false) String department) {
-        TenantContext ctx = staff();
+        TenantContext ctx = directoryReader();
         return service.onCall(ctx, department).stream().map(ClinicalMessagingController::view).toList();
     }
 
     @GetMapping("/item-types")
-    public List<Map<String, Object>> itemTypes() { staff(); return service.quotes().types(false); }
+    public List<Map<String, Object>> itemTypes() { directoryReader(); return service.quotes().types(false); }
 
     // ---- conversations ----
     @GetMapping("/conversations")
@@ -136,7 +180,7 @@ public class ClinicalMessagingController extends EngagementApi {
 
     @GetMapping("/conversations/{id}")
     public ResponseEntity<ConversationView> conversation(@PathVariable String id) {
-        TenantContext ctx = staff();
+        TenantContext ctx = conversationReader();
         var d = service.conversation(ctx, id);
         return ResponseEntity.ok().eTag("\"" + d.conversation().version() + "\"").body(view(d));
     }
@@ -166,7 +210,7 @@ public class ClinicalMessagingController extends EngagementApi {
     @GetMapping("/conversations/{id}/messages")
     public ResponseEntity<MessagePageView> messages(@PathVariable String id, @RequestParam(required = false) Long beforeSeq, @RequestParam(required = false) Long afterSeq,
                                                     @RequestParam(defaultValue = "50") int limit, @RequestHeader(value = "If-None-Match", required = false) String ifNoneMatch) {
-        TenantContext ctx = staff();
+        TenantContext ctx = conversationReader();
         var p = service.messages(ctx, id, beforeSeq, afterSeq, limit);
         return etagged(new MessagePageView(p.items().stream().map(ClinicalMessagingController::view).toList(), p.oldestSeq(), p.newestSeq()), ifNoneMatch);
     }
@@ -176,13 +220,44 @@ public class ClinicalMessagingController extends EngagementApi {
     public MessageView send(@PathVariable String id, @RequestBody(required = false) SendRequest in, @RequestHeader(value = "Idempotency-Key", required = false) String key) {
         TenantContext ctx = staff();
         return view(service.send(ctx, id, in == null ? null : new SendInput(in.body(), in.priority(), in.template(), in.fields(),
-                in.items() == null ? null : in.items().stream().map(x -> x == null ? null : new QuotedItems.RefInput(x.type(), x.id())).toList()), key));
+                in.items() == null ? null : in.items().stream().map(x -> x == null ? null : new QuotedItems.RefInput(x.type(), x.id())).toList(), in.purposeCode(), in.purposeText(), in.attachments()), key));
+    }
+
+    /** The sender or a recipient marks the purpose of a patient-data share resolved (or not needed), optional note. Sender: every recipient row; recipient: their own. */
+    @PostMapping("/messages/{id}/disclosures/resolution")
+    public DisclosureList resolveDisclosure(@PathVariable String id, @RequestBody(required = false) ResolutionRequest in) {
+        TenantContext ctx = staff();
+        return new DisclosureList(service.resolveDisclosure(ctx, id, in == null ? null : in.status(), in == null ? null : in.note()).stream()
+                .map(d -> new DisclosureView(d.id(), d.recipientActor(), d.recipientRole(), d.patientId(), d.itemType(), d.itemId(), d.purposeCode(), s(d.sharedAt()), s(d.deliveredAt()),
+                        s(d.firstViewedAt()), s(d.acknowledgedAt()), d.resolutionStatus(), s(d.resolvedAt()), d.resolvedBy())).toList());
+    }
+
+    @GetMapping("/disclosure-purposes")
+    public ResponseEntity<PurposesView> purposes() {
+        TenantContext ctx = gate(); service.authorizeDirectory(ctx);   // integration: configuration, not content: the admin who edits it reads it too (rbac-tightening DIRECTORY_ROLES)
+        var p = service.purposes(ctx);
+        return ResponseEntity.ok().eTag("\"" + p.version() + "\"").body(view(p));
+    }
+
+    @PutMapping("/disclosure-purposes")
+    public ResponseEntity<PurposesView> putPurposes(@RequestBody(required = false) PurposesRequest in, @RequestHeader(value = "If-Match", required = false) String ifMatch) {
+        TenantContext ctx = gate();
+        service.authorizeAdmin(ctx);
+        int v = version(ifMatch);
+        var p = service.putPurposes(ctx, v, in == null || in.purposes() == null ? null : in.purposes().stream()
+                .map(x -> x == null ? null : new com.opeshealth.patient_engagement.application.messaging.ChatDisclosures.Purpose(x.code(), x.label(), x.requiresText(), x.active(), 0)).toList());
+        return ResponseEntity.ok().eTag("\"" + p.version() + "\"").body(view(p));
+    }
+
+    static PurposesView view(ClinicalMessagingService.PurposeList p) {
+        return new PurposesView(p.purposes().stream().map(x -> new PurposeDto(x.code(), x.label(), x.requiresText(), x.active())).toList(), p.version(), p.configured());
     }
 
     @PostMapping("/messages/{id}/acknowledgements")
     public MessageView acknowledge(@PathVariable String id) {
         TenantContext ctx = staff();
-        return view(service.acknowledge(ctx, id));
+        var r = service.acknowledgeWithWorklist(ctx, id);
+        return view(r.view()).withWorklist(r.worklistItemIds());
     }
 
     /** Delete for me: hides the message for the caller; the record is retained (no hard delete). */
@@ -208,10 +283,84 @@ public class ClinicalMessagingController extends EngagementApi {
         return view(service.saveToChart(ctx, id, key));
     }
 
+    // ---- file attachments (images / PDF) ----
+    private ChatAttachmentService files() {
+        if (files == null) throw new EngagementException(Kind.NOT_FOUND, "file attachments are not available");
+        return files;
+    }
+
+    /** Size and type limits for the app to show (tenant policy or the safe defaults). ETag = version (0 = defaults). */
+    @GetMapping("/attachment-policy")
+    public ResponseEntity<AttachmentPolicyView> attachmentPolicy() {
+        TenantContext ctx = gate(); service.authorizeDirectory(ctx);   // integration: configuration, not content (rbac-tightening DIRECTORY_ROLES)
+        var p = files().policy(ctx);
+        return ResponseEntity.ok().eTag("\"" + p.version() + "\"").header("Cache-Control", "no-store").body(view(p));
+    }
+
+    @PutMapping("/attachment-policy")
+    public ResponseEntity<AttachmentPolicyView> putAttachmentPolicy(@RequestBody(required = false) AttachmentPolicyRequest in, @RequestHeader(value = "If-Match", required = false) String ifMatch) {
+        TenantContext ctx = gate();
+        files().authorizeAdmin(ctx);
+        int v = version(ifMatch);
+        var p = files().putPolicy(ctx, v, in == null ? null : in.maxBytes(), in == null ? null : in.imagesEnabled(), in == null ? null : in.documentsEnabled(),
+                in == null ? null : in.maxPerMessage(), in == null ? null : in.sharePatientData(), in == null ? null : in.shareOther());
+        return ResponseEntity.ok().eTag("\"" + p.version() + "\"").body(view(p));
+    }
+
+    /**
+     * Upload one file (raw body; Content-Type image/jpeg, image/png or application/pdf; optional X-File-Name, percent-encoded UTF-8) into a conversation the caller
+     * is a member of. The role is checked first, then at most the tenant limit + 1 byte is read. Send it with POST .../messages {"attachments": [id]}.
+     */
+    @PostMapping("/conversations/{id}/attachments")
+    public ResponseEntity<AttachmentView> upload(@PathVariable String id, @RequestHeader(value = "Idempotency-Key", required = false) String key,
+                                                 @RequestHeader(value = "X-File-Name", required = false) String fileName, jakarta.servlet.http.HttpServletRequest req) {
+        TenantContext ctx = staff();
+        var f = files();
+        int limit = f.readLimit(ctx);
+        byte[] body;
+        try (java.io.InputStream in = req.getInputStream()) { body = in.readNBytes(limit); }
+        catch (java.io.IOException e) { throw new EngagementException(Kind.INVALID, "the file could not be read"); }
+        String name = null;
+        if (fileName != null) {
+            try { name = java.net.URLDecoder.decode(fileName, java.nio.charset.StandardCharsets.UTF_8); } catch (IllegalArgumentException e) { name = null; }
+        }
+        var v = f.upload(ctx, id, req.getContentType(), name, body, key);
+        return ResponseEntity.status(HttpStatus.CREATED).header("Cache-Control", "no-store").body(view(v));
+    }
+
+    /** Metadata of a file, re-authorised now (current member, visible history; 404 otherwise). */
+    @GetMapping("/attachments/{id}")
+    public ResponseEntity<AttachmentView> attachment(@PathVariable String id) {
+        TenantContext ctx = staff();
+        return ResponseEntity.ok().header("Cache-Control", "no-store").body(view(files().meta(ctx, id)));
+    }
+
+    /** The file. {@code download=true}: Content-Disposition attachment, only where the tenant share policy allows (403 otherwise). Audited either way. */
+    @GetMapping("/attachments/{id}/content")
+    public ResponseEntity<byte[]> attachmentContent(@PathVariable String id, @RequestParam(defaultValue = "false") boolean download) {
+        TenantContext ctx = staff();
+        return bytes(files().content(ctx, id, download));
+    }
+
+    /** JPEG thumbnail (images only; 404 for documents). Re-authorised and audited like the file. */
+    @GetMapping("/attachments/{id}/thumbnail")
+    public ResponseEntity<byte[]> attachmentThumbnail(@PathVariable String id) {
+        TenantContext ctx = staff();
+        return bytes(files().thumbnail(ctx, id));
+    }
+
+    static ResponseEntity<byte[]> bytes(ChatAttachmentService.Content c) {
+        var cd = org.springframework.http.ContentDisposition.builder(c.disposition()).filename(c.meta().fileName(), java.nio.charset.StandardCharsets.UTF_8).build();
+        return ResponseEntity.ok().contentType(org.springframework.http.MediaType.parseMediaType(c.contentType()))
+                .cacheControl(org.springframework.http.CacheControl.noStore().cachePrivate()).header("Pragma", "no-cache")
+                .header("X-Content-Type-Options", "nosniff").header("Content-Disposition", cd.toString())
+                .header("Content-Security-Policy", "default-src 'none'; sandbox").body(c.bytes());
+    }
+
     // ---- settings ----
     @GetMapping("/settings")
     public ResponseEntity<SettingsView> settings() {
-        TenantContext ctx = staff();
+        TenantContext ctx = directoryReader();
         var x = service.settings(ctx);
         return ResponseEntity.ok().eTag("\"" + x.version() + "\"").body(view(x));
     }
@@ -221,7 +370,7 @@ public class ClinicalMessagingController extends EngagementApi {
         TenantContext ctx = gate();
         service.authorizeAdmin(ctx);
         int v = version(ifMatch);
-        var x = service.putSettings(ctx, v, in == null ? null : in.urgentEscalateMinutes(), in == null ? null : in.statEscalateMinutes());
+        var x = service.putSettings(ctx, v, in == null ? null : in.urgentEscalateMinutes(), in == null ? null : in.statEscalateMinutes(), in == null ? null : in.chatAckCountsAsResultAck());
         return ResponseEntity.ok().eTag("\"" + x.version() + "\"").body(view(x));
     }
 }
