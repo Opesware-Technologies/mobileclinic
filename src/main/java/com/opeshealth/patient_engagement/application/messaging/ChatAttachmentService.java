@@ -32,9 +32,8 @@ import java.util.UUID;
  * <li>Read / thumbnail / download: re-authorised at READ time - the caller must be a CURRENT member of the conversation, inside its facility scope, and the
  *     message must be inside the caller's visible history (members invited without history do not see earlier files). Anything else is 404 (no existence leak).
  *     Download (a copy that may leave the app) additionally needs the tenant share policy (default: never for chats with a patient, never for others).</li>
- * <li>Every upload, view, thumbnail and download is audited; for a chat with a patient each view / download also goes to the disclosure port
- *     ({@link MessagingPorts.Disclosure}; no-op until the audit-trail disclosure log, PR #356, is on main). Purpose of use is not required yet: the #358/#356
- *     purpose semantics are not on main (noted in the PR; the port already carries a purpose argument).</li>
+ * <li>Every upload, view, thumbnail and download is audited; for a chat with a patient each view / thumbnail / download also goes to the disclosure port
+ *     ({@link MessagingPorts.Disclosure}, wired to {@link ChatFileDisclosureRecorder}: views and downloads become #356 chat_disclosure rows).</li>
  * </ul>
  * Audit actions use the existing vocabulary (IMPORT_DATA for an upload, EXPORT_DATA for a view / download; the details say which) until the audit wave adds
  * dedicated chat actions.
@@ -156,7 +155,7 @@ public class ChatAttachmentService {
             String how = download ? "downloaded" : "viewed";
             audit.record(ctx, a.facilityId(), "EXPORT_DATA", a.id(), "Health Chat file " + how + " " + a.id() + " (" + a.contentType() + ") in conversation " + a.conversationId()
                     + (a.patientId() == null ? "" : " for patient " + a.patientId()));
-            if (a.patientId() != null) disclosure.disclosed(ctx, a.patientId(), a.facilityId(), a.id(), how, null);
+            if (a.patientId() != null) disclosure.disclosed(ctx, a, how, null);
             return new Content(a, b, a.contentType(), download ? "attachment" : "inline");
         });
     }
@@ -169,7 +168,7 @@ public class ChatAttachmentService {
             byte[] b = files.thumbnail(ctx.tenantId(), id).orElseThrow(ChatAttachmentService::notFound);
             audit.record(ctx, a.facilityId(), "EXPORT_DATA", a.id(), "Health Chat file thumbnail viewed " + a.id() + " in conversation " + a.conversationId()
                     + (a.patientId() == null ? "" : " for patient " + a.patientId()));
-            if (a.patientId() != null) disclosure.disclosed(ctx, a.patientId(), a.facilityId(), a.id(), "thumbnail", null);
+            if (a.patientId() != null) disclosure.disclosed(ctx, a, "thumbnail", null);
             return new Content(a, b, ChatFileSanitizer.JPEG, "inline");
         });
     }

@@ -97,6 +97,14 @@ describe('Health Chat attachments: offline outbox', () => {
     expect(await ob.list()).toEqual([]);
   });
 
+  it('a file-only message queued offline in a patient chat keeps its purpose when it is sent (#356)', async () => {
+    const ob = createFileOutbox(mem());
+    await ob.add({ ...job([file({ localId: 'a', key: 'ka' })]), message: { body: null, priority: 'routine', template: null, fields: null, items: [], purposeCode: 'other', purposeText: 'Synthetic wound photo' } });
+    const bodies: Record<string, unknown>[] = [];
+    await ob.flush(async (f) => `id-${f.localId}`, async (j, ids) => { bodies.push({ ...j.message, attachments: ids }); });
+    expect(bodies).toEqual([{ body: null, priority: 'routine', template: null, fields: null, items: [], purposeCode: 'other', purposeText: 'Synthetic wound photo', attachments: ['id-a'] }]);
+  });
+
   it('stops on a network failure and resumes without re-uploading done files', async () => {
     const ob = createFileOutbox(mem());
     await ob.add(job([file({ localId: 'a' }), file({ localId: 'b' })]));

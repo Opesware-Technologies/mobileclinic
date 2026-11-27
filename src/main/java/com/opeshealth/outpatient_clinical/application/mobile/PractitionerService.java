@@ -283,12 +283,12 @@ public class PractitionerService {
         });
     }
 
-    /** Event, audit (RESULT_ACK intent; existing action UPDATE_LAB_ORDER until the vocabulary has RESULT_ACK) and the worklist upsert, inside the acknowledging transaction. */
+    /** Event, audit (RESULT_ACK) and the worklist upsert, inside the acknowledging transaction. */
     private void record(TenantContext ctx, PractitionerReadModel.LabResultRef lo, Acknowledgement a, String details) {
         events.publish(ctx, a.facilityId(), a.id(), "result_acknowledgement", "outpatient_clinical.result_acknowledgement.recorded",
                 "{\"acknowledgementId\":\"" + a.id() + "\",\"labOrderId\":\"" + a.labOrderId() + "\",\"orderVersion\":" + a.orderVersion() + ",\"patientId\":\"" + a.patientId()
                         + "\",\"critical\":" + lo.hasCritical() + "}");
-        audit.record(ctx, a.facilityId(), "UPDATE_LAB_ORDER", a.labOrderId(), details);
+        audit.record(ctx, a.facilityId(), "RESULT_ACK", a.labOrderId(), details);
         if (worklist != null) worklist.upsert(ctx, new com.opeshealth.outpatient_clinical.application.worklist.WorklistService.Upsert(a.facilityId(), a.patientId(),
                 com.opeshealth.outpatient_clinical.domain.worklist.WorklistItem.SourceType.LAB_RESULT, a.labOrderId(), String.valueOf(a.orderVersion()),
                 com.opeshealth.outpatient_clinical.domain.worklist.WorklistItem.Origin.RESULT_LOOP,

@@ -180,7 +180,11 @@ export interface ComposerOutput { text: string; priority: Priority; template: Te
 export function Composer({ onSend, busy, picker, allowPriority = true, files, purposes, purposesState = 'ready', onRetryPurposes, patientId, configuredPurposes = false }: {
   onSend: (x: ComposerOutput) => Promise<boolean>;
   busy?: boolean; picker: (close: () => void, pick: (it: PickedItem) => void) => ReactNode; allowPriority?: boolean; files?: ComposerFiles;
-  /** Disclosure purposes (staff chats). The picker shows when the chat has a patient or an item is quoted; omitted = never (patient portal). */
+  /**
+   * Disclosure purposes (staff chats). The picker shows when the chat has a patient or an item is quoted; omitted = never (patient portal).
+   * With purposes, patientId undefined = the conversation is not loaded yet: sending waits (a patient chat needs a purpose on every message,
+   * file-only ones included); null = no patient.
+   */
   purposes?: DisclosurePurpose[]; patientId?: string | null; configuredPurposes?: boolean;
   /** Tenant purpose list state: while loading or failed (network / 5xx), a required purpose shows that state and blocks sending. */
   purposesState?: PurposeListState; onRetryPurposes?: () => void;
@@ -205,7 +209,8 @@ export function Composer({ onSend, busy, picker, allowPriority = true, files, pu
   const askPurpose = !!purposes && needsPurpose(patientId, items.length);
   const chosen = plist.find((p) => p.code === purposeCode);
   // a required purpose blocks sending until the tenant list is loaded and one is chosen (never a guessed built-in list on a network error / 5xx)
-  const ready = canSend(text, template, fields, items.length + pending.length) && purposeOk(askPurpose, purposeCode, plist, purposeText) && !busy && filesReady;
+  const contextKnown = !purposes || patientId !== undefined;
+  const ready = contextKnown && canSend(text, template, fields, items.length + pending.length) && purposeOk(askPurpose, purposeCode, plist, purposeText) && !busy && filesReady;
   const send = async () => {
     if (!ready) return;
     const out: ComposerOutput = { text: text.trim(), priority, template, fields, items, files: pending,

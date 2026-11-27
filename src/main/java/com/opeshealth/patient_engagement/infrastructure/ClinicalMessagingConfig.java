@@ -33,12 +33,12 @@ public class ClinicalMessagingConfig {
         return new QuotedItems(sources.orderedStream().toList(), flags).withAudit(audit.getIfAvailable(() -> AuditRecorder.NONE), reads.getIfAvailable(() -> PatientReadAudit.NONE));
     }
 
-    /** Health Chat files. Disclosure: no-op until the audit-trail disclosure log (PR #356) is on main; then provide a MessagingPorts.Disclosure bean. */
+    /** Health Chat files. Views and downloads in a patient chat go to the #356 disclosure log (ChatFileDisclosureRecorder) unless another MessagingPorts.Disclosure bean is provided. */
     @Bean
     ChatAttachmentService chatAttachmentService(TenantScopedTransactions tx, JdbcTemplate jdbc, IdempotencyKeys idem, Clock clock, ObjectProvider<AuditRecorder> audit,
                                                 ObjectProvider<MessagingPorts.Disclosure> disclosure) {
         return new ChatAttachmentService(tx, new JdbcClinicalMessagingRepository(jdbc), new JdbcChatAttachmentRepository(jdbc), idem, clock)
-                .withAudit(audit.getIfAvailable(() -> AuditRecorder.NONE)).withDisclosure(disclosure.getIfAvailable(() -> MessagingPorts.Disclosure.NONE));
+                .withAudit(audit.getIfAvailable(() -> AuditRecorder.NONE)).withDisclosure(disclosure.getIfAvailable(() -> new com.opeshealth.patient_engagement.application.messaging.ChatFileDisclosureRecorder(new JdbcChatDisclosures(jdbc), clock)));
     }
 
     @Bean

@@ -157,3 +157,59 @@ describe('disclosure purpose states (patient chat)', () => {
     expect(handler(root, 'composer-send', 'onPress').props.accessibilityState.disabled).toBe(true);
   });
 });
+
+describe('disclosure purpose on file-only messages (patient chat, #356)', () => {
+  const done = { localId: 'l1', uri: 'file:///cache/wound.jpg', name: 'wound.jpg', type: 'image/jpeg' as const, kind: 'image' as const, size: 1000, key: 'k1',
+    status: 'done' as const, progress: 1, attachmentId: 'att-1' };
+  const files = { policy: { maxBytes: 10 * 1024 * 1024, imagesEnabled: true, documentsEnabled: true, imageTypes: ['image/jpeg'], documentTypes: ['application/pdf'], maxPerMessage: 5,
+    maxImageSide: 4096, sharePatientData: false, shareOther: false, version: 0 }, documentAvailable: true, pending: [done], online: true,
+    add: jest.fn(), cancel: jest.fn(), retry: jest.fn(), remove: jest.fn() };
+  const purposes = [{ code: 'consult', label: 'Consult', active: true, requiresText: false, position: 0 }, { code: 'other', label: 'Other', active: true, requiresText: true, position: 1 }];
+  const fileOnly = (onSend: jest.Mock, patientId: string | null | undefined) => (
+    <ChatFrame><Composer onSend={onSend} picker={() => null} files={files as never} patientId={patientId} purposes={purposes as never} purposesState="ready" /></ChatFrame>
+  );
+  const disabled = (root: TestInstance) => handler(root, 'composer-send', 'onPress').props.accessibilityState.disabled;
+  /** Purpose buttons in display order (labels are localised by code, so pick by position: 0 = consult, 1 = other). */
+  const press = async (root: TestInstance, code: 'consult' | 'other') => {
+    const picker = root.queryAll((n) => n.props.testID === 'purpose-picker')[0]!;
+    const buttons = picker.queryAll((n) => n.props.accessibilityRole === 'button' && typeof (n.props.onPress ?? n.props.onClick) === 'function');
+    await act(async () => { const p = buttons[code === 'consult' ? 0 : 1]!.props; (p.onPress ?? p.onClick)({ nativeEvent: {} }); });
+  };
+
+  it('a photo with no text needs a purpose before it can be sent, and carries it', async () => {
+    const onSend = jest.fn(async () => true);
+    const root = await mount(fileOnly(onSend, 'p-demo'));
+    expect(root.queryAll((n) => n.props.testID === 'purpose-picker').length).toBeGreaterThan(0);
+    expect(disabled(root)).toBe(true);   // file uploaded, no text, no purpose
+    await press(root, 'consult');
+    expect(disabled(root)).toBe(false);
+    await act(async () => { const p = handler(root, 'composer-send', 'onPress').props; await (p.onPress ?? p.onClick)({ nativeEvent: {} }); });
+    expect(onSend).toHaveBeenCalledWith(expect.objectContaining({ text: '', purposeCode: 'consult', purposeText: null, files: [expect.objectContaining({ attachmentId: 'att-1' })] }));
+  });
+
+  it('a purpose that needs a reason waits for the reason on a file-only message too', async () => {
+    const onSend = jest.fn(async () => true);
+    const root = await mount(fileOnly(onSend, 'p-demo'));
+    await press(root, 'other');
+    expect(disabled(root)).toBe(true);
+    const reason = root.queryAll((n) => typeof n.props.onChangeText === 'function' && n.props.testID !== 'composer-input')[0]!;
+    await act(async () => { reason.props.onChangeText('Synthetic: wound review'); });
+    expect(disabled(root)).toBe(false);
+    await act(async () => { const p = handler(root, 'composer-send', 'onPress').props; await (p.onPress ?? p.onClick)({ nativeEvent: {} }); });
+    expect(onSend).toHaveBeenCalledWith(expect.objectContaining({ text: '', purposeCode: 'other', purposeText: 'Synthetic: wound review' }));
+  });
+
+  it('while the conversation is still loading (patient unknown) nothing can be sent', async () => {
+    const root = await mount(fileOnly(jest.fn(async () => true), undefined));
+    expect(disabled(root)).toBe(true);
+  });
+
+  it('a chat without a patient sends a file-only message without a purpose', async () => {
+    const onSend = jest.fn(async () => true);
+    const root = await mount(fileOnly(onSend, null));
+    expect(root.queryAll((n) => n.props.testID === 'purpose-picker')).toHaveLength(0);
+    expect(disabled(root)).toBe(false);
+    await act(async () => { const p = handler(root, 'composer-send', 'onPress').props; await (p.onPress ?? p.onClick)({ nativeEvent: {} }); });
+    expect(onSend).toHaveBeenCalledWith(expect.objectContaining({ text: '', purposeCode: null }));
+  });
+});

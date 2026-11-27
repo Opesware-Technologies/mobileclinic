@@ -186,7 +186,7 @@ export function ConversationScreen({ id }: { id: string }) {
       </ScrollView>
       </View>
       <Composer onSend={send} busy={busy} files={files} purposes={pl.purposes} purposesState={pl.state} onRetryPurposes={() => purposes.refetch()} configuredPurposes={pl.configured}
-        patientId={c?.patientId ?? null} picker={(close, pick) => <StaffItemPicker onClose={close} onPick={pick} patientId={c?.patientId ?? null} />} />
+        patientId={c ? (c.patientId ?? null) : undefined} picker={(close, pick) => <StaffItemPicker onClose={close} onPick={pick} patientId={c?.patientId ?? null} />} />
       {viewing ? <ImageViewer a={viewing} token={files.token} onClose={() => setViewing(null)}
         onShare={() => void shareOutside(viewing, files.token).then((ok) => { if (!ok) Alert.alert(viewing.fileName, mt('shareBlocked')); }).catch(() => undefined)} /> : null}
     </ChatFrame>

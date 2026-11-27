@@ -47,13 +47,12 @@ public final class MessagingPorts {
     }
 
     /**
-     * Disclosure log port: every view / download of a file in a chat that has a patient is reported here (who, which patient, which file, how).
-     * Main has no disclosure log yet (feat/audit-trail, PR #356, is not merged): the default is a no-op and the audit trail still records every access.
-     * When #356 lands, wire its disclosure recorder here in ClinicalMessagingConfig (one bean) - no change to the service. {@code purpose} is null until
-     * the purpose-of-use semantics of #358/#356 exist on main.
+     * Disclosure log port: every view / download of a sent file in a chat that has a patient is reported here (who, which patient, conversation, message and
+     * file, how), inside the caller's transaction. Wired to {@link ChatFileDisclosureRecorder} (the #356 chat_disclosure log) in ClinicalMessagingConfig.
+     * {@code purpose} is an explicit purpose-of-use code when the caller supplied one; null = the recorder's default (the purpose the file was shared under).
      */
     public interface Disclosure {
-        void disclosed(TenantContext ctx, String patientId, String facilityId, String attachmentId, String how, String purpose);
-        Disclosure NONE = (ctx, patientId, facilityId, attachmentId, how, purpose) -> { };
+        void disclosed(TenantContext ctx, ChatAttachmentRepository.Attachment file, String how, String purpose);
+        Disclosure NONE = (ctx, file, how, purpose) -> { };
     }
 }
