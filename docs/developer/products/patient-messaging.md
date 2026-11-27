@@ -1,6 +1,6 @@
 # Patient messaging
 
-Product slug: `patient-messaging`. 56 operations.
+Product slug: `patient-messaging`. 59 operations.
 
 | Method | Path | Operation |
 |---|---|---|
@@ -13,9 +13,12 @@ Product slug: `patient-messaging`. 56 operations.
 | PUT | `/api/v1/patient-engagement/clinical-messaging/conversations/{id}/mute` | muteMessagingConversation |
 | POST | `/api/v1/patient-engagement/clinical-messaging/conversations/{id}/read` | markMessagingConversationRead |
 | GET | `/api/v1/patient-engagement/clinical-messaging/directory` | searchMessagingDirectory |
+| GET | `/api/v1/patient-engagement/clinical-messaging/disclosure-purposes` | getMessagingDisclosurePurposes |
+| PUT | `/api/v1/patient-engagement/clinical-messaging/disclosure-purposes` | putMessagingDisclosurePurposes |
 | GET | `/api/v1/patient-engagement/clinical-messaging/item-types` | listQuotableItemTypes |
 | POST | `/api/v1/patient-engagement/clinical-messaging/messages/{id}/acknowledgements` | acknowledgeMessagingMessage |
 | POST | `/api/v1/patient-engagement/clinical-messaging/messages/{id}/chart-entries` | saveMessagingMessageToChart |
+| POST | `/api/v1/patient-engagement/clinical-messaging/messages/{id}/disclosures/resolution` | resolveMessagingDisclosure |
 | POST | `/api/v1/patient-engagement/clinical-messaging/messages/{id}/hide` | hideMessagingMessage |
 | GET | `/api/v1/patient-engagement/clinical-messaging/messages/{id}/items/{position}` | openMessagingQuotedItem |
 | GET | `/api/v1/patient-engagement/clinical-messaging/on-call` | lookupMessagingOnCall |
@@ -210,6 +213,8 @@ Request body: `CmSendRequest`
 | `fields` | object or null | no |
 | `items` | array of CmItemRef | no |
 | `priority` | string (routine, urgent, stat) | no |
+| `purposeCode` | string or null | no |
+| `purposeText` | string or null | no |
 | `template` | string or null (sbar, consult_request, result_notification, handover_note, callback_request, None) | no |
 
 | Response | Meaning | Schema |
@@ -290,6 +295,46 @@ Roles admin, clinician, triage_nurse, pharmacist, lab_technician, radiographer, 
 | 409 | RFC 9457 problem details | ProblemDetail |
 | default | RFC 9457 problem details | ProblemDetail |
 
+### `GET /api/v1/patient-engagement/clinical-messaging/disclosure-purposes`
+
+Operation: `getMessagingDisclosurePurposes`  
+Tag: patient_engagement
+
+Roles admin, clinician, triage_nurse, pharmacist, lab_technician, radiographer, cashier (checked first). Flag api.secure_comms. The purpose list senders choose from (tenant list, or the built-in one). ETag = version.
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Purposes | CmPurposes |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `PUT /api/v1/patient-engagement/clinical-messaging/disclosure-purposes`
+
+Operation: `putMessagingDisclosurePurposes`  
+Tag: patient_engagement
+
+Admin only. Replaces the tenant purpose list. If-Match (0 = never configured). Audited.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `If-Match` | header | yes | string |
+
+Request body: `CmPurposesRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `purposes` | array of CmPurpose | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Saved | CmPurposes |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
 ### `GET /api/v1/patient-engagement/clinical-messaging/item-types`
 
 Operation: `listQuotableItemTypes`  
@@ -341,6 +386,33 @@ Clinician only: files the message of a patient conversation into the patient's r
 | Response | Meaning | Schema |
 |---|---|---|
 | 201 | Saved | CmMessage |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/patient-engagement/clinical-messaging/messages/{id}/disclosures/resolution`
+
+Operation: `resolveMessagingDisclosure`  
+Tag: patient_engagement
+
+Roles admin, clinician, triage_nurse, pharmacist, lab_technician, radiographer, cashier (checked first). Flag api.secure_comms. The sender (every recipient row) or a recipient (own row) marks the purpose of a patient-data share resolved or not needed, optional note. Members only (404). 409 when already resolved. Audited CHAT_DISCLOSURE_RESOLVE.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+Request body: `CmResolutionRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `note` | string or null | no |
+| `status` | string (resolved, not_needed) | no |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Disclosures of the message | CmDisclosureList |
 | 400 | RFC 9457 problem details | ProblemDetail |
 | 403 | RFC 9457 problem details | ProblemDetail |
 | 404 | RFC 9457 problem details | ProblemDetail |

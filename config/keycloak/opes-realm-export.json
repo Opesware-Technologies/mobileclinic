@@ -74,6 +74,10 @@
       {
         "name": "pharmacy_assistant",
         "description": "OPES application role 'pharmacy_assistant' (KeycloakJwtConverter.KNOWN_ROLES, D6): counter sales and stock under a pharmacist's supervision; no clinical verification"
+      },
+      {
+        "name": "auditor",
+        "description": "OPES application role 'auditor' (KeycloakJwtConverter.KNOWN_ROLES): read-only audit (activity history, disclosure reports, sensitive-read log)"
       }
     ]
   },
@@ -234,7 +238,8 @@
         "radiographer",
         "hr_payroll",
         "accountant",
-        "pharmacy_assistant"
+        "pharmacy_assistant",
+        "auditor"
       ]
     },
     {

@@ -37,7 +37,14 @@ public class ClinicalMessagingController extends EngagementApi {
     public record MembersRequest(List<MemberDto> members, Boolean includeHistory) {}
     public record MuteRequest(boolean muted) {}
     public record ItemDto(String type, String id) {}
-    public record SendRequest(String body, String priority, String template, Map<String, String> fields, List<ItemDto> items) {}
+    public record SendRequest(String body, String priority, String template, Map<String, String> fields, List<ItemDto> items, String purposeCode, String purposeText) {}
+    public record ResolutionRequest(String status, String note) {}
+    public record DisclosureView(String id, String recipientActor, String recipientRole, String patientId, String itemType, String itemId, String purposeCode, String sharedAt,
+                                 String deliveredAt, String firstViewedAt, String acknowledgedAt, String resolutionStatus, String resolvedAt, String resolvedBy) {}
+    public record DisclosureList(List<DisclosureView> items) {}
+    public record PurposeDto(String code, String label, boolean requiresText, boolean active) {}
+    public record PurposesView(List<PurposeDto> purposes, int version, boolean configured) {}
+    public record PurposesRequest(List<PurposeDto> purposes) {}
     public record SettingsRequest(Integer urgentEscalateMinutes, Integer statEscalateMinutes, Boolean chatAckCountsAsResultAck) {}
     /** {@code historyFrom}: null = sees the whole history; otherwise only messages sent from then on. */
     public record MemberView(String actorId, String displayName, String joinedAt, String joinedReason, boolean muted, String historyFrom) {}
@@ -183,7 +190,37 @@ public class ClinicalMessagingController extends EngagementApi {
     public MessageView send(@PathVariable String id, @RequestBody(required = false) SendRequest in, @RequestHeader(value = "Idempotency-Key", required = false) String key) {
         TenantContext ctx = staff();
         return view(service.send(ctx, id, in == null ? null : new SendInput(in.body(), in.priority(), in.template(), in.fields(),
-                in.items() == null ? null : in.items().stream().map(x -> x == null ? null : new QuotedItems.RefInput(x.type(), x.id())).toList()), key));
+                in.items() == null ? null : in.items().stream().map(x -> x == null ? null : new QuotedItems.RefInput(x.type(), x.id())).toList(), in.purposeCode(), in.purposeText()), key));
+    }
+
+    /** The sender or a recipient marks the purpose of a patient-data share resolved (or not needed), optional note. Sender: every recipient row; recipient: their own. */
+    @PostMapping("/messages/{id}/disclosures/resolution")
+    public DisclosureList resolveDisclosure(@PathVariable String id, @RequestBody(required = false) ResolutionRequest in) {
+        TenantContext ctx = staff();
+        return new DisclosureList(service.resolveDisclosure(ctx, id, in == null ? null : in.status(), in == null ? null : in.note()).stream()
+                .map(d -> new DisclosureView(d.id(), d.recipientActor(), d.recipientRole(), d.patientId(), d.itemType(), d.itemId(), d.purposeCode(), s(d.sharedAt()), s(d.deliveredAt()),
+                        s(d.firstViewedAt()), s(d.acknowledgedAt()), d.resolutionStatus(), s(d.resolvedAt()), d.resolvedBy())).toList());
+    }
+
+    @GetMapping("/disclosure-purposes")
+    public ResponseEntity<PurposesView> purposes() {
+        TenantContext ctx = staff();
+        var p = service.purposes(ctx);
+        return ResponseEntity.ok().eTag("\"" + p.version() + "\"").body(view(p));
+    }
+
+    @PutMapping("/disclosure-purposes")
+    public ResponseEntity<PurposesView> putPurposes(@RequestBody(required = false) PurposesRequest in, @RequestHeader(value = "If-Match", required = false) String ifMatch) {
+        TenantContext ctx = gate();
+        service.authorizeAdmin(ctx);
+        int v = version(ifMatch);
+        var p = service.putPurposes(ctx, v, in == null || in.purposes() == null ? null : in.purposes().stream()
+                .map(x -> x == null ? null : new com.opeshealth.patient_engagement.application.messaging.ChatDisclosures.Purpose(x.code(), x.label(), x.requiresText(), x.active(), 0)).toList());
+        return ResponseEntity.ok().eTag("\"" + p.version() + "\"").body(view(p));
+    }
+
+    static PurposesView view(ClinicalMessagingService.PurposeList p) {
+        return new PurposesView(p.purposes().stream().map(x -> new PurposeDto(x.code(), x.label(), x.requiresText(), x.active())).toList(), p.version(), p.configured());
     }
 
     @PostMapping("/messages/{id}/acknowledgements")

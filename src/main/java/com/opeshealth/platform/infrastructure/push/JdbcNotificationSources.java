@@ -74,6 +74,7 @@ public class JdbcNotificationSources implements NotificationSources, StaffNotifi
             case "emar_overdue" -> emarOverdue(t, afterAt, afterId, limit, now);
             case "emar_offline_review" -> emarOfflineReview(t, afterAt, afterId, limit);
             case "license_expiry" -> licenseExpiry(t, afterAt, afterId, limit, now);
+            case "audit_chain" -> auditChain(t, afterAt, afterId, limit);
             case "early_warning" -> outbox(t, List.of("outpatient_clinical.news2.escalation_required"), afterAt, afterId, limit, this::news2Escalation);
             case "shift_roster" -> outbox(t, List.of("workforce.shift.scheduled", "workforce.shift.absent"), afterAt, afterId, limit, this::shiftRoster);
             case "shift_swap" -> outbox(t, List.of("workforce.shift_swap.requested", "workforce.shift_swap.accepted", "workforce.shift_swap.declined", "workforce.shift_swap.approved",
@@ -83,6 +84,21 @@ public class JdbcNotificationSources implements NotificationSources, StaffNotifi
             case "clock_in_reminder" -> clockInReminder(t, afterAt, afterId, limit, now);
             default -> List.of();
         };
+    }
+
+    /** A scheduled audit-chain verification that found the chain BROKEN (or could not run) alerts the tenant's admins (ids only). */
+    private List<Item> auditChain(String t, Instant afterAt, String afterId, int limit) {
+        StringBuilder sql = new StringBuilder("select verification_id::text, verified_at, chain, outcome from platform.audit_chain_verifications where tenant_id = ? and outcome in ('broken', 'error')");
+        List<Object> args = new ArrayList<>(List.of(t));
+        if (afterAt != null) { sql.append(" and (verified_at, verification_id::text) > (?, ?)"); args.add(Timestamp.from(afterAt)); args.add(afterId); }
+        sql.append(" order by verified_at, verification_id::text limit ?");
+        args.add(limit);
+        record Row(String id, Instant at, String chain, String outcome) {}
+        List<Row> rows = jdbc.query(sql.toString(), (rs, n) -> new Row(rs.getString(1), rs.getTimestamp(2).toInstant(), rs.getString(3), rs.getString(4)), args.toArray());
+        List<Item> out = new ArrayList<>();
+        for (Row r : rows)
+            out.add(new Item(r.at(), r.id(), List.of(new Signal("audit_chain:" + r.id(), "system", "audit.chain_broken", "audit_chain_verification", r.id(), null, staff(t, SUPERVISOR, null)))));
+        return out;
     }
 
     record Ev(String eventId, String facilityId, String aggregateId, String payload, Instant at) {}

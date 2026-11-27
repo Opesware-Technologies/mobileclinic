@@ -1,6 +1,6 @@
 # Patient and Health ID
 
-Product slug: `patient-health-id`. 51 operations.
+Product slug: `patient-health-id`. 52 operations.
 
 | Method | Path | Operation |
 |---|---|---|
@@ -48,6 +48,7 @@ Product slug: `patient-health-id`. 51 operations.
 | PUT | `/api/v1/patient-access/portal-policy` | setPortalPolicy |
 | GET | `/api/v1/patient-access/portal/patients` | listMyPortalPatients |
 | GET | `/api/v1/patient-access/portal/patients/{id}` | getMyPortalPatient |
+| GET | `/api/v1/patient-access/portal/patients/{id}/access-log` | getMyPatientAccessLog |
 | GET | `/api/v1/patient-access/portal/patients/{id}/contact` | getMyPortalContact |
 | PUT | `/api/v1/patient-access/portal/patients/{id}/contact` | updateMyPortalContact |
 | GET | `/api/v1/patient-access/portal/patients/{id}/emergency-contacts` | listMyPortalEmergencyContacts |
@@ -1025,6 +1026,27 @@ Role patient only. A patient that is not linked to the caller answers 404, the s
 | 403 | RFC 9457 problem details | ProblemDetail |
 | 404 | RFC 9457 problem details | ProblemDetail |
 | 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/patient-access/portal/patients/{id}/access-log`
+
+Operation: `getMyPatientAccessLog`  
+Tag: patient_access
+
+Role patient, linked to the patient. Who viewed or recorded on my record and with whom it was shared in Health Chats: role, facility and time only, never staff names or ids. 404 unless the tenant setting patient_access_log_visible is on (default off). Flag api.patient_access.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+| `cursor` | query | no | string |
+| `limit` | query | no | integer |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Page | PatientAccessLogPage |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
 | default | RFC 9457 problem details | ProblemDetail |
 
 ### `GET /api/v1/patient-access/portal/patients/{id}/contact`

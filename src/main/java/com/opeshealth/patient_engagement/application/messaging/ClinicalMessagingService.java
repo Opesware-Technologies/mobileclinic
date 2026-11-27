@@ -87,7 +87,23 @@ public class ClinicalMessagingService {
             this(kind, title, facilityId, patientId, encounterId, department, members, null);
         }
     }
-    public record SendInput(String body, String priority, String template, Map<String, String> fields, List<RefInput> items) {}
+    /**
+     * {@code purposeCode}: required when the message shares patient data (a quoted item that belongs to a patient, or any message in a patient conversation):
+     * a code of the tenant's purpose list ({@link #purposes}); {@code purposeText}: optional free text (required for codes that say so, e.g. "other"); kept in
+     * the disclosure log only, the audit chain records its length and SHA-256.
+     */
+    public record SendInput(String body, String priority, String template, Map<String, String> fields, List<RefInput> items, String purposeCode, String purposeText) {
+        public SendInput(String body, String priority, String template, Map<String, String> fields, List<RefInput> items) { this(body, priority, template, fields, items, null, null); }
+    }
+    /** Built-in purpose list (used until the tenant configures its own). Codes are stable; labels are English (the app localises by code). */
+    public static final List<ChatDisclosures.Purpose> DEFAULT_PURPOSES = List.of(
+            new ChatDisclosures.Purpose("consult", "Consult", false, true, 0), new ChatDisclosures.Purpose("second_opinion", "Second opinion", false, true, 1),
+            new ChatDisclosures.Purpose("handover", "Handover", false, true, 2), new ChatDisclosures.Purpose("referral", "Referral", false, true, 3),
+            new ChatDisclosures.Purpose("medication_query", "Medication query", false, true, 4), new ChatDisclosures.Purpose("result_review", "Result review", false, true, 5),
+            new ChatDisclosures.Purpose("other", "Other (state the purpose)", true, true, 6));
+    public static final Set<String> RESOLUTION_STATUSES = Set.of("resolved", "not_needed");
+    public static final int PURPOSE_TEXT_MAX = 500;
+    public record PurposeList(List<ChatDisclosures.Purpose> purposes, int version, boolean configured) {}
     public record Detail(Conversation conversation, List<Member> members, boolean muted, List<OnCall> routedTo) {}
     public record ReceiptView(String actorId, String name, Instant readAt, Instant ackAt) {}
     public record MessageView(Message message, Map<String, String> fields, boolean mine, int readCount, List<ReceiptView> acks, Instant myReadAt, Instant myAckAt) {}
@@ -111,6 +127,7 @@ public class ClinicalMessagingService {
     private Push push = Push.NONE;
     private MessagingPorts.Worklist worklist = MessagingPorts.Worklist.NONE;
     private AuditRecorder audit = AuditRecorder.NONE;
+    private ChatDisclosures disclosures;
 
     public ClinicalMessagingService(TenantScopedTransactions tx, ClinicalMessagingRepository repo, SecureCommsRepository comms, PatientDirectory patients, QuotedItems quotes,
                                     IdempotencyKeys idempotency, Clock clock) {
@@ -122,6 +139,7 @@ public class ClinicalMessagingService {
     public ClinicalMessagingService withChart(ChartFiling c) { this.chart = c; return this; }
     public ClinicalMessagingService withWorklist(MessagingPorts.Worklist w) { this.worklist = w == null ? MessagingPorts.Worklist.NONE : w; return this; }
     public ClinicalMessagingService withPush(Push p) { this.push = p == null ? Push.NONE : p; return this; }
+    public ClinicalMessagingService withDisclosures(ChatDisclosures d) { this.disclosures = d; return this; }
 
     public void authorize(TenantContext ctx) { role(ctx, STAFF_ROLES); }
     public void authorizeAdmin(TenantContext ctx) { role(ctx, ADMIN_ROLES); }
@@ -202,7 +220,11 @@ public class ClinicalMessagingService {
                 PatientSummaryRef p = patientOf(ctx, patientId);
                 if (!ctx.canAccessFacility(p.facilityId())) throw new EngagementException(Kind.FACILITY_FORBIDDEN, "facility not allowed");
                 if (fac == null) fac = p.facilityId();
+                if (!fac.equals(p.facilityId())) throw invalid("a patient conversation belongs to the patient's facility");
             }
+            if (fac == null) fac = singleFacility(ctx);
+            if (fac == null) throw invalid("facilityId is required: a Health Chat belongs to exactly one facility");
+            final String convFacility = fac;
             if (fKey != null) {
                 Optional<Conversation> existing = repo.findByContext(ctx.tenantId(), fKey);
                 if (existing.isPresent()) {
@@ -212,7 +234,8 @@ public class ClinicalMessagingService {
                     if (current.stream().noneMatch(m -> m.actorId().equals(ctx.actorId()))) {
                         // need-to-know: not invited and no stated emergency purpose -> refused (403); the attempt is audited
                         if (purpose == null || !"care_team".equals(c.kind())) {
-                            audit.record(ctx, c.facilityId(), "UPDATE_SYSTEM_CONFIG", c.id(), "Refused: not a member of care-team conversation " + c.id() + " (no invitation, no emergency access)");
+                            audit.record(ctx, c.facilityId(), "BREAK_GLASS_ACCESS", c.id(), "Refused: not a member of care-team conversation " + c.id() + " (no invitation, no emergency access)",
+                                    new AuditRecorder.Structured(null, json("conversationId", c.id(), "patientId", c.patientId()), null, null, null, null, true));
                             throw new EngagementException(Kind.FORBIDDEN, "you are not on this patient's care team: ask a member to invite you, or use emergency access with a stated purpose");
                         }
                         if (ctx.roles().stream().noneMatch(BREAK_GLASS_ROLES::contains)) {
@@ -226,17 +249,18 @@ public class ClinicalMessagingService {
                     return detail(ctx, c, List.of());
                 }
             }
-            for (String a : requested) members.putIfAbsent(a, new Member(a, messageableName(ctx, a), at, "added", false, null));
+            for (String a : requested) members.putIfAbsent(a, new Member(a, messageableName(ctx, a, convFacility), at, "added", false, null));
             List<OnCall> routed = List.of();
             if ("consult".equals(in.kind())) {
-                routed = comms.onCallAt(ctx.tenantId(), at, department, ctx.allowedFacilityIds());
+                routed = comms.onCallAt(ctx.tenantId(), at, department, Set.of(convFacility)).stream().filter(o -> o.facilityId() == null || convFacility.equals(o.facilityId())).toList();
                 for (OnCall o : routed) members.putIfAbsent(o.staffActor(), new Member(o.staffActor(), o.staffName(), at, "on_call", false, null));
             }
-            Conversation c = new Conversation(UUID.randomUUID().toString(), fac, in.kind(), fTitle, patientId, encounterId, department, fKey, ctx.actorId(), at, at, 1);
+            Conversation c = new Conversation(UUID.randomUUID().toString(), convFacility, in.kind(), fTitle, patientId, encounterId, department, fKey, ctx.actorId(), at, at, 1);
             repo.insertConversation(ctx.tenantId(), c, new ArrayList<>(members.values()));
             idempotency.remember(ctx.tenantId(), key, hash, c.id());
-            audit.record(ctx, c.facilityId(), "UPDATE_SYSTEM_CONFIG", c.id(), "Created " + c.kind() + " conversation " + c.id() + " with " + members.size() + " members"
-                    + (routed.isEmpty() ? "" : ", routed to " + routed.size() + " on-call"));
+            audit.record(ctx, c.facilityId(), "CHAT_CREATE", c.id(), "Created " + c.kind() + " conversation " + c.id() + " with " + members.size() + " members"
+                    + (routed.isEmpty() ? "" : ", routed to " + routed.size() + " on-call"),
+                    AuditRecorder.Structured.after(json("kind", c.kind(), "patientId", c.patientId(), "members", members.size(), "routedOnCall", routed.size())));
             return detail(ctx, c, routed);
         });
         List<String> others = out.members().stream().map(Member::actorId).filter(a -> !a.equals(ctx.actorId())).toList();
@@ -253,8 +277,8 @@ public class ClinicalMessagingService {
         repo.insertBreakGlass(ctx.tenantId(), new BreakGlass(id, c.id(), c.facilityId(), c.patientId(), ctx.actorId(), String.join(",", new java.util.TreeSet<>(ctx.roles())), purpose, at));
         repo.insertMessage(ctx.tenantId(), new Message(UUID.randomUUID().toString(), c.id(), c.facilityId(), 0, SYSTEM_ACTOR, "Medicabria", "system",
                 "break_glass:" + name, "routine", null, null, false, at, null, null, null, null, null, null, List.of()));
-        audit.record(ctx, c.facilityId(), "UPDATE_SYSTEM_CONFIG", c.id(), "BREAK-GLASS emergency access " + id + " to care-team conversation " + c.id() + " for patient " + c.patientId()
-                + "; stated purpose: " + purpose);
+        audit.record(ctx, c.facilityId(), "BREAK_GLASS_ACCESS", c.id(), "BREAK-GLASS emergency access " + id + " to care-team conversation " + c.id() + " for patient " + c.patientId(),
+                new AuditRecorder.Structured(null, json("breakGlassId", id, "conversationId", c.id(), "patientId", c.patientId()), purpose, null, null, null, false));
     }
 
     public Detail conversation(TenantContext ctx, String id) {
@@ -280,10 +304,12 @@ public class ClinicalMessagingService {
                 if (m == null || blank(m.actorId()) == null || m.actorId().trim().length() > 120) throw invalid("member actorId is required");
                 String a = m.actorId().trim();
                 if (current.stream().anyMatch(x -> x.actorId().equals(a))) continue;
-                repo.addMember(ctx.tenantId(), id, new Member(a, messageableName(ctx, a), at, "added", false, includeHistory ? null : at));
+                repo.addMember(ctx.tenantId(), id, new Member(a, messageableName(ctx, a, c.facilityId()), at, "added", false, includeHistory ? null : at));
+                if (includeHistory) discloseHistory(ctx, c, a, at);
                 n++;
             }
-            audit.record(ctx, c.facilityId(), "UPDATE_SYSTEM_CONFIG", id, "Added " + n + " members to conversation " + id + (includeHistory ? " with history" : " without history"));
+            audit.record(ctx, c.facilityId(), "CHAT_MEMBER_ADD", id, "Added " + n + " members to conversation " + id + (includeHistory ? " with history" : " without history"),
+                    AuditRecorder.Structured.after(json("added", n, "includeHistory", includeHistory)));
             return detail(ctx, repo.findConversation(ctx.tenantId(), id).orElseThrow(), List.of());
         });
     }
@@ -306,6 +332,7 @@ public class ClinicalMessagingService {
             Map<String, List<Receipt>> byMsg = new LinkedHashMap<>();
             for (Receipt r : repo.receipts(ctx.tenantId(), ms.stream().map(Message::id).toList())) byMsg.computeIfAbsent(r.messageId(), k -> new ArrayList<>()).add(r);
             List<MessageView> views = ms.stream().map(m -> view(ctx, m, byMsg.getOrDefault(m.id(), List.of()))).toList();
+            if (disclosures != null) disclosures.markDelivered(ctx.tenantId(), ms.stream().map(Message::id).toList(), ctx.actorId(), now());
             Long oldest = ms.isEmpty() ? null : ms.get(ms.size() - 1).seq(), newest = ms.isEmpty() ? null : ms.get(0).seq();
             return new MessagePage(views, oldest, newest);
         });
@@ -327,9 +354,12 @@ public class ClinicalMessagingService {
         }
         if (body == null && fields == null && (in.items() == null || in.items().isEmpty())) throw invalid("a message needs text, a template or a quoted item");
         // quotes are checked AS THE SENDER through the source modules before anything is written (outside our transaction: a refused source read never poisons it)
+        String purposeCode = blank(in.purposeCode()), purposeText = blank(in.purposeText());
+        if (purposeCode != null && !purposeCode.matches("[a-z_]{2,40}")) throw invalid("purposeCode is not a known purpose");
+        if (purposeText != null && purposeText.length() > PURPOSE_TEXT_MAX) throw invalid("purposeText is at most " + PURPOSE_TEXT_MAX + " characters");
         List<Accepted> accepted = quotes.acceptStaff(ctx, in.items());
         String fp = priority;
-        String hash = IdempotencyKeys.sha256("cm-msg|" + ctx.actorId() + "|" + id + "|" + body + "|" + fp + "|" + in.template() + "|" + fields + "|" + in.items());
+        String hash = IdempotencyKeys.sha256("cm-msg|" + ctx.actorId() + "|" + id + "|" + body + "|" + fp + "|" + in.template() + "|" + fields + "|" + in.items() + "|" + purposeCode + "|" + purposeText);
         Message saved = tx.execute(ctx, () -> {
             var prior = idempotency.find(ctx.tenantId(), key);
             if (prior.isPresent()) {
@@ -342,6 +372,15 @@ public class ClinicalMessagingService {
             for (Accepted a : accepted) {
                 if (c.patientId() != null && a.patientId() != null && !c.patientId().equals(a.patientId())) throw invalid("a quoted item belongs to another patient than this conversation");
             }
+            // internal-only: a Health Chat stays inside its one facility
+            if (c.facilityId() == null) throw new EngagementException(Kind.CONFLICT, "this conversation has no facility; start a new Health Chat in one facility");
+            boolean patientData = c.patientId() != null || accepted.stream().anyMatch(a -> a.patientId() != null);
+            ChatDisclosures.Purpose purpose = null;
+            if (patientData) {
+                if (purposeCode == null) throw invalid("purposeCode is required when a message shares patient data");
+                purpose = activePurposes(ctx.tenantId()).stream().filter(p -> p.code().equals(purposeCode)).findFirst().orElseThrow(() -> invalid("purposeCode is not a known purpose"));
+                if (purpose.requiresText() && purposeText == null) throw invalid("purposeText is required for purpose " + purposeCode);
+            } else if (purposeCode != null || purposeText != null) throw invalid("a purpose applies only when a message shares patient data");
             boolean ack = !"routine".equals(fp) || "consult_request".equals(in.template());
             Settings s = repo.settings(ctx.tenantId()).orElse(null);
             Integer minutes = s == null ? null : "stat".equals(fp) ? s.statEscalateMinutes() : "urgent".equals(fp) ? s.urgentEscalateMinutes() : null;
@@ -353,8 +392,9 @@ public class ClinicalMessagingService {
             repo.insertMessage(ctx.tenantId(), m);
             repo.markRead(ctx.tenantId(), c.id(), ctx.actorId(), at);
             idempotency.remember(ctx.tenantId(), key, hash, m.id());
-            audit.record(ctx, c.facilityId(), "UPDATE_SYSTEM_CONFIG", m.id(), "Secure message " + m.id() + " (" + fp + (m.template() == null ? "" : ", " + m.template()) + ", "
-                    + refs.size() + " quoted) in conversation " + c.id());
+            audit.record(ctx, c.facilityId(), "CHAT_SEND", m.id(), "Secure message " + m.id() + " (" + fp + (m.template() == null ? "" : ", " + m.template()) + ", "
+                    + refs.size() + " quoted) in conversation " + c.id(), AuditRecorder.Structured.after(json("conversationId", c.id(), "priority", fp, "template", m.template(), "quoted", refs.size())));
+            if (patientData) disclose(ctx, c, m, accepted, purpose.code(), purposeText, at);
             return repo.findMessage(ctx.tenantId(), m.id()).orElseThrow();
         });
         List<Member> ms = tx.execute(ctx, () -> repo.members(ctx.tenantId(), saved.conversationId()));
@@ -366,7 +406,12 @@ public class ClinicalMessagingService {
 
     public int markRead(TenantContext ctx, String id) {
         authorize(ctx);
-        return tx.execute(ctx, () -> { loadAsMember(ctx, id); return repo.markRead(ctx.tenantId(), id, ctx.actorId(), now()); });
+        return tx.execute(ctx, () -> {
+            loadAsMember(ctx, id);
+            Instant at = now();
+            if (disclosures != null) disclosures.markViewed(ctx.tenantId(), id, null, ctx.actorId(), at);
+            return repo.markRead(ctx.tenantId(), id, ctx.actorId(), at);
+        });
     }
 
     public MessageView acknowledge(TenantContext ctx, String messageId) { return acknowledgeWithWorklist(ctx, messageId).view(); }
@@ -382,12 +427,13 @@ public class ClinicalMessagingService {
             repo.markRead(ctx.tenantId(), c.id(), ctx.actorId(), at);
             if (repo.acknowledge(ctx.tenantId(), messageId, ctx.actorId(), memberName(ctx, c.id()), at)) {
                 repo.clearEscalation(ctx.tenantId(), messageId);
-                audit.record(ctx, c.facilityId(), "UPDATE_SYSTEM_CONFIG", messageId, "Acknowledged secure message " + messageId);
+                audit.record(ctx, c.facilityId(), "CHAT_ACK", messageId, "Acknowledged secure message " + messageId, AuditRecorder.Structured.after(json("conversationId", c.id())));
             }
             // same transaction: worklist upsert (deduplicated, so a repeated ack joins the same item) and, when allowed, the result acknowledgement
             boolean counts = repo.settings(ctx.tenantId()).map(Settings::chatAckCountsAsResultAck).orElse(true);
             List<String> items = worklist.chatAcknowledged(ctx, new MessagingPorts.ChatAck(m.id(), c.id(), c.facilityId(), c.patientId(), m.priority(), m.template(),
                     m.items().stream().map(r -> new MessagingPorts.QuotedRef(r.type(), r.id(), r.version())).toList(), counts));
+            if (disclosures != null) disclosures.markAcknowledged(ctx.tenantId(), messageId, ctx.actorId(), at);
             Message fresh = repo.findMessage(ctx.tenantId(), messageId).orElseThrow();
             return new AckResult(view(ctx, fresh, repo.receipts(ctx.tenantId(), List.of(messageId))), items);
         });
@@ -400,7 +446,7 @@ public class ClinicalMessagingService {
             Message m = repo.findMessage(ctx.tenantId(), messageId).orElseThrow(() -> new EngagementException(Kind.NOT_FOUND, "message not found"));
             Conversation c = loadVisible(ctx, m);
             repo.hide(ctx.tenantId(), messageId, ctx.actorId(), now());
-            audit.record(ctx, c.facilityId(), "UPDATE_SYSTEM_CONFIG", messageId, "Secure message hidden for its reader (record retained) " + messageId);
+            audit.record(ctx, c.facilityId(), "CHAT_HIDE", messageId, "Secure message hidden for its reader (record retained) " + messageId, AuditRecorder.Structured.after(json("conversationId", c.id())));
             return null;
         });
     }
@@ -411,7 +457,9 @@ public class ClinicalMessagingService {
         ItemRef ref = tx.execute(ctx, () -> {
             Message m = repo.findMessage(ctx.tenantId(), messageId).orElseThrow(() -> new EngagementException(Kind.NOT_FOUND, "message not found"));
             loadVisible(ctx, m);
-            return m.items().stream().filter(r -> r.position() == position).findFirst().orElseThrow(() -> new EngagementException(Kind.NOT_FOUND, "quoted item not found"));
+            ItemRef r0 = m.items().stream().filter(r -> r.position() == position).findFirst().orElseThrow(() -> new EngagementException(Kind.NOT_FOUND, "quoted item not found"));
+            if (disclosures != null) disclosures.markViewed(ctx.tenantId(), null, messageId, ctx.actorId(), now());
+            return r0;
         });
         return quotes.openStaff(ctx, new QuotedItems.Ref(ref.type(), ref.id(), ref.version(), ref.label()), messageId);
     }
@@ -434,7 +482,8 @@ public class ClinicalMessagingService {
         String noteId = chart.fileProgressNote(ctx, x.c().patientId(), text, "cm-chart|" + key);
         return tx.execute(ctx, () -> {
             repo.markCharted(ctx.tenantId(), messageId, noteId, ctx.actorId(), now());
-            audit.record(ctx, x.c().facilityId(), "UPDATE_PATIENT", x.c().patientId(), "Secure message " + messageId + " saved to chart as progress note " + noteId);
+            audit.record(ctx, x.c().facilityId(), "CHAT_SAVE_TO_CHART", x.c().patientId(), "Secure message " + messageId + " saved to chart as progress note " + noteId,
+                    AuditRecorder.Structured.after(json("messageId", messageId, "conversationId", x.c().id(), "progressNoteId", noteId)));
             Message fresh = repo.findMessage(ctx.tenantId(), messageId).orElseThrow();
             return view(ctx, fresh, repo.receipts(ctx.tenantId(), List.of(messageId)));
         });
@@ -477,7 +526,8 @@ public class ClinicalMessagingService {
                 List<OnCall> on = c.department() == null ? List.of() : comms.onCallAt(ctx.tenantId(), at, c.department(), scope);
                 if (on.isEmpty()) on = comms.onCallAt(ctx.tenantId(), at, null, scope);
                 List<Member> members = repo.members(ctx.tenantId(), c.id());
-                OnCall target = on.stream().filter(o -> !o.staffActor().equals(m.senderActor())).findFirst().orElse(null);
+                OnCall target = on.stream().filter(o -> !o.staffActor().equals(m.senderActor())).filter(o -> c.facilityId() == null || o.facilityId() == null || c.facilityId().equals(o.facilityId()))
+                        .findFirst().orElse(null);
                 if (target == null) { repo.clearEscalation(ctx.tenantId(), m.id()); continue; }   // nobody entered as on-call: nothing invented; stays visible as unacknowledged
                 Escalation e = new Escalation(UUID.randomUUID().toString(), c.facilityId(), null, target.id(), null,
                         "Unacknowledged " + m.priority() + " secure message " + m.id(), target.staffActor(), target.staffName(), SYSTEM_ACTOR, at, null, null, null, 1);
@@ -487,7 +537,8 @@ public class ClinicalMessagingService {
                 repo.markEscalated(ctx.tenantId(), m.id(), e.id(), at);
                 repo.insertMessage(ctx.tenantId(), new Message(UUID.randomUUID().toString(), c.id(), c.facilityId(), 0, SYSTEM_ACTOR, "Medicabria", "system",
                         "escalated:" + target.staffName(), "routine", null, null, false, at, null, null, null, null, null, null, List.of()));
-                audit.record(ctx, c.facilityId(), "UPDATE_SYSTEM_CONFIG", m.id(), "Escalated unacknowledged secure message " + m.id() + " to on-call (escalation " + e.id() + ")");
+                audit.record(ctx, c.facilityId(), "CHAT_ESCALATE", m.id(), "Escalated unacknowledged secure message " + m.id() + " to on-call (escalation " + e.id() + ")",
+                        AuditRecorder.Structured.after(json("conversationId", c.id(), "escalationId", e.id(), "onCallActor", target.staffActor())));
                 pushes.add(new String[] {target.staffActor(), m.priority()});
                 count++;
             }
@@ -521,9 +572,151 @@ public class ClinicalMessagingService {
     }
 
     /** A member to add must be a messageable staff member for this caller (workforce directory, tenant + facility scope); the directory's name is used. */
-    private String messageableName(TenantContext ctx, String actorId) {
-        return staff.messageable(ctx, actorId).map(StaffEntry::displayName)
-                .orElseThrow(() -> invalid("member " + actorId + " is not a staff member you can message"));
+    private String messageableName(TenantContext ctx, String actorId, String facilityId) {
+        StaffEntry e = staff.messageable(ctx, actorId).orElseThrow(() -> invalid("member " + actorId + " is not a staff member you can message"));
+        // internal-only: every member must work at the conversation's facility (tenant-wide staff, facility null, qualify everywhere)
+        if (facilityId != null && e.facilityId() != null && !facilityId.equals(e.facilityId())) throw invalid("member " + actorId + " does not work at this conversation's facility");
+        return e.displayName();
+    }
+
+    /** The caller's only facility, or null when they hold several or all. */
+    private static String singleFacility(TenantContext ctx) {
+        Set<String> f = ctx.allowedFacilityIds();
+        return f.size() == 1 && !f.contains(TenantContext.ALL_FACILITIES) ? f.iterator().next() : null;
+    }
+
+    // ---- disclosure log ----
+    private List<ChatDisclosures.Purpose> activePurposes(String tenantId) {
+        List<ChatDisclosures.Purpose> configured = disclosures == null ? List.of() : disclosures.purposes(tenantId);
+        return (configured.isEmpty() ? DEFAULT_PURPOSES : configured).stream().filter(ChatDisclosures.Purpose::active).toList();
+    }
+
+    /** One disclosure row per recipient per shared item, plus one hash-chained CHAT_SHARE_PATIENT_DATA entry (purpose text: length and SHA-256 only). */
+    private void disclose(TenantContext ctx, Conversation c, Message m, List<Accepted> accepted, String purposeCode, String purposeText, Instant at) {
+        List<String[]> items = new ArrayList<>();
+        for (Accepted a : accepted) if (a.patientId() != null) items.add(new String[] {a.ref().type(), a.ref().id(), a.patientId()});
+        if (items.isEmpty()) items.add(new String[] {ChatDisclosures.CONTEXT, null, c.patientId()});
+        String role = String.join(",", new java.util.TreeSet<>(ctx.roles()));
+        List<Member> recipients = repo.members(ctx.tenantId(), c.id()).stream().filter(x -> !x.actorId().equals(ctx.actorId())).filter(x -> x.sees(m)).toList();
+        if (disclosures != null)
+            for (Member r : recipients) {
+                String rRole = recipientRole(ctx, r.actorId());
+                for (String[] it : items)
+                    disclosures.insert(ctx.tenantId(), new ChatDisclosures.Disclosure(UUID.randomUUID().toString(), c.facilityId(), c.id(), m.id(), ctx.actorId(), role.length() > 200 ? role.substring(0, 200) : role,
+                            r.actorId(), rRole, it[2], it[0], it[1], purposeCode, purposeText, at, null, null, null, "open", null, null, null));
+            }
+        Map<String, Object> after = new LinkedHashMap<>();
+        after.put("messageId", m.id()); after.put("conversationId", c.id()); after.put("purposeCode", purposeCode);
+        after.put("purposeTextLength", purposeText == null ? 0 : purposeText.length());
+        after.put("purposeTextSha256", purposeText == null ? null : IdempotencyKeys.sha256(purposeText));
+        after.put("recipients", recipients.size()); after.put("items", items.size());
+        after.put("itemTypes", items.stream().map(i -> i[0]).distinct().sorted().toList());
+        after.put("patientIds", items.stream().map(i -> i[2]).distinct().sorted().toList());
+        String patient = items.get(0)[2];
+        audit.record(ctx, c.facilityId(), "CHAT_SHARE_PATIENT_DATA", patient, "Patient data shared in Health Chat message " + m.id() + " with " + recipients.size() + " recipients",
+                AuditRecorder.Structured.after(JSON.writeValueAsString(after)));
+    }
+
+    /** A member invited WITH history now sees earlier shares: they become recipients of those disclosures (discloser = the inviter). */
+    private void discloseHistory(TenantContext ctx, Conversation c, String member, Instant at) {
+        if (disclosures == null) return;
+        String role = String.join(",", new java.util.TreeSet<>(ctx.roles()));
+        String rRole = recipientRole(ctx, member);
+        java.util.Set<String> seen = new java.util.HashSet<>();
+        for (Message m : repo.messages(ctx.tenantId(), c.id(), member, null, null, 100))
+            for (ChatDisclosures.Disclosure d : disclosures.forMessage(ctx.tenantId(), m.id()))
+                if (seen.add(d.messageId() + "|" + d.itemType() + "|" + d.itemId()))
+                    disclosures.insert(ctx.tenantId(), new ChatDisclosures.Disclosure(UUID.randomUUID().toString(), c.facilityId(), c.id(), d.messageId(), ctx.actorId(), role.length() > 200 ? role.substring(0, 200) : role,
+                            member, rRole, d.patientId(), d.itemType(), d.itemId(), d.purposeCode(), d.purposeText(), at, null, null, null, "open", null, null, null));
+    }
+
+    private String recipientRole(TenantContext ctx, String actor) {
+        try { return staff.byActor(ctx, actor).map(StaffEntry::title).map(t -> t.length() > 120 ? t.substring(0, 120) : t).orElse(null); } catch (RuntimeException e) { return null; }
+    }
+
+    /** Sender or recipient marks the purpose of a share resolved (or not needed), with an optional note. Returns the message's disclosures after the change. */
+    public List<ChatDisclosures.Disclosure> resolveDisclosure(TenantContext ctx, String messageId, String status, String note) {
+        authorize(ctx);
+        String st = status == null ? "resolved" : status;
+        if (!RESOLUTION_STATUSES.contains(st)) throw invalid("status must be resolved or not_needed");
+        String n = blank(note);
+        if (n != null && n.length() > PURPOSE_TEXT_MAX) throw invalid("note is at most " + PURPOSE_TEXT_MAX + " characters");
+        if (disclosures == null) throw new EngagementException(Kind.NOT_FOUND, "no disclosure for this message");
+        return tx.execute(ctx, () -> {
+            Message m = repo.findMessage(ctx.tenantId(), messageId).orElseThrow(() -> new EngagementException(Kind.NOT_FOUND, "message not found"));
+            Conversation c = loadVisible(ctx, m);
+            List<ChatDisclosures.Disclosure> all = disclosures.forMessage(ctx.tenantId(), messageId);
+            if (all.isEmpty()) throw new EngagementException(Kind.NOT_FOUND, "no disclosure for this message");
+            boolean sender = m.senderActor().equals(ctx.actorId());
+            boolean recipient = all.stream().anyMatch(d -> d.recipientActor().equals(ctx.actorId()));
+            if (!sender && !recipient) throw new EngagementException(Kind.FORBIDDEN, "only the sender or a recipient can resolve a share");
+            int changed = disclosures.resolve(ctx.tenantId(), messageId, sender ? null : ctx.actorId(), st, ctx.actorId(), n, now());
+            if (changed == 0) throw new EngagementException(Kind.CONFLICT, "already resolved");
+            audit.record(ctx, c.facilityId(), "CHAT_DISCLOSURE_RESOLVE", messageId, "Health Chat share " + messageId + " marked " + st + " (" + changed + " rows)",
+                    AuditRecorder.Structured.change(json("status", "open"), json("status", st, "rows", changed, "noteLength", n == null ? 0 : n.length())));
+            return disclosures.forMessage(ctx.tenantId(), messageId);
+        });
+    }
+
+    /** Worklist link: a completed worklist item that came from a chat message resolves that message's open shares (system context, tenant job). */
+    public int resolveFromWorklist(TenantContext ctx, int limit) {
+        if (disclosures == null) return 0;
+        return tx.execute(ctx, () -> {
+            var after = disclosures.cursor(ctx.tenantId()).orElse(null);
+            var done = disclosures.completionsAfter(ctx.tenantId(), after, limit);
+            int n = 0;
+            for (var d : done) {
+                String status = "not_needed".equals(d.status()) ? "not_needed" : "resolved";
+                String note = "not_needed".equals(status) ? "worklist item cancelled" : "worklist item completed";
+                for (String mid : d.messageIds())
+                    if (mid != null && !mid.isBlank() && mid.length() <= 120)
+                        n += disclosures.resolve(ctx.tenantId(), mid, null, status, d.actorId() == null ? SYSTEM_ACTOR : d.actorId(), note, now());
+            }
+            if (!done.isEmpty()) { var last = done.get(done.size() - 1); disclosures.saveCursor(ctx.tenantId(), new ChatDisclosures.Position(last.at(), last.eventId()), now()); }
+            return n;
+        });
+    }
+
+    /** The purpose list senders choose from (tenant list, or the built-in one). */
+    public PurposeList purposes(TenantContext ctx) {
+        authorize(ctx);
+        return tx.execute(ctx, () -> {
+            List<ChatDisclosures.Purpose> configured = disclosures == null ? List.of() : disclosures.purposes(ctx.tenantId());
+            return new PurposeList(configured.isEmpty() ? DEFAULT_PURPOSES : configured, disclosures == null ? 0 : disclosures.purposesVersion(ctx.tenantId()), !configured.isEmpty());
+        });
+    }
+
+    /** Admin: replaces the tenant purpose list (If-Match version; 0 = never configured). */
+    public PurposeList putPurposes(TenantContext ctx, int version, List<ChatDisclosures.Purpose> list) {
+        authorizeAdmin(ctx);
+        if (list == null || list.isEmpty() || list.size() > 30) throw invalid("1-30 purposes are required");
+        java.util.Set<String> codes = new java.util.HashSet<>();
+        List<ChatDisclosures.Purpose> clean = new ArrayList<>();
+        for (int i = 0; i < list.size(); i++) {
+            var p = list.get(i);
+            if (p == null || p.code() == null || !p.code().matches("[a-z_]{2,40}")) throw invalid("purpose code must be 2-40 of a-z and _");
+            if (!codes.add(p.code())) throw invalid("duplicate purpose code " + p.code());
+            String label = blank(p.label());
+            if (label == null || label.length() > 120) throw invalid("purpose label is required and at most 120 characters");
+            clean.add(new ChatDisclosures.Purpose(p.code(), label, p.requiresText(), p.active(), i));
+        }
+        if (clean.stream().noneMatch(ChatDisclosures.Purpose::active)) throw invalid("at least one purpose must be active");
+        if (disclosures == null) throw new EngagementException(Kind.NOT_FOUND, "purposes are not configurable here");
+        return tx.execute(ctx, () -> {
+            int cur = disclosures.purposesVersion(ctx.tenantId());
+            if (cur != version) throw new EngagementException(Kind.IDEMPOTENCY_CONFLICT, "If-Match version is stale");
+            disclosures.replacePurposes(ctx.tenantId(), clean, cur + 1, ctx.actorId(), now());
+            audit.record(ctx, null, "UPDATE_SYSTEM_CONFIG", "clinical-messaging-purposes", "Health Chat share purposes replaced (" + clean.size() + ")",
+                    AuditRecorder.Structured.after(json("codes", clean.stream().map(ChatDisclosures.Purpose::code).toList(), "version", cur + 1)));
+            return new PurposeList(clean, cur + 1, true);
+        });
+    }
+
+    /** Compact JSON object of ids/codes for the structured audit fields (null values kept: they say "none"). */
+    static String json(Object... kv) {
+        Map<String, Object> m = new LinkedHashMap<>();
+        for (int i = 0; i + 1 < kv.length; i += 2) m.put((String) kv[i], kv[i + 1]);
+        return JSON.writeValueAsString(m);
     }
 
     private record PatientSummaryRef(String facilityId) {}

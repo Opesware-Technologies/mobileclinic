@@ -44,7 +44,27 @@ public final class AuditEntries {
             "CLOCK_IN_SHIFT", "CLOCK_OUT_SHIFT", "REQUEST_SHIFT_SWAP", "RESPOND_SHIFT_SWAP", "APPROVE_SHIFT_SWAP", "REJECT_SHIFT_SWAP", "CANCEL_SHIFT_SWAP",
             "REQUEST_TIME_OFF", "DECIDE_TIME_OFF", "CANCEL_TIME_OFF", "RECORD_UNAVAILABILITY", "WITHDRAW_UNAVAILABILITY",
             // V60672: NFC patient health ID tags (issue, revoke, every resolve); not in the TypeScript list
-            "ISSUE_HEALTH_ID_TAG", "REVOKE_HEALTH_ID_TAG", "NFC_RESOLVE");
+            "ISSUE_HEALTH_ID_TAG", "REVOKE_HEALTH_ID_TAG", "NFC_RESOLVE",
+            // V60770 (audit trail upgrade): Health Chats, disclosure log, emergency access, results/worklist, sign-in, devices, emergency codes, handoff
+            "CHAT_CREATE", "CHAT_SEND", "CHAT_ACK", "CHAT_HIDE", "CHAT_MEMBER_ADD", "CHAT_ESCALATE", "CHAT_SAVE_TO_CHART", "CHAT_SHARE_PATIENT_DATA",
+            "CHAT_DISCLOSURE_RESOLVE", "CHAT_SCREENSHOT_DETECTED", "BREAK_GLASS_ACCESS", "RESULT_ACK", "WORKLIST_START", "WORKLIST_COMPLETE", "WORKLIST_REASSIGN",
+            "LOGIN_FAILED", "ACCOUNT_LOCKED", "TOKEN_REUSE_DETECTED", "DEVICE_REGISTER", "DEVICE_REMOVE", "SESSION_SWITCH_USER", "EMERGENCY_BROADCAST", "EMERGENCY_ACK",
+            "HANDOFF_PAIR_REQUEST", "HANDOFF_PAIR_CLAIM", "HANDOFF_PAIR_APPROVE", "HANDOFF_PAIR_DENY", "HANDOFF_TRANSFER_SEND", "HANDOFF_TRANSFER_ACCEPT", "DEVICE_LINK_REVOKE", "HANDOFF_LEASE_TAKEOVER");
+
+    /** Actions whose successful entry must state a purpose (structured {@code purpose} column, hashed). */
+    public static final Set<String> PURPOSE_REQUIRED = Set.of("BREAK_GLASS_ACCESS");
+
+    /** Hash versions: 1 = the original canonical form (every entry written before V60772); 2 = v1 plus the structured fields. */
+    public static final int HASH_V1 = 1, HASH_V2 = 2;
+
+    /**
+     * Structured, PHI-free context of an entry (V60772). {@code beforeJson}/{@code afterJson}: changed fields only, ids and codes (validated by the service);
+     * {@code purpose}: the stated reason (break-glass); device/app/client time as reported by the client. All optional.
+     */
+    public record Extra(String beforeJson, String afterJson, String purpose, String deviceId, String appVersion, Instant clientTime) {
+        public static final Extra NONE = new Extra(null, null, null, null, null, null);
+        public boolean empty() { return beforeJson == null && afterJson == null && purpose == null && deviceId == null && appVersion == null && clientTime == null; }
+    }
 
     /** TypeScript PlatformGlobalAuditEntry.actionType, verbatim. */
     public static final Set<String> PLATFORM_ACTIONS = Set.of(
@@ -56,7 +76,14 @@ public final class AuditEntries {
     }
 
     public record Entry(String id, Chain chain, long seq, Instant occurredAt, String facilityId, String facilityName, String actorId, String actorRoles, String action,
-                        String entityId, String details, Status status, String ipAddress, String prevHash, String entryHash, String legacyId, String legacyActorName) {
+                        String entityId, String details, Status status, String ipAddress, String prevHash, String entryHash, String legacyId, String legacyActorName,
+                        int hashVersion, Extra extra) {
+        /** Version-1 entry (no structured fields). */
+        public Entry(String id, Chain chain, long seq, Instant occurredAt, String facilityId, String facilityName, String actorId, String actorRoles, String action,
+                     String entityId, String details, Status status, String ipAddress, String prevHash, String entryHash, String legacyId, String legacyActorName) {
+            this(id, chain, seq, occurredAt, facilityId, facilityName, actorId, actorRoles, action, entityId, details, status, ipAddress, prevHash, entryHash, legacyId, legacyActorName, HASH_V1, Extra.NONE);
+        }
+
         /** A live entry (no legacy origin). */
         public Entry(String id, Chain chain, long seq, Instant occurredAt, String facilityId, String facilityName, String actorId, String actorRoles, String action,
                      String entityId, String details, Status status, String ipAddress, String prevHash, String entryHash) {
@@ -73,6 +100,14 @@ public final class AuditEntries {
             if (legacyId != null && (legacyId.isBlank() || legacyId.length() > 120)) throw new AuditValidationException("legacy id is invalid");
             if (legacyActorName != null && legacyId == null) throw new AuditValidationException("a legacy actor name needs a legacy id");
             if (legacyActorName != null && legacyActorName.length() > 200) throw new AuditValidationException("legacy actor name is too long");
+            if (extra == null) extra = Extra.NONE;
+            if (hashVersion != HASH_V1 && hashVersion != HASH_V2) throw new AuditValidationException("unknown hash version");
+            if (hashVersion == HASH_V1 && !extra.empty()) throw new AuditValidationException("structured fields need hash version 2");
+            if (status == Status.SUCCESS && PURPOSE_REQUIRED.contains(action) && (extra.purpose() == null || extra.purpose().isBlank())) throw new AuditValidationException("a purpose is required for " + action);
+            if (extra.purpose() != null && extra.purpose().length() > 500) throw new AuditValidationException("purpose is limited to 500 characters");
+            for (String j : new String[] {extra.beforeJson(), extra.afterJson()}) if (j != null && j.length() > 4000) throw new AuditValidationException("structured change is limited to 4000 characters");
+            if (extra.deviceId() != null && !extra.deviceId().matches("[A-Za-z0-9._:-]{1,128}")) throw new AuditValidationException("invalid device id");
+            if (extra.appVersion() != null && !extra.appVersion().matches("[A-Za-z0-9.+_-]{1,40}")) throw new AuditValidationException("invalid app version");
         }
 
         /** True for an entry imported from the legacy (TypeScript) export, D212. */
@@ -96,6 +131,14 @@ public final class AuditEntries {
         if (e.legacyId() != null) {
             b.append("|legacy");
             for (String f : new String[] {e.legacyId(), e.legacyActorName()}) {
+                b.append('|');
+                if (f == null) b.append('-'); else b.append(f.length()).append(':').append(f);
+            }
+        }
+        if (e.hashVersion() == HASH_V2) {
+            Extra x = e.extra();
+            b.append("|v2");
+            for (String f : new String[] {x.beforeJson(), x.afterJson(), x.purpose(), x.deviceId(), x.appVersion(), x.clientTime() == null ? null : micros(x.clientTime())}) {
                 b.append('|');
                 if (f == null) b.append('-'); else b.append(f.length()).append(':').append(f);
             }
@@ -124,6 +167,13 @@ public final class AuditEntries {
                              String details, Status status, String ip, String prevHash, String legacyId, String legacyActorName) {
         Entry draft = new Entry(id, chain, seq, at, facilityId, facilityName, actorId, actorRoles, action, entityId, details, status, ip, prevHash, "0".repeat(64), legacyId, legacyActorName);
         return new Entry(id, chain, seq, at, facilityId, facilityName, actorId, actorRoles, action, entityId, details, status, ip, prevHash, hash(prevHash, draft), legacyId, legacyActorName);
+    }
+
+    /** A live version-2 entry: every structured field is part of the hash. */
+    public static Entry sealV2(String id, Chain chain, long seq, Instant at, String facilityId, String facilityName, String actorId, String actorRoles, String action, String entityId,
+                               String details, Status status, String ip, String prevHash, Extra extra) {
+        Entry draft = new Entry(id, chain, seq, at, facilityId, facilityName, actorId, actorRoles, action, entityId, details, status, ip, prevHash, "0".repeat(64), null, null, HASH_V2, extra);
+        return new Entry(id, chain, seq, at, facilityId, facilityName, actorId, actorRoles, action, entityId, details, status, ip, prevHash, hash(prevHash, draft), null, null, HASH_V2, extra);
     }
 
     public record Verification(boolean intact, long entries, Long firstBrokenSeq, String reason) {}

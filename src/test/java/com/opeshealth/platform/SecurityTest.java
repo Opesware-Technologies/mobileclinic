@@ -64,7 +64,7 @@ class SecurityTest {
     @Test
     void platformAdminRealmRoleMapsToThatRoleOnlyAndOtherRolesAreUnchanged() {
         assertThat(KeycloakJwtConverter.KNOWN_ROLES).containsExactlyInAnyOrder("saas_admin", "research_officer", "admin", "clinician", "patient", "fhir_partner", "platform_admin",
-                "triage_nurse", "pharmacist", "cashier", "lab_technician", "radiographer", "hr_payroll", "accountant", "pharmacy_assistant");   // feat/workspaces D6: + pharmacy_assistant; D760: + the five desk roles; D831: + hr_payroll
+                "triage_nurse", "pharmacist", "cashier", "lab_technician", "radiographer", "hr_payroll", "accountant", "pharmacy_assistant", "auditor");   // feat/workspaces D6: + pharmacy_assistant; D760: + the five desk roles; D831: + hr_payroll
         Jwt only = jwt(Map.of("realm_access", Map.of("roles", List.of("platform_admin")), "amr", List.of("otp")));
         assertThat(KeycloakJwtConverter.roles(only)).containsExactly("platform_admin");
         assertThat(KeycloakJwtConverter.authorities(only)).extracting(Object::toString).containsExactly("ROLE_platform_admin");

@@ -116,6 +116,7 @@ public interface PushNotificationSender {
             Map.entry("time_off.approved", "Your time-off request was approved"),
             Map.entry("time_off.rejected", "Your time-off request was not approved"),
             Map.entry("staff.license_expiring", "A staff licence is due to expire"),
+            Map.entry("audit.chain_broken", "Audit trail verification needs attention"),
             // alerting standard (generic: never the code meaning, location, patient or result)
             Map.entry("result.critical_unacknowledged", "A critical result is waiting for acknowledgement"),
             Map.entry("result.critical_realert", "A critical result is still waiting for your acknowledgement"),

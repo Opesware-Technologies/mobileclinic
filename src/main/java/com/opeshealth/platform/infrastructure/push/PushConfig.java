@@ -43,6 +43,13 @@ public class PushConfig {
     }
 
     @Bean
+    com.opeshealth.platform.application.telemetry.ClientTelemetryService clientTelemetryService(TenantScopedTransactions tx, JdbcTemplate jdbc, AuditRecorder audit, Clock clock,
+            @org.springframework.beans.factory.annotation.Value("${opes.telemetry.rate-per-hour:120}") int perHour) {
+        var limiter = new com.opeshealth.platform.application.ratelimit.RateLimiter("client_telemetry", com.opeshealth.platform.application.ratelimit.RateLimiter.Config.of(Math.max(1, perHour), 3600), clock);
+        return new com.opeshealth.platform.application.telemetry.ClientTelemetryService(tx, jdbc, clock, limiter).withAudit(audit);
+    }
+
+    @Bean
     PushDeviceService pushDeviceService(TenantScopedTransactions tx, JdbcTemplate jdbc, AuditRecorder audit, PushNotificationSender sender, Clock clock) {
         return new PushDeviceService(tx, new JdbcPushDeviceRepository(jdbc), outbox(jdbc), audit, sender, clock);
     }

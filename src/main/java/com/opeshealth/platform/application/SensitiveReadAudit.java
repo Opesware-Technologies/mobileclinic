@@ -20,7 +20,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 public class SensitiveReadAudit {
     /** Safety floor in code: these kinds are audited even before a tenant configures anything. */
     public static final Map<String, String> BUILT_IN_KINDS = Map.of("hiv_program_record", "hiv", "pregnancy_record", "pregnancy");
-    public static final Set<String> VIEW_ROLES = Set.of("admin", "platform_admin");
+    public static final Set<String> VIEW_ROLES = Set.of("admin", "platform_admin", "auditor");
     public static final Set<String> CONFIG_ROLES = Set.of("admin", "platform_admin");
     private static final Pattern TOKEN = Pattern.compile("^[a-z0-9_]{2,60}$");
 
@@ -96,6 +96,49 @@ public class SensitiveReadAudit {
             if (rows.size() > n) { rows = rows.subList(0, n); var last = rows.get(n - 1); next = last.viewedAt() + "|" + last.id(); }
             return new Page<>(List.copyOf(rows), next);
         });
+    }
+
+    /**
+     * Read-log entries for the activity views: by patient, actor and/or record id, optional time window, within a facility scope ({@code null} = all facilities;
+     * entries without a facility are always included). Same roles as {@link #reads}.
+     */
+    public Page<ReadEntry> readsFor(TenantContext ctx, String patientId, String actorId, String recordId, Instant from, Instant to, Set<String> facilityScope, String cursor, int limit) {
+        requireRole(ctx, VIEW_ROLES);
+        return tx.execute(ctx, () -> readPage(ctx.tenantId(), patientId, actorId, recordId, from, to, facilityScope, cursor, limit));
+    }
+
+    /** The patient's own record reads for the portal access log; no role check here: the caller (portal) has verified the patient link. */
+    public Page<ReadEntry> readsForPatientPortal(TenantContext ctx, String patientId, Instant before, int limit) {
+        return tx.execute(ctx, () -> readPage(ctx.tenantId(), patientId, null, null, null, before, null, null, limit));
+    }
+
+    private Page<ReadEntry> readPage(String tenantId, String patientId, String actorId, String recordId, Instant from, Instant to, Set<String> scope, String cursor, int limit) {
+        int n = Math.max(1, Math.min(limit, 1000));
+        StringBuilder sql = new StringBuilder("select id, category, record_kind, record_id, patient_id, actor_id, actor_roles, facility_id, access, viewed_at from platform.sensitive_read_log where tenant_id = ?");
+        java.util.ArrayList<Object> args = new java.util.ArrayList<>(List.of(tenantId));
+        if (patientId != null) { sql.append(" and patient_id = ?"); args.add(patientId); }
+        if (actorId != null) { sql.append(" and actor_id = ?"); args.add(actorId); }
+        if (recordId != null) { sql.append(" and record_id = ?"); args.add(recordId); }
+        if (from != null) { sql.append(" and viewed_at >= ?"); args.add(Timestamp.from(from)); }
+        if (to != null) { sql.append(" and viewed_at < ?"); args.add(Timestamp.from(to)); }
+        if (scope != null) {
+            if (scope.isEmpty()) sql.append(" and facility_id is null");
+            else { sql.append(" and (facility_id is null or facility_id in (").append(String.join(",", java.util.Collections.nCopies(scope.size(), "?"))).append("))"); args.addAll(scope); }
+        }
+        if (cursor != null && !cursor.isBlank()) {
+            int bar = cursor.indexOf('|');
+            if (bar < 0) throw new AuditException(AuditException.Kind.INVALID, "invalid cursor");
+            try { args.add(Timestamp.from(Instant.parse(cursor.substring(0, bar)))); } catch (java.time.format.DateTimeParseException e) { throw new AuditException(AuditException.Kind.INVALID, "invalid cursor"); }
+            args.add(cursor.substring(bar + 1));
+            sql.append(" and (viewed_at, id) < (?, ?)");
+        }
+        sql.append(" order by viewed_at desc, id desc limit ?");
+        args.add(n + 1);
+        List<ReadEntry> rows = jdbc.query(sql.toString(), (rs, i) -> new ReadEntry(rs.getString("id"), rs.getString("category"), rs.getString("record_kind"), rs.getString("record_id"), rs.getString("patient_id"),
+                rs.getString("actor_id"), rs.getString("actor_roles"), rs.getString("facility_id"), rs.getString("access"), rs.getTimestamp("viewed_at").toInstant()), args.toArray());
+        String next = null;
+        if (rows.size() > n) { rows = rows.subList(0, n); var last = rows.get(n - 1); next = last.viewedAt() + "|" + last.id(); }
+        return new Page<>(List.copyOf(rows), next);
     }
 
     public List<Category> categories(TenantContext ctx) {

@@ -15,4 +15,11 @@ public final class GovernanceAuditRecorder implements AuditRecorder {
     public void record(TenantContext ctx, String facilityId, String action, String entityId, String details) {
         trail.record(ctx, facilityId, action, entityId, details, Status.SUCCESS);
     }
+
+    @Override
+    public void record(TenantContext ctx, String facilityId, String action, String entityId, String details, Structured s) {
+        if (s == null) { record(ctx, facilityId, action, entityId, details); return; }
+        trail.record(ctx, facilityId, action, entityId, details, s.refused() ? Status.FAILURE : Status.SUCCESS,
+                new com.opeshealth.governance.domain.AuditEntries.Extra(s.beforeJson(), s.afterJson(), s.purpose(), s.deviceId(), s.appVersion(), s.clientTime()));
+    }
 }

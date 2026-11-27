@@ -239,6 +239,7 @@ Creating operations take the header `Idempotency-Key` (maximum 128 characters). 
 - `DELETE /api/v1/platform/control-plane/tenants/{id}/api-flags/{module}`
 - `PUT /api/v1/platform/facilities/{id}/services`
 - `POST /api/v1/platform/my-privacy-requests`
+- `POST /api/v1/platform/my-telemetry`
 - `POST /api/v1/platform/rule-policies/{family}/versions`
 - `POST /api/v1/platform/rule-policies/{family}/versions/{id}/approve`
 - `POST /api/v1/platform/rule-policies/{family}/versions/{id}/reject`

@@ -30,6 +30,16 @@ public interface AuditRepository {
     /** {@code facilityScope == null} means every facility; otherwise organisation-wide rows plus those facilities. */
     Page<Entry> page(String tenantId, Chain chain, String action, Status status, String actorId, String entityId, Set<String> facilityScope, String cursor, int limit);
 
+    /** Tenant chain, newest first, for the activity views. {@code actions} null/empty = all; {@code from} inclusive, {@code to} exclusive. */
+    Page<Entry> activity(String tenantId, String actorId, String entityId, Set<String> actions, java.time.Instant from, java.time.Instant to, Set<String> facilityScope, Long beforeSeq, int limit);
+
+    record Anchor(java.time.LocalDate day, long lastSeq, String lastHash, String hmac, String keyId, java.time.Instant createdAt) {}
+
+    /** Daily chain-head anchor (append-only, one per tenant, chain and day; a second call the same day is a no-op). */
+    void anchor(String tenantId, Chain chain, java.time.LocalDate day, Head head, String hmac, String keyId, java.time.Instant at);
+
+    List<Anchor> anchors(String tenantId, Chain chain, int limit);
+
     /** Entries with {@code seq > afterSeq} in ascending order. */
     List<Entry> scan(String tenantId, Chain chain, long afterSeq, int limit);
 }
