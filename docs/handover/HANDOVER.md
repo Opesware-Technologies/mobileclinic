@@ -159,3 +159,20 @@ Earlier decisions:
 **Known issue on main (desktop's):** mobile `shell.test.ts` fails since #363 (react-native-nfc-manager licence entry).
 
 **Open owner questions:** (a) close the remaining admin clinical access (specialty records, form records, clinician inbox, sync pull)? (b) may ward nurses write inpatient nursing notes? (c) confirm untriaged patients sort above triaged-routine in the triage queue. Apple Team ID still pending.
+
+## 11. State on 2026-11-27, after the merge-everything integration (supersedes §3, §4, §10)
+- **Everything is merged and deployed.** Desktop combined all 13 open PRs into #394 (main `4ba10b8b`), deployed to medicabria.com at 06:52 UTC. The original PRs (#347, #348, #351, #352, #356, #360, #361, #365, #370, #393) are closed with a link to it. #365's migrations were renumbered to V60800-04.
+- **New owner rule:** one small PR at a time from the latest main, merged the same day by whoever opened it once all checks are green and the automated review is clean. No long-lived or stacked PRs. Flyway versions must be above main's maximum.
+- **Merged since by this session:**
+  - #395 worklist review fixes (facility check on quoted lab results, no new work on a replayed chat ack, priority order before paging). Adds V60812 (two indexes). **Not deployed yet**: desktop includes it in the next deploy.
+  - #397 phone native items: `ACCESS_NOTIFICATION_POLICY`, `expo-document-picker` 58.0.5, version 1.1.0 with EN/FR release notes.
+- **Current APK: build 6, v1.1.0**, from main `307408aa`, channel `preview`, code signing off.
+  - Download: https://expo.dev/artifacts/eas/oIaEfXMvGka8Drb7cO-n5s9AnQT2XHeDe69nCHO-ZbE.apk
+  - Runtime (fingerprint) `dd82e714e89fc8cb76e10d360c65f0ae880b45cb`. OTAs must match this hash; build 5 (`4a051fd8…`) can no longer receive updates built from main because #363 added a native NFC module.
+  - Build recipe: `git archive origin/main mobile/` into a fresh folder, `git init` and commit, `npm ci` (or link a `node_modules` installed from the same lockfile), check the fingerprint, then `eas build --profile preview --platform android`.
+- **Open follow-ups (each a small PR):**
+  - The chat disclosure log writes a row with a quoted result's patient ID for every recipient, including one restricted from that result's facility. Who can read those rows has not been checked.
+  - From #394: #370 file-view disclosure logging is a no-op; #347/#348 still record placeholder audit action names; confirm the phone composer sends a `purpose` for attachment-only patient-chat messages; ward_nurse access is wider than #365's table.
+  - `expo-doctor` reports patch-version drift on 11 Expo packages (bumping changes the fingerprint, so do it only with a new build).
+  - No in-app PDF viewer; iOS critical-alerts entitlement waits on the Apple Team ID.
+- **Open owner questions:** unchanged from §10, plus: in a patient conversation, should acknowledging a message that quotes a result you cannot access still create a follow-up item for the message itself (current behaviour) or none?
