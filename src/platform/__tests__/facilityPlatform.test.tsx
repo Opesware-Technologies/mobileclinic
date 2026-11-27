@@ -32,10 +32,10 @@ describe('facility types', () => {
 
   it('the active facility type (signed-in account) is the default', () => {
     setActiveFacilityType('pharmacy');
-    expect(canSeeTab('admin', 'consult')).toBe(false);
+    expect(canSeeTab('clinician', 'consult')).toBe(false);
     expect(menuFor('admin', ['admin']).flatMap((s) => s.items).map((t) => t.id)).not.toContain('ipd');
     setActiveFacilityType('hospital');
-    expect(canSeeTab('admin', 'consult')).toBe(true);
+    expect(canSeeTab('clinician', 'consult')).toBe(true);
   });
 
   it('landing tabs per facility type', () => {
