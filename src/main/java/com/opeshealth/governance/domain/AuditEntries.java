@@ -26,7 +26,7 @@ public final class AuditEntries {
         public static Status fromDb(String s) { return valueOf(s.toUpperCase()); }
     }
 
-    /** TypeScript AuditAction, verbatim. */
+    /** TypeScript AuditAction, verbatim, plus the server-only actions below. The database CHECK is the last rebuild, governance V60810 (the union of every branch). */
     public static final Set<String> TENANT_ACTIONS = Set.of(
             "LOGIN", "LOGOUT", "CREATE_PATIENT", "UPDATE_PATIENT", "DELETE_PATIENT", "GENERATE_DOCUMENT", "CREATE_ENCOUNTER", "CREATE_TRIAGE",
             "EXPORT_DATA", "IMPORT_DATA", "UPDATE_SYSTEM_CONFIG", "RESTOCK_INVENTORY", "DISPENSE_INVENTORY", "VERIFY_INSURANCE", "ENROLL_INSURANCE",

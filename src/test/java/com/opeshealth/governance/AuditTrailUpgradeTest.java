@@ -218,7 +218,7 @@ class AuditTrailUpgradeTest {
                 "HANDOFF_PAIR_APPROVE", "HANDOFF_PAIR_DENY", "HANDOFF_TRANSFER_SEND", "HANDOFF_TRANSFER_ACCEPT", "DEVICE_LINK_REVOKE", "HANDOFF_LEASE_TAKEOVER", "EXPORT_DATA");
         assertThat(AuditEntries.TENANT_ACTIONS).containsAll(required);
         // the migration list is exactly the Java list (nothing dropped: the previous migration's list is a subset)
-        String latest = Files.readString(Path.of("src/main/resources/db/migration/governance/V60770__audit_actions_trail_upgrade.sql"));
+        String latest = Files.readString(Path.of("src/main/resources/db/migration/governance/V60810__audit_actions_union_all_branches.sql"));   // integration: the final union rebuild (V60721 + V60770 + V60800)
         String previous = Files.readString(Path.of("src/main/resources/db/migration/governance/V60672__audit_actions_health_id_tags.sql"));
         assertThat(tenantList(latest)).isEqualTo(new TreeSet<>(AuditEntries.TENANT_ACTIONS)).containsAll(tenantList(previous));
         // the database accepts every action and refuses an unknown one
