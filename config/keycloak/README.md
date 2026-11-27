@@ -12,6 +12,13 @@ environment at import. MFA (TOTP) is required at login for every user who does N
 Users are created by onboarding (`docs/GO_LIVE_RUNBOOK.md` section 6); the `platform_admin` role is intentionally NOT in this realm
 (blocker I6). Realm roles must equal `KeycloakJwtConverter.KNOWN_ROLES` minus `platform_admin` (`KeycloakRealmImportTest`).
 
+## E-mail (`emailTheme`, `smtpServer`)
+
+`emailTheme=medicabria` uses `themes/medicabria/email` (branded HTML + text templates for every Keycloak 26 base e-mail, English and French).
+`smtpServer` holds the non-secret settings (Hostinger SMTP, port 465 SSL, sender `medicabria@opeshealthsystems.com`) WITHOUT a password:
+`deploy/compose/scripts/enable-keycloak-email.sh` sets the password from `SMTP_PASSWORD` in `.env` (and applies both settings to an already
+imported realm). `KeycloakRealmImportTest` refuses a `"password"` key in this file.
+
 ## User profile (tenant attributes)
 
 The `components` block sets the realm user profile's `unmanagedAttributePolicy` to `ADMIN_EDIT`. Keycloak 26 otherwise silently drops

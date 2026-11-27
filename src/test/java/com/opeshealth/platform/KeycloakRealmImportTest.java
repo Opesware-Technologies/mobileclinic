@@ -123,6 +123,43 @@ class KeycloakRealmImportTest {
         for (JsonNode c : r.get("authenticatorConfig")) if (alias.equals(c.get("alias").asText())) assertThat(c.at("/config/default.reference.value").asText()).isIn("otp", "mfa");
     }
 
+    /** Branded e-mails: emailTheme medicabria with an HTML and a text template for every Keycloak 26 base e-mail; SMTP without a password in git. */
+    @Test
+    void emailThemeAndSmtpServerWithoutPassword() throws Exception {
+        JsonNode r = realm();
+        assertThat(r.get("emailTheme").asText()).isEqualTo("medicabria");
+        JsonNode smtp = r.get("smtpServer");
+        assertThat(smtp.get("host").asText()).isEqualTo("smtp.hostinger.com");
+        assertThat(smtp.get("port").asText()).isEqualTo("465");
+        assertThat(smtp.get("ssl").asText()).isEqualTo("true");
+        assertThat(smtp.get("auth").asText()).isEqualTo("true");
+        assertThat(smtp.get("from").asText()).isEqualTo("medicabria@opeshealthsystems.com");
+        assertThat(smtp.has("password")).as("the SMTP password is set by deploy/compose/scripts/enable-keycloak-email.sh, never in git").isFalse();
+        Path theme = Path.of("config/keycloak/themes/medicabria/email");
+        assertThat(Files.readString(theme.resolve("theme.properties"))).contains("parent=base").contains("locales=en,fr");
+        List<String> templates = List.of("template", "password-reset", "email-verification", "email-verification-with-code", "executeActions",
+                "email-update-confirmation", "identity-provider-link", "org-invite", "email-test", "event-login_error", "event-update_password",
+                "event-update_totp", "event-remove_totp", "event-update_credential", "event-remove_credential",
+                "event-user_disabled_by_temporary_lockout", "event-user_disabled_by_permanent_lockout");
+        for (String t : templates) {
+            String html = Files.readString(theme.resolve("html/" + t + ".ftl"));
+            String text = Files.readString(theme.resolve("text/" + t + ".ftl"));
+            assertThat(text).as("text/" + t).startsWith("<#ftl output_format=\"plainText\">");
+            // user-controlled values are only ever printed through the HTML auto-escaping, never unescaped
+            assertThat(html).as("html/" + t).doesNotContain("?no_esc").doesNotContain("noautoesc");
+        }
+        for (String lang : List.of("en", "fr")) {
+            java.util.Properties p = new java.util.Properties();
+            try (var in = Files.newBufferedReader(theme.resolve("messages/messages_" + lang + ".properties"), java.nio.charset.StandardCharsets.UTF_8)) { p.load(in); }
+            for (String k : List.of("passwordResetSubject", "executeActionsSubject", "emailVerificationSubject", "emailUpdateConfirmationSubject",
+                    "eventUpdatePasswordSubject", "eventUpdateTotpSubject", "eventRemoveTotpSubject", "securityIgnore", "requiredAction.CONFIGURE_TOTP"))
+                assertThat(p.getProperty(k)).as(lang + " " + k).isNotBlank();
+            // MessageFormat: a single apostrophe swallows the rest of the message
+            p.forEach((k, v) -> assertThat(v.toString().replace("''", "")).as(lang + " " + k + " has a single apostrophe (write '')").doesNotContain("'"));
+            for (String k : p.stringPropertyNames()) assertThat(new java.text.MessageFormat(p.getProperty(k)).getFormats()).as(lang + " " + k).isNotNull(); // pattern parses
+        }
+    }
+
     /** Native in-app sign-in broker: two CONFIDENTIAL server-side clients (secrets set by kcadm from the environment, never in git), no browser flow. */
     @Test
     void nativeSignInBrokerClientsAreConfidentialServerSideOnly() throws Exception {
