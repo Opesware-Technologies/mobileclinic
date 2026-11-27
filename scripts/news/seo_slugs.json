@@ -1,0 +1,162 @@
+{
+ "articles": {
+  "med-001": {
+   "en": "/news/best-hospital-management-system-cameroon-cemac-2026-guide",
+   "fr": "/fr/actualites/meilleur-logiciel-gestion-hospitaliere-cameroun-cemac-guide-2026",
+   "source_en": "best-hospital-management-system-cameroon-cemac-2026-guide",
+   "source_fr": "meilleur-logiciel-gestion-hospitaliere-cameroun-cemac-guide-2026"
+  },
+  "med-002": {
+   "en": "/news/doctor-mobile-app-opes-health-network-connected-care",
+   "fr": "/fr/actualites/application-mobile-medecin-reseau-sante-opes-soins-connectes",
+   "source_en": "doctor-mobile-app-opes-health-network-connected-care",
+   "source_fr": "application-mobile-medecin-reseau-sante-opes-soins-connectes"
+  },
+  "med-003": {
+   "en": "/news/minsante-accreditation-interoperability-cameroon-hospitals",
+   "fr": "/fr/actualites/accreditation-minsante-interoperabilite-hopitaux-cameroun",
+   "source_en": "minsante-accreditation-interoperability-cameroon-hospitals",
+   "source_fr": "accreditation-minsante-interoperabilite-hopitaux-cameroun"
+  },
+  "med-004": {
+   "en": "/news/stopping-hospital-revenue-leakage-cameroon-cemac",
+   "fr": "/fr/actualites/stopper-fuites-revenus-hopitaux-cliniques-cameroun-cemac",
+   "source_en": "stopping-hospital-revenue-leakage-cameroon-cemac",
+   "source_fr": "stopper-fuites-revenus-hopitaux-cliniques-cameroun-cemac"
+  },
+  "med-005": {
+   "en": "/news/health-data-sovereignty-executive-analytics-cameroon",
+   "fr": "/fr/actualites/souverainete-donnees-sante-pilotage-executif-cameroun",
+   "source_en": "health-data-sovereignty-executive-analytics-cameroon",
+   "source_fr": "souverainete-donnees-sante-pilotage-executif-cameroun"
+  },
+  "med-006": {
+   "en": "/news/hospital-digitization-change-management-staff-training-cameroon",
+   "fr": "/fr/actualites/transformation-digitale-hopital-conduite-changement-formation-cameroun",
+   "source_en": "hospital-digitization-change-management-staff-training-cameroon",
+   "source_fr": "transformation-digitale-hopital-conduite-changement-formation-cameroun"
+  },
+  "med-007": {
+   "en": "/news/emergency-referrals-real-time-bed-blood-bank-visibility-cameroon-cemac",
+   "fr": "/fr/actualites/transferts-urgence-visibilite-temps-reel-lits-banque-sang-cameroun-cemac",
+   "source_en": "emergency-referrals-real-time-bed-blood-bank-visibility-cameroon-cemac",
+   "source_fr": "transferts-urgence-visibilite-temps-reel-lits-banque-sang-cameroun-cemac"
+  },
+  "med-008": {
+   "en": "/news/universal-health-coverage-csu-claims-processing-cameroon-hospitals",
+   "fr": "/fr/actualites/couverture-sante-universelle-csu-facturation-remboursement-hopitaux-cameroun",
+   "source_en": "universal-health-coverage-csu-claims-processing-cameroon-hospitals",
+   "source_fr": "couverture-sante-universelle-csu-facturation-remboursement-hopitaux-cameroun"
+  },
+  "med-009": {
+   "en": "/news/laboratory-diagnostic-center-automation-analyzer-integration-cameroon-cemac",
+   "fr": "/fr/actualites/automatisation-laboratoire-centre-diagnostic-integration-automates-cameroun-cemac",
+   "source_en": "laboratory-diagnostic-center-automation-analyzer-integration-cameroon-cemac",
+   "source_fr": "automatisation-laboratoire-centre-diagnostic-integration-automates-cameroun-cemac"
+  },
+  "med-010": {
+   "en": "/news/hospital-pharmacy-chain-management-fefo-e-prescription-cameroon-cemac",
+   "fr": "/fr/actualites/gestion-pharmacie-hospitaliere-chaine-officines-fefo-ordonnance-electronique-cameroun-cemac",
+   "source_en": "hospital-pharmacy-chain-management-fefo-e-prescription-cameroon-cemac",
+   "source_fr": "gestion-pharmacie-hospitaliere-chaine-officines-fefo-ordonnance-electronique-cameroun-cemac"
+  },
+  "med-011": {
+   "en": "/news/maternal-neonatal-pediatric-care-digitization-cameroon-cemac",
+   "fr": "/fr/actualites/numerisation-soins-maternels-neonatals-pediatriques-cameroun-cemac",
+   "source_en": "maternal-neonatal-pediatric-care-digitization-cameroon-cemac",
+   "source_fr": "numerisation-soins-maternels-neonatals-pediatriques-cameroun-cemac"
+  },
+  "med-012": {
+   "en": "/news/multi-site-hospital-groups-mission-health-networks-management-cameroon-cemac",
+   "fr": "/fr/actualites/gestion-groupes-hospitaliers-multi-sites-reseaux-confessionnels-cameroun-cemac",
+   "source_en": "multi-site-hospital-groups-mission-health-networks-management-cameroon-cemac",
+   "source_fr": "gestion-groupes-hospitaliers-multi-sites-reseaux-confessionnels-cameroun-cemac"
+  },
+  "med-013": {
+   "en": "/news/operating-theatre-anesthesia-inpatient-ward-management-cameroon-cemac",
+   "fr": "/fr/actualites/gestion-bloc-operatoire-anesthesie-hospitalisation-cameroun-cemac",
+   "source_en": "operating-theatre-anesthesia-inpatient-ward-management-cameroon-cemac",
+   "source_fr": "gestion-bloc-operatoire-anesthesie-hospitalisation-cameroun-cemac"
+  },
+  "med-014": {
+   "en": "/news/radiology-medical-imaging-ris-pacs-workflow-automation-cameroon-cemac",
+   "fr": "/fr/actualites/automatisation-radiologie-imagerie-medicale-ris-pacs-cameroun-cemac",
+   "source_en": "radiology-medical-imaging-ris-pacs-workflow-automation-cameroon-cemac",
+   "source_fr": "automatisation-radiologie-imagerie-medicale-ris-pacs-cameroun-cemac"
+  },
+  "med-015": {
+   "en": "/news/patient-experience-whatsapp-appointments-digital-discharge-cameroon-cemac",
+   "fr": "/fr/actualites/experience-patient-rendez-vous-whatsapp-comptes-rendus-numeriques-cameroun-cemac",
+   "source_en": "patient-experience-whatsapp-appointments-digital-discharge-cameroon-cemac",
+   "source_fr": "experience-patient-rendez-vous-whatsapp-comptes-rendus-numeriques-cameroun-cemac"
+  },
+  "med-016": {
+   "en": "/news/hospital-asset-biomedical-equipment-maintenance-management-cameroon-cemac",
+   "fr": "/fr/actualites/gestion-equipements-biomedicaux-maintenance-hospitaliere-cameroun-cemac",
+   "source_en": "hospital-asset-biomedical-equipment-maintenance-management-cameroon-cemac",
+   "source_fr": "gestion-equipements-biomedicaux-maintenance-hospitaliere-cameroun-cemac"
+  },
+  "med-017": {
+   "en": "/news/hospital-staff-payroll-doctor-fee-splitting-honoraires-shift-scheduling-cameroon-cemac",
+   "fr": "/fr/actualites/paie-personnel-hospitalier-retrocession-honoraires-medecins-planning-gardes-cameroun-cemac",
+   "source_en": "hospital-staff-payroll-doctor-fee-splitting-honoraires-shift-scheduling-cameroon-cemac",
+   "source_fr": "paie-personnel-hospitalier-retrocession-honoraires-medecins-planning-gardes-cameroun-cemac"
+  },
+  "med-018": {
+   "en": "/news/hospital-cybersecurity-medical-confidentiality-disaster-recovery-cameroon-cemac",
+   "fr": "/fr/actualites/cybersecurite-hospitaliere-confidentialite-medicale-reprise-apres-sinistre-cameroun-cemac",
+   "source_en": "hospital-cybersecurity-medical-confidentiality-disaster-recovery-cameroon-cemac",
+   "source_fr": "cybersecurite-hospitaliere-confidentialite-medicale-reprise-apres-sinistre-cameroun-cemac"
+  },
+  "med-019": {
+   "en": "/news/telemedicine-diaspora-healthcare-cross-border-care-coordination-cameroon-cemac",
+   "fr": "/fr/actualites/telemedecine-sante-diaspora-coordination-soins-transfrontaliers-cameroun-cemac",
+   "source_en": "telemedicine-diaspora-healthcare-cross-border-care-coordination-cameroon-cemac",
+   "source_fr": "telemedecine-sante-diaspora-coordination-soins-transfrontaliers-cameroun-cemac"
+  },
+  "med-020": {
+   "en": "/news/ohada-accounting-dgi-tax-compliance-hospital-financial-audits-cameroon-cemac",
+   "fr": "/fr/actualites/comptabilite-ohada-conformite-fiscale-dgi-audits-financiers-hopitaux-cameroun-cemac",
+   "source_en": "ohada-accounting-dgi-tax-compliance-hospital-financial-audits-cameroon-cemac",
+   "source_fr": "comptabilite-ohada-conformite-fiscale-dgi-audits-financiers-hopitaux-cameroun-cemac"
+  }
+ },
+ "countries": {
+  "Cameroon": {
+   "en": "/markets/cameroon",
+   "fr": "/fr/marches/cameroun",
+   "source_en": "/cameroon",
+   "source_fr": "/cameroun"
+  },
+  "Gabon": {
+   "en": "/markets/gabon",
+   "fr": "/fr/marches/gabon-sih",
+   "source_en": "/gabon",
+   "source_fr": "/gabon-sih"
+  },
+  "Republic of Congo": {
+   "en": "/markets/congo-brazzaville",
+   "fr": "/fr/marches/congo-sih",
+   "source_en": "/congo-brazzaville",
+   "source_fr": "/congo-sih"
+  },
+  "Chad": {
+   "en": "/markets/chad",
+   "fr": "/fr/marches/tchad-sih",
+   "source_en": "/chad",
+   "source_fr": "/tchad-sih"
+  },
+  "Central African Republic": {
+   "en": "/markets/central-african-republic",
+   "fr": "/fr/marches/centrafrique-sih",
+   "source_en": "/central-african-republic",
+   "source_fr": "/centrafrique-sih"
+  },
+  "Equatorial Guinea": {
+   "en": "/markets/equatorial-guinea",
+   "fr": "/fr/marches/guinee-equatoriale-sih",
+   "source_en": "/equatorial-guinea",
+   "source_fr": "/guinee-equatoriale-sih"
+  }
+ }
+}

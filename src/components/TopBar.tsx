@@ -346,7 +346,7 @@ export const TopBar: React.FC<TopBarProps> = ({
                   alt={`${BRAND_NAME} Integrated Healthcare Information System`}
                   data-testid="topbar-brand-logo"
                   referrerPolicy="no-referrer"
-                  className="hidden sm:block h-9 w-auto max-w-[175px] xl:max-w-[150px] 2xl:max-w-[195px] object-contain shrink-0"
+                  className="hidden sm:block h-10 sm:h-11 w-auto max-w-[220px] xl:max-w-[190px] 2xl:max-w-[250px] object-contain shrink-0"
                 />
                 <span className="sr-only">{t.brandTitle}</span>
                 {facilityLabel && (
