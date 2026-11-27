@@ -70,6 +70,10 @@
       {
         "name": "accountant",
         "description": "OPES application role 'accountant' (KeycloakJwtConverter.KNOWN_ROLES): read-only finance (ledger, journal, statements, reports, claims, payroll summary)"
+      },
+      {
+        "name": "pharmacy_assistant",
+        "description": "OPES application role 'pharmacy_assistant' (KeycloakJwtConverter.KNOWN_ROLES, D6): counter sales and stock under a pharmacist's supervision; no clinical verification"
       }
     ]
   },
@@ -229,7 +233,8 @@
         "lab_technician",
         "radiographer",
         "hr_payroll",
-        "accountant"
+        "accountant",
+        "pharmacy_assistant"
       ]
     },
     {

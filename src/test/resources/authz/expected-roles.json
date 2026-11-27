@@ -213,8 +213,8 @@
  "GET /api/v1/care-plans/enrolments/{id}/refills": [
   "admin",
   "clinician",
-  "triage_nurse",
-  "pharmacist"
+  "pharmacist",
+  "triage_nurse"
  ],
  "GET /api/v1/care-plans/enrolments/{id}/reviews": [
   "admin",
@@ -2754,6 +2754,7 @@
   "lab_technician",
   "patient",
   "pharmacist",
+  "pharmacy_assistant",
   "platform_admin",
   "radiographer",
   "research_officer",
@@ -2859,6 +2860,9 @@
  "GET /api/v1/platform/control-plane/trial-campaigns": [
   "platform_admin"
  ],
+ "GET /api/v1/platform/facilities/{id}/services": [
+  "admin"
+ ],
  "GET /api/v1/platform/handoff/links": [
   "admin",
   "clinician",
@@ -2893,6 +2897,7 @@
   "lab_technician",
   "patient",
   "pharmacist",
+  "pharmacy_assistant",
   "platform_admin",
   "radiographer",
   "research_officer",
@@ -3060,6 +3065,7 @@
   "lab_technician",
   "patient",
   "pharmacist",
+  "pharmacy_assistant",
   "platform_admin",
   "radiographer",
   "research_officer",
@@ -3071,6 +3077,20 @@
  ],
  "GET /api/v1/platform/webhooks/subscriptions/{id}": [
   "admin"
+ ],
+ "GET /api/v1/platform/workspace": [
+  "accountant",
+  "admin",
+  "cashier",
+  "clinician",
+  "hr_payroll",
+  "lab_technician",
+  "pharmacist",
+  "pharmacy_assistant",
+  "radiographer",
+  "research_officer",
+  "saas_admin",
+  "triage_nurse"
  ],
  "GET /api/v1/policy-control/policy-documents": [
   "admin",
@@ -4818,8 +4838,8 @@
  ],
  "POST /api/v1/care-plans/enrolments/{id}/refills/{refillId}/collection": [
   "clinician",
-  "triage_nurse",
-  "pharmacist"
+  "pharmacist",
+  "triage_nurse"
  ],
  "POST /api/v1/care-plans/enrolments/{id}/reviews": [
   "clinician"
@@ -6521,6 +6541,7 @@
   "lab_technician",
   "patient",
   "pharmacist",
+  "pharmacy_assistant",
   "platform_admin",
   "radiographer",
   "research_officer",
@@ -7874,6 +7895,9 @@
  ],
  "PUT /api/v1/platform/control-plane/tenants/{id}/subscription": [
   "platform_admin"
+ ],
+ "PUT /api/v1/platform/facilities/{id}/services": [
+  "admin"
  ],
  "PUT /api/v1/platform/push-alert-settings": [
   "admin"

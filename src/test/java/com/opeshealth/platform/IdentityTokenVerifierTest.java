@@ -383,7 +383,7 @@ class IdentityTokenVerifierTest {
         assertThatThrownBy(() -> new IdentityPolicy(Set.of("suspended"), null, null)).isInstanceOf(IllegalArgumentException.class);
         for (String r : List.of("saas_admin", "platform_admin", "root"))
             assertThatThrownBy(() -> new IdentityPolicy(null, null, Set.of("admin", r))).as(r).isInstanceOf(IllegalArgumentException.class);
-        assertThat(IdentityPolicy.defaults().grantableRoles()).containsExactlyInAnyOrder("admin", "clinician", "triage_nurse", "pharmacist", "cashier", "lab_technician", "radiographer", "hr_payroll", "accountant");   // D760 (intentional contract change): + the five desk roles; never saas_admin, patient, fhir_partner, research_officer
+        assertThat(IdentityPolicy.defaults().grantableRoles()).containsExactlyInAnyOrder("admin", "clinician", "triage_nurse", "pharmacist", "cashier", "lab_technician", "radiographer", "hr_payroll", "accountant", "pharmacy_assistant");   // feat/workspaces D6: + pharmacy_assistant; D760 (intentional contract change): + the five desk roles; never saas_admin, patient, fhir_partner, research_officer
     }
 
     // ---- option B: backend token ---------------------------------------------------------------------------------------------------------

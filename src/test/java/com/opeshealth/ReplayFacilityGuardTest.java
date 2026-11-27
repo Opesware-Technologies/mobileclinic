@@ -82,7 +82,8 @@ class ReplayFacilityGuardTest {
             Map.entry("TerminologyCatalogService:?", "terminology catalogs (code systems, concept maps) are tenant-wide master data, no facility"),
             Map.entry("TenantFlagAdminService:?", "platform flag administration, no facility"),
             Map.entry("WebhookService:findSubscription", "webhook subscriptions are tenant-scoped, no facility"),
-            Map.entry("WorkflowService:?", "the administer replay echoes the request and returns no stored data")));
+            Map.entry("WorkflowService:?", "the administer replay echoes the request and returns no stored data"),
+            Map.entry("WorkspaceService:view", "setServices checks facilityAccess (canAccessFacility) before the replay; the facility id is part of the request hash")));
 
     record Branch(String key, boolean checked) {}
 

@@ -592,6 +592,7 @@ Envelope fields: `eventId`, `tenantId`, `facilityId`, `eventType`, `schemaVersio
 
 | Event type | Aggregate | Schema version |
 |---|---|---|
+| `platform.facility.services_changed` | facility | 1 |
 | `platform.push_device.registered` | push_device | 1 |
 | `platform.push_device.removed` | push_device | 1 |
 | `platform.sync.review_queued` | sync_review | 1 |

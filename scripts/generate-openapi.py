@@ -4205,7 +4205,8 @@ def typed_control_plane(paths, schemas):
     s_ = lambda t, **k: {"type": t, **k}
     nul = lambda t, **k: {"type": [t, "null"], **k}
     arr = lambda items: {"type": "array", "items": items}
-    cats = ["National Referral", "Regional Hospital", "District Hospital", "Sub-Divisional (CMA)", "Integrated Health Centre (CSI)", "Mobile Outreach Fleet", "Faith-Based Mission"]
+    cats = ["National Referral", "Regional Hospital", "District Hospital", "Sub-Divisional (CMA)", "Integrated Health Centre (CSI)", "Mobile Outreach Fleet", "Faith-Based Mission",
+            "Clinic", "Pharmacy", "Laboratory", "Imaging Centre", "Diagnostic Centre"]
     sts = ["active", "suspended", "pending", "trial", "past_due", "deprovisioned"]
     schemas["CpTenant"] = {"type": "object", "required": ["tenantId", "displayName", "demo", "facilityIds"], "properties": {"tenantId": s_("string"), "displayName": s_("string"), "demo": s_("boolean"),
         "createdAt": s_("string", format="date-time"), "planId": nul("string"), "status": nul("string", enum=sts + [None]), "monthlyFeeXaf": nul("integer", format="int64", description="Whole XAF"),
@@ -4220,7 +4221,9 @@ def typed_control_plane(paths, schemas):
         "category": s_("string", enum=cats), "region": s_("string"), "district": s_("string"), "address": s_("string"), "directorName": nul("string"), "directorEmail": nul("string"),
         "directorPhone": nul("string"), "adminEmail": s_("string"), "adminName": s_("string"), "bedCapacity": s_("integer", minimum=0), "activeModules": arr(s_("string")),
         "planId": s_("string"), "status": nul("string", enum=["active", "trial", "pending", None]), "monthlyFeeXaf": nul("integer", format="int64", minimum=0, description="Whole XAF. Required unless the plan has a configured price (no silent default)"),
-        "billingCycle": nul("string", enum=["monthly", "annual", None])}}
+        "billingCycle": nul("string", enum=["monthly", "annual", None]),
+        "facilityType": nul("string", enum=WS_TYPES + [None], description="Workspace type of the first facility; default: derived from the category"),
+        "services": {"type": ["array", "null"], "items": s_("string"), "description": "Enabled optional services; default: the type's defaults. Common services are always on. Drives only what apps show."}}}
     schemas["CpSubscriptionRequest"] = {"type": "object", "description": "At least one field. 'deprovisioned' is final and needs a reason (soft: the tenant row is kept).", "properties": {"planId": nul("string"),
         "status": nul("string", enum=sts + [None]), "monthlyFeeXaf": nul("integer", format="int64", minimum=0), "billingCycle": nul("string", enum=["monthly", "annual", None]), "reason": nul("string", maxLength=300)}}
     schemas["CpPlan"] = {"type": "object", "required": ["id", "name"], "properties": {"id": s_("string"), "name": s_("string"), "monthlyFeeXaf": nul("integer", format="int64", description="null = not configured (owner decision); no price is shipped")}}
@@ -4407,6 +4410,47 @@ def typed_11a_a(paths, schemas):
     extend(paths)
 
 
+
+WS_TYPES = ["hospital", "health_centre", "clinic", "pharmacy", "laboratory", "imaging_centre", "diagnostic_centre"]
+
+
+def typed_workspaces(paths, schemas):
+    """Services-based workspaces (feat/workspaces): HIDE, NEVER BLOCK. The response only tells clients what to show; flags and RBAC stay the enforcement."""
+    s_ = lambda t, **k: {"type": t, **k}
+    nul = lambda t, **k: {"type": [t, "null"], **k}
+    arr = lambda items: {"type": "array", "items": items}
+    ref = lambda n: {"$ref": "#/components/schemas/" + n}
+    pr = {"$ref": "#/components/responses/Problem"}
+    jok = lambda code, d, sch: {code: {"description": d, "content": {"application/json": {"schema": sch}}}}
+    pl = {"tags": ["platform"], "x-opes-product": "platform", "security": [{"bearerAuth": []}]}
+    entry = {"type": "object", "required": ["id"], "properties": {"id": s_("string"), "route": nul("string")}}
+    schemas["WorkspaceEntry"] = entry
+    schemas["Workspace"] = {"type": "object", "required": ["facilityId", "facilityType", "services", "commonServices", "roles", "modules", "web", "mobile", "home", "quickActions", "catalogueVersion"],
+        "properties": {"facilityId": s_("string"), "facilityType": s_("string", enum=WS_TYPES), "services": arr(s_("string")), "commonServices": arr(s_("string")),
+        "roles": arr(s_("string")), "modules": arr(s_("string")),
+        "web": {"type": "object", "required": ["screens"], "properties": {"screens": arr(s_("string")), "landing": nul("string")}},
+        "mobile": {"type": "object", "required": ["tabs", "screens", "queues"], "properties": {"tabs": arr(s_("string")), "screens": arr(s_("string")), "queues": arr(s_("string"))}},
+        "home": arr(ref("WorkspaceEntry")), "quickActions": arr(ref("WorkspaceEntry")), "catalogueVersion": s_("integer")}}
+    schemas["FacilityServiceOption"] = {"type": "object", "required": ["key", "common", "labelEn", "labelFr"], "properties": {"key": s_("string"), "common": s_("boolean"), "labelEn": s_("string"), "labelFr": s_("string")}}
+    schemas["FacilityServices"] = {"type": "object", "required": ["facilityId", "facilityType", "services", "commonServices", "typeDefaults", "available", "version"],
+        "properties": {"facilityId": s_("string"), "facilityType": s_("string", enum=WS_TYPES), "services": arr(s_("string")), "commonServices": arr(s_("string")),
+        "typeDefaults": arr(s_("string")), "available": arr(ref("FacilityServiceOption")), "version": s_("integer", format="int64")}}
+    schemas["FacilityServicesRequest"] = {"type": "object", "required": ["services"], "properties": {"services": arr(s_("string")), "facilityType": nul("string", enum=WS_TYPES + [None]), "reason": nul("string", maxLength=300)}}
+    fid = {"name": "id", "in": "path", "required": True, "schema": s_("string", maxLength=64)}
+    paths["/api/v1/platform/workspace"] = {"get": {**pl, "operationId": "getMyWorkspace",
+        "description": "Every staff login role (saas_admin, research_officer, admin, clinician, triage_nurse, pharmacist, pharmacy_assistant, cashier, lab_technician, radiographer, hr_payroll, accountant). "
+        "The caller's workspace at a facility they may access: common services + the facility's enabled services, intersected with the caller's roles (screens, tabs, queues, home sections in order, quick actions). "
+        "Hides only, never blocks: module flags and RBAC remain the enforcement of every endpoint. ETag; If-None-Match answers 304. No feature flag (kernel).",
+        "parameters": [{"name": "facilityId", "in": "query", "required": True, "schema": s_("string", maxLength=64)}, {"name": "If-None-Match", "in": "header", "required": False, "schema": s_("string")}],
+        "responses": {**jok("200", "Workspace", ref("Workspace")), "304": {"description": "Not modified"}, "400": pr, "403": pr, "404": pr, "default": pr}}}
+    paths["/api/v1/platform/facilities/{id}/services"] = {
+        "get": {**pl, "operationId": "getFacilityServices", "description": "admin only. The facility's type, enabled services, the type's defaults and every available service. ETag = version.",
+                "parameters": [fid], "responses": {**jok("200", "Services", ref("FacilityServices")), "400": pr, "403": pr, "404": pr, "default": pr}},
+        "put": {**pl, "operationId": "setFacilityServices", "description": "admin only. Enables/disables optional services (and may set the type). Turning a service off HIDES it; nothing is deleted. "
+                "If-Match (current version) and Idempotency-Key required. Audited (UPDATE_FACILITY); outbox platform.facility.services_changed (ids only).",
+                "parameters": [fid, {"name": "If-Match", "in": "header", "required": True, "schema": s_("string")}, {"$ref": "#/components/parameters/IdempotencyKeyRequired"}],
+                "requestBody": {"required": True, "content": {"application/json": {"schema": ref("FacilityServicesRequest")}}},
+                "responses": {**jok("200", "Saved", ref("FacilityServices")), "400": pr, "403": pr, "404": pr, "409": pr, "412": pr, "default": pr}}}
 
 
 def typed_alerting_standard(paths, schemas, tags):
@@ -8836,6 +8880,7 @@ def build():
     typed_export_jobs(paths, schemas, tags)
     typed_standards_pack(paths, schemas)
     typed_mobile_practitioner(paths, schemas, tags)
+    typed_workspaces(paths, schemas)
     typed_alerting_standard(paths, schemas, tags)
     typed_care_plans(paths, schemas, tags)
     # platform sync
@@ -8990,6 +9035,7 @@ def build():
         events["modules"].setdefault(_m[0], []).extend({"eventType": _m[0] + e, "aggregateType": "operations_pack_assessment", "schemaVersion": 1} for e in (".assessment.recorded", ".assessment.reviewed"))
     events["modules"]["platform"] = [{"eventType": "platform.sync.review_queued", "aggregateType": "sync_review", "schemaVersion": 1}]
     events["modules"]["platform"] += [{"eventType": e, "aggregateType": "push_device", "schemaVersion": 1} for e in ("platform.push_device.registered", "platform.push_device.removed")]
+    events["modules"]["platform"] += [{"eventType": "platform.facility.services_changed", "aggregateType": "facility", "schemaVersion": 1}]
     events["modules"].setdefault("outpatient_clinical", []).append({"eventType": "outpatient_clinical.result_acknowledgement.recorded", "aggregateType": "result_acknowledgement", "schemaVersion": 1})
     events["modules"].setdefault("patient_access", []).extend({"eventType": e, "aggregateType": "patient", "schemaVersion": 1} for e in ("patient_access.wristband.issued", "patient_access.wristband.revoked", "patient_access.precaution.started", "patient_access.precaution.ended"))
     typed_c10_news2_triage(spec["components"]["schemas"])
