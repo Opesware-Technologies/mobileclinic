@@ -177,7 +177,9 @@ public class BreakGlassService implements ClinicalAccessPolicy {
             Session made = new Session(UUID.randomUUID().toString(), in.patientId(), facility.orElse(null), ctx.actorId(), in.purposeCode(), text, at, at.plus(settings.sessionMinutes(), ChronoUnit.MINUTES));
             store.insertSession(ctx.tenantId(), made, roles(ctx));
             audit.record(ctx, made.facilityId(), "BREAK_GLASS_ACCESS", made.id(), "Break-glass session " + made.id() + " opened for patient " + made.patientId() + " until " + made.expiresAt()
-                    + " (" + settings.sessionMinutes() + " min); purpose " + made.purposeCode() + ": " + text);
+                    + " (" + settings.sessionMinutes() + " min); purpose " + made.purposeCode() + ": " + text,
+                    // feat/audit-trail: BREAK_GLASS_ACCESS must carry its purpose in the structured (hashed) purpose column
+                    new AuditRecorder.Structured(null, null, made.purposeCode() + ": " + text, null, null, null, false));
             // ids only in the event: the producer alerts the OTHER admins of the facility (never the actor), the text stays in the audit trail
             events.publish(ctx, made.facilityId(), made.id(), "platform.break_glass.started", "{\"sessionId\":\"" + made.id() + "\",\"patientId\":\"" + made.patientId()
                     + "\",\"actor\":\"" + json(ctx.actorId()) + "\",\"purposeCode\":\"" + made.purposeCode() + "\",\"expiresAt\":\"" + made.expiresAt() + "\"}");

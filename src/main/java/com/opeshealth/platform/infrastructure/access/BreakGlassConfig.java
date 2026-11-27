@@ -18,8 +18,11 @@ import org.springframework.jdbc.core.JdbcTemplate;
 @Configuration
 public class BreakGlassConfig {
     @Bean
-    BreakGlassService breakGlassService(TenantScopedTransactions tx, JdbcTemplate jdbc, AuditRecorder audit, Clock clock) {
-        return new BreakGlassService(tx, new JdbcBreakGlassStore(jdbc), new JdbcIdempotencyKeys(jdbc), outbox(jdbc), audit, clock);
+    BreakGlassService breakGlassService(TenantScopedTransactions tx, JdbcTemplate jdbc, org.springframework.beans.factory.ObjectProvider<AuditRecorder> audit,
+                                        org.springframework.beans.factory.ObjectProvider<Clock> clock) {
+        // the audit recorder and the clock beans live in the API configuration (opes.api.v1.enabled); this kernel bean must start without them
+        return new BreakGlassService(tx, new JdbcBreakGlassStore(jdbc), new JdbcIdempotencyKeys(jdbc), outbox(jdbc), audit.getIfAvailable(() -> AuditRecorder.NONE),
+                clock.getIfAvailable(Clock::systemUTC));
     }
 
     /** Outbox adapter over platform.outbox_events (caller's transaction); ids only. */

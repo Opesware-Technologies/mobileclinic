@@ -708,7 +708,7 @@ public class ClinicalMessagingService {
 
     /** The purpose list senders choose from (tenant list, or the built-in one). */
     public PurposeList purposes(TenantContext ctx) {
-        authorize(ctx);
+        authorizeDirectory(ctx);
         return tx.execute(ctx, () -> {
             List<ChatDisclosures.Purpose> configured = disclosures == null ? List.of() : disclosures.purposes(ctx.tenantId());
             return new PurposeList(configured.isEmpty() ? DEFAULT_PURPOSES : configured, disclosures == null ? 0 : disclosures.purposesVersion(ctx.tenantId()), !configured.isEmpty());

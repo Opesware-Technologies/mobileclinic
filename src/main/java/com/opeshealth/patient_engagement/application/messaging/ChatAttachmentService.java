@@ -71,7 +71,7 @@ public class ChatAttachmentService {
 
     // ---- policy ----
     public Policy policy(TenantContext ctx) {
-        authorize(ctx);
+        role(ctx, ClinicalMessagingService.DIRECTORY_ROLES);   // configuration, not content: the messaging staff plus the admin who edits it
         return tx.execute(ctx, () -> current(ctx));
     }
 

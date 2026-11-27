@@ -234,7 +234,7 @@ public class ClinicalMessagingController extends EngagementApi {
 
     @GetMapping("/disclosure-purposes")
     public ResponseEntity<PurposesView> purposes() {
-        TenantContext ctx = staff();
+        TenantContext ctx = gate(); service.authorizeDirectory(ctx);   // integration: configuration, not content: the admin who edits it reads it too (rbac-tightening DIRECTORY_ROLES)
         var p = service.purposes(ctx);
         return ResponseEntity.ok().eTag("\"" + p.version() + "\"").body(view(p));
     }
@@ -292,7 +292,7 @@ public class ClinicalMessagingController extends EngagementApi {
     /** Size and type limits for the app to show (tenant policy or the safe defaults). ETag = version (0 = defaults). */
     @GetMapping("/attachment-policy")
     public ResponseEntity<AttachmentPolicyView> attachmentPolicy() {
-        TenantContext ctx = staff();
+        TenantContext ctx = gate(); service.authorizeDirectory(ctx);   // integration: configuration, not content (rbac-tightening DIRECTORY_ROLES)
         var p = files().policy(ctx);
         return ResponseEntity.ok().eTag("\"" + p.version() + "\"").header("Cache-Control", "no-store").body(view(p));
     }

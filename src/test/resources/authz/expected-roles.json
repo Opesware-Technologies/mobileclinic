@@ -120,7 +120,8 @@
   "radiographer",
   "research_officer",
   "saas_admin",
-  "triage_nurse"
+  "triage_nurse",
+  "ward_nurse"
  ],
  "GET /api/v1/auth/native/passkeys": [
   "accountant",
@@ -135,7 +136,8 @@
   "radiographer",
   "research_officer",
   "saas_admin",
-  "triage_nurse"
+  "triage_nurse",
+  "ward_nurse"
  ],
  "GET /api/v1/biomedical-equipment/catalogue-entries": [
   "admin",
@@ -1994,9 +1996,9 @@
   "ward_nurse"
  ],
  "GET /api/v1/orders-medication/emar/orders/{id}/safety-check": [
-  "admin",
   "clinician",
-  "triage_nurse"
+  "triage_nurse",
+  "ward_nurse"
  ],
  "GET /api/v1/orders-medication/emar/product-barcodes": [
   "admin",
@@ -2490,7 +2492,8 @@
  "GET /api/v1/patient-access/health-id-tags": [
   "admin",
   "clinician",
-  "triage_nurse"
+  "triage_nurse",
+  "ward_nurse"
  ],
  "GET /api/v1/patient-access/insurance-policies": [
   "admin",
@@ -2604,39 +2607,36 @@
  ],
  "GET /api/v1/patient-engagement/clinical-messaging/attachment-policy": [
   "admin",
-  "cashier",
   "clinician",
   "lab_technician",
   "pharmacist",
   "radiographer",
-  "triage_nurse"
+  "triage_nurse",
+  "ward_nurse"
  ],
  "GET /api/v1/patient-engagement/clinical-messaging/attachments/{id}": [
-  "admin",
-  "cashier",
   "clinician",
   "lab_technician",
   "pharmacist",
   "radiographer",
-  "triage_nurse"
+  "triage_nurse",
+  "ward_nurse"
  ],
  "GET /api/v1/patient-engagement/clinical-messaging/attachments/{id}/content": [
-  "admin",
-  "cashier",
   "clinician",
   "lab_technician",
   "pharmacist",
   "radiographer",
-  "triage_nurse"
+  "triage_nurse",
+  "ward_nurse"
  ],
  "GET /api/v1/patient-engagement/clinical-messaging/attachments/{id}/thumbnail": [
-  "admin",
-  "cashier",
   "clinician",
   "lab_technician",
   "pharmacist",
   "radiographer",
-  "triage_nurse"
+  "triage_nurse",
+  "ward_nurse"
  ],
  "GET /api/v1/patient-engagement/clinical-messaging/conversations": [
   "clinician",
@@ -2673,12 +2673,12 @@
  ],
  "GET /api/v1/patient-engagement/clinical-messaging/disclosure-purposes": [
   "admin",
-  "cashier",
   "clinician",
   "lab_technician",
   "pharmacist",
   "radiographer",
-  "triage_nurse"
+  "triage_nurse",
+  "ward_nurse"
  ],
  "GET /api/v1/patient-engagement/clinical-messaging/item-types": [
   "admin",
@@ -4903,7 +4903,8 @@
   "radiographer",
   "research_officer",
   "saas_admin",
-  "triage_nurse"
+  "triage_nurse",
+  "ward_nurse"
  ],
  "POST /api/v1/auth/native/passkeys/register/options": [
   "accountant",
@@ -4918,7 +4919,8 @@
   "radiographer",
   "research_officer",
   "saas_admin",
-  "triage_nurse"
+  "triage_nurse",
+  "ward_nurse"
  ],
  "POST /api/v1/auth/native/passkeys/register/verify": [
   "accountant",
@@ -4933,7 +4935,8 @@
   "radiographer",
   "research_officer",
   "saas_admin",
-  "triage_nurse"
+  "triage_nurse",
+  "ward_nurse"
  ],
  "POST /api/v1/auth/native/passkeys/{id}/revoke": [
   "accountant",
@@ -4948,7 +4951,8 @@
   "radiographer",
   "research_officer",
   "saas_admin",
-  "triage_nurse"
+  "triage_nurse",
+  "ward_nurse"
  ],
  "POST /api/v1/biomedical-equipment/catalogue-entries": [
   "admin"
@@ -5938,14 +5942,14 @@
   "clinician"
  ],
  "POST /api/v1/orders-medication/emar/orders/{id}/prn-administrations": [
-  "admin",
   "clinician",
-  "triage_nurse"
+  "triage_nurse",
+  "ward_nurse"
  ],
  "POST /api/v1/orders-medication/emar/orders/{id}/witness": [
-  "admin",
   "clinician",
-  "triage_nurse"
+  "triage_nurse",
+  "ward_nurse"
  ],
  "POST /api/v1/orders-medication/emar/product-barcodes": [
   "admin",
@@ -6353,19 +6357,22 @@
  "POST /api/v1/patient-access/health-id-tags": [
   "admin",
   "clinician",
-  "triage_nurse"
+  "triage_nurse",
+  "ward_nurse"
  ],
  "POST /api/v1/patient-access/health-id-tags/resolve": [
   "admin",
   "clinician",
   "lab_technician",
   "pharmacist",
-  "triage_nurse"
+  "triage_nurse",
+  "ward_nurse"
  ],
  "POST /api/v1/patient-access/health-id-tags/{id}/revocation": [
   "admin",
   "clinician",
-  "triage_nurse"
+  "triage_nurse",
+  "ward_nurse"
  ],
  "POST /api/v1/patient-access/insurance-policies": [
   "admin",
@@ -6444,13 +6451,12 @@
   "ward_nurse"
  ],
  "POST /api/v1/patient-engagement/clinical-messaging/conversations/{id}/attachments": [
-  "admin",
-  "cashier",
   "clinician",
   "lab_technician",
   "pharmacist",
   "radiographer",
-  "triage_nurse"
+  "triage_nurse",
+  "ward_nurse"
  ],
  "POST /api/v1/patient-engagement/clinical-messaging/conversations/{id}/members": [
   "clinician",
@@ -6488,13 +6494,12 @@
   "clinician"
  ],
  "POST /api/v1/patient-engagement/clinical-messaging/messages/{id}/disclosures/resolution": [
-  "admin",
-  "cashier",
   "clinician",
   "lab_technician",
   "pharmacist",
   "radiographer",
-  "triage_nurse"
+  "triage_nurse",
+  "ward_nurse"
  ],
  "POST /api/v1/patient-engagement/clinical-messaging/messages/{id}/hide": [
   "clinician",

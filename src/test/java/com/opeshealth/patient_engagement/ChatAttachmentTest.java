@@ -237,7 +237,7 @@ class ChatAttachmentTest {
         var nurse = ctx("rn-5", "triage_nurse");
         String c = svc.create(doc, new ConversationInput("care_team", null, null, "pat1", null, null, members("rn-5")), key()).conversation().id();
         var up = files.upload(doc, c, "application/pdf", "Synthetic report.pdf", PDF, key());
-        svc.send(doc, c, new SendInput(null, "routine", null, null, null, List.of(up.meta().id())), key());
+        svc.send(doc, c, new SendInput(null, "routine", null, null, null, "consult", null, List.of(up.meta().id())), key());
         assertThat(files.meta(nurse, up.meta().id()).canShare()).isFalse();
         assertThat(fail(() -> files.content(nurse, up.meta().id(), true)).kind()).isEqualTo(Kind.FORBIDDEN);   // default: no external share of patient data
         files.content(nurse, up.meta().id(), false);

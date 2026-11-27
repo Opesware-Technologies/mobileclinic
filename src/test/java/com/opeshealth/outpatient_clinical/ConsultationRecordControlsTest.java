@@ -177,7 +177,7 @@ class ConsultationRecordControlsTest {
         var rec = encounters.record(doc, enc(p.id(), ClinicianRole.DOCTOR, false), "k1");
         String id = rec.encounter().id();
         encounters.get(doc, id);
-        encounters.listForPatient(ctx(t, "viewer", "admin"), p.id(), null, 10);
+        encounters.listForPatient(ctx(t, "viewer", "clinician"), p.id(), null, 10);   // feat/rbac-tightening: an admin no longer lists encounters (break-glass is one patient, never a list)
         controls.addAddendum(doc, id, "addendum", "r", "t", null, "a1");
         controls.addAddendum(doc, id, "correction", "r2", "t2", "chiefComplaint", "a2");
         var page = controls.accessLog(admin, p.id(), null, 50);

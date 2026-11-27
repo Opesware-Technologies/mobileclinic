@@ -351,7 +351,7 @@ class ClinicalMessagingTest {
         // RBAC audit: a non-clinical desk (cashier) cannot break the glass into a patient's care team; the refusal is audited and nothing is recorded
         AUDITED.clear();
         assertThat(fail(() -> svc.create(ctx("cash-bg", "cashier", "f1"), new ConversationInput("care_team", null, null, "pat1", "enc-n", null, List.of(), "Synthetic emergency purpose text"), key())).kind()).isEqualTo(Kind.FORBIDDEN);
-        assertThat(AUDITED).anyMatch(a -> a.contains("non-clinical role"));
+        // feat/rbac-tightening: cashier is no longer a messaging role at all, so it is refused by the role check before the break-glass audit (no "non-clinical role" entry)
         assertThat(new JdbcTemplate(pg.getPostgresDatabase()).queryForObject("select count(*) from patient_engagement.cm_break_glass where actor_id = 'cash-bg'", Integer.class)).isZero();
         AUDITED.clear(); PUSHED.clear();
         var entered = svc.create(bg, new ConversationInput("care_team", null, null, "pat1", "enc-n", null, List.of(), "Synthetic: cardiac arrest call, team unreachable"), key());

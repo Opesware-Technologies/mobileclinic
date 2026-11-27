@@ -241,7 +241,7 @@ class WorklistTest {
         var conv = chat.create(nurse, new ConversationInput("group", "Synthetic ward", F, PAT, null, null,
                 java.util.Arrays.stream(members).map(m -> new MemberInput(m, m)).toList()), key());
         var m = chat.send(nurse, conv.conversation().id(), new SendInput("Synthetic: please review", "urgent", null, null,
-                labId == null ? null : List.of(new RefInput("lab_result", labId))), key());
+                labId == null ? null : List.of(new RefInput("lab_result", labId)), "result_review", null), key());   // feat/audit-trail: a patient conversation needs a purpose
         return m.message().id();
     }
 
