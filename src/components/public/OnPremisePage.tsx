@@ -247,6 +247,7 @@ export const OnPremisePage: React.FC<OnPremisePageProps> = ({ language, onNaviga
           : 'Need site audit before hardware procurement';
 
     const resp = await submitContactInquiry({
+      language,
       fullName: fullName.trim(),
       email: trimmedEmail,
       organization: organization.trim(),

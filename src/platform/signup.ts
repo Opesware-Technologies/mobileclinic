@@ -212,9 +212,22 @@ async function intakeError(res: Response, fallback: string): Promise<string> {
   return detail ? `${fallback} ${String(detail)}` : `${fallback} (HTTP ${res.status})`;
 }
 
+/**
+ * The language the acknowledgement e-mail is written in ("en" / "fr"): the page language when the caller knows it, else the saved UI language.
+ */
+export function intakeLanguage(language?: string): 'en' | 'fr' {
+  let l = language;
+  if (!l) {
+    try { l = localStorage.getItem('mobileemr_language') ?? undefined; } catch { l = undefined; }
+  }
+  if (!l && typeof document !== 'undefined') l = document.documentElement.lang;
+  return typeof l === 'string' && l.toLowerCase().startsWith('fr') ? 'fr' : 'en';
+}
+
 export async function submitSignupToSpringBoot(
   form: SignupForm,
   websiteHoneypot = '',
+  language?: string,
 ): Promise<{ ok: true; result: SignupResult } | { ok: false; error: string }> {
   const baseUrl = apiBaseUrlFromEnv();
   if (!baseUrl || !publicIntakeEnabled()) {
@@ -238,6 +251,7 @@ export async function submitSignupToSpringBoot(
         planId: form.planId,
         termsAccepted: true,
         websiteHoneypot,
+        language: intakeLanguage(language),
       }),
     });
     if (!res.ok) {
@@ -273,6 +287,8 @@ export async function submitContactInquiry(payload: {
   bedCapacity?: number;
   siteCount?: number;
   mobileAppRequired?: boolean;
+  /** Page language: the submitter's acknowledgement e-mail is written in it. */
+  language?: string;
 }): Promise<{ ok: true; referenceCode: string } | { ok: false; error: string }> {
   const inquiryType: PublicInquiryType = payload.inquiryType ?? 'general_contact';
   const refPrefix =
@@ -302,6 +318,7 @@ export async function submitContactInquiry(payload: {
         bedCapacity: typeof payload.bedCapacity === 'number' && Number.isFinite(payload.bedCapacity) ? payload.bedCapacity : null,
         siteCount: typeof payload.siteCount === 'number' && Number.isFinite(payload.siteCount) ? payload.siteCount : null,
         mobileAppRequired: Boolean(payload.mobileAppRequired),
+        language: intakeLanguage(payload.language),
       }),
     });
     if (!res.ok) {

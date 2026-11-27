@@ -35,6 +35,17 @@ public class UserMembershipService {
         return this;
     }
 
+    /** Welcome e-mail of a membership created with an e-mail address (docs/EMAILS.md); NONE unless wired. Sent after the commit, never fails it. */
+    private com.opeshealth.platform.application.mail.WelcomeMailer welcomeMailer = com.opeshealth.platform.application.mail.WelcomeMailer.NONE;
+
+    public UserMembershipService withWelcomeMailer(com.opeshealth.platform.application.mail.WelcomeMailer mailer) {
+        this.welcomeMailer = mailer == null ? com.opeshealth.platform.application.mail.WelcomeMailer.NONE : mailer;
+        return this;
+    }
+
+    private static final java.util.regex.Pattern EMAIL = java.util.regex.Pattern.compile(
+            "^[A-Za-z0-9.!#$%&'*+/=?^_`{|}~-]{1,64}@[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?(?:\\.[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?)+$");
+
     public UserMembershipService(TenantScopedTransactions tx, UserMembershipRepository repo, RoleRepository roles, ClaimsPublisher publisher, Clock clock) {
         this.tx = tx;
         this.repo = repo;
@@ -44,18 +55,32 @@ public class UserMembershipService {
     }
 
     public Membership create(TenantContext ctx, String subjectId, String displayName, List<String> facilityIds, String reason) {
+        return create(ctx, subjectId, displayName, facilityIds, reason, null);
+    }
+
+    /** @param email optional: when given (and valid), the new staff member gets the welcome e-mail after the commit (no password, no token). Not stored. */
+    public Membership create(TenantContext ctx, String subjectId, String displayName, List<String> facilityIds, String reason, String email) {
         requireAdmin(ctx);
         String subject = subject(subjectId);
         List<String> facilities = facilities(ctx, facilityIds);
-        return tx.execute(ctx, () -> {
+        String address = blank(email);
+        if (address != null && (address.length() > 254 || !EMAIL.matcher(address).matches())) throw new UserMembershipException(Kind.INVALID, "email is not a valid e-mail address");
+        String[] facilityName = new String[1];
+        Membership created = tx.execute(ctx, () -> {
             requireExisting(facilities);
             requireStaffRoom();
             Instant now = now();
             Membership m = new Membership(subject, blank(displayName), "active", facilities, 1, now, ctx.actorId(), now, ctx.actorId());
             if (!repo.insert(ctx.tenantId(), m)) throw new UserMembershipException(Kind.CONFLICT, "this identity is already provisioned");
             repo.insertEvent(ctx.tenantId(), event(subject, "create", String.join(",", facilities), ctx, reason, now));
+            if (address != null) {
+                try { facilityName[0] = repo.facilityDisplayName(facilities).orElse(null); } catch (RuntimeException e) { facilityName[0] = null; }
+            }
             return m;
         });
+        // committed: welcome the new staff member (asynchronous; a mail problem never fails the account creation)
+        if (address != null) com.opeshealth.platform.application.mail.WelcomeMailer.safely(welcomeMailer, new com.opeshealth.platform.application.mail.WelcomeMailer.Welcome(com.opeshealth.platform.application.mail.WelcomeMailer.STAFF, address, created.displayName(), facilityName[0], null, "en", ctx.tenantId() + "/" + subject));
+        return created;
     }
 
     public Membership get(TenantContext ctx, String subjectId) {

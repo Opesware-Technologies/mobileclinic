@@ -107,13 +107,13 @@ export const ROLE_MENUS: Record<AppRole, MenuSection[]> = {
     { section: 'today', tabs: ['platform-admin'] },
     { section: 'customers', tabs: ['platform-hospitals', 'tenant-onboarding'] },
     { section: 'revenue', tabs: ['platform-subscriptions', 'platform-pricing'] },
-    { section: 'operations', tabs: ['platform-features', 'platform-activity', 'platform-audit', 'access-audit-log', 'system', 'gateway', 'deid-exports', 'pharmacy-data-engine', 'rule-policies', 'approvals', 'vps-operations'] },
+    { section: 'operations', tabs: ['platform-features', 'platform-activity', 'platform-audit', 'platform-email-log', 'access-audit-log', 'system', 'gateway', 'deid-exports', 'pharmacy-data-engine', 'rule-policies', 'approvals', 'vps-operations'] },
   ],
   platform_admin: [
     { section: 'today', tabs: ['platform-admin'] },
     { section: 'customers', tabs: ['platform-hospitals', 'tenant-onboarding', 'master-catalogue'] },
     { section: 'revenue', tabs: ['platform-subscriptions', 'platform-pricing'] },
-    { section: 'operations', tabs: ['platform-features', 'platform-activity', 'platform-audit', 'access-audit-log', 'rule-policies', 'go-live', 'vps-operations'] },
+    { section: 'operations', tabs: ['platform-features', 'platform-activity', 'platform-audit', 'platform-email-log', 'access-audit-log', 'rule-policies', 'go-live', 'vps-operations'] },
   ],
 };
 

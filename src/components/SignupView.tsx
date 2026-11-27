@@ -208,7 +208,7 @@ export const SignupView: React.FC<SignupViewProps> = ({
       const payload: SignupForm = { ...form, planId: plan.id };
       if (mode === 'server' && apiBaseUrlFromEnv()) {
         setSubmitting(true);
-        void submitSignupToSpringBoot(payload, honeypot).then((resp) => {
+        void submitSignupToSpringBoot(payload, honeypot, language).then((resp) => {
           setSubmitting(false);
           if (resp.ok) {
             setResult(resp.result);

@@ -84,6 +84,11 @@ opes:
     port: ${SMTP_PORT:465}
     username: ${SMTP_USER:}
     password: ${SMTP_PASSWORD:}
+    # Branded application e-mails (docs/EMAILS.md): BCC copy of every e-mail sent to someone else (blank = no copy), welcome e-mails on/off,
+    # and the public site that serves the e-mail images (<base>/email/logo.png, seal.png) and the links.
+    copy-to: ${OPES_EMAIL_COPY_TO:medicabria@opeshealthsystems.com}
+    welcome-enabled: ${OPES_WELCOME_EMAILS_ENABLED:true}
+    public-base-url: ${OPES_PUBLIC_BASE_URL:https://medicabria.com}
   # OPES Health Network (contract pending, docs/HEALTH_NETWORK.md). Secrets via env only.
   health-network:
     enabled: ${OPES_HEALTH_NETWORK_ENABLED:false}

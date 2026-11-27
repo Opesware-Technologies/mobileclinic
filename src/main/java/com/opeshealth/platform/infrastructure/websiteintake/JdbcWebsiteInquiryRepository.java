@@ -81,6 +81,12 @@ public class JdbcWebsiteInquiryRepository implements WebsiteInquiryRepository {
     }
 
     @Override
+    public void recordAcknowledgement(String id, String ackStatus, int attempts, Instant at) {
+        inScope("mailer", () -> jdbc.update("update platform.website_inquiry set ack_status = ?, ack_attempts = ?, acked_at = ? where id = ?",
+                ackStatus, Math.min(attempts, 20), "SENT".equals(ackStatus) ? Timestamp.from(at) : null, id));
+    }
+
+    @Override
     public void bindPlatformActor(String actorId) { jdbc.queryForObject("select set_config('app.platform_actor', ?, true)", String.class, actorId); }
 
     @Override

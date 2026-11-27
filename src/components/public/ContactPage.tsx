@@ -109,6 +109,7 @@ export const ContactPage: React.FC<ContactPageProps> = ({ language, onNavigate }
             ? 'cloud_saas'
             : 'general_contact';
     const resp = await submitContactInquiry({
+      language,
       fullName: name.trim(),
       email: trimmedEmail,
       organization: facility.trim(),

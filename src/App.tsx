@@ -70,6 +70,7 @@ import { ResearchOpsPanels } from './components/ResearchOpsPanels.tsx';
 import { MySubscriptionPanel } from './components/MySubscriptionPanel.tsx';
 import { DataImportAdmin } from './components/DataImportAdmin.tsx';
 import { TenantOnboardingWizard } from './components/TenantOnboardingWizard.tsx';
+import { EmailLogPanel } from './components/EmailLogPanel.tsx';
 import { UserMembershipsAdmin } from './components/UserMembershipsAdmin.tsx';
 import { SyncReviewQueue } from './components/SyncReviewQueue.tsx';
 import { FacilitySelector } from './components/FacilitySelector.tsx';
@@ -724,6 +725,7 @@ export default function App() {
             {currentTab === 'go-live' && <><GoLiveDashboard key={`go-live-${dataVersion}`} language={language === 'fr' ? 'fr' : 'en'} />{role === 'admin' && <div className="max-w-6xl mx-auto p-4 md:p-6"><MySubscriptionPanel language={language === 'fr' ? 'fr' : 'en'} /></div>}</>}
             {currentTab === 'deid-exports' && <><DeidExportAdmin key={`deid-exports-${dataVersion}`} language={language === 'fr' ? 'fr' : 'en'} /><div className="max-w-6xl mx-auto p-4 md:p-6"><ResearchOpsPanels language={language === 'fr' ? 'fr' : 'en'} /></div></>}
             {currentTab === 'data-import' && <DataImportAdmin key={`data-import-${dataVersion}`} language={language === 'fr' ? 'fr' : 'en'} />}
+            {currentTab === 'platform-email-log' && <EmailLogPanel key="platform-email-log" language={language === 'fr' ? 'fr' : 'en'} />}
             {currentTab === 'tenant-onboarding' && <TenantOnboardingWizard key={`tenant-onboarding-${dataVersion}`} language={language === 'fr' ? 'fr' : 'en'} />}
             {currentTab === 'procurement-biomed' && <ProcurementBiomedHub key="procurement-biomed" roles={roles} language={language === 'fr' ? 'fr' : 'en'} />}
             {currentTab === 'cold-chain-calculators' && <ColdChainCalculatorsHub key="cold-chain-calculators" roles={roles} language={language === 'fr' ? 'fr' : 'en'} />}

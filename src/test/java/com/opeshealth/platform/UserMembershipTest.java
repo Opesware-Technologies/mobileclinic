@@ -71,6 +71,7 @@ class UserMembershipTest {
         DriverManagerDataSource ds = new DriverManagerDataSource(pg.getJdbcUrl("um_login", "postgres"), "um_login", "x");
         app = new JdbcTemplate(ds);
         var tx = new RlsTenantScopedTransactions(new DataSourceTransactionManager(ds), app);
+        TX = tx;
         var roles = new JdbcRoleRepository(app);
         roleService = new RoleCatalogueService(tx, roles, Clock.systemUTC());
         service = new UserMembershipService(tx, new JdbcUserMembershipRepository(app), roles, new LoggingClaimsPublisher() {
@@ -80,8 +81,39 @@ class UserMembershipTest {
         mvc = MockMvcBuilders.standaloneSetup(new UserMembershipsController(service)).setControllerAdvice(new UserMembershipProblemAdvice()).build();
     }
 
+    private static RlsTenantScopedTransactions TX;
+
     @AfterAll
     static void stop() throws Exception { pg.close(); }
+
+    @Test
+    void aMembershipCreatedWithAnEmailGetsTheWelcomeEmailAfterTheCommitAndAMailFailureNeverBreaksIt() {
+        List<com.opeshealth.platform.application.mail.WelcomeMailer.Welcome> sent = new java.util.concurrent.CopyOnWriteArrayList<>();
+        UserMembershipService s = new UserMembershipService(TX, new JdbcUserMembershipRepository(app), new JdbcRoleRepository(app), new LoggingClaimsPublisher(), Clock.systemUTC())
+                .withWelcomeMailer(sent::add);
+        var a = admin("ten_m3", "adm-3", "*");
+        s.create(a, "uid-w1", "Synthetic Midwife", List.of("f2"), "onboarding", "midwife@clinic.example");
+        assertThat(sent).hasSize(1);
+        assertThat(sent.get(0).kind()).isEqualTo("welcome_staff");
+        assertThat(sent.get(0).email()).isEqualTo("midwife@clinic.example");
+        assertThat(sent.get(0).fullName()).isEqualTo("Synthetic Midwife");
+        assertThat(sent.get(0).facilityName()).isEqualTo("f2");   // the facility's display name (fixture: = its id)
+        s.create(a, "uid-w2", "No Mail", List.of("f1"), null);   // no address: no e-mail
+        s.create(a, "uid-w3", "No Mail", List.of("f1"), null, "  ");
+        assertThat(sent).hasSize(1);
+        // an invalid address is refused before anything is written
+        assertThatThrownBy(() -> s.create(a, "uid-w4", "X", List.of("f1"), null, "not-an-address"))
+                .isInstanceOfSatisfying(UserMembershipException.class, e -> assertThat(e.kind()).isEqualTo(UserMembershipException.Kind.INVALID));
+        assertThat(owner.queryForObject("select count(*) from platform.user_memberships where subject_id = 'uid-w4'", Integer.class)).isZero();
+        // a conflict sends nothing
+        assertThatThrownBy(() -> s.create(a, "uid-w1", "Again", List.of("f1"), null, "midwife@clinic.example")).isInstanceOf(UserMembershipException.class);
+        assertThat(sent).hasSize(1);
+        // a mailer that throws never fails the account creation
+        UserMembershipService broken = new UserMembershipService(TX, new JdbcUserMembershipRepository(app), new JdbcRoleRepository(app), new LoggingClaimsPublisher(), Clock.systemUTC())
+                .withWelcomeMailer(w -> { throw new IllegalStateException("smtp down"); });
+        assertThat(broken.create(a, "uid-w5", "Resilient", List.of("f1"), null, "resilient@clinic.example").status()).isEqualTo("active");
+        assertThat(owner.queryForObject("select count(*) from platform.user_memberships where subject_id = 'uid-w5'", Integer.class)).isEqualTo(1);
+    }
 
     @AfterEach
     void clear() { TenantContextHolder.clear(); }

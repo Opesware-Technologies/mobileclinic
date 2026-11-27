@@ -3918,7 +3918,8 @@ def typed_user_memberships(paths, schemas):
         "createdBy": s_("string"), "updatedAt": s_("string", format="date-time"), "updatedBy": s_("string")}}
     schemas["UserMembershipList"] = {"type": "object", "required": ["items"], "properties": {"items": arr(ref("UserMembership"))}}
     schemas["UserMembershipCreate"] = {"type": "object", "required": ["subjectId"], "properties": {"subjectId": s_("string", maxLength=120), "displayName": nul("string", maxLength=160),
-        "facilityIds": arr(s_("string", maxLength=64)), "reason": nul("string", maxLength=500)}}
+        "facilityIds": arr(s_("string", maxLength=64)), "reason": nul("string", maxLength=500),
+        "email": nul("string", format="email", maxLength=254, description="optional: the new staff member's address for the welcome e-mail (docs/EMAILS.md); not stored, never a password")}}
     schemas["UserMembershipStatusChange"] = {"type": "object", "required": ["version"], "properties": {"version": s_("integer", format="int64"), "reason": nul("string", maxLength=500)}}
     schemas["UserMembershipFacilitiesChange"] = {"type": "object", "required": ["version", "facilityIds"], "properties": {"version": s_("integer", format="int64"), "facilityIds": arr(s_("string", maxLength=64)),
         "reason": nul("string", maxLength=500)}}
@@ -8929,6 +8930,40 @@ def typed_website_inquiries(paths, schemas):
         "responses": {**jok("200", "Handled", ref("WebsiteInquiry")), "403": pr, "404": pr, "409": pr, "default": pr}}}
 
 
+def typed_email_log(paths, schemas):
+    """Operators' log of every e-mail the application sent (platform.email_log, V60820; docs/EMAILS.md)."""
+    s_ = lambda t, **k: {"type": t, **k}
+    nul = lambda t, **k: {"type": [t, "null"], **k}
+    arr = lambda i: {"type": "array", "items": i}
+    pr = {"$ref": "#/components/responses/Problem"}
+    tag, prod, sec = ["platform"], "platform", [{"bearerAuth": []}]
+    who = "saas_admin or platform_admin only; role checked first. "
+    kinds = ["inquiry_notice", "inquiry_ack", "welcome_tenant_admin", "welcome_staff"]
+    statuses = ["QUEUED", "SENT", "FAILED", "SKIPPED"]
+    common = {"id": s_("string", format="uuid"), "createdAt": s_("string", format="date-time"), "kind": s_("string", enum=kinds),
+              "recipient": s_("string", format="email"), "cc": nul("string"), "bcc": nul("string", description="owner-inbox copy (OPES_EMAIL_COPY_TO)"),
+              "replyTo": nul("string"), "subject": s_("string"), "language": s_("string", enum=["en", "fr"]),
+              "relatedRef": nul("string", description="inquiry reference code, tenant id, or tenant/subject of a membership"),
+              "status": s_("string", enum=statuses, description="SKIPPED = SMTP not configured"), "attempts": s_("integer"),
+              "lastError": nul("string", description="failure type only, never a secret"), "sentAt": nul("string", format="date-time")}
+    req = ["id", "createdAt", "kind", "recipient", "subject", "language", "status", "attempts"]
+    schemas["EmailLogItem"] = {"type": "object", "required": req, "properties": dict(common)}
+    schemas["EmailLogDetail"] = {"type": "object", "required": req + ["htmlBody", "textBody"], "properties": {**common,
+        "htmlBody": s_("string", description="the exact HTML that was sent; render only in a sandboxed iframe"), "textBody": s_("string", description="the plain-text alternative")}}
+    schemas["EmailLogPage"] = {"type": "object", "required": ["items"], "properties": {"items": arr(ref("EmailLogItem")), "nextCursor": nul("string")}}
+    base = "/api/v1/platform/email-log"
+    paths[base] = {"get": {"tags": tag, "operationId": "listEmailLog", "x-opes-product": prod, "security": sec,
+        "description": who + "Every e-mail the application sent (inquiry notice, acknowledgement, welcome e-mails), newest first, without bodies. q matches recipient, subject or related reference.",
+        "parameters": [{"name": "kind", "in": "query", "schema": s_("string", enum=kinds)}, {"name": "status", "in": "query", "schema": s_("string", enum=statuses)},
+                       {"name": "q", "in": "query", "schema": s_("string", maxLength=120)},
+                       {"$ref": "#/components/parameters/Cursor"}, {"name": "limit", "in": "query", "schema": s_("integer", minimum=1, maximum=200, default=50)}],
+        "responses": {**jok("200", "E-mails", ref("EmailLogPage")), "400": pr, "403": pr, "default": pr}}}
+    paths[base + "/{id}"] = {"get": {"tags": tag, "operationId": "getEmailLogEntry", "x-opes-product": prod, "security": sec,
+        "parameters": [{"name": "id", "in": "path", "required": True, "schema": s_("string")}],
+        "description": who + "One e-mail with the exact HTML and text that were sent.",
+        "responses": {**jok("200", "E-mail", ref("EmailLogDetail")), "403": pr, "404": pr, "default": pr}}}
+
+
 def build():
     paths, schemas, tags = {}, {}, []
     for mod, resources in MODULES.items():
@@ -9168,6 +9203,7 @@ def build():
     typed_master_catalogue(paths, schemas)
     typed_article_feedback(paths, schemas)
     typed_website_inquiries(paths, schemas)
+    typed_email_log(paths, schemas)
     for pv in paths.values():
         for op in pv.values():
             op["summary"] = op["operationId"]

@@ -1,0 +1,19 @@
+A new on-premise proposal request was submitted on the Medicabria website.
+
+Reference: ONP-2026-123456
+Received: 2026-11-27T09:30:00Z
+Type: on_premise_perpetual
+
+Name: Ada Mbarga
+E-mail: ada@hospital.example
+Organisation: Synthetic District Hospital
+Facility type: district_hospital
+Language: EN
+estimatedBudgetXaf: 25 000 000
+bedCapacity: 120
+
+Message:
+We need a quote.
+Two sites, 120 beds.
+
+Reply to this e-mail to answer the sender directly. Mark it handled in Platform admin > Registry > Sign-up requests.

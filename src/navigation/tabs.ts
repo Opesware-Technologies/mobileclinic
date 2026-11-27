@@ -17,7 +17,7 @@ import {
   BookMarked, ListPlus, Receipt, Gauge, CalendarClock, DoorOpen, PiggyBank, ClipboardPlus, ListOrdered, BookOpen, Puzzle, Boxes, Scale, Server,
   Siren, Scissors, Wrench, ThermometerSnowflake, Syringe, ArrowRightLeft, CalendarDays, Baby,
 } from 'lucide-react';
-import { TrendingUp } from 'lucide-react';
+import { TrendingUp, Mail } from 'lucide-react';
 import type { AppRole } from '../types/index.ts';
 
 export type ModuleFlag = 'hospital_operations' | 'revenue_cycle' | 'outpatient_clinical' | 'orders_medication' | 'emar' | 'workforce' | 'mobile_practitioner';
@@ -133,6 +133,7 @@ export const TABS: TabDef[] = [
   { id: 'platform-features', en: 'Features', fr: 'Fonctionnalités', icon: Puzzle, roles: ['saas_admin', 'platform_admin'], endpoints: ['platform/control-plane', 'governance/platform-audit-entries'] },
   { id: 'platform-activity', en: 'Activity', fr: 'Activité', icon: Activity, roles: ['saas_admin', 'platform_admin'], endpoints: ['platform/control-plane', 'governance/platform-audit-entries'] },
   { id: 'platform-audit', en: 'Audit log', fr: 'Journal d’audit', icon: ScrollText, roles: ['saas_admin', 'platform_admin'], endpoints: ['platform/control-plane', 'governance/platform-audit-entries'] },
+  { id: 'platform-email-log', en: 'Email log', fr: 'Journal des e-mails', icon: Mail, roles: ['saas_admin', 'platform_admin'], endpoints: ['platform/email-log'] },
   { id: 'tenant-onboarding', en: 'Tenant onboarding', fr: 'Intégration des locataires', icon: Rocket, roles: ['saas_admin', 'platform_admin'], endpoints: ['platform/control-plane', 'governance/platform-audit-entries'] },
   { id: 'master-catalogue', en: 'Master catalogue', fr: 'Catalogue de référence', icon: BookMarked, roles: ['platform_admin'], endpoints: ['platform/control-plane/master-catalogue'] },
   { id: 'platform-pricing', en: 'Plans and pricing', fr: 'Offres et tarifs', icon: Coins, roles: ['saas_admin', 'platform_admin'], endpoints: ['platform/control-plane', 'governance/platform-audit-entries'] },
