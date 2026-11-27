@@ -9,7 +9,7 @@ import type {
   TicketAction, TriageRequest, WorkItem,
 } from './types';
 import type { WorkQueue } from '../auth/roles';
-import { normTicket, type ServicePoint } from '../flow/logic';
+import { loadAllPages, normTicket, type ServicePoint } from '../flow/logic';
 
 const e = encodeURIComponent;
 
@@ -162,6 +162,8 @@ export function endpoints(c: ApiClient) {
     invoicesFor: (patientId: string) => c.get<Page<Invoice>>(paths.invoices, { patientId, limit: 50 }),
 
     workQueue: (q: WorkQueue) => c.get<Page<WorkItem>>(paths.workQueue(q), { status: 'open', limit: 50 }),
+    /** Every open item of a queue (follows nextCursor, 200 per page, capped; `truncated` when the cap is hit). Used where a missing row is a clinical risk. */
+    workQueueAll: (q: WorkQueue) => loadAllPages<WorkItem>((cursor) => c.get<Page<WorkItem>>(paths.workQueue(q), { status: 'open', limit: 200, cursor })),
     dispense: (id: string) => c.post<WorkItem>(paths.dispense(id)),
 
     inboxTasks: () => c.get<Page<ClinicianInboxTask>>(paths.inboxTasks, { status: 'pending', limit: 50 }),

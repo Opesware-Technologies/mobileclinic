@@ -16,6 +16,8 @@ export const flowEn = {
   doctorAssignNote: 'Rooms are service points. Assigning a named doctor is not supported by the server yet.',
   q_triage: 'Triage', q_doctor: 'Doctor', q_pharmacy: 'Pharmacy', q_lab: 'Laboratory', q_imaging: 'Imaging', q_admission: 'Admissions', q_cashier: 'Cashier',
   myWork: 'Your work now',
+  readyTruncated: 'This list is very long: more patients are waiting than can be shown here. The list refills as patients are seen.',
+  acuityTruncated: 'The doctor list is too long to load in full: some triaged patients may show as “Not yet triaged”.',
 };
 export type FlowKey = keyof typeof flowEn;
 export const flowFr: Record<FlowKey, string> = {
@@ -33,6 +35,8 @@ export const flowFr: Record<FlowKey, string> = {
   doctorAssignNote: 'Les salles sont des postes de service. L’affectation à un médecin nommé n’est pas encore prise en charge par le serveur.',
   q_triage: 'Tri', q_doctor: 'Médecin', q_pharmacy: 'Pharmacie', q_lab: 'Laboratoire', q_imaging: 'Imagerie', q_admission: 'Admissions', q_cashier: 'Caisse',
   myWork: 'Votre travail maintenant',
+  readyTruncated: 'Cette liste est très longue : d’autres patients attendent en plus de ceux affichés. La liste se complète à mesure que les patients sont vus.',
+  acuityTruncated: 'La liste du médecin est trop longue pour être chargée en entier : certains patients triés peuvent apparaître « Pas encore trié ».',
 };
 export function flowT(lang: Lang, k: FlowKey, vars?: Record<string, string>) {
   let s = (lang === 'fr' ? flowFr : flowEn)[k];

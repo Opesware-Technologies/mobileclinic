@@ -1,9 +1,11 @@
 /** Clinical flow: queue sorting by acuity then arrival, worklist priority sort, refresh interval, routing steps, ready-for-consult list, home list. */
 import type { QueueTicket, WorkItem } from '../src/api/types';
-import { acuityByPatient, activeTicket, refetchEvery, REFRESH_MS, formatAge, isConsultPoint, isTriagePoint, normTicket, readyForConsult, routeSteps, routeTicket, sortQueue, sortWork, splitPoints, toPriority } from '../src/flow/logic';
+import { loadAllPages, MAX_PAGES, refetchAll, acuityByPatient, activeTicket, refetchEvery, REFRESH_MS, formatAge, isConsultPoint, isTriagePoint, normTicket, readyForConsult, routeSteps, routeTicket, sortQueue, sortWork, splitPoints, toPriority } from '../src/flow/logic';
 import { flowEn, flowFr } from '../src/flow/strings';
 import { homeList, HOME_LIST } from '../src/home/plan';
 import { demoFetch } from '../src/demo/demo';
+import { endpoints } from '../src/api/endpoints';
+import type { ApiClient } from '../src/api/client';
 
 
 const NOW = Date.parse('2026-11-21T10:00:00Z');
@@ -62,6 +64,21 @@ describe('routing after triage', () => {
     expect(s.consult.map((p) => p.code)).toEqual(['CONSULT-1', 'SALLE2']);
     expect(s.other.map((p) => p.code)).toEqual(['LAB']);
   });
+  it('uses the server kind when present; the name is only a fallback for points without one', () => {
+    // a consultation room whose name says nothing, and a point named "Triage room" that is really the cashier
+    expect(isConsultPoint({ code: 'B12', nameEn: 'Blue door', kind: 'consultation' })).toBe(true);
+    expect(isTriagePoint({ code: 'N1', nameEn: 'Nurse desk', kind: 'TRIAGE' })).toBe(true);
+    expect(isTriagePoint({ code: 'TRIAGE-PAY', nameEn: 'Triage room', kind: 'cashier' })).toBe(false);
+    expect(isConsultPoint({ code: 'TRIAGE-PAY', nameEn: 'Triage room', kind: 'cashier' })).toBe(false);
+    expect(isConsultPoint({ code: 'CLINIC-LAB', nameEn: 'Clinic laboratory', kind: 'laboratory' })).toBe(false);
+    expect(isConsultPoint({ code: 'T2', nameEn: 'Triage 2', kind: 'consultation' })).toBe(true);
+    // no kind (null / blank / absent): name matching still applies
+    expect(isConsultPoint({ code: 'SALLE2', nameFr: 'Salle 2', kind: null })).toBe(true);
+    expect(isTriagePoint({ code: 'TRIAGE', nameEn: 'Triage', kind: ' ' })).toBe(true);
+    const s = splitPoints([{ code: 'A', nameEn: 'Blue door', kind: 'consultation' }, { code: 'ROOM-X', nameEn: 'Room X', kind: 'procedure' }, { code: 'CONSULT-9', nameEn: 'Consultation 9' }]);
+    expect(s.consult.map((p) => p.code)).toEqual(['A', 'CONSULT-9']);
+    expect(s.other.map((p) => p.code)).toEqual(['ROOM-X']);
+  });
   it('steps per status: the server only routes a served ticket', () => {
     expect(routeSteps('waiting')).toEqual(['call', 'serve', 'route']);
     expect(routeSteps('called')).toEqual(['serve', 'route']);
@@ -115,7 +132,82 @@ describe('home work list', () => {
   });
 });
 
+describe('loading every page of the doctor queue', () => {
+  const pager = (pages: number, per = 2) => {
+    const cursors: (string | undefined)[] = [];
+    const fetchPage = async (cursor?: string) => {
+      cursors.push(cursor);
+      const n = cursor ? Number(cursor) : 0;
+      return { items: Array.from({ length: per }, (_, i) => wi(`w${n}-${i}`, `p${n}-${i}`, 'routine', 60 - n)), nextCursor: n + 1 < pages ? String(n + 1) : null };
+    };
+    return { cursors, fetchPage };
+  };
+  it('follows nextCursor to the last page', async () => {
+    const p = pager(3);
+    const all = await loadAllPages(p.fetchPage);
+    expect(all.items).toHaveLength(6);
+    expect(all.truncated).toBe(false);
+    expect(p.cursors).toEqual([undefined, '1', '2']);
+  });
+  it('a STAT patient on page 2 reaches the ready list and is not labelled untriaged in the queue', async () => {
+    const pages = [{ items: [wi('w1', 'p1', 'routine', 50)], nextCursor: 'c2' }, { items: [wi('w2', 'p2', 'stat', 1, { acuity: 'emergency' })], nextCursor: null }];
+    const all = await loadAllPages(async (c?: string) => pages[c ? 1 : 0]!);
+    expect(readyForConsult(all.items, [], null, NOW)[0]).toMatchObject({ patientId: 'p2', priority: 'stat' });
+    expect(sortQueue([tk('t1', 'p1', 50), tk('t2', 'p2', 1)], acuityByPatient(all.items))[0]).toMatchObject({ priority: 'stat', ticket: { id: 't2' } });
+  });
+  it('stops at the cap and says so (never silently truncated)', async () => {
+    const p = pager(1000);
+    const all = await loadAllPages(p.fetchPage);
+    expect(p.cursors).toHaveLength(MAX_PAGES);
+    expect(all.truncated).toBe(true);
+    expect(all.items).toHaveLength(MAX_PAGES * 2);
+    expect((await loadAllPages(pager(2).fetchPage, 2)).truncated).toBe(false);
+  });
+  it('a server that repeats a cursor is reported as truncated, not looped', async () => {
+    let calls = 0;
+    const all = await loadAllPages(async () => { calls++; return { items: [wi(`w${calls}`, 'p', 'routine', 1)], nextCursor: 'same' }; });
+    expect(calls).toBe(2);
+    expect(all.truncated).toBe(true);
+  });
+  it('a failing page rejects (no partial clinical list)', async () => {
+    await expect(loadAllPages(async (c?: string) => { if (c) throw new Error('offline'); return { items: [wi('w1', 'p1', 'stat', 1)], nextCursor: 'c2' }; })).rejects.toThrow('offline');
+  });
+  it('workQueueAll sends status, limit and the cursor of each page', async () => {
+    const calls: unknown[] = [];
+    const client = { get: async (path: string, q?: { cursor?: string }) => { calls.push([path, q]); return q?.cursor ? { items: [wi('w2', 'p2', 'stat', 1)], nextCursor: null } : { items: [wi('w1', 'p1', 'routine', 5)], nextCursor: 'c2' }; } } as unknown as ApiClient;
+    const all = await endpoints(client).workQueueAll('doctor');
+    expect(all.items.map((w) => w.id)).toEqual(['w1', 'w2']);
+    expect(calls).toEqual([
+      ['/api/v1/hospital-operations/queues/doctor', { status: 'open', limit: 200, cursor: undefined }],
+      ['/api/v1/hospital-operations/queues/doctor', { status: 'open', limit: 200, cursor: 'c2' }],
+    ]);
+  });
+});
+
+describe('pull-to-refresh', () => {
+  it('refetches every enabled source and settles even when one fails', async () => {
+    const done: string[] = [];
+    const src = (n: string, fail = false) => ({ refetch: async () => { done.push(n); if (fail) throw new Error(n); } });
+    await expect(refetchAll([src('work'), src('tickets', true), false, null, src('points')])).resolves.toBeUndefined();
+    expect(done).toEqual(['work', 'tickets', 'points']);
+  });
+  it('the ready screen pulls the work and ticket queries, not only points and lab', () => {
+    const fs = jest.requireActual('fs') as typeof import('fs');
+    const screen = fs.readFileSync(`${__dirname}/../app/(staff)/ready.tsx`, 'utf8');
+    expect(screen).toContain('ready.refetch()');
+    expect(screen).toContain('refreshing={pulling}');
+    expect(screen).not.toContain('refreshing={false}');
+    const ui = fs.readFileSync(`${__dirname}/../src/flow/ui.tsx`, 'utf8');
+    expect(ui).toContain('refetchAll([work, ticketsOn && tickets])');
+  });
+});
+
 describe('strings and demo', () => {
+  it('demo service points carry the server kind', async () => {
+    const sp = await (await demoFetch('https://demo/api/v1/outpatient-clinical/patient-queue/service-points')).json();
+    expect(sp.filter(isConsultPoint).map((p: { code: string }) => p.code)).toEqual(['CONSULT-1', 'CONSULT-2']);
+    expect(sp.filter(isTriagePoint).map((p: { code: string }) => p.code)).toEqual(['TRIAGE']);
+  });
   it('EN and FR have the same keys, none empty', () => {
     expect(Object.keys(flowFr).sort()).toEqual(Object.keys(flowEn).sort());
     for (const v of [...Object.values(flowEn), ...Object.values(flowFr)]) expect(v.trim()).not.toBe('');

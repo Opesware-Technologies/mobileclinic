@@ -3,9 +3,9 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import { useApp } from '../../src/AppProvider';
 import { canOpen } from '../../src/auth/roles';
-import { isConsultPoint, pointName } from '../../src/flow/logic';
+import { isConsultPoint, pointName, refetchAll } from '../../src/flow/logic';
 import { useFt } from '../../src/flow/strings';
-import { ReadyList } from '../../src/flow/ui';
+import { ReadyListView, useFocused, useReady } from '../../src/flow/ui';
 import { Avatar, Badge, Row, Screen, Section, Segmented, T } from '../../src/ui/components';
 import { RequireScreen } from '../../src/ui/nav';
 
@@ -17,11 +17,19 @@ export default function Ready() {
   const [room, setRoom] = useState<string>('');
   const points = useQuery({ queryKey: ['servicePoints'], queryFn: () => ep.servicePoints(), retry: false, staleTime: 5 * 60_000, enabled: canOpen(roles, 'queue') });
   const lab = useQuery({ queryKey: ['lab', 'open'], queryFn: () => ep.labOrders(), enabled: canOpen(roles, 'labWorklist') });
+  const focused = useFocused();
+  const ready = useReady(room || null, { focused });
+  // the spinner follows the pull itself (not the 30 s background poll) and stops once the work, ticket, point and lab queries have settled
+  const [pulling, setPulling] = useState(false);
+  const onRefresh = () => {
+    setPulling(true);
+    Promise.all([ready.refetch(), refetchAll([canOpen(roles, 'queue') && points, canOpen(roles, 'labWorklist') && lab])]).finally(() => setPulling(false));
+  };
   const critical = lab.data?.items.filter((o) => o.hasCriticalResult).length ?? 0;
   const rooms = (points.data ?? []).filter((p) => p.active !== false && isConsultPoint(p)).slice(0, 3);
   return (
     <RequireScreen id="worklist">
-      <Screen onRefresh={() => { points.refetch(); lab.refetch(); }} refreshing={false}>
+      <Screen onRefresh={onRefresh} refreshing={pulling}>
         {critical ? (
           <Section>
             <Row last priority="critical" leading={<Avatar icon="alert-circle-outline" />} title={f('criticalPinned')} right={<Badge text={String(critical)} tone="danger" />}
@@ -31,7 +39,7 @@ export default function Ready() {
         <T variant="secondary" muted>{f('readyHint')} {f('autoRefresh')}.</T>
         {rooms.length ? <Segmented label={f('room')} value={room} onChange={setRoom}
           options={[{ value: '', label: f('anyRoom') }, ...rooms.map((p) => ({ value: p.code, label: pointName(p, lang) }))]} /> : null}
-        <ReadyList room={room || null} />
+        <ReadyListView data={ready} />
       </Screen>
     </RequireScreen>
   );

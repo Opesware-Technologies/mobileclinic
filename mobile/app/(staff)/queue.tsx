@@ -8,7 +8,7 @@ import { canOpen } from '../../src/auth/roles';
 import type { QueueTicket, TicketAction } from '../../src/api/types';
 import { acuityByPatient, isTriagePoint, pointName, sortQueue } from '../../src/flow/logic';
 import { useFt } from '../../src/flow/strings';
-import { PriorityChip, refetchEvery, rowPriority, useFocused, WaitChip } from '../../src/flow/ui';
+import { PriorityChip, refetchEvery, rowPriority, TruncatedNote, useDoctorWork, useFocused, WaitChip } from '../../src/flow/ui';
 import { useI18n } from '../../src/i18n';
 import { Avatar, Button, Empty, ProblemView, QueryView, Row, Screen, Section, Segmented, T } from '../../src/ui/components';
 import { RequireScreen } from '../../src/ui/nav';
@@ -33,7 +33,8 @@ export default function Queue() {
   const triagePoint = (points.data ?? []).find((p) => p.active !== false && isTriagePoint(p))?.code ?? '';
   const sp = point ?? triagePoint;
   const q = useQuery({ queryKey: ['tickets', status, facilityId, sp], queryFn: () => ep.tickets({ status, facilityId: facilityId ?? undefined, servicePointCode: sp || undefined }), refetchInterval: every });
-  const doctor = useQuery({ queryKey: ['work', 'doctor'], queryFn: () => ep.workQueue('doctor'), enabled: canOpen(roles, 'worklist'), refetchInterval: every, retry: false });
+  const doctorOn = canOpen(roles, 'worklist');
+  const doctor = useDoctorWork({ focused, enabled: doctorOn, retry: false });
   const acuity = acuityByPatient(doctor.data?.items);
   const move = useMutation({
     mutationFn: ({ tk, action }: { tk: QueueTicket; action: TicketAction }) => ep.transitionTicket(tk.id, action, tk.version ?? 0),
@@ -45,13 +46,14 @@ export default function Queue() {
 
   return (
     <RequireScreen id="queue">
-      <Screen onRefresh={() => { q.refetch(); doctor.refetch(); }} refreshing={q.isRefetching}>
+      <Screen onRefresh={() => { q.refetch(); if (doctorOn) doctor.refetch(); }} refreshing={q.isRefetching}>
         <SyncBanner />
         <Segmented label={t('status')} value={status} onChange={setStatus}
           options={[{ value: 'waiting', label: t('waiting') }, { value: 'called', label: t('called') }, { value: 'served', label: t('serving') }]} />
         {shownPoints.length ? <Segmented label={f('servicePoint')} value={sp} onChange={(v) => setPoint(v)}
           options={[{ value: '', label: f('allPoints') }, ...shownPoints.map((p) => ({ value: p.code, label: pointName(p, lang) }))]} /> : null}
         <T variant="small" muted accessibilityLiveRegion="polite">{f('autoRefresh')}{updated ? ` · ${f('updatedAt', { time: updated })}` : ''}</T>
+        {doctor.data?.truncated ? <TruncatedNote text={f('acuityTruncated')} /> : null}
         {move.error ? <ProblemView error={move.error} onRetry={() => q.refetch()} /> : null}
         <Section>
           <QueryView q={q}>{(d) => { const rows = sortQueue(d.items, acuity); return rows.length === 0 ? <Empty text={t('noResults')} icon="people-outline" /> : <>{rows.map((r, i) => { const tk = r.ticket; const name = r.patientName ?? tk.token ?? ''; return (

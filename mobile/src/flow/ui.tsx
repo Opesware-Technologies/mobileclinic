@@ -2,7 +2,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import * as Haptics from 'expo-haptics';
 import { router, useFocusEffect } from 'expo-router';
-import { useCallback, useState } from 'react';
+import { useCallback, useState, type ReactNode } from 'react';
 import { View } from 'react-native';
 import { useApp } from '../AppProvider';
 import { canOpen } from '../auth/roles';
@@ -10,7 +10,7 @@ import { useI18n } from '../i18n';
 import type { QueueTicket } from '../api/types';
 import { Avatar, Badge, Button, Card, Empty, ProblemView, QueryView, Row, Section, Segmented, T, Toast } from '../ui/components';
 import { space } from '../ui/theme';
-import { activeTicket, acuityByPatient, refetchEvery, formatAge, isTriagePoint, pointName, readyForConsult, routeTicket, sortQueue, splitPoints, type Priority, type ReadyRow } from './logic';
+import { activeTicket, acuityByPatient, refetchEvery, refetchAll, formatAge, isTriagePoint, pointName, readyForConsult, routeTicket, sortQueue, splitPoints, type Priority, type ReadyRow } from './logic';
 import { useFt } from './strings';
 
 export { REFRESH_MS, refetchEvery } from './logic';
@@ -48,31 +48,52 @@ export function ReadyRowView({ r, last }: { r: ReadyRow; last?: boolean }) {
   );
 }
 
-/** Data for the ready list: open doctor work items + live tickets (for rooms) + service points. */
+/** All open doctor work items (every page). Its own cache key: the paged worklist screen keeps ['work', 'doctor']; invalidating ['work'] covers both. */
+export const DOCTOR_ALL_KEY = ['work', 'doctor', 'all'] as const;
+export function useDoctorWork(opts: { focused: boolean; enabled?: boolean; retry?: boolean }) {
+  const { ep } = useApp();
+  return useQuery({ queryKey: DOCTOR_ALL_KEY, queryFn: () => ep.workQueueAll('doctor'), refetchInterval: refetchEvery(opts.focused), enabled: opts.enabled ?? true, ...(opts.retry === false ? { retry: false } : {}) });
+}
+
+/** Visible warning when a list hit the paging cap (never silently truncated). */
+export function TruncatedNote({ text }: { text: string }) {
+  return <Toast text={text} tone="warning" />;
+}
+
+/** Data for the ready list: every open doctor work item + live tickets (for rooms). `refetch` reloads both (pull-to-refresh). */
 export function useReady(room: string | null, opts: { focused: boolean }) {
   const { ep, user, facilityId } = useApp();
   const roles = user?.roles ?? [];
   const every = refetchEvery(opts.focused);
-  const work = useQuery({ queryKey: ['work', 'doctor'], queryFn: () => ep.workQueue('doctor'), refetchInterval: every });
-  const tickets = useQuery({ queryKey: ['tickets', 'waiting', facilityId], queryFn: () => ep.tickets({ status: 'waiting', facilityId: facilityId ?? undefined }), enabled: canOpen(roles, 'queue'), refetchInterval: every });
+  const work = useDoctorWork({ focused: opts.focused });
+  const ticketsOn = canOpen(roles, 'queue');
+  const tickets = useQuery({ queryKey: ['tickets', 'waiting', facilityId], queryFn: () => ep.tickets({ status: 'waiting', facilityId: facilityId ?? undefined }), enabled: ticketsOn, refetchInterval: every });
   const rows = work.data ? readyForConsult(work.data.items, tickets.data?.items, room) : undefined;
-  return { work, tickets, rows };
+  const refetch = () => refetchAll([work, ticketsOn && tickets]);
+  return { work, tickets, rows, truncated: !!work.data?.truncated, refetch, isRefetching: work.isRefetching || (ticketsOn && tickets.isRefetching) };
 }
+export type ReadyData = Pick<ReturnType<typeof useReady>, 'work' | 'rows' | 'truncated'>;
 
-/** Doctor's list (home preview with `limit`, or the full queue screen). */
-export function ReadyList({ limit, room }: { limit?: number; room?: string | null }) {
+/** The ready list for data loaded by the screen (so the screen's pull-to-refresh drives the same queries). */
+export function ReadyListView({ data, limit }: { data: ReadyData; limit?: number }): ReactNode {
   const { f } = useFt();
-  const focused = useFocused();
-  const { work, rows } = useReady(room ?? null, { focused });
+  const { work, rows, truncated } = data;
   const shown = rows && limit ? rows.slice(0, limit) : rows;
   return (
     <Section title={f('readyTitle')}>
+      {truncated ? <TruncatedNote text={f('readyTruncated')} /> : null}
       <QueryView q={work}>{() => !shown?.length ? <Empty text={f('readyEmpty')} icon="checkmark-done-outline" /> : <>
         {shown.map((r, i) => <ReadyRowView key={r.id} r={r} last={i === shown.length - 1 && !(limit && rows!.length > limit)} />)}
-        {limit && rows!.length > limit ? <Row last title={f('seeAll', { n: String(rows!.length) })} onPress={() => router.push('/(staff)/ready')} /> : null}
+        {limit && rows!.length > limit ? <Row last title={f('seeAll', { n: `${rows!.length}${truncated ? '+' : ''}` })} onPress={() => router.push('/(staff)/ready')} /> : null}
       </>}</QueryView>
     </Section>
   );
+}
+
+/** Doctor's list, self-loading (home preview with `limit`). */
+export function ReadyList({ limit, room }: { limit?: number; room?: string | null }) {
+  const focused = useFocused();
+  return <ReadyListView data={useReady(room ?? null, { focused })} limit={limit} />;
 }
 
 /**
@@ -136,11 +157,12 @@ export function QueuePreview({ limit }: { limit: number }) {
   const points = useQuery({ queryKey: ['servicePoints'], queryFn: () => ep.servicePoints(), retry: false, staleTime: 5 * 60_000 });
   const sp = (points.data ?? []).find((p) => p.active !== false && isTriagePoint(p))?.code ?? '';
   const q = useQuery({ queryKey: ['tickets', 'waiting', facilityId, sp], queryFn: () => ep.tickets({ status: 'waiting', facilityId: facilityId ?? undefined, servicePointCode: sp || undefined }), refetchInterval: every, enabled: !points.isPending });
-  const doctor = useQuery({ queryKey: ['work', 'doctor'], queryFn: () => ep.workQueue('doctor'), enabled: canOpen(user?.roles ?? [], 'worklist'), refetchInterval: every, retry: false });
+  const doctor = useDoctorWork({ focused, enabled: canOpen(user?.roles ?? [], 'worklist'), retry: false });
   const rows = q.data ? sortQueue(q.data.items, acuityByPatient(doctor.data?.items)) : [];
   const shown = rows.slice(0, limit);
   return (
     <Section title={f('waitingTriage')}>
+      {doctor.data?.truncated ? <TruncatedNote text={f('acuityTruncated')} /> : null}
       <QueryView q={q}>{() => !shown.length ? <Empty text={f('readyEmpty')} icon="checkmark-done-outline" /> : <>
         {shown.map((r, i) => { const name = r.patientName ?? r.ticket.token ?? ''; return (
           <Row key={r.ticket.id} last={i === shown.length - 1 && rows.length <= limit} priority={rowPriority(r.priority)} leading={<Avatar name={name} />} title={name}

@@ -218,10 +218,10 @@ const routes: [RegExp, () => unknown][] = [
     { ticket: { id: 't4', tokenLabel: 'A09', patientId: 'p4', servicePointCode: 'CONSULT-1', status: 'WAITING', checkedInAt: iso(55), version: 3 }, currentWaitMinutes: 9, targetMinutes: 30, targetState: 'WITHIN' },
   ], nextCursor: null })],
   [/patient-queue\/service-points$/, () => [
-    { code: 'TRIAGE', nameEn: 'Triage (demo)', nameFr: 'Tri (démo)', active: true, version: 1 },
-    { code: 'CONSULT-1', nameEn: 'Consultation room 1 (demo)', nameFr: 'Salle de consultation 1 (démo)', active: true, version: 1 },
-    { code: 'CONSULT-2', nameEn: 'Consultation room 2 (demo)', nameFr: 'Salle de consultation 2 (démo)', active: true, version: 1 },
-    { code: 'LAB', nameEn: 'Laboratory (demo)', nameFr: 'Laboratoire (démo)', active: true, version: 1 },
+    { code: 'TRIAGE', nameEn: 'Triage (demo)', nameFr: 'Tri (démo)', active: true, version: 1, kind: 'triage' },
+    { code: 'CONSULT-1', nameEn: 'Consultation room 1 (demo)', nameFr: 'Salle de consultation 1 (démo)', active: true, version: 1, kind: 'consultation' },
+    { code: 'CONSULT-2', nameEn: 'Consultation room 2 (demo)', nameFr: 'Salle de consultation 2 (démo)', active: true, version: 1, kind: 'consultation' },
+    { code: 'LAB', nameEn: 'Laboratory (demo)', nameFr: 'Laboratoire (démo)', active: true, version: 1, kind: 'laboratory' },
   ]],
   // doctor queue: created by the server when a pre-consult is saved (priority from the stored acuity); synthetic
   [/queues\/doctor$/, () => ({ items: [

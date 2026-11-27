@@ -9,7 +9,36 @@ export const REFRESH_MS = 30_000;
 /** Poll interval for live lists: every 30 s while the screen is focused, never in the background. */
 export const refetchEvery = (focused: boolean): number | false => (focused ? REFRESH_MS : false);
 
-export interface ServicePoint { code: string; nameEn?: string | null; nameFr?: string | null; active?: boolean; version?: number }
+/** `kind` is the server's SchedulingCatalogue.ServicePoint.kind (registration | triage | consultation | nursing | ...); absent on older servers. */
+export interface ServicePoint { code: string; nameEn?: string | null; nameFr?: string | null; active?: boolean; version?: number; kind?: string | null }
+
+// ---- cursor pagination ----------------------------------------------------------------------------------------------------
+/** Safety cap for loadAllPages: 10 pages of 200 = 2000 open items. Hitting it is reported (`truncated`), never hidden. */
+export const MAX_PAGES = 10;
+export interface AllPages<T> { items: T[]; truncated: boolean }
+/**
+ * Follows nextCursor until the server has no more pages, so a clinical list is never silently cut at page 1. Stops at `maxPages`
+ * (or when the server repeats a cursor) with truncated = true, which the screens show. A failing page rejects: nothing is guessed.
+ */
+export async function loadAllPages<T>(fetchPage: (cursor?: string) => Promise<{ items?: T[] | null; nextCursor?: string | null }>, maxPages: number = MAX_PAGES): Promise<AllPages<T>> {
+  const items: T[] = [];
+  const seen = new Set<string>();
+  let cursor: string | undefined;
+  for (let i = 0; i < maxPages; i++) {
+    const page = await fetchPage(cursor);
+    items.push(...(page?.items ?? []));
+    const next = page?.nextCursor;
+    if (!next) return { items, truncated: false };
+    if (seen.has(next)) return { items, truncated: true };
+    seen.add(next); cursor = next;
+  }
+  return { items, truncated: true };
+}
+
+/** Pull-to-refresh: refetches every source and settles when all have (a failed one shows its own error; it never blocks the spinner). */
+export async function refetchAll(sources: readonly ({ refetch: () => unknown } | null | false | undefined)[]): Promise<void> {
+  await Promise.allSettled(sources.map((q) => (q ? q.refetch() : undefined)));
+}
 
 /** Server TicketView {ticket: {tokenLabel, checkedInAt, ...}, currentWaitMinutes, targetState} or an already flat row -> QueueTicket. */
 export function normTicket(raw: unknown): QueueTicket {
@@ -100,9 +129,11 @@ export function sortQueue(tickets: readonly QueueTicket[], acuity: Map<string, {
 const TRIAGE_RE = /triage|tri\b|^tri/i;
 const CONSULT_RE = /consult|doctor|docteur|m[ée]decin|\bdoc|room|salle|cabinet|opd|clinic/i;
 const label = (p: ServicePoint) => `${p.code} ${p.nameEn ?? ''} ${p.nameFr ?? ''}`;
-export const isTriagePoint = (p: ServicePoint) => TRIAGE_RE.test(label(p));
-/** Consultation rooms / doctor points by name (service points are clinic-authored; the nurse can always pick another point). */
-export const isConsultPoint = (p: ServicePoint) => !isTriagePoint(p) && CONSULT_RE.test(label(p));
+const kindOf = (p: ServicePoint): string | null => (typeof p.kind === 'string' && p.kind.trim() ? p.kind.trim().toLowerCase() : null);
+/** The server's `kind` decides when present; the name is only a fallback for points without one (older servers / unclassified points). */
+export const isTriagePoint = (p: ServicePoint) => { const k = kindOf(p); return k ? k === 'triage' : TRIAGE_RE.test(label(p)); };
+/** Consultation rooms: kind 'consultation', else by name when the point has no kind (the nurse can always pick another point). */
+export const isConsultPoint = (p: ServicePoint) => { const k = kindOf(p); return k ? k === 'consultation' : !isTriagePoint(p) && CONSULT_RE.test(label(p)); };
 export function pointName(p: ServicePoint, lang: 'en' | 'fr'): string { return (lang === 'fr' ? p.nameFr || p.nameEn : p.nameEn || p.nameFr) || p.code; }
 export function splitPoints(points: readonly ServicePoint[] | undefined, current?: string | null): { consult: ServicePoint[]; other: ServicePoint[] } {
   const active = (points ?? []).filter((p) => p.active !== false && p.code !== current);
