@@ -99915,6 +99915,139 @@
         "summary": "markWebsiteInquiryHandled"
       }
     },
+    "/api/v1/platform/email-log": {
+      "get": {
+        "tags": [
+          "platform"
+        ],
+        "operationId": "listEmailLog",
+        "x-opes-product": "platform",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "description": "saas_admin or platform_admin only; role checked first. Every e-mail the application sent (inquiry notice, acknowledgement, welcome e-mails), newest first, without bodies. q matches recipient, subject or related reference.",
+        "parameters": [
+          {
+            "name": "kind",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "inquiry_notice",
+                "inquiry_ack",
+                "welcome_tenant_admin",
+                "welcome_staff"
+              ]
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "QUEUED",
+                "SENT",
+                "FAILED",
+                "SKIPPED"
+              ]
+            }
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "maxLength": 120
+            }
+          },
+          {
+            "$ref": "#/components/parameters/Cursor"
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 200,
+              "default": 50
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "E-mails",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmailLogPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "listEmailLog"
+      }
+    },
+    "/api/v1/platform/email-log/{id}": {
+      "get": {
+        "tags": [
+          "platform"
+        ],
+        "operationId": "getEmailLogEntry",
+        "x-opes-product": "platform",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "description": "saas_admin or platform_admin only; role checked first. One e-mail with the exact HTML and text that were sent.",
+        "responses": {
+          "200": {
+            "description": "E-mail",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmailLogDetail"
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "getEmailLogEntry"
+      }
+    },
     "/api/v1/platform/api-flags": {
       "get": {
         "tags": [
@@ -129175,6 +129308,15 @@
               "null"
             ],
             "maxLength": 500
+          },
+          "email": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "email",
+            "maxLength": 254,
+            "description": "optional: the new staff member's address for the welcome e-mail (docs/EMAILS.md); not stored, never a password"
           }
         }
       },
@@ -167054,6 +167196,234 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/WebsiteInquiry"
+            }
+          },
+          "nextCursor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "EmailLogItem": {
+        "type": "object",
+        "required": [
+          "id",
+          "createdAt",
+          "kind",
+          "recipient",
+          "subject",
+          "language",
+          "status",
+          "attempts"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "inquiry_notice",
+              "inquiry_ack",
+              "welcome_tenant_admin",
+              "welcome_staff"
+            ]
+          },
+          "recipient": {
+            "type": "string",
+            "format": "email"
+          },
+          "cc": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "bcc": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "owner-inbox copy (OPES_EMAIL_COPY_TO)"
+          },
+          "replyTo": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "subject": {
+            "type": "string"
+          },
+          "language": {
+            "type": "string",
+            "enum": [
+              "en",
+              "fr"
+            ]
+          },
+          "relatedRef": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "inquiry reference code, tenant id, or tenant/subject of a membership"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "QUEUED",
+              "SENT",
+              "FAILED",
+              "SKIPPED"
+            ],
+            "description": "SKIPPED = SMTP not configured"
+          },
+          "attempts": {
+            "type": "integer"
+          },
+          "lastError": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "failure type only, never a secret"
+          },
+          "sentAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          }
+        }
+      },
+      "EmailLogDetail": {
+        "type": "object",
+        "required": [
+          "id",
+          "createdAt",
+          "kind",
+          "recipient",
+          "subject",
+          "language",
+          "status",
+          "attempts",
+          "htmlBody",
+          "textBody"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "inquiry_notice",
+              "inquiry_ack",
+              "welcome_tenant_admin",
+              "welcome_staff"
+            ]
+          },
+          "recipient": {
+            "type": "string",
+            "format": "email"
+          },
+          "cc": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "bcc": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "owner-inbox copy (OPES_EMAIL_COPY_TO)"
+          },
+          "replyTo": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "subject": {
+            "type": "string"
+          },
+          "language": {
+            "type": "string",
+            "enum": [
+              "en",
+              "fr"
+            ]
+          },
+          "relatedRef": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "inquiry reference code, tenant id, or tenant/subject of a membership"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "QUEUED",
+              "SENT",
+              "FAILED",
+              "SKIPPED"
+            ],
+            "description": "SKIPPED = SMTP not configured"
+          },
+          "attempts": {
+            "type": "integer"
+          },
+          "lastError": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "failure type only, never a secret"
+          },
+          "sentAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "htmlBody": {
+            "type": "string",
+            "description": "the exact HTML that was sent; render only in a sandboxed iframe"
+          },
+          "textBody": {
+            "type": "string",
+            "description": "the plain-text alternative"
+          }
+        }
+      },
+      "EmailLogPage": {
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/EmailLogItem"
             }
           },
           "nextCursor": {

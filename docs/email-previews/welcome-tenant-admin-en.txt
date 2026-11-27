@@ -1,0 +1,26 @@
+Welcome to Medicabria
+
+Hello Dr Ada Mbarga,
+
+Your facility is now set up on Medicabria IHIS and you are its first administrator.
+
+Facility: Synthetic District Hospital
+Role: Facility administrator
+Sign-in e-mail: admin@hospital.example
+
+Sign in: https://medicabria.com/login
+
+First steps
+1. Sign in at medicabria.com/login with this e-mail address. Your sign-in details come from your administrator or in a separate message: we never send passwords by e-mail.
+2. Complete your profile (name, phone, professional details).
+3. Set up two-step verification to protect patient data.
+4. Install the Medicabria mobile app to work on the move, even offline.
+
+Need help? WhatsApp +237 670 416 238 (https://wa.me/237670416238), medicabria@opeshealthsystems.com
+
+Bienvenue sur Medicabria : votre compte est prêt. Connectez-vous sur medicabria.com/login. Besoin d’aide ? WhatsApp +237 670 416 238.
+
+--
+Medicabria IHIS · Developed by Opes Health Systems
+medicabria@opeshealthsystems.com · WhatsApp +237 670 416 238 · https://medicabria.com
+You received this e-mail because a Medicabria account was created for this address. Medicabria never asks for your password by e-mail.

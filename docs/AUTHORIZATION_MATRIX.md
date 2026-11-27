@@ -1230,6 +1230,8 @@ Roles tested: saas_admin, research_officer, admin, clinician, patient, fhir_part
 | `GET /api/v1/platform/control-plane/tenants/{id}/usage` | platform | api.platform_admin | platform_admin | never |  |
 | `GET /api/v1/platform/control-plane/trial-campaigns` | platform | api.platform_admin | platform_admin | never |  |
 | `POST /api/v1/platform/control-plane/trial-campaigns` | platform | api.platform_admin | platform_admin | never |  |
+| `GET /api/v1/platform/email-log` | platform | - | platform_admin, saas_admin | never |  |
+| `GET /api/v1/platform/email-log/{id}` | platform | - | platform_admin, saas_admin | never |  |
 | `GET /api/v1/platform/facilities/{id}/services` | platform | - | admin | never |  |
 | `PUT /api/v1/platform/facilities/{id}/services` | platform | - | admin | never |  |
 | `GET /api/v1/platform/handoff/links` | (none) | api.mobile_practitioner | admin, clinician, lab_technician, pharmacist, radiographer, triage_nurse | never |  |
@@ -1883,20 +1885,20 @@ Roles tested: saas_admin, research_officer, admin, clinician, patient, fhir_part
 
 ## Operations reachable per role
 
-- saas_admin: 493 of 1865
-- research_officer: 43 of 1865
-- admin: 1545 of 1865
-- clinician: 1216 of 1865
-- patient: 61 of 1865
-- fhir_partner: 13 of 1865
-- platform_admin: 89 of 1865
-- triage_nurse: 268 of 1865
-- pharmacist: 162 of 1865
-- cashier: 95 of 1865
-- lab_technician: 139 of 1865
-- radiographer: 124 of 1865
-- hr_payroll: 110 of 1865
-- accountant: 67 of 1865
-- pharmacy_assistant: 27 of 1865
-- auditor: 12 of 1865
-- ward_nurse: 163 of 1865
+- saas_admin: 495 of 1867
+- research_officer: 43 of 1867
+- admin: 1545 of 1867
+- clinician: 1216 of 1867
+- patient: 61 of 1867
+- fhir_partner: 13 of 1867
+- platform_admin: 91 of 1867
+- triage_nurse: 268 of 1867
+- pharmacist: 162 of 1867
+- cashier: 95 of 1867
+- lab_technician: 139 of 1867
+- radiographer: 124 of 1867
+- hr_payroll: 110 of 1867
+- accountant: 67 of 1867
+- pharmacy_assistant: 27 of 1867
+- auditor: 12 of 1867
+- ward_nurse: 163 of 1867

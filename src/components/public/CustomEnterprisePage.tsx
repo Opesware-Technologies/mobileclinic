@@ -217,6 +217,7 @@ export const CustomEnterprisePage: React.FC<CustomEnterprisePageProps> = ({ lang
     setSubmitting(true);
     const parsedSites = Number.parseInt(siteCount, 10);
     const resp = await submitContactInquiry({
+      language,
       fullName: fullName.trim(),
       email: trimmedEmail,
       organization: organization.trim(),

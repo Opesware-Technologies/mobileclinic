@@ -71,6 +71,9 @@ public class WebsiteIntakeService {
     private final Clock clock;
     private final byte[] salt;
     private final RateLimiter perAddress, global;
+    /** At most one acknowledgement per submitter e-mail address per 10 minutes (keyed by a salted hash of the address). */
+    private final RateLimiter ackPerEmail;
+    private InquiryAcknowledger acknowledger = InquiryAcknowledger.NONE;
     private final SecureRandom random = new SecureRandom();
 
     public WebsiteIntakeService(WebsiteInquiryRepository repo, TenantScopedTransactions tx, AuditRecorder audit, InquiryNotifier notifier, Clock clock, String salt, Limits limits) {
@@ -83,11 +86,21 @@ public class WebsiteIntakeService {
         this.salt = salt.getBytes(StandardCharsets.UTF_8);
         this.perAddress = new RateLimiter("website-intake-address", RateLimiter.Config.of(Math.max(1, limits.perAddressPerHour()), 3600), clock);
         this.global = new RateLimiter("website-intake-global", RateLimiter.Config.of(Math.max(1, limits.globalPerHour()), 3600), clock);
+        this.ackPerEmail = new RateLimiter("website-intake-ack-email", RateLimiter.Config.of(1, 600), clock);
+    }
+
+    /** The submitter acknowledgement (docs/EMAILS.md); NONE unless wired. */
+    public WebsiteIntakeService withAcknowledger(InquiryAcknowledger acknowledger) {
+        this.acknowledger = Objects.requireNonNull(acknowledger);
+        return this;
     }
 
     // ------------------------------------------------------------------------------------------------------------------------------- public
 
-    public Receipt contact(ContactInput in, Submitter who) {
+    public Receipt contact(ContactInput in, Submitter who) { return contact(in, who, "en"); }
+
+    /** @param language the website page language ("en" / "fr"; anything else is "en"): the acknowledgement is written in it. */
+    public Receipt contact(ContactInput in, Submitter who, String language) {
         if (in == null) throw new WebsiteIntakeException(Kind.INVALID, "request body is required");
         String kind = in.inquiryType() == null || in.inquiryType().isBlank() ? "general_contact" : in.inquiryType().strip();
         if (!CONTACT_KINDS.contains(kind)) throw new WebsiteIntakeException(Kind.INVALID, "inquiryType must be general_contact, cloud_saas, on_premise_perpetual or custom_enterprise");
@@ -103,10 +116,12 @@ public class WebsiteIntakeService {
         if (in.bedCapacity() != null) details.put("bedCapacity", range(in.bedCapacity(), "bedCapacity", 0, 100_000));
         if (in.siteCount() != null) details.put("siteCount", range(in.siteCount(), "siteCount", 0, 10_000));
         if (in.mobileAppRequired() != null) details.put("mobileAppRequired", in.mobileAppRequired());
-        return store(kind, name, email, org, facilityType, message, details, who);
+        return store(kind, name, email, org, facilityType, message, details, who, language);
     }
 
-    public Receipt signup(SignupInput in, Submitter who) {
+    public Receipt signup(SignupInput in, Submitter who) { return signup(in, who, "en"); }
+
+    public Receipt signup(SignupInput in, Submitter who, String language) {
         if (in == null) throw new WebsiteIntakeException(Kind.INVALID, "request body is required");
         if (filled(in.honeypot())) return decoy(SIGNUP, in.adminEmail());
         String facilityType = code(in.facilityType(), "facilityType", true);
@@ -130,10 +145,14 @@ public class WebsiteIntakeService {
         details.put("adminPhone", adminPhone);
         if (planId != null) details.put("planId", planId);
         details.put("termsAccepted", true);
-        return store(SIGNUP, adminName, adminEmail, facilityName, facilityType, null, details, who);
+        return store(SIGNUP, adminName, adminEmail, facilityName, facilityType, null, details, who, language);
     }
 
-    private Receipt store(String kind, String name, String email, String org, String facilityType, String message, Map<String, Object> details, Submitter who) {
+    static String language(String raw) { return raw != null && raw.strip().toLowerCase(Locale.ROOT).startsWith("fr") ? "fr" : "en"; }
+
+    private Receipt store(String kind, String name, String email, String org, String facilityType, String message, Map<String, Object> details, Submitter who,
+                          String rawLanguage) {
+        String lang = language(rawLanguage);
         String hash = submitterHash(who);
         perAddress.acquireOrThrow(hash);
         global.acquireOrThrow("global");
@@ -149,8 +168,23 @@ public class WebsiteIntakeService {
                 if (attempt >= 4) throw e;   // a reference-code collision: draw another one
             }
         }
-        try { notifier.dispatch(stored); } catch (RuntimeException e) { /* after the commit: a notification problem never fails the stored submission */ }
+        try { notifier.dispatch(stored, lang); } catch (RuntimeException e) { /* after the commit: a notification problem never fails the stored submission */ }
+        acknowledge(stored, lang);
         return new Receipt(stored.referenceCode(), now, email);
+    }
+
+    /**
+     * The submitter acknowledgement: only to the (validated) address of a stored submission, at most once per address per 10 minutes (a limited one is
+     * recorded LIMITED). After the commit; never fails the request.
+     */
+    private void acknowledge(Inquiry stored, String lang) {
+        try {
+            if (ackPerEmail.tryAcquire(addressKey(stored.email())) > 0) {
+                repo.recordAcknowledgement(stored.id(), "LIMITED", 0, now());
+                return;
+            }
+            acknowledger.acknowledge(stored, lang);
+        } catch (RuntimeException e) { /* after the commit: an acknowledgement problem never fails the stored submission */ }
     }
 
     /** Honeypot: the same 202 shape with a fresh-looking reference, nothing stored, nothing sent, no limiter token spent. */
@@ -289,6 +323,17 @@ public class WebsiteIntakeService {
             Mac mac = Mac.getInstance("HmacSHA256");
             mac.init(new SecretKeySpec(salt, "HmacSHA256"));
             return HexFormat.of().formatHex(mac.doFinal(("intake\u0000" + address).getBytes(StandardCharsets.UTF_8)));
+        } catch (GeneralSecurityException e) {
+            throw new IllegalStateException("HmacSHA256 unavailable", e);
+        }
+    }
+
+    /** Salted hash of a (lower-cased) e-mail address: the acknowledgement limiter never keeps an address in memory. */
+    String addressKey(String email) {
+        try {
+            Mac mac = Mac.getInstance("HmacSHA256");
+            mac.init(new SecretKeySpec(salt, "HmacSHA256"));
+            return HexFormat.of().formatHex(mac.doFinal(("ack " + email.strip().toLowerCase(Locale.ROOT)).getBytes(StandardCharsets.UTF_8)));
         } catch (GeneralSecurityException e) {
             throw new IllegalStateException("HmacSHA256 unavailable", e);
         }

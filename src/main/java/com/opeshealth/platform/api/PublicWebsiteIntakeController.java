@@ -27,7 +27,7 @@ import tools.jackson.databind.json.JsonMapper;
  *   <li>{@code POST /api/v1/public/signup-requests}: "Register your facility" (never creates a tenant or an account).</li>
  * </ul>
  * Both answer 202 {@code {referenceCode, submittedAt, status: "NEW", message}} once the submission is stored; the sales-inbox e-mail follows out of the
- * request path. Honeypot {@code websiteHoneypot} (or {@code website}). Rate limited (429 + Retry-After). Kept out of the OpenAPI spec like the other
+ * request path, and so does the acknowledgement to the submitter (written in {@code language}: "en" / "fr"). Honeypot {@code websiteHoneypot} (or {@code website}). Rate limited (429 + Retry-After). Kept out of the OpenAPI spec like the other
  * public routes.
  */
 @RestController
@@ -53,7 +53,7 @@ public class PublicWebsiteIntakeController {
         JsonNode b = object(raw);
         Receipt r = service.contact(new WebsiteIntakeService.ContactInput(text(b, "fullName"), text(b, "email"), text(b, "organization"), text(b, "facilityType"),
                 text(b, "message"), text(b, "inquiryType"), text(b, "estimatedBudgetXaf"), integer(b, "bedCapacity"), integer(b, "siteCount"), bool(b, "mobileAppRequired"),
-                honeypot(b)), new Submitter(clientAddress(req)));
+                honeypot(b)), new Submitter(clientAddress(req)), language(b));
         return accepted(r);
     }
 
@@ -62,7 +62,7 @@ public class PublicWebsiteIntakeController {
         JsonNode b = object(raw);
         Receipt r = service.signup(new WebsiteIntakeService.SignupInput(text(b, "facilityType"), text(b, "facilityName"), text(b, "region"), text(b, "town"), text(b, "phone"),
                 text(b, "email"), text(b, "licenceNumber"), text(b, "adminName"), text(b, "adminEmail"), text(b, "adminPhone"), text(b, "planId"), bool(b, "termsAccepted"),
-                honeypot(b)), new Submitter(clientAddress(req)));
+                honeypot(b)), new Submitter(clientAddress(req)), language(b));
         return accepted(r);
     }
 
@@ -70,6 +70,15 @@ public class PublicWebsiteIntakeController {
         String msg = r.email() == null ? "Thank you, our team will contact you shortly." : "Thank you, our team will contact you at " + r.email() + ".";
         return ResponseEntity.status(HttpStatus.ACCEPTED).cacheControl(CacheControl.noStore())
                 .body(new Accepted(r.referenceCode(), r.submittedAt().toString(), WebsiteIntakeService.NEW, msg));
+    }
+
+    /** The page language the SPA sends ({@code language}, or {@code locale}): "fr..." is French, anything else (or nothing) English. Never an error. */
+    static String language(JsonNode b) {
+        for (String f : new String[] {"language", "locale"}) {
+            JsonNode n = b.get(f);
+            if (n != null && n.isString()) return n.asString().strip().toLowerCase(java.util.Locale.ROOT).startsWith("fr") ? "fr" : "en";
+        }
+        return "en";
     }
 
     private static String honeypot(JsonNode b) {

@@ -80,6 +80,14 @@ public class ControlPlaneService {
         this.tx = tx; this.repo = repo; this.audit = audit; this.clock = clock; this.policy = policy; this.engine = engine;
     }
 
+    /** Welcome e-mail to the first facility administrator after provisioning (docs/EMAILS.md); NONE unless wired. Sent after the commit, never fails it. */
+    private volatile com.opeshealth.platform.application.mail.WelcomeMailer welcomeMailer = com.opeshealth.platform.application.mail.WelcomeMailer.NONE;
+
+    public ControlPlaneService withWelcomeMailer(com.opeshealth.platform.application.mail.WelcomeMailer mailer) {
+        this.welcomeMailer = mailer == null ? com.opeshealth.platform.application.mail.WelcomeMailer.NONE : mailer;
+        return this;
+    }
+
     /** Minimum published cell size of the master-record counts (small-cell suppression); null = not configured, and the read is refused. */
     private volatile Integer masterRecordMinCellSize;
 
@@ -459,7 +467,7 @@ public class ControlPlaneService {
     public TenantView provision(TenantContext ctx, ProvisionInput in) {
         requirePlatformAdmin(ctx);
         valid(() -> toProvision(ctx, in, 0L));   // shape validation before any database work
-        return run(ctx, () -> {
+        TenantView created = run(ctx, () -> {
             String planId = valid(() -> ControlPlane.planId(in.planId()));
             long fee = bandChecked(valid(() -> resolveFee(planId, in.monthlyFeeXaf())));
             Provision p = valid(() -> toProvision(ctx, in, fee));
@@ -486,6 +494,10 @@ public class ControlPlaneService {
                             + "; facility administrator identity to be created in the identity provider");
             return view(repo.tenants(p.tenantId(), null, 1).get(0));
         });
+        // committed: welcome the facility administrator (asynchronous; a mail problem never fails the provisioning). No password, no token.
+        String facility = in.facilityName() == null || in.facilityName().isBlank() ? created.displayName() : in.facilityName().trim();
+        com.opeshealth.platform.application.mail.WelcomeMailer.safely(welcomeMailer, new com.opeshealth.platform.application.mail.WelcomeMailer.Welcome(com.opeshealth.platform.application.mail.WelcomeMailer.TENANT_ADMIN, in.adminEmail(), in.adminName(), facility, "admin", "en", created.tenantId()));
+        return created;
     }
 
     static String facilityTypeOf(ProvisionInput in) {

@@ -73,6 +73,15 @@ public class JdbcUserMembershipRepository implements UserMembershipRepository {
                 "select facility_id from platform.facilities where tenant_id = platform.current_tenant_id() and facility_id = any(?::text[])", String.class, toArray(ids)));
     }
 
+    @Override
+    public java.util.Optional<String> facilityDisplayName(List<String> ids) {
+        List<String> real = ids.stream().filter(f -> !"*".equals(f)).toList();
+        List<String> names = real.isEmpty()
+                ? jdbc.queryForList("select display_name from platform.facilities where tenant_id = platform.current_tenant_id() order by created_at, facility_id limit 1", String.class)
+                : jdbc.queryForList("select display_name from platform.facilities where tenant_id = platform.current_tenant_id() and facility_id = ?", String.class, real.get(0));
+        return names.stream().findFirst();
+    }
+
     private static String toArray(List<String> l) {
         StringBuilder sb = new StringBuilder("{");
         for (int i = 0; i < l.size(); i++) sb.append(i == 0 ? "" : ",").append('"').append(l.get(i).replace("\\", "\\\\").replace("\"", "\\\"")).append('"');

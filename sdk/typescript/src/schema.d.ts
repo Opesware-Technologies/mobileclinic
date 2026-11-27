@@ -29336,6 +29336,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/platform/email-log": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * listEmailLog
+         * @description saas_admin or platform_admin only; role checked first. Every e-mail the application sent (inquiry notice, acknowledgement, welcome e-mails), newest first, without bodies. q matches recipient, subject or related reference.
+         */
+        get: operations["listEmailLog"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/email-log/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * getEmailLogEntry
+         * @description saas_admin or platform_admin only; role checked first. One e-mail with the exact HTML and text that were sent.
+         */
+        get: operations["getEmailLogEntry"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/platform/api-flags": {
         parameters: {
             query?: never;
@@ -37251,6 +37291,11 @@ export interface components {
             displayName?: string | null;
             facilityIds?: string[];
             reason?: string | null;
+            /**
+             * Format: email
+             * @description optional: the new staff member's address for the welcome e-mail (docs/EMAILS.md); not stored, never a password
+             */
+            email?: string | null;
         };
         UserMembershipStatusChange: {
             /** Format: int64 */
@@ -47267,6 +47312,72 @@ export interface components {
         };
         WebsiteInquiryPage: {
             items: components["schemas"]["WebsiteInquiry"][];
+            nextCursor?: string | null;
+        };
+        EmailLogItem: {
+            /** Format: uuid */
+            id: string;
+            /** Format: date-time */
+            createdAt: string;
+            /** @enum {string} */
+            kind: "inquiry_notice" | "inquiry_ack" | "welcome_tenant_admin" | "welcome_staff";
+            /** Format: email */
+            recipient: string;
+            cc?: string | null;
+            /** @description owner-inbox copy (OPES_EMAIL_COPY_TO) */
+            bcc?: string | null;
+            replyTo?: string | null;
+            subject: string;
+            /** @enum {string} */
+            language: "en" | "fr";
+            /** @description inquiry reference code, tenant id, or tenant/subject of a membership */
+            relatedRef?: string | null;
+            /**
+             * @description SKIPPED = SMTP not configured
+             * @enum {string}
+             */
+            status: "QUEUED" | "SENT" | "FAILED" | "SKIPPED";
+            attempts: number;
+            /** @description failure type only, never a secret */
+            lastError?: string | null;
+            /** Format: date-time */
+            sentAt?: string | null;
+        };
+        EmailLogDetail: {
+            /** Format: uuid */
+            id: string;
+            /** Format: date-time */
+            createdAt: string;
+            /** @enum {string} */
+            kind: "inquiry_notice" | "inquiry_ack" | "welcome_tenant_admin" | "welcome_staff";
+            /** Format: email */
+            recipient: string;
+            cc?: string | null;
+            /** @description owner-inbox copy (OPES_EMAIL_COPY_TO) */
+            bcc?: string | null;
+            replyTo?: string | null;
+            subject: string;
+            /** @enum {string} */
+            language: "en" | "fr";
+            /** @description inquiry reference code, tenant id, or tenant/subject of a membership */
+            relatedRef?: string | null;
+            /**
+             * @description SKIPPED = SMTP not configured
+             * @enum {string}
+             */
+            status: "QUEUED" | "SENT" | "FAILED" | "SKIPPED";
+            attempts: number;
+            /** @description failure type only, never a secret */
+            lastError?: string | null;
+            /** Format: date-time */
+            sentAt?: string | null;
+            /** @description the exact HTML that was sent; render only in a sandboxed iframe */
+            htmlBody: string;
+            /** @description the plain-text alternative */
+            textBody: string;
+        };
+        EmailLogPage: {
+            items: components["schemas"]["EmailLogItem"][];
             nextCursor?: string | null;
         };
         ApiFlags: {
@@ -101382,6 +101493,60 @@ export interface operations {
             403: components["responses"]["Problem"];
             404: components["responses"]["Problem"];
             409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    listEmailLog: {
+        parameters: {
+            query?: {
+                kind?: "inquiry_notice" | "inquiry_ack" | "welcome_tenant_admin" | "welcome_staff";
+                status?: "QUEUED" | "SENT" | "FAILED" | "SKIPPED";
+                q?: string;
+                cursor?: components["parameters"]["Cursor"];
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description E-mails */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EmailLogPage"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getEmailLogEntry: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description E-mail */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EmailLogDetail"];
+                };
+            };
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
             default: components["responses"]["Problem"];
         };
     };

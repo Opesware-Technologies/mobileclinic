@@ -115,9 +115,11 @@ public class PlatformPersistenceConfig {
     @Bean
     com.opeshealth.platform.application.UserMembershipService userMembershipService(TenantScopedTransactions tx, JdbcTemplate jdbcTemplate,
             com.opeshealth.platform.application.ClaimsPublisher publisher, org.springframework.beans.factory.ObjectProvider<java.time.Clock> clock,
-            com.opeshealth.platform.application.EntitlementLimits entitlementLimits) {
+            com.opeshealth.platform.application.EntitlementLimits entitlementLimits,
+            org.springframework.beans.factory.ObjectProvider<com.opeshealth.platform.application.mail.WelcomeMailer> welcome) {
         return new com.opeshealth.platform.application.UserMembershipService(tx, new JdbcUserMembershipRepository(jdbcTemplate), new JdbcRoleRepository(jdbcTemplate), publisher,
-                clock.getIfAvailable(java.time.Clock::systemUTC)).withEntitlements(entitlementLimits);
+                clock.getIfAvailable(java.time.Clock::systemUTC)).withEntitlements(entitlementLimits)
+                .withWelcomeMailer(welcome.getIfAvailable(() -> com.opeshealth.platform.application.mail.WelcomeMailer.NONE));
     }
 
     @Bean

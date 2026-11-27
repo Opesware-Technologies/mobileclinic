@@ -191,6 +191,29 @@ class ControlPlaneServiceTest {
     }
 
     @Test
+    void provisioningWelcomesTheFirstAdministratorAfterTheCommitAndAMailFailureNeverBreaksIt() {
+        List<com.opeshealth.platform.application.mail.WelcomeMailer.Welcome> sent = new java.util.concurrent.CopyOnWriteArrayList<>();
+        ControlPlaneService welcoming = new ControlPlaneService(tx, repo, audit, CLOCK, ImpersonationPolicy.PLACEHOLDER).withWelcomeMailer(sent::add);
+        TenantView v = welcoming.provision(platform(), in("ten_w1", "MIN-W-1", 450_000L));
+        assertThat(sent).hasSize(1);
+        var w = sent.get(0);
+        assertThat(w.kind()).isEqualTo("welcome_tenant_admin");
+        assertThat(w.email()).isEqualTo("admin@example.invalid");
+        assertThat(w.fullName()).isEqualTo("Synthetic Admin");
+        assertThat(w.facilityName()).isEqualTo("Hospital ten_w1");
+        assertThat(w.role()).isEqualTo("admin");
+        assertThat(w.relatedRef()).isEqualTo(v.tenantId());
+        // a refused provisioning sends nothing
+        assertThat(fail(() -> welcoming.provision(platform(), in("ten_w1", "MIN-W-OTHER", 1L))).kind()).isEqualTo(Kind.CONFLICT);
+        assertThat(sent).hasSize(1);
+        // a mailer that throws can never fail (or roll back) the provisioning
+        ControlPlaneService broken = new ControlPlaneService(tx, repo, audit, CLOCK, ImpersonationPolicy.PLACEHOLDER)
+                .withWelcomeMailer(x -> { throw new IllegalStateException("smtp down"); });
+        assertThat(broken.provision(platform(), in("ten_w2", "MIN-W-2", 450_000L)).tenantId()).isEqualTo("ten_w2");
+        assertThat(owner.queryForObject("select count(*) from platform.tenants where tenant_id = 'ten_w2'", Integer.class)).isEqualTo(1);
+    }
+
+    @Test
     void feesAreWholeXafAndNeverInvented() {
         assertThat(fail(() -> svc.provision(platform(), in("ten_f1", "MIN-F-1", null))).kind()).isEqualTo(Kind.INVALID);   // plan has no configured price: no silent fallback
         assertThat(fail(() -> svc.provision(platform(), in("ten_f2", "MIN-F-2", -5L))).kind()).isEqualTo(Kind.INVALID);

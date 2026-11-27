@@ -1,0 +1,24 @@
+Bienvenue sur Medicabria
+
+Bonjour Awa Fotso,
+
+Un administrateur a créé votre compte Medicabria IHIS.
+
+Établissement : Hôpital Synthétique d’Akwa
+Rôle : Membre du personnel
+E-mail de connexion : awa@hospital.example
+
+Se connecter : https://medicabria.com/login
+
+Premiers pas
+1. Connectez-vous sur medicabria.com/login avec cette adresse e-mail. Vos informations de connexion vous sont remises par votre administrateur ou dans un message séparé : nous n’envoyons jamais de mot de passe par e-mail.
+2. Complétez votre profil (nom, téléphone, informations professionnelles).
+3. Activez la vérification en deux étapes pour protéger les données des patients.
+4. Installez l’application mobile Medicabria pour travailler en mobilité, même hors connexion.
+
+Besoin d’aide ? WhatsApp +237 670 416 238 (https://wa.me/237670416238), medicabria@opeshealthsystems.com
+
+--
+Medicabria IHIS · Développé par Opes Health Systems
+medicabria@opeshealthsystems.com · WhatsApp +237 670 416 238 · https://medicabria.com
+Vous recevez cet e-mail car un compte Medicabria a été créé pour cette adresse. Medicabria ne vous demande jamais votre mot de passe par e-mail.

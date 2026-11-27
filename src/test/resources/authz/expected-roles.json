@@ -2969,6 +2969,14 @@
  "GET /api/v1/platform/control-plane/trial-campaigns": [
   "platform_admin"
  ],
+ "GET /api/v1/platform/email-log": [
+  "platform_admin",
+  "saas_admin"
+ ],
+ "GET /api/v1/platform/email-log/{id}": [
+  "platform_admin",
+  "saas_admin"
+ ],
  "GET /api/v1/platform/facilities/{id}/services": [
   "admin"
  ],

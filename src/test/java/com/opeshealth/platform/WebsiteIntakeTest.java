@@ -19,7 +19,16 @@ import com.opeshealth.platform.application.websiteintake.WebsiteIntakeService.Li
 import com.opeshealth.platform.domain.TenantContext;
 import com.opeshealth.platform.infrastructure.persistence.RlsTenantScopedTransactions;
 import com.opeshealth.platform.infrastructure.websiteintake.JdbcWebsiteInquiryRepository;
+import com.opeshealth.platform.infrastructure.mail.BrandedMailer;
+import com.opeshealth.platform.infrastructure.mail.EmailTemplates;
+import com.opeshealth.platform.infrastructure.mail.JdbcEmailLogRepository;
+import com.opeshealth.platform.infrastructure.websiteintake.MailInquiryAcknowledger;
 import com.opeshealth.platform.infrastructure.websiteintake.MailInquiryNotifier;
+import jakarta.mail.BodyPart;
+import jakarta.mail.Message;
+import jakarta.mail.internet.InternetAddress;
+import jakarta.mail.internet.MimeMessage;
+import jakarta.mail.internet.MimeMultipart;
 import io.zonky.test.db.postgres.embedded.EmbeddedPostgres;
 import java.sql.Connection;
 import java.sql.Statement;
@@ -40,8 +49,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.datasource.DataSourceTransactionManager;
 import org.springframework.jdbc.datasource.DriverManagerDataSource;
 import org.springframework.mail.MailSendException;
-import org.springframework.mail.MailSender;
-import org.springframework.mail.SimpleMailMessage;
+import org.springframework.mail.javamail.JavaMailSenderImpl;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
@@ -51,8 +59,9 @@ import tools.jackson.databind.json.JsonMapper;
 
 /**
  * Public website form intake (V60723) on real PostgreSQL as a NOBYPASSRLS login of opes_app: the SPA's exact request shapes, strict validation, honeypot,
- * 429 per address and global, stored first even when SMTP is down or not configured, the notification e-mail (to, Reply-To, subject, plain-text body,
- * bounded retry), operator-only listing / handling with audit, and the RLS scopes.
+ * 429 per address and global, stored first even when SMTP is down or not configured, the branded notification e-mail (to, Reply-To, subject,
+ * multipart/alternative text + HTML, bounded retry), the submitter acknowledgement (once, rate limited per address, never for honeypot / invalid input,
+ * BCC copy to the owner inbox, EN / FR), every e-mail in platform.email_log, operator-only listing / handling with audit, and the RLS scopes.
  */
 class WebsiteIntakeTest {
     private static final JsonMapper JSON = JsonMapper.builder().build();
@@ -62,20 +71,35 @@ class WebsiteIntakeTest {
     private static DataSourceTransactionManager tm;
     private static RlsTenantScopedTransactions tx;
     private static JdbcWebsiteInquiryRepository repo;
+    private static JdbcEmailLogRepository emailLog;
+    private static final String COPY = "owner-copy@medicabria.example";
+    private static final EmailTemplates TEMPLATES = new EmailTemplates("https://medicabria.com");
     private static final List<String> AUDIT = new CopyOnWriteArrayList<>();
 
-    /** In-memory MailSender: records every message; fails the first {@code failures} sends. */
-    static final class FakeMail implements MailSender {
-        final List<SimpleMailMessage> sent = new CopyOnWriteArrayList<>();
+    /** Mock JavaMailSender (no network): records every MimeMessage; fails the first {@code failures} sends. */
+    static final class FakeMail extends JavaMailSenderImpl {
+        final List<MimeMessage> sent = new CopyOnWriteArrayList<>();
         final AtomicInteger calls = new AtomicInteger();
         volatile int failures;
         FakeMail(int failures) { this.failures = failures; }
-        @Override public void send(SimpleMailMessage m) {
-            if (calls.incrementAndGet() <= failures) throw new MailSendException("synthetic SMTP failure");
-            sent.add(m);
+        @Override protected void doSend(MimeMessage[] ms, Object[] originals) {
+            for (MimeMessage m : ms) {
+                if (calls.incrementAndGet() <= failures) throw new MailSendException("synthetic SMTP failure");
+                sent.add(m);
+            }
         }
-        @Override public void send(SimpleMailMessage... ms) { for (SimpleMailMessage m : ms) send(m); }
+        List<MimeMessage> to(String address) {
+            return sent.stream().filter(m -> { try { return ((InternetAddress) m.getRecipients(Message.RecipientType.TO)[0]).getAddress().equals(address); } catch (Exception e) { return false; } }).toList();
+        }
     }
+
+    static String part(MimeMessage m, String type) throws Exception {
+        MimeMultipart mp = (MimeMultipart) m.getContent();
+        for (int i = 0; i < mp.getCount(); i++) { BodyPart bp = mp.getBodyPart(i); if (bp.isMimeType(type)) return (String) bp.getContent(); }
+        return null;
+    }
+
+    static String addr(jakarta.mail.Address[] a) { return a == null || a.length == 0 ? null : ((InternetAddress) a[0]).getAddress(); }
 
     @BeforeAll
     static void start() throws Exception {
@@ -94,6 +118,7 @@ class WebsiteIntakeTest {
         tm = new DataSourceTransactionManager(ds);
         tx = new RlsTenantScopedTransactions(tm, app);
         repo = new JdbcWebsiteInquiryRepository(app, tm);
+        emailLog = new JdbcEmailLogRepository(app, tm);
     }
 
     @AfterAll
@@ -102,13 +127,25 @@ class WebsiteIntakeTest {
     @AfterEach
     void clear() { TenantContextHolder.clear(); }
 
-    private static MailInquiryNotifier notifier(MailSender sender) {
-        return new MailInquiryNotifier(sender, repo, Runnable::run, "sales@medicabria.example", INBOX, 3, 0, ms -> { }, Clock.systemUTC());
+    private static BrandedMailer mailer(JavaMailSenderImpl sender) {
+        return new BrandedMailer(sender, "sales@medicabria.example", COPY, emailLog, Runnable::run, 3, 0, ms -> { }, Clock.systemUTC());
+    }
+
+    /** The notice and the acknowledgement share one sender (as in production). */
+    private record Mailers(MailInquiryNotifier notifier, MailInquiryAcknowledger ack) implements InquiryNotifier {
+        @Override public void dispatch(com.opeshealth.platform.application.websiteintake.WebsiteInquiryRepository.Inquiry i) { notifier.dispatch(i); }
+        @Override public void dispatch(com.opeshealth.platform.application.websiteintake.WebsiteInquiryRepository.Inquiry i, String l) { notifier.dispatch(i, l); }
+    }
+
+    private static Mailers notifier(JavaMailSenderImpl sender) {
+        BrandedMailer m = mailer(sender);
+        return new Mailers(new MailInquiryNotifier(m, TEMPLATES, repo, INBOX, Clock.systemUTC()), new MailInquiryAcknowledger(m, TEMPLATES, repo, INBOX, Clock.systemUTC()));
     }
 
     private static WebsiteIntakeService service(InquiryNotifier n, Limits limits) {
-        return new WebsiteIntakeService(repo, tx, (ctx, f, action, id, details) -> AUDIT.add(action + "|" + id + "|" + ctx.actorId()), n, Clock.systemUTC(),
+        WebsiteIntakeService s = new WebsiteIntakeService(repo, tx, (ctx, f, action, id, details) -> AUDIT.add(action + "|" + id + "|" + ctx.actorId()), n, Clock.systemUTC(),
                 "synthetic-intake-salt-0123456789", limits);
+        return n instanceof Mailers m ? s.withAcknowledger(m.ack()) : s;
     }
 
     private static MockMvc pub(WebsiteIntakeService s) {
@@ -167,14 +204,66 @@ class WebsiteIntakeTest {
         assertThat(stored.get("submitter_hash").toString()).matches("[0-9a-f]{64}");
         assertThat(owner.queryForObject("select string_agg(t::text, ' ') from platform.website_inquiry t", String.class)).doesNotContain("10.1.0.1");
 
-        assertThat(mail.sent).hasSize(1);
-        SimpleMailMessage msg = mail.sent.get(0);
-        assertThat(msg.getTo()).containsExactly(INBOX);
-        assertThat(msg.getReplyTo()).isEqualTo("ada@hospital.example");
-        assertThat(msg.getFrom()).isEqualTo("sales@medicabria.example");
+        assertThat(mail.sent).hasSize(2);   // the team notice and the submitter acknowledgement
+        MimeMessage msg = mail.to(INBOX).get(0);
+        assertThat(addr(msg.getReplyTo())).isEqualTo("ada@hospital.example");
+        assertThat(addr(msg.getFrom())).isEqualTo("sales@medicabria.example");
+        assertThat(msg.getRecipients(Message.RecipientType.BCC)).isNull();   // the team notice is not copied to itself
         assertThat(msg.getSubject()).isEqualTo("[Medicabria] New on-premise proposal request from Ada Lovelace (Synthetic District Hospital)");
-        assertThat(msg.getText()).contains("Reference: " + ref).contains("Name: Ada Lovelace").contains("E-mail: ada@hospital.example")
+        assertThat(msg.getContentType()).startsWith("multipart/alternative");
+        assertThat(part(msg, "text/plain")).contains("Reference: " + ref).contains("Name: Ada Lovelace").contains("E-mail: ada@hospital.example")
                 .contains("Organisation: Synthetic District Hospital").contains("bedCapacity: 120").contains("Message:\nNeed a quote.\nTwo sites.").doesNotContain("10.1.0.1");
+        assertThat(part(msg, "text/html")).contains("https://medicabria.com/email/logo.png").contains(ref).contains("Need a quote.<br>Two sites.");
+
+        MimeMessage ack = mail.to("ada@hospital.example").get(0);
+        assertThat(ack.getSubject()).isEqualTo("Medicabria: we received your request (" + ref + ")");
+        assertThat(addr(ack.getRecipients(Message.RecipientType.BCC))).isEqualTo(COPY);
+        assertThat(addr(ack.getReplyTo())).isEqualTo(INBOX);
+        assertThat(part(ack, "text/html")).contains("We received your request").contains("https://medicabria.com/signup").contains("https://wa.me/237670416238");
+        assertThat(part(ack, "text/plain")).contains(ref).contains("1 business day");
+        assertThat(row(ref).get("ack_status")).isEqualTo("SENT");
+        assertThat(row(ref).get("ack_attempts")).isEqualTo(1);
+
+        // both e-mails are in the log with the exact HTML that was sent
+        List<Map<String, Object>> logged = owner.queryForList("select kind, recipient, bcc, status, attempts, html_body, text_body, language from platform.email_log where related_ref = ? order by kind", ref);
+        assertThat(logged).extracting(x -> x.get("kind")).containsExactly("inquiry_ack", "inquiry_notice");
+        assertThat(logged.get(0).get("bcc")).isEqualTo(COPY);
+        assertThat(logged.get(1).get("bcc")).isNull();
+        assertThat(logged).allSatisfy(x -> { assertThat(x.get("status")).isEqualTo("SENT"); assertThat(x.get("attempts")).isEqualTo(1); });
+        assertThat(logged.get(0).get("html_body")).isEqualTo(part(ack, "text/html"));
+        assertThat(logged.get(0).get("text_body")).isEqualTo(part(ack, "text/plain"));
+    }
+
+    @Test
+    void theAcknowledgementIsFrenchWhenThePageIsFrenchAndGoesOutAtMostOncePerAddressPer10Minutes() throws Exception {
+        FakeMail mail = new FakeMail(0);
+        MockMvc m = pub(service(notifier(mail), new Limits(100, 1000)));
+        String fr = contactJson("Marie Curie", "marie@clinique.example", "Clinique Synthétique", "cloud_saas", "Bonjour", "").replace("}", ",\"language\":\"fr\"}");
+        String ref1 = JSON.readTree(m.perform(contact(fr, "10.1.0.9")).andExpect(status().isAccepted()).andReturn().getResponse().getContentAsString()).get("referenceCode").asString();
+        String ref2 = JSON.readTree(m.perform(contact(fr, "10.1.0.9")).andExpect(status().isAccepted()).andReturn().getResponse().getContentAsString()).get("referenceCode").asString();
+        assertThat(mail.to("marie@clinique.example")).hasSize(1);   // second submission within 10 minutes: no second acknowledgement
+        assertThat(mail.to(INBOX)).hasSize(2);                     // the team still hears about both
+        MimeMessage ack = mail.to("marie@clinique.example").get(0);
+        assertThat(ack.getSubject()).isEqualTo("Medicabria : nous avons bien reçu votre demande (" + ref1 + ")");
+        assertThat(part(ack, "text/html")).contains("lang=\"fr\"").contains("Nous avons bien reçu votre demande").contains("Commencer l’essai gratuit de 90 jours");
+        assertThat(row(ref1).get("ack_status")).isEqualTo("SENT");
+        assertThat(row(ref2).get("ack_status")).isEqualTo("LIMITED");
+        assertThat(part(mail.to(INBOX).get(0), "text/plain")).contains("Language: FR");
+        // the same address in another case is the same address
+        m.perform(contact(fr.replace("marie@clinique.example", "MARIE@clinique.example"), "10.1.0.9")).andExpect(status().isAccepted());
+        assertThat(mail.sent.stream().filter(x -> { try { return x.getSubject().startsWith("Medicabria :"); } catch (Exception e) { return false; } })).hasSize(1);
+    }
+
+    @Test
+    void aTrialSignupAcknowledgementExplainsTheSetupAndHasNoTrialButton() throws Exception {
+        FakeMail mail = new FakeMail(0);
+        MockMvc m = pub(service(notifier(mail), new Limits(100, 1000)));
+        String ref = JSON.readTree(m.perform(signup(signupJson("Synthetic Trial Centre", "trial@clinic.example", ""), "10.1.0.8")).andExpect(status().isAccepted())
+                .andReturn().getResponse().getContentAsString()).get("referenceCode").asString();
+        MimeMessage ack = mail.to("trial@clinic.example").get(0);
+        assertThat(ack.getSubject()).isEqualTo("Medicabria: we received your request (" + ref + ")").doesNotContain("Synthetic Trial Centre");
+        assertThat(part(ack, "text/plain")).contains("sign-in details").contains("90-day free trial starts");
+        assertThat(part(ack, "text/html")).doesNotContain("https://medicabria.com/signup");
     }
 
     @Test
@@ -191,8 +280,8 @@ class WebsiteIntakeTest {
         assertThat(stored.get("organization")).isEqualTo("Synthetic Health Centre");
         assertThat(stored.get("details").toString()).contains("LIC-0001").contains("Yaounde").contains("essential");
         assertThat(owner.queryForObject("select count(*) from platform.tenants", Integer.class)).isEqualTo(tenants);
-        assertThat(mail.sent.get(0).getSubject()).isEqualTo("[Medicabria] New facility sign-up request from Synthetic Admin (Synthetic Health Centre)");
-        assertThat(mail.sent.get(0).getReplyTo()).isEqualTo("admin@clinic.example");
+        assertThat(mail.to(INBOX).get(0).getSubject()).isEqualTo("[Medicabria] New facility sign-up request from Synthetic Admin (Synthetic Health Centre)");
+        assertThat(addr(mail.to(INBOX).get(0).getReplyTo())).isEqualTo("admin@clinic.example");
     }
 
     @Test
@@ -201,9 +290,12 @@ class WebsiteIntakeTest {
         MockMvc m = pub(service(notifier(down), new Limits(100, 1000)));
         String ref = JSON.readTree(m.perform(contact(contactJson("Grace Hopper", "grace@clinic.example", "Synthetic Clinic", "general_contact", "Hello", ""), "10.1.0.3"))
                 .andExpect(status().isAccepted()).andReturn().getResponse().getContentAsString()).get("referenceCode").asString();
-        assertThat(down.calls.get()).isEqualTo(3);   // bounded retry
+        assertThat(down.calls.get()).isEqualTo(6);   // bounded retry: 3 for the notice, 3 for the acknowledgement
         assertThat(row(ref).get("notify_status")).isEqualTo("FAILED");
         assertThat(row(ref).get("notify_attempts")).isEqualTo(3);
+        assertThat(row(ref).get("ack_status")).isEqualTo("FAILED");
+        assertThat(owner.queryForList("select status from platform.email_log where related_ref = ?", String.class, ref)).containsOnly("FAILED");
+        assertThat(owner.queryForObject("select last_error from platform.email_log where related_ref = ? limit 1", String.class, ref)).isEqualTo("MailSendException");
 
         FakeMail flaky = new FakeMail(1);
         String ref2 = JSON.readTree(pub(service(notifier(flaky), new Limits(100, 1000))).perform(contact(contactJson("Grace Hopper", "grace@clinic.example", "Synthetic Clinic", "cloud_saas", "Hello", ""), "10.1.0.3"))
@@ -215,14 +307,16 @@ class WebsiteIntakeTest {
                 .andExpect(status().isAccepted()).andReturn().getResponse().getContentAsString()).get("referenceCode").asString();
         assertThat(ref3).startsWith("ENT-");
         assertThat(row(ref3).get("notify_status")).isEqualTo("SKIPPED");
+        assertThat(row(ref3).get("ack_status")).isEqualTo("SKIPPED");
+        assertThat(owner.queryForList("select status from platform.email_log where related_ref = ?", String.class, ref3)).containsExactly("SKIPPED", "SKIPPED");
 
         // a notifier that blows up can never fail the request either
         InquiryNotifier broken = i -> { throw new IllegalStateException("boom"); };
         String ref5 = JSON.readTree(pub(service(broken, new Limits(100, 1000))).perform(contact(contactJson("Grace Hopper", "grace@clinic.example", "Synthetic Clinic", "general_contact", "Hello", ""), "10.1.0.3"))
                 .andExpect(status().isAccepted()).andReturn().getResponse().getContentAsString()).get("referenceCode").asString();
         assertThat(row(ref5).get("status")).isEqualTo("NEW");
-        MailInquiryNotifier rejecting = new MailInquiryNotifier(new FakeMail(0), repo, r -> { throw new java.util.concurrent.RejectedExecutionException(); }, "a@b.example", INBOX, 3, 0,
-                ms -> { }, Clock.systemUTC());
+        MailInquiryNotifier rejecting = new MailInquiryNotifier(new BrandedMailer(new FakeMail(0), "a@b.example", COPY, emailLog,
+                r -> { throw new java.util.concurrent.RejectedExecutionException(); }, 3, 0, ms -> { }, Clock.systemUTC()), TEMPLATES, repo, INBOX, Clock.systemUTC());
         String ref4 = JSON.readTree(pub(service(rejecting, new Limits(100, 1000))).perform(contact(contactJson("Grace Hopper", "grace@clinic.example", "Synthetic Clinic", "general_contact", "Hello", ""), "10.1.0.3"))
                 .andExpect(status().isAccepted()).andReturn().getResponse().getContentAsString()).get("referenceCode").asString();
         assertThat(row(ref4).get("notify_status")).isEqualTo("FAILED");
@@ -305,6 +399,55 @@ class WebsiteIntakeTest {
         ops.perform(get("/api/v1/platform/website-inquiries").param("status", "BOGUS")).andExpect(status().isBadRequest());
         ops.perform(get("/api/v1/platform/website-inquiries").param("status", "HANDLED")).andExpect(jsonPath("$.items[?(@.id == '" + id + "')]").exists());
         assertThat(AUDIT).contains("HANDLE_WEBSITE_INQUIRY|" + id + "|op-2");
+    }
+
+    @Test
+    void onlyPlatformOperatorsReadTheEmailLogAndTheDetailIsExactlyWhatWasSent() throws Exception {
+        FakeMail mail = new FakeMail(0);
+        String ref = JSON.readTree(pub(service(notifier(mail), new Limits(100, 1000))).perform(contact(contactJson("Log Reader", "reader@clinic.example", "Log Clinic", "cloud_saas", "Hi", ""), "10.5.0.1"))
+                .andReturn().getResponse().getContentAsString()).get("referenceCode").asString();
+        MockMvc log = MockMvcBuilders.standaloneSetup(new com.opeshealth.platform.api.PlatformEmailLogController(new com.opeshealth.platform.application.mail.EmailLogService(emailLog, tx))).build();
+        for (String role : List.of("admin", "clinician", "patient", "accountant")) {
+            TenantContextHolder.set(ctx("u-" + role, role));
+            log.perform(get("/api/v1/platform/email-log")).andExpect(status().isForbidden());
+        }
+        TenantContextHolder.set(ctx("op-1", "saas_admin"));
+        String list = log.perform(get("/api/v1/platform/email-log").param("q", ref)).andExpect(status().isOk())
+                .andExpect(header().string("Cache-Control", org.hamcrest.Matchers.containsString("no-store")))
+                .andExpect(jsonPath("$.items.length()").value(2))
+                .andExpect(jsonPath("$.items[0].htmlBody").doesNotExist())
+                .andReturn().getResponse().getContentAsString();
+        log.perform(get("/api/v1/platform/email-log").param("kind", "inquiry_ack").param("status", "SENT").param("q", "READER@clinic")).andExpect(jsonPath("$.items.length()").value(1))
+                .andExpect(jsonPath("$.items[0].recipient").value("reader@clinic.example")).andExpect(jsonPath("$.items[0].bcc").value(COPY));
+        log.perform(get("/api/v1/platform/email-log").param("kind", "bogus")).andExpect(status().isBadRequest());
+        log.perform(get("/api/v1/platform/email-log").param("status", "bogus")).andExpect(status().isBadRequest());
+        String id = JSON.readTree(list).get("items").get(0).get("id").asString();
+        TenantContextHolder.set(ctx("op-2", "platform_admin"));
+        String detail = log.perform(get("/api/v1/platform/email-log/" + id)).andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+        JsonNode d = JSON.readTree(detail);
+        MimeMessage sent = mail.sent.stream().filter(x -> { try { return x.getSubject().equals(d.get("subject").asString()); } catch (Exception e) { return false; } }).findFirst().orElseThrow();
+        assertThat(d.get("htmlBody").asString()).isEqualTo(part(sent, "text/html"));
+        assertThat(d.get("textBody").asString()).isEqualTo(part(sent, "text/plain"));
+        log.perform(get("/api/v1/platform/email-log/00000000-0000-0000-0000-000000000000")).andExpect(status().isNotFound());
+        log.perform(get("/api/v1/platform/email-log/not-an-id")).andExpect(status().isNotFound());
+
+        // the database holds the line on its own: no read without a scope, no delete at all, no body rewrite
+        assertThat(app.queryForObject("select count(*) from platform.email_log", Integer.class)).isZero();
+        TransactionTemplate t = new TransactionTemplate(tm);
+        assertThatThrownBy(() -> t.executeWithoutResult(s -> {
+            app.queryForObject("select set_config('app.email_log', 'writer', true)", String.class);
+            app.update("delete from platform.email_log");
+        })).rootCause().hasMessageContaining("permission denied");
+        assertThatThrownBy(() -> t.executeWithoutResult(s -> {
+            app.queryForObject("select set_config('app.email_log', 'writer', true)", String.class);
+            app.update("update platform.email_log set html_body = 'x'");
+        })).rootCause().hasMessageContaining("permission denied");
+        Integer updated = t.execute(s -> {
+            app.queryForObject("select set_config('app.platform_actor', 'op-1', true)", String.class);
+            return app.update("update platform.email_log set status = 'SENT'");
+        });
+        assertThat(updated).isZero();   // operators read only
+        assertThat(owner.queryForObject("select relforcerowsecurity from pg_class where oid = 'platform.email_log'::regclass", Boolean.class)).isTrue();
     }
 
     // ---- database guarantees ----------------------------------------------------------------------------------------------------------------------

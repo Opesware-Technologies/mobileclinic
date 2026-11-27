@@ -15,7 +15,10 @@ import org.springframework.web.bind.annotation.*;
 @RestController
 @RequestMapping("/api/v1/platform/user-memberships")
 public class UserMembershipsController {
-    public record CreateRequest(String subjectId, String displayName, List<String> facilityIds, String reason) {}
+    /** {@code email} optional: the new staff member's address for the welcome e-mail (not stored; no password is ever sent). */
+    public record CreateRequest(String subjectId, String displayName, List<String> facilityIds, String reason, String email) {
+        public CreateRequest(String subjectId, String displayName, List<String> facilityIds, String reason) { this(subjectId, displayName, facilityIds, reason, null); }
+    }
     public record StatusChange(Long version, String reason) {}
     public record FacilitiesChange(Long version, List<String> facilityIds, String reason) {}
     public record Reason(String reason) {}
@@ -27,7 +30,7 @@ public class UserMembershipsController {
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     public Membership create(@RequestBody CreateRequest in) {
-        return service.create(TenantContextHolder.require(), in.subjectId(), in.displayName(), in.facilityIds(), in.reason());
+        return service.create(TenantContextHolder.require(), in.subjectId(), in.displayName(), in.facilityIds(), in.reason(), in.email());
     }
 
     @GetMapping

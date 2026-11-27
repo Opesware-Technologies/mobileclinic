@@ -21,6 +21,9 @@ public interface WebsiteInquiryRepository {
     /** Records the outcome of the e-mail notification (SENT / FAILED / SKIPPED) after the given number of attempts. */
     void recordNotification(String id, String notifyStatus, int attempts, Instant at);
 
+    /** Records the outcome of the submitter acknowledgement (SENT / FAILED / SKIPPED / LIMITED) after the given number of attempts (V60820). */
+    void recordAcknowledgement(String id, String ackStatus, int attempts, Instant at);
+
     void bindPlatformActor(String actorId);
 
     List<Inquiry> list(String status, String kind, int offset, int limit);

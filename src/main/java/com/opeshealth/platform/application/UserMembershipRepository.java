@@ -22,4 +22,7 @@ public interface UserMembershipRepository {
 
     /** The ids among {@code ids} that are facilities of the bound tenant (platform.facilities, RLS). */
     java.util.Set<String> existingFacilities(List<String> ids);
+
+    /** The display name of the first of {@code ids} that is a facility of the bound tenant, or of its first facility for "*" (welcome e-mail). */
+    default Optional<String> facilityDisplayName(List<String> ids) { return Optional.empty(); }
 }

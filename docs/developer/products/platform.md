@@ -1,6 +1,6 @@
 # Platform
 
-Product slug: `platform`. 194 operations.
+Product slug: `platform`. 196 operations.
 
 | Method | Path | Operation |
 |---|---|---|
@@ -133,6 +133,8 @@ Product slug: `platform`. 194 operations.
 | GET | `/api/v1/platform/control-plane/tenants/{id}/usage` | getCpTenantUsage |
 | GET | `/api/v1/platform/control-plane/trial-campaigns` | listCpTrialCampaigns |
 | POST | `/api/v1/platform/control-plane/trial-campaigns` | proposeCpTrialCampaign |
+| GET | `/api/v1/platform/email-log` | listEmailLog |
+| GET | `/api/v1/platform/email-log/{id}` | getEmailLogEntry |
 | GET | `/api/v1/platform/facilities/{id}/services` | getFacilityServices |
 | PUT | `/api/v1/platform/facilities/{id}/services` | setFacilityServices |
 | GET | `/api/v1/platform/identity/me` | getIdentityMe |
@@ -3157,6 +3159,46 @@ Request body: `CpTrialCampaignRequest`
 | 404 | RFC 9457 problem details | ProblemDetail |
 | default | RFC 9457 problem details | ProblemDetail |
 
+### `GET /api/v1/platform/email-log`
+
+Operation: `listEmailLog`  
+Tag: platform
+
+saas_admin or platform_admin only; role checked first. Every e-mail the application sent (inquiry notice, acknowledgement, welcome e-mails), newest first, without bodies. q matches recipient, subject or related reference.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `kind` | query | no | string (inquiry_notice, inquiry_ack, welcome_tenant_admin, welcome_staff) |
+| `status` | query | no | string (QUEUED, SENT, FAILED, SKIPPED) |
+| `q` | query | no | string |
+| `cursor` | query | no | string |
+| `limit` | query | no | integer |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | E-mails | EmailLogPage |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/platform/email-log/{id}`
+
+Operation: `getEmailLogEntry`  
+Tag: platform
+
+saas_admin or platform_admin only; role checked first. One e-mail with the exact HTML and text that were sent.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | E-mail | EmailLogDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
 ### `GET /api/v1/platform/facilities/{id}/services`
 
 Operation: `getFacilityServices`  
@@ -3853,6 +3895,7 @@ Request body: `UserMembershipCreate`
 | Field | Type | Required |
 |---|---|---|
 | `displayName` | string or null | no |
+| `email` | string or null (email) | no |
 | `facilityIds` | array of string | no |
 | `reason` | string or null | no |
 | `subjectId` | string | yes |
