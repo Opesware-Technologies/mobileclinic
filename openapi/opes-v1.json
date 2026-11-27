@@ -2575,7 +2575,13 @@
                 "antidiabetic",
                 "antihypertensive",
                 "respiratory",
-                "supplies"
+                "supplies",
+                "parapharmacy",
+                "vitamins",
+                "hygiene",
+                "baby_care",
+                "medical_device",
+                "other"
               ]
             }
           },
@@ -2632,7 +2638,7 @@
         ],
         "operationId": "receiveStock",
         "x-opes-product": "e-prescribing-pharmacy",
-        "description": "Receives stock into a new or existing lot (same name + batch + facility); every receipt is a ledger entry.",
+        "description": "Admin, clinician or pharmacist. Receives stock into a new or existing lot (same name + batch + facility); every receipt is a ledger entry. Optional supplier, delivery note, unit cost and selling price (whole XAF).",
         "parameters": [
           {
             "$ref": "#/components/parameters/IdempotencyKeyRequired"
@@ -6250,7 +6256,7 @@
         ],
         "operationId": "createInvoice",
         "x-opes-product": "billing-payments",
-        "description": "CLINICAL-RISK (billing). Admin only (placeholder). Totals are computed by the server; the patient name comes from the patient record.",
+        "description": "CLINICAL-RISK (billing). Admin or cashier. Totals are computed by the server; the patient name comes from the patient record. A walk-in counter sale (no patient record) gives customerName + facilityId instead of patientId.",
         "parameters": [
           {
             "$ref": "#/components/parameters/IdempotencyKeyRequired"
@@ -6970,7 +6976,7 @@
         ],
         "operationId": "openCashierShift",
         "x-opes-product": "billing-payments",
-        "description": "CLINICAL-RISK (billing). Opens the calling cashier's shift (one open shift per cashier); their payments accrue to it.",
+        "description": "CLINICAL-RISK (billing). Admin or cashier. Opens the calling user's own shift (one open shift per cashier; the shift's cashier is always the caller); their payments accrue to it.",
         "parameters": [
           {
             "$ref": "#/components/parameters/IdempotencyKeyRequired"
@@ -7051,6 +7057,7 @@
             "$ref": "#/components/responses/Problem"
           }
         },
+        "description": "id = current: the caller's own open shift (admin or cashier; 404 when none is open). Otherwise one shift: admin, clinician, saas_admin and accountant read any; a cashier reads only their own (another cashier's shift is 403).",
         "summary": "getCashierShift"
       }
     },
@@ -7061,7 +7068,7 @@
         ],
         "operationId": "closeCashierShift",
         "x-opes-product": "billing-payments",
-        "description": "CLINICAL-RISK (billing). variance = counted cash - (float + cash collected - refunds); zero => closed_balanced else closed_variance. Supervisor sign-off required.",
+        "description": "CLINICAL-RISK (billing). Admin (any shift) or cashier (their own shift only; another cashier's shift is 403). variance = counted cash - (float + cash collected - refunds); zero => closed_balanced else closed_variance. Supervisor sign-off required.",
         "parameters": [
           {
             "name": "id",
@@ -55744,6 +55751,59 @@
         "summary": "createPrescriptionOrder"
       }
     },
+    "/api/v1/orders-medication/prescription-orders/external": {
+      "post": {
+        "tags": [
+          "orders_medication"
+        ],
+        "operationId": "createExternalPrescriptionOrder",
+        "x-opes-product": "platform",
+        "description": "CLINICAL-RISK. Pharmacist or admin. Enters a prescription written OUTSIDE the facility (paper prescription; a standalone pharmacy has no prescribers): prescriber as written, a registered patient or a walk-in, the lines. Creates an order with origin external (no consultation) in state ordered; it then goes through the normal pharmacist verification (dispense review, overrides) and dispensing. The pharmacist who entered it may verify it. A walk-in order posts no invoice line when dispensed. Idempotent; audited.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdempotencyKeyRequired"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PrescriptionExternalRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Ordered",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PrescriptionOrder"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "createExternalPrescriptionOrder"
+      }
+    },
     "/api/v1/orders-medication/prescription-orders/{id}": {
       "get": {
         "tags": [
@@ -84895,7 +84955,7 @@
         ],
         "operationId": "listEmarOrders",
         "x-opes-product": "e-prescribing-pharmacy",
-        "description": "Standards: five rights of medication administration (ISMP; Joint Commission NPSG.03.06.01; WHO Medication Without Harm), administration windows per CMS 42 CFR 482.23(c) and ISMP timing guidelines (clinic-configurable), high-alert list per ISMP List of High-Alert Medications in Acute Care Settings (2024) held as clinic data. Nurse, clinician or admin. Each PRN order carries lastGivenAt and nextDoseAllowedAt.",
+        "description": "Standards: five rights of medication administration (ISMP; Joint Commission NPSG.03.06.01; WHO Medication Without Harm), administration windows per CMS 42 CFR 482.23(c) and ISMP timing guidelines (clinic-configurable), high-alert list per ISMP List of High-Alert Medications in Acute Care Settings (2024) held as clinic data. Nurse, clinician or admin. The pharmacist reads (no write). Each PRN order carries lastGivenAt and nextDoseAllowedAt.",
         "parameters": [
           {
             "name": "patientId",
@@ -85014,7 +85074,7 @@
         ],
         "operationId": "getEmarOrder",
         "x-opes-product": "e-prescribing-pharmacy",
-        "description": "Standards: five rights of medication administration (ISMP; Joint Commission NPSG.03.06.01; WHO Medication Without Harm), administration windows per CMS 42 CFR 482.23(c) and ISMP timing guidelines (clinic-configurable), high-alert list per ISMP List of High-Alert Medications in Acute Care Settings (2024) held as clinic data. Nurse, clinician or admin. ",
+        "description": "Standards: five rights of medication administration (ISMP; Joint Commission NPSG.03.06.01; WHO Medication Without Harm), administration windows per CMS 42 CFR 482.23(c) and ISMP timing guidelines (clinic-configurable), high-alert list per ISMP List of High-Alert Medications in Acute Care Settings (2024) held as clinic data. Nurse, clinician or admin. The pharmacist reads (no write). ",
         "parameters": [
           {
             "name": "id",
@@ -85238,7 +85298,7 @@
         ],
         "operationId": "listEmarAdministrations",
         "x-opes-product": "e-prescribing-pharmacy",
-        "description": "Standards: five rights of medication administration (ISMP; Joint Commission NPSG.03.06.01; WHO Medication Without Harm), administration windows per CMS 42 CFR 482.23(c) and ISMP timing guidelines (clinic-configurable), high-alert list per ISMP List of High-Alert Medications in Acute Care Settings (2024) held as clinic data. Nurse, clinician or admin. ",
+        "description": "Standards: five rights of medication administration (ISMP; Joint Commission NPSG.03.06.01; WHO Medication Without Harm), administration windows per CMS 42 CFR 482.23(c) and ISMP timing guidelines (clinic-configurable), high-alert list per ISMP List of High-Alert Medications in Acute Care Settings (2024) held as clinic data. Nurse, clinician or admin. The pharmacist reads (no write). ",
         "parameters": [
           {
             "name": "patientId",
@@ -102275,7 +102335,13 @@
               "antidiabetic",
               "antihypertensive",
               "respiratory",
-              "supplies"
+              "supplies",
+              "parapharmacy",
+              "vitamins",
+              "hygiene",
+              "baby_care",
+              "medical_device",
+              "other"
             ]
           },
           "form": {
@@ -102318,6 +102384,40 @@
             ],
             "format": "date",
             "description": "An existing batch must keep its expiry; a different expiry needs a new batch number. A lot received WITHOUT an expiry date is quarantined for review and cannot be dispensed (W2, Q-C8)."
+          },
+          "supplierName": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 200,
+            "description": "Optional. Kept on the lot (latest receipt that gave it) and in the receipt's ledger reason"
+          },
+          "supplierReference": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 120,
+            "description": "Optional delivery note / supplier invoice number. Kept on the lot and as the receipt's ledger reference"
+          },
+          "unitCostXaf": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64",
+            "minimum": 0,
+            "description": "Optional purchase cost per unit, whole XAF"
+          },
+          "sellingPriceXaf": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64",
+            "minimum": 0,
+            "description": "Optional selling price per unit, whole XAF (returned by POST stock-dispenses for a counter sale)"
           }
         }
       },
@@ -102361,7 +102461,13 @@
               "antidiabetic",
               "antihypertensive",
               "respiratory",
-              "supplies"
+              "supplies",
+              "parapharmacy",
+              "vitamins",
+              "hygiene",
+              "baby_care",
+              "medical_device",
+              "other"
             ]
           },
           "form": {
@@ -102431,6 +102537,36 @@
           "version": {
             "type": "integer",
             "format": "int64"
+          },
+          "supplierName": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "As given at the latest receipt that named it; null = never recorded"
+          },
+          "supplierReference": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Delivery note of the latest receipt that gave one"
+          },
+          "unitCostXaf": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64",
+            "description": "Whole XAF; null = never recorded"
+          },
+          "sellingPriceXaf": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64",
+            "description": "Whole XAF; null = never recorded"
           }
         }
       },
@@ -105626,13 +105762,28 @@
       "InvoiceRequest": {
         "type": "object",
         "required": [
-          "patientId",
           "dueDate",
           "lines"
         ],
         "properties": {
           "patientId": {
-            "type": "string"
+            "type": "string",
+            "description": "A registered patient. Omit it for a walk-in customer and give customerName + facilityId instead"
+          },
+          "customerName": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 200,
+            "description": "Walk-in customer (no patient record): billed name; requires facilityId and no patientId / insurancePolicyId"
+          },
+          "facilityId": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Walk-in customer only: the facility issuing the invoice (with a patientId the facility comes from the patient record)"
           },
           "dueDate": {
             "type": "string",
@@ -105781,6 +105932,10 @@
           "version": {
             "type": "integer",
             "format": "int64"
+          },
+          "walkIn": {
+            "type": "boolean",
+            "description": "true when billed to a walk-in customer: patientName is the customer's name and patientId (walk-in:...) names no patient record"
           }
         }
       },
@@ -142252,7 +142407,8 @@
             "enum": [
               "native",
               "legacy_prescriptions",
-              "legacy_medication_orders"
+              "legacy_medication_orders",
+              "external"
             ]
           },
           "prescriberId": {
@@ -142321,6 +142477,107 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/PrescriptionOrderLine"
+            }
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "internal",
+              "external"
+            ],
+            "description": "external = a paper prescription written outside the facility, entered by a pharmacist (origin external)"
+          },
+          "externalPrescriberName": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "externalPrescriberFacility": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "prescriptionDate": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date",
+            "description": "Date written on an external prescription"
+          },
+          "walkInName": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "External prescription for a walk-in: the patient's name as written (patientId then starts with walk-in: and names no patient record)"
+          },
+          "walkIn": {
+            "type": "boolean",
+            "description": "true when the patient is a walk-in (no patient record): dispensing posts no invoice line; invoice the sale with POST /revenue-cycle/invoices (customerName)"
+          }
+        }
+      },
+      "PrescriptionExternalRequest": {
+        "type": "object",
+        "required": [
+          "facilityId",
+          "prescriberName",
+          "prescriptionDate",
+          "lines"
+        ],
+        "properties": {
+          "facilityId": {
+            "type": "string",
+            "description": "The pharmacy (facility) entering the prescription"
+          },
+          "patientId": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "A registered patient; give this OR walkInName"
+          },
+          "walkInName": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 200,
+            "description": "A walk-in named on the prescription; give this OR patientId"
+          },
+          "prescriberName": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "prescriberLicenceNumber": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 80
+          },
+          "prescriberFacility": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 200
+          },
+          "prescriptionDate": {
+            "type": "string",
+            "format": "date",
+            "description": "Not in the future, at most one year old"
+          },
+          "lines": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 50,
+            "items": {
+              "$ref": "#/components/schemas/PrescriptionOrderLineRequest"
             }
           }
         }
@@ -158593,6 +158850,22 @@
           },
           "replay": {
             "type": "boolean"
+          },
+          "unitPriceXaf": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64",
+            "description": "Selling price recorded on the (first) lot deducted; null when none was recorded. A walk-in counter sale invoices deducted x this price (POST /revenue-cycle/invoices with customerName)"
+          },
+          "totalXaf": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64",
+            "description": "deducted x unitPriceXaf; null when no price was recorded"
           }
         }
       },
@@ -158744,7 +159017,13 @@
               "antidiabetic",
               "antihypertensive",
               "respiratory",
-              "supplies"
+              "supplies",
+              "parapharmacy",
+              "vitamins",
+              "hygiene",
+              "baby_care",
+              "medical_device",
+              "other"
             ]
           },
           "form": {
@@ -158842,7 +159121,13 @@
               "antidiabetic",
               "antihypertensive",
               "respiratory",
-              "supplies"
+              "supplies",
+              "parapharmacy",
+              "vitamins",
+              "hygiene",
+              "baby_care",
+              "medical_device",
+              "other"
             ]
           },
           "form": {

@@ -666,7 +666,7 @@ export interface paths {
         put?: never;
         /**
          * receiveStock
-         * @description Receives stock into a new or existing lot (same name + batch + facility); every receipt is a ledger entry.
+         * @description Admin, clinician or pharmacist. Receives stock into a new or existing lot (same name + batch + facility); every receipt is a ledger entry. Optional supplier, delivery note, unit cost and selling price (whole XAF).
          */
         post: operations["receiveStock"];
         delete?: never;
@@ -1844,7 +1844,7 @@ export interface paths {
         put?: never;
         /**
          * createInvoice
-         * @description CLINICAL-RISK (billing). Admin only (placeholder). Totals are computed by the server; the patient name comes from the patient record.
+         * @description CLINICAL-RISK (billing). Admin or cashier. Totals are computed by the server; the patient name comes from the patient record. A walk-in counter sale (no patient record) gives customerName + facilityId instead of patientId.
          */
         post: operations["createInvoice"];
         delete?: never;
@@ -2065,7 +2065,7 @@ export interface paths {
         put?: never;
         /**
          * openCashierShift
-         * @description CLINICAL-RISK (billing). Opens the calling cashier's shift (one open shift per cashier); their payments accrue to it.
+         * @description CLINICAL-RISK (billing). Admin or cashier. Opens the calling user's own shift (one open shift per cashier; the shift's cashier is always the caller); their payments accrue to it.
          */
         post: operations["openCashierShift"];
         delete?: never;
@@ -2081,7 +2081,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** getCashierShift */
+        /**
+         * getCashierShift
+         * @description id = current: the caller's own open shift (admin or cashier; 404 when none is open). Otherwise one shift: admin, clinician, saas_admin and accountant read any; a cashier reads only their own (another cashier's shift is 403).
+         */
         get: operations["getCashierShift"];
         put?: never;
         post?: never;
@@ -2102,7 +2105,7 @@ export interface paths {
         put?: never;
         /**
          * closeCashierShift
-         * @description CLINICAL-RISK (billing). variance = counted cash - (float + cash collected - refunds); zero => closed_balanced else closed_variance. Supervisor sign-off required.
+         * @description CLINICAL-RISK (billing). Admin (any shift) or cashier (their own shift only; another cashier's shift is 403). variance = counted cash - (float + cash collected - refunds); zero => closed_balanced else closed_variance. Supervisor sign-off required.
          */
         post: operations["closeCashierShift"];
         delete?: never;
@@ -16617,6 +16620,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/orders-medication/prescription-orders/external": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * createExternalPrescriptionOrder
+         * @description CLINICAL-RISK. Pharmacist or admin. Enters a prescription written OUTSIDE the facility (paper prescription; a standalone pharmacy has no prescribers): prescriber as written, a registered patient or a walk-in, the lines. Creates an order with origin external (no consultation) in state ordered; it then goes through the normal pharmacist verification (dispense review, overrides) and dispensing. The pharmacist who entered it may verify it. A walk-in order posts no invoice line when dispensed. Idempotent; audited.
+         */
+        post: operations["createExternalPrescriptionOrder"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/orders-medication/prescription-orders/{id}": {
         parameters: {
             query?: never;
@@ -24598,7 +24621,7 @@ export interface paths {
         };
         /**
          * listEmarOrders
-         * @description Standards: five rights of medication administration (ISMP; Joint Commission NPSG.03.06.01; WHO Medication Without Harm), administration windows per CMS 42 CFR 482.23(c) and ISMP timing guidelines (clinic-configurable), high-alert list per ISMP List of High-Alert Medications in Acute Care Settings (2024) held as clinic data. Nurse, clinician or admin. Each PRN order carries lastGivenAt and nextDoseAllowedAt.
+         * @description Standards: five rights of medication administration (ISMP; Joint Commission NPSG.03.06.01; WHO Medication Without Harm), administration windows per CMS 42 CFR 482.23(c) and ISMP timing guidelines (clinic-configurable), high-alert list per ISMP List of High-Alert Medications in Acute Care Settings (2024) held as clinic data. Nurse, clinician or admin. The pharmacist reads (no write). Each PRN order carries lastGivenAt and nextDoseAllowedAt.
          */
         get: operations["listEmarOrders"];
         put?: never;
@@ -24622,7 +24645,7 @@ export interface paths {
         };
         /**
          * getEmarOrder
-         * @description Standards: five rights of medication administration (ISMP; Joint Commission NPSG.03.06.01; WHO Medication Without Harm), administration windows per CMS 42 CFR 482.23(c) and ISMP timing guidelines (clinic-configurable), high-alert list per ISMP List of High-Alert Medications in Acute Care Settings (2024) held as clinic data. Nurse, clinician or admin.
+         * @description Standards: five rights of medication administration (ISMP; Joint Commission NPSG.03.06.01; WHO Medication Without Harm), administration windows per CMS 42 CFR 482.23(c) and ISMP timing guidelines (clinic-configurable), high-alert list per ISMP List of High-Alert Medications in Acute Care Settings (2024) held as clinic data. Nurse, clinician or admin. The pharmacist reads (no write).
          */
         get: operations["getEmarOrder"];
         put?: never;
@@ -24702,7 +24725,7 @@ export interface paths {
         };
         /**
          * listEmarAdministrations
-         * @description Standards: five rights of medication administration (ISMP; Joint Commission NPSG.03.06.01; WHO Medication Without Harm), administration windows per CMS 42 CFR 482.23(c) and ISMP timing guidelines (clinic-configurable), high-alert list per ISMP List of High-Alert Medications in Acute Care Settings (2024) held as clinic data. Nurse, clinician or admin.
+         * @description Standards: five rights of medication administration (ISMP; Joint Commission NPSG.03.06.01; WHO Medication Without Harm), administration windows per CMS 42 CFR 482.23(c) and ISMP timing guidelines (clinic-configurable), high-alert list per ISMP List of High-Alert Medications in Acute Care Settings (2024) held as clinic data. Nurse, clinician or admin. The pharmacist reads (no write).
          */
         get: operations["listEmarAdministrations"];
         put?: never;
@@ -29940,7 +29963,7 @@ export interface components {
             name: string;
             genericName?: string | null;
             /** @enum {string} */
-            category: "antibiotic" | "analgesic" | "antimalarial" | "antidiabetic" | "antihypertensive" | "respiratory" | "supplies";
+            category: "antibiotic" | "analgesic" | "antimalarial" | "antidiabetic" | "antihypertensive" | "respiratory" | "supplies" | "parapharmacy" | "vitamins" | "hygiene" | "baby_care" | "medical_device" | "other";
             /** @enum {string} */
             form: "tablet" | "syrup" | "injection" | "cream" | "solution" | "kit";
             unit?: string | null;
@@ -29953,6 +29976,20 @@ export interface components {
              * @description An existing batch must keep its expiry; a different expiry needs a new batch number. A lot received WITHOUT an expiry date is quarantined for review and cannot be dispensed (W2, Q-C8).
              */
             expiryDate?: string | null;
+            /** @description Optional. Kept on the lot (latest receipt that gave it) and in the receipt's ledger reason */
+            supplierName?: string | null;
+            /** @description Optional delivery note / supplier invoice number. Kept on the lot and as the receipt's ledger reference */
+            supplierReference?: string | null;
+            /**
+             * Format: int64
+             * @description Optional purchase cost per unit, whole XAF
+             */
+            unitCostXaf?: number | null;
+            /**
+             * Format: int64
+             * @description Optional selling price per unit, whole XAF (returned by POST stock-dispenses for a counter sale)
+             */
+            sellingPriceXaf?: number | null;
         };
         StockLot: {
             id: string;
@@ -29960,7 +29997,7 @@ export interface components {
             name: string;
             genericName?: string;
             /** @enum {string} */
-            category: "antibiotic" | "analgesic" | "antimalarial" | "antidiabetic" | "antihypertensive" | "respiratory" | "supplies";
+            category: "antibiotic" | "analgesic" | "antimalarial" | "antidiabetic" | "antihypertensive" | "respiratory" | "supplies" | "parapharmacy" | "vitamins" | "hygiene" | "baby_care" | "medical_device" | "other";
             /** @enum {string} */
             form: "tablet" | "syrup" | "injection" | "cream" | "solution" | "kit";
             unit?: string;
@@ -29985,6 +30022,20 @@ export interface components {
             expired: boolean;
             /** Format: int64 */
             version: number;
+            /** @description As given at the latest receipt that named it; null = never recorded */
+            supplierName?: string | null;
+            /** @description Delivery note of the latest receipt that gave one */
+            supplierReference?: string | null;
+            /**
+             * Format: int64
+             * @description Whole XAF; null = never recorded
+             */
+            unitCostXaf?: number | null;
+            /**
+             * Format: int64
+             * @description Whole XAF; null = never recorded
+             */
+            sellingPriceXaf?: number | null;
         };
         StockLotPage: {
             items: components["schemas"]["StockLot"][];
@@ -30783,7 +30834,12 @@ export interface components {
             tariffCode?: string | null;
         };
         InvoiceRequest: {
-            patientId: string;
+            /** @description A registered patient. Omit it for a walk-in customer and give customerName + facilityId instead */
+            patientId?: string;
+            /** @description Walk-in customer (no patient record): billed name; requires facilityId and no patientId / insurancePolicyId */
+            customerName?: string | null;
+            /** @description Walk-in customer only: the facility issuing the invoice (with a patientId the facility comes from the patient record) */
+            facilityId?: string | null;
             /** Format: date */
             dueDate: string;
             /**
@@ -30850,6 +30906,8 @@ export interface components {
             insurancePolicyId?: string | null;
             /** Format: int64 */
             version: number;
+            /** @description true when billed to a walk-in customer: patientName is the customer's name and patientId (walk-in:...) names no patient record */
+            walkIn?: boolean;
         };
         InvoicePage: {
             items: components["schemas"]["Invoice"][];
@@ -40842,7 +40900,7 @@ export interface components {
             /** @enum {string} */
             state: "ordered" | "pharmacist_verified" | "partially_dispensed" | "dispensed" | "cancelled" | "rejected";
             /** @enum {string} */
-            origin: "native" | "legacy_prescriptions" | "legacy_medication_orders";
+            origin: "native" | "legacy_prescriptions" | "legacy_medication_orders" | "external";
             prescriberId?: string | null;
             prescriberLicenceNumber?: string | null;
             signatureRef?: string | null;
@@ -40860,6 +40918,39 @@ export interface components {
             /** Format: int64 */
             version: number;
             lines: components["schemas"]["PrescriptionOrderLine"][];
+            /**
+             * @description external = a paper prescription written outside the facility, entered by a pharmacist (origin external)
+             * @enum {string}
+             */
+            source?: "internal" | "external";
+            externalPrescriberName?: string | null;
+            externalPrescriberFacility?: string | null;
+            /**
+             * Format: date
+             * @description Date written on an external prescription
+             */
+            prescriptionDate?: string | null;
+            /** @description External prescription for a walk-in: the patient's name as written (patientId then starts with walk-in: and names no patient record) */
+            walkInName?: string | null;
+            /** @description true when the patient is a walk-in (no patient record): dispensing posts no invoice line; invoice the sale with POST /revenue-cycle/invoices (customerName) */
+            walkIn?: boolean;
+        };
+        PrescriptionExternalRequest: {
+            /** @description The pharmacy (facility) entering the prescription */
+            facilityId: string;
+            /** @description A registered patient; give this OR walkInName */
+            patientId?: string | null;
+            /** @description A walk-in named on the prescription; give this OR patientId */
+            walkInName?: string | null;
+            prescriberName: string;
+            prescriberLicenceNumber?: string | null;
+            prescriberFacility?: string | null;
+            /**
+             * Format: date
+             * @description Not in the future, at most one year old
+             */
+            prescriptionDate: string;
+            lines: components["schemas"]["PrescriptionOrderLineRequest"][];
         };
         PrescriptionOrderPage: {
             items: components["schemas"]["PrescriptionOrder"][];
@@ -45091,6 +45182,16 @@ export interface components {
             /** @description Recorded as an open shortfall */
             missing: number;
             replay: boolean;
+            /**
+             * Format: int64
+             * @description Selling price recorded on the (first) lot deducted; null when none was recorded. A walk-in counter sale invoices deducted x this price (POST /revenue-cycle/invoices with customerName)
+             */
+            unitPriceXaf?: number | null;
+            /**
+             * Format: int64
+             * @description deducted x unitPriceXaf; null when no price was recorded
+             */
+            totalXaf?: number | null;
         };
         StockFefoRecommendation: {
             lotId: string;
@@ -45124,7 +45225,7 @@ export interface components {
             itemName: string;
             genericName?: string | null;
             /** @enum {string} */
-            category: "antibiotic" | "analgesic" | "antimalarial" | "antidiabetic" | "antihypertensive" | "respiratory" | "supplies";
+            category: "antibiotic" | "analgesic" | "antimalarial" | "antidiabetic" | "antihypertensive" | "respiratory" | "supplies" | "parapharmacy" | "vitamins" | "hygiene" | "baby_care" | "medical_device" | "other";
             /** @enum {string} */
             form: "tablet" | "syrup" | "injection" | "cream" | "solution" | "kit";
             unit: string;
@@ -45148,7 +45249,7 @@ export interface components {
             itemName: string;
             genericName?: string;
             /** @enum {string} */
-            category: "antibiotic" | "analgesic" | "antimalarial" | "antidiabetic" | "antihypertensive" | "respiratory" | "supplies";
+            category: "antibiotic" | "analgesic" | "antimalarial" | "antidiabetic" | "antihypertensive" | "respiratory" | "supplies" | "parapharmacy" | "vitamins" | "hygiene" | "baby_care" | "medical_device" | "other";
             /** @enum {string} */
             form: "tablet" | "syrup" | "injection" | "cream" | "solution" | "kit";
             unit: string;
@@ -48762,7 +48863,7 @@ export interface operations {
             query?: {
                 /** @description Case-insensitive substring over name, generic name and batch */
                 q?: string;
-                category?: "antibiotic" | "analgesic" | "antimalarial" | "antidiabetic" | "antihypertensive" | "respiratory" | "supplies";
+                category?: "antibiotic" | "analgesic" | "antimalarial" | "antidiabetic" | "antihypertensive" | "respiratory" | "supplies" | "parapharmacy" | "vitamins" | "hygiene" | "baby_care" | "medical_device" | "other";
                 sort?: "name" | "fefo";
                 lowOnly?: boolean;
                 cursor?: components["parameters"]["Cursor"];
@@ -78065,6 +78166,37 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["PrescriptionOrderRequest"];
+            };
+        };
+        responses: {
+            /** @description Ordered */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PrescriptionOrder"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    createExternalPrescriptionOrder: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PrescriptionExternalRequest"];
             };
         };
         responses: {

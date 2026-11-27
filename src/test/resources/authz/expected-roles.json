@@ -1295,13 +1295,15 @@
   "admin",
   "clinician",
   "saas_admin",
-  "triage_nurse"
+  "triage_nurse",
+  "pharmacist"
  ],
  "GET /api/v1/immunisation-cold-chain/records/{id}": [
   "admin",
   "clinician",
   "saas_admin",
-  "triage_nurse"
+  "triage_nurse",
+  "pharmacist"
  ],
  "GET /api/v1/immunisation-cold-chain/reports/counts": [
   "admin",
@@ -1492,12 +1494,14 @@
  "GET /api/v1/inventory-procurement/records": [
   "admin",
   "clinician",
-  "saas_admin"
+  "saas_admin",
+  "pharmacist"
  ],
  "GET /api/v1/inventory-procurement/records/{id}": [
   "admin",
   "clinician",
-  "saas_admin"
+  "saas_admin",
+  "pharmacist"
  ],
  "GET /api/v1/inventory-procurement/reports/counts": [
   "admin",
@@ -1961,7 +1965,8 @@
  "GET /api/v1/orders-medication/emar/administrations": [
   "clinician",
   "triage_nurse",
-  "ward_nurse"
+  "ward_nurse",
+  "pharmacist"
  ],
  "GET /api/v1/orders-medication/emar/administrations/{id}/receipt": [
   "clinician",
@@ -1988,12 +1993,14 @@
  "GET /api/v1/orders-medication/emar/orders": [
   "clinician",
   "triage_nurse",
-  "ward_nurse"
+  "ward_nurse",
+  "pharmacist"
  ],
  "GET /api/v1/orders-medication/emar/orders/{id}": [
   "clinician",
   "triage_nurse",
-  "ward_nurse"
+  "ward_nurse",
+  "pharmacist"
  ],
  "GET /api/v1/orders-medication/emar/orders/{id}/safety-check": [
   "clinician",
@@ -2124,13 +2131,15 @@
   "admin",
   "clinician",
   "pharmacy_assistant",
-  "saas_admin"
+  "saas_admin",
+  "pharmacist"
  ],
  "GET /api/v1/orders-medication/stock-lots/{id}": [
   "admin",
   "clinician",
   "pharmacy_assistant",
-  "saas_admin"
+  "saas_admin",
+  "pharmacist"
  ],
  "GET /api/v1/orders-medication/stock-lots/{id}/fefo-recommendation": [
   "admin",
@@ -2143,13 +2152,15 @@
   "admin",
   "clinician",
   "pharmacy_assistant",
-  "saas_admin"
+  "saas_admin",
+  "pharmacist"
  ],
  "GET /api/v1/orders-medication/stock-shortfalls": [
   "admin",
   "clinician",
   "pharmacy_assistant",
-  "saas_admin"
+  "saas_admin",
+  "pharmacist"
  ],
  "GET /api/v1/orders-medication/stock-shortfalls/{id}": [
   "admin",
@@ -2162,7 +2173,8 @@
   "admin",
   "clinician",
   "pharmacy_assistant",
-  "saas_admin"
+  "saas_admin",
+  "pharmacist"
  ],
  "GET /api/v1/orders-medication/verbal-orders": [
   "admin",
@@ -2536,7 +2548,9 @@
   "admin",
   "clinician",
   "saas_admin",
-  "triage_nurse"
+  "triage_nurse",
+  "pharmacist",
+  "cashier"
  ],
  "GET /api/v1/patient-access/patients/age-bracket-stats": [
   "admin",
@@ -2547,7 +2561,9 @@
   "admin",
   "clinician",
   "saas_admin",
-  "triage_nurse"
+  "triage_nurse",
+  "pharmacist",
+  "cashier"
  ],
  "GET /api/v1/patient-access/patients/{id}/banner": [
   "admin",
@@ -3437,17 +3453,22 @@
   "accountant",
   "admin",
   "clinician",
-  "saas_admin"
+  "saas_admin",
+  "cashier"
  ],
  "GET /api/v1/revenue-cycle/catalogue-items": [
   "admin",
   "clinician",
-  "saas_admin"
+  "saas_admin",
+  "pharmacist",
+  "cashier"
  ],
  "GET /api/v1/revenue-cycle/catalogue-items/{id}": [
   "admin",
   "clinician",
-  "saas_admin"
+  "saas_admin",
+  "pharmacist",
+  "cashier"
  ],
  "GET /api/v1/revenue-cycle/claims": [
   "accountant",
@@ -3706,12 +3727,16 @@
  "GET /api/v1/revenue-cycle/tariff-prices": [
   "admin",
   "clinician",
-  "saas_admin"
+  "saas_admin",
+  "pharmacist",
+  "cashier"
  ],
  "GET /api/v1/revenue-cycle/tariff-prices/{id}": [
   "admin",
   "clinician",
-  "saas_admin"
+  "saas_admin",
+  "pharmacist",
+  "cashier"
  ],
  "GET /api/v1/school-health/catalogue-entries": [
   "admin",
@@ -5551,7 +5576,8 @@
   "clinician",
   "lab_technician",
   "radiographer",
-  "triage_nurse"
+  "triage_nurse",
+  "pharmacist"
  ],
  "POST /api/v1/hospital-operations/worklist-items/{id}/dispense": [
   "pharmacist",
@@ -5575,7 +5601,8 @@
  "POST /api/v1/immunisation-cold-chain/records": [
   "admin",
   "clinician",
-  "triage_nurse"
+  "triage_nurse",
+  "pharmacist"
  ],
  "POST /api/v1/immunisation-cold-chain/stock-log": [
   "admin",
@@ -5699,7 +5726,8 @@
  ],
  "POST /api/v1/inventory-procurement/records": [
   "admin",
-  "clinician"
+  "clinician",
+  "pharmacist"
  ],
  "POST /api/v1/linen-laundry/catalogue-entries": [
   "admin"
@@ -5992,6 +6020,10 @@
  "POST /api/v1/orders-medication/prescription-orders": [
   "clinician"
  ],
+ "POST /api/v1/orders-medication/prescription-orders/external": [
+  "admin",
+  "pharmacist"
+ ],
  "POST /api/v1/orders-medication/prescription-orders/{id}/cancellation": [
   "clinician"
  ],
@@ -6051,7 +6083,8 @@
  ],
  "POST /api/v1/orders-medication/stock-lots": [
   "admin",
-  "clinician"
+  "clinician",
+  "pharmacist"
  ],
  "POST /api/v1/orders-medication/stock-lots/{id}/decrements": [
   "admin",
@@ -7027,10 +7060,12 @@
   "clinician"
  ],
  "POST /api/v1/revenue-cycle/cashier-shifts": [
-  "admin"
+  "admin",
+  "cashier"
  ],
  "POST /api/v1/revenue-cycle/cashier-shifts/{id}/close": [
-  "admin"
+  "admin",
+  "cashier"
  ],
  "POST /api/v1/revenue-cycle/catalogue-items": [
   "admin"
@@ -7087,7 +7122,8 @@
   "admin"
  ],
  "POST /api/v1/revenue-cycle/invoices": [
-  "admin"
+  "admin",
+  "cashier"
  ],
  "POST /api/v1/revenue-cycle/invoices/{id}/lines/{position}/price": [
   "admin",

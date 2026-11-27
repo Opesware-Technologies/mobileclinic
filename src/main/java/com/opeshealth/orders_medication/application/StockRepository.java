@@ -18,6 +18,9 @@ public interface StockRepository {
     Optional<StockLot> findLot(String tenantId, String id, boolean forUpdate);
     Optional<StockLot> findLotByNameAndBatch(String tenantId, String facilityId, String name, String batch, boolean forUpdate);
     void insertLot(String tenantId, StockLot lot);
+
+    /** Pharmacy audit: records the receipt details (supplier, delivery note, unit cost, selling price) given at a receipt; a null field keeps the stored value. */
+    default void updateReceipt(String tenantId, String lotId, StockLot.Receipt receipt) {}
     /** Appends a ledger entry and moves the projection in the same statement sequence; returns the new balance. */
     default int applyMovement(String tenantId, StockLot lot, StockMovement.Kind kind, int quantity, String reference, String reason, boolean expiredLot, String actor, Instant at) {
         return applyMovement(tenantId, lot, kind, quantity, reference, reason, expiredLot, actor, at, null);

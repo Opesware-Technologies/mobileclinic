@@ -36,15 +36,24 @@ public class StockService {
         return this;
     }
 
-    public static final Set<String> READ_ROLES = Set.of("admin", "clinician", "saas_admin", "pharmacy_assistant");   // feat/rbac-tightening: + pharmacy_assistant (views stock and lots, never adjusts)
+    /** Pharmacy audit (X1): the pharmacist reads the lot list, a lot, its movements, the summary and the shortfall queue. feat/rbac-tightening: + pharmacy_assistant (views, never adjusts). */
+    public static final Set<String> READ_ROLES = Set.of("admin", "clinician", "saas_admin", "pharmacy_assistant", "pharmacist");
     /** Roles that may ask for the FEFO recommendation: the read roles plus the pharmacist, who acts on it (a NEW route; the existing read routes are not widened). */
     public static final Set<String> RECOMMEND_ROLES = Set.of("admin", "clinician", "saas_admin", "pharmacist", "pharmacy_assistant");
     public static final Set<String> WRITE_ROLES = Set.of("admin", "clinician");
+    /** Pharmacy audit (X1): receiving stock (POST /stock-lots) adds the pharmacist; decrements and the old /resolve stay WRITE_ROLES. */
+    public static final Set<String> RECEIVE_ROLES = Set.of("admin", "clinician", "pharmacist");
     /** The only role that may authorise a non-FEFO lot choice and change a lot's status (W2, Q-C8). A stock_manager login role is future work. */
     public static final String PHARMACIST = "pharmacist";
 
+    /** Pharmacy audit (section 6): supplier name, delivery note / supplier reference, unit cost and selling price (whole XAF) are optional receipt details. */
     public record ReceiveInput(String facilityId, String name, String genericName, StockLot.Category category, StockLot.Form form, String unit, int quantity, Integer minThreshold,
-                               String batchNumber, LocalDate expiryDate) {}
+                               String batchNumber, LocalDate expiryDate, String supplierName, String supplierReference, Long unitCostXaf, Long sellingPriceXaf) {
+        public ReceiveInput(String facilityId, String name, String genericName, StockLot.Category category, StockLot.Form form, String unit, int quantity, Integer minThreshold,
+                            String batchNumber, LocalDate expiryDate) {
+            this(facilityId, name, genericName, category, form, unit, quantity, minThreshold, batchNumber, expiryDate, null, null, null, null);
+        }
+    }
 
     private final TenantScopedTransactions tx;
     private final StockRepository repo;
@@ -57,9 +66,15 @@ public class StockService {
     }
 
     public StockLot receive(TenantContext ctx, ReceiveInput in, String idempotencyKey) {
-        requireRole(ctx, WRITE_ROLES);
+        requireRole(ctx, RECEIVE_ROLES);
         if (!ctx.canAccessFacility(in.facilityId())) throw new StockException(Kind.FACILITY_FORBIDDEN, "facility not allowed");
         if (in.quantity() <= 0) throw new StockException(Kind.INVALID, "quantity must be greater than 0");
+        final StockLot.Receipt receipt;
+        try {
+            receipt = new StockLot.Receipt(trimToNull(in.supplierName()), trimToNull(in.supplierReference()), in.unitCostXaf(), in.sellingPriceXaf());
+        } catch (StockLot.StockValidationException e) {
+            throw new StockException(Kind.INVALID, e.getMessage());
+        }
         return tx.execute(ctx, () -> {
             String hash = null;
             if (idempotencyKey != null && idempotency != null) {
@@ -80,13 +95,14 @@ public class StockService {
                     if (!Objects.equals(lot.expiryDate(), in.expiryDate())) {
                         throw new StockException(Kind.INVALID, "this batch already exists with expiry " + lot.expiryDate() + "; a different expiry needs a new batch number");
                     }
-                    repo.applyMovement(ctx.tenantId(), lot, StockMovement.Kind.RECEIPT, in.quantity(), null, "restock", false, ctx.actorId(), now);
+                    repo.applyMovement(ctx.tenantId(), lot, StockMovement.Kind.RECEIPT, in.quantity(), receipt.supplierReference(), receiptReason("restock", receipt), false, ctx.actorId(), now);
+                    repo.updateReceipt(ctx.tenantId(), lot.id(), receipt);
                     result = repo.findLot(ctx.tenantId(), lot.id(), false).orElseThrow();
                 } else {
                     StockLot lot = new StockLot(UUID.randomUUID().toString(), in.facilityId(), in.name().trim(), in.genericName(), in.category(), in.form(), in.unit(), in.minThreshold(),
-                            in.batchNumber().trim(), in.expiryDate(), 0, 1, in.expiryDate() == null ? StockLot.Status.QUARANTINED : StockLot.Status.AVAILABLE);   // no expiry date: quarantined for review, never usable silently (Q-C8)
+                            in.batchNumber().trim(), in.expiryDate(), 0, 1, in.expiryDate() == null ? StockLot.Status.QUARANTINED : StockLot.Status.AVAILABLE, receipt);   // no expiry date: quarantined for review, never usable silently (Q-C8)
                     repo.insertLot(ctx.tenantId(), lot);
-                    repo.applyMovement(ctx.tenantId(), lot, StockMovement.Kind.RECEIPT, in.quantity(), null, "initial receipt", false, ctx.actorId(), now);
+                    repo.applyMovement(ctx.tenantId(), lot, StockMovement.Kind.RECEIPT, in.quantity(), receipt.supplierReference(), receiptReason("initial receipt", receipt), false, ctx.actorId(), now);
                     result = repo.findLot(ctx.tenantId(), lot.id(), false).orElseThrow();
                 }
             } catch (StockLot.StockValidationException e) {
@@ -105,6 +121,14 @@ public class StockService {
         });
     }
 
+    private static String trimToNull(String v) { return v == null || v.isBlank() ? null : v.trim(); }
+
+    /** The ledger reason of a receipt: the supplier is named when given (the delivery note goes in the movement reference). At most 300 characters (column size). */
+    private static String receiptReason(String base, StockLot.Receipt r) {
+        String s = r.supplierName() == null ? base : base + "; supplier: " + r.supplierName();
+        return s.length() > 300 ? s.substring(0, 300) : s;
+    }
+
     /** The lot list as the pharmacy screen shows it: substring search over name, generic name and batch, optional category, alphabetical or FEFO (earliest expiry first). */
     public Page<StockLot> list(TenantContext ctx, String text, StockLot.Category category, boolean fefo, boolean lowOnly, String cursor, int limit) {
         requireRole(ctx, READ_ROLES);
@@ -119,6 +143,12 @@ public class StockService {
             if (!ctx.canAccessFacility(lot.facilityId())) throw new StockException(Kind.FACILITY_FORBIDDEN, "facility not allowed");
             return lot;
         });
+    }
+
+    /** Pharmacy audit (walk-in sale): the selling price recorded on a lot (whole XAF), null when none was recorded or the lot is not visible to the caller. */
+    public Long sellingPrice(TenantContext ctx, String lotId) {
+        requireRole(ctx, DISPENSE_ROLES);
+        return tx.execute(ctx, () -> repo.findLot(ctx.tenantId(), lotId, false).filter(l -> ctx.canAccessFacility(l.facilityId())).map(l -> l.receipt().sellingPriceXaf()).orElse(null));
     }
 
     public Summary summary(TenantContext ctx) {

@@ -19,7 +19,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 /** JDBC adapter of the prescription order tables. RLS comes from the surrounding tenant transaction; the tenant is also in every predicate. */
 public class JdbcRxRepository implements RxRepository {
     private static final String ORDER = "tenant_id, id, facility_id, patient_id, encounter_id, state, origin, prescriber_id, prescriber_licence_number, signature_ref, verified_by, verified_at, reject_reason, "
-            + "cancel_reason, legacy_ref, migrated_at, created_by, created_at, updated_at, version";
+            + "cancel_reason, legacy_ref, migrated_at, created_by, created_at, updated_at, version, external_prescriber_name, external_prescriber_facility, external_prescription_date, walk_in_name";
     private final JdbcTemplate jdbc;
 
     public JdbcRxRepository(JdbcTemplate jdbc) { this.jdbc = jdbc; }
@@ -29,7 +29,9 @@ public class JdbcRxRepository implements RxRepository {
     private Rx.Order order(ResultSet rs, List<Rx.Line> lines) throws SQLException {
         return new Rx.Order(rs.getString("id"), rs.getString("facility_id"), rs.getString("patient_id"), rs.getString("encounter_id"), Rx.State.fromDb(rs.getString("state")), Rx.Origin.fromDb(rs.getString("origin")),
                 rs.getString("prescriber_id"), rs.getString("prescriber_licence_number"), rs.getString("signature_ref"), rs.getString("verified_by"), ts(rs, "verified_at"), rs.getString("reject_reason"),
-                rs.getString("cancel_reason"), rs.getString("legacy_ref"), ts(rs, "migrated_at"), rs.getString("created_by"), ts(rs, "created_at"), ts(rs, "updated_at"), rs.getLong("version"), lines);
+                rs.getString("cancel_reason"), rs.getString("legacy_ref"), ts(rs, "migrated_at"), rs.getString("created_by"), ts(rs, "created_at"), ts(rs, "updated_at"), rs.getLong("version"), lines,
+                "external".equals(rs.getString("origin")) ? new Rx.External(rs.getString("external_prescriber_name"), rs.getString("external_prescriber_facility"),
+                        rs.getDate("external_prescription_date") == null ? null : rs.getDate("external_prescription_date").toLocalDate(), rs.getString("walk_in_name")) : null);
     }
 
     private List<Rx.Line> lines(String t, String orderId) {
@@ -48,9 +50,11 @@ public class JdbcRxRepository implements RxRepository {
 
     @Override
     public void insert(String t, Rx.Order o) {
-        jdbc.update("insert into orders_medication.rx_order (" + ORDER + ") values (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)", t, o.id(), o.facilityId(), o.patientId(), o.encounterId(), o.state().db(), o.origin().db(),
+        Rx.External x = o.external();
+        jdbc.update("insert into orders_medication.rx_order (" + ORDER + ") values (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)", t, o.id(), o.facilityId(), o.patientId(), o.encounterId(), o.state().db(), o.origin().db(),
                 o.prescriberId(), o.prescriberLicenceNumber(), o.signatureRef(), o.verifiedBy(), o.verifiedAt() == null ? null : Timestamp.from(o.verifiedAt()), o.rejectReason(), o.cancelReason(), o.legacyRef(),
-                o.migratedAt() == null ? null : Timestamp.from(o.migratedAt()), o.createdBy(), Timestamp.from(o.createdAt()), Timestamp.from(o.updatedAt()), o.version());
+                o.migratedAt() == null ? null : Timestamp.from(o.migratedAt()), o.createdBy(), Timestamp.from(o.createdAt()), Timestamp.from(o.updatedAt()), o.version(),
+                x == null ? null : x.prescriberName(), x == null ? null : x.prescriberFacility(), x == null || x.prescriptionDate() == null ? null : java.sql.Date.valueOf(x.prescriptionDate()), x == null ? null : x.walkInName());
         insertLines(t, o.id(), o.lines());
     }
 

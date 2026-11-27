@@ -13,10 +13,13 @@ import java.util.List;
 public final class StockDtos {
     private StockDtos() {}
 
-    public record ReceiveRequest(String facilityId, String name, String genericName, String category, String form, String unit, Integer quantity, Integer minThreshold, String batchNumber, String expiryDate) {}
+    /** Pharmacy audit: supplierName, supplierReference (delivery note), unitCostXaf and sellingPriceXaf are optional (whole XAF, >= 0). */
+    public record ReceiveRequest(String facilityId, String name, String genericName, String category, String form, String unit, Integer quantity, Integer minThreshold, String batchNumber, String expiryDate,
+                                 String supplierName, String supplierReference, Long unitCostXaf, Long sellingPriceXaf) {}
 
     public record LotView(String id, String facilityId, String name, String genericName, String category, String form, String unit, Integer minThreshold, String batchNumber, String expiryDate,
-                          int stockQuantity, boolean lowStock, boolean expired, long version, String status, boolean usable, String thresholdState) {}
+                          int stockQuantity, boolean lowStock, boolean expired, long version, String status, boolean usable, String thresholdState,
+                          String supplierName, String supplierReference, Long unitCostXaf, Long sellingPriceXaf) {}
 
     public record LotPage(List<LotView> items, String nextCursor) {}
 
@@ -34,7 +37,8 @@ public final class StockDtos {
 
     public record StatusChangeRequest(String status, String reason, String expiryDate, Long expectedVersion) {}
     public record DispenseRequest(String facilityId, String medicationRef, Integer quantity, String chosenLotId, String overrideReason) {}
-    public record DispenseView(String lotId, String name, String unit, int requested, int deducted, int missing, boolean replay) {}
+    /** {@code unitPriceXaf}: the selling price recorded on the (first) lot deducted, null when none was recorded; {@code totalXaf} = deducted x unitPriceXaf (walk-in counter sale: the client invoices these). */
+    public record DispenseView(String lotId, String name, String unit, int requested, int deducted, int missing, boolean replay, Long unitPriceXaf, Long totalXaf) {}
     public record FefoRecommendationView(String lotId, LotView recommended, int usableLots) {}
 
     public record ResolutionRequest(String type, String reason, String reference, Integer quantity, String lotId, String sourceLotId) {}
@@ -56,13 +60,17 @@ public final class StockDtos {
             if (r.quantity() == null) throw new StockException(Kind.INVALID, "quantity is required");
             if (r.category() == null || r.form() == null) throw new StockException(Kind.INVALID, "category and form are required");
             return new StockService.ReceiveInput(r.facilityId(), r.name(), r.genericName(), StockLot.Category.fromDb(r.category()), StockLot.Form.fromDb(r.form()), r.unit(), r.quantity(), r.minThreshold(),
-                    r.batchNumber(), r.expiryDate() == null || r.expiryDate().isBlank() ? null : LocalDate.parse(r.expiryDate()));
+                    r.batchNumber(), r.expiryDate() == null || r.expiryDate().isBlank() ? null : LocalDate.parse(r.expiryDate()), r.supplierName(), r.supplierReference(), r.unitCostXaf(), r.sellingPriceXaf());
         } catch (IllegalArgumentException | java.time.format.DateTimeParseException e) {
             throw new StockException(Kind.INVALID, "invalid category, form or expiryDate");
         }
     }
 
-    static DispenseView view(StockService.Dispensed d) { return new DispenseView(d.lotId(), d.name(), d.unit(), d.requested(), d.deducted(), d.missing(), d.replay()); }
+    static DispenseView view(StockService.Dispensed d) { return view(d, null); }
+
+    static DispenseView view(StockService.Dispensed d, Long unitPriceXaf) {
+        return new DispenseView(d.lotId(), d.name(), d.unit(), d.requested(), d.deducted(), d.missing(), d.replay(), unitPriceXaf, unitPriceXaf == null ? null : unitPriceXaf * d.deducted());
+    }
 
     static FefoRecommendationView view(StockService.FefoRecommendation r) { return new FefoRecommendationView(r.lotId(), r.recommended() == null ? null : view(r.recommended()), r.usableLots()); }
 
@@ -84,7 +92,8 @@ public final class StockDtos {
 
     static LotView view(StockLot l) {
         return new LotView(l.id(), l.facilityId(), l.name(), l.genericName(), l.category().db(), l.form().db(), l.unit(), l.minThreshold(), l.batchNumber(), l.expiryDate() == null ? null : l.expiryDate().toString(), l.onHand(), l.isLow(),
-                l.isExpiredOn(LocalDate.now(java.time.ZoneOffset.UTC)), l.version(), l.effectiveStatus(LocalDate.now(java.time.ZoneOffset.UTC)).db(), l.isUsableOn(LocalDate.now(java.time.ZoneOffset.UTC)), l.thresholdSet() ? "set" : "UNSET");
+                l.isExpiredOn(LocalDate.now(java.time.ZoneOffset.UTC)), l.version(), l.effectiveStatus(LocalDate.now(java.time.ZoneOffset.UTC)).db(), l.isUsableOn(LocalDate.now(java.time.ZoneOffset.UTC)), l.thresholdSet() ? "set" : "UNSET",
+                l.receipt().supplierName(), l.receipt().supplierReference(), l.receipt().unitCostXaf(), l.receipt().sellingPriceXaf());
     }
 
     static MovementView view(StockMovement m) {

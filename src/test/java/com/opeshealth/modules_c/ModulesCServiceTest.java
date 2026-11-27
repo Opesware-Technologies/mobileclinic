@@ -59,7 +59,7 @@ class ModulesCServiceTest {
         Flyway.configure().dataSource(pg.getPostgresDatabase()).locations(locations.toArray(new String[0])).load().migrate();
         try (Connection c = pg.getPostgresDatabase().getConnection(); Statement s = c.createStatement()) {
             s.execute("CREATE ROLE rg_login LOGIN PASSWORD 'x' IN ROLE opes_app NOSUPERUSER NOBYPASSRLS");
-            s.execute("INSERT INTO platform.tenants (tenant_id, display_name) SELECT 'rg' || g, 'R' || g FROM generate_series(1, 5) g");
+            s.execute("INSERT INTO platform.tenants (tenant_id, display_name) SELECT 'rg' || g, 'R' || g FROM generate_series(1, 6) g");
             s.execute("INSERT INTO platform.tenant_feature_flags (tenant_id, flag, enabled) VALUES ('rg3','api.housekeeping',true)");
         }
         DriverManagerDataSource ds = new DriverManagerDataSource(pg.getJdbcUrl("rg_login", "postgres"), "rg_login", "x");
@@ -181,8 +181,36 @@ class ModulesCServiceTest {
         // another module and another desk role stay closed
         assertThat(fail(() -> svc.list(nurse, "cssd", null, null, null, 10)).kind()).isEqualTo(Kind.FORBIDDEN);
         assertThat(fail(() -> svc.create(nurse, "housekeeping", in("cleaning_request", "f1", "x"), "n4")).kind()).isEqualTo(Kind.FORBIDDEN);
-        assertThat(fail(() -> svc.list(ctx("rg5", "pharmacist", "f1"), m, null, null, null, 10)).kind()).isEqualTo(Kind.FORBIDDEN);
+        assertThat(fail(() -> svc.list(ctx("rg5", "cashier", "f1"), m, null, null, null, 10)).kind()).isEqualTo(Kind.FORBIDDEN);
+        assertThat(fail(() -> svc.list(nurse, "inventory_procurement", null, null, null, 10)).kind()).isEqualTo(Kind.FORBIDDEN);
         assertThat(ModulesCService.READ_ROLES).doesNotContain("triage_nurse");
         assertThat(ModulesCService.WRITE_ROLES).doesNotContain("triage_nurse");
+    }
+
+    /** Pharmacy audit: the pharmacist keeps the pharmacy fridge log (cold chain, that form only) and works the procurement register (reads every form, raises requisitions only). */
+    @Test
+    void aPharmacistKeepsTheFridgeLogAndRaisesPurchaseRequests() {
+        String cc = "immunisation_cold_chain", pr = "inventory_procurement";
+        var admin = ctx("rg6", "admin", "f1");
+        var ph = ctx("rg6", "pharmacist", "f1");
+        var vaccination = svc.create(admin, cc, in("vaccination_register", "f1", "Synthetic dose"), "pa1");
+        var reading = svc.create(ph, cc, new RecordInput("fridge_temperature_log", "f1", "Pharmacy fridge", null, Map.of("tempC", 4.8)), "p1");
+        assertThat(svc.list(ph, cc, null, null, null, 50).items()).extracting(ModuleRecord::id).containsExactly(reading.id());
+        assertThat(fail(() -> svc.get(ph, cc, vaccination.id())).kind()).isEqualTo(Kind.NOT_FOUND);
+        assertThat(fail(() -> svc.create(ph, cc, in("vaccination_register", "f1", "x"), "p2")).kind()).isEqualTo(Kind.FORBIDDEN);
+        // procurement: a purchase request (requisition) yes; a purchase order, a supplier or an edit no; every form readable
+        var po = svc.create(admin, pr, in("purchase_order", "f1", "PO 1"), "pa2");
+        var req = svc.create(ph, pr, in("requisition", "f1", "Amoxicillin 500 mg x 200"), "p3");
+        assertThat(req.status()).isEqualTo("requested");
+        assertThat(svc.list(ph, pr, null, null, null, 50).items()).extracting(ModuleRecord::id).containsExactlyInAnyOrder(req.id(), po.id());
+        assertThat(svc.get(ph, pr, po.id()).formKey()).isEqualTo("purchase_order");
+        assertThat(fail(() -> svc.create(ph, pr, in("purchase_order", "f1", "x"), "p4")).kind()).isEqualTo(Kind.FORBIDDEN);
+        assertThat(fail(() -> svc.create(ph, pr, in("supplier_record", "f1", "x"), "p5")).kind()).isEqualTo(Kind.FORBIDDEN);
+        assertThat(fail(() -> svc.update(ph, pr, req.id(), new RecordChange(null, null, "approved", req.version()))).kind()).isEqualTo(Kind.FORBIDDEN);
+        assertThat(fail(() -> svc.counts(ph, pr)).kind()).isEqualTo(Kind.FORBIDDEN);
+        assertThat(fail(() -> svc.list(ph, "housekeeping", null, null, null, 10)).kind()).isEqualTo(Kind.FORBIDDEN);
+        assertThat(fail(() -> svc.create(ctx("rg6", "cashier", "f1"), pr, in("requisition", "f1", "x"), "p6")).kind()).isEqualTo(Kind.FORBIDDEN);
+        assertThat(ModulesCService.READ_ROLES).doesNotContain("pharmacist");
+        assertThat(ModulesCService.WRITE_ROLES).doesNotContain("pharmacist");
     }
 }

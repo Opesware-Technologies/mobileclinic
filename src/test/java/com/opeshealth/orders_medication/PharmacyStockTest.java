@@ -71,7 +71,7 @@ class PharmacyStockTest {
         Flyway.configure().dataSource(pg.getPostgresDatabase()).locations(locations.toArray(new String[0])).load().migrate();
         try (Connection c = pg.getPostgresDatabase().getConnection(); Statement s = c.createStatement()) {
             s.execute("CREATE ROLE st_login LOGIN PASSWORD 'x' IN ROLE opes_app NOSUPERUSER NOBYPASSRLS");
-            s.execute("INSERT INTO platform.tenants (tenant_id, display_name) SELECT 'ten_s' || g, 'S' || g FROM generate_series(1, 12) g");
+            s.execute("INSERT INTO platform.tenants (tenant_id, display_name) SELECT 'ten_s' || g, 'S' || g FROM generate_series(1, 13) g");
         }
         DriverManagerDataSource ds = new DriverManagerDataSource(pg.getJdbcUrl("st_login", "postgres"), "st_login", "x");
         app = new JdbcTemplate(ds);
@@ -338,5 +338,36 @@ class PharmacyStockTest {
         // another tenant cannot see the lot
         assertThatThrownBy(() -> stock.decrement(ctx("ten_s12", "admin", "*"), lot.id(), 1, "k3")).isInstanceOfSatisfying(StockException.class, e -> assertThat(e.kind()).isEqualTo(Kind.NOT_FOUND));
         assertThat(stock.get(c, lot.id()).onHand()).isEqualTo(9);
+    }
+
+    /** Pharmacy audit: the pharmacist reads and receives stock (with supplier, delivery note, cost, selling price and a retail category); decrements and the old /resolve stay closed to them; other desks stay out. */
+    @Test
+    void aPharmacistReceivesStockWithSupplierCostAndPriceAndReadsTheStock() {
+        TenantContext ph = ctx("ten_s13", "pharmacist", "*");
+        StockLot lot = stock.receive(ph, new ReceiveInput("fac_ph", "Baby lotion 200 ml", "", Category.PARAPHARMACY, Form.SOLUTION, "bottles", 12, 2, "PL-1", LocalDate.of(2028, 3, 1),
+                "  Laborex Cameroun ", "BL-2026-0042", 1800L, 2500L), "ph-r1");
+        assertThat(lot.category()).isEqualTo(Category.PARAPHARMACY);
+        assertThat(lot.receipt()).isEqualTo(new StockLot.Receipt("Laborex Cameroun", "BL-2026-0042", 1800L, 2500L));
+        // a restock with a new delivery note keeps the price it does not repeat; each receipt keeps its delivery note on the ledger
+        StockLot again = stock.receive(ph, new ReceiveInput("fac_ph", "Baby lotion 200 ml", "", Category.PARAPHARMACY, Form.SOLUTION, "bottles", 6, 2, "PL-1", LocalDate.of(2028, 3, 1),
+                null, "BL-2026-0057", null, null), "ph-r2");
+        assertThat(again.onHand()).isEqualTo(18);
+        assertThat(again.receipt()).isEqualTo(new StockLot.Receipt("Laborex Cameroun", "BL-2026-0057", 1800L, 2500L));
+        assertThat(stock.movements(ph, lot.id(), null, 10).items()).extracting(StockMovement::reference).containsExactlyInAnyOrder("BL-2026-0042", "BL-2026-0057");
+        assertThat(stock.get(ph, lot.id()).receipt().sellingPriceXaf()).isEqualTo(2500L);
+        assertThat(stock.list(ph, "lotion", null, false, false, null, 10).items()).extracting(StockLot::id).containsExactly(lot.id());
+        assertThat(stock.summary(ph).lots()).isEqualTo(1);
+        assertThat(stock.shortfalls(ph, null, null, 10).items()).isEmpty();
+        assertThat(stock.sellingPrice(ph, lot.id())).isEqualTo(2500L);
+        // a receipt without the new fields is unchanged; negative prices are refused
+        assertThat(stock.receive(ph, rec("fac_ph", "Quinine", "Q-1", LocalDate.of(2028, 1, 1), 5, 1), "ph-r3").receipt()).isEqualTo(StockLot.Receipt.NONE);
+        assertThatThrownBy(() -> stock.receive(ph, new ReceiveInput("fac_ph", "X", "", Category.OTHER, Form.KIT, "u", 1, null, "X-1", LocalDate.of(2028, 1, 1), null, null, -1L, null), "ph-r4"))
+                .isInstanceOfSatisfying(StockException.class, e -> assertThat(e.kind()).isEqualTo(Kind.INVALID));
+        assertThatThrownBy(() -> stock.decrement(ph, lot.id(), 1, "ph-d")).isInstanceOfSatisfying(StockException.class, e -> assertThat(e.kind()).isEqualTo(Kind.FORBIDDEN));
+        for (String role : List.of("cashier", "triage_nurse", "lab_technician")) {
+            TenantContext other = ctx("ten_s13", role, "*");
+            assertThatThrownBy(() -> stock.list(other, null, null, false, false, null, 10)).as(role).isInstanceOfSatisfying(StockException.class, e -> assertThat(e.kind()).isEqualTo(Kind.FORBIDDEN));
+            assertThatThrownBy(() -> stock.receive(other, rec("fac_ph", "Y", "Y-1", LocalDate.of(2028, 1, 1), 1, 1), "ph-o-" + role)).as(role).isInstanceOfSatisfying(StockException.class, e -> assertThat(e.kind()).isEqualTo(Kind.FORBIDDEN));
+        }
     }
 }

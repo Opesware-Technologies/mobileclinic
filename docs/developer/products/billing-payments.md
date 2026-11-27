@@ -134,7 +134,7 @@ Tag: revenue_cycle
 Operation: `openCashierShift`  
 Tag: revenue_cycle
 
-CLINICAL-RISK (billing). Opens the calling cashier's shift (one open shift per cashier); their payments accrue to it.
+CLINICAL-RISK (billing). Admin or cashier. Opens the calling user's own shift (one open shift per cashier; the shift's cashier is always the caller); their payments accrue to it.
 
 | Parameter | In | Required | Type |
 |---|---|---|---|
@@ -164,6 +164,8 @@ Request body: `CashierShiftRequest`
 Operation: `getCashierShift`  
 Tag: revenue_cycle
 
+id = current: the caller's own open shift (admin or cashier; 404 when none is open). Otherwise one shift: admin, clinician, saas_admin and accountant read any; a cashier reads only their own (another cashier's shift is 403).
+
 | Parameter | In | Required | Type |
 |---|---|---|---|
 | `id` | path | yes | string |
@@ -179,7 +181,7 @@ Tag: revenue_cycle
 Operation: `closeCashierShift`  
 Tag: revenue_cycle
 
-CLINICAL-RISK (billing). variance = counted cash - (float + cash collected - refunds); zero => closed_balanced else closed_variance. Supervisor sign-off required.
+CLINICAL-RISK (billing). Admin (any shift) or cashier (their own shift only; another cashier's shift is 403). variance = counted cash - (float + cash collected - refunds); zero => closed_balanced else closed_variance. Supervisor sign-off required.
 
 | Parameter | In | Required | Type |
 |---|---|---|---|
@@ -1016,7 +1018,7 @@ Also the cashier (D760).
 Operation: `createInvoice`  
 Tag: revenue_cycle
 
-CLINICAL-RISK (billing). Admin only (placeholder). Totals are computed by the server; the patient name comes from the patient record.
+CLINICAL-RISK (billing). Admin or cashier. Totals are computed by the server; the patient name comes from the patient record. A walk-in counter sale (no patient record) gives customerName + facilityId instead of patientId.
 
 | Parameter | In | Required | Type |
 |---|---|---|---|
@@ -1026,11 +1028,13 @@ Request body: `InvoiceRequest`
 
 | Field | Type | Required |
 |---|---|---|
+| `customerName` | string or null | no |
 | `discount` | integer (int64) | no |
 | `dueDate` | string (date) | yes |
+| `facilityId` | string or null | no |
 | `insurancePolicyId` | string or null | no |
 | `lines` | array of InvoiceLineRequest | yes |
-| `patientId` | string | yes |
+| `patientId` | string | no |
 | `priceOverrideReason` | string or null | no |
 | `status` | string (draft, unpaid) | no |
 | `tax` | integer (int64) | no |

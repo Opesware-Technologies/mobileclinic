@@ -56,7 +56,7 @@ class BillingServiceTest {
         Flyway.configure().dataSource(pg.getPostgresDatabase()).locations(locations.toArray(new String[0])).load().migrate();
         try (Connection c = pg.getPostgresDatabase().getConnection(); Statement s = c.createStatement()) {
             s.execute("CREATE ROLE bl_login LOGIN PASSWORD 'x' IN ROLE opes_app NOSUPERUSER NOBYPASSRLS");
-            s.execute("INSERT INTO platform.tenants (tenant_id, display_name) SELECT 'ten_b' || g, 'B' || g FROM generate_series(1, 12) g");
+            s.execute("INSERT INTO platform.tenants (tenant_id, display_name) SELECT 'ten_b' || g, 'B' || g FROM generate_series(1, 13) g");
         }
         DriverManagerDataSource ds = new DriverManagerDataSource(pg.getJdbcUrl("bl_login", "postgres"), "bl_login", "x");
         app = new JdbcTemplate(ds);
@@ -287,5 +287,34 @@ class BillingServiceTest {
         assertThat(money.unreconciled(acc, 10).items()).isNotNull();
         assertThat(fail(() -> money.unreconciled(ctx("ten_b11", "cashier", "f1"), 10)).kind()).isEqualTo(Kind.FORBIDDEN);
         assertThat(fail(() -> money.reconcile(acc, "x", "ref", null, "k")).kind()).isEqualTo(Kind.FORBIDDEN);
+    }
+
+    /** Pharmacy audit: the cashier issues an invoice, including to a walk-in customer (no patient record, no insurance); other desks still cannot. */
+    @Test
+    void aCashierInvoicesARegisteredPatientOrAWalkInCustomer() {
+        var cashier = ctx("ten_b13", "cashier", "f1");
+        var p = patient("ten_b13");
+        Line otc = new Line("Paracetamol 500 mg x 20", 2, 500, Category.PHARMACY);
+        var registered = svc.createInvoice(cashier, inv(p.id(), 0, 0, otc), "wi-1");
+        assertThat(registered.walkIn()).isFalse();
+        assertThat(registered.patientName()).isEqualTo("Billed Patient");
+        var walkIn = svc.createInvoice(cashier, new InvoiceInput(null, LocalDate.now(), Status.UNPAID, List.of(otc), 0, 0, null, null, "  Comptoir client ", "f1"), "wi-2");
+        assertThat(walkIn.walkIn()).isTrue();
+        assertThat(walkIn.patientId()).isEqualTo(com.opeshealth.revenue_cycle.domain.Billing.WALK_IN_PREFIX + walkIn.id());
+        assertThat(walkIn.patientName()).isEqualTo("Comptoir client");
+        assertThat(walkIn.facilityId()).isEqualTo("f1");
+        assertThat(walkIn.totalAmount()).isEqualTo(1000);
+        assertThat(svc.createInvoice(cashier, new InvoiceInput(null, LocalDate.now(), Status.UNPAID, List.of(otc), 0, 0, null, null, "  Comptoir client ", "f1"), "wi-2").id()).isEqualTo(walkIn.id());
+        // payable like any invoice
+        assertThat(svc.recordPayment(cashier, new PaymentInput(walkIn.id(), 1000, Method.CASH, null, null), "wi-pay").amount()).isEqualTo(1000);
+        assertThat(svc.getInvoice(cashier, walkIn.id()).status()).isEqualTo(Status.PAID);
+        // validation: a name and a facility, no insurance, no walk-in id posing as a patient, a facility the caller may use
+        assertThat(fail(() -> svc.createInvoice(cashier, new InvoiceInput(null, LocalDate.now(), Status.UNPAID, List.of(otc), 0, 0, null, null, " ", "f1"), "wi-3")).kind()).isEqualTo(Kind.INVALID);
+        assertThat(fail(() -> svc.createInvoice(cashier, new InvoiceInput(null, LocalDate.now(), Status.UNPAID, List.of(otc), 0, 0, null, null, "X", null), "wi-4")).kind()).isEqualTo(Kind.INVALID);
+        assertThat(fail(() -> svc.createInvoice(cashier, new InvoiceInput(null, LocalDate.now(), Status.UNPAID, List.of(otc), 0, 0, "pol-1", null, "X", "f1"), "wi-5")).kind()).isEqualTo(Kind.INVALID);
+        assertThat(fail(() -> svc.createInvoice(cashier, inv(walkIn.patientId(), 0, 0, otc), "wi-6")).kind()).isEqualTo(Kind.NOT_FOUND);
+        assertThat(fail(() -> svc.createInvoice(cashier, new InvoiceInput(null, LocalDate.now(), Status.UNPAID, List.of(otc), 0, 0, null, null, "X", "f9"), "wi-7")).kind()).isEqualTo(Kind.FACILITY_FORBIDDEN);
+        for (String role : List.of("pharmacist", "clinician", "accountant", "pharmacy_assistant", "triage_nurse"))
+            assertThat(fail(() -> svc.createInvoice(ctx("ten_b13", role, "f1"), new InvoiceInput(null, LocalDate.now(), Status.UNPAID, List.of(otc), 0, 0, null, null, "X", "f1"), "wi-r-" + role)).kind()).as(role).isEqualTo(Kind.FORBIDDEN);
     }
 }

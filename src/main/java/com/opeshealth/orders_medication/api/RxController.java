@@ -25,6 +25,9 @@ public class RxController {
     public record LineRequest(String medicationId, String medicationName, String dosage, String frequency, Integer durationDays, Integer quantity, String instructions) {}
     public record CreateRequest(String encounterId, List<LineRequest> lines, String prescriberLicenceNumber, String signatureRef) {}
     public record AmendRequest(List<LineRequest> lines, String prescriberLicenceNumber, String signatureRef) {}
+    /** Pharmacy audit: a prescription written outside the facility, entered by the pharmacist. Exactly one of patientId / walkInName; prescriptionDate is an ISO date. */
+    public record ExternalRequest(String facilityId, String patientId, String walkInName, String prescriberName, String prescriberLicenceNumber, String prescriberFacility, String prescriptionDate,
+                                  List<LineRequest> lines) {}
     public record ReasonRequest(String reason) {}
     public record DispenseLineRequest(Integer lineNo, Integer quantity) {}
     public record DispenseRequest(List<DispenseLineRequest> items) {}
@@ -34,7 +37,8 @@ public class RxController {
     public record LineView(int lineNo, String medicationId, String medicationName, String dosage, String frequency, int durationDays, int quantityOrdered, int quantityDispensed, int quantityReturned,
                            String instructions) {}
     public record OrderView(String id, String facilityId, String patientId, String encounterId, String state, String origin, String prescriberId, String prescriberLicenceNumber, String signatureRef,
-                            String verifiedBy, Instant verifiedAt, String rejectReason, String cancelReason, String legacyRef, Instant createdAt, Instant updatedAt, long version, List<LineView> lines) {}
+                            String verifiedBy, Instant verifiedAt, String rejectReason, String cancelReason, String legacyRef, Instant createdAt, Instant updatedAt, long version, List<LineView> lines,
+                            String source, String externalPrescriberName, String externalPrescriberFacility, java.time.LocalDate prescriptionDate, String walkInName, boolean walkIn) {}
     public record OrderPage(List<OrderView> items, String nextCursor) {}
     public record DispensingView(String id, String orderId, int lineNo, String kind, int quantity, int requested, String lotId, String billingRef, String reason, String actor, Instant occurredAt) {}
     public record DispensingPage(List<DispensingView> items, String nextCursor) {}
@@ -69,6 +73,23 @@ public class RxController {
     public OrderView create(@RequestBody CreateRequest in, @RequestHeader(value = "Idempotency-Key", required = false) String key) {
         var ctx = gate();
         return view(service.create(ctx, new RxService.CreateInput(in.encounterId(), lines(in.lines()), in.prescriberLicenceNumber(), in.signatureRef()), key));
+    }
+
+    /** Pharmacy audit (standalone pharmacy): a pharmacist (or admin) enters a paper prescription written outside the facility; it starts ordered and is verified and dispensed as usual. */
+    @PostMapping("/external")
+    @ResponseStatus(HttpStatus.CREATED)
+    public OrderView createExternal(@RequestBody(required = false) ExternalRequest in, @RequestHeader(value = "Idempotency-Key", required = false) String key) {
+        var ctx = gate();
+        service.requireExternalEntry(ctx);   // the role check runs before the body is read
+        if (in == null) throw new StockException(Kind.INVALID, "a body is required");
+        java.time.LocalDate date;
+        try {
+            date = in.prescriptionDate() == null || in.prescriptionDate().isBlank() ? null : java.time.LocalDate.parse(in.prescriptionDate());
+        } catch (java.time.format.DateTimeParseException e) {
+            throw new StockException(Kind.INVALID, "invalid prescriptionDate (expected YYYY-MM-DD)");
+        }
+        return view(service.createExternal(ctx, new RxService.ExternalInput(in.facilityId(), in.patientId(), in.walkInName(), in.prescriberName(), in.prescriberLicenceNumber(), in.prescriberFacility(),
+                date, lines(in.lines())), key));
     }
 
     @GetMapping
@@ -171,7 +192,9 @@ public class RxController {
     static OrderView view(Rx.Order o) {
         return new OrderView(o.id(), o.facilityId(), o.patientId(), o.encounterId(), o.state().db(), o.origin().db(), o.prescriberId(), o.prescriberLicenceNumber(), o.signatureRef(), o.verifiedBy(), o.verifiedAt(),
                 o.rejectReason(), o.cancelReason(), o.legacyRef(), o.createdAt(), o.updatedAt(), o.version(),
-                o.lines().stream().map(l -> new LineView(l.lineNo(), l.medicationId(), l.medicationName(), l.dosage(), l.frequency(), l.durationDays(), l.quantityOrdered(), l.quantityDispensed(), l.quantityReturned(), l.instructions())).toList());
+                o.lines().stream().map(l -> new LineView(l.lineNo(), l.medicationId(), l.medicationName(), l.dosage(), l.frequency(), l.durationDays(), l.quantityOrdered(), l.quantityDispensed(), l.quantityReturned(), l.instructions())).toList(),
+                o.origin() == Rx.Origin.EXTERNAL ? "external" : "internal", o.external() == null ? null : o.external().prescriberName(), o.external() == null ? null : o.external().prescriberFacility(),
+                o.external() == null ? null : o.external().prescriptionDate(), o.external() == null ? null : o.external().walkInName(), o.walkIn());
     }
 
     static DispensingView view(Rx.Dispensing d) {

@@ -88,7 +88,8 @@ public class StockController {
         var ctx = gate();
         service.requirePharmacist(ctx);
         if (in.quantity() == null) throw new StockException(Kind.INVALID, "quantity is required");
-        return StockDtos.view(service.dispenseOnRequest(ctx, in.facilityId(), in.medicationRef(), in.quantity(), in.chosenLotId(), in.overrideReason(), key));
+        var d = service.dispenseOnRequest(ctx, in.facilityId(), in.medicationRef(), in.quantity(), in.chosenLotId(), in.overrideReason(), key);
+        return StockDtos.view(d, d.lotId() == null ? null : service.sellingPrice(ctx, d.lotId()));
     }
 
     @GetMapping("/stock-lots/{id}/movements")

@@ -48,11 +48,17 @@ public final class Billing {
         public long total() { return Math.multiplyExact((long) quantity, unitPrice); }
     }
 
+    /** Pharmacy audit (walk-in counter sale): the patient id of an invoice billed to a walk-in customer starts with this prefix (+ the invoice id); it never names a patient record. */
+    public static final String WALK_IN_PREFIX = "walk-in:";
+
     public record Invoice(String id, String facilityId, String invoiceNumber, String patientId, String patientName, Instant issuedAt, LocalDate dueDate, Status status, List<Line> lines, long subtotal,
                           long tax, long discount, long totalAmount, long balanceDue, String insurancePolicyId, String createdByActor, long version) {
         public Invoice {
             lines = lines == null ? List.of() : List.copyOf(lines);
         }
+
+        /** True when the invoice is billed to a walk-in customer (no patient record). */
+        public boolean walkIn() { return patientId != null && patientId.startsWith(WALK_IN_PREFIX); }
 
         /**
          * Builds an invoice from lines: subtotal = sum of line totals and total = subtotal + tax - discount are computed here (TypeScript trusted client-supplied figures).

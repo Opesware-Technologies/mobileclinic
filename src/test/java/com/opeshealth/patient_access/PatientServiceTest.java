@@ -423,9 +423,16 @@ class PatientServiceTest {
         assertThatThrownBy(() -> svc.ageBracketStats(nurse, false)).isInstanceOfSatisfying(PatientAccessException.class, e -> assertThat(e.kind()).isEqualTo(Kind.FORBIDDEN));
         assertThat(PatientService.WRITE_ROLES).doesNotContain("triage_nurse");
         assertThat(PatientService.READ_ROLES).doesNotContain("triage_nurse");
-        // another desk role is still refused the directory and registration
-        TenantContext pharmacist = ctx("ten_a", "pharmacist", "*");
-        assertThatThrownBy(() -> svc.get(pharmacist, p.id())).isInstanceOfSatisfying(PatientAccessException.class, e -> assertThat(e.kind()).isEqualTo(Kind.FORBIDDEN));
-        assertThatThrownBy(() -> svc.register(pharmacist, "fac_nurse", draft("Nope", 20))).isInstanceOfSatisfying(PatientAccessException.class, e -> assertThat(e.kind()).isEqualTo(Kind.FORBIDDEN));
+        // pharmacy audit (X2): the pharmacist and the cashier find and read a patient, but never register, edit or archive one; the lab desk is still refused
+        for (String role : java.util.List.of("pharmacist", "cashier")) {
+            TenantContext desk = ctx("ten_a", role, "*");
+            assertThat(svc.get(desk, p.id()).fullName()).isEqualTo("Walk In Nurse");
+            assertThat(svc.list(desk, "Walk In Nurse", AgeBracket.ALL, false, null, 50).items()).extracting(Patient::id).containsExactly(p.id());
+            assertThatThrownBy(() -> svc.register(desk, "fac_nurse", draft("Nope", 20))).isInstanceOfSatisfying(PatientAccessException.class, e -> assertThat(e.kind()).isEqualTo(Kind.FORBIDDEN));
+            assertThatThrownBy(() -> svc.update(desk, p.id(), p.version(), draft("Edited", 36))).isInstanceOfSatisfying(PatientAccessException.class, e -> assertThat(e.kind()).isEqualTo(Kind.FORBIDDEN));
+            assertThatThrownBy(() -> svc.archive(desk, p.id(), "duplicate")).isInstanceOfSatisfying(PatientAccessException.class, e -> assertThat(e.kind()).isEqualTo(Kind.FORBIDDEN));
+        }
+        TenantContext lab = ctx("ten_a", "lab_technician", "*");
+        assertThatThrownBy(() -> svc.get(lab, p.id())).isInstanceOfSatisfying(PatientAccessException.class, e -> assertThat(e.kind()).isEqualTo(Kind.FORBIDDEN));
     }
 }

@@ -34,6 +34,8 @@ public class EmarService {
     public static final Set<String> GIVE_ROLES = Set.of("clinician", "triage_nurse", "ward_nurse");
     /** Medication orders are written by a clinician (feat/rbac-tightening: admin removed). */
     public static final Set<String> ORDER_ROLES = Set.of("clinician");
+    /** Pharmacy audit (section 5): the pharmacist reads the eMAR (GET /emar/orders, /emar/orders/{id}, /emar/administrations) to see ward and PRN orders; every write stays GIVE_ROLES/ORDER_ROLES. */
+    public static final Set<String> CHART_READ_ROLES = Set.of("clinician", "triage_nurse", "ward_nurse", "pharmacist");
     public static final Set<String> CONFIG_ROLES = Set.of("admin");
     /** The administration window and the high-alert list are settings, not patient content: the givers plus admin. */
     public static final Set<String> CONFIG_READ_ROLES = Set.of("admin", "clinician", "triage_nurse", "ward_nurse");
@@ -256,7 +258,7 @@ public class EmarService {
     private OrderWithTasks withTasks(TenantContext ctx, Order o) { return new OrderWithTasks(o, repo.administrationsForOrder(ctx.tenantId(), o.id(), 500)); }
 
     public OrderWithTasks order(TenantContext ctx, String id) {
-        var acc = access.gate(ctx, GIVE_ROLES, () -> new StockException(StockException.Kind.FORBIDDEN, "role not permitted"));
+        var acc = access.gate(ctx, CHART_READ_ROLES, () -> new StockException(StockException.Kind.FORBIDDEN, "role not permitted"));
         return tx.execute(ctx, () -> {
             Order o = repo.order(ctx.tenantId(), id).orElseThrow(() -> new StockException(Kind.NOT_FOUND, "order not found"));
             if (!ctx.canAccessFacility(o.facilityId())) throw new StockException(Kind.FACILITY_FORBIDDEN, "facility not allowed");
@@ -272,7 +274,7 @@ public class EmarService {
 
     /** Orders with their PRN state (one query for the last given doses); prn = true lists only PRN orders, false only scheduled ones, null all. */
     public List<OrderState> orderStates(TenantContext ctx, String patientId, Boolean prn, int limit) {
-        requireRole(ctx, GIVE_ROLES);
+        requireRole(ctx, CHART_READ_ROLES);
         return tx.execute(ctx, () -> {
             List<Order> os = repo.orders(ctx.tenantId(), blank(patientId) ? null : patientId, prn, ctx.allowedFacilityIds(), bound(limit));
             var last = repo.lastGiven(ctx.tenantId(), os.stream().filter(Order::prn).map(Order::id).toList());
@@ -287,14 +289,16 @@ public class EmarService {
     }
 
     public List<Administration> tasks(TenantContext ctx, String patientId, String status, Instant dueBefore, int limit) {
-        patientScoped(ctx, patientId, "emar_administrations");
+        patientScoped(ctx, patientId, "emar_administrations", CHART_READ_ROLES);
         return tx.execute(ctx, () -> repo.administrations(ctx.tenantId(), patientId, status, dueBefore, ctx.allowedFacilityIds(), bound(limit)));
     }
 
     /** feat/rbac-tightening: a list for ONE patient may be opened by break-glass (logged); a cross-patient list only by the routine givers. */
-    private void patientScoped(TenantContext ctx, String patientId, String kind) {
-        if (patientId == null || patientId.isBlank()) { access.routineOnly(ctx, GIVE_ROLES, () -> new StockException(StockException.Kind.FORBIDDEN, "role not permitted")); return; }
-        var acc = access.gate(ctx, GIVE_ROLES, () -> new StockException(StockException.Kind.FORBIDDEN, "role not permitted"));
+    private void patientScoped(TenantContext ctx, String patientId, String kind) { patientScoped(ctx, patientId, kind, GIVE_ROLES); }
+
+    private void patientScoped(TenantContext ctx, String patientId, String kind, Set<String> routineRoles) {
+        if (patientId == null || patientId.isBlank()) { access.routineOnly(ctx, routineRoles, () -> new StockException(StockException.Kind.FORBIDDEN, "role not permitted")); return; }
+        var acc = access.gate(ctx, routineRoles, () -> new StockException(StockException.Kind.FORBIDDEN, "role not permitted"));
         if (acc == com.opeshealth.platform.application.access.ClinicalAccessPolicy.Access.ROUTINE) return;
         var p = lookup.find(ctx, patientId).orElseThrow(() -> new StockException(Kind.NOT_FOUND, "patient not found"));
         if (!ctx.canAccessFacility(p.facilityId())) throw new StockException(Kind.FACILITY_FORBIDDEN, "facility not allowed");

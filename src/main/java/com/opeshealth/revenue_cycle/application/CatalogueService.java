@@ -24,6 +24,8 @@ public class CatalogueService {
     public CatalogueService withAudit(AuditRecorder audit) { this.audit = java.util.Objects.requireNonNull(audit, "audit"); return this; }
 
     public static final Set<String> READ_ROLES = Set.of("admin", "clinician", "saas_admin", "system");
+    /** Pharmacy audit (section 6): the pharmacist and the cashier read the catalogue (GET /catalogue-items, /catalogue-items/{id}) to find and price an item; writes stay admin. */
+    public static final Set<String> ITEM_READ_ROLES = Set.of("admin", "clinician", "saas_admin", "system", "pharmacist", "cashier");
     public static final Set<String> WRITE_ROLES = Set.of("admin");
     public static final int MAX_IMPORT_ROWS = 2000;
 
@@ -82,12 +84,12 @@ public class CatalogueService {
     }
 
     public Item get(TenantContext ctx, String id) {
-        requireRole(ctx, READ_ROLES);
+        requireRole(ctx, ITEM_READ_ROLES);
         return tx.execute(ctx, () -> repo.find(ctx.tenantId(), id, false).orElseThrow(() -> new RevenueException(Kind.NOT_FOUND, "catalogue item not found")));
     }
 
     public Page<Item> list(TenantContext ctx, Catalogue.Kind kind, Boolean active, String cursor, int limit) {
-        requireRole(ctx, READ_ROLES);
+        requireRole(ctx, ITEM_READ_ROLES);
         return tx.execute(ctx, () -> repo.list(ctx.tenantId(), kind, active, cursor, Math.max(1, Math.min(limit, 200))));
     }
 

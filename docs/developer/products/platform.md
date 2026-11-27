@@ -1,6 +1,6 @@
 # Platform
 
-Product slug: `platform`. 194 operations.
+Product slug: `platform`. 195 operations.
 
 | Method | Path | Operation |
 |---|---|---|
@@ -36,6 +36,7 @@ Product slug: `platform`. 194 operations.
 | PUT | `/api/v1/orders-medication/ordering-settings/{key}` | putOrderingSetting |
 | GET | `/api/v1/orders-medication/prescription-orders` | listPrescriptionOrders |
 | POST | `/api/v1/orders-medication/prescription-orders` | createPrescriptionOrder |
+| POST | `/api/v1/orders-medication/prescription-orders/external` | createExternalPrescriptionOrder |
 | GET | `/api/v1/orders-medication/prescription-orders/{id}` | getPrescriptionOrder |
 | PUT | `/api/v1/orders-medication/prescription-orders/{id}` | amendPrescriptionOrder |
 | POST | `/api/v1/orders-medication/prescription-orders/{id}/cancellation` | cancelPrescriptionOrder |
@@ -908,6 +909,39 @@ Request body: `PrescriptionOrderRequest`
 | `lines` | array of PrescriptionOrderLineRequest | yes |
 | `prescriberLicenceNumber` | string | yes |
 | `signatureRef` | string | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 201 | Ordered | PrescriptionOrder |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/orders-medication/prescription-orders/external`
+
+Operation: `createExternalPrescriptionOrder`  
+Tag: orders_medication
+
+CLINICAL-RISK. Pharmacist or admin. Enters a prescription written OUTSIDE the facility (paper prescription; a standalone pharmacy has no prescribers): prescriber as written, a registered patient or a walk-in, the lines. Creates an order with origin external (no consultation) in state ordered; it then goes through the normal pharmacist verification (dispense review, overrides) and dispensing. The pharmacist who entered it may verify it. A walk-in order posts no invoice line when dispensed. Idempotent; audited.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `Idempotency-Key` | header | yes | string |
+
+Request body: `PrescriptionExternalRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `facilityId` | string | yes |
+| `lines` | array of PrescriptionOrderLineRequest | yes |
+| `patientId` | string or null | no |
+| `prescriberFacility` | string or null | no |
+| `prescriberLicenceNumber` | string or null | no |
+| `prescriberName` | string | yes |
+| `prescriptionDate` | string (date) | yes |
+| `walkInName` | string or null | no |
 
 | Response | Meaning | Schema |
 |---|---|---|

@@ -385,8 +385,12 @@ class EmarTest {
             assertThat(fail(() -> svc.administerPrn(c, id, okq("prnrole"), "prn-r-" + role)).kind()).isEqualTo(Kind.FORBIDDEN);
             assertThat(fail(() -> svc.witnessPrn(c, id, "prn-w", "583920")).kind()).isEqualTo(Kind.FORBIDDEN);
             assertThat(fail(() -> svc.prnSafety(c, id)).kind()).isEqualTo(Kind.FORBIDDEN);
-            assertThat(fail(() -> svc.orderStates(c, "p1", true, 10)).kind()).isEqualTo(Kind.FORBIDDEN);
+            if (role.equals("pharmacist")) assertThat(svc.orderStates(c, null, true, 10)).isNotNull();   // pharmacy audit: the pharmacist reads ward and PRN orders (read only)
+            else assertThat(fail(() -> svc.orderStates(c, "p1", true, 10)).kind()).isEqualTo(Kind.FORBIDDEN);
         }
+        assertThat(fail(() -> svc.tasks(ctx("ten_m1", "cashier", "r-c"), null, null, null, 10)).kind()).isEqualTo(Kind.FORBIDDEN);
+        assertThat(svc.order(ctx("ten_m1", "pharmacist", "r-p"), id).order().id()).isEqualTo(id);
+        assertThat(svc.tasks(ctx("ten_m1", "pharmacist", "r-p"), null, null, null, 10)).isNotNull();
         assertThat(fail(() -> svc.administerPrn(ctx("ten_m2", "admin", "other-tenant"), id, okq("prnrole"), "prn-r3")).kind()).isEqualTo(Kind.NOT_FOUND);   // tenant isolation
     }
 }

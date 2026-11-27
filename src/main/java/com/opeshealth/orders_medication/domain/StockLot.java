@@ -9,7 +9,21 @@ import java.util.List;
  * {@code onHand} is the projection of the movement ledger and can never be negative.
  */
 public record StockLot(String id, String facilityId, String name, String genericName, Category category, Form form, String unit, Integer minThreshold, String batchNumber,
-                       LocalDate expiryDate, int onHand, long version, Status status) {
+                       LocalDate expiryDate, int onHand, long version, Status status, Receipt receipt) {
+
+    /**
+     * Pharmacy audit (section 6): who supplied the lot and what it cost / sells for, as given at the LATEST receipt that named them (whole XAF; null = not recorded, never defaulted).
+     * The delivery note of every receipt is also kept on its ledger movement (reference).
+     */
+    public record Receipt(String supplierName, String supplierReference, Long unitCostXaf, Long sellingPriceXaf) {
+        public static final Receipt NONE = new Receipt(null, null, null, null);
+        public Receipt {
+            if ((unitCostXaf != null && unitCostXaf < 0) || (sellingPriceXaf != null && sellingPriceXaf < 0)) throw new StockValidationException("prices must be >= 0");
+            if (supplierName != null && supplierName.length() > 200) throw new StockValidationException("supplierName is too long (200 characters at most)");
+            if (supplierReference != null && supplierReference.length() > 120) throw new StockValidationException("supplierReference is too long (120 characters at most)");
+        }
+        public boolean empty() { return supplierName == null && supplierReference == null && unitCostXaf == null && sellingPriceXaf == null; }
+    }
 
     /** Typed lot status (owner answers Q-C8): only AVAILABLE lots are ever dispensed; every other status is a hard block with no override. */
     public enum Status { AVAILABLE, QUARANTINED, RECALLED, EXPIRED;
@@ -26,7 +40,8 @@ public record StockLot(String id, String facilityId, String name, String generic
         }
     }
 
-    public enum Category { ANTIBIOTIC, ANALGESIC, ANTIMALARIAL, ANTIDIABETIC, ANTIHYPERTENSIVE, RESPIRATORY, SUPPLIES;
+    /** Pharmacy audit (section 6): the retail categories of a community pharmacy are appended (PARAPHARMACY onwards); the original seven keep their meaning. */
+    public enum Category { ANTIBIOTIC, ANALGESIC, ANTIMALARIAL, ANTIDIABETIC, ANTIHYPERTENSIVE, RESPIRATORY, SUPPLIES, PARAPHARMACY, VITAMINS, HYGIENE, BABY_CARE, MEDICAL_DEVICE, OTHER;
         public String db() { return name().toLowerCase(); }
         public static Category fromDb(String s) { return valueOf(s.toUpperCase()); }
     }
@@ -45,6 +60,13 @@ public record StockLot(String id, String facilityId, String name, String generic
         if ((minThreshold != null && minThreshold < 0) || onHand < 0) throw new StockValidationException("quantities must be >= 0");
         if (genericName == null) genericName = "";
         if (unit == null) unit = "";
+        if (receipt == null) receipt = Receipt.NONE;
+    }
+
+    /** Lot without receipt details (supplier, cost, price not recorded). */
+    public StockLot(String id, String facilityId, String name, String genericName, Category category, Form form, String unit, Integer minThreshold, String batchNumber,
+                    LocalDate expiryDate, int onHand, long version, Status status) {
+        this(id, facilityId, name, genericName, category, form, unit, minThreshold, batchNumber, expiryDate, onHand, version, status, Receipt.NONE);
     }
 
     /** Lot as it was before the typed status existed: AVAILABLE. */

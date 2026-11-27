@@ -21,7 +21,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 public class JdbcStockRepository implements StockRepository {
     /** Item threshold per site; no row = UNSET (null). */
     private static final String THRESHOLD = "(select th.min_threshold from orders_medication.stock_item_threshold th where th.tenant_id = stock_lot.tenant_id and th.facility_key = coalesce(stock_lot.facility_id, '') and th.item_key = lower(stock_lot.name))";
-    private static final String LOT = "id, facility_id, name, generic_name, category, form, unit, " + THRESHOLD + " as min_threshold, batch_number, expiry_date, on_hand, version, status";
+    private static final String LOT = "id, facility_id, name, generic_name, category, form, unit, " + THRESHOLD + " as min_threshold, batch_number, expiry_date, on_hand, version, status, supplier_name, supplier_reference, unit_cost_xaf, selling_price_xaf";
     private final JdbcTemplate jdbc;
 
     public JdbcStockRepository(JdbcTemplate jdbc) { this.jdbc = jdbc; }
@@ -29,7 +29,8 @@ public class JdbcStockRepository implements StockRepository {
     private static StockLot lot(ResultSet rs) throws SQLException {
         return new StockLot(rs.getString("id"), rs.getString("facility_id"), rs.getString("name"), rs.getString("generic_name"), StockLot.Category.fromDb(rs.getString("category")),
                 StockLot.Form.fromDb(rs.getString("form")), rs.getString("unit"), (Integer) rs.getObject("min_threshold"), rs.getString("batch_number"), rs.getDate("expiry_date") == null ? null : rs.getDate("expiry_date").toLocalDate(),
-                rs.getInt("on_hand"), rs.getLong("version"), StockLot.Status.fromDb(rs.getString("status")));
+                rs.getInt("on_hand"), rs.getLong("version"), StockLot.Status.fromDb(rs.getString("status")),
+                new StockLot.Receipt(rs.getString("supplier_name"), rs.getString("supplier_reference"), (Long) rs.getObject("unit_cost_xaf", Long.class), (Long) rs.getObject("selling_price_xaf", Long.class)));
     }
 
     @Override
@@ -45,8 +46,16 @@ public class JdbcStockRepository implements StockRepository {
 
     @Override
     public void insertLot(String t, StockLot l) {
-        jdbc.update("insert into orders_medication.stock_lot (tenant_id, id, facility_id, name, generic_name, category, form, unit, min_threshold, batch_number, expiry_date, on_hand, version, status) values (?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
-                t, l.id(), l.facilityId(), l.name(), l.genericName(), l.category().db(), l.form().db(), l.unit(), null, l.batchNumber(), l.expiryDate() == null ? null : java.sql.Date.valueOf(l.expiryDate()), l.onHand(), l.version(), l.status().db());
+        jdbc.update("insert into orders_medication.stock_lot (tenant_id, id, facility_id, name, generic_name, category, form, unit, min_threshold, batch_number, expiry_date, on_hand, version, status, supplier_name, supplier_reference, unit_cost_xaf, selling_price_xaf) values (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+                t, l.id(), l.facilityId(), l.name(), l.genericName(), l.category().db(), l.form().db(), l.unit(), null, l.batchNumber(), l.expiryDate() == null ? null : java.sql.Date.valueOf(l.expiryDate()), l.onHand(), l.version(), l.status().db(),
+                l.receipt().supplierName(), l.receipt().supplierReference(), l.receipt().unitCostXaf(), l.receipt().sellingPriceXaf());
+    }
+
+    @Override
+    public void updateReceipt(String t, String lotId, StockLot.Receipt r) {
+        if (r == null || r.empty()) return;
+        jdbc.update("update orders_medication.stock_lot set supplier_name = coalesce(?, supplier_name), supplier_reference = coalesce(?, supplier_reference), unit_cost_xaf = coalesce(?, unit_cost_xaf), "
+                + "selling_price_xaf = coalesce(?, selling_price_xaf), updated_at = now() where tenant_id = ? and id = ?", r.supplierName(), r.supplierReference(), r.unitCostXaf(), r.sellingPriceXaf(), t, lotId);
     }
 
     @Override

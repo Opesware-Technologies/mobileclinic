@@ -25,14 +25,15 @@ public class CashierShiftsController extends RevenueApi {
         return new ShiftPage(page.items().stream().map(RevenueDtos::view).toList(), page.nextCursor());
     }
 
+    /** id "current" = the signed-in user's own open shift (404 when none is open); a cashier reads only their own shifts. */
     @GetMapping("/{id}")
     public ShiftView get(@PathVariable String id) { return RevenueDtos.view(service.getShift(gate(), id)); }
 
-    /** Opens the calling cashier's shift; payments they record while it is open are attributed to it. */
+    /** Opens the calling cashier's shift (admin or the cashier themself; the shift's cashier is always the signed-in user); payments they record while it is open are attributed to it. */
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     public ShiftView open(@RequestBody(required = false) String raw, @RequestHeader(value = "Idempotency-Key", required = false) String key) {
-        var ctx = gate(CashService.WRITE_ROLES);
+        var ctx = gate(CashService.SHIFT_WRITE_ROLES);
         requireKey(key);
         ShiftRequest in = read(raw, ShiftRequest.class);
         return RevenueDtos.view(service.openShift(ctx, new CashService.ShiftInput(in.facilityId(), in.cashierName(), in.deskName(), in.openingFloatXaf(), in.notes()), key));
@@ -40,7 +41,7 @@ public class CashierShiftsController extends RevenueApi {
 
     @PostMapping("/{id}/close")
     public ShiftView close(@PathVariable String id, @RequestBody(required = false) String raw) {
-        var ctx = gate(CashService.WRITE_ROLES);
+        var ctx = gate(CashService.SHIFT_WRITE_ROLES);
         CloseShiftRequest in = read(raw, CloseShiftRequest.class);
         return RevenueDtos.view(service.closeShift(ctx, id, in.countedPhysicalCashXaf(), in.supervisorSignOff(), in.notes()));
     }

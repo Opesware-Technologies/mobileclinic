@@ -31,6 +31,8 @@ public class TariffLedgerService {
     }
 
     public static final Set<String> TARIFF_READ_ROLES = Set.of("admin", "clinician", "saas_admin");
+    /** Pharmacy audit (section 6): the pharmacist and the cashier read the tariff prices (GET /tariff-prices, /tariff-prices/{id}); TARIFF_READ_ROLES (also the pricing routes) is unchanged. */
+    public static final Set<String> TARIFF_PRICE_READ_ROLES = Set.of("admin", "clinician", "saas_admin", "pharmacist", "cashier");
     public static final Set<String> LEDGER_READ_ROLES = Set.of("admin", "saas_admin", "accountant");
     public static final Set<String> WRITE_ROLES = Set.of("admin");
 
@@ -84,12 +86,12 @@ public class TariffLedgerService {
     }
 
     public TariffPrice getTariff(TenantContext ctx, String id) {
-        requireRole(ctx, TARIFF_READ_ROLES);
+        requireRole(ctx, TARIFF_PRICE_READ_ROLES);
         return tx.execute(ctx, () -> repo.findTariff(ctx.tenantId(), id, false).orElseThrow(() -> new RevenueException(Kind.NOT_FOUND, "tariff not found")));
     }
 
     public Page<TariffPrice> tariffs(TenantContext ctx, Category category, String cursor, int limit) {
-        requireRole(ctx, TARIFF_READ_ROLES);
+        requireRole(ctx, TARIFF_PRICE_READ_ROLES);
         return tx.execute(ctx, () -> repo.tariffs(ctx.tenantId(), category, cursor, bounded(limit)));
     }
 

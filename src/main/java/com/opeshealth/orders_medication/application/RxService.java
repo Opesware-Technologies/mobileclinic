@@ -36,6 +36,12 @@ public class RxService {
      *  returns and voids stay pharmacist only; choosing a non-FEFO lot still needs the pharmacist (StockService). */
     public static final Set<String> DISPENSE_ROLES = Set.of("pharmacist", "pharmacy_assistant");
     public static final Set<String> READ_ROLES = Set.of("admin", "clinician", "pharmacist", "pharmacy_assistant", "saas_admin");   // feat/rbac-tightening: + pharmacy_assistant (reads the order it dispenses)
+    /** Pharmacy audit (section 6): who enters a prescription written outside the facility (POST /prescription-orders/external). Verification stays pharmacist only. */
+    public static final Set<String> EXTERNAL_ENTRY_ROLES = Set.of("pharmacist", "admin");
+
+    /** An external (paper) prescription as entered: exactly one of {@code patientId} (registered) and {@code walkInName}. */
+    public record ExternalInput(String facilityId, String patientId, String walkInName, String prescriberName, String prescriberLicenceNumber, String prescriberFacility,
+                                java.time.LocalDate prescriptionDate, List<LineInput> lines) {}
 
     public record LineInput(String medicationId, String medicationName, String dosage, String frequency, Integer durationDays, Integer quantity, String instructions) {}
     public record CreateInput(String encounterId, List<LineInput> lines, String prescriberLicenceNumber, String signatureRef) {}
@@ -105,6 +111,54 @@ public class RxService {
         });
     }
 
+    /**
+     * Pharmacy audit (standalone pharmacy): a pharmacist (or admin) enters a prescription written outside the facility. It has no consultation; the prescriber is recorded as written (name,
+     * optional licence, facility, date) and the patient is a registered patient or a walk-in named on the prescription. The order starts {@code ordered} and goes through the normal pharmacist
+     * verification (dispense review, overrides) and dispensing. A prescription dated in the future, or more than a year old, is refused. Idempotent on the required Idempotency-Key; audited.
+     */
+    public void requireExternalEntry(TenantContext ctx) { requireRole(ctx, EXTERNAL_ENTRY_ROLES); }
+
+    public Order createExternal(TenantContext ctx, ExternalInput in, String idempotencyKey) {
+        requireRole(ctx, EXTERNAL_ENTRY_ROLES);
+        requireKey(idempotencyKey);
+        if (in == null) throw new StockException(Kind.INVALID, "a body is required");
+        String facility = requireText(in.facilityId(), "facilityId", 64);
+        requireFacility(ctx, facility);
+        boolean registered = in.patientId() != null && !in.patientId().isBlank();
+        boolean walkIn = in.walkInName() != null && !in.walkInName().isBlank();
+        if (registered == walkIn) throw new StockException(Kind.INVALID, "give either patientId (a registered patient) or walkInName (a walk-in), not both");
+        if (registered && in.patientId().startsWith(Rx.WALK_IN_PREFIX)) throw new StockException(Kind.NOT_FOUND, "patient not found");
+        String prescriber = requireText(in.prescriberName(), "prescriberName", 200);
+        String licence = in.prescriberLicenceNumber() == null || in.prescriberLicenceNumber().isBlank() ? null : requireText(in.prescriberLicenceNumber(), "prescriberLicenceNumber", 80);
+        String prescriberFacility = in.prescriberFacility() == null || in.prescriberFacility().isBlank() ? null : requireText(in.prescriberFacility(), "prescriberFacility", 200);
+        String walkInName = walkIn ? requireText(in.walkInName(), "walkInName", 200) : null;
+        if (in.prescriptionDate() == null) throw new StockException(Kind.INVALID, "prescriptionDate is required");
+        java.time.LocalDate today = java.time.LocalDate.ofInstant(now(), java.time.ZoneOffset.UTC);
+        if (in.prescriptionDate().isAfter(today.plusDays(1))) throw new StockException(Kind.INVALID, "prescriptionDate cannot be in the future");
+        if (in.prescriptionDate().isBefore(today.minusYears(1))) throw new StockException(Kind.INVALID, "the prescription is more than a year old");
+        List<Line> lines = lines(in.lines());
+        if (registered && safety != null && safety.patients().find(ctx, in.patientId().trim()).isEmpty()) throw new StockException(Kind.NOT_FOUND, "patient not found");
+        return tx.execute(ctx, () -> {
+            String hash = IdempotencyKeys.sha256("rxexternal|" + in);
+            var prior = idempotency.find(ctx.tenantId(), idempotencyKey);
+            if (prior.isPresent()) {
+                if (!prior.get().requestHash().equals(hash)) throw new StockException(Kind.IDEMPOTENCY_CONFLICT, "Idempotency-Key reused with a different request");
+                Order replayed = repo.find(ctx.tenantId(), prior.get().resultId(), false).orElseThrow();
+                requireFacility(ctx, replayed.facilityId());
+                return replayed;
+            }
+            Instant now = now();
+            String id = UUID.randomUUID().toString();
+            Order o = new Order(id, facility, registered ? in.patientId().trim() : Rx.WALK_IN_PREFIX + id, Rx.EXTERNAL_ENCOUNTER_PREFIX + id, State.ORDERED, Rx.Origin.EXTERNAL, null, licence, null,
+                    null, null, null, null, null, null, ctx.actorId(), now, now, 1, lines, new Rx.External(prescriber, prescriberFacility, in.prescriptionDate(), walkInName));
+            repo.insert(ctx.tenantId(), o);
+            audit.record(ctx, o.facilityId(), "GENERATE_DOCUMENT", o.id(), "External prescription " + o.id() + " entered (prescriber: " + prescriber + ", dated " + in.prescriptionDate() + ")");
+            events.publish(ctx, o.facilityId(), o.id(), "rx_order", "orders_medication.rx.ordered", "{\"orderId\":\"" + o.id() + "\",\"encounterId\":\"" + o.encounterId() + "\",\"origin\":\"external\"}");
+            idempotency.remember(ctx.tenantId(), idempotencyKey, hash, o.id());
+            return repo.find(ctx.tenantId(), o.id(), false).orElseThrow();
+        });
+    }
+
     /** Only the prescriber amends, and only while the order is ordered or returned (rejected). The earlier version of the lines is kept. */
     public Order amend(TenantContext ctx, String id, long ifMatch, AmendInput in) {
         requireRole(ctx, PRESCRIBER_ROLES);
@@ -112,6 +166,7 @@ public class RxService {
             Order before = load(ctx, id, ifMatch);
             if (before.prescriberId() != null && !before.prescriberId().equals(ctx.actorId()))
                 throw new StockException(Kind.FORBIDDEN, "only the prescriber can amend this prescription");   // RBAC audit: another clinician could re-sign it as theirs
+            if (before.origin() == Rx.Origin.EXTERNAL) throw new StockException(Kind.CONFLICT, "an external prescription is not amended here: reject it and enter the corrected prescription");
             if (!before.state().amendable()) throw new StockException(Kind.CONFLICT, "an order that is " + before.state().db() + " cannot be amended");
             String licence = requireText(in.prescriberLicenceNumber(), "prescriberLicenceNumber", 80);
             String signature = requireText(in.signatureRef(), "signatureRef", 300);
@@ -157,7 +212,8 @@ public class RxService {
         return tx.execute(ctx, () -> {
             Order before = load(ctx, id, ifMatch);
             if (before.state() != State.ORDERED) throw new StockException(Kind.CONFLICT, "only an ordered prescription can be verified (it is " + before.state().db() + ")");
-            if (ctx.actorId().equals(before.prescriberId()) || ctx.actorId().equals(before.createdBy()))
+            // an external prescription was written by an outside prescriber: the pharmacist who transcribed it is not its prescriber and may verify it (a standalone pharmacy may have one pharmacist)
+            if (ctx.actorId().equals(before.prescriberId()) || (before.origin() != Rx.Origin.EXTERNAL && ctx.actorId().equals(before.createdBy())))
                 throw new StockException(Kind.FORBIDDEN, "separation of duties: the prescriber cannot verify their own prescription");   // RBAC audit: maker-checker
             Instant now = now();
             List<DispenseSafety.Override> given = overrides == null ? List.of() : overrides;
@@ -281,7 +337,7 @@ public class RxService {
                 return new DispenseResult(replayed, made, 0, false, true);
             }
             Order before = load(ctx, id, ifMatch);
-            if (before.origin() != Rx.Origin.NATIVE) throw new StockException(Kind.CONFLICT, "an imported historical prescription has no stock record to return");
+            if (before.origin() != Rx.Origin.NATIVE && before.origin() != Rx.Origin.EXTERNAL) throw new StockException(Kind.CONFLICT, "an imported historical prescription has no stock record to return");
             if (items == null || items.isEmpty() || items.size() > 50) throw new StockException(Kind.INVALID, "give 1 to 50 items to return");
             Set<Integer> seen = new java.util.HashSet<>();
             for (ReturnItem i : items) {
@@ -620,6 +676,7 @@ public class RxService {
         var d = chosenLotId == null || chosenLotId.isBlank() ? stock.dispense(ctx, o.facilityId(), l.medicationId(), quantity, stockRef)
                 : stock.dispense(ctx, o.facilityId(), l.medicationId(), quantity, stockRef, chosenLotId, lotOverrideReason);
         if (d.deducted() <= 0) return new Supplied(null, d.missing(), false, d.name(), d.unit());
+        if (o.walkIn()) postInvoice = false;   // a walk-in has no patient invoice: the counter sale is invoiced to the walk-in customer (POST /revenue-cycle/invoices with customerName)
         String billingRef = postInvoice ? "rxbill:" + dispId : externalBillingRef;
         boolean unpriced = false;
         if (postInvoice) {

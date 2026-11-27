@@ -59,7 +59,7 @@ class DeskRolesPolicyTest {
     static final Map<String, Set<String>> GOLDEN_ROUTE_DESKS = Map.ofEntries(
             Map.entry("WorkflowService.READ", Set.of()),
             Map.entry("WorkflowService.WORK", Set.of()),
-            Map.entry("WorkflowService.DESK_COMPLETE", Set.of("triage_nurse", "lab_technician", "radiographer")),
+            Map.entry("WorkflowService.DESK_COMPLETE", Set.of("triage_nurse", "lab_technician", "radiographer", "pharmacist")),   // pharmacy audit: the pharmacist closes a pharmacy item by hand
             Map.entry("BillingService.READ", Set.of()),
             Map.entry("BillingService.WRITE", Set.of()),
             Map.entry("BillingService.BILLING_READ", Set.of("cashier")),
@@ -72,15 +72,19 @@ class DeskRolesPolicyTest {
             Map.entry("LabService.LAB_BENCH", Set.of("lab_technician")),
             Map.entry("LabService.IMAGING_READ", Set.of("radiographer")),
             Map.entry("LabService.IMAGING_REPORT", Set.of("radiographer")),
-            Map.entry("StockService.READ", Set.of()),
+            Map.entry("StockService.READ", Set.of("pharmacist")),   // pharmacy audit (X1): stock reads and receiving
             Map.entry("StockService.WRITE", Set.of()),
+            Map.entry("StockService.RECEIVE", Set.of("pharmacist")),
             Map.entry("StockService.DISPENSE", Set.of("pharmacist")),
             Map.entry("ChargePostingService.POST", Set.of("pharmacist")),
-            Map.entry("PatientService.SUMMARY", Set.of("triage_nurse", "pharmacist")),
+            Map.entry("PatientService.SUMMARY", Set.of("triage_nurse", "pharmacist", "cashier")),
             Map.entry("PatientService.READ", Set.of()),
             Map.entry("PatientService.WRITE", Set.of()),
-            Map.entry("PatientService.DIRECTORY_READ", Set.of("triage_nurse")),   // nurse audit (X5): the triage nurse finds a patient and registers a walk-in
-            Map.entry("PatientService.REGISTER", Set.of("triage_nurse")));
+            Map.entry("PatientService.DIRECTORY_READ", Set.of("triage_nurse", "pharmacist", "cashier")),   // nurse audit (X5); pharmacy audit (X2): pharmacist and cashier find a patient (read only)
+            Map.entry("PatientService.REGISTER", Set.of("triage_nurse")),
+            Map.entry("BillingService.CREATE", Set.of("cashier")),   // pharmacy audit: the cashier issues an invoice (counter sale)
+            Map.entry("CashService.SHIFT_WRITE", Set.of("cashier")),   // the cashier opens / closes their own shift
+            Map.entry("RxService.EXTERNAL_ENTRY", Set.of("pharmacist")));   // the pharmacist enters an external (paper) prescription
 
     static Map<String, Set<String>> productionRouteSets() {
         Map<String, Set<String>> m = new LinkedHashMap<>();
@@ -101,6 +105,7 @@ class DeskRolesPolicyTest {
         m.put("LabService.IMAGING_REPORT", LabService.IMAGING_REPORT_ROLES);
         m.put("StockService.READ", StockService.READ_ROLES);
         m.put("StockService.WRITE", StockService.WRITE_ROLES);
+        m.put("StockService.RECEIVE", StockService.RECEIVE_ROLES);
         m.put("StockService.DISPENSE", StockService.DISPENSE_ROLES);
         m.put("ChargePostingService.POST", ChargePostingService.POST_ROLES);
         m.put("PatientService.SUMMARY", PatientService.SUMMARY_ROLES);
@@ -108,6 +113,9 @@ class DeskRolesPolicyTest {
         m.put("PatientService.WRITE", PatientService.WRITE_ROLES);
         m.put("PatientService.DIRECTORY_READ", PatientService.DIRECTORY_READ_ROLES);
         m.put("PatientService.REGISTER", PatientService.REGISTER_ROLES);
+        m.put("BillingService.CREATE", BillingService.CREATE_ROLES);
+        m.put("CashService.SHIFT_WRITE", com.opeshealth.revenue_cycle.application.CashService.SHIFT_WRITE_ROLES);
+        m.put("RxService.EXTERNAL_ENTRY", com.opeshealth.orders_medication.application.RxService.EXTERNAL_ENTRY_ROLES);
         return m;
     }
 

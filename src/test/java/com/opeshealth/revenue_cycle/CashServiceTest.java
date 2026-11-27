@@ -59,7 +59,7 @@ class CashServiceTest {
         Flyway.configure().dataSource(pg.getPostgresDatabase()).locations(locations.toArray(new String[0])).load().migrate();
         try (Connection c = pg.getPostgresDatabase().getConnection(); Statement s = c.createStatement()) {
             s.execute("CREATE ROLE cs_login LOGIN PASSWORD 'x' IN ROLE opes_app NOSUPERUSER NOBYPASSRLS");
-            s.execute("INSERT INTO platform.tenants (tenant_id, display_name) SELECT 'ten_c' || g, 'C' || g FROM generate_series(1, 12) g");
+            s.execute("INSERT INTO platform.tenants (tenant_id, display_name) SELECT 'ten_c' || g, 'C' || g FROM generate_series(1, 13) g");
         }
         DriverManagerDataSource ds = new DriverManagerDataSource(pg.getJdbcUrl("cs_login", "postgres"), "cs_login", "x");
         app = new JdbcTemplate(ds);
@@ -222,5 +222,30 @@ class CashServiceTest {
         assertThat(cash.letters(f2, null, null, null, 10).items()).isEmpty();
         assertThat(fail(() -> cash.getLetter(f2, l.id())).kind()).isEqualTo(Kind.FACILITY_FORBIDDEN);
         assertThatThrownBy(() -> tx.execute(a, () -> app.update("update revenue_cycle.payer_convention set payer_name = 'changed'"))).isInstanceOf(Exception.class);   // conventions are not edited
+    }
+
+    /** Pharmacy audit: a cashier opens and closes THEIR OWN shift, finds it again as "current", and cannot close another cashier's shift; an admin still closes any shift. */
+    @Test
+    void aCashierOpensAndClosesTheirOwnShiftOnly() {
+        var c1 = ctx("ten_c13", "cashier", "u-cash-1", "f1");
+        var c2 = ctx("ten_c13", "cashier", "u-cash-2", "f1");
+        assertThat(fail(() -> cash.currentShift(c1)).kind()).isEqualTo(Kind.NOT_FOUND);
+        var s1 = cash.openShift(c1, new ShiftInput("f1", "Awa", "Comptoir", 20_000, null), "cs1");
+        assertThat(s1.cashierActor()).isEqualTo("u-cash-1");
+        assertThat(cash.currentShift(c1).id()).isEqualTo(s1.id());
+        assertThat(cash.getShift(c1, CashService.CURRENT).id()).isEqualTo(s1.id());
+        assertThat(cash.getShift(c1, s1.id()).id()).isEqualTo(s1.id());
+        var s2 = cash.openShift(c2, new ShiftInput("f1", "Bello", "Comptoir 2", 0, null), "cs2");
+        assertThat(fail(() -> cash.getShift(c1, s2.id())).kind()).isEqualTo(Kind.FORBIDDEN);   // another cashier's shift
+        assertThat(cash.getShift(admin("ten_c13"), s2.id()).id()).isEqualTo(s2.id());
+        assertThat(fail(() -> cash.closeShift(c2, s1.id(), 20_000, "Sup", null)).kind()).isEqualTo(Kind.FORBIDDEN);
+        assertThat(cash.closeShift(c1, s1.id(), 20_000, "Sup", null).status()).isEqualTo(ShiftStatus.CLOSED_BALANCED);
+        assertThat(fail(() -> cash.currentShift(c1)).kind()).isEqualTo(Kind.NOT_FOUND);
+        assertThat(cash.closeShift(admin("ten_c13"), s2.id(), 0, "Sup", null).status()).isEqualTo(ShiftStatus.CLOSED_BALANCED);
+        for (String role : List.of("pharmacist", "clinician", "accountant", "pharmacy_assistant")) {
+            var o = ctx("ten_c13", role, "u-" + role, "f1");
+            assertThat(fail(() -> cash.openShift(o, new ShiftInput("f1", null, "D", 0, null), "cs-" + role)).kind()).as(role).isEqualTo(Kind.FORBIDDEN);
+            assertThat(fail(() -> cash.currentShift(o)).kind()).as(role).isEqualTo(Kind.FORBIDDEN);
+        }
     }
 }

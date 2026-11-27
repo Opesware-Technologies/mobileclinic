@@ -60,7 +60,7 @@ Product slug: `e-prescribing-pharmacy`. 50 operations.
 Operation: `listEmarAdministrations`  
 Tag: emar
 
-Standards: five rights of medication administration (ISMP; Joint Commission NPSG.03.06.01; WHO Medication Without Harm), administration windows per CMS 42 CFR 482.23(c) and ISMP timing guidelines (clinic-configurable), high-alert list per ISMP List of High-Alert Medications in Acute Care Settings (2024) held as clinic data. Nurse, clinician or admin. 
+Standards: five rights of medication administration (ISMP; Joint Commission NPSG.03.06.01; WHO Medication Without Harm), administration windows per CMS 42 CFR 482.23(c) and ISMP timing guidelines (clinic-configurable), high-alert list per ISMP List of High-Alert Medications in Acute Care Settings (2024) held as clinic data. Nurse, clinician or admin. The pharmacist reads (no write). 
 
 | Parameter | In | Required | Type |
 |---|---|---|---|
@@ -391,7 +391,7 @@ Request body: `EmarOfflineReviewRequest`
 Operation: `listEmarOrders`  
 Tag: emar
 
-Standards: five rights of medication administration (ISMP; Joint Commission NPSG.03.06.01; WHO Medication Without Harm), administration windows per CMS 42 CFR 482.23(c) and ISMP timing guidelines (clinic-configurable), high-alert list per ISMP List of High-Alert Medications in Acute Care Settings (2024) held as clinic data. Nurse, clinician or admin. Each PRN order carries lastGivenAt and nextDoseAllowedAt.
+Standards: five rights of medication administration (ISMP; Joint Commission NPSG.03.06.01; WHO Medication Without Harm), administration windows per CMS 42 CFR 482.23(c) and ISMP timing guidelines (clinic-configurable), high-alert list per ISMP List of High-Alert Medications in Acute Care Settings (2024) held as clinic data. Nurse, clinician or admin. The pharmacist reads (no write). Each PRN order carries lastGivenAt and nextDoseAllowedAt.
 
 | Parameter | In | Required | Type |
 |---|---|---|---|
@@ -449,7 +449,7 @@ Request body: `EmarOrderRequest`
 Operation: `getEmarOrder`  
 Tag: emar
 
-Standards: five rights of medication administration (ISMP; Joint Commission NPSG.03.06.01; WHO Medication Without Harm), administration windows per CMS 42 CFR 482.23(c) and ISMP timing guidelines (clinic-configurable), high-alert list per ISMP List of High-Alert Medications in Acute Care Settings (2024) held as clinic data. Nurse, clinician or admin. 
+Standards: five rights of medication administration (ISMP; Joint Commission NPSG.03.06.01; WHO Medication Without Harm), administration windows per CMS 42 CFR 482.23(c) and ISMP timing guidelines (clinic-configurable), high-alert list per ISMP List of High-Alert Medications in Acute Care Settings (2024) held as clinic data. Nurse, clinician or admin. The pharmacist reads (no write). 
 
 | Parameter | In | Required | Type |
 |---|---|---|---|
@@ -968,7 +968,7 @@ Pharmacy lot list. sort=fefo orders by earliest expiry first (a lot without an e
 | Parameter | In | Required | Type |
 |---|---|---|---|
 | `q` | query | no | string |
-| `category` | query | no | string (antibiotic, analgesic, antimalarial, antidiabetic, antihypertensive, respiratory, supplies) |
+| `category` | query | no | string (antibiotic, analgesic, antimalarial, antidiabetic, antihypertensive, respiratory, supplies, parapharmacy, vitamins, hygiene, baby_care, medical_device, other) |
 | `sort` | query | no | string (name, fefo) |
 | `lowOnly` | query | no | boolean |
 | `cursor` | query | no | string |
@@ -985,7 +985,7 @@ Pharmacy lot list. sort=fefo orders by earliest expiry first (a lot without an e
 Operation: `receiveStock`  
 Tag: orders_medication
 
-Receives stock into a new or existing lot (same name + batch + facility); every receipt is a ledger entry.
+Admin, clinician or pharmacist. Receives stock into a new or existing lot (same name + batch + facility); every receipt is a ledger entry. Optional supplier, delivery note, unit cost and selling price (whole XAF).
 
 | Parameter | In | Required | Type |
 |---|---|---|---|
@@ -996,7 +996,7 @@ Request body: `StockReceiveRequest`
 | Field | Type | Required |
 |---|---|---|
 | `batchNumber` | string | yes |
-| `category` | string (antibiotic, analgesic, antimalarial, antidiabetic, antihypertensive, respiratory, supplies) | yes |
+| `category` | string (antibiotic, analgesic, antimalarial, antidiabetic, antihypertensive, respiratory, supplies, parapharmacy, vitamins, hygiene, baby_care, medical_device, other) | yes |
 | `expiryDate` | string or null (date) | no |
 | `facilityId` | string | yes |
 | `form` | string (tablet, syrup, injection, cream, solution, kit) | yes |
@@ -1004,7 +1004,11 @@ Request body: `StockReceiveRequest`
 | `minThreshold` | integer or null | no |
 | `name` | string | yes |
 | `quantity` | integer | yes |
+| `sellingPriceXaf` | integer or null (int64) | no |
+| `supplierName` | string or null | no |
+| `supplierReference` | string or null | no |
 | `unit` | string or null | no |
+| `unitCostXaf` | integer or null (int64) | no |
 
 | Response | Meaning | Schema |
 |---|---|---|

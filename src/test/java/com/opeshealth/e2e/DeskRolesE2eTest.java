@@ -140,12 +140,19 @@ class DeskRolesE2eTest extends RxE2eBase {
         assertThat(owned("select count(*) from governance.audit_entry where tenant_id = ? and action = 'DISPENSE_INVENTORY' and actor_id = ?", T, "u-pharmacist-" + T)).isEqualTo(2);   // the stock movement and the prescription dispensing (W1)
         // not another desk's item, not the doctor's actions, not stock, patients, billing, lab
         post("/api/v1/hospital-operations/worklist-items/" + itemOf("lab", j.pid()) + "/dispense", ph, null, null).andExpect(status().isForbidden());
-        for (String url : List.of("/api/v1/orders-medication/stock-lots", "/api/v1/orders-medication/stock-summaries/current", "/api/v1/patient-access/patients", "/api/v1/revenue-cycle/invoices", "/api/v1/diagnostics/lab-orders",
-                "/api/v1/outpatient-clinical/preconsults", "/api/v1/inpatient-acute/admissions"))
+        for (String url : List.of("/api/v1/revenue-cycle/invoices", "/api/v1/diagnostics/lab-orders", "/api/v1/outpatient-clinical/preconsults", "/api/v1/inpatient-acute/admissions"))
             get(url, ph).andExpect(status().isForbidden());
+        // pharmacy audit (X1, X2): stock, the patient directory, the catalogue and prices are pharmacy work now (read); a pharmacy item can be closed by hand (here: already done, idempotent)
+        for (String url : List.of("/api/v1/orders-medication/stock-lots", "/api/v1/orders-medication/stock-summaries/current", "/api/v1/patient-access/patients", "/api/v1/revenue-cycle/catalogue-items", "/api/v1/revenue-cycle/tariff-prices"))
+            get(url, ph).andExpect(status().isOk());
+        assertThat(json(post("/api/v1/hospital-operations/worklist-items/" + rxItem + "/complete", ph, null, null).andExpect(status().isOk())).get("status").asString()).isEqualTo("done");
+        post("/api/v1/hospital-operations/worklist-items/" + itemOf("lab", j.pid()) + "/complete", ph, null, null).andExpect(status().isForbidden());
         post("/api/v1/hospital-operations/check-ins", ph, "{\"patientId\":\"" + j.pid() + "\"}", key("ci")).andExpect(status().isForbidden());
         post("/api/v1/hospital-operations/administrations", ph, "{\"patientId\":\"" + j.pid() + "\",\"kind\":\"service\",\"itemRef\":\"X\",\"quantity\":1}", key("ad")).andExpect(status().isForbidden());
-        post("/api/v1/orders-medication/stock-lots", ph, "{\"facilityId\":\"fac_a\",\"name\":\"X\",\"genericName\":\"g\",\"category\":\"antimalarial\",\"form\":\"tablet\",\"unit\":\"strips\",\"quantity\":5,\"minThreshold\":1,\"batchNumber\":\"B\",\"expiryDate\":\"2031-01-01\"}", key("sl")).andExpect(status().isForbidden());
+        JsonNode received = json(post("/api/v1/orders-medication/stock-lots", ph, "{\"facilityId\":\"fac_a\",\"name\":\"X\",\"genericName\":\"g\",\"category\":\"parapharmacy\",\"form\":\"tablet\",\"unit\":\"strips\",\"quantity\":5,\"minThreshold\":1,\"batchNumber\":\"B\",\"expiryDate\":\"2031-01-01\",\"supplierName\":\"Laborex\",\"supplierReference\":\"BL-9\",\"unitCostXaf\":100,\"sellingPriceXaf\":150}", key("sl")).andExpect(status().isCreated()));
+        assertThat(received.get("sellingPriceXaf").asLong()).isEqualTo(150);
+        assertThat(received.get("supplierReference").asString()).isEqualTo("BL-9");
+        post("/api/v1/orders-medication/stock-lots/" + received.get("id").asString() + "/decrements", ph, "{\"quantity\":1}", key("dec")).andExpect(status().isForbidden());
     }
 
     @Test
@@ -248,12 +255,21 @@ class DeskRolesE2eTest extends RxE2eBase {
         post("/api/v1/revenue-cycle/invoices/" + inv + "/lines/3/price", login(A, "admin"), "{\"unitPrice\":1}", null).andExpect(status().isNotFound());
         // what the cashier may NOT do
         String pid2 = patient("Desk Cash Patient Two");
-        post("/api/v1/revenue-cycle/invoices", cash, "{\"patientId\":\"" + pid2 + "\",\"dueDate\":\"2030-01-31\",\"lines\":[{\"description\":\"x\",\"quantity\":1,\"unitPrice\":1,\"category\":\"consultation\"}]}", key("inv")).andExpect(status().isForbidden());
-        post("/api/v1/revenue-cycle/cashier-shifts", cash, "{\"facilityId\":\"fac_a\",\"cashierName\":\"C\",\"deskName\":\"D\",\"openingFloatXaf\":0}", key("sh")).andExpect(status().isForbidden());
+        // pharmacy audit: the cashier now issues an invoice (also to a walk-in customer) and opens / closes their own shift
+        post("/api/v1/revenue-cycle/invoices", cash, "{\"patientId\":\"" + pid2 + "\",\"dueDate\":\"2030-01-31\",\"lines\":[{\"description\":\"x\",\"quantity\":1,\"unitPrice\":1,\"category\":\"consultation\"}]}", key("inv")).andExpect(status().isCreated());
+        JsonNode walkIn = json(post("/api/v1/revenue-cycle/invoices", cash, "{\"customerName\":\"Comptoir\",\"facilityId\":\"fac_a\",\"dueDate\":\"2030-01-31\",\"lines\":[{\"description\":\"Paracetamol\",\"quantity\":2,\"unitPrice\":250,\"category\":\"pharmacy\"}]}", key("inv-w")).andExpect(status().isCreated()));
+        assertThat(walkIn.get("walkIn").asBoolean()).isTrue();
+        assertThat(walkIn.get("patientName").asString()).isEqualTo("Comptoir");
+        get("/api/v1/revenue-cycle/cashier-shifts/current", cash).andExpect(status().isNotFound());   // "current" = the caller's own open shift
+        String shift = json(post("/api/v1/revenue-cycle/cashier-shifts", cash, "{\"facilityId\":\"fac_a\",\"cashierName\":\"C\",\"deskName\":\"D\",\"openingFloatXaf\":0}", key("sh")).andExpect(status().isCreated())).get("id").asString();
+        assertThat(json(get("/api/v1/revenue-cycle/cashier-shifts/current", cash).andExpect(status().isOk())).get("id").asString()).isEqualTo(shift);
+        post("/api/v1/revenue-cycle/cashier-shifts/" + shift + "/close", cash, "{\"countedPhysicalCashXaf\":0,\"supervisorSignOff\":\"Sup\"}", null).andExpect(status().isOk());
+        get("/api/v1/revenue-cycle/catalogue-items", cash).andExpect(status().isOk());
+        get("/api/v1/patient-access/patients", cash).andExpect(status().isOk());
         get("/api/v1/revenue-cycle/gateway-logs", cash).andExpect(status().isForbidden());
         post("/api/v1/revenue-cycle/catalogue-items/import", cash, "{\"items\":[{\"kind\":\"service\",\"code\":\"c\",\"name\":\"n\"}]}", null).andExpect(status().isForbidden());
         post("/api/v1/hospital-operations/worklist-items/" + itemOf("cashier", pid) + "/complete", cash, null, null).andExpect(status().isForbidden());   // the bill closes when it is paid, not by hand
-        for (String url : List.of("/api/v1/patient-access/patients", "/api/v1/diagnostics/lab-orders", "/api/v1/orders-medication/stock-lots", "/api/v1/revenue-cycle/journal-entries", "/api/v1/governance/audit-log-entries"))
+        for (String url : List.of("/api/v1/diagnostics/lab-orders", "/api/v1/orders-medication/stock-lots", "/api/v1/revenue-cycle/journal-entries", "/api/v1/governance/audit-log-entries"))
             get(url, cash).andExpect(status().isForbidden());
         // the admin can price too (the same rule): a second invoice
         String pid3 = patient("Desk Cash Patient Three");

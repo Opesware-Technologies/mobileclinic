@@ -33,6 +33,8 @@ public class BillingService {
 
     public static final Set<String> READ_ROLES = Set.of("admin", "clinician", "saas_admin");
     public static final Set<String> WRITE_ROLES = Set.of("admin");
+    /** Pharmacy audit (section 6): creating an invoice (POST /invoices) adds the cashier, who bills the counter sale; every other WRITE_ROLES route stays admin. */
+    public static final Set<String> CREATE_ROLES = Set.of("admin", "cashier");
     /** Patient-chart invoice list (by-patient): staff only, no cashier. feat/rbac-tightening: clinician removed (no consultation estimate is served from invoices). */
     public static final Set<String> PATIENT_INVOICE_ROLES = Set.of("admin", "saas_admin");
     /** The cashier desk (D760): reads invoices and payments and records payments; does NOT create invoices (admin) or open/close shifts. feat/rbac-tightening: clinician removed. */
@@ -56,7 +58,15 @@ public class BillingService {
     /** Pricing an unpriced charge line (D764): admin or cashier. */
     public static final Set<String> PRICE_ROLES = Set.of("admin", "cashier");
 
-    public record InvoiceInput(String patientId, LocalDate dueDate, Status status, List<Line> lines, long tax, long discount, String insurancePolicyId, String priceOverrideReason) {
+    /**
+     * {@code patientId} names a registered patient; OR (pharmacy audit, walk-in counter sale) {@code patientId} is null and {@code customerName} + {@code facilityId} name a walk-in customer:
+     * the invoice then carries no patient record (its patient id is {@link com.opeshealth.revenue_cycle.domain.Billing#WALK_IN_PREFIX} + the invoice id, which matches no patient) and no insurance.
+     */
+    public record InvoiceInput(String patientId, LocalDate dueDate, Status status, List<Line> lines, long tax, long discount, String insurancePolicyId, String priceOverrideReason,
+                               String customerName, String facilityId) {
+        public InvoiceInput(String patientId, LocalDate dueDate, Status status, List<Line> lines, long tax, long discount, String insurancePolicyId, String priceOverrideReason) {
+            this(patientId, dueDate, status, lines, tax, discount, insurancePolicyId, priceOverrideReason, null, null);
+        }
         public InvoiceInput(String patientId, LocalDate dueDate, Status status, List<Line> lines, long tax, long discount, String insurancePolicyId) { this(patientId, dueDate, status, lines, tax, discount, insurancePolicyId, null); }
     }
     public record PaymentInput(String invoiceId, long amount, Method method, String provider, String reference, String proofReference) {
@@ -88,7 +98,17 @@ public class BillingService {
     }
 
     public Invoice createInvoice(TenantContext ctx, InvoiceInput in, String idempotencyKey) {
-        requireRole(ctx, WRITE_ROLES);
+        requireRole(ctx, CREATE_ROLES);
+        boolean walkIn = in.patientId() == null || in.patientId().isBlank();
+        if (walkIn) {
+            if (in.customerName() == null || in.customerName().isBlank()) throw new RevenueException(Kind.INVALID, "patientId or customerName is required");
+            if (in.customerName().trim().length() > 200) throw new RevenueException(Kind.INVALID, "customerName is too long (200 characters at most)");
+            if (in.facilityId() == null || in.facilityId().isBlank()) throw new RevenueException(Kind.INVALID, "facilityId is required for a walk-in customer");
+            if (in.insurancePolicyId() != null && !in.insurancePolicyId().isBlank()) throw new RevenueException(Kind.INVALID, "a walk-in customer has no insurance policy");
+            requireFacility(ctx, in.facilityId());
+        } else if (in.patientId().startsWith(com.opeshealth.revenue_cycle.domain.Billing.WALK_IN_PREFIX)) {
+            throw new RevenueException(Kind.NOT_FOUND, "patient not found");
+        }
         return tx.execute(ctx, () -> {
             String hash = null;
             if (idempotencyKey != null && idempotency != null) {
@@ -99,11 +119,15 @@ public class BillingService {
                     { var replayed = repo.findInvoice(ctx.tenantId(), prior.get().resultId(), false).orElseThrow(); requireFacility(ctx, replayed.facilityId()); return replayed; }   // D521: replay re-checks facility access
                 }
             }
-            PatientSummary pt = patients.find(ctx, in.patientId()).orElseThrow(() -> new RevenueException(Kind.NOT_FOUND, "patient not found"));
+            String invoiceId = UUID.randomUUID().toString();
+            PatientSummary pt = walkIn ? null : patients.find(ctx, in.patientId()).orElseThrow(() -> new RevenueException(Kind.NOT_FOUND, "patient not found"));
+            String facilityId = walkIn ? in.facilityId().trim() : pt.facilityId();
+            String billedId = walkIn ? com.opeshealth.revenue_cycle.domain.Billing.WALK_IN_PREFIX + invoiceId : pt.id();
+            String billedName = walkIn ? in.customerName().trim() : pt.fullName();
             Instant now = now();
             int year = now.atZone(ZoneOffset.UTC).getYear();
-            long seq = repo.nextSequence(ctx.tenantId(), pt.facilityId(), "invoice", year, invoiceStart);
-            Invoice inv = valid(() -> Invoice.create(UUID.randomUUID().toString(), pt.facilityId(), "INV-" + year + "-" + String.format("%03d", seq), pt.id(), pt.fullName(), now, in.dueDate(),
+            long seq = repo.nextSequence(ctx.tenantId(), facilityId, "invoice", year, invoiceStart);
+            Invoice inv = valid(() -> Invoice.create(invoiceId, facilityId, "INV-" + year + "-" + String.format("%03d", seq), billedId, billedName, now, in.dueDate(),
                     in.status() == null ? Status.UNPAID : in.status(), in.lines(), in.tax(), in.discount(), in.insurancePolicyId(), ctx.actorId()));
             var offList = money == null ? List.<MoneyControls.OffList>of() : money.requireListPricesOrOverride(ctx, inv.lines(), in.priceOverrideReason());   // W4: off-list prices are refused unless a supervisor writes a reason
             repo.insertInvoice(ctx.tenantId(), inv);

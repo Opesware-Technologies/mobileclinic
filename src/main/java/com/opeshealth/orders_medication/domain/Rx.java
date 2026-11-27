@@ -21,7 +21,8 @@ public final class Rx {
         public boolean terminal() { return this == DISPENSED || this == CANCELLED; }
     }
 
-    public enum Origin { NATIVE, LEGACY_PRESCRIPTIONS, LEGACY_MEDICATION_ORDERS;
+    /** EXTERNAL (pharmacy audit): a prescription written outside the facility and entered by a pharmacist; it has no consultation and goes through the normal verify -> dispense flow. */
+    public enum Origin { NATIVE, LEGACY_PRESCRIPTIONS, LEGACY_MEDICATION_ORDERS, EXTERNAL;
         public String db() { return name().toLowerCase(); }
         public static Origin fromDb(String s) { return valueOf(s.toUpperCase()); }
     }
@@ -45,25 +46,45 @@ public final class Rx {
         public int returnable() { return quantityDispensed - quantityReturned; }
     }
 
+    /** Patient id prefix of an external prescription for a walk-in (no patient record): {@code walk-in:} + the order id. */
+    public static final String WALK_IN_PREFIX = "walk-in:";
+    /** Encounter id of an external prescription (no consultation): {@code external:} + the order id. */
+    public static final String EXTERNAL_ENCOUNTER_PREFIX = "external:";
+
+    /** What an external (paper) prescription says about its writer and, for a walk-in, the patient's name as written. {@code prescriberLicenceNumber} is on the order. */
+    public record External(String prescriberName, String prescriberFacility, java.time.LocalDate prescriptionDate, String walkInName) {}
+
     public record Order(String id, String facilityId, String patientId, String encounterId, State state, Origin origin, String prescriberId, String prescriberLicenceNumber, String signatureRef,
                         String verifiedBy, Instant verifiedAt, String rejectReason, String cancelReason, String legacyRef, Instant migratedAt, String createdBy, Instant createdAt, Instant updatedAt,
-                        long version, List<Line> lines) {
+                        long version, List<Line> lines, External external) {
         public Order {
             if (id == null || id.isBlank() || facilityId == null || facilityId.isBlank() || patientId == null || patientId.isBlank() || encounterId == null || encounterId.isBlank())
                 throw new RxValidationException("id, facilityId, patientId and encounterId are required");
             if (lines == null) throw new RxValidationException("lines are required");
             if (lines.size() > 50) throw new RxValidationException("a prescription has at most 50 lines");
+            if ((origin == Origin.EXTERNAL) != (external != null)) throw new RxValidationException("an external prescription (and only one) carries its prescriber details");
             lines = List.copyOf(lines);
         }
 
+        /** An order of the consultation-linked kinds (no external details). */
+        public Order(String id, String facilityId, String patientId, String encounterId, State state, Origin origin, String prescriberId, String prescriberLicenceNumber, String signatureRef,
+                     String verifiedBy, Instant verifiedAt, String rejectReason, String cancelReason, String legacyRef, Instant migratedAt, String createdBy, Instant createdAt, Instant updatedAt,
+                     long version, List<Line> lines) {
+            this(id, facilityId, patientId, encounterId, state, origin, prescriberId, prescriberLicenceNumber, signatureRef, verifiedBy, verifiedAt, rejectReason, cancelReason, legacyRef, migratedAt,
+                    createdBy, createdAt, updatedAt, version, lines, null);
+        }
+
+        /** True for a walk-in on an external prescription (no patient record). */
+        public boolean walkIn() { return patientId.startsWith(WALK_IN_PREFIX); }
+
         public Order withLines(List<Line> next) {
             return new Order(id, facilityId, patientId, encounterId, state, origin, prescriberId, prescriberLicenceNumber, signatureRef, verifiedBy, verifiedAt, rejectReason, cancelReason,
-                    legacyRef, migratedAt, createdBy, createdAt, updatedAt, version, next);
+                    legacyRef, migratedAt, createdBy, createdAt, updatedAt, version, next, external);
         }
 
         public Order with(State s, String verBy, Instant verAt, String rejReason, String canReason, Instant at) {
             return new Order(id, facilityId, patientId, encounterId, s, origin, prescriberId, prescriberLicenceNumber, signatureRef, verBy, verAt, rejReason, canReason,
-                    legacyRef, migratedAt, createdBy, createdAt, at, version, lines);
+                    legacyRef, migratedAt, createdBy, createdAt, at, version, lines, external);
         }
 
         /** The state after a dispensing or a return is recorded: dispensed when every line is fully supplied, otherwise partially dispensed. */

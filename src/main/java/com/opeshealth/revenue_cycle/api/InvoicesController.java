@@ -60,7 +60,8 @@ public class InvoicesController extends RevenueApi {
         } catch (com.opeshealth.revenue_cycle.domain.Billing.BillingValidationException e) {
             throw new RevenueException(Kind.INVALID, e.getMessage());
         }
-        var input = new BillingService.InvoiceInput(in.patientId(), due, parse(in.status(), Status::fromDb, "status"), lines, in.tax() == null ? 0 : in.tax(), in.discount() == null ? 0 : in.discount(), in.insurancePolicyId(), in.priceOverrideReason());
+        var input = new BillingService.InvoiceInput(in.patientId(), due, parse(in.status(), Status::fromDb, "status"), lines, in.tax() == null ? 0 : in.tax(), in.discount() == null ? 0 : in.discount(), in.insurancePolicyId(), in.priceOverrideReason(),
+                in.customerName(), in.facilityId());
         return RevenueDtos.view(service.createInvoice(ctx, input, key));
     }
 

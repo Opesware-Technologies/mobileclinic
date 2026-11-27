@@ -40,6 +40,12 @@ public class CashService {
     public static final Set<String> WRITE_ROLES = Set.of("admin");
     /** Cashier-shift reconciliation reads: READ_ROLES plus the read-only accountant (conventions and letters stay READ_ROLES). */
     public static final Set<String> SHIFT_READ_ROLES = Set.of("admin", "clinician", "saas_admin", "accountant");
+    /** Pharmacy audit (section 6): the cashier opens and closes THEIR OWN shift (the shift's cashier is the signed-in user, as it always was for the opener); admin may still close any shift. */
+    public static final Set<String> SHIFT_WRITE_ROLES = Set.of("admin", "cashier");
+    /** GET /cashier-shifts/current (and a cashier's own GET /cashier-shifts/{id}): the caller's own shift. */
+    public static final Set<String> OWN_SHIFT_ROLES = Set.of("admin", "cashier");
+    /** The id that names the caller's own open shift. */
+    public static final String CURRENT = "current";
     public static final long PEC_START = 8841;
 
     public record ConventionInput(String payerName, PayerType payerType, int negotiatedDiscountPct, int defaultCoPayPct, long annualCeilingPerBeneficiaryXaf, Channel channel, int paymentTermsDays,
@@ -132,7 +138,7 @@ public class CashService {
 
     // ---- cashier shifts ---------------------------------------------------------------------------------------------------
     public Shift openShift(TenantContext ctx, ShiftInput in, String key) {
-        requireRole(ctx, WRITE_ROLES);
+        requireRole(ctx, SHIFT_WRITE_ROLES);
         if (in.facilityId() != null && !ctx.canAccessFacility(in.facilityId())) throw new RevenueException(Kind.FACILITY_FORBIDDEN, "facility not allowed");
         return tx.execute(ctx, () -> {
             var replay = replay(ctx, key, "shift|" + in);
@@ -151,9 +157,10 @@ public class CashService {
     }
 
     public Shift closeShift(TenantContext ctx, String id, long countedPhysicalCashXaf, String supervisorSignOff, String notes) {
-        requireRole(ctx, WRITE_ROLES);
+        requireRole(ctx, SHIFT_WRITE_ROLES);
         return tx.execute(ctx, () -> {
             Shift before = loadShift(ctx, id, true);
+            if (!ctx.roles().contains("admin") && !ctx.actorId().equals(before.cashierActor())) throw new RevenueException(Kind.FORBIDDEN, "a cashier closes only their own shift");
             Shift after = valid(() -> before.closed(countedPhysicalCashXaf, supervisorSignOff, notes, now()));
             if (!repo.saveShift(ctx.tenantId(), before, after)) throw new RevenueException(Kind.VERSION_CONFLICT, "shift changed concurrently");
             events.publish(ctx, before.facilityId(), id, "cashier_shift", "revenue_cycle.shift.closed", "{\"shiftId\":\"" + id + "\",\"variance\":" + after.varianceXaf() + ",\"status\":\"" + after.status().db() + "\"}");
@@ -162,9 +169,26 @@ public class CashService {
         });
     }
 
+    /** The caller's own open shift (the cashier's drawer), or NOT_FOUND when they have none. */
+    public Shift currentShift(TenantContext ctx) {
+        requireRole(ctx, OWN_SHIFT_ROLES);
+        return tx.execute(ctx, () -> {
+            Shift s = repo.findOpenShiftOf(ctx.tenantId(), ctx.actorId(), false).orElseThrow(() -> new RevenueException(Kind.NOT_FOUND, "no open shift for this user"));
+            requireFacility(ctx, s.facilityId());
+            return s;
+        });
+    }
+
+    /** One shift. {@code current} = the caller's own open shift (admin or cashier). A cashier (pharmacy audit) reads only their own shifts; the reconciliation readers read any. */
     public Shift getShift(TenantContext ctx, String id) {
-        requireRole(ctx, SHIFT_READ_ROLES);
-        return tx.execute(ctx, () -> loadShift(ctx, id, false));
+        if (CURRENT.equals(id)) return currentShift(ctx);
+        boolean reader = ctx.roles().stream().anyMatch(SHIFT_READ_ROLES::contains);
+        if (!reader) requireRole(ctx, OWN_SHIFT_ROLES);
+        return tx.execute(ctx, () -> {
+            Shift s = loadShift(ctx, id, false);
+            if (!reader && !ctx.actorId().equals(s.cashierActor())) throw new RevenueException(Kind.FORBIDDEN, "a cashier reads only their own shift");
+            return s;
+        });
     }
 
     public Page<Shift> shifts(TenantContext ctx, ShiftStatus status, String cursor, int limit) {

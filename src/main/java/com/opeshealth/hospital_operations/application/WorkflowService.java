@@ -33,8 +33,9 @@ public class WorkflowService {
     /** The queue each DESK login role may read (D760); a configurable placeholder, see docs/CLINICAL_REVIEW_TODO.md. */
     public static final Map<String, Set<Queue>> DESK_QUEUES = Map.of("triage_nurse", Set.of(Queue.TRIAGE), "pharmacist", Set.of(Queue.PHARMACY), "cashier", Set.of(Queue.CASHIER),
             "lab_technician", Set.of(Queue.LAB), "radiographer", Set.of(Queue.IMAGING), "pharmacy_assistant", Set.of(Queue.PHARMACY));   // feat/rbac-tightening: + pharmacy_assistant (pharmacy queue only)
-    /** Desk roles that may mark an item of their own queue done by hand (not the cashier: the bill closes when it is paid; not the pharmacist: a pharmacy item is completed by dispensing). */
-    public static final Set<String> DESK_COMPLETE_ROLES = Set.of("triage_nurse", "lab_technician", "radiographer");
+    /** Desk roles that may mark an item of their own queue done by hand (not the cashier: the bill closes when it is paid). Pharmacy audit (section 2): the pharmacist may close a
+     *  PHARMACY item by hand (a shortfall that will not be filled, a patient who left); admin and clinician still cannot close a pharmacy item without dispensing it. */
+    public static final Set<String> DESK_COMPLETE_ROLES = Set.of("triage_nurse", "lab_technician", "radiographer", "pharmacist");
     private static final Set<String> ANY_READ = union(READ_ROLES, DESK_QUEUES.keySet());
     private static final Set<String> CHECK_IN_ROLES = union(WORK_ROLES, Set.of("triage_nurse"));
     private static final Set<String> COMPLETE_ROLES = union(WORK_ROLES, DESK_COMPLETE_ROLES);
@@ -119,7 +120,7 @@ public class WorkflowService {
         return tx.execute(ctx, () -> {
             WorkItem before = load(ctx, id, true);
             requireQueueAccess(ctx, before.queue());
-            if (before.queue() == Queue.PHARMACY) throw new OperationsException(Kind.INVALID, "a pharmacy item is completed by dispensing it");
+            if (before.queue() == Queue.PHARMACY && !ctx.roles().contains("pharmacist")) throw new OperationsException(Kind.INVALID, "a pharmacy item is completed by dispensing it");
             if (before.status() == Status.DONE) return before;
             WorkItem after = valid(() -> before.completed(now(), ctx.actorId()));
             if (!repo.save(ctx.tenantId(), before, after)) throw new OperationsException(Kind.VERSION_CONFLICT, "item changed concurrently");

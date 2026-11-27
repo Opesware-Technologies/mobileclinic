@@ -206,6 +206,7 @@ export const OPERATIONS = {
   createEmergencyFormRecord: { method: "post", path: "/api/v1/outpatient-clinical/emergency/form-records", product: "clinical-records", idempotencyRequired: true },
   createEmergencyVisit: { method: "post", path: "/api/v1/outpatient-clinical/emergency/visits", product: "clinical-records", idempotencyRequired: true },
   createEntFormRecord: { method: "post", path: "/api/v1/specialties/ent/records", product: "specialty-programs", idempotencyRequired: true },
+  createExternalPrescriptionOrder: { method: "post", path: "/api/v1/orders-medication/prescription-orders/external", product: "platform", idempotencyRequired: true },
   createFacilityPreparednessRecord: { method: "post", path: "/api/v1/facility-preparedness/records", product: "resource-scheduling", idempotencyRequired: true },
   createFacilityPreparednessType: { method: "post", path: "/api/v1/facility-preparedness/catalogue", product: "resource-scheduling", idempotencyRequired: true },
   createFertilityIvfCatalogueEntry: { method: "post", path: "/api/v1/fertility-ivf/catalogue-entries", product: "clinical-records", idempotencyRequired: true },

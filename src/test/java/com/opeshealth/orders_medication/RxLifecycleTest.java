@@ -66,7 +66,7 @@ class RxLifecycleTest {
         Flyway.configure().dataSource(pg.getPostgresDatabase()).locations(locations.toArray(new String[0])).load().migrate();
         try (Connection c = pg.getPostgresDatabase().getConnection(); Statement s = c.createStatement()) {
             s.execute("CREATE ROLE rx_login LOGIN PASSWORD 'x' IN ROLE opes_app NOSUPERUSER NOBYPASSRLS");
-            s.execute("INSERT INTO platform.tenants (tenant_id, display_name) SELECT 'ten_r' || g, 'R' || g FROM generate_series(1, 12) g");
+            s.execute("INSERT INTO platform.tenants (tenant_id, display_name) SELECT 'ten_r' || g, 'R' || g FROM generate_series(1, 13) g");
         }
         DriverManagerDataSource ds = new DriverManagerDataSource(pg.getJdbcUrl("rx_login", "postgres"), "rx_login", "x");
         app = new JdbcTemplate(ds);
@@ -362,5 +362,56 @@ class RxLifecycleTest {
         assertThatThrownBy(() -> rx.verify(dual, mine.id(), mine.version()))
                 .isInstanceOfSatisfying(StockException.class, e -> assertThat(e.kind()).isEqualTo(Kind.FORBIDDEN));
         assertThat(rx.verify(ph, mine.id(), mine.version()).state()).isEqualTo(Rx.State.PHARMACIST_VERIFIED);
+    }
+
+    /** Pharmacy audit (standalone pharmacy): a pharmacist enters a paper prescription (walk-in or registered patient); it is verified (by the same pharmacist) and dispensed as usual. */
+    @Test
+    void aPharmacistEntersAnExternalPrescriptionThatIsVerifiedAndDispensedAsUsual() {
+        TenantContext admin = ctx("ten_r13", "admin", "*"), ph = ctx("ten_r13", "pharmacist", "fac_r13"), doc = ctx("ten_r13", "clinician", "*");
+        String lotId = lot(admin, "fac_r13", "AMOX", 50);
+        java.time.LocalDate today = LocalDate.now(java.time.ZoneOffset.UTC);
+        var walkIn = new RxService.ExternalInput("fac_r13", null, "Jean Mballa", "Dr A. Nkoulou", "ONMC-1234", "Clinique du Lac", today.minusDays(2), List.of(line(lotId, 21)));
+        Rx.Order o = rx.createExternal(ph, walkIn, "ext-1");
+        assertThat(o.origin()).isEqualTo(Rx.Origin.EXTERNAL);
+        assertThat(o.state()).isEqualTo(Rx.State.ORDERED);
+        assertThat(o.walkIn()).isTrue();
+        assertThat(o.patientId()).isEqualTo(Rx.WALK_IN_PREFIX + o.id());
+        assertThat(o.encounterId()).isEqualTo(Rx.EXTERNAL_ENCOUNTER_PREFIX + o.id());
+        assertThat(o.prescriberLicenceNumber()).isEqualTo("ONMC-1234");
+        assertThat(o.external()).isEqualTo(new Rx.External("Dr A. Nkoulou", "Clinique du Lac", today.minusDays(2), "Jean Mballa"));
+        assertThat(rx.createExternal(ph, walkIn, "ext-1").id()).as("idempotent").isEqualTo(o.id());
+        assertThat(rx.get(ph, o.id()).external().walkInName()).isEqualTo("Jean Mballa");
+        // the pharmacist who transcribed it verifies it (the prescriber is outside), and dispenses; a walk-in posts no patient invoice line
+        Rx.Order v = rx.verify(ph, o.id(), o.version());
+        assertThat(v.state()).isEqualTo(Rx.State.PHARMACIST_VERIFIED);
+        var d = rx.dispense(ph, o.id(), v.version(), List.of(new DispenseItem(0, 21)), "ext-d1");
+        assertThat(d.order().state()).isEqualTo(Rx.State.DISPENSED);
+        assertThat(d.dispensings()).singleElement().satisfies(x -> assertThat(x.billingRef()).isNull());
+        assertThat(onHand(admin, lotId)).isEqualTo(29);
+        // a registered patient: dispensing bills the patient as for any prescription
+        Rx.Order reg = rx.createExternal(ph, new RxService.ExternalInput("fac_r13", "pat-ext-1", null, "Dr B", null, null, today, List.of(line(lotId, 4))), "ext-2");
+        assertThat(reg.walkIn()).isFalse();
+        var dr = rx.dispense(ph, reg.id(), rx.verify(ph, reg.id(), reg.version()).version(), List.of(new DispenseItem(0, 4)), "ext-d2");
+        assertThat(dr.dispensings().get(0).billingRef()).startsWith("rxbill:");
+        // an external prescription is never amended by a clinician (reject it and enter it again)
+        Rx.Order third = rx.createExternal(ph, new RxService.ExternalInput("fac_r13", null, "Paul", "Dr D", null, null, today, List.of(line(lotId, 2))), "ext-3");
+        Rx.Order rejected = rx.reject(ph, third.id(), third.version(), "illegible dose");
+        assertThatThrownBy(() -> rx.amend(doc, third.id(), rejected.version(), new RxService.AmendInput(List.of(line(lotId, 2)), "LIC", "SIG")))
+                .isInstanceOfSatisfying(StockException.class, e -> assertThat(e.kind()).isEqualTo(Kind.CONFLICT));
+        // validation and roles
+        for (var bad : List.of(
+                new RxService.ExternalInput("fac_r13", "pat-1", "Both", "Dr", null, null, today, List.of(line(lotId, 1))),
+                new RxService.ExternalInput("fac_r13", null, null, "Dr", null, null, today, List.of(line(lotId, 1))),
+                new RxService.ExternalInput("fac_r13", null, "W", "", null, null, today, List.of(line(lotId, 1))),
+                new RxService.ExternalInput("fac_r13", null, "W", "Dr", null, null, null, List.of(line(lotId, 1))),
+                new RxService.ExternalInput("fac_r13", null, "W", "Dr", null, null, today.plusDays(5), List.of(line(lotId, 1))),
+                new RxService.ExternalInput("fac_r13", null, "W", "Dr", null, null, today.minusYears(2), List.of(line(lotId, 1))),
+                new RxService.ExternalInput("fac_r13", null, "W", "Dr", null, null, today, List.of())))
+            assertThatThrownBy(() -> rx.createExternal(ph, bad, "ext-bad-" + bad.hashCode())).isInstanceOfSatisfying(StockException.class, e -> assertThat(e.kind()).isEqualTo(Kind.INVALID));
+        assertThatThrownBy(() -> rx.createExternal(ph, new RxService.ExternalInput("fac_other", null, "W", "Dr", null, null, today, List.of(line(lotId, 1))), "ext-fac"))
+                .isInstanceOfSatisfying(StockException.class, e -> assertThat(e.kind()).isEqualTo(Kind.FACILITY_FORBIDDEN));
+        for (String role : List.of("clinician", "cashier", "triage_nurse", "pharmacy_assistant"))
+            assertThatThrownBy(() -> rx.createExternal(ctx("ten_r13", role, "*"), walkIn, "ext-r-" + role)).as(role).isInstanceOfSatisfying(StockException.class, e -> assertThat(e.kind()).isEqualTo(Kind.FORBIDDEN));
+        assertThat(rx.createExternal(admin, new RxService.ExternalInput("fac_r13", null, "Admin entry", "Dr C", null, null, today, List.of(line(lotId, 1))), "ext-admin").state()).isEqualTo(Rx.State.ORDERED);
     }
 }

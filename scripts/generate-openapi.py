@@ -307,18 +307,24 @@ def typed_orders_medication(paths, schemas):
     s_ = lambda t, **k: {"type": t, **k}
     nul = lambda t, **k: {"type": [t, "null"], **k}
     arr = lambda items: {"type": "array", "items": items}
-    cats = ["antibiotic", "analgesic", "antimalarial", "antidiabetic", "antihypertensive", "respiratory", "supplies"]
+    cats = ["antibiotic", "analgesic", "antimalarial", "antidiabetic", "antihypertensive", "respiratory", "supplies", "parapharmacy", "vitamins", "hygiene", "baby_care", "medical_device", "other"]
     forms = ["tablet", "syrup", "injection", "cream", "solution", "kit"]
     schemas["StockReceiveRequest"] = {"type": "object", "required": ["facilityId", "name", "category", "form", "quantity", "batchNumber"], "properties": {
         "facilityId": s_("string"), "name": s_("string", minLength=1), "genericName": nul("string"), "category": s_("string", enum=cats), "form": s_("string", enum=forms), "unit": nul("string"),
         "quantity": s_("integer", minimum=1), "minThreshold": nul("integer", minimum=0, description="Optional. Written as the item threshold for the site only when none exists yet; never overwrites one set by the pharmacist"), "batchNumber": s_("string", minLength=1),
-        "expiryDate": nul("string", format="date", description="An existing batch must keep its expiry; a different expiry needs a new batch number. A lot received WITHOUT an expiry date is quarantined for review and cannot be dispensed (W2, Q-C8).")}}
+        "expiryDate": nul("string", format="date", description="An existing batch must keep its expiry; a different expiry needs a new batch number. A lot received WITHOUT an expiry date is quarantined for review and cannot be dispensed (W2, Q-C8)."),
+        "supplierName": nul("string", maxLength=200, description="Optional. Kept on the lot (latest receipt that gave it) and in the receipt's ledger reason"),
+        "supplierReference": nul("string", maxLength=120, description="Optional delivery note / supplier invoice number. Kept on the lot and as the receipt's ledger reference"),
+        "unitCostXaf": nul("integer", format="int64", minimum=0, description="Optional purchase cost per unit, whole XAF"),
+        "sellingPriceXaf": nul("integer", format="int64", minimum=0, description="Optional selling price per unit, whole XAF (returned by POST stock-dispenses for a counter sale)")}}
     schemas["StockLot"] = {"type": "object", "required": ["id", "name", "category", "form", "batchNumber", "stockQuantity", "lowStock", "expired", "version", "status", "usable"], "properties": {
         "id": s_("string"), "facilityId": nul("string"), "name": s_("string"), "genericName": s_("string"), "category": s_("string", enum=cats), "form": s_("string", enum=forms), "unit": s_("string"),
         "minThreshold": nul("integer", description="Per item per site; null = UNSET (never defaulted, such an item is never reported low)"), "thresholdState": s_("string", enum=["set", "UNSET"]), "batchNumber": s_("string"), "expiryDate": nul("string", format="date"), "stockQuantity": s_("integer", minimum=0, description="Projection of the ledger; never negative"),
         "status": s_("string", enum=["available", "quarantined", "recalled", "expired"], description="Effective status today: an available lot past its expiry date reads expired"),
         "usable": s_("boolean", description="True only for an available, unexpired lot; every other lot is a hard dispensing block with no override"),
-        "lowStock": s_("boolean", description="stockQuantity <= minThreshold"), "expired": s_("boolean"), "version": s_("integer", format="int64")}}
+        "lowStock": s_("boolean", description="stockQuantity <= minThreshold"), "expired": s_("boolean"), "version": s_("integer", format="int64"),
+        "supplierName": nul("string", description="As given at the latest receipt that named it; null = never recorded"), "supplierReference": nul("string", description="Delivery note of the latest receipt that gave one"),
+        "unitCostXaf": nul("integer", format="int64", description="Whole XAF; null = never recorded"), "sellingPriceXaf": nul("integer", format="int64", description="Whole XAF; null = never recorded")}}
     schemas["StockLotPage"] = {"type": "object", "required": ["items"], "properties": {"items": arr(ref("StockLot")), "nextCursor": nul("string")}}
     schemas["StockSummary"] = {"type": "object", "required": ["lots", "totalUnits", "lowStockLots"], "properties": {"lots": s_("integer"), "totalUnits": s_("integer", format="int64"), "lowStockLots": s_("integer")}}
     schemas["StockMovement"] = {"type": "object", "required": ["id", "lotId", "kind", "quantity", "balanceAfter", "actor", "occurredAt"], "properties": {
@@ -347,7 +353,7 @@ def typed_orders_medication(paths, schemas):
                 "parameters": [{"name": "q", "in": "query", "schema": s_("string"), "description": "Case-insensitive substring over name, generic name and batch"}, {"name": "category", "in": "query", "schema": s_("string", enum=cats)},
                                {"name": "sort", "in": "query", "schema": s_("string", enum=["name", "fefo"], default="name")}, {"name": "lowOnly", "in": "query", "schema": s_("boolean", default=False)}] + cl,
                 "responses": {**jok("200", "Page", ref("StockLotPage")), **bad, **err}},
-        "post": {"tags": tag, "operationId": "receiveStock", "x-opes-product": prod, "description": "Receives stock into a new or existing lot (same name + batch + facility); every receipt is a ledger entry.", "parameters": [idp],
+        "post": {"tags": tag, "operationId": "receiveStock", "x-opes-product": prod, "description": "Admin, clinician or pharmacist. Receives stock into a new or existing lot (same name + batch + facility); every receipt is a ledger entry. Optional supplier, delivery note, unit cost and selling price (whole XAF).", "parameters": [idp],
                  "requestBody": jbody("StockReceiveRequest"), "responses": {**jok("201", "Lot after the receipt", ref("StockLot")), **bad, "403": {"$ref": "#/components/responses/Problem"}, "409": {"$ref": "#/components/responses/Problem"}, **err}}}
     paths[base + "/stock-lots/{id}"] = {"get": {"tags": tag, "operationId": "getStockLot", "x-opes-product": prod, "parameters": [pid], "responses": {**jok("200", "OK", ref("StockLot")), "404": {"$ref": "#/components/responses/Problem"}, **err}}}
     paths[base + "/stock-lots/{id}/decrements"] = {"post": {"tags": tag, "operationId": "decrementStockLot", "x-opes-product": prod,
@@ -377,7 +383,9 @@ def typed_stock_fefo(paths, schemas):
         "facilityId": s_("string"), "medicationRef": s_("string", description="Any lot id of the medication; the item is identified by name at the facility"), "quantity": s_("integer", minimum=1),
         "chosenLotId": nul("string", description="Omit for automatic FEFO. A lot other than the first-expiring valid lot needs overrideReason"), "overrideReason": nul("string", maxLength=500)}}
     schemas["StockDispense"] = {"type": "object", "required": ["requested", "deducted", "missing", "replay"], "properties": {
-        "lotId": nul("string"), "name": nul("string"), "unit": nul("string"), "requested": s_("integer"), "deducted": s_("integer"), "missing": s_("integer", description="Recorded as an open shortfall"), "replay": s_("boolean")}}
+        "lotId": nul("string"), "name": nul("string"), "unit": nul("string"), "requested": s_("integer"), "deducted": s_("integer"), "missing": s_("integer", description="Recorded as an open shortfall"), "replay": s_("boolean"),
+        "unitPriceXaf": nul("integer", format="int64", description="Selling price recorded on the (first) lot deducted; null when none was recorded. A walk-in counter sale invoices deducted x this price (POST /revenue-cycle/invoices with customerName)"),
+        "totalXaf": nul("integer", format="int64", description="deducted x unitPriceXaf; null when no price was recorded")}}
     schemas["StockFefoRecommendation"] = {"type": "object", "required": ["lotId", "usableLots"], "properties": {
         "lotId": s_("string"), "recommended": {"oneOf": [{"$ref": "#/components/schemas/StockLot"}, {"type": "null"}]}, "usableLots": s_("integer")}}
     tag, prod = ["orders_medication"], "e-prescribing-pharmacy"
@@ -445,7 +453,7 @@ def typed_stock_control(paths, schemas):
     nul = lambda t, **k: {"type": [t, "null"], **k}
     arr = lambda items: {"type": "array", "items": items}
     prob = {"$ref": "#/components/responses/Problem"}
-    cats = ["antibiotic", "analgesic", "antimalarial", "antidiabetic", "antihypertensive", "respiratory", "supplies"]
+    cats = ["antibiotic", "analgesic", "antimalarial", "antidiabetic", "antihypertensive", "respiratory", "supplies", "parapharmacy", "vitamins", "hygiene", "baby_care", "medical_device", "other"]
     forms = ["tablet", "syrup", "injection", "cream", "solution", "kit"]
     schemas["StockShortfallResolutionRequest"] = {"type": "object", "required": ["type", "reason", "reference"], "properties": {
         "type": s_("string", enum=["verified_receipt", "approved_substitution_with_revised_order", "transfer", "unfulfilled_cancelled"]),
@@ -917,12 +925,15 @@ def typed_revenue_cycle(paths, schemas):
     schemas["InvoiceLineRequest"] = {"type": "object", "required": ["description", "quantity", "unitPrice", "category"], "properties": {"description": s_("string", minLength=1), "quantity": s_("integer", minimum=1), "unitPrice": xaf(), "category": s_("string", enum=cat)}}
     schemas["InvoiceLine"] = {"type": "object", "required": ["description", "quantity", "unitPrice", "total", "category"], "properties": {"description": s_("string"), "quantity": s_("integer"), "unitPrice": xaf(), "total": xaf(description="quantity x unitPrice, computed by the server"), "category": s_("string", enum=cat),
         "unpriced": s_("boolean", description="Automatic charge with no clinic tariff configured: unit price 0, the cashier must price it"), "tariffCode": nul("string", description="Tariff that priced an automatic charge line")}}
-    schemas["InvoiceRequest"] = {"type": "object", "required": ["patientId", "dueDate", "lines"], "properties": {"patientId": s_("string"), "dueDate": s_("string", format="date"), "status": s_("string", enum=["draft", "unpaid"], default="unpaid"),
+    schemas["InvoiceRequest"] = {"type": "object", "required": ["dueDate", "lines"], "properties": {"patientId": s_("string", description="A registered patient. Omit it for a walk-in customer and give customerName + facilityId instead"),
+        "customerName": nul("string", maxLength=200, description="Walk-in customer (no patient record): billed name; requires facilityId and no patientId / insurancePolicyId"),
+        "facilityId": nul("string", description="Walk-in customer only: the facility issuing the invoice (with a patientId the facility comes from the patient record)"), "dueDate": s_("string", format="date"), "status": s_("string", enum=["draft", "unpaid"], default="unpaid"),
         "lines": {**arr(ref("InvoiceLineRequest")), "minItems": 1}, "tax": {**xaf(), "default": 0, "description": "Tax AMOUNT in XAF as supplied; the server invents no rate"}, "discount": {**xaf(), "default": 0}, "insurancePolicyId": nul("string")}}
     schemas["Invoice"] = {"type": "object", "required": ["id", "invoiceNumber", "patientId", "status", "lines", "subtotal", "tax", "discount", "totalAmount", "balanceDue", "version"], "properties": {
         "id": s_("string"), "facilityId": nul("string"), "invoiceNumber": s_("string", description="INV-YYYY-NNN per facility and year; first number configurable (TypeScript seeded 81)"), "patientId": s_("string"), "patientName": s_("string"),
         "issuedAt": s_("string", format="date-time"), "dueDate": s_("string", format="date"), "status": s_("string", enum=st), "lines": arr(ref("InvoiceLine")), "subtotal": xaf(description="Sum of line totals, computed by the server"),
-        "tax": xaf(), "discount": xaf(), "totalAmount": xaf(description="subtotal + tax - discount, computed by the server"), "balanceDue": xaf(), "insurancePolicyId": nul("string"), "version": s_("integer", format="int64")}}
+        "tax": xaf(), "discount": xaf(), "totalAmount": xaf(description="subtotal + tax - discount, computed by the server"), "balanceDue": xaf(), "insurancePolicyId": nul("string"), "version": s_("integer", format="int64"),
+        "walkIn": s_("boolean", description="true when billed to a walk-in customer: patientName is the customer's name and patientId (walk-in:...) names no patient record")}}
     page("InvoicePage", "Invoice")
     schemas["PaymentRequest"] = {"type": "object", "required": ["amount", "method"], "properties": {"amount": {**xaf(), "minimum": 1, "description": "Whole XAF; cannot exceed the balance due"}, "method": s_("string", enum=meth), "provider": nul("string", description="MTN, Orange, AXA, CNPS..."),
         "reference": nul("string", description="Required for non-cash; unique per method and provider")}}
@@ -942,7 +953,7 @@ def typed_revenue_cycle(paths, schemas):
     paths[base + "/invoices"] = {
         "get": {"tags": tag, "operationId": "listInvoices", "x-opes-product": prod, "parameters": [{"name": "patientId", "in": "query", "schema": s_("string")}, {"name": "status", "in": "query", "schema": s_("string", enum=st)}] + cl,
                 "responses": {**jok("200", "Page", ref("InvoicePage")), **bad, **err}},
-        "post": {"tags": tag, "operationId": "createInvoice", "x-opes-product": prod, "description": "CLINICAL-RISK (billing). Admin only (placeholder). Totals are computed by the server; the patient name comes from the patient record.", "parameters": [idp],
+        "post": {"tags": tag, "operationId": "createInvoice", "x-opes-product": prod, "description": "CLINICAL-RISK (billing). Admin or cashier. Totals are computed by the server; the patient name comes from the patient record. A walk-in counter sale (no patient record) gives customerName + facilityId instead of patientId.", "parameters": [idp],
                  "requestBody": jbody("InvoiceRequest"), "responses": {**jok("201", "Issued", ref("Invoice")), **bad, **forb, **nf, **err}}}
     paths[base + "/invoices/{id}"] = {"get": {"tags": tag, "operationId": "getInvoice", "x-opes-product": prod, "parameters": [pid], "responses": {**jok("200", "OK", ref("Invoice")), **nf, **err}}}
     paths[base + "/invoices/{id}/payments"] = {
@@ -1137,8 +1148,9 @@ def typed_cash(paths, schemas):
     paths[base + "/letters-of-guarantee/{id}/consumptions"] = {"post": {"tags": tag, "operationId": "consumeLetterOfGuarantee", "x-opes-product": prod, "description": "CLINICAL-RISK (billing). Only an active, unexpired letter; the amount cannot exceed the remaining ceiling (TypeScript silently clamped it); reaching the ceiling exhausts the letter.",
         "parameters": [pid], "requestBody": jbody("PecConsumeRequest"), "responses": {**jok("200", "Consumed", ref("LetterOfGuarantee")), **bad, **forb, **nf, **err}}}
     crud("/cashier-shifts", ("openCashierShift", "CashierShift"), "CashierShifts", "CashierShiftRequest", "CashierShift", "CashierShiftPage", [{"name": "status", "in": "query", "schema": s_("string", enum=ss)}],
-         "CLINICAL-RISK (billing). Opens the calling cashier's shift (one open shift per cashier); their payments accrue to it.")
-    paths[base + "/cashier-shifts/{id}/close"] = {"post": {"tags": tag, "operationId": "closeCashierShift", "x-opes-product": prod, "description": "CLINICAL-RISK (billing). variance = counted cash - (float + cash collected - refunds); zero => closed_balanced else closed_variance. Supervisor sign-off required.",
+         "CLINICAL-RISK (billing). Admin or cashier. Opens the calling user's own shift (one open shift per cashier; the shift's cashier is always the caller); their payments accrue to it.")
+    paths[base + "/cashier-shifts/{id}"]["get"]["description"] = "id = current: the caller's own open shift (admin or cashier; 404 when none is open). Otherwise one shift: admin, clinician, saas_admin and accountant read any; a cashier reads only their own (another cashier's shift is 403)."
+    paths[base + "/cashier-shifts/{id}/close"] = {"post": {"tags": tag, "operationId": "closeCashierShift", "x-opes-product": prod, "description": "CLINICAL-RISK (billing). Admin (any shift) or cashier (their own shift only; another cashier's shift is 403). variance = counted cash - (float + cash collected - refunds); zero => closed_balanced else closed_variance. Supervisor sign-off required.",
         "parameters": [pid], "requestBody": jbody("CloseCashierShiftRequest"), "responses": {**jok("200", "Closed", ref("CashierShift")), **bad, **forb, **nf, **err}}}
 
 
@@ -1608,15 +1620,15 @@ def typed_modules_pack(paths, schemas, tags):
     schemas["EmarHighAlert"] = {"type": "object", "required": ["drugKey", "label", "source"], "properties": {"drugKey": s_("string"), "label": s_("string"), "source": s_("string")}}
     schemas["EmarIsmpImport"] = {"type": "object", "required": ["added", "source"], "properties": {"added": s_("integer"), "source": s_("string")}}
     ro = "Nurse, clinician or admin. "
-    paths[base + "/orders"] = {"get": op(t, prod, "listEmarOrders", desc + ro + "Each PRN order carries lastGivenAt and nextDoseAllowedAt.", [q("patientId"), {"name": "prn", "in": "query", "schema": s_("boolean"), "description": "true = PRN orders only, false = scheduled orders only, absent = all"}] + lim, ok=("200", "List", arr(ref("EmarOrder")))),
+    paths[base + "/orders"] = {"get": op(t, prod, "listEmarOrders", desc + ro + "The pharmacist reads (no write). " + "Each PRN order carries lastGivenAt and nextDoseAllowedAt.", [q("patientId"), {"name": "prn", "in": "query", "schema": s_("boolean"), "description": "true = PRN orders only, false = scheduled orders only, absent = all"}] + lim, ok=("200", "List", arr(ref("EmarOrder")))),
                                "post": op(t, prod, "createEmarOrder", desc + "Clinician or admin. Creates the order and its scheduled administration tasks.", [idp], "EmarOrderRequest", ("201", "Created", ref("EmarOrderWithTasks")))}
-    paths[base + "/orders/{id}"] = {"get": op(t, prod, "getEmarOrder", desc + ro, [pid], ok=("200", "OK", ref("EmarOrderWithTasks")))}
+    paths[base + "/orders/{id}"] = {"get": op(t, prod, "getEmarOrder", desc + ro + "The pharmacist reads (no write). ", [pid], ok=("200", "OK", ref("EmarOrderWithTasks")))}
     paths[base + "/orders/{id}/prn-administrations"] = {"post": op(t, prod, "administerEmarPrnDose", desc + ro + "PRN (as-needed) dose given now: 409 when the order is not PRN; 422 inside the prescriber's minimum interval since the last given dose (the detail names when the next dose is allowed). The dose is created at the server time and goes through the same checks as a scheduled dose (wristband or reasoned manual id, two identifiers, barcode or reasoned manual product, dose and route, allergy stop/override, high-alert witness token from POST .../orders/{id}/witness); no time window or late reason. Online only.",
         [pid, idp], "EmarPrnAdministerRequest", ("201", "Given", ref("EmarTask")), {"409": pr, "422": pr})}
     paths[base + "/orders/{id}/safety-check"] = {"get": op(t, prod, "getEmarPrnSafetyCheck", desc + ro + "PRN order: high-alert flag (clinic list) and the allergy check before a dose is given on demand. 409 when the order is not PRN.", [pid], ok=("200", "OK", ref("EmarPrnSafetyCheck")))}
     paths[base + "/orders/{id}/witness"] = {"post": op(t, prod, "witnessEmarPrnDose", desc + ro + "PRN order, high-alert drug: the second checker authenticates with their own eMAR PIN on the giver's device (same rules as POST .../administrations/{id}/witness); the one-time token (5 min) is bound to the order and the giver. 409 when the order is not PRN.",
         [pid, idp], "EmarWitnessRequest", ("200", "Granted", ref("EmarWitnessGrant")), {"409": pr, "422": pr})}
-    paths[base + "/administrations"] = {"get": op(t, prod, "listEmarAdministrations", desc + ro, [q("patientId"), q("status", enum=["scheduled", "given", "held", "refused", "omitted"]), q("dueBefore", format="date-time")] + lim, ok=("200", "List", arr(ref("EmarTask"))))}
+    paths[base + "/administrations"] = {"get": op(t, prod, "listEmarAdministrations", desc + ro + "The pharmacist reads (no write). ", [q("patientId"), q("status", enum=["scheduled", "given", "held", "refused", "omitted"]), q("dueBefore", format="date-time")] + lim, ok=("200", "List", arr(ref("EmarTask"))))}
     paths[base + "/administrations/{id}/administer"] = {"post": op(t, prod, "administerEmarTask", desc + ro + "The server verifies the five rights against the order; a mismatch is refused with 422 naming the failed rights and nothing is recorded as given. Outside the window a lateReason is required; a high-alert drug needs a different second checker.",
         [pid, idp], "EmarAdministerRequest", ("200", "Given", ref("EmarTask")), {"422": pr})}
     paths[base + "/administrations/{id}/safety-check"] = {"get": op(t, prod, "getEmarSafetyCheck", desc + ro + "High-alert flag (clinic list) and the allergy check (none | warning needs allergyOverrideReason | stop) for this administration.", [pid], ok=("200", "OK", ref("EmarSafetyCheck")))}
@@ -2769,10 +2781,19 @@ def typed_w1_rx(paths, schemas):
         "lineNo": s_("integer"), "medicationId": s_("string"), "medicationName": s_("string"), "dosage": s_("string"), "frequency": s_("string"), "durationDays": s_("integer"), "quantityOrdered": s_("integer"),
         "quantityDispensed": s_("integer", description="Projection of the dispensing records: what was actually supplied"), "quantityReturned": s_("integer"), "instructions": s_("string")}}
     schemas["PrescriptionOrder"] = {"type": "object", "required": ["id", "facilityId", "patientId", "encounterId", "state", "origin", "createdAt", "updatedAt", "version", "lines"], "properties": {
-        "id": s_("string"), "facilityId": s_("string"), "patientId": s_("string"), "encounterId": s_("string"), "state": state, "origin": s_("string", enum=["native", "legacy_prescriptions", "legacy_medication_orders"]),
+        "id": s_("string"), "facilityId": s_("string"), "patientId": s_("string"), "encounterId": s_("string"), "state": state, "origin": s_("string", enum=["native", "legacy_prescriptions", "legacy_medication_orders", "external"]),
         "prescriberId": nul("string"), "prescriberLicenceNumber": nul("string"), "signatureRef": nul("string"), "verifiedBy": nul("string"), "verifiedAt": nul("string", format="date-time"), "rejectReason": nul("string"),
         "cancelReason": nul("string"), "legacyRef": nul("string", description="Provenance: id of the old record an imported order was mapped from"), "createdAt": s_("string", format="date-time"),
-        "updatedAt": s_("string", format="date-time"), "version": s_("integer", format="int64"), "lines": arr(ref("PrescriptionOrderLine"))}}
+        "updatedAt": s_("string", format="date-time"), "version": s_("integer", format="int64"), "lines": arr(ref("PrescriptionOrderLine")),
+        "source": s_("string", enum=["internal", "external"], description="external = a paper prescription written outside the facility, entered by a pharmacist (origin external)"),
+        "externalPrescriberName": nul("string"), "externalPrescriberFacility": nul("string"), "prescriptionDate": nul("string", format="date", description="Date written on an external prescription"),
+        "walkInName": nul("string", description="External prescription for a walk-in: the patient's name as written (patientId then starts with walk-in: and names no patient record)"),
+        "walkIn": s_("boolean", description="true when the patient is a walk-in (no patient record): dispensing posts no invoice line; invoice the sale with POST /revenue-cycle/invoices (customerName)")}}
+    schemas["PrescriptionExternalRequest"] = {"type": "object", "required": ["facilityId", "prescriberName", "prescriptionDate", "lines"], "properties": {
+        "facilityId": s_("string", description="The pharmacy (facility) entering the prescription"), "patientId": nul("string", description="A registered patient; give this OR walkInName"),
+        "walkInName": nul("string", maxLength=200, description="A walk-in named on the prescription; give this OR patientId"), "prescriberName": s_("string", minLength=1, maxLength=200),
+        "prescriberLicenceNumber": nul("string", maxLength=80), "prescriberFacility": nul("string", maxLength=200), "prescriptionDate": s_("string", format="date", description="Not in the future, at most one year old"),
+        "lines": {"type": "array", "minItems": 1, "maxItems": 50, "items": ref("PrescriptionOrderLineRequest")}}}
     schemas["PrescriptionOrderPage"] = {"type": "object", "required": ["items"], "properties": {"items": arr(ref("PrescriptionOrder")), "nextCursor": nul("string")}}
     schemas["PrescriptionDispensing"] = {"type": "object", "required": ["id", "orderId", "lineNo", "kind", "quantity", "requested", "actor", "occurredAt"], "properties": {
         "id": s_("string"), "orderId": s_("string"), "lineNo": s_("integer"), "kind": s_("string", enum=["dispense", "return"]), "quantity": s_("integer", description="The quantity ACTUALLY supplied (or returned)"),
@@ -2795,6 +2816,9 @@ def typed_w1_rx(paths, schemas):
         "post": {"tags": tag, "operationId": "createPrescriptionOrder", "x-opes-product": prod,
                  "description": "CLINICAL-RISK. Only a licensed prescriber (clinician). Linked to the consultation; the licence number and signature reference are stored. Nothing is deducted from stock. No dose, allergy or interaction check runs (PrescribingGuard is NOT_CONFIGURED). Controlled-drug rules are a placeholder only. Idempotent; a replay re-checks the facility.",
                  "parameters": [idp], "requestBody": jbody("PrescriptionOrderRequest"), "responses": {**jok("201", "Ordered", ref("PrescriptionOrder")), **bad, **forb, **nf, "409": P, **err}}}
+    paths[base + "/external"] = {"post": {"tags": tag, "operationId": "createExternalPrescriptionOrder", "x-opes-product": prod,
+        "description": "CLINICAL-RISK. Pharmacist or admin. Enters a prescription written OUTSIDE the facility (paper prescription; a standalone pharmacy has no prescribers): prescriber as written, a registered patient or a walk-in, the lines. Creates an order with origin external (no consultation) in state ordered; it then goes through the normal pharmacist verification (dispense review, overrides) and dispensing. The pharmacist who entered it may verify it. A walk-in order posts no invoice line when dispensed. Idempotent; audited.",
+        "parameters": [idp], "requestBody": jbody("PrescriptionExternalRequest"), "responses": {**jok("201", "Ordered", ref("PrescriptionOrder")), **bad, **forb, **nf, "409": P, **err}}}
     paths[base + "/{id}"] = {
         "get": {"tags": tag, "operationId": "getPrescriptionOrder", "x-opes-product": prod, "description": "Admin, clinician, pharmacist or saas_admin.", "parameters": [pid], "responses": {**jok("200", "OK", ref("PrescriptionOrder")), **forb, **nf, **err}},
         "put": {"tags": tag, "operationId": "amendPrescriptionOrder", "x-opes-product": prod, "description": "Only the licensed prescriber, only while the order is ordered or returned (rejected); the earlier version of the lines is kept. Goes back to ordered.",

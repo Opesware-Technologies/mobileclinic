@@ -10,10 +10,13 @@ public final class RevenueDtos {
     public record LineDto(String description, int quantity, long unitPrice, String category) {}
     public record LineView(String description, int quantity, long unitPrice, long total, String category, boolean unpriced, String tariffCode) {}
 
-    public record InvoiceRequest(String patientId, String dueDate, String status, List<LineDto> lines, Long tax, Long discount, String insurancePolicyId, String priceOverrideReason) {}
+    /** Pharmacy audit: {@code customerName} + {@code facilityId} (and no patientId) bill a walk-in customer. */
+    public record InvoiceRequest(String patientId, String dueDate, String status, List<LineDto> lines, Long tax, Long discount, String insurancePolicyId, String priceOverrideReason,
+                                 String customerName, String facilityId) {}
 
+    /** {@code walkIn}: billed to a walk-in customer (patientName is the customer's name; patientId names no patient record). */
     public record InvoiceView(String id, String facilityId, String invoiceNumber, String patientId, String patientName, String issuedAt, String dueDate, String status, List<LineView> lines, long subtotal,
-                              long tax, long discount, long totalAmount, long balanceDue, String insurancePolicyId, long version) {}
+                              long tax, long discount, long totalAmount, long balanceDue, String insurancePolicyId, long version, boolean walkIn) {}
 
     /** Price an unpriced charge line (D764): the unit price is supplied by the caller, whole XAF; the server never guesses one. */
     public record PriceLineRequest(tools.jackson.databind.JsonNode unitPrice, String overrideReason) {}   // a JsonNode so that 12.5 or "12" is refused instead of silently truncated
@@ -29,7 +32,7 @@ public final class RevenueDtos {
     public static InvoiceView view(Invoice i) {
         return new InvoiceView(i.id(), i.facilityId(), i.invoiceNumber(), i.patientId(), i.patientName(), i.issuedAt().toString(), i.dueDate().toString(), i.status().db(),
                 i.lines().stream().map(l -> new LineView(l.description(), l.quantity(), l.unitPrice(), l.total(), l.category().db(), l.unpriced(), l.tariffCode())).toList(), i.subtotal(), i.tax(), i.discount(), i.totalAmount(), i.balanceDue(),
-                i.insurancePolicyId(), i.version());
+                i.insurancePolicyId(), i.version(), i.walkIn());
     }
 
     public static PaymentView view(Payment p) {
