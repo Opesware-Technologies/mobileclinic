@@ -13,6 +13,7 @@ import { useST } from '../../../src/shell/strings';
 import { achText } from '../../../src/achievements/strings';
 import { shiftText } from '../../../src/shifts/strings';
 import { staffText } from '../../../src/staff/strings';
+import { hoText } from '../../../src/handoff/strings';
 import { featureOn } from '../../../src/api/capabilities';
 
 type Item = { key: string; icon: Parameters<typeof Avatar>[0]['icon']; title: string; subtitle?: string; to: string; show?: boolean };
@@ -55,6 +56,7 @@ export default function More() {
       <Group title={n('grpAccount')} items={[
         { key: 'profile', icon: 'id-card-outline', title: staffText(lang, 'sp_myProfile'), to: '/(staff)/profile', show: featureOn('staffProfile') },
         { key: 'facility', icon: 'business-outline', title: st('facilityTitle'), subtitle: fac ?? st('allFacilities'), to: '/facility' },
+        { key: 'linked-devices', icon: 'desktop-outline', title: hoText(lang, 'linkedDevices'), to: '/(staff)/linked-devices', show: canOpen(roles, 'handoff') },
         { key: 'settings', icon: 'settings-outline', title: t('settings'), to: '/settings' },
         { key: 'help', icon: 'help-circle-outline', title: st('help'), to: '/help' },
         { key: 'about', icon: 'information-circle-outline', title: t('about'), to: '/about' },

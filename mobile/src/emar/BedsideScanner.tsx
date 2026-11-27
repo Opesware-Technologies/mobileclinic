@@ -14,12 +14,12 @@ export const BAND_BARCODES = ['qr'] as const;
  * Inline bedside scanner (expo-camera) used by the eMAR give flow for the wristband (C-02) and the medication pack (C-01). It hands back the raw scanned
  * text only; the server resolves what it means. One delivery per mount.
  */
-export function BedsideScanner({ kind, onScanned, onCancel }: { kind: 'band' | 'med'; onScanned: (data: string) => void; onCancel: () => void }) {
+export function BedsideScanner({ kind, onScanned, onCancel, hint: hintText }: { kind: 'band' | 'med' | 'pair'; onScanned: (data: string) => void; onCancel: () => void; hint?: string }) {
   const { t } = useI18n();
   const [perm, requestPerm] = useCameraPermissions();
   const done = useRef(false);
   const camera = Platform.OS !== 'web';
-  const hint = kind === 'med' ? t('emarScanHintMed') : t('emarScanHintBand');
+  const hint = hintText ?? (kind === 'med' ? t('emarScanHintMed') : t('emarScanHintBand'));   // 'pair': a PC pairing QR (QR only)
   return (
     <View style={{ gap: space.s }}>
       {camera && perm?.granted ? (

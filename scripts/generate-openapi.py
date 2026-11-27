@@ -4954,6 +4954,103 @@ def typed_mobile_practitioner(paths, schemas, tags):
         "(404 for anyone else's); If-Match = version (412); 409 when already revoked. The public verification then answers revoked. Audited.",
         "parameters": [hid, ifv], "responses": {**jok("200", "Revoked", ref("AchievementShare")), "400": pr, "403": pr, "404": pr, "409": pr, "412": pr, "default": pr}}}
 
+    # "Continue on another device": pairing (QR / code + number matching), device links, transfers; server drafts + editing lease
+    hor = "admin|clinician|triage_nurse|pharmacist|lab_technician|radiographer; only the caller's OWN pairings, links and transfers (actor, tenant from the token). "
+    uuidp = lambda n: {"name": n, "in": "path", "required": True, "schema": s_("string", format="uuid")}
+    schemas["HandoffPc"] = {"type": "object", "required": ["browser", "os", "label"], "properties": {"browser": s_("string"), "os": s_("string"), "label": s_("string"),
+        "ip": nul("string"), "requestedAt": nul("string", format="date-time")}}
+    schemas["HandoffPairingCreated"] = {"type": "object", "required": ["pairingId", "code", "qrPayload", "matchNumber", "expiresAt", "pc"], "properties": {
+        "pairingId": s_("string", format="uuid"), "code": s_("string", pattern="^[0-9A-HJKMNP-TV-Z]{8}$", description="Crockford base32; shown once, stored only as a hash"),
+        "qrPayload": s_("string", description="medicabria://pair?p=<pairingId>&c=<code>"), "matchNumber": s_("integer", minimum=10, maximum=99, description="Shown on the PC; the phone picks it"),
+        "expiresAt": s_("string", format="date-time"), "pc": ref("HandoffPc")}}
+    schemas["HandoffPairing"] = {"type": "object", "required": ["pairingId", "status", "expiresAt", "version"], "properties": {"pairingId": s_("string", format="uuid"),
+        "status": s_("string", enum=["pending", "claimed", "approved", "denied", "burned", "expired"]), "expiresAt": s_("string", format="date-time"), "phoneLabel": nul("string"),
+        "linkId": nul("string", format="uuid"), "version": s_("integer", format="int64")}}
+    schemas["HandoffClaimRequest"] = {"type": "object", "required": ["code"], "properties": {"code": s_("string", maxLength=32), "deviceLabel": nul("string", maxLength=80)}}
+    schemas["HandoffClaim"] = {"type": "object", "required": ["pairingId", "expiresAt", "pc", "choices"], "properties": {"pairingId": s_("string", format="uuid"),
+        "expiresAt": s_("string", format="date-time"), "pc": ref("HandoffPc"), "choices": {"type": "array", "items": s_("integer"), "minItems": 3, "maxItems": 3}}}
+    schemas["HandoffApproveRequest"] = {"type": "object", "required": ["number"], "properties": {"number": s_("integer", minimum=10, maximum=99)}}
+    schemas["DeviceLink"] = {"type": "object", "required": ["linkId", "pcLabel", "createdAt", "expiresAt", "currentSession", "version"], "properties": {"linkId": s_("string", format="uuid"),
+        "pcLabel": s_("string"), "pcBrowser": nul("string"), "pcOs": nul("string"), "phoneLabel": nul("string"), "createdAt": s_("string", format="date-time"),
+        "expiresAt": s_("string", format="date-time"), "revokedAt": nul("string", format="date-time"), "currentSession": s_("boolean", description="The link was made from this browser session (token sid)"),
+        "version": s_("integer", format="int64")}}
+    schemas["DeviceLinkList"] = {"type": "object", "required": ["items"], "properties": {"items": arr(ref("DeviceLink"))}}
+    schemas["DeviceLinksRevoked"] = {"type": "object", "required": ["revoked"], "properties": {"revoked": s_("integer")}}
+    rtypes = ["encounter", "treatment", "progress_note"]
+    schemas["HandoffResource"] = {"type": "object", "required": ["type", "id", "version"], "properties": {"type": s_("string", enum=rtypes), "id": s_("string", maxLength=120),
+        "version": s_("integer", format="int64", minimum=0)}}
+    schemas["HandoffTransferRequest"] = {"type": "object", "required": ["linkId", "target", "resource"], "properties": {"linkId": s_("string", format="uuid"),
+        "target": s_("string", enum=["pc", "phone"]), "resource": ref("HandoffResource"), "step": nul("string", pattern="^[a-z0-9_-]{1,60}$")}}
+    schemas["HandoffTransfer"] = {"type": "object", "required": ["transferId", "linkId", "target", "resource", "createdAt", "expiresAt", "version"], "properties": {
+        "transferId": s_("string", format="uuid"), "linkId": s_("string", format="uuid"), "target": s_("string", enum=["pc", "phone"]), "resource": ref("HandoffResource"),
+        "step": nul("string"), "facilityId": nul("string"), "createdAt": s_("string", format="date-time"), "expiresAt": s_("string", format="date-time"),
+        "acceptedAt": nul("string", format="date-time"), "version": s_("integer", format="int64")}}
+    schemas["HandoffTransferList"] = {"type": "object", "required": ["items"], "properties": {"items": arr(ref("HandoffTransfer"))}}
+    hb = "/api/v1/platform/handoff"
+    paths[hb + "/pairings"] = {"post": {**pl, "operationId": "createHandoffPairing", "description": fl + hor + "Called by the signed-in PC. Pairing NEVER signs anyone in. Returns an 8-character "
+        "Crockford base32 code (120 s), the QR payload and a 2-digit match number; only hashes are stored. Records the browser/OS (User-Agent), IP and the token's sid. "
+        "5 per 10 minutes per user (429). Not idempotent by design (a replay could not re-disclose a hashed code); Cache-Control: no-store. Audited.",
+        "responses": {**jok("201", "Pairing started", ref("HandoffPairingCreated")), "403": pr, "404": pr, "429": pr, "default": pr}}}
+    paths[hb + "/pairings/claim"] = {"post": {**pl, "operationId": "claimHandoffPairing", "description": fl + hor + "Called by the phone, signed in as the SAME user. Single use; "
+        "404 for an unknown code or another user's code, 409 for the caller's expired/used code. A failed claim counts against the pairings involved; the third burns them. "
+        "10 per minute per IP (429). Returns the PC details and 3 number choices. Audited.", "requestBody": jbody("HandoffClaimRequest"),
+        "responses": {**jok("200", "Claimed", ref("HandoffClaim")), "400": pr, "403": pr, "404": pr, "409": pr, "429": pr, "default": pr}}}
+    paths[hb + "/pairings/{id}"] = {"get": {**pl, "operationId": "getHandoffPairing", "description": fl + hor + "The PC polls its pairing (bound to the creating browser session when the "
+        "token has a sid). status expired is derived.", "parameters": [uuidp("id")], "responses": {**jok("200", "Pairing", ref("HandoffPairing")), "403": pr, "404": pr, "default": pr}}}
+    paths[hb + "/pairings/{id}/approve"] = {"post": {**pl, "operationId": "approveHandoffPairing", "description": fl + hor + "The phone confirms with the number the PC shows. A wrong "
+        "number burns the pairing (422). Success creates a device link valid up to 12 h (configurable). Audited.", "parameters": [uuidp("id")], "requestBody": jbody("HandoffApproveRequest"),
+        "responses": {**jok("200", "Linked", ref("DeviceLink")), "400": pr, "403": pr, "404": pr, "409": pr, "422": pr, "default": pr}}}
+    paths[hb + "/pairings/{id}/deny"] = {"post": {**pl, "operationId": "denyHandoffPairing", "description": fl + hor + "The phone refuses the pairing. Audited.", "parameters": [uuidp("id")],
+        "responses": {**jok("200", "Denied", ref("HandoffPairing")), "403": pr, "404": pr, "409": pr, "default": pr}}}
+    paths[hb + "/links"] = {"get": {**pl, "operationId": "listMyDeviceLinks", "description": fl + hor + "Active links only (max 50), newest first.",
+        "responses": {**jok("200", "Links", ref("DeviceLinkList")), "403": pr, "404": pr, "default": pr}}}
+    paths[hb + "/links/{id}/revocation"] = {"post": {**pl, "operationId": "revokeDeviceLink", "description": fl + hor + "Signs the linked device out of handoff (idempotent). Audited.",
+        "parameters": [uuidp("id")], "responses": {**jok("200", "Revoked", ref("DeviceLink")), "403": pr, "404": pr, "default": pr}}}
+    paths[hb + "/links/revocation-all"] = {"post": {**pl, "operationId": "revokeAllDeviceLinks", "description": fl + hor + "Every active link of the caller ends (called on sign-out "
+        "from any device). Audited.", "responses": {**jok("200", "Revoked", ref("DeviceLinksRevoked")), "403": pr, "404": pr, "default": pr}}}
+    paths[hb + "/transfers"] = {"post": {**pl, "operationId": "sendHandoffTransfer", "description": fl + hor + "Sends \"continue here\" for an encounter / treatment draft, a recorded "
+        "encounter or a progress note to the other end of an active link. Facility-checked; expires after 5 min; accepted once. Idempotency-Key required. Audited.",
+        "parameters": [idp], "requestBody": jbody("HandoffTransferRequest"),
+        "responses": {**jok("201", "Sent", ref("HandoffTransfer")), "400": pr, "403": pr, "404": pr, "409": pr, "default": pr}}}
+    paths[hb + "/transfers/pending"] = {"get": {**pl, "operationId": "listPendingHandoffTransfers", "description": fl + hor + "The target device polls (max 20, newest first). target=pc "
+        "narrows to links made from this browser session when the token has a sid.", "parameters": [{"name": "target", "in": "query", "required": True, "schema": s_("string", enum=["pc", "phone"])}],
+        "responses": {**jok("200", "Pending", ref("HandoffTransferList")), "400": pr, "403": pr, "404": pr, "default": pr}}}
+    paths[hb + "/transfers/{id}/acceptance"] = {"post": {**pl, "operationId": "acceptHandoffTransfer", "description": fl + hor + "Once, before expiry, over an active link; access to "
+        "the resource's facility is checked AGAIN (403). Audited.", "parameters": [uuidp("id")],
+        "responses": {**jok("200", "Accepted", ref("HandoffTransfer")), "403": pr, "404": pr, "409": pr, "default": pr}}}
+    schemas["ClinicalDraftLease"] = {"type": "object", "required": ["deviceLinkId", "device", "deviceLabel", "expiresAt"], "properties": {"deviceLinkId": s_("string", format="uuid"),
+        "device": s_("string", enum=["pc", "phone"]), "deviceLabel": s_("string"), "expiresAt": s_("string", format="date-time")}}
+    schemas["ClinicalDraft"] = {"type": "object", "required": ["kind", "id", "patientId", "form", "status", "version"], "properties": {"kind": s_("string", enum=rtypes),
+        "id": s_("string"), "patientId": s_("string"), "facilityId": nul("string"), "step": nul("string"), "form": {"type": "object", "additionalProperties": True},
+        "status": s_("string", enum=["open", "submitted", "discarded"]), "updatedAt": nul("string", format="date-time"), "version": s_("integer", format="int64"),
+        "lease": {"oneOf": [ref("ClinicalDraftLease"), {"type": "null"}]}}}
+    schemas["ClinicalDraftRequest"] = {"type": "object", "properties": {"patientId": nul("string", maxLength=120, description="Required when the draft is started"),
+        "step": nul("string", pattern="^[a-z0-9_-]{1,60}$"), "form": {"type": "object", "additionalProperties": True, "description": "Structured form JSON, max 64 KB"},
+        "status": nul("string", enum=["open", "submitted", "discarded"])}}
+    schemas["ProgressNoteDraftRequest"] = {"type": "object", "required": ["form"], "properties": {"step": nul("string", pattern="^[a-z0-9_-]{1,60}$"), "form": {"type": "object",
+        "required": ["template"], "properties": {"template": s_("string", enum=tpl), "subjective": nul("string", maxLength=4000), "objective": nul("string", maxLength=4000),
+        "assessment": nul("string", maxLength=4000), "plan": nul("string", maxLength=4000)}}}}
+    schemas["ClinicalDraftLeaseRequest"] = {"type": "object", "required": ["deviceLinkId", "device"], "properties": {"deviceLinkId": s_("string", format="uuid"),
+        "device": s_("string", enum=["pc", "phone"]), "takeOver": s_("boolean", default=False)}}
+    dr = "clinician only (placeholders, D37); the caller's OWN draft. "
+    ifo = {"name": "If-Match", "in": "header", "required": False, "schema": s_("string"), "description": "Draft version (ETag). Required except on the PUT that starts a draft."}
+    did2 = {"name": "id", "in": "path", "required": True, "schema": s_("string", pattern="^[A-Za-z0-9._:-]{1,120}$")}
+    for base, kind, body, start in (("/api/v1/outpatient-clinical/encounters/{id}/draft", "Encounter", "ClinicalDraftRequest", True),
+                                    ("/api/v1/outpatient-clinical/treatments/{id}/draft", "Treatment", "ClinicalDraftRequest", True),
+                                    ("/api/v1/outpatient-clinical/progress-notes/{id}/draft", "ProgressNote", "ProgressNoteDraftRequest", False)):
+        what = ("A draft of a consultation NOT yet recorded (a recorded encounter is final); id is a client-generated UUID. The first PUT (no If-Match, patientId required) starts it (201); "
+                "later PUTs need If-Match = version (412). status submitted|discarded closes it.") if start else ("Reuses the existing DRAFT progress note: S/O/A/P text and its version "
+                "(the ETag); only the author; 409 once signed. The step is kept beside it.")
+        paths[base] = {
+            "get": {**oc, "operationId": "get" + kind + "Draft", "description": fl + dr + what + " Returns the lease holder's device label. ETag = version.", "parameters": [did2],
+                    "responses": {**jok("200", "Draft", ref("ClinicalDraft")), "403": pr, "404": pr, "default": pr}},
+            "put": {**oc, "operationId": "put" + kind + "Draft", "description": fl + dr + what + " Audited.", "parameters": [did2, ifo], "requestBody": jbody(body),
+                    "responses": {**jok("200", "Saved", ref("ClinicalDraft")), **({**jok("201", "Started", ref("ClinicalDraft"))} if start else {}), "400": pr, "403": pr, "404": pr, "409": pr,
+                                  "412": pr, **({"422": pr} if not start else {}), "default": pr}}}
+        paths[base + "/lease"] = {"post": {**oc, "operationId": "lease" + kind + "Draft", "description": fl + dr + "Takes or renews (heartbeat) the 60 s editing lease (configurable) for one "
+            "end of one of the caller's active device links. 409 with the holder's label while another device holds it, unless takeOver (audited).", "parameters": [did2],
+            "requestBody": jbody("ClinicalDraftLeaseRequest"), "responses": {**jok("200", "Lease", ref("ClinicalDraftLease")), "400": pr, "403": pr, "404": pr, "409": pr, "default": pr}}}
+
 def typed_m29_ckd(paths, schemas):
     """Module 29 KDIGO CKD classification calculator (stateless). Flag api.nephrology (default OFF => 404); roles admin|clinician (placeholders)."""
     s_ = lambda t, **k: {"type": t, **k}

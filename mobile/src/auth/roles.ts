@@ -70,7 +70,7 @@ export type ScreenId =
   | 'dashboard' | 'patients' | 'patientRegister' | 'patientDetail' | 'queue' | 'triage' | 'encounter' | 'emar'
   | 'labWorklist' | 'pharmacyQueue' | 'worklist' | 'inbox' | 'notifications' | 'verifyDocument'
   | 'patientLookup' | 'patientBanner' | 'wristbandIssue' | 'wristbandScan' | 'resultAck' | 'roleDashboard' | 'myNotifications' | 'pushDevices' | 'billing' | 'precautionWrite'
-  | 'handover' | 'progressNotes' | 'progressNoteWrite' | 'emergencyCodes' | 'achievements' | 'nfcTap' | 'nfcWrite';
+  | 'handover' | 'progressNotes' | 'progressNoteWrite' | 'handoff' | 'emergencyCodes' | 'achievements' | 'nfcTap' | 'nfcWrite';
 
 /** Roles allowed per practitioner screen (server role sets of the endpoints each screen calls). */
 export const SCREEN_ROLES: Record<ScreenId, AppRole[]> = {
@@ -134,6 +134,8 @@ export const SCREEN_ROLES: Record<ScreenId, AppRole[]> = {
   progressNotes: ['clinician', 'triage_nurse', 'ward_nurse'],
   // POST /outpatient-clinical/progress-notes and /{id}/sign
   progressNoteWrite: ['clinician'],
+  // /platform/handoff/* (pair with a PC, linked devices, transfers); drafts + lease are clinician only (progressNoteWrite)
+  handoff: ['admin', 'clinician', 'triage_nurse', 'pharmacist', 'lab_technician', 'radiographer'],
   // GET /workforce/my-achievements (self only, every staff role)
   achievements: ['admin', 'clinician', 'triage_nurse', 'ward_nurse', 'pharmacist', 'lab_technician', 'radiographer', 'cashier', 'accountant', 'hr_payroll'],
 };
@@ -154,6 +156,8 @@ export const SCREEN_FEATURE: Record<ScreenId, Feature | null> = {
   achievements: 'practitioner',
   // NFC health ID cards: HealthIdTagsController is gated by api.mobile_practitioner
   nfcTap: 'practitioner', nfcWrite: 'practitioner',
+  // handoff (pair with a PC, linked devices, transfers): HandoffController is gated by api.mobile_practitioner
+  handoff: 'practitioner',
   // emergency codes (#354): the screens detect a missing module themselves (useActiveBroadcasts().off)
   emergencyCodes: null,
 };

@@ -32,6 +32,8 @@ import { createWriteQueue, type WriteQueue } from './offline/queue';
 import { deviceId as loadDeviceId, expoPushToken, registerPush, unregisterLocalPush, unregisterPush } from './push';
 import * as Application from 'expo-application';
 import { newIdempotencyKey } from './api/client';
+import { handoffEndpoints } from './handoff/api';
+import { canOpen } from './auth/roles';
 
 /** While a demo is active (build-time or started from the login screen) every request is answered on-device by demoFetch. */
 export const fetchImpl: typeof fetch = demoAwareFetch((...a) => fetch(...a));
@@ -242,6 +244,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
     const demo = isDemo();
     const serverPush = () => unregisterPush({ ep, store: secureStore }); // needs a token: before revoke
     if (st === 'signedIn' && !demo) await serverPush();
+    // "Continue on another device": signing out here also signs every linked PC out of handoff (best effort; flag off / role -> ignored)
+    const u0 = session.getUser();
+    if (st === 'signedIn' && !demo && u0 && canOpen(u0.roles, 'handoff')) await handoffEndpoints(api).revokeAll().catch(() => undefined);
     if (st === 'locked') await session.endLockedSession(demo ? undefined : serverPush);
     else await session.logout();
     if (!demo) await unregisterLocalPush().catch(() => undefined); // always: the old OS token stops delivering to this device
@@ -254,7 +259,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     await persister.removeClient();
     await encrypted.wipe();
     setFacilityId(null);
-  }, [ep]);
+  }, [ep, api]);
 
   const unsynced = useCallback(
     () => (session.getStatus() === 'signedIn' ? Promise.resolve(writeQueue.list().length) : unsyncedCount(session.getPrefs().lastSubject)),

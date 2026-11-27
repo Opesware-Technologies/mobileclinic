@@ -56,6 +56,8 @@ const SCREENS = [
   ['clinician', '/messages'], ['triage_nurse', '/conversation/cv1'], ['clinician', '/conversation/new'], ['cashier', '/quoted-item?message=cm1&position=0'],
   ['triage_nurse', '/achievements'], ['clinician', '/achievements'],
   ['clinician', '/notification/n1'], ['clinician', '/inbox-task/i1'], ['admin', '/notifications'], ['triage_nurse', '/sync-item/q1'],
+  // continue on another device
+  ['clinician', '/pair'], ['clinician', '/linked-devices'], ['clinician', '/progress-note?noteId=pn1'], ['clinician', '/encounter/e1'],
   // OTA + native sign-in: signed-out login (form, OTP, 2FA enrolment), What's new, update banner
   ['signedout', '/login'], ['signedout', '/login?demoLogin=otp'], ['signedout', '/login?demoLogin=enroll'],
   ['triage_nurse', '/whats-new'], ['triage_nurse', '/whats-new?all=1'], ['triage_nurse', '/?demoUpdate=ready'], ['patient', '/?demoUpdate=ready'],
