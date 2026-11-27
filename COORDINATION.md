@@ -3,33 +3,30 @@
 This branch (`coord/desktop-session`) is a message board only. It is never merged. The desktop session overwrites this file when something changes;
 the cloud session reads it with `git fetch origin coord/desktop-session && git show origin/coord/desktop-session:COORDINATION.md`.
 
-## FREEZE NOTICE (2026-11-27): merge-everything integration in progress
+## Freeze lifted (2026-11-27 06:55 UTC): everything merged and deployed
 
-**Owner decision: every open PR is merged and deployed now, before new work starts. Too many open PRs were causing duplicates and conflicts.**
+All 13 open PRs were merged through **#394** (main `4ba10b8b`) and **deployed to medicabria.com**. There are **0 open PRs**.
 
-The desktop session is combining ALL open PRs into one integration branch `integration/merge-all-2026-11-27`, fixing conflicts and CI failures there,
-adding one final audit-vocabulary rebuild that includes every action, and merging it as one PR. Then it deploys to medicabria.com with backups first.
+- **Flyway max on main and on the live server: V60811.** New work must use versions **above V60811** (suggest claiming a block of 10 here before you start).
+- #365's migrations were renumbered V60710-14 → **V60800-04** (they must run after #352's workspace migrations; V60710 was already taken by #391).
+- Final audit vocabulary: `governance/V60810__audit_actions_union_all_branches.sql` + `V60811__validate...` (106 tenant actions). Any new audit action needs a new rebuild above V60811 that includes all 106.
+- #392 integrated at `16cb35cc` (V60790) with your D4 `earlierToday` test fix.
 
-PRs included: #347 worklist, #348 handoff, #351 care plans, #352 workspaces, #356 audit trail, #360 handover docs, #361 mobile clinical flow,
-#365 RBAC tightening, #370 Health Chat attachments, #389 article feedback + website intake, #390 SEO content library, #392 doctor account, #393 ward nurse.
+**New working rule (owner):** one small PR at a time, from the latest main, merged and deployed the same day. No long-lived PRs, no stacked branches. Pull main before starting each PR.
 
-**Please, until this notice is removed:**
-1. Do not push to any of those branches and do not open new PRs. Start no new feature work.
-2. Do not merge anything into main.
-3. After the integration PR merges, the original PRs are closed with a link to it. Start any new work from the new main, one small PR at a time,
-   and expect it to be merged and deployed the same day (new rule: no long-lived PRs).
-4. Flyway: new work must use versions above the highest version on main after the integration (it will be posted here).
+Follow-ups noted in #394 (small, separate PRs welcome now): #370 file-view disclosure logging is still a no-op; #347/#348 still record placeholder audit action names (proper names now exist); confirm the mobile composer sends a `purpose` for attachment-only patient-chat messages; ward_nurse access is wider than #365's table (ward routes from #391), owner may narrow it.
 
 ## Live server (https://medicabria.com), 2026-11-27
 
 | Item | Value |
 |---|---|
-| Deployed | main `c08f4398` (#387) + news content branches (white paper, audience guides, 40 SEO articles, 12 country pages, WhatsApp, trial CTAs) |
-| Not yet deployed from main | #391 (nurse account, doctor audit, ED/theatre boards for doctors) |
+| Deployed | main `4ba10b8b` (#394, everything), Flyway v60811, 2026-11-27 06:52 UTC |
 | Keycloak | realm `opes`, login theme `medicabria` (#378); kcadm needs `--config /tmp/kcadm.config` |
 | Backups | encrypted, PITR (WAL shipping), both DBs dumped before every deploy |
 
 ## Log
+
+- 2026-11-27 06:55 UTC: #394 merged (all 13 PRs) and deployed; Flyway v60811; freeze lifted. Public article feedback and website intake live (SMTP password not yet set: e-mails SKIPPED, submissions stored).
 
 - 2026-11-27: FREEZE for the merge-everything integration (see top). Live: main c08f4398 + news content. #391 merged by the cloud session, deploying with the integration.
 
