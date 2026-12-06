@@ -11,9 +11,10 @@ import React, { useCallback, useMemo, useState } from 'react';
 import { RefreshCw, AlertTriangle, CheckCircle2, Users, Clock } from 'lucide-react';
 import type { AppRole } from '../types/index.ts';
 import { useModuleApi, useIdempotentWrite } from '../api/moduleSource';
+import { getApiRuntimeVersion } from '../api/apiRuntime';
 import { useApiFlag } from '../api/apiFlags';
-import { toProblemInfo, type ProblemInfo } from '../api/apiCommon';
-import { usePolling } from '../api/usePolling';
+import { iterateItems, toProblemInfo, type ProblemInfo } from '../api/apiCommon';
+import { PartialPollingError, usePolling } from '../api/usePolling';
 import { createWorkflowApi, type Desk, type DispenseResult, type Invoice, type WorkItem, type WorkflowApi } from '../api/workflowApi';
 import { createPricingMoneyApi } from '../api/pricingMoneyApi';
 import { wfT, type WfLanguage } from '../i18n/workflowScreens';
@@ -64,6 +65,31 @@ export function problemText(p: ProblemInfo, t: (s: string) => string): string {
   return p.message;
 }
 
+/** Read each cursor through the same authorized desk endpoint. Publish a complete census only after its last page. */
+async function loadQueue(api: WorkflowApi, desk: Desk) {
+  const items = new Map<string, WorkItem>();
+  const cursors = new Set<string>();
+  const runtime = getApiRuntimeVersion();
+  try {
+    for await (const item of iterateItems<WorkItem>(async (cursor) => {
+      if (getApiRuntimeVersion() !== runtime) throw new Error('The active session changed.');
+      if (cursor) {
+        if (cursors.has(cursor)) throw new Error('Queue pagination did not advance.');
+        cursors.add(cursor);
+      }
+      return api.listQueue(desk, { cursor, limit: 200 });
+    })) {
+      items.set(item.id, item);
+    }
+    return { items: [...items.values()], incomplete: false };
+  } catch (error) {
+    const { status } = toProblemInfo(error);
+    if (!items.size || status === 401 || status === 403 || status === 404) throw error;
+    // Keep rows already read on a recoverable continuation failure. Refresh restarts from the first cursor.
+    throw new PartialPollingError({ items: [...items.values()], incomplete: true }, error);
+  }
+}
+
 /** How long someone has waited, in the largest sensible unit ("25 min", "3 h 05", "4 d"). Display only. */
 function waitText(iso: string | null | undefined, now: number, fr: boolean): string {
   if (!iso) return '';
@@ -88,12 +114,19 @@ export interface DeskQueueProps {
   onOpenConsult?: (patientId: string) => void;
 }
 
-export const DeskQueue: React.FC<DeskQueueProps> = ({ desk, role, roles, language = 'en', baseMs, onStartTriage, onOpenConsult }) => {
+export const DeskQueue: React.FC<DeskQueueProps> = (props) => {
+  const api = useModuleApi('hospital_operations', createWorkflowApi);
+  // An earlier reader's pages, actions and in-flight refresh belong to that session only.
+  return <DeskQueueContent key={`${getApiRuntimeVersion()}|${props.desk}`} {...props} api={api} />;
+};
+
+const DeskQueueContent: React.FC<DeskQueueProps & { api: WorkflowApi | null }> = ({
+  desk, role, roles, language = 'en', baseMs, onStartTriage, onOpenConsult, api,
+}) => {
   const rs = effectiveRoles(role, roles);
   const t = wfT(language);
   const fr = language === 'fr';
   const L = (en: string, frText: string) => (fr ? frText : en);
-  const api = useModuleApi('hospital_operations', createWorkflowApi);
   const revenueOn = useApiFlag('revenue_cycle');
   const flagOn = api !== null;
   const mayDispense = anyRole(rs, canDispenseDesk);
@@ -103,11 +136,13 @@ export const DeskQueue: React.FC<DeskQueueProps> = ({ desk, role, roles, languag
   const showActions = mayWork || showStartTriage;
   const locale = localeFor(language);
 
-  const load = useMemo(() => (api ? () => api.listQueue(desk, { limit: 200 }) : null), [api, desk]);
+  const load = useMemo(() => (api ? () => loadQueue(api, desk) : null), [api, desk]);
   const poll = usePolling(load, { baseMs });
-  const items: WorkItem[] = poll.data?.items ?? [];
+  const accessLost = poll.error != null && [401, 403, 404].includes(poll.error.status);
+  const items: WorkItem[] = accessLost ? [] : (poll.data?.items ?? []);
+  const censusComplete = poll.data != null && !poll.data.incomplete && !poll.error;
 
-  // Search as you type + pagination. The server order (priority / arrival) is kept: filtering and paging never reorder.
+  // Search as you type + pagination. The server order (oldest arrival, then item ID) is kept: filtering and paging never reorder.
   const [searchQuery, setSearchQuery] = useState('');
   const q = useDebouncedValue(searchQuery).trim().toLowerCase();
   const visibleItems = useMemo(() => {
@@ -173,17 +208,24 @@ export const DeskQueue: React.FC<DeskQueueProps> = ({ desk, role, roles, languag
       {flagOn && (
         <>
           <StatGrid className="xl:grid-cols-4!">
-            <StatTile label={L('Waiting', 'En attente')} value={items.length} icon={Users} />
-            <StatTile label={L('Immediate', 'Immédiat')} value={statCount} tone={statCount > 0 ? 'danger' : 'neutral'} />
-            <StatTile label={L('Urgent', 'Urgent')} value={urgentCount} tone={urgentCount > 0 ? 'warn' : 'neutral'} />
-            <StatTile label={L('Longest wait', 'Attente la plus longue')} value={waitText(oldest, now, fr) || '–'} icon={Clock} />
+            <StatTile label={L('Waiting', 'En attente')} value={censusComplete ? items.length : '–'} icon={Users} />
+            <StatTile label={L('Immediate', 'Immédiat')} value={censusComplete ? statCount : '–'} tone={statCount > 0 ? 'danger' : 'neutral'} />
+            <StatTile label={L('Urgent', 'Urgent')} value={censusComplete ? urgentCount : '–'} tone={urgentCount > 0 ? 'warn' : 'neutral'} />
+            <StatTile label={L('Longest wait', 'Attente la plus longue')} value={censusComplete ? (waitText(oldest, now, fr) || '–') : '–'} icon={Clock} />
           </StatGrid>
 
-          {!mayWork && <p role="note" className={`${NOTE} border-slate-200 bg-white/70 text-slate-700`}>{t('Read-only: your role can view this desk but cannot act on it.')}</p>}
-          {poll.error && (
+          {poll.data?.incomplete && !accessLost && (
             <div role="alert" className={`${NOTE} ${NOTE_TONE.warn}`}>
               <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
-              <span>{problemText(poll.error, t)}{poll.data ? ` ${t('The list below may be out of date.')}` : ''}</span>
+              <span>{L('Part of the queue could not be loaded. The totals are unavailable and the list and search are incomplete.',
+                'Une partie de la file n’a pas pu être chargée. Les totaux sont indisponibles et la liste et la recherche sont incomplètes.')}</span>
+            </div>
+          )}
+          {!mayWork && <p role="note" className={`${NOTE} border-slate-200 bg-white/70 text-slate-700`}>{t('Read-only: your role can view this desk but cannot act on it.')}</p>}
+          {poll.error && (!poll.data?.incomplete || accessLost) && (
+            <div role="alert" className={`${NOTE} ${NOTE_TONE.warn}`}>
+              <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
+              <span>{problemText(poll.error, t)}{items.length ? ` ${t('The list below may be out of date.')}` : ''}</span>
             </div>
           )}
           {actionError && <div role="alert" className={`${NOTE} ${NOTE_TONE.danger}`}>{actionError}</div>}
@@ -211,7 +253,7 @@ export const DeskQueue: React.FC<DeskQueueProps> = ({ desk, role, roles, languag
               <EmptyState title={t('Nobody is waiting at this desk.')} action={<Button tone="plain" size="sm" onClick={poll.refresh}>{t('Refresh')}</Button>} />
             )}
             {items.length > 0 && visibleItems.length === 0 && (
-              <EmptyState title={L('No results for this search.', 'Aucun résultat pour cette recherche.')}
+              <EmptyState title={poll.data?.incomplete ? L('No matches in the loaded entries.', 'Aucun résultat dans les entrées chargées.') : L('No results for this search.', 'Aucun résultat pour cette recherche.')}
                 action={<Button tone="plain" size="sm" onClick={() => setSearchQuery('')}>{L('Clear search', 'Effacer la recherche')}</Button>} />
             )}
             {visibleItems.length > 0 && (
@@ -291,7 +333,6 @@ export const DeskQueue: React.FC<DeskQueueProps> = ({ desk, role, roles, languag
             <p className="text-xs text-slate-500 pt-3" aria-live="polite" data-testid="desk-live">
               {poll.lastUpdated ? `${t('Updated')} ${new Date(poll.lastUpdated).toLocaleTimeString(locale)}` : t('Loading…')}
               {poll.nextDelayMs !== null ? ` · ${t('refreshes about every {n} s').replace('{n}', String(Math.round(poll.nextDelayMs / 1000)))}` : ` · ${t('automatic refresh stopped')}`}
-              {poll.data?.nextCursor ? ` · ${t('Only the first 200 entries are shown.')}` : ''}
             </p>
           </Panel>
         </>
