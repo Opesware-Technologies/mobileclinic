@@ -118,13 +118,19 @@ class RxLifecycleE2eTest extends RxE2eBase {
         assertThat(owned("select count(*) from orders_medication.stock_movement where tenant_id = ? and lot_id = ? and kind = 'return' and quantity = 4", T, lotId)).isEqualTo(1);
         assertThat(owned("select count(*) from governance.audit_entry where tenant_id = ? and action = 'DISPENSE_INVENTORY' and entity_id = ? and actor_id = ?", T, id, "u-pharmacist-" + T)).isEqualTo(3);   // 2 dispensings + 1 return
         assertThat(owned("select count(*) from governance.audit_entry where tenant_id = ? and action = 'GENERATE_DOCUMENT' and entity_id = ?", T, id)).isEqualTo(2);                             // ordered + verified
-        // the patient record shows the order in the consultation's list, newest first
-        assertThat(json(get(BASE + "?encounterId=" + encId, doctor).andExpect(status().isOk())).get("items")).hasSize(1);
+        String encounterOrders = BASE + "?encounterId=" + encId;
+        assertThat(json(get(encounterOrders, doctor).andExpect(status().isOk())).get("items")).hasSize(1);
+        JsonNode ownOrders = json(get(encounterOrders, pharmacist).andExpect(status().isOk())).get("items");
+        assertThat(ownOrders).hasSize(1);
+        assertThat(ownOrders.get(0).get("id").asString()).isEqualTo(id);
 
-        // ---- isolation: another tenant sees nothing, even with every flag ON, and a limited facility is refused ----------------------------------
+        // Tenant A has the same feature enabled and may already have prescriptions of its own.
+        var otherPharmacist = login(A, "pharmacist");
+        get(BASE + "/" + id, otherPharmacist).andExpect(status().isNotFound());
+        assertThat(json(get(encounterOrders, otherPharmacist).andExpect(status().isOk())).get("items")).isEmpty();
+        JsonNode otherOrders = json(get(BASE, otherPharmacist).andExpect(status().isOk())).get("items");
+        for (JsonNode order : otherOrders) assertThat(order.get("id").asString()).isNotEqualTo(id);
         get(BASE + "/" + id, login(B, "admin")).andExpect(status().isNotFound());
-        get(BASE, login(A, "pharmacist")).andExpect(status().isOk());
-        assertThat(json(get(BASE, login(A, "pharmacist"))).get("items")).isEmpty();
     }
 
     private int stock(String lotId) throws Exception { return json(get("/api/v1/orders-medication/stock-lots/" + lotId, doctor).andExpect(status().isOk())).get("stockQuantity").asInt(); }
