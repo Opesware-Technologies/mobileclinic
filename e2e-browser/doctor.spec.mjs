@@ -446,6 +446,8 @@ test('D4 doctor, emergency + theatre + patient_access + hospital_operations: ED 
     await page.goto(`${APP}/operating-theatre`);
     const ot = page.getByTestId('operating-theatre');
     await ot.getByText('Synthetic Recovery Patient').waitFor();
+    const listDate = ot.getByLabel('List date');
+    const recoveryDay = await listDate.inputValue();
     await ot.getByTestId('ot-book-open').click();
     const bk = page.getByTestId('ot-book');
     await bk.getByTestId('ot-book-patient-picker').getByRole('textbox').fill('Synthetic Theatre');
@@ -466,6 +468,7 @@ test('D4 doctor, emergency + theatre + patient_access + hospital_operations: ED 
     assert.equal(bq.postDataJSON().answers.room, 'Theatre 1');
     await bk.waitFor({ state: 'detached' });
     await ot.getByText('Synthetic Theatre Booking').waitFor();
+    assert.equal(await listDate.inputValue(), localInput(when).slice(0, 10));
     await ot.getByRole('button', { name: 'Next step: Synthetic Theatre Booking' }).click();
     const tn = page.getByTestId('ot-next');
     const tstep = page.waitForRequest((q) => q.method() === 'POST' && q.url().endsWith(`${TH}/tc-2/transition`));
@@ -475,6 +478,8 @@ test('D4 doctor, emergency + theatre + patient_access + hospital_operations: ED 
     assert.equal(ts.headers()['if-match'], '1');
     await tn.waitFor({ state: 'detached' });
 
+    // Booking selects its own date, which can be the next day. Return to the recovery case's list.
+    await listDate.fill(recoveryDay);
     await ot.getByRole('button', { name: 'Record outcome: Synthetic Recovery Patient' }).click();
     const oc = page.getByTestId('ot-outcome');
     await oc.locator('input[value="ward"]').check();
