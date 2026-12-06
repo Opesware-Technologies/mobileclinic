@@ -53,6 +53,14 @@ describe('navigation', () => {
 const fill = (label: string, value: string) => fireEvent.change(screen.getByLabelText(label), { target: { value } });
 
 describe('ProcurementBiomedHub', () => {
+  it('shows an unreadable device register and preserves the damaged record', async () => {
+    const key = 'medicabria.ops.v1.inventory_procurement.default';
+    window.localStorage.setItem(key, 'invalid JSON');
+    render(<ProcurementBiomedHub roles={['admin']} />);
+    expect(await screen.findByText(/The register could not be read/)).toBeInTheDocument();
+    expect(window.localStorage.getItem(key)).toBe('invalid JSON');
+  });
+
   it('admin (device store): raises a request, approves it; sees the equipment register', async () => {
     render(<ProcurementBiomedHub roles={['admin']} />);
     expect(screen.getByRole('tab', { name: 'Biomedical equipment' })).toBeInTheDocument();

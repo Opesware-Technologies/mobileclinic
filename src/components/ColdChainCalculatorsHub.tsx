@@ -109,7 +109,7 @@ export const ColdChainCalculatorsHub: React.FC<{ roles: readonly AppRole[]; lang
             'Les relevés sont conservés sur cet appareil pour cet établissement. Le registre du serveur est utilisé lorsque le module chaîne du froid est activé (pour les infirmiers, cliniciens et administrateurs).')}
         </p>
       )}
-      {log.loadError && <p role="alert" className="text-sm text-red-700">{t('The server register could not be read:', 'Le registre du serveur n’a pas pu être lu :')} {log.loadError}</p>}
+      {log.loadError && <p role="alert" className="text-sm text-red-700">{t('The register could not be read:', 'Le registre n’a pas pu être lu :')} {log.loadError}</p>}
       {outNow.length > 0 && (
         <div role="alert" className="border border-red-200 bg-red-50 text-red-800 rounded-xl px-3 py-2 text-sm" data-testid="cold-chain-alert">
           <strong>{t('Temperature excursion', 'Écart de température')}:</strong>{' '}
