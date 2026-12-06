@@ -70,7 +70,7 @@ export const TABS: TabDef[] = [
   // Paediatrics: measured-weight dosing, growth chart, vaccination history (clinician; vaccination records are the cold-chain register).
   { id: 'paediatrics', en: 'Paediatrics', fr: 'Pédiatrie', icon: Baby, roles: ['admin', 'clinician'], endpoints: ['immunisation-cold-chain/records'] },
   // Nursing: medication rounds (eMAR), shift handover (SBAR) and the staff member's own rota.
-  { id: 'emar', en: 'Medication rounds', fr: 'Tournée des médicaments', icon: Syringe, short: { en: 'Meds', fr: 'Médicaments' }, roles: ['clinician', 'triage_nurse'], endpoints: ['orders-medication/emar/administrations'], flag: 'emar' },   // feat/rbac-tightening: no admin on eMAR, lab and radiology worklists (clinical content)
+  { id: 'emar', en: 'Medication rounds', fr: 'Tournée des médicaments', icon: Syringe, short: { en: 'Meds', fr: 'Médicaments' }, roles: ['clinician', 'triage_nurse', 'ward_nurse'], endpoints: ['orders-medication/emar/administrations'], flag: 'emar' },   // feat/rbac-tightening: no admin on eMAR, lab and radiology worklists (clinical content)
   { id: 'handover', en: 'Shift handover', fr: 'Relève de service', icon: ArrowRightLeft, roles: ['clinician', 'triage_nurse'], endpoints: ['outpatient-clinical/handovers'], flag: 'mobile_practitioner' },
   { id: 'my-shifts', en: 'My shifts and leave', fr: 'Mes gardes et congés', icon: CalendarDays, roles: ['admin', 'clinician', 'triage_nurse', 'pharmacist', 'cashier', 'lab_technician', 'radiographer', 'hr_payroll'], endpoints: ['workforce/my-shifts'], flag: 'workforce' },
   { id: 'operating-theatre', en: 'Operating theatre', fr: 'Bloc opératoire', icon: Scissors, roles: ['admin', 'clinician'], endpoints: ['inpatient-acute/theatre'] },

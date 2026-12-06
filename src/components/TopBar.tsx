@@ -52,6 +52,7 @@ const LANGUAGE_CODES: Partial<Record<Language, string>> = { en: 'EN', fr: 'FR', 
 
 const ROLE_LABELS: Partial<Record<AppRole, { en: string; fr: string }>> = {
   clinician: { en: 'Clinician', fr: 'Clinicien' },
+  ward_nurse: { en: 'Ward nurse', fr: 'Infirmier(ère) de service' },
   triage_nurse: { en: 'Triage nurse', fr: 'Infirmier de triage' },
   pharmacist: { en: 'Pharmacist', fr: 'Pharmacien' },
   lab_technician: { en: 'Lab technician', fr: 'Technicien de laboratoire' },

@@ -16,7 +16,7 @@ import { loadFirebase, firebaseIdTokenOrNull } from '../lib/firebaseConfig.ts';
 import { configureApiRuntime, apiBaseUrlFromEnv } from '../api/apiRuntime';
 import { createKeycloakClient, keycloakConfigFromEnv, type KeycloakClient, type KeycloakSession } from '../api/keycloakAuth';
 import { reportAuthProblem } from '../api/authState';
-import { mapServerRoles, primaryRole } from '../navigation/roles';
+import { mapServerRoles, primaryRole, rolesForAccount } from '../navigation/roles';
 import { createIdentityBridge, identityBridgeModeFromEnv } from '../api/identityBridge';
 
 interface AuthContextType {
@@ -96,7 +96,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     try {
       const fbUser = await (await fb).signInWithGoogle();
       setFirebaseIdToken(fbUser.idToken);
-      const resolvedRole: AppRole = (fbUser.storedRole as AppRole | null) ?? 'clinician';
+      const resolvedRole = primaryRole(mapServerRoles(fbUser.storedRole ? [fbUser.storedRole] : []));
 
       const mappedUser: UserAccount = {
         id: fbUser.uid,
@@ -168,7 +168,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
       const roles = ses.roles;
       const uiRoles = mapServerRoles(roles);
       const role: AppRole = primaryRole(uiRoles);
-      setCurrentUser({ id: `kc:${ses.subject}`, email: ses.email, fullName: ses.name || ses.email, role, roles: uiRoles.length ? uiRoles : [role], facilityName: 'Medicabria', facilityLevel: 'District Hospital', region: '', healthDistrict: '' });
+      setCurrentUser({ id: `kc:${ses.subject}`, email: ses.email, fullName: ses.name || ses.email, role, roles: uiRoles, facilityName: 'Medicabria', facilityLevel: 'District Hospital', region: '', healthDistrict: '' });
     };
     const unsub = kc.subscribe(apply);
     void (async () => {
@@ -262,8 +262,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     }
   };
 
-  const role: AppRole = currentUser?.role || 'clinician';
-  const roles: AppRole[] = currentUser?.roles?.length && currentUser.roles.includes(role) ? currentUser.roles : [role];
+  const { role, roles } = rolesForAccount(currentUser);
 
   return (
     <AuthContext.Provider

@@ -57,7 +57,12 @@ export const STANDARDS_ROLES: Readonly<Record<string, StandardsRoleSet>> = {
   budgeting_treasury_assets: { read: A, write: A, review: A, config: [] },
   charity_donor_grants: { read: A, write: A, review: A, config: [] },
   clinical_coding_cdi: { read: AC, write: AC, review: AC, config: [] },
-  chw_mobile: NURSING_PACK, dermatology_wound_care: NURSING_PACK, home_health_palliative: NURSING_PACK,
+  chw_mobile: NURSING_PACK, home_health_palliative: NURSING_PACK,
+  dermatology_wound_care: {
+    ...NURSING_PACK,
+    read: [...ACN, 'ward_nurse'],
+    write: [...CN, 'ward_nurse'],
+  },
   contact_centre: { read: ACN, write: CN, review: CN, config: [] },
   clinical_nutrition: CLINICIAN_PACK, fertility_ivf: CLINICIAN_PACK, forensic_medico_legal: CLINICIAN_PACK, occupational_health: CLINICIAN_PACK,
   rehabilitation: CLINICIAN_PACK, sports_pain_integrative: CLINICIAN_PACK, transplant_management: CLINICIAN_PACK,

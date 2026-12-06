@@ -17,11 +17,11 @@ export const TRANSFER_ROLES: readonly AppRole[] = ['clinician', 'triage_nurse'];
 /** POST nursing notes, NEWS2 evaluation and nursing form records (fluid balance, care plan). */
 export const NURSING_WRITE_ROLES: readonly AppRole[] = ['admin', 'clinician', 'triage_nurse'];
 /** POST /orders-medication/emar/orders (EmarService ORDER_ROLES). */
-export const EMAR_ORDER_ROLES: readonly AppRole[] = ['admin', 'clinician'];
+export const EMAR_ORDER_ROLES: readonly AppRole[] = ['clinician'];
 /** POST administer / not-given / witness. */
-export const EMAR_GIVE_ROLES: readonly AppRole[] = ['admin', 'clinician', 'triage_nurse'];
+export const EMAR_GIVE_ROLES: readonly AppRole[] = ['clinician', 'triage_nurse', 'ward_nurse'];
 /** PUT /orders-medication/emar/witness-pin */
-export const WITNESS_PIN_ROLES: readonly AppRole[] = ['clinician', 'triage_nurse'];
+export const WITNESS_PIN_ROLES: readonly AppRole[] = ['clinician', 'triage_nurse', 'ward_nurse'];
 
 export const hasAnyRole = (roles: readonly AppRole[], allowed: readonly AppRole[]): boolean => roles.some((r) => allowed.includes(r));
 

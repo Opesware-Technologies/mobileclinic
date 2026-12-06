@@ -34,6 +34,8 @@ export interface MenuSection { section: SectionKey; tabs: string[] }
 export const LANDING_TAB: Record<AppRole, string> = {
   clinician: 'dash-clinician',
   triage_nurse: 'dash-nurse',
+  ward_nurse: 'emar',
+  unassigned: 'access-pending',
   pharmacist: 'dash-pharmacist',
   lab_technician: 'dash-lab',
   radiographer: 'dash-radiographer',
@@ -55,6 +57,8 @@ export const LANDING_TAB: Record<AppRole, string> = {
  * search for a role that may open them. Simulators, launch tooling and duplicate entry points are deliberately not listed.
  */
 export const ROLE_MENUS: Record<AppRole, MenuSection[]> = {
+  unassigned: [],
+  ward_nurse: [{ section: 'today', tabs: ['emar'] }],
   clinician: [
     { section: 'today', tabs: ['dash-clinician', 'desk-doctor', 'consult', 'ordering-desk', 'lab', 'radiology', 'facility'] },
     { section: 'care', tabs: ['ed-board', 'operating-theatre', 'directory', 'triage', 'intake', 'followups', 'scheduling-desk', 'telehealth', 'ipd', 'emar', 'handover', 'clinics', 'paediatrics', 'standards', 'cold-chain-calculators', 'my-shifts'] },

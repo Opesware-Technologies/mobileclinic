@@ -104,6 +104,7 @@ import { usePathTab, tabLabel, documentTitle } from './navigation/routing';
 import { tabStatus, canSeeTab, setActiveFacilityType } from './navigation/permissions';
 import { PharmacyAdminDashboard, ImagingAdminDashboard, LaboratoryAdminDashboard } from './components/dashboards/facility';
 import { landingTab, bottomBarTabs } from './navigation/menus';
+import { ROLE_LABELS, rolesForAccount } from './navigation/roles';
 import { canonicalTab } from './navigation/tabs';
 import { NotAuthorisedPanel, NotFoundPanel } from './navigation/panels';
 import { useNavFlags } from './components/Sidebar.tsx';
@@ -148,10 +149,15 @@ export default function App() {
   const currentTab = canonicalTab(hashTab || home);
   const status = tabStatus(roles, currentTab);
   const navFlagOn = useNavFlags();
+  const unassignedLabel = language === 'fr' ? ROLE_LABELS.unassigned.fr : ROLE_LABELS.unassigned.en;
   useEffect(() => {
+    if (isAuthenticated && role === 'unassigned') {
+      document.title = documentTitle(unassignedLabel);
+      return;
+    }
     const label = status === 'ok' ? tabLabel(currentTab, language) : status === 'forbidden' ? (language === 'fr' ? 'Accès non autorisé' : 'Not authorised') : language === 'fr' ? 'Page introuvable' : 'Page not found';
     document.title = documentTitle(isAuthenticated ? label : '');
-  }, [currentTab, status, language, isAuthenticated]);
+  }, [currentTab, status, language, isAuthenticated, role, unassignedLabel]);
   useEffect(() => {
     const open = () => setCurrentTab('prices-setup');
     window.addEventListener(SET_PRICE_EVENT, open);
@@ -273,7 +279,8 @@ export default function App() {
     // Each role lands on its own dashboard, unless a deep link the account may open is already in the URL.
     const wanted = canonicalTab(hashTab);
     setActiveFacilityType(user.facilityType);
-    if (!wanted || !canSeeTab(user.roles?.length ? user.roles : [user.role], wanted, user.facilityType ?? 'hospital')) replaceTab(landingTab(user.role, user.facilityType ?? 'hospital'));
+    const { roles: held, role: selected } = rolesForAccount(user);
+    if (!wanted || !canSeeTab(held, wanted, user.facilityType ?? 'hospital')) replaceTab(landingTab(selected, user.facilityType ?? 'hospital'));
     setDataVersion((v) => v + 1);
   };
 
@@ -285,6 +292,17 @@ export default function App() {
         onLanguageChange={setLanguage}
         onLoginSuccess={handleLoginSuccess}
       />
+    );
+  }
+
+  // A signed-in identity can exist before the facility provisions a recognized role.
+  if (role === 'unassigned') {
+    return (
+      <main className="p-6">
+        <h1>{unassignedLabel}</h1>
+        <p>{language === 'fr' ? 'Demandez à votre établissement de vérifier votre accès.' : 'Ask your facility to review your access.'}</p>
+        <button type="button" onClick={logout}>{language === 'fr' ? 'Se déconnecter' : 'Sign out'}</button>
+      </main>
     );
   }
 
