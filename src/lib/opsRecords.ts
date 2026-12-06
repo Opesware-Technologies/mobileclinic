@@ -113,17 +113,20 @@ const KEY_PREFIX = 'medicabria.ops.v1';
 export const localKey = (module: OpsModule, scope: string) => `${KEY_PREFIX}.${module}.${scope}`;
 
 export function readLocal(module: OpsModule, scope: string): RegisterRow[] {
-  try {
-    const raw = window.localStorage.getItem(localKey(module, scope));
-    const rows = raw ? JSON.parse(raw) : [];
-    return Array.isArray(rows) ? rows : [];
-  } catch {
-    return [];
+  const raw = window.localStorage.getItem(localKey(module, scope));
+  if (raw === null) return [];
+  const rows: unknown = JSON.parse(raw);
+  if (!Array.isArray(rows) || !rows.every(row => row && typeof row.id === 'string'
+      && typeof row.kind === 'string' && typeof row.status === 'string'
+      && typeof row.title === 'string' && Number.isInteger(row.version)
+      && row.data && typeof row.data === 'object' && !Array.isArray(row.data))) {
+    throw new Error('The saved device register could not be read.');
   }
+  return rows;
 }
 
 function writeLocal(module: OpsModule, scope: string, rows: RegisterRow[]): void {
-  try { window.localStorage.setItem(localKey(module, scope), JSON.stringify(rows)); } catch { /* storage full or blocked: the caller sees no change */ }
+  window.localStorage.setItem(localKey(module, scope), JSON.stringify(rows));
 }
 
 const newId = () => (typeof crypto !== 'undefined' && 'randomUUID' in crypto ? crypto.randomUUID() : `ops-${Date.now()}-${Math.random().toString(36).slice(2)}`);
@@ -183,8 +186,16 @@ export function useOpsRecords(module: OpsModule, serverAllowed: boolean): OpsRec
     return () => { on = false; };
   }, [live, tick]);
 
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  const localRows = useMemo(() => (live ? [] : readLocal(module, scope)), [live, module, scope, tick]);
+  const local = useMemo(() => {
+    if (live) return { rows: [], error: null };
+    try {
+      return { rows: readLocal(module, scope), error: null };
+    } catch (e) {
+      return { rows: [], error: e instanceof Error ? e.message : String(e) };
+    }
+    // Re-read after a confirmed mutation or an explicit reload.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [live, module, scope, tick]);
   const reload = useCallback(() => setTick((n) => n + 1), []);
 
   const create = useCallback(async (kind: string, title: string, data: Record<string, unknown>) => {
@@ -203,8 +214,8 @@ export function useOpsRecords(module: OpsModule, serverAllowed: boolean): OpsRec
     return r;
   }, [live, module, scope, reload]);
 
-  const rows = live ? serverRows ?? [] : localRows;
-  return { mode: live ? 'api' : 'local', rows, loading: !!live && serverRows === null, loadError, create, advance, reload };
+  const rows = live ? serverRows ?? [] : local.rows;
+  return { mode: live ? 'api' : 'local', rows, loading: !!live && serverRows === null, loadError: live ? loadError : local.error, create, advance, reload };
 }
 
 /** Text of a data field ('' when absent). */

@@ -199,7 +199,7 @@ export const ProcurementBiomedHub: React.FC<{ roles: readonly AppRole[]; languag
             'Ces enregistrements sont conservés sur cet appareil pour cet établissement. Le registre du serveur est utilisé lorsque le module est activé pour un administrateur.')}
         </p>
       )}
-      {loadError && <p role="alert" className="text-sm text-red-700">{t('The server register could not be read:', 'Le registre du serveur n’a pas pu être lu :')} {loadError}</p>}
+      {loadError && <p role="alert" className="text-sm text-red-700">{t('The register could not be read:', 'Le registre n’a pas pu être lu :')} {loadError}</p>}
     </>
   );
 

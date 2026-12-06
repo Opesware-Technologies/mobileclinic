@@ -4,10 +4,10 @@
  * Procurement / equipment / cold-chain helpers: flows mirror the server catalogue, reorder suggestions, due dates, fridge range,
  * and the device-local store (only the next status, never skipped).
  */
-import { describe, it, expect, beforeEach } from 'vitest';
+import { describe, it, expect, beforeEach, vi, afterEach } from 'vitest';
 import {
   FORM_FLOWS, initialStatus, nextStatus, reorderSuggestions, dueState, fridgeState, latestByFridge,
-  createLocal, advanceLocal, readLocal,
+  createLocal, advanceLocal, readLocal, localKey,
 } from '../opsRecords';
 import { getRegisterModule } from '../../api/registerApi';
 
@@ -96,5 +96,43 @@ describe('local store', () => {
   it('a corrupt store reads as empty', () => {
     window.localStorage.setItem('medicabria.ops.v1.biomedical_equipment.x', '{bad');
     expect(readLocal('biomedical_equipment', 'x')).toEqual([]);
+  });
+});
+
+describe('recovering a device register write', () => {
+  const module = 'inventory_procurement';
+  const facility = 'synthetic-clinic';
+  afterEach(() => vi.restoreAllMocks());
+  beforeEach(() => window.localStorage.clear());
+
+  it('retains the ordered item and reports refused receipt until a retry succeeds', () => {
+    const row = createLocal(module, facility, 'requisition', 'Gloves', {});
+    for (const status of ['approved', 'quoted', 'ordered']) {
+      advanceLocal(module, facility, row.id, status);
+    }
+    const refused = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+      throw new DOMException('Storage full', 'QuotaExceededError');
+    });
+    expect(() => advanceLocal(module, facility, row.id, 'goods_received')).toThrow();
+    expect(() => createLocal(module, facility, 'requisition', 'Masks', {})).toThrow();
+    expect(readLocal(module, facility)).toMatchObject([{ status: 'ordered', version: 4 }]);
+    refused.mockRestore();
+    advanceLocal(module, facility, row.id, 'goods_received');
+    expect(readLocal(module, facility)).toMatchObject([{ id: row.id, status: 'goods_received', version: 5 }]);
+    expect(readLocal(module, 'other-facility')).toEqual([]);
+  });
+
+  it.each(['broken', '{}', '[null]'])('preserves unreadable original data', raw => {
+    const key = localKey(module, facility);
+    window.localStorage.setItem(key, raw);
+    expect(() => createLocal(module, facility, 'requisition', 'Masks', {})).toThrow();
+    expect(window.localStorage.getItem(key)).toBe(raw);
+  });
+
+  it('refuses to overwrite a register when device reads are blocked', () => {
+    const write = vi.spyOn(Storage.prototype, 'setItem');
+    vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => { throw new Error('Read denied'); });
+    expect(() => createLocal(module, facility, 'requisition', 'Masks', {})).toThrow();
+    expect(write).not.toHaveBeenCalled();
   });
 });
