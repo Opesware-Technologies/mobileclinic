@@ -112,7 +112,7 @@ export function latestByFridge(readings: readonly FridgeReading[]): FridgeReadin
 const KEY_PREFIX = 'medicabria.ops.v1';
 export const localKey = (module: OpsModule, scope: string) => `${KEY_PREFIX}.${module}.${scope}`;
 
-export function readLocal(module: OpsModule, scope: string): RegisterRow[] {
+function readStoredRows(module: OpsModule, scope: string): RegisterRow[] {
   const raw = window.localStorage.getItem(localKey(module, scope));
   if (raw === null) return [];
   const rows: unknown = JSON.parse(raw);
@@ -125,6 +125,15 @@ export function readLocal(module: OpsModule, scope: string): RegisterRow[] {
   return rows;
 }
 
+/** Retains the display-only fallback for existing standalone readers. Mutations use readStoredRows. */
+export function readLocal(module: OpsModule, scope: string): RegisterRow[] {
+  try {
+    return readStoredRows(module, scope);
+  } catch {
+    return [];
+  }
+}
+
 function writeLocal(module: OpsModule, scope: string, rows: RegisterRow[]): void {
   window.localStorage.setItem(localKey(module, scope), JSON.stringify(rows));
 }
@@ -134,13 +143,13 @@ const newId = () => (typeof crypto !== 'undefined' && 'randomUUID' in crypto ? c
 export function createLocal(module: OpsModule, scope: string, kind: string, title: string, data: Record<string, unknown>, now = new Date()): RegisterRow {
   const at = now.toISOString();
   const row: RegisterRow = { id: newId(), kind, status: initialStatus(kind), title, data, version: 1, createdAt: at, updatedAt: at };
-  writeLocal(module, scope, [row, ...readLocal(module, scope)]);
+  writeLocal(module, scope, [row, ...readStoredRows(module, scope)]);
   return row;
 }
 
 /** Moves a local row to its next status (only the next one) and merges extra data. Throws when the move is not allowed. */
 export function advanceLocal(module: OpsModule, scope: string, id: string, to: string, extra: Record<string, unknown> = {}, now = new Date()): RegisterRow {
-  const rows = readLocal(module, scope);
+  const rows = readStoredRows(module, scope);
   const i = rows.findIndex((r) => r.id === id);
   if (i < 0) throw new Error('Record not found on this device.');
   const row = rows[i];
@@ -189,7 +198,7 @@ export function useOpsRecords(module: OpsModule, serverAllowed: boolean): OpsRec
   const local = useMemo(() => {
     if (live) return { rows: [], error: null };
     try {
-      return { rows: readLocal(module, scope), error: null };
+      return { rows: readStoredRows(module, scope), error: null };
     } catch (e) {
       return { rows: [], error: e instanceof Error ? e.message : String(e) };
     }
