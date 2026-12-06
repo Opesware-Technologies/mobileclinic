@@ -7,6 +7,13 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { toProblemInfo, type ProblemInfo } from './apiCommon';
 
+/** A loader may retain already received records when a later page fails. Retry and stop rules still use the underlying error. */
+export class PartialPollingError<T> extends Error {
+  constructor(readonly data: T, cause: unknown) {
+    super('Partial polling result', { cause });
+  }
+}
+
 export interface PollingOptions { baseMs?: number; maxMs?: number }
 export interface PollingState<T> {
   data: T | null;
@@ -45,10 +52,14 @@ export function usePolling<T>(load: (() => Promise<T>) | null, opts: PollingOpti
         if (live) setState({ data, error: null, loading: false, lastUpdated: Date.now(), nextDelayMs: baseMs });
       } catch (e) {
         ok = false;
-        const p = toProblemInfo(e);
+        const p = toProblemInfo(e instanceof PartialPollingError ? e.cause : e);
         stop = p.status === 401 || p.status === 403 || p.status === 404;
         delay = nextPollDelay(delay, false, baseMs, maxMs);
-        if (live) setState((s) => ({ ...s, error: p, loading: false, nextDelayMs: stop ? null : delay }));
+        if (live) setState((s) => ({
+          ...s,
+          ...(e instanceof PartialPollingError ? { data: e.data, lastUpdated: Date.now() } : {}),
+          error: p, loading: false, nextDelayMs: stop ? null : delay,
+        }));
       }
       if (ok) delay = baseMs;
       if (!live || stop) return;
