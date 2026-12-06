@@ -138,6 +138,32 @@ describe('MedicationRounds', () => {
     expect(posts).toHaveLength(2);
     expect(posts[0].body).toMatchObject({ reasonCode: 'patient_npo', note: null });
     expect(posts[0].headers['Idempotency-Key']).toBe(posts[1].headers['Idempotency-Key']);
+    expect(posts[1].body).toEqual(posts[0].body);
+  });
+
+  it('retries a scheduled give with the same bedside time and key after a lost response', async () => {
+    let lost = true;
+    const reqs = installApi(['emar'], server((r) => {
+      if (!r.path.endsWith('/administer')) return undefined;
+      return lost ? { status: 503, body: { status: 503, detail: 'Receipt unavailable' } } : { status: 200, body: { ...due, status: 'given' } };
+    }));
+    render(<MedicationRounds language="en" roles={['triage_nurse']} />);
+    await openDose('t1');
+    const dlg = await screen.findByTestId('dose-dialog');
+    fireEvent.change(within(dlg).getByLabelText(/^Reason the wristband was not scanned/), { target: { value: 'band missing' } });
+    fireEvent.click(within(dlg).getByLabelText(/Two identifiers confirmed/));
+    fireEvent.change(within(dlg).getByLabelText(/^Reason the medicine was not scanned/), { target: { value: 'barcode unavailable' } });
+    const give = within(dlg).getByRole('button', { name: 'Record as given' });
+    await waitFor(() => expect(give).not.toBeDisabled());
+    fireEvent.click(give);
+    await within(dlg).findByRole('alert');
+    lost = false;
+    fireEvent.click(give);
+    await waitFor(() => expect(screen.queryByTestId('dose-dialog')).toBeNull());
+    const posts = apiCalls(reqs).filter((r) => r.path.endsWith('/administer'));
+    expect(posts).toHaveLength(2);
+    expect(posts[1].headers['Idempotency-Key']).toBe(posts[0].headers['Idempotency-Key']);
+    expect(posts[1].body).toEqual(posts[0].body);
   });
 
   it('a nurse sets her own witness PIN (PUT /emar/witness-pin); prescribers see the order form', async () => {

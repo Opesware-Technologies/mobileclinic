@@ -415,6 +415,12 @@ const DoseDialog: React.FC<{
   const [note, setNote] = useState('');
   const a = useAction(language);
 
+  const lastAttempt = useRef<{ key: string; bedsideTime: string } | null>(null);
+  const bedsideTimeFor = (key: string) => {
+    if (lastAttempt.current?.key !== key) lastAttempt.current = { key, bedsideTime: new Date().toISOString() };
+    return lastAttempt.current.bedsideTime;
+  };
+
   const loadSafety = useCallback(() => {
     setSafetyError(null);
     (isPrn ? api.prnSafetyCheck(targetId) : api.safetyCheck(targetId)).then(setSafety, (e) => setSafetyError(toProblemInfo(e).message));
@@ -445,15 +451,15 @@ const DoseDialog: React.FC<{
       if (out) onDone(t(`PRN dose recorded as given: ${order.drugName ?? order.drugCode} for ${patientName}.`, `Dose PRN enregistrée comme administrée : ${order.drugName ?? order.drugCode} pour ${patientName}.`));
       return;
     }
-    const out = await a.run(t('Dose not recorded', 'Dose non enregistrée'), { id: targetId, body: { ...body, givenAt: null } }, (key) => api.administer(targetId, body, key));
+    const out = await a.run(t('Dose not recorded', 'Dose non enregistrée'), { id: targetId, body: { ...body, givenAt: null } }, (key) => api.administer(targetId, { ...body, givenAt: bedsideTimeFor(key) }, key));
     if (out) onDone(t(`Dose recorded as given: ${order.drugName ?? order.drugCode} for ${patientName}.`, `Dose enregistrée comme administrée : ${order.drugName ?? order.drugCode} pour ${patientName}.`));
   };
   const notGiven = async () => {
     if (!reason) { a.setError(t('Choose a reason.', 'Choisissez un motif.')); return; }
     if (reason === 'other' && !note.trim()) { a.setError(t('Add a note for “Other”.', 'Ajoutez une note pour « Autre ».')); return; }
-    const body = { reasonCode: reason, note: nonEmpty(note) ?? null, recordedAt: new Date().toISOString() };
+    const body = { reasonCode: reason, note: nonEmpty(note) ?? null };
     if (!task) return;
-    const out = await a.run(t('Not-given not recorded', 'Non-administration non enregistrée'), { id: task.id, reason, note }, (key) => api.notGiven(task.id, body, key));
+    const out = await a.run(t('Not-given not recorded', 'Non-administration non enregistrée'), { id: task.id, reason, note }, (key) => api.notGiven(task.id, { ...body, recordedAt: bedsideTimeFor(key) }, key));
     if (out) onDone(t(`Recorded as not given (${reasonLabel('en', reason)}).`, `Enregistré comme non administré (${reasonLabel('fr', reason)}).`));
   };
 
