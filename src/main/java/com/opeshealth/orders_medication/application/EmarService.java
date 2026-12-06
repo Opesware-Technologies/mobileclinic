@@ -557,18 +557,22 @@ public class EmarService {
     private Administration scheduledDecision(TenantContext ctx, String taskId, String receiptKey, String hash) {
         Administration task = repo.administrationForDecision(ctx.tenantId(), taskId, receiptKey)
                 .orElseThrow(() -> new StockException(Kind.NOT_FOUND, "administration task not found"));
-        if (!ctx.canAccessFacility(task.facilityId())) throw new StockException(Kind.FACILITY_FORBIDDEN, "facility not allowed");
-        boolean scheduled = "scheduled".equals(task.status());
-        if (!scheduled && !ctx.actorId().equals(task.administeredBy())) throw new StockException(Kind.CONFLICT, "task is already " + task.status());
-        if (receiptKey != null) {
-            var prior = idempotency.find(ctx.tenantId(), receiptKey);
-            if (prior.isPresent()) {
-                if (!scheduled && task.id().equals(prior.get().resultId()) && hash.equals(prior.get().requestHash())) return task;
-                throw new StockException(Kind.IDEMPOTENCY_CONFLICT, "Idempotency-Key is already bound to a different decision; reconcile the medication record");
-            }
+        var prior = receiptKey == null ? Optional.<IdempotencyKeys.Prior>empty() : idempotency.find(ctx.tenantId(), receiptKey);
+        if (prior.isPresent()) {
+            requireFacilityAndDecisionOwner(ctx, task);
+            if (!"scheduled".equals(task.status()) && task.id().equals(prior.get().resultId()) && hash.equals(prior.get().requestHash())) return task;
+            throw new StockException(Kind.IDEMPOTENCY_CONFLICT, "Idempotency-Key is already bound to a different decision; reconcile the medication record");
         }
-        if (!scheduled) throw new StockException(Kind.CONFLICT, "task is already " + task.status() + "; this submission cannot be matched to its receipt; reconcile the medication record");
+        requireFacilityAndDecisionOwner(ctx, task);
+        if (!"scheduled".equals(task.status())) throw new StockException(Kind.CONFLICT, "task is already " + task.status() + "; this submission cannot be matched to its receipt; reconcile the medication record");
         return task;
+    }
+
+    private static void requireFacilityAndDecisionOwner(TenantContext ctx, Administration task) {
+        if (!ctx.canAccessFacility(task.facilityId())) throw new StockException(Kind.FACILITY_FORBIDDEN, "facility not allowed");
+        if (!"scheduled".equals(task.status()) && !ctx.actorId().equals(task.administeredBy())) {
+            throw new StockException(Kind.CONFLICT, "task is already " + task.status());
+        }
     }
 
     /**
