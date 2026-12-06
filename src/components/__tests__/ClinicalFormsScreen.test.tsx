@@ -198,8 +198,9 @@ const rec = (o: Record<string, unknown> = {}) => ({
 
 async function pickPatient(name = 'Synthetic Patient One') {
   const screenPicker = screen.getByTestId(/-screen-picker$/);
+  const search = await within(screenPicker).findByRole('button', { name: 'Search patients' });
   fireEvent.change(within(screenPicker).getByRole('textbox'), { target: { value: 'Synthetic' } });
-  fireEvent.click(within(screenPicker).getByRole('button', { name: 'Search patients' }));
+  fireEvent.click(search);
   fireEvent.click(await within(screenPicker).findByRole('button', { name: new RegExp(name) }));
   await within(screenPicker).findByTestId(/-screen-selected$/);
 }
