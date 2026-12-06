@@ -5,7 +5,7 @@
  * In Keycloak mode this module, and with it the Firebase SDK, is never downloaded by the browser.
  */
 import { signInWithPopup, signOut, onAuthStateChanged } from 'firebase/auth';
-import { doc, getDoc, setDoc, serverTimestamp } from 'firebase/firestore';
+import { doc, getDoc } from 'firebase/firestore';
 import { auth, db, googleAuthProvider, testFirestoreConnection } from './firebase.ts';
 
 export interface FirebaseSignInResult {
@@ -42,17 +42,6 @@ export async function signInWithGoogle(): Promise<FirebaseSignInResult> {
     const snap = await getDoc(userRef);
     if (snap.exists() && snap.data()?.role) {
       storedRole = String(snap.data().role);
-    } else {
-      await setDoc(
-        userRef,
-        {
-          uid: fbUser.uid,
-          email: fbUser.email || '',
-          fullName: fbUser.displayName || fbUser.email || 'Google Authenticated User',
-          updatedAt: serverTimestamp(),
-        },
-        { merge: true }
-      );
     }
   } catch {
     // Gracefully handle offline / non-admin initial lookup

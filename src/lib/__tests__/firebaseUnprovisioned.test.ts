@@ -19,12 +19,17 @@ it('a missing Firebase assignment cannot provision or restore a clinician role',
   const first = await signInWithGoogle();
   expect(first.storedRole).toBeNull();
   expect(primaryRole(mapServerRoles(first.storedRole ? [first.storedRole] : []))).toBe('unassigned');
-  expect(firebase.write).toHaveBeenCalledTimes(1);
-  expect(firebase.write.mock.calls[0][1]).not.toHaveProperty('role');
+  expect(firebase.write).not.toHaveBeenCalled();
 });
 
 it('a failed lookup leaves the identity unassigned and does not write a role', async () => {
   firebase.profile.mockRejectedValue(new Error('synthetic unavailable configuration'));
   expect((await signInWithGoogle()).storedRole).toBeNull();
+  expect(firebase.write).not.toHaveBeenCalled();
+});
+
+it('retains a role explicitly present in a pre-provisioned Firebase profile', async () => {
+  firebase.profile.mockResolvedValue({exists: () => true, data: () => ({role: 'ward_nurse'})});
+  expect((await signInWithGoogle()).storedRole).toBe('ward_nurse');
   expect(firebase.write).not.toHaveBeenCalled();
 });
