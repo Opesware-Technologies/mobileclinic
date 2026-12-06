@@ -3,7 +3,7 @@ import { readFileSync } from 'fs';
 import path from 'path';
 import { canSeeTab, tabStatus, isKnownTab } from '../permissions';
 import { TABS, TAB_ALIASES } from '../tabs';
-import { ALL_ROLES, mapServerRoles, primaryRole } from '../roles';
+import { ALL_ROLES, mapServerRoles, primaryRole, rolesForAccount } from '../roles';
 import { ROLE_MENUS, LANDING_TAB, menuFor, bottomBarTabs } from '../menus';
 import type { AppRole } from '../../types/index.ts';
 
@@ -91,13 +91,31 @@ describe('roles', () => {
     expect(mapServerRoles(['ACCOUNTANT', 'hr_payroll'])).toEqual(['accountant', 'hr_payroll']);
   });
 
+  it('offers the bedside eMAR to a ward nurse, and no clinical menu to an unprovisioned identity', () => {
+    const ward = mapServerRoles(['offline_access', 'WARD_NURSE']);
+    expect(ward).toEqual(['ward_nurse']);
+    expect(LANDING_TAB[primaryRole(ward)]).toBe('emar');
+    expect(menuFor(primaryRole(ward), ward).flatMap(s => s.items.map(i => i.id))).toEqual(['emar']);
+    expect(canSeeTab(ward, 'emar')).toBe(true);
+    expect(canSeeTab(ward, 'consult')).toBe(false);
+    const empty = mapServerRoles(['unsupported-external-role', 'unassigned']);
+    expect(empty).toEqual([]);
+    expect(primaryRole(empty)).toBe('unassigned');
+    expect(rolesForAccount(null)).toEqual({ role: 'unassigned', roles: [] });
+    expect(rolesForAccount({role: 'unassigned', roles: []})).toEqual({role: 'unassigned', roles: []});
+    expect(rolesForAccount({role: 'clinician', roles: ['ward_nurse']})).toEqual({role: 'ward_nurse', roles: ['ward_nurse']});
+    expect(rolesForAccount({role: 'ward_nurse', roles: ['clinician','ward_nurse']}).role).toBe('ward_nurse');
+    expect(menuFor(primaryRole(empty), empty)).toEqual([]);
+    expect(TABS.some(tab => canSeeTab(primaryRole(empty), tab.id))).toBe(false);
+  });
+
   it('shows the ledger and finance screens to accountant and staff records to hr_payroll', () => {
     for (const t of ['pricing-ledger', 'billing', 'insurance', 'money-controls']) expect(canSeeTab('accountant', t), t).toBe(true);
     for (const t of ['desk-cashier', 'catalogue', 'prices-setup', 'hr-management']) expect(canSeeTab('accountant', t), t).toBe(false);
     expect(canSeeTab('hr_payroll', 'hr-management')).toBe(true);
     expect(canSeeTab('hr_payroll', 'pricing-ledger')).toBe(false);
     expect(primaryRole(mapServerRoles(['triage_nurse']))).toBe('triage_nurse');
-    expect(primaryRole([])).toBe('clinician');
+    expect(primaryRole([])).toBe('unassigned');
     expect(primaryRole(['clinician', 'admin'])).toBe('admin');
   });
 });

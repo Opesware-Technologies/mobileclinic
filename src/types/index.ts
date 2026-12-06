@@ -13,6 +13,8 @@ export type AppRole =
   | 'saas_admin'
   | 'platform_admin'
   | 'triage_nurse'
+  | 'ward_nurse'
+  | 'unassigned' // Local display state only; never accepted as a server role.
   | 'pharmacist'
   | 'cashier'
   | 'lab_technician'

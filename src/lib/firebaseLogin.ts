@@ -49,7 +49,6 @@ export async function signInWithGoogle(): Promise<FirebaseSignInResult> {
           uid: fbUser.uid,
           email: fbUser.email || '',
           fullName: fbUser.displayName || fbUser.email || 'Google Authenticated User',
-          role: 'clinician',
           updatedAt: serverTimestamp(),
         },
         { merge: true }
