@@ -104,7 +104,7 @@ import { usePathTab, tabLabel, documentTitle } from './navigation/routing';
 import { tabStatus, canSeeTab, setActiveFacilityType } from './navigation/permissions';
 import { PharmacyAdminDashboard, ImagingAdminDashboard, LaboratoryAdminDashboard } from './components/dashboards/facility';
 import { landingTab, bottomBarTabs } from './navigation/menus';
-import { rolesForAccount } from './navigation/roles';
+import { ROLE_LABELS, rolesForAccount } from './navigation/roles';
 import { canonicalTab } from './navigation/tabs';
 import { NotAuthorisedPanel, NotFoundPanel } from './navigation/panels';
 import { useNavFlags } from './components/Sidebar.tsx';
@@ -149,10 +149,15 @@ export default function App() {
   const currentTab = canonicalTab(hashTab || home);
   const status = tabStatus(roles, currentTab);
   const navFlagOn = useNavFlags();
+  const unassignedLabel = language === 'fr' ? ROLE_LABELS.unassigned.fr : ROLE_LABELS.unassigned.en;
   useEffect(() => {
+    if (isAuthenticated && role === 'unassigned') {
+      document.title = documentTitle(unassignedLabel);
+      return;
+    }
     const label = status === 'ok' ? tabLabel(currentTab, language) : status === 'forbidden' ? (language === 'fr' ? 'Accès non autorisé' : 'Not authorised') : language === 'fr' ? 'Page introuvable' : 'Page not found';
     document.title = documentTitle(isAuthenticated ? label : '');
-  }, [currentTab, status, language, isAuthenticated]);
+  }, [currentTab, status, language, isAuthenticated, role, unassignedLabel]);
   useEffect(() => {
     const open = () => setCurrentTab('prices-setup');
     window.addEventListener(SET_PRICE_EVENT, open);
@@ -294,7 +299,7 @@ export default function App() {
   if (role === 'unassigned') {
     return (
       <main className="p-6">
-        <h1>{language === 'fr' ? 'Aucun rôle attribué' : 'No assigned role'}</h1>
+        <h1>{unassignedLabel}</h1>
         <p>{language === 'fr' ? 'Demandez à votre établissement de vérifier votre accès.' : 'Ask your facility to review your access.'}</p>
         <button type="button" onClick={logout}>{language === 'fr' ? 'Se déconnecter' : 'Sign out'}</button>
       </main>

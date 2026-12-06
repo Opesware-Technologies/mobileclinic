@@ -34,6 +34,21 @@ describe('App screen guard', () => {
     expect(document.title).toBe('My dashboard · Medicabria');
   });
 
+  it('lands a ward nurse on medication rounds', () => {
+    as('ward_nurse', '');
+    expect(window.location.pathname).toBe('/emar');
+    expect(document.title).toBe('Medication rounds · Medicabria');
+    expect(screen.queryByTestId('not-authorised')).toBeNull();
+  });
+
+  it('shows the pending-access screen for an unprovisioned clinical deep link', () => {
+    as('unassigned', '/emar');
+    expect(screen.getByRole('heading', { name: 'No assigned role' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Sign out' })).toBeTruthy();
+    expect(document.title).toBe('No assigned role · Medicabria');
+    expect(screen.queryByRole('button', { name: 'Give or record' })).toBeNull();
+  });
+
   it('shows Not authorised for a deep link the role may not open', () => {
     as('clinician', '/platform-admin');
     expect(screen.getByTestId('not-authorised')).toBeTruthy();
