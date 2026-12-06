@@ -15,7 +15,7 @@ import {
 const expected = JSON.parse(readFileSync(resolve(__dirname, '../../test/resources/authz/expected-roles.json'), 'utf8')) as Record<string, string[]>;
 import { ALL_ROLES } from '../../navigation/roles';
 
-/** Login roles the web app has no role for (ward_nurse, pharmacy_assistant, auditor: mobile / server only) are left out of the comparison. */
+/** Compare every recognized web role with the server authorization matrix. */
 const WEB_ROLES = new Set<string>(ALL_ROLES);
 const sorted = (xs: readonly string[] | undefined) => [...(xs ?? [])].filter((r) => WEB_ROLES.has(r)).sort();
 
