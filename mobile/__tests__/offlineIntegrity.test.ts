@@ -33,6 +33,29 @@ describe('C-05 clinical event time', () => {
     expect(q.list()[0]).toMatchObject({ eventAt: GIVEN, refId: 't1', status: 'pending' });
   });
 
+  it('reopens a queued administration with its original key and leaves a conflicting edit available for review', async () => {
+    const storage = memoryKv();
+    const original = '58c2f75b-4af8-4c51-96cc-266934141802';
+    const amended = 'c25ccd9b-e23b-4544-9a40-d6d0ab741761';
+    const body = { ...dose.body, doseValue: 5, doseUnit: 'mg' };
+    const first = createWriteQueue(storage, () => GIVEN);
+    await first.setOwner('nurse-a');
+    await submitOrQueue({ ...dose, body, online: true, queue: first, idempotencyKey: original,
+      send: async () => { throw new NetworkError(); }, now: () => GIVEN });
+
+    const restored = createWriteQueue(storage, () => GIVEN + 30_000);
+    await restored.setOwner('nurse-a');
+    const receipt = jest.fn(async () => ({ id: 't1', status: 'given' }));
+    await restored.replay(receipt);
+    expect(receipt).toHaveBeenCalledWith(dose.path, { ...body, recordedOffline: true, deviceSentAt: new Date(GIVEN + 30_000).toISOString() }, original);
+    expect(restored.list()).toHaveLength(0);
+
+    await restored.enqueue({ ...dose, body: { ...body, doseValue: 2 }, idempotencyKey: amended });
+    await restored.replay(async () => { throw new ApiProblem(409, { status: 409, detail: 'reconcile the medication record' }); });
+    expect(restored.list()).toHaveLength(1);
+    expect(restored.list()[0]).toMatchObject({ idempotencyKey: amended, refId: 't1', status: 'failed', errorStatus: 409, body: { doseValue: 2 } });
+  });
+
   it('does not touch non-clinical bodies', () => {
     expect(stampBody('triage', { a: 1 }, 0, true)).toEqual({ a: 1 });
   });

@@ -92,6 +92,17 @@ public class JdbcEmarRepository implements EmarRepository {
     public Optional<Administration> administration(String t, String id) { return jdbc.query("select * from orders_medication.emar_administration where tenant_id = ? and id = ?", AMAP, t, id).stream().findFirst(); }
 
     @Override
+    public Optional<Administration> administrationForDecision(String tenant, String taskId, String receiptKey) {
+        // All scheduled decisions acquire locks in this order. A key can also be presented to another task.
+        if (receiptKey != null) {
+            jdbc.query("select pg_advisory_xact_lock(hashtextextended(? || '|' || ?, 0))",
+                    (java.sql.ResultSet rs) -> { }, tenant, receiptKey);
+        }
+        return jdbc.query("select * from orders_medication.emar_administration where tenant_id = ? and id = ? for update",
+                AMAP, tenant, taskId).stream().findFirst();
+    }
+
+    @Override
     public List<Administration> administrationsForOrder(String t, String orderId, int limit) {
         return jdbc.query("select * from orders_medication.emar_administration where tenant_id = ? and order_id = ? order by scheduled_at, id limit ?", AMAP, t, orderId, limit);
     }

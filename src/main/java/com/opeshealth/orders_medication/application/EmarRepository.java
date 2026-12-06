@@ -38,6 +38,9 @@ public interface EmarRepository {
 
     Optional<Administration> administration(String t, String id);
 
+    /** Read the current decision with the task and, when supplied, its tenant-scoped retry key locked until commit. */
+    Optional<Administration> administrationForDecision(String tenant, String taskId, String receiptKey);
+
     /** Every administration of one order (filtered by order id in SQL, so no patient-wide limit can hide it). */
     List<Administration> administrationsForOrder(String t, String orderId, int limit);
     List<Administration> administrations(String t, String patientId, String status, Instant dueBefore, java.util.Set<String> facilities, int limit);

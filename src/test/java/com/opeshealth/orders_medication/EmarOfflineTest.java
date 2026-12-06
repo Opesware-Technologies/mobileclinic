@@ -48,7 +48,7 @@ class EmarOfflineTest {
         Flyway.configure().dataSource(pg.getPostgresDatabase()).locations(locations.toArray(new String[0])).load().migrate();
         try (Connection c = pg.getPostgresDatabase().getConnection(); Statement s = c.createStatement()) {
             s.execute("CREATE ROLE emo_login LOGIN PASSWORD 'x' IN ROLE opes_app NOSUPERUSER NOBYPASSRLS");
-            s.execute("INSERT INTO platform.tenants (tenant_id, display_name) SELECT 'ten_m' || g, 'M' || g FROM generate_series(1, 4) g");
+            s.execute("INSERT INTO platform.tenants (tenant_id, display_name) SELECT 'ten_m' || g, 'M' || g FROM generate_series(1, 8) g");
         }
         DriverManagerDataSource ds = new DriverManagerDataSource(pg.getJdbcUrl("emo_login", "postgres"), "emo_login", "x");
         app = new JdbcTemplate(ds);
@@ -124,6 +124,88 @@ class EmarOfflineTest {
         assertThat(fail(() -> svc.notGiven(ctx("ten_m4", "triage_nurse", "n2"), t.id(), null, "patient_refused", null, "x", Timing.NONE)).kind()).isEqualTo(Kind.CONFLICT);
         assertThat(EmarService.statusFor("patient_refused")).isEqualTo("refused");
         assertThat(EmarService.statusFor("drug_unavailable")).isEqualTo("omitted");
+    }
+
+    @Test
+    void aReceiptMatchesTheActorKeyAndOriginalBedsideIntent() {
+        var doc = ctx("ten_m5", "clinician", "doc");
+        var nurse = ctx("ten_m5", "ward_nurse", "nurse");
+        String key = java.util.UUID.randomUUID().toString();
+        String otherKey = java.util.UUID.randomUUID().toString();
+        Instant at = Instant.now();
+        var task = svc.createOrder(doc, order("a5", null, at, false), "order").tasks().get(0);
+        var clinical = ok("a5");
+        var done = svc.administer(nurse, task.id(), clinical, key, new Timing(at, at, false));
+        var firstReceipt = svc.receipt(nurse, task.id());
+        var retry = new Timing(at, at.plusSeconds(12), true);
+        assertThat(svc.administer(nurse, task.id(), clinical, key, retry)).isEqualTo(done);
+
+        var changed = new Presented(clinical.identificationMethod(), null, "p1", clinical.identificationOverrideReason(), true, null,
+                clinical.productOverrideReason(), "a5", new BigDecimal("250"), "MG", "ORAL", null, null, null);
+        assertThat(fail(() -> svc.administer(nurse, task.id(), changed, key, retry)).kind()).isEqualTo(Kind.IDEMPOTENCY_CONFLICT);
+        assertThat(fail(() -> svc.administer(nurse, task.id(), changed, otherKey, retry)).kind()).isEqualTo(Kind.CONFLICT);
+        assertThat(fail(() -> svc.administer(nurse, task.id(), clinical, otherKey, retry)).kind()).isEqualTo(Kind.CONFLICT);
+        assertThat(fail(() -> svc.administer(nurse, task.id(), clinical, key, new Timing(at.plusSeconds(1), at, false))).kind())
+                .isEqualTo(Kind.IDEMPOTENCY_CONFLICT);
+        var revoked = new TenantContext("ten_m5", Set.of("different-facility"), "nurse", Set.of("ward_nurse"), false);
+        assertThat(fail(() -> svc.administer(revoked, task.id(), clinical, key, retry)).kind()).isEqualTo(Kind.FACILITY_FORBIDDEN);
+        assertThat(fail(() -> svc.administer(ctx("ten_m5", "patient", "nurse"), task.id(), clinical, key, retry)).kind()).isEqualTo(Kind.FORBIDDEN);
+        assertThat(svc.receipt(nurse, task.id())).isEqualTo(firstReceipt);
+        assertThat(svc.tasks(nurse, "p1", "given", null, 10)).containsExactly(done);
+    }
+
+    @Test
+    void aNotGivenReceiptCannotValidateAnotherTaskOrAnAmendedDecision() {
+        var doc = ctx("ten_m6", "clinician", "doc");
+        var nurse = ctx("ten_m6", "triage_nurse", "nurse");
+        Instant at = Instant.now();
+        var task = svc.createOrder(doc, order("a6", null, at, false), "order-1").tasks().get(0);
+        var other = svc.createOrder(doc, order("b6", null, at, false), "order-2").tasks().get(0);
+        String key = java.util.UUID.randomUUID().toString();
+        var online = new Timing(at, at, false);
+        var replay = new Timing(at, at.plusSeconds(10), true);
+        var done = svc.notGiven(nurse, task.id(), null, "clinical_hold", "original note", key, online);
+        assertThat(svc.notGiven(nurse, task.id(), "held", "clinical_hold", "original note", key, replay)).isEqualTo(done);
+        assertThat(fail(() -> svc.notGiven(nurse, task.id(), null, "clinical_hold", "amended note", key, replay)).kind())
+                .isEqualTo(Kind.IDEMPOTENCY_CONFLICT);
+        assertThat(fail(() -> svc.notGiven(nurse, task.id(), null, "clinical_hold", "original note", java.util.UUID.randomUUID().toString(), replay)).kind())
+                .isEqualTo(Kind.CONFLICT);
+        assertThat(fail(() -> svc.administer(nurse, task.id(), ok("a6"), key, replay)).kind()).isEqualTo(Kind.IDEMPOTENCY_CONFLICT);
+        assertThat(fail(() -> svc.notGiven(nurse, other.id(), null, "clinical_hold", "original note", key, replay)).kind()).isEqualTo(Kind.IDEMPOTENCY_CONFLICT);
+        assertThat(svc.tasks(nurse, "p1", "scheduled", null, 10)).extracting("id").containsExactly(other.id());
+        assertThat(svc.tasks(nurse, "p1", "held", null, 10)).extracting("reasonNote").containsExactly("original note");
+    }
+
+    @Test
+    void historicalTaskWithoutKeyBindingRequiresReconciliationAndKeepsItsReceipt() {
+        var doc = ctx("ten_m7", "clinician", "doc");
+        var nurse = ctx("ten_m7", "triage_nurse", "nurse");
+        var task = svc.createOrder(doc, order("a7", null, Instant.now(), false), "order").tasks().get(0);
+        var done = svc.administer(nurse, task.id(), ok("a7"), null);
+        var receipt = svc.receipt(nurse, task.id()).orElseThrow();
+        assertThat(fail(() -> svc.administer(nurse, task.id(), ok("a7"), java.util.UUID.randomUUID().toString())).kind()).isEqualTo(Kind.CONFLICT);
+        assertThat(svc.receipt(nurse, task.id())).contains(receipt);
+        assertThat(svc.tasks(nurse, "p1", "given", null, 10)).containsExactly(done);
+    }
+
+    @Test
+    void concurrentRetriesReturnTheOneCommittedDecision() throws Exception {
+        var doc = ctx("ten_m8", "clinician", "doc");
+        var nurse = ctx("ten_m8", "ward_nurse", "nurse");
+        var task = svc.createOrder(doc, order("a8", null, Instant.now(), false), "order").tasks().get(0);
+        String key = java.util.UUID.randomUUID().toString();
+        var start = new java.util.concurrent.CyclicBarrier(2);
+        java.util.concurrent.Callable<String> retry = () -> {
+            start.await(10, java.util.concurrent.TimeUnit.SECONDS);
+            return svc.administer(nurse, task.id(), ok("a8"), key).id();
+        };
+        try (var executor = java.util.concurrent.Executors.newVirtualThreadPerTaskExecutor()) {
+            var first = executor.submit(retry);
+            var second = executor.submit(retry);
+            assertThat(first.get(15, java.util.concurrent.TimeUnit.SECONDS)).isEqualTo(task.id());
+            assertThat(second.get(15, java.util.concurrent.TimeUnit.SECONDS)).isEqualTo(task.id());
+        }
+        assertThat(svc.tasks(nurse, "p1", "given", null, 10)).extracting("id").containsExactly(task.id());
     }
 
     @Test

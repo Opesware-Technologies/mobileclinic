@@ -520,15 +520,59 @@ public class EmarService {
         final String verifiedOffline = offlineWitness;
         validatePresented(in);
         return tx.execute(ctx, () -> {
-            Administration a = repo.administration(ctx.tenantId(), taskId).orElseThrow(() -> new StockException(Kind.NOT_FOUND, "administration task not found"));
-            if (!ctx.canAccessFacility(a.facilityId())) throw new StockException(Kind.FACILITY_FORBIDDEN, "facility not allowed");
-            if (!"scheduled".equals(a.status())) {
-                if ("given".equals(a.status()) && ctx.actorId().equals(a.administeredBy()) && key != null) return a;   // idempotent replay by the same nurse
-                throw new StockException(Kind.CONFLICT, "task is already " + a.status());
-            }
+            String receiptKey = scheduledReceiptKey(key);
+            String hash = intentHash("given", taskId, ctx.actorId(), timing == null ? null : timing.eventAt(),
+                    in.identificationMethod(), in.wristbandCode(), in.patientId(), in.identificationOverrideReason(), in.identityConfirmed(),
+                    in.productBarcode(), in.productOverrideReason(), in.drugCode(), in.doseValue() == null ? null : in.doseValue().stripTrailingZeros(),
+                    in.doseUnit(), in.route(), in.witnessToken(), in.lateReason(), in.allergyOverrideReason(),
+                    offline == null ? null : offline.witnessUserId(), offline == null ? null : offline.witnessedAt());
+            Administration a = scheduledDecision(ctx, taskId, receiptKey, hash);
+            if (!"scheduled".equals(a.status())) return a;
             Order o = repo.order(ctx.tenantId(), a.orderId()).orElseThrow();
-            return give(ctx, a, o, in, timing, verifiedOffline, offline, false);
+            Administration done = give(ctx, a, o, in, timing, verifiedOffline, offline, false);
+            if (receiptKey != null) idempotency.remember(ctx.tenantId(), receiptKey, hash, done.id());
+            return done;
         });
+    }
+
+    private String scheduledReceiptKey(String key) {
+        return idempotency == null || blank(key) ? null : "emar-scheduled:" + IdempotencyKeys.sha256(key);
+    }
+
+    // Keep versioned, unambiguous field boundaries. Bedside event evidence is stable across replays.
+    // The send time, online/queued transport state and the witness's secret PIN are never replay evidence.
+    private static String intentHash(Object... fields) {
+        StringBuilder encoded = new StringBuilder("emar-scheduled-v1|");
+        for (Object field : fields) {
+            if (field == null) {
+                encoded.append("-1:");
+            } else {
+                String value = field.toString();
+                encoded.append(value.length()).append(':').append(value);
+            }
+        }
+        return IdempotencyKeys.sha256(encoded.toString());
+    }
+
+    private Administration scheduledDecision(TenantContext ctx, String taskId, String receiptKey, String hash) {
+        Administration task = repo.administrationForDecision(ctx.tenantId(), taskId, receiptKey)
+                .orElseThrow(() -> new StockException(Kind.NOT_FOUND, "administration task not found"));
+        var prior = receiptKey == null ? Optional.<IdempotencyKeys.Prior>empty() : idempotency.find(ctx.tenantId(), receiptKey);
+        if (prior.isPresent()) {
+            requireFacilityAndDecisionOwner(ctx, task);
+            if (!"scheduled".equals(task.status()) && task.id().equals(prior.get().resultId()) && hash.equals(prior.get().requestHash())) return task;
+            throw new StockException(Kind.IDEMPOTENCY_CONFLICT, "Idempotency-Key is already bound to a different decision; reconcile the medication record");
+        }
+        requireFacilityAndDecisionOwner(ctx, task);
+        if (!"scheduled".equals(task.status())) throw new StockException(Kind.CONFLICT, "task is already " + task.status() + "; this submission cannot be matched to its receipt; reconcile the medication record");
+        return task;
+    }
+
+    private static void requireFacilityAndDecisionOwner(TenantContext ctx, Administration task) {
+        if (!ctx.canAccessFacility(task.facilityId())) throw new StockException(Kind.FACILITY_FORBIDDEN, "facility not allowed");
+        if (!"scheduled".equals(task.status()) && !ctx.actorId().equals(task.administeredBy())) {
+            throw new StockException(Kind.CONFLICT, "task is already " + task.status());
+        }
     }
 
     /**
@@ -668,17 +712,17 @@ public class EmarService {
         if ("other".equals(reasonCode) && blank(note)) throw new StockException(Kind.INVALID, "a note is required when the reason is other");
         if (note != null && note.length() > 500) throw new StockException(Kind.INVALID, "note is too long");
         return tx.execute(ctx, () -> {
-            Administration a = repo.administration(ctx.tenantId(), taskId).orElseThrow(() -> new StockException(Kind.NOT_FOUND, "administration task not found"));
-            if (!ctx.canAccessFacility(a.facilityId())) throw new StockException(Kind.FACILITY_FORBIDDEN, "facility not allowed");
-            if (!"scheduled".equals(a.status())) {
-                if (status.equals(a.status()) && reasonCode.equals(a.reasonCode()) && ctx.actorId().equals(a.administeredBy()) && key != null) return a;   // idempotent replay by the same nurse
-                throw new StockException(Kind.CONFLICT, "task is already " + a.status());
-            }
+            String receiptKey = scheduledReceiptKey(key);
+            String hash = intentHash("not-given", taskId, ctx.actorId(), timing == null ? null : timing.eventAt(),
+                    status, reasonCode, blank(note) ? null : note.trim());
+            Administration a = scheduledDecision(ctx, taskId, receiptKey, hash);
+            if (!"scheduled".equals(a.status())) return a;
             ResolvedTime rt = resolveTime(timing, now());
             Administration d = new Administration(a.id(), a.orderId(), a.facilityId(), a.patientId(), a.scheduledAt(), status, reasonCode, blank(note) ? null : note.trim(), rt.eventAt(), ctx.actorId(), null, null, null);
             repo.recordReceipt(ctx.tenantId(), a.id(), rt.receipt());
             if (!repo.decide(ctx.tenantId(), d)) throw new StockException(Kind.CONFLICT, "task was decided concurrently");
             audit.record(ctx, a.facilityId(), "DISPENSE_INVENTORY", a.patientId(), "eMAR administration " + a.id() + " " + status + " (" + reasonCode + ")" + receiptNote(rt));
+            if (receiptKey != null) idempotency.remember(ctx.tenantId(), receiptKey, hash, d.id());
             return d;
         });
     }
